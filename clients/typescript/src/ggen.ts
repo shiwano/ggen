@@ -1,0 +1,238 @@
+import { randomUUID } from "node:crypto";
+import { type GGenBackend, type GGenDownloadProgress, platform, withBinary } from "./binary.ts";
+import { type GGenKinds, mediaInputs } from "./kinds.ts";
+import type { components } from "./openapi.ts";
+import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
+import { Session } from "./session.ts";
+
+type S = components["schemas"];
+type MediaRef = S["MediaRef"];
+
+export type GGenKind = keyof GGenKinds;
+export type GGenRequest<K extends GGenKind> = GGenKinds[K]["request"];
+export type GGenFamily = S["FetchRequest"]["family"];
+
+/** Media are file paths, or `MediaRef` objects. */
+export type GGenInputs<T> = T extends MediaRef
+  ? Exclude<keyof T, "upload" | "path"> extends never
+    ? string | T
+    : { [K in keyof T]: GGenInputs<T[K]> }
+  : T extends readonly (infer U)[]
+    ? GGenInputs<U>[]
+    : T extends object
+      ? { [K in keyof T]: GGenInputs<T[K]> }
+      : T;
+
+export type GGenFormats<K extends GGenKind> =
+  GGenRequest<K> extends { formats?: infer F } ? F : undefined;
+
+type GGenOutputs<K extends GGenKind, F> = F extends { video?: infer V }
+  ? unknown extends V
+    ? GGenKinds[K]["outputs"]
+    : F extends { video: "png" }
+      ? GGenKinds[K]["frameOutputs"]
+      : "png" extends V
+        ? GGenKinds[K]["frameOutputs"] | GGenKinds[K]["outputs"]
+        : GGenKinds[K]["outputs"]
+  : GGenKinds[K]["outputs"];
+
+/** With a `formats.video` that may be `"png"` but is not known to be, either shape. */
+export type GGenResult<K extends GGenKind, F = undefined> = GGenOutputs<K, F> & {
+  /** The request as run, with defaults and `seed` filled in. */
+  request: GGenRequest<K>;
+};
+
+export interface GGenProgress {
+  status: S["JobStatus"];
+  queuePosition: number | null;
+  stage: string | undefined;
+  completed: number | undefined;
+  total: number | undefined;
+}
+
+export interface GGenJobOptions {
+  onProgress?: ((progress: GGenProgress) => void) | undefined;
+  signal?: AbortSignal | undefined;
+  /** Job ID. Defaults to a random UUID. */
+  id?: string | undefined;
+}
+
+export interface GGenGenerateOptions<K extends GGenKind, F> extends GGenJobOptions {
+  inputs: GGenInputs<GGenRequest<K>["inputs"]>;
+  params?: GGenRequest<K>["params"];
+  components?: GGenRequest<K>["components"];
+  formats?: F;
+}
+
+export interface GGenFetchOptions extends GGenJobOptions {
+  components?: S["FetchRequest"]["components"];
+}
+
+export interface GGenOptions {
+  /** `--model-dir`. Defaults to the binary's default, `~/.cache/ggen/models`. */
+  modelDir?: string | readonly string[] | undefined;
+  /** Defaults to `~/.cache/ggen/bin/<version>`. */
+  binaryDir?: string | undefined;
+  backend?: GGenBackend | "auto" | undefined;
+  /** `false` downloads neither the binary nor weights. With `url`, only the binary. */
+  download?: boolean | undefined;
+  onDownload?: ((progress: GGenDownloadProgress) => void) | undefined;
+  /** Relays jobs to the `ggen serve` at this URL. */
+  url?: string | undefined;
+  apiKey?: string | undefined;
+  /** Passed to the process as `HF_TOKEN`. */
+  hfToken?: string | undefined;
+  /** `fake` runs jobs without an engine or weights, as `--engine fake`. */
+  engine?: "native" | "fake" | undefined;
+}
+
+export class GGen implements AsyncDisposable {
+  readonly #session: Session;
+  readonly #moves: Moves = new Map();
+  readonly backend: GGenBackend;
+
+  private constructor(session: Session) {
+    this.#session = session;
+    this.backend = session.health.backend;
+  }
+
+  static async open(options: GGenOptions = {}): Promise<GGen> {
+    const binary = {
+      binaryDir: options.binaryDir,
+      backend:
+        options.url === undefined || (options.backend !== undefined && options.backend !== "auto")
+          ? options.backend
+          : relayBackend(),
+      download: options.download,
+      onDownload: options.onDownload,
+    };
+    return withBinary(binary, ({ path, backend }) => GGen.#start(path, backend, options));
+  }
+
+  static async #start(binary: string, backend: GGenBackend, options: GGenOptions): Promise<GGen> {
+    const args: string[] = [];
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    if (options.url !== undefined) {
+      args.push("--url", options.url);
+      if (options.apiKey !== undefined) {
+        args.push("--api-key-env", "GGEN_API_KEY");
+        env.GGEN_API_KEY = options.apiKey;
+      }
+    } else {
+      const dirs = options.modelDir === undefined ? [] : [options.modelDir].flat();
+      for (const dir of dirs) args.push("--model-dir", dir);
+      args.push("--backend", backend);
+      if (options.engine !== undefined) args.push("--engine", options.engine);
+      if (options.download === false) args.push("--offline");
+      if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
+    }
+    return new GGen(await Session.start(binary, args, env));
+  }
+
+  async generate<K extends GGenKind, const F extends GGenFormats<K> | undefined = undefined>(
+    kind: K,
+    options: GGenGenerateOptions<K, F>,
+  ): Promise<GGenResult<K, F>> {
+    const request: Record<string, unknown> = {
+      kind,
+      inputs: toMediaRefs(kind, options.inputs as Record<string, unknown>),
+      params: options.params ?? {},
+    };
+    if (options.components !== undefined) request.components = options.components;
+    if (options.formats !== undefined) request.formats = options.formats;
+    const done = await this.#run(request, options);
+    const result: Record<string, GGenOutput | unknown> = { request: done.request };
+    for (const output of done.outputs) result[output.name] = toOutput(output, this.#moves);
+    return result as GGenResult<K, F>;
+  }
+
+  /** Downloads the default weights of `family` without generating. */
+  async fetch(family: GGenFamily, options: GGenFetchOptions = {}): Promise<void> {
+    const request: Record<string, unknown> = { kind: "fetch", family };
+    if (options.components !== undefined) request.components = options.components;
+    await this.#run(request, options);
+  }
+
+  /** The process ID of `ggen session`. */
+  get pid(): number | undefined {
+    return this.#session.pid;
+  }
+
+  /** Cancels unfinished jobs, removes unsaved outputs and ends the process. */
+  close(): Promise<void> {
+    return this.#session.close();
+  }
+
+  [Symbol.asyncDispose](): Promise<void> {
+    return this.close();
+  }
+
+  async #run(request: Record<string, unknown>, options: GGenJobOptions) {
+    const { signal, onProgress } = options;
+    signal?.throwIfAborted();
+    const id = options.id ?? randomUUID();
+    const progress: GGenProgress = {
+      status: "queued",
+      queuePosition: null,
+      stage: undefined,
+      completed: undefined,
+      total: undefined,
+    };
+    const job = this.#session.submit(id, request, {
+      onStatus: (message) => {
+        Object.assign(progress, {
+          status: message.status,
+          queuePosition: message.queuePosition,
+          stage: undefined,
+          completed: undefined,
+          total: undefined,
+        });
+        return onProgress?.({ ...progress });
+      },
+      onProgress: (message) => {
+        Object.assign(progress, message.progress);
+        return onProgress?.({ ...progress });
+      },
+    });
+    if (!signal) return job.done;
+    let abort!: () => void;
+    const aborted = new Promise<never>((_, reject) => {
+      abort = () => {
+        job.cancel();
+        reject(signal.reason);
+      };
+      signal.addEventListener("abort", abort, { once: true });
+    });
+    job.done.catch(() => {});
+    try {
+      return await Promise.race([job.done, aborted]);
+    } finally {
+      signal.removeEventListener("abort", abort);
+    }
+  }
+}
+
+/** A relay runs no engine; the binary is the platform's lightest. */
+function relayBackend(): GGenBackend {
+  return platform() === "darwin-arm64" ? "metal" : "cpu";
+}
+
+function toMediaRefs(kind: string, inputs: Record<string, unknown>): Record<string, unknown> {
+  const converted = { ...inputs };
+  for (const key of Object.hasOwn(mediaInputs, kind) ? mediaInputs[kind]! : []) {
+    if (key in converted) converted[key] = toMediaRef(converted[key]);
+  }
+  return converted;
+}
+
+function toMediaRef(value: unknown): unknown {
+  if (typeof value === "string") return { path: value };
+  if (Array.isArray(value)) return value.map(toMediaRef);
+  if (value !== null && typeof value === "object" && "frames" in value) {
+    const video = { ...(value as Record<string, unknown>) };
+    video.frames = toMediaRef(video.frames);
+    if (video.audio !== undefined) video.audio = toMediaRef(video.audio);
+    return video;
+  }
+  return value;
+}

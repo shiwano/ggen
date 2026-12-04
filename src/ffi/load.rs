@@ -1,0 +1,117 @@
+use super::{image, sound};
+use crate::{error::Error, output::Artifact, session::Session};
+use serde_json::Value;
+use std::{collections::HashMap, path::PathBuf};
+
+type Paths = HashMap<String, PathBuf>;
+
+impl Session for image::Session {
+    fn generate(
+        &mut self,
+        request: &Value,
+        progress: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        self.generate(request, progress)
+    }
+}
+
+fn path<'a>(paths: &'a Paths, key: &str) -> Result<&'a str, Error> {
+    paths[key]
+        .to_str()
+        .ok_or_else(|| Error::internal("invalid model path"))
+}
+
+fn optional_path<'a>(paths: &'a Paths, key: &str) -> Result<Option<&'a str>, Error> {
+    paths.get(key).map(|_| path(paths, key)).transpose()
+}
+
+fn loras(request: &Value, paths: &Paths, component: &str) -> Result<Vec<(String, f32)>, Error> {
+    request["components"][component]["loras"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .map(|(i, lora)| {
+            let file = path(paths, &format!("{component}.loras[{i}]"))?;
+            Ok((file.to_owned(), lora["strength"].as_f64().unwrap() as f32))
+        })
+        .collect()
+}
+
+pub(crate) fn prepare(
+    request: &mut Value,
+    paths: &Paths,
+    backend: &str,
+    active: &mut dyn FnMut() -> bool,
+) -> Result<(), Error> {
+    let family = request["family"].as_str().unwrap_or("");
+    if crate::operations::rules::prepares_request(family, "asr")
+        && let Some(asr) = paths.get("asr")
+    {
+        let file = request["inputs"]["audios"][0]
+            .as_str()
+            .ok_or_else(|| Error::internal("missing reference audio"))?;
+        request["inputs"]["referenceText"] = sound::transcribe(asr, backend, file, active)?.into();
+        if !active() {
+            return Err(Error::cancelled());
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn load(
+    request: &Value,
+    paths: &Paths,
+    backend: &str,
+    upscale_factor: i64,
+) -> Result<Box<dyn Session>, Error> {
+    let family = request["family"].as_str().unwrap();
+    if let Some(layout) = crate::operations::package_files(family) {
+        return Ok(Box::new(sound::AudioSession::from_components(
+            family, paths, layout, backend,
+        )?));
+    }
+    if family == "seedvr2" {
+        return Ok(Box::new(image::seedvr2::VideoUpscaler::new(
+            path(paths, "diffusionModel")?,
+            path(paths, "vae")?,
+            backend,
+            upscale_factor,
+        )?));
+    }
+    if matches!(family, "relay_vsr" | "kandinsky_imagesr") {
+        return Ok(Box::new(image::upscale::Upscaler::new(
+            family,
+            path(paths, "diffusionModel")?,
+            path(paths, "vae")?,
+            backend,
+        )?));
+    }
+    let h3 = family == "minimax_h3";
+    let mut files = Vec::new();
+    let audio_vae = (!h3).then_some((c"audio_vae_path", "audioVae"));
+    for (key, component) in [
+        (c"uncond_diffusion_model_path", "uncondDiffusionModel"),
+        (c"tokenizer", "tokenizer"),
+        (c"embeddings_connectors_path", "embeddingsConnectors"),
+    ]
+    .into_iter()
+    .chain(audio_vae)
+    {
+        if let Some(file) = optional_path(paths, component)? {
+            files.push((key, file));
+        }
+    }
+    Ok(Box::new(image::Session::load(
+        path(paths, "diffusionModel")?,
+        path(paths, "llm")?,
+        path(paths, "vae")?,
+        optional_path(paths, "audioVae")?.filter(|_| h3),
+        &image::Loras {
+            dit: loras(request, paths, "diffusionModel")?,
+            text: loras(request, paths, "llm")?,
+        },
+        &files,
+        backend,
+    )?))
+}

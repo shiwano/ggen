@@ -1,0 +1,259 @@
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+fn run(command: &mut Command) {
+    assert!(
+        command
+            .status()
+            .unwrap_or_else(|e| panic!("{command:?}: {e}"))
+            .success(),
+        "{command:?}"
+    );
+}
+
+fn libvpx(root: &Path) {
+    println!("cargo:rerun-if-env-changed=GGEN_LIBVPX_DIR");
+    let msvc = env::var("CARGO_CFG_TARGET_ENV").unwrap() == "msvc";
+    let dir = if let Some(dir) = env::var_os("GGEN_LIBVPX_DIR") {
+        PathBuf::from(dir)
+    } else {
+        assert!(
+            !msvc,
+            "set GGEN_LIBVPX_DIR to the directory containing vpxmd.lib"
+        );
+        let source = Path::new("thirdparty/libvpx").canonicalize().unwrap();
+        println!("cargo:rerun-if-changed={}", source.display());
+        let build = root.join("libvpx");
+        fs::create_dir_all(&build).unwrap();
+        let lock = fs::File::create(build.join(".lock")).unwrap();
+        lock.lock().unwrap();
+        let compiler = cc::Build::new().get_compiler();
+        let options = [
+            "--enable-pic",
+            "--enable-static",
+            "--disable-shared",
+            "--disable-examples",
+            "--disable-tools",
+            "--disable-docs",
+            "--disable-unit-tests",
+            "--disable-install-docs",
+            "--disable-vp9-encoder",
+            "--disable-webm-io",
+            "--disable-libyuv",
+        ];
+        let x86 = env::var("CARGO_CFG_TARGET_ARCH")
+            .unwrap()
+            .starts_with("x86");
+        let release = fs::read_to_string(source.join("CHANGELOG")).unwrap();
+        let configuration = format!(
+            "{} {options:?} {x86} {}",
+            compiler.path().display(),
+            release.lines().next().unwrap_or_default()
+        );
+        let stamp = build.join("ggen-configuration");
+        if fs::read_to_string(&stamp).ok().as_deref() != Some(configuration.as_str()) {
+            let mut configure = Command::new("sh");
+            configure
+                .arg(source.join("configure"))
+                .args(options)
+                .args(x86.then_some("--as=nasm"))
+                .current_dir(&build)
+                .env("CC", compiler.path())
+                .env("LD", compiler.path())
+                .env_remove("AS");
+            run(&mut configure);
+            fs::write(&stamp, configuration).unwrap();
+        }
+        run(Command::new("make")
+            .arg(format!(
+                "-j{}",
+                env::var("NUM_JOBS").unwrap_or_else(|_| "4".into())
+            ))
+            .current_dir(&build));
+        build
+    };
+    cc::Build::new()
+        .cpp(true)
+        .std("c++17")
+        .warnings(false)
+        .include("thirdparty/libwebm")
+        .include("thirdparty/libvpx")
+        .files([
+            "thirdparty/libwebm/mkvmuxer/mkvmuxer.cc",
+            "thirdparty/libwebm/mkvmuxer/mkvmuxerutil.cc",
+            "thirdparty/libwebm/mkvmuxer/mkvwriter.cc",
+            "thirdparty/libwebm/mkvparser/mkvparser.cc",
+            "src/codec/webm.cc",
+        ])
+        .compile("ggen_webm");
+    println!("cargo:rerun-if-changed=src/codec/webm.cc");
+    println!("cargo:rerun-if-changed=thirdparty/libwebm");
+    println!("cargo:rustc-link-search=native={}", dir.display());
+    println!(
+        "cargo:rustc-link-lib=static={}",
+        if msvc { "vpxmd" } else { "vpx" }
+    );
+}
+
+fn compile_engine(root: &Path, build: &Path, name: &str, target: &str, options: &[&str]) {
+    let source = Path::new("engines").join(name);
+    println!("cargo:rerun-if-changed={}", source.display());
+    let mut configure = Command::new("cmake");
+    configure
+        .arg("-S")
+        .arg(source)
+        .arg("-B")
+        .arg(build)
+        .args([
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        ])
+        .args(options);
+    for (feature, sd, audio) in [
+        ("CUDA", "SD_CUDA", "ENGINE_ENABLE_CUDA"),
+        ("ROCM", "SD_HIPBLAS", "ENGINE_ENABLE_HIP"),
+        ("VULKAN", "SD_VULKAN", "ENGINE_ENABLE_VULKAN"),
+        ("METAL", "SD_METAL", "ENGINE_ENABLE_METAL"),
+    ] {
+        let key = if name == "audio.cpp" { audio } else { sd };
+        let enabled = env::var_os(format!("CARGO_FEATURE_{feature}")).is_some();
+        configure.arg(format!("-D{key}={}", if enabled { "ON" } else { "OFF" }));
+    }
+    if env::var_os("CARGO_FEATURE_CUDA").is_some() {
+        println!("cargo:rerun-if-env-changed=GGEN_NVCC_THREADS");
+        let threads = env::var("GGEN_NVCC_THREADS").unwrap_or_else(|_| "0".into());
+        configure.arg(format!("-DCMAKE_CUDA_FLAGS=--threads={threads}"));
+        configure.arg("-DCMAKE_CUDA_RUNTIME_LIBRARY=Shared");
+    }
+    if env::var_os("CARGO_FEATURE_ROCM").is_some() {
+        println!("cargo:rerun-if-env-changed=HIPARCHS");
+        if let Ok(architectures) = env::var("HIPARCHS") {
+            configure.arg(format!("-DGPU_TARGETS={architectures}"));
+            configure.arg(format!("-DCMAKE_HIP_ARCHITECTURES={architectures}"));
+        }
+    }
+    if target == "stable-diffusion" && env::var("CARGO_CFG_TARGET_OS").unwrap() == "linux" {
+        let map = root.join("sd.map");
+        fs::write(&map, "{ global: sd_*; local: *; };").unwrap();
+        configure.arg(format!(
+            "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--version-script={}",
+            map.display()
+        ));
+    }
+    run(&mut configure);
+    run(Command::new("cmake")
+        .arg("--build")
+        .arg(build)
+        .args(["--config", "Release", "--target", target, "--parallel"])
+        .arg(env::var("CMAKE_BUILD_PARALLEL_LEVEL").unwrap_or_else(|_| "4".into())));
+}
+
+fn engine(root: &Path, name: &str, target: &str, options: &[&str], prebuilt_var: &str) {
+    println!("cargo:rerun-if-env-changed={prebuilt_var}");
+    let build = if let Some(path) = env::var_os(prebuilt_var) {
+        let path = PathBuf::from(path);
+        println!("cargo:rerun-if-changed={}", path.display());
+        path
+    } else {
+        let build = root.join(name);
+        compile_engine(root, &build, name, target, options);
+        build
+    };
+    for path in ["bin", "bin/Release", "Release", ""] {
+        println!(
+            "cargo:rustc-link-search=native={}",
+            build.join(path).display()
+        );
+    }
+    let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
+    if os == "linux" || os == "macos" {
+        println!(
+            "cargo:rustc-link-arg=-Wl,-rpath,{}",
+            build.join("bin").display()
+        );
+    }
+    if os == "linux" {
+        println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/../lib");
+    }
+    println!("cargo:rustc-link-lib=dylib={target}");
+}
+
+fn main() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    libvpx(&out.ancestors().nth(4).unwrap().join("thirdparty"));
+    if env::var_os("CARGO_FEATURE_NATIVE").is_none() {
+        return;
+    }
+    if env::var("CARGO_CFG_TARGET_OS").unwrap() == "macos" {
+        println!("cargo:rustc-link-arg-bin=ggen=-Wl,-rpath,@executable_path/../lib");
+    }
+    let backend = ["cuda", "rocm", "vulkan", "metal"]
+        .into_iter()
+        .filter(|feature| {
+            env::var_os(format!("CARGO_FEATURE_{}", feature.to_uppercase())).is_some()
+        })
+        .collect::<Vec<_>>()
+        .join("-");
+    let root = out
+        .ancestors()
+        .nth(4)
+        .unwrap()
+        .join("engines")
+        .join(if backend.is_empty() { "cpu" } else { &backend });
+    fs::create_dir_all(&root).unwrap();
+    let lock = fs::File::create(root.join(".lock")).unwrap();
+    lock.lock().unwrap();
+    engine(
+        &root,
+        "stable-diffusion.cpp",
+        "stable-diffusion",
+        &[
+            "-DSD_BUILD_SHARED_LIBS=ON",
+            "-DSD_BUILD_EXAMPLES=OFF",
+            "-DSD_WEBP=OFF",
+            "-DSD_WEBM=OFF",
+            "-DGGML_NATIVE=OFF",
+        ],
+        "GGEN_PREBUILT_SD",
+    );
+    engine(
+        &root,
+        "audio.cpp",
+        "audiocpp",
+        &[
+            "-DAUDIOCPP_BUILD_C_API=ON",
+            "-DAUDIOCPP_VERSION=v0.9.6",
+            "-DENGINE_ENABLE_NATIVE_CPU=OFF",
+            "-DENGINE_ENABLE_CPU_ALL_VARIANTS=OFF",
+            "-DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF",
+            "-DAUDIOCPP_MODEL_SET=custom",
+            "-DAUDIOCPP_MODELS=stable_audio,zonos2,ace_step,yue2,fish_drama3,qwen3_asr,qwen3_tts,zonos3,voxcpm2,irodori_tts,minimax_music3,moss_soundeffect",
+        ],
+        "GGEN_PREBUILT_AUDIO",
+    );
+    for (name, header, prefix) in [
+        (
+            "sd",
+            "engines/stable-diffusion.cpp/include/stable-diffusion.h",
+            "sd_.*",
+        ),
+        (
+            "audio",
+            "engines/audio.cpp/include/audiocpp.h",
+            "audiocpp_.*",
+        ),
+    ] {
+        println!("cargo:rerun-if-changed={header}");
+        bindgen::Builder::default()
+            .header(header)
+            .allowlist_function(prefix)
+            .layout_tests(false)
+            .generate()
+            .unwrap()
+            .write_to_file(out.join(format!("{name}.rs")))
+            .unwrap();
+    }
+}

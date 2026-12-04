@@ -1,0 +1,584 @@
+mod local;
+mod relay;
+
+pub use local::Local;
+pub use relay::Relay;
+
+use crate::error::{Code, Error};
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::HashMap,
+    fs::File,
+    io::{self, BufRead, Read, Write},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    thread::JoinHandle,
+    time::Duration,
+};
+
+const WAIT_MS: u64 = 30000;
+
+pub trait Backend: Send + Sync + 'static {
+    fn health(&self) -> Result<Value, Error>;
+    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error>;
+    fn submitted(&self, _uploads: &[String]) {}
+    fn submit(&self, id: &str, body: &Value) -> Result<Value, Error>;
+    fn cancel(&self, id: &str) -> Result<Value, Error>;
+    fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error>;
+    fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error>;
+    fn log(&self, id: &str) -> Result<String, Error>;
+    fn delete(&self, _id: &str) {}
+}
+
+pub struct Options {
+    pub output_dir: Option<PathBuf>,
+    pub max_line_bytes: u64,
+    pub closing: fn(),
+}
+
+struct Entry {
+    request: Value,
+    body: Value,
+    finished: Option<Value>,
+}
+
+#[derive(Default)]
+struct Reported {
+    status: Value,
+    queue_position: Value,
+    progress: Value,
+}
+
+struct Shared<B> {
+    backend: B,
+    output: Mutex<Box<dyn Write + Send>>,
+    dir: PathBuf,
+    entries: Mutex<HashMap<String, Entry>>,
+    watchers: Mutex<Vec<JoinHandle<()>>>,
+    closing: AtomicBool,
+}
+
+fn terminal(info: &Value) -> bool {
+    matches!(
+        info["status"].as_str(),
+        Some("succeeded" | "failed" | "cancelled")
+    )
+}
+
+fn directory_name(id: &str) -> String {
+    const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
+    let reserved = RESERVED.contains(&id)
+        || (id.len() == 4
+            && (id.starts_with("com") || id.starts_with("lpt"))
+            && id.as_bytes()[3].is_ascii_digit());
+    let name: String = id
+        .chars()
+        .enumerate()
+        .map(|(i, c)| {
+            if (c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') && !(reserved && i == 0) {
+                c.to_string()
+            } else {
+                format!("_{:02x}", u32::from(c))
+            }
+        })
+        .collect();
+    if name.len() <= 128 {
+        return name;
+    }
+    let digest = format!("{:x}", sha2::Sha256::digest(id.as_bytes()));
+    format!("{}~{}", &name[..100], &digest[..16])
+}
+
+fn extension(media_type: &str) -> &str {
+    match media_type {
+        "image/png" => "png",
+        "audio/wav" => "wav",
+        "audio/ogg" => "ogg",
+        "video/webm" => "webm",
+        _ => "bin",
+    }
+}
+
+pub fn media_type(header: &[u8]) -> Option<&'static str> {
+    if header.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("image/png")
+    } else if header.len() >= 12 && &header[..4] == b"RIFF" && &header[8..12] == b"WAVE" {
+        Some("audio/wav")
+    } else if header.starts_with(b"\x1a\x45\xdf\xa3") {
+        Some("video/webm")
+    } else {
+        None
+    }
+}
+
+fn at(error: Error, field: &str) -> Error {
+    Error::new(error.code, format!("{field}: {}", error.message)).at(field)
+}
+
+impl<B: Backend> Shared<B> {
+    fn emit(&self, message: Value) {
+        let mut output = self.output.lock().unwrap();
+        let _ = writeln!(output, "{message}");
+        let _ = output.flush();
+    }
+
+    fn reject(&self, id: Option<&str>, error: &Error) {
+        let mut message = json!({"type": "error", "error": error.to_json()["error"]});
+        if let Some(id) = id {
+            message["id"] = json!(id);
+        }
+        self.emit(message);
+    }
+
+    fn report(&self, id: &str, info: &Value, reported: &mut Reported) {
+        if terminal(info) {
+            return;
+        }
+        if (&info["status"], &info["queuePosition"]) != (&reported.status, &reported.queue_position)
+        {
+            reported.status = info["status"].clone();
+            reported.queue_position = info["queuePosition"].clone();
+            self.emit(json!({"type": "status", "id": id, "status": info["status"],
+                "queuePosition": info["queuePosition"]}));
+        }
+        if !info["progress"].is_null() && info["progress"] != reported.progress {
+            self.emit(json!({"type": "progress", "id": id, "progress": info["progress"]}));
+        }
+        reported.progress = info["progress"].clone();
+    }
+
+    fn upload_file(&self, path: &str, field: &str) -> Result<String, Error> {
+        let unreadable = |e: io::Error| Error::invalid(format!("{field}: {e}")).at(field);
+        let mut file = File::open(path).map_err(unreadable)?;
+        let mut header = Vec::new();
+        (&mut file)
+            .take(12)
+            .read_to_end(&mut header)
+            .map_err(unreadable)?;
+        let media_type = media_type(&header).ok_or_else(|| {
+            Error::invalid(format!("{field}: unsupported media format")).at(field)
+        })?;
+        let mut hash = Sha256::new();
+        hash.update(&header);
+        io::copy(&mut file, &mut hash).map_err(unreadable)?;
+        let id = format!("sha256:{:x}", hash.finalize());
+        self.backend
+            .upload(&id, media_type, Path::new(path))
+            .map_err(|e| at(e, field))?;
+        Ok(id)
+    }
+
+    fn resolve_media(
+        &self,
+        value: &mut Value,
+        field: &str,
+        uploads: &mut Vec<String>,
+    ) -> Result<(), Error> {
+        match value {
+            Value::Object(fields) => {
+                if let Some(path) = fields.remove("path") {
+                    let path = path
+                        .as_str()
+                        .ok_or_else(|| Error::invalid(format!("{field}.path: expected a string")))
+                        .map_err(|e| e.at(format!("{field}.path")))?;
+                    let id = self.upload_file(path, field)?;
+                    fields.insert("upload".into(), json!(id));
+                    uploads.push(id);
+                }
+                for (key, item) in fields.iter_mut() {
+                    self.resolve_media(item, &format!("{field}.{key}"), uploads)?;
+                }
+            }
+            Value::Array(items) => {
+                for (i, item) in items.iter_mut().enumerate() {
+                    self.resolve_media(item, &format!("{field}[{i}]"), uploads)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn save(&self, id: &str, name: &str, index: Option<usize>, path: &Path) -> Result<(), Error> {
+        std::fs::create_dir_all(path.parent().unwrap())?;
+        let mut source = self.backend.output(id, name, index)?;
+        let mut file = File::create(path)?;
+        io::copy(&mut source, &mut file)?;
+        Ok(())
+    }
+
+    fn materialize(&self, id: &str, outputs: &Value) -> Result<Value, Error> {
+        let directory = self.dir.join(directory_name(id));
+        let mut saved = Vec::new();
+        for output in outputs.as_array().into_iter().flatten() {
+            let mut output = output.as_object().cloned().unwrap_or_default();
+            output.remove("path");
+            let name = output["name"].as_str().unwrap_or_default().to_owned();
+            if name.is_empty()
+                || !name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+            {
+                return Err(Error::internal(format!("invalid output name {name:?}")));
+            }
+            let ext = extension(output["mediaType"].as_str().unwrap_or_default()).to_owned();
+            if output["type"] == "images" {
+                let items = output.get_mut("items").and_then(Value::as_array_mut);
+                for (index, item) in items.into_iter().flatten().enumerate() {
+                    let path = directory.join(&name).join(format!("{index}.{ext}"));
+                    self.save(id, &name, Some(index), &path)?;
+                    item["file"] = json!(path);
+                }
+            } else {
+                let path = directory.join(format!("{name}.{ext}"));
+                self.save(id, &name, None, &path)?;
+                output.insert("file".into(), json!(path));
+            }
+            saved.push(Value::Object(output));
+        }
+        Ok(json!(saved))
+    }
+
+    fn finish(&self, id: &str, info: &Value) {
+        let failed = |error: Value| {
+            let log = self.backend.log(id).unwrap_or_default();
+            json!({"type": "failed", "id": id, "error": error, "log": log})
+        };
+        let message = match info["status"].as_str() {
+            Some("succeeded") => match self.materialize(id, &info["outputs"]) {
+                Ok(outputs) => json!({"type": "succeeded", "id": id,
+                    "request": info["request"], "outputs": outputs}),
+                Err(error) => {
+                    failed(json!({"code": error.code.as_str(), "message": error.message}))
+                }
+            },
+            Some("failed") => failed(info["error"].clone()),
+            _ => json!({"type": "cancelled", "id": id}),
+        };
+        let mut entries = self.entries.lock().unwrap();
+        let Some(entry) = entries.get_mut(id).filter(|entry| entry.finished.is_none()) else {
+            return;
+        };
+        entry.finished = Some(message.clone());
+        self.emit(message);
+        drop(entries);
+        self.backend.delete(id);
+    }
+
+    fn watch(self: Arc<Self>, id: String, mut info: Value, mut reported: Reported) {
+        let mut delay = Duration::from_millis(500);
+        while !terminal(&info) {
+            let revision = info["revision"].as_u64().unwrap_or(0);
+            info = match self.backend.wait(&id, revision) {
+                Ok(Some(info)) => {
+                    delay = Duration::from_millis(500);
+                    info
+                }
+                Ok(None) if self.closing.load(Ordering::Relaxed) => json!({"status": "cancelled"}),
+                Ok(None) => {
+                    std::thread::sleep(delay);
+                    delay = (delay * 2).min(Duration::from_secs(5));
+                    continue;
+                }
+                Err(error) => json!({"status": "failed",
+                    "error": {"code": error.code.as_str(), "message": error.message}}),
+            };
+            self.report(&id, &info, &mut reported);
+        }
+        self.finish(&id, &info);
+    }
+
+    fn submit(self: &Arc<Self>, id: &str, request: &Value) {
+        if !request.is_object() {
+            return self.reject(
+                Some(id),
+                &Error::invalid("request: expected an object").at("request"),
+            );
+        }
+        let original = crate::server::jobs::integral_numbers(request.clone());
+        {
+            let entries = self.entries.lock().unwrap();
+            if let Some(entry) = entries.get(id) {
+                if entry.request != original {
+                    self.reject(Some(id), &Error::new(Code::JobConflict, "job conflict"));
+                } else if let Some(finished) = &entry.finished {
+                    self.emit(finished.clone());
+                } else {
+                    match self.backend.submit(id, &entry.body) {
+                        Ok(info) if !terminal(&info) => {
+                            self.emit(json!({"type": "status", "id": id, "status": info["status"],
+                                "queuePosition": info["queuePosition"]}));
+                        }
+                        Ok(_) => {}
+                        Err(error) => self.reject(Some(id), &error),
+                    }
+                }
+                return;
+            }
+        }
+        let mut body = request.clone();
+        let mut uploads = Vec::new();
+        let resolved = match body.get_mut("inputs") {
+            Some(inputs) => self.resolve_media(inputs, "inputs", &mut uploads),
+            None => Ok(()),
+        };
+        if let Err(error) = resolved {
+            self.backend.submitted(&uploads);
+            return self.reject(Some(id), &error);
+        }
+        let body = crate::server::jobs::integral_numbers(body);
+        let mut entries = self.entries.lock().unwrap();
+        let result = self.backend.submit(id, &body);
+        self.backend.submitted(&uploads);
+        let info = match result {
+            Ok(info) => info,
+            Err(error) => return self.reject(Some(id), &error),
+        };
+        entries.insert(
+            id.into(),
+            Entry {
+                request: original,
+                body,
+                finished: None,
+            },
+        );
+        drop(entries);
+        if terminal(&info) {
+            return self.finish(id, &info);
+        }
+        let mut reported = Reported::default();
+        self.report(id, &info, &mut reported);
+        let shared = self.clone();
+        let id = id.to_owned();
+        let watcher = std::thread::spawn(move || shared.watch(id, info, reported));
+        self.watchers.lock().unwrap().push(watcher);
+    }
+
+    fn cancel(&self, id: &str) {
+        let finished = self
+            .entries
+            .lock()
+            .unwrap()
+            .get(id)
+            .map(|e| e.finished.is_some());
+        match finished {
+            None => self.reject(Some(id), &Error::new(Code::NotFound, "job not found")),
+            Some(true) => {}
+            Some(false) => {
+                if let Err(error) = self.backend.cancel(id) {
+                    self.reject(Some(id), &error);
+                }
+            }
+        }
+    }
+
+    fn handle(self: &Arc<Self>, line: &[u8]) {
+        let message: Map<String, Value> = match serde_json::from_slice(line) {
+            Ok(Value::Object(message)) => message,
+            Ok(_) => return self.reject(None, &Error::invalid("expected a JSON object")),
+            Err(error) => return self.reject(None, &Error::invalid(error.to_string())),
+        };
+        let id = message.get("id").and_then(Value::as_str);
+        let Some(id) = id else {
+            return self.reject(None, &Error::invalid("id: expected a string").at("id"));
+        };
+        match message.get("type").and_then(Value::as_str) {
+            Some("submit") => self.submit(id, message.get("request").unwrap_or(&Value::Null)),
+            Some("cancel") => self.cancel(id),
+            _ => self.reject(Some(id), &Error::invalid("type: unknown value").at("type")),
+        }
+    }
+
+    fn close(&self) {
+        self.closing.store(true, Ordering::Relaxed);
+        let pending: Vec<_> = self
+            .entries
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, entry)| entry.finished.is_none())
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in pending {
+            let _ = self.backend.cancel(&id);
+        }
+        let watchers = std::mem::take(&mut *self.watchers.lock().unwrap());
+        for watcher in watchers {
+            let _ = watcher.join();
+        }
+    }
+}
+
+enum Line {
+    Text(Vec<u8>),
+    TooLarge,
+}
+
+fn read_lines(mut input: impl BufRead, max: u64, lines: mpsc::SyncSender<Line>) {
+    loop {
+        let mut line = Vec::new();
+        let mut too_large = false;
+        loop {
+            let buffer = match input.fill_buf() {
+                Ok(buffer) => buffer,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(_) => return,
+            };
+            if buffer.is_empty() {
+                if !line.is_empty() || too_large {
+                    break;
+                }
+                return;
+            }
+            let (chunk, found) = match buffer.iter().position(|&b| b == b'\n') {
+                Some(end) => (&buffer[..end], end + 1),
+                None => (buffer, 0),
+            };
+            if !too_large {
+                if (line.len() + chunk.len()) as u64 > max {
+                    too_large = true;
+                    line = Vec::new();
+                } else {
+                    line.extend_from_slice(chunk);
+                }
+            }
+            let consumed = if found > 0 { found } else { buffer.len() };
+            input.consume(consumed);
+            if found > 0 {
+                break;
+            }
+        }
+        let line = if too_large {
+            Line::TooLarge
+        } else {
+            if line.last() == Some(&b'\r') {
+                line.pop();
+            }
+            if line.iter().all(u8::is_ascii_whitespace) {
+                continue;
+            }
+            Line::Text(line)
+        };
+        if lines.send(line).is_err() {
+            return;
+        }
+    }
+}
+
+pub fn run(
+    backend: impl Backend,
+    options: Options,
+    input: impl BufRead + Send + 'static,
+    output: Box<dyn Write + Send>,
+    stopped: impl Fn() -> bool + Send + Sync + 'static,
+) -> i32 {
+    let fail = |output: Box<dyn Write + Send>, error: Error| {
+        let mut output = output;
+        let _ = writeln!(
+            output,
+            "{}",
+            json!({"type": "error", "error": error.to_json()["error"]})
+        );
+        let _ = output.flush();
+        1
+    };
+    let health = match backend.health() {
+        Ok(health) => health,
+        Err(error) => return fail(output, error),
+    };
+    let mut temporary = None;
+    let dir = match options.output_dir {
+        Some(dir) => std::fs::create_dir_all(&dir).and_then(|()| std::path::absolute(dir)),
+        None => tempfile::tempdir().map(|dir| temporary.insert(dir).path().to_owned()),
+    };
+    let dir = match dir {
+        Ok(dir) => dir,
+        Err(error) => return fail(output, error.into()),
+    };
+    let shared = Arc::new(Shared {
+        backend,
+        output: Mutex::new(output),
+        dir,
+        entries: Mutex::default(),
+        watchers: Mutex::default(),
+        closing: AtomicBool::new(false),
+    });
+    shared.emit(json!({"type": "ready", "health": health}));
+    let (send, lines) = mpsc::sync_channel(4);
+    let max = options.max_line_bytes;
+    let closing = options.closing;
+    std::thread::spawn(move || {
+        read_lines(input, max, send);
+        closing();
+    });
+    let stopped = Arc::new(stopped);
+    let finished = Arc::new(AtomicBool::new(false));
+    {
+        let (stopped, finished) = (stopped.clone(), finished.clone());
+        std::thread::spawn(move || {
+            while !finished.load(Ordering::Relaxed) {
+                if stopped() {
+                    return closing();
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+    }
+    loop {
+        match lines.recv_timeout(Duration::from_millis(100)) {
+            Ok(Line::Text(line)) => shared.handle(&line),
+            Ok(Line::TooLarge) => shared.reject(
+                None,
+                &Error::new(Code::PayloadTooLarge, "line exceeds --max-job-bytes"),
+            ),
+            Err(mpsc::RecvTimeoutError::Timeout) if !stopped() => {}
+            Err(_) => break,
+        }
+    }
+    (options.closing)();
+    shared.close();
+    finished.store(true, Ordering::Relaxed);
+    drop(temporary);
+    0
+}
+
+#[test]
+fn directory_names_differ_by_case_and_stay_inside_the_output_directory() {
+    assert_eq!(directory_name("take-1"), "take-1");
+    assert_eq!(directory_name("Take"), "_54ake");
+    assert_eq!(directory_name(".."), "_2e_2e");
+    assert_eq!(directory_name("a_b"), "a_5fb");
+    assert_eq!(directory_name("nul"), "_6eul");
+    assert_eq!(directory_name("com1"), "_63om1");
+    assert_eq!(directory_name("com"), "com");
+    let long = directory_name(&"A".repeat(128));
+    assert_eq!(long.len(), 117);
+    assert_ne!(long, directory_name(&format!("{}B", "A".repeat(127))));
+}
+
+#[test]
+fn lines_longer_than_the_limit_are_reported_and_skipped() {
+    let (send, lines) = mpsc::sync_channel(16);
+    read_lines(&b"{}\n0123456789\n\r\n{\"a\":1}"[..], 8, send);
+    let lines: Vec<_> = lines
+        .into_iter()
+        .map(|line| match line {
+            Line::Text(text) => String::from_utf8(text).unwrap(),
+            Line::TooLarge => "!".into(),
+        })
+        .collect();
+    assert_eq!(lines, ["{}", "!", "{\"a\":1}"]);
+}
+
+#[test]
+fn media_types_are_detected_from_content() {
+    assert_eq!(media_type(b"\x89PNG\r\n\x1a\n...."), Some("image/png"));
+    assert_eq!(media_type(b"RIFF\0\0\0\0WAVE"), Some("audio/wav"));
+    assert_eq!(media_type(b"\x1a\x45\xdf\xa3\x01"), Some("video/webm"));
+    assert_eq!(media_type(b"GIF89a"), None);
+}

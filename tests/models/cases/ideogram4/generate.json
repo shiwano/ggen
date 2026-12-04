@@ -1,0 +1,11 @@
+{
+  "kind": "ideogram4/image.generate",
+  "inputs": {
+    "prompt": "{\"high_level_description\":\"A white ceramic teapot on a blue linen cloth in afternoon light.\",\"style_description\":\"Photorealistic still life photograph, soft warm natural light.\",\"compositional_deconstruction\":{\"background\":\"A wooden table covered with a blue linen cloth, softly lit by afternoon sunlight from a window.\",\"elements\":[{\"description\":\"A glossy white ceramic teapot with a curved spout and round lid, sitting in the center of the cloth.\"}]}}",
+    "width": 512,
+    "height": 512
+  },
+  "params": {
+    "seed": 1234567
+  }
+}

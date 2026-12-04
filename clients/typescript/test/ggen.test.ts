@@ -1,0 +1,346 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { access, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { once } from "node:events";
+import { type AddressInfo, createServer } from "node:net";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { after, before, test } from "node:test";
+import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
+import { platform } from "../src/binary.ts";
+import { binary, binaryDir, temp } from "./support.ts";
+
+let bin: string;
+let models: string;
+let out: string;
+
+before(async () => {
+  [bin, models, out] = [await binaryDir(), await temp("models"), await temp("out")];
+});
+
+after(async () => {
+  for (const dir of [bin, models, out]) await rm(dir, { recursive: true, force: true });
+});
+
+const open = () => GGen.open({ binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake" });
+const image = { prompt: "A white ceramic teapot.", width: 256, height: 256 };
+
+async function rejection(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => assert.fail("expected a rejection"),
+    (e: unknown) => e,
+  );
+}
+
+test("outputs can be read, streamed and saved, and unsaved ones go at close", async () => {
+  const ggen = await open();
+  const first = await ggen.generate("krea2/image.generate", {
+    inputs: image,
+    params: { seed: 1 },
+    id: "kept",
+  });
+  const second = await ggen.generate("krea2/image.generate", {
+    inputs: image,
+    params: { seed: 2 },
+  });
+  const bytes = await first.image.bytes();
+  assert.equal(bytes.length, first.image.size);
+  const streamed = new Uint8Array(await new Response(first.image.stream()).arrayBuffer());
+  assert.deepEqual(streamed, bytes);
+  const saved = join(out, "nested", "teapot.png");
+  await first.image.save(saved);
+  assert.equal(first.image.file, saved);
+  assert.deepEqual(await readFile(saved), Buffer.from(bytes));
+  const again = await ggen.generate("krea2/image.generate", {
+    inputs: image,
+    params: { seed: 1 },
+    id: "kept",
+  });
+  assert.equal(again.image.file, saved);
+  assert.deepEqual(await again.image.bytes(), bytes);
+  const moved = join(out, "moved.png");
+  await again.image.save(moved);
+  assert.equal(first.image.file, moved);
+  assert.deepEqual(await first.image.bytes(), bytes);
+  const other = await ggen.generate("krea2/image.generate", { inputs: image, params: { seed: 3 } });
+  const overwritten = join(out, "overwritten.png");
+  await other.image.save(overwritten);
+  await first.image.save(overwritten);
+  assert.throws(() => other.image.file, /overwritten/);
+  const third = await ggen.generate("krea2/image.generate", { inputs: image, params: { seed: 4 } });
+  const linked = join(out, "linked");
+  await symlink(out, linked);
+  await third.image.save(join(linked, "overwritten.png"));
+  assert.throws(() => first.image.file, /overwritten/);
+  const unsaved = second.image.file;
+  await ggen.close();
+  assert.equal((await stat(join(out, "overwritten.png"))).size, third.image.size);
+  await assert.rejects(access(unsaved));
+});
+
+test("jobs run concurrently and report status and progress", async () => {
+  await using ggen = await open();
+  const seen: GGenProgress[] = [];
+  const [a, b] = await Promise.all([
+    ggen.generate("krea2/image.generate", {
+      inputs: image,
+      params: { steps: 3 },
+      onProgress: (p) => seen.push(p),
+    }),
+    ggen.generate("qwen3_tts/audio.speech", {
+      inputs: {
+        prompt: "Hello.",
+        audios: [join(import.meta.dirname, "../../../tests/conformance/media/voice.wav")],
+      },
+    }),
+  ]);
+  assert.equal(a.image.width, 256);
+  assert.equal(b.audio.channels, 1);
+  assert.equal(seen[0]!.status, "queued");
+  assert.ok(seen.some((p) => p.status === "running" && p.stage === "sample" && p.total === 3));
+});
+
+test("an aborted job rejects with the signal's reason", async () => {
+  await using ggen = await open();
+  const controller = new AbortController();
+  const reason = new Error("stop");
+  const job = ggen.generate("stable_audio/audio.generate", {
+    inputs: { prompt: "Rain." },
+    params: { steps: 1000 },
+    signal: controller.signal,
+    onProgress: (p) => p.stage && controller.abort(reason),
+  });
+  assert.equal(await rejection(job), reason);
+  const already = ggen.generate("krea2/image.generate", {
+    inputs: image,
+    signal: controller.signal,
+  });
+  assert.equal(await rejection(already), reason);
+  const after = await ggen.generate("krea2/image.generate", { inputs: image });
+  assert.ok(after.image);
+});
+
+test("close cancels running jobs", async () => {
+  const ggen = await open();
+  const job = ggen.generate("stable_audio/audio.generate", {
+    inputs: { prompt: "Rain." },
+    params: { steps: 1000 },
+  });
+  const failed = rejection(job);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  await ggen.close();
+  const error = await failed;
+  assert.ok(error instanceof GGenError);
+  assert.equal(error.code, "CANCELLED");
+});
+
+test("a process that died rejects jobs with PROCESS_EXITED and its stderr", async () => {
+  await using ggen = await open();
+  const job = ggen.generate("stable_audio/audio.generate", {
+    inputs: { prompt: "Rain." },
+    params: { steps: 1000 },
+  });
+  const failed = rejection(job);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  process.kill(ggen.pid!, "SIGKILL");
+  for (const error of [
+    await failed,
+    await rejection(ggen.generate("krea2/image.generate", { inputs: image })),
+  ]) {
+    assert.ok(error instanceof GGenError);
+    assert.equal(error.code, "PROCESS_EXITED");
+    assert.equal(typeof error.stderr, "string");
+  }
+});
+
+test("a job ID resubmitted while running is a conflict", async () => {
+  await using ggen = await open();
+  const first = ggen.generate("krea2/image.generate", {
+    inputs: image,
+    params: { steps: 10 },
+    id: "same",
+  });
+  const controller = new AbortController();
+  const second = ggen.generate("krea2/image.generate", {
+    inputs: image,
+    id: "same",
+    signal: controller.signal,
+  });
+  controller.abort();
+  const error = await rejection(second);
+  assert.equal((error as GGenError).code, "JOB_CONFLICT");
+  assert.ok((await first).image);
+});
+
+test("a job ID that is not a string is refused before sending", async () => {
+  await using ggen = await open();
+  const error = await rejection(
+    ggen.generate("krea2/image.generate", { inputs: image, id: 1 as unknown as string }),
+  );
+  assert.equal((error as GGenError).code, "INPUT_INVALID");
+  assert.equal((error as GGenError).field, "id");
+});
+
+test("a progress handler that throws fails only its own job", async () => {
+  await using ggen = await open();
+  const thrown = new Error("handler");
+  const job = ggen.generate("stable_audio/audio.generate", {
+    inputs: { prompt: "Rain." },
+    params: { steps: 1000 },
+    onProgress: (p) => {
+      if (p.stage) throw thrown;
+    },
+  });
+  assert.equal(await rejection(job), thrown);
+  const rejected = new Error("async handler");
+  const asynchronous = ggen.generate("stable_audio/audio.generate", {
+    inputs: { prompt: "Rain." },
+    params: { steps: 1000 },
+    onProgress: async (p) => {
+      if (p.stage) throw rejected;
+    },
+  });
+  assert.equal(await rejection(asynchronous), rejected);
+  const late = new Error("late handler");
+  const slow = ggen.generate("krea2/image.generate", {
+    inputs: image,
+    onProgress: async (p) => {
+      if (p.status !== "running") return;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      throw late;
+    },
+  });
+  assert.equal(await rejection(slow), late);
+  assert.ok((await ggen.generate("krea2/image.generate", { inputs: image })).image);
+});
+
+test("a request over the session's line limit is refused before sending", async () => {
+  await using ggen = await open();
+  const error = await rejection(
+    ggen.generate("krea2/image.generate", { inputs: { ...image, prompt: "a".repeat(17 << 20) } }),
+  );
+  assert.equal((error as GGenError).code, "PAYLOAD_TOO_LARGE");
+  assert.ok((await ggen.generate("krea2/image.generate", { inputs: image })).image);
+});
+
+test("a video format chosen at run time gives either shape", async () => {
+  await using ggen = await open();
+  const video = ["webm", "png"][Number(process.env.GGEN_TEST_FRAMES ?? 1)] as "webm" | "png";
+  const result = await ggen.generate("ltx2/video.generate", {
+    inputs: { prompt: "Steam.", width: 64, height: 64 },
+    params: { length: 9 },
+    formats: { video },
+  });
+  // @ts-expect-error either shape may lack `video`
+  void result.video;
+  assert.ok("frames" in result && result.frames.items.length === 9);
+  const optional: { video?: "png" } = {};
+  const either = await ggen.generate("ltx2/video.generate", {
+    inputs: { prompt: "Steam.", width: 64, height: 64 },
+    params: { length: 9 },
+    formats: optional,
+  });
+  // @ts-expect-error an omitted `video` is webm
+  void either.frames;
+  assert.ok("video" in either);
+});
+
+test("download false fetches no weights", async () => {
+  await using ggen = await GGen.open({
+    binaryDir: bin,
+    modelDir: models,
+    backend: "cpu",
+    engine: "fake",
+    download: false,
+  });
+  const error = await rejection(ggen.generate("krea2/image.generate", { inputs: image }));
+  assert.equal((error as GGenError).code, "MODEL_UNAVAILABLE");
+});
+
+test("a missing binary with download false is BINARY_UNAVAILABLE", async () => {
+  const empty = await temp("empty");
+  try {
+    for (const backend of ["cpu", "auto"] as const) {
+      const error = await rejection(GGen.open({ binaryDir: empty, backend, download: false }));
+      assert.equal((error as GGenError).code, "BINARY_UNAVAILABLE");
+    }
+    if (platform() !== "darwin-arm64") {
+      const rocm = join(empty, `${platform()}-rocm`, "bin");
+      await mkdir(rocm, { recursive: true });
+      await writeFile(join(rocm, process.platform === "win32" ? "ggen.exe" : "ggen"), "");
+      const error = await rejection(GGen.open({ binaryDir: empty, download: false }));
+      assert.match((error as GGenError).message, /backend: "rocm"/);
+    }
+  } finally {
+    await rm(empty, { recursive: true, force: true });
+  }
+});
+
+test("a session that fails to start reports its error", async () => {
+  const closed = createServer().listen(0, "127.0.0.1");
+  await once(closed, "listening");
+  const { port } = closed.address() as AddressInfo;
+  closed.close();
+  const error = await rejection(GGen.open({ binaryDir: bin, url: `http://127.0.0.1:${port}` }));
+  assert.ok(error instanceof GGenError, String(error));
+});
+
+test("url relays jobs to a server with the API key", async () => {
+  const server = spawn(
+    binary,
+    [
+      "serve",
+      "--engine",
+      "fake",
+      "--exit-on-stdin-eof",
+      "--api-key-env",
+      "KEY",
+      "--model-dir",
+      models,
+    ],
+    { env: { ...process.env, KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
+  );
+  try {
+    const [line] = (await once(createInterface({ input: server.stdout }), "line")) as [string];
+    const { port } = JSON.parse(line) as { port: number };
+    const url = `http://127.0.0.1:${port}`;
+    await using ggen = await GGen.open({ binaryDir: bin, url, apiKey: "secret", download: false });
+    const { image: output } = await ggen.generate("krea2/image.generate", { inputs: image });
+    assert.equal(output.height, 256);
+    const denied = await rejection(GGen.open({ binaryDir: bin, url, apiKey: "wrong" }));
+    assert.ok(denied instanceof GGenError);
+  } finally {
+    const exited = new Promise((resolve) => server.once("exit", resolve));
+    server.stdin.end();
+    await exited;
+  }
+});
+
+test("an idle session does not keep the caller's process alive", async () => {
+  const entry = new URL("../src/index.ts", import.meta.url).href;
+  const program = `
+    import { GGen } from ${JSON.stringify(entry)};
+    const ggen = await GGen.open(${JSON.stringify({ binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake" })});
+    const { image } = await ggen.generate("krea2/image.generate", { inputs: ${JSON.stringify(image)} });
+    console.log(image.width);
+  `;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", program], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  let stdout = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+  const timer = setTimeout(() => child.kill(), 10_000);
+  const [code] = (await once(child, "exit")) as [number | null];
+  clearTimeout(timer);
+  assert.equal(code, 0);
+  assert.equal(stdout.trim(), "256");
+});
+
+test("a kind named like an Object property is an ordinary unknown kind", async () => {
+  await using ggen = await open();
+  const error = await rejection(
+    ggen.generate("constructor" as "krea2/image.generate", { inputs: image }),
+  );
+  assert.ok(error instanceof GGenError);
+  assert.notEqual(error.code, undefined);
+});

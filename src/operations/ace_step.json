@@ -1,0 +1,70 @@
+{
+  "family": "ace_step",
+  "operation": "audio.generate",
+  "components": {
+    "model": {
+      "packageFile": "xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
+      "default": {
+        "file": "huggingface.co/CaptainArni/audio.cpp-gguf/ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
+        "url": "https://huggingface.co/CaptainArni/audio.cpp-gguf/resolve/main/ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
+        "sha256": "60ddf6d4ebec685c89fb451af8a7983aca65c58baa6aa6e5e25d168b4b7613f8"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "lyrics": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 4294967295
+    },
+    "steps": {
+      "type": "integer",
+      "default": 8,
+      "min": 1,
+      "max": 1000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 1
+    },
+    "duration": {
+      "type": "number",
+      "default": 30,
+      "min": 0.01
+    },
+    "bpm": {
+      "type": "integer",
+      "default": 95,
+      "min": 1,
+      "max": 600
+    },
+    "keyscale": {
+      "type": "string",
+      "default": "E minor"
+    },
+    "timesignature": {
+      "type": "string",
+      "default": "4"
+    },
+    "language": {
+      "type": "string",
+      "default": "en"
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

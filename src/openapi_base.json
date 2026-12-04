@@ -1,0 +1,1710 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ggen",
+    "version": "1",
+    "description": "Local HTTP inference server for image, video, and audio generation."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {},
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Health"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/unload": {
+      "post": {
+        "operationId": "unload",
+        "description": "Releases the loaded model session. Returns `JOB_CONFLICT` while the worker is loading or running a job, including a job that was just cancelled.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Health"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/operations": {
+      "get": {
+        "operationId": "listOperations",
+        "responses": {
+          "200": {
+            "description": "Registered families and operations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "operations"
+                  ],
+                  "properties": {
+                    "operations": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OperationDefinition"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "operationId": "getOpenApi",
+        "responses": {
+          "200": {
+            "description": "This document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/jobs": {
+      "get": {
+        "operationId": "listJobs",
+        "description": "Lists jobs in submission order.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated statuses to include.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/JobStatus"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jobs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "jobs"
+                  ],
+                  "properties": {
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/JobSummary"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/jobs/{jobId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "put": {
+        "operationId": "submitJob",
+        "description": "Submits a job. The job ID is the idempotency key: resubmitting the same body with the same ID returns the existing job, and a different body returns `JOB_CONFLICT`. Bodies are compared as JSON values, so adding a default explicitly makes a different body; resend the body first sent. IDs share one namespace across callers, so use a UUID or a per-caller prefix. A job runs at most once only while it remains on the server; after `deleteJob` or a server restart, the same ID runs again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Job"
+          },
+          "201": {
+            "$ref": "#/components/responses/Job"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getJob",
+        "description": "Waits while `revision` is at most `since`, for up to `waitMs`. The returned `revision` may still be at most `since`.",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Waits until `revision` exceeds this value.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "waitMs",
+            "in": "query",
+            "description": "Maximum wait for `since`, capped at 60000.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Job"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteJob",
+        "description": "Deletes a job in `succeeded`, `failed`, or `cancelled`. Other states return `JOB_CONFLICT`.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Empty"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/jobs/{jobId}/cancel": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "post": {
+        "operationId": "cancelJob",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Job"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/jobs/{jobId}/log": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "get": {
+        "operationId": "getJobLog",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Byte offset to read from.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Log bytes from `offset`.",
+            "headers": {
+              "X-Next-Offset": {
+                "description": "Offset for the next read.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/jobs/{jobId}/outputs/{name}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        },
+        {
+          "$ref": "#/components/parameters/OutputName"
+        }
+      ],
+      "get": {
+        "operationId": "getJobOutput",
+        "description": "Fetches an `image` or `audio` output. Fetch the items of an `images` output with `getJobOutputItem`.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Media"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/jobs/{jobId}/outputs/{name}/{index}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        },
+        {
+          "$ref": "#/components/parameters/OutputName"
+        },
+        {
+          "name": "index",
+          "in": "path",
+          "required": true,
+          "description": "Zero-based index into the output's `items`.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getJobOutputItem",
+        "description": "Fetches one item of an `images` output.",
+        "responses": {
+          "200": {
+            "description": "PNG image.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/uploads": {
+      "get": {
+        "operationId": "listUploads",
+        "description": "Lists uploads in `createdAt` order.",
+        "responses": {
+          "200": {
+            "description": "Uploads.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "uploads"
+                  ],
+                  "properties": {
+                    "uploads": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Upload"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/uploads/{uploadId}": {
+      "parameters": [
+        {
+          "name": "uploadId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/UploadId"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "putUpload",
+        "description": "Stores media whose SHA-256 matches `uploadId`. An existing upload returns its metadata.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/wav": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "video/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored upload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "head": {
+        "operationId": "hasUpload",
+        "responses": {
+          "200": {
+            "description": "The upload exists."
+          },
+          "401": {
+            "description": "Invalid bearer token."
+          },
+          "404": {
+            "description": "The upload does not exist."
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteUpload",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Empty"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Required when the server starts with `--api-key-env`."
+      }
+    },
+    "parameters": {
+      "JobId": {
+        "name": "jobId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,128}$",
+          "not": {
+            "enum": [
+              ".",
+              ".."
+            ]
+          }
+        }
+      },
+      "OutputName": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "`name` of an entry in the job's `outputs`.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "Health": {
+        "description": "Server state.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Health"
+            }
+          }
+        }
+      },
+      "Job": {
+        "description": "Job state.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Job"
+            }
+          }
+        }
+      },
+      "Empty": {
+        "description": "Deleted.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "Media": {
+        "description": "Output file.",
+        "content": {
+          "image/png": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "audio/wav": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "audio/ogg": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "video/webm": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "Error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "backend",
+          "devices",
+          "loaded"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "backend": {
+            "type": "string",
+            "enum": [
+              "cuda",
+              "rocm",
+              "vulkan",
+              "metal",
+              "cpu"
+            ]
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            }
+          },
+          "loaded": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LoadedSession"
+              }
+            ]
+          }
+        }
+      },
+      "Device": {
+        "type": "object",
+        "required": [
+          "index",
+          "name",
+          "memoryFree",
+          "memoryTotal"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "memoryFree": {
+            "type": "integer",
+            "description": "Bytes.",
+            "format": "int64"
+          },
+          "memoryTotal": {
+            "type": "integer",
+            "description": "Bytes.",
+            "format": "int64"
+          }
+        }
+      },
+      "LoadedSession": {
+        "type": "object",
+        "required": [
+          "family",
+          "configId"
+        ],
+        "properties": {
+          "family": {
+            "type": "string"
+          },
+          "configId": {
+            "type": "string"
+          }
+        }
+      },
+      "OperationDefinition": {
+        "type": "object",
+        "required": [
+          "kind",
+          "family",
+          "operation",
+          "requestSchema",
+          "components",
+          "inputs",
+          "params",
+          "outputs"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`<family>/<operation>`."
+          },
+          "family": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "components": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
+          "outputs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
+          "requestSchema": {
+            "type": "string",
+            "description": "Name of the request schema in this document."
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "request",
+          "configId",
+          "status",
+          "revision",
+          "queuePosition",
+          "progress",
+          "createdAt",
+          "startedAt",
+          "finishedAt",
+          "expiresAt",
+          "error",
+          "outputs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/JobRequest",
+            "description": "The validated request with defaults filled in."
+          },
+          "configId": {
+            "type": "string",
+            "description": "Model configuration, matching `Health.loaded.configId`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "Increments on every change.",
+            "format": "int64"
+          },
+          "queuePosition": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Progress"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a finished job and its outputs are deleted."
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JobError"
+              }
+            ]
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobOutput"
+            }
+          }
+        }
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "downloading",
+          "queued",
+          "loading",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ]
+      },
+      "JobSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "createdAt",
+          "finishedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "Progress": {
+        "type": "object",
+        "required": [
+          "stage",
+          "completed",
+          "total"
+        ],
+        "properties": {
+          "stage": {
+            "type": "string",
+            "description": "Such as `download`, `load`, or an engine stage."
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "JobError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "JobOutput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ImageOutput"
+          },
+          {
+            "$ref": "#/components/schemas/AudioOutput"
+          },
+          {
+            "$ref": "#/components/schemas/ImagesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/VideoOutput"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "image": "#/components/schemas/ImageOutput",
+            "audio": "#/components/schemas/AudioOutput",
+            "images": "#/components/schemas/ImagesOutput",
+            "video": "#/components/schemas/VideoOutput"
+          }
+        }
+      },
+      "ImageOutput": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/png"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        }
+      },
+      "AudioOutput": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256",
+          "sampleRate",
+          "channels"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "audio"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "audio/wav",
+              "audio/ogg"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "sampleRate": {
+            "type": "integer"
+          },
+          "channels": {
+            "type": "integer"
+          }
+        }
+      },
+      "ImagesOutput": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "count",
+          "items",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "images"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/png"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "Append `/{index}` to fetch an item."
+          },
+          "count": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "size",
+                "sha256"
+              ],
+              "properties": {
+                "size": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "sha256": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "width": {
+            "type": "integer",
+            "description": "Shared by all items."
+          },
+          "height": {
+            "type": "integer",
+            "description": "Shared by all items."
+          },
+          "fps": {
+            "type": "number",
+            "description": "Present for video."
+          }
+        }
+      },
+      "VideoOutput": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256",
+          "count",
+          "width",
+          "height",
+          "fps"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "video"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "video/webm"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of frames."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "fps": {
+            "type": "number"
+          },
+          "audio": {
+            "type": "object",
+            "required": [
+              "sampleRate",
+              "channels"
+            ],
+            "properties": {
+              "sampleRate": {
+                "type": "integer"
+              },
+              "channels": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "UploadId": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "Upload": {
+        "type": "object",
+        "required": [
+          "upload",
+          "size",
+          "mediaType",
+          "createdAt"
+        ],
+        "properties": {
+          "upload": {
+            "$ref": "#/components/schemas/UploadId"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "audio/wav",
+              "video/webm"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaRef": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "upload"
+            ],
+            "properties": {
+              "upload": {
+                "$ref": "#/components/schemas/UploadId"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "File read by `ggen session` at submission. Relative to the session's current directory. Rejected over HTTP."
+              }
+            }
+          }
+        ]
+      },
+      "GuideMedia": {
+        "type": "object",
+        "required": [
+          "frame"
+        ],
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Must be less than `params.length`."
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadId"
+          },
+          "path": {
+            "type": "string",
+            "description": "As in `MediaRef`."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "upload"
+            ]
+          },
+          {
+            "required": [
+              "path"
+            ]
+          }
+        ]
+      },
+      "Component": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Path relative to a `--model-dir`."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTP or HTTPS source used when `file` is missing."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "Checked when the file is downloaded from `url`, and against `<file>.ggen.json` beside a local file when that exists."
+          }
+        },
+        "description": "Omit `file` to use the registered default.",
+        "dependentRequired": {
+          "url": [
+            "file"
+          ],
+          "sha256": [
+            "file"
+          ]
+        }
+      },
+      "ComponentWithLoras": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Path relative to a `--model-dir`."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTP or HTTPS source used when `file` is missing."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "Checked when the file is downloaded from `url`, and against `<file>.ggen.json` beside a local file when that exists."
+          },
+          "loras": {
+            "type": "array",
+            "description": "LoRA adapters applied to this model in order.",
+            "items": {
+              "$ref": "#/components/schemas/Lora"
+            }
+          }
+        },
+        "description": "Omit `file` to use the registered default.",
+        "dependentRequired": {
+          "url": [
+            "file"
+          ],
+          "sha256": [
+            "file"
+          ]
+        }
+      },
+      "Lora": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Path relative to a `--model-dir`."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTP or HTTPS source used when `file` is missing."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "Checked when the file is downloaded from `url`, and against `<file>.ggen.json` beside a local file when that exists."
+          },
+          "strength": {
+            "type": "number",
+            "default": 1.0,
+            "description": "Multiplier applied to the adapter weights."
+          }
+        }
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "description": "Request field that caused the error, such as `params.steps`."
+          }
+        }
+      },
+      "SessionCommand": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionSubmit"
+          },
+          {
+            "$ref": "#/components/schemas/SessionCancel"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "submit": "#/components/schemas/SessionSubmit",
+            "cancel": "#/components/schemas/SessionCancel"
+          }
+        }
+      },
+      "SessionSubmit": {
+        "type": "object",
+        "description": "Submit a job.",
+        "required": [
+          "type",
+          "id",
+          "request"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "submit"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Job ID."
+          },
+          "request": {
+            "$ref": "#/components/schemas/JobRequest"
+          }
+        }
+      },
+      "SessionCancel": {
+        "type": "object",
+        "description": "Cancel a job.",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "cancel"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Job ID."
+          }
+        }
+      },
+      "SessionEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionReady"
+          },
+          {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          {
+            "$ref": "#/components/schemas/SessionProgress"
+          },
+          {
+            "$ref": "#/components/schemas/SessionSucceeded"
+          },
+          {
+            "$ref": "#/components/schemas/SessionFailed"
+          },
+          {
+            "$ref": "#/components/schemas/SessionCancelled"
+          },
+          {
+            "$ref": "#/components/schemas/SessionError"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "ready": "#/components/schemas/SessionReady",
+            "status": "#/components/schemas/SessionStatus",
+            "progress": "#/components/schemas/SessionProgress",
+            "succeeded": "#/components/schemas/SessionSucceeded",
+            "failed": "#/components/schemas/SessionFailed",
+            "cancelled": "#/components/schemas/SessionCancelled",
+            "error": "#/components/schemas/SessionError"
+          }
+        }
+      },
+      "SessionReady": {
+        "type": "object",
+        "description": "First line after startup.",
+        "required": [
+          "type",
+          "health"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ready"
+            ]
+          },
+          "health": {
+            "$ref": "#/components/schemas/Health"
+          }
+        }
+      },
+      "SessionStatus": {
+        "type": "object",
+        "description": "The status before completion changed.",
+        "required": [
+          "type",
+          "id",
+          "status",
+          "queuePosition"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "status"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Job ID."
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "queuePosition": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "SessionProgress": {
+        "type": "object",
+        "description": "Progress changed.",
+        "required": [
+          "type",
+          "id",
+          "progress"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "progress"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Job ID."
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          }
+        }
+      },
+      "SessionSucceeded": {
+        "type": "object",
+        "description": "The job succeeded.",
+        "required": [
+          "type",
+          "id",
+          "request",
+          "outputs"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "succeeded"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Job ID."
+          },
+          "request": {
+            "$ref": "#/components/schemas/JobRequest",
+            "description": "The validated request with defaults and `seed` filled in."
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionOutput"
+            }
+          }
+        }
+      },
+      "SessionFailed": {
+        "type": "object",
+        "description": "The job failed.",
+        "required": [
+          "type",
+          "id",
+          "error",
+          "log"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "failed"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Job ID."
+          },
+          "error": {
+            "$ref": "#/components/schemas/JobError"
+          },
+          "log": {
+            "type": "string",
+            "description": "The whole job log."
+          }
+        }
+      },
+      "SessionCancelled": {
+        "type": "object",
+        "description": "The job was cancelled.",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "cancelled"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Job ID."
+          }
+        }
+      },
+      "SessionError": {
+        "type": "object",
+        "description": "A line was not accepted, or startup failed.",
+        "required": [
+          "type",
+          "error"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "error"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Present when the line could be parsed."
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        }
+      }
+    }
+  }
+}

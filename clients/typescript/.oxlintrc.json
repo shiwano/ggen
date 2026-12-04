@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import"],
+  "rules": {
+    "import/no-cycle": "error",
+    "typescript/no-explicit-any": "error"
+  },
+  "ignorePatterns": ["src/openapi.ts"]
+}

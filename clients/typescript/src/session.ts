@@ -1,0 +1,250 @@
+import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { GGenError } from "./errors.ts";
+import type { components } from "./openapi.ts";
+
+type S = components["schemas"];
+export type SessionEvent = S["SessionEvent"];
+export type SessionSucceeded = S["SessionSucceeded"];
+
+const STDERR_TAIL = 16 * 1024;
+/** The default `--max-job-bytes` of `ggen session`. */
+const MAX_LINE_BYTES = 16 << 20;
+
+export interface JobHandlers {
+  onStatus?: ((message: S["SessionStatus"]) => unknown) | undefined;
+  onProgress?: ((message: S["SessionProgress"]) => unknown) | undefined;
+}
+
+interface Pending extends JobHandlers {
+  resolve(message: SessionSucceeded): void;
+  reject(error: unknown): void;
+  /** What a handler threw; the job is being cancelled and rejects with it. */
+  failure?: { error: unknown } | undefined;
+  /** Handlers still running; success waits for them. */
+  running: Promise<void>[];
+}
+
+export interface Submission {
+  done: Promise<SessionSucceeded>;
+  /** Cancels this submission's job; does nothing once it settled or if it was refused. */
+  cancel(): void;
+}
+
+/** One `ggen session` process and the JSON lines exchanged with it. */
+export class Session {
+  readonly health: S["Health"];
+  readonly #child: ChildProcessWithoutNullStreams;
+  readonly #pending = new Map<string, Pending>();
+  readonly #exited: Promise<void>;
+  #stderr: () => string;
+  #closing = false;
+  /** Jobs that succeeded but wait for their progress handlers. */
+  #waiting = 0;
+  #exitError: GGenError | undefined;
+
+  private constructor(
+    child: ChildProcessWithoutNullStreams,
+    health: S["Health"],
+    exited: Promise<void>,
+    stderr: () => string,
+  ) {
+    this.#child = child;
+    this.health = health;
+    this.#exited = exited;
+    this.#stderr = stderr;
+    this.#unref();
+  }
+
+  static async start(binary: string, args: string[], env: NodeJS.ProcessEnv): Promise<Session> {
+    const child = spawn(binary, ["session", ...args], { env, windowsHide: true });
+    let stderr = "";
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      stderr = (stderr + chunk).slice(-STDERR_TAIL);
+    });
+    child.stdin.on("error", () => {});
+    const lines = createInterface({ input: child.stdout });
+    let session: Session | undefined;
+    let settle: { resolve(s: Session): void; reject(e: unknown): void };
+    const ready = new Promise<Session>((resolve, reject) => (settle = { resolve, reject }));
+    lines.on("line", (line) => {
+      let message: SessionEvent;
+      try {
+        message = JSON.parse(line) as SessionEvent;
+      } catch {
+        return;
+      }
+      if (session) return session.#receive(message);
+      if (message.type === "ready") {
+        session = new Session(child, message.health, exited, () => stderr);
+        settle.resolve(session);
+      } else if (message.type === "error") {
+        settle.reject(fromDetail(message.error, { stderr }));
+      }
+    });
+    const exited = new Promise<void>((resolve) => {
+      child.once("error", (cause) => {
+        settle.reject(new GGenError("PROCESS_EXITED", `${binary}: ${cause.message}`, { cause }));
+      });
+      child.once("close", (code, signal) => {
+        const error = new GGenError("PROCESS_EXITED", `${binary} exited with ${signal ?? code}`, {
+          stderr,
+        });
+        settle.reject(error);
+        if (session) session.#exit(error);
+        resolve();
+      });
+    });
+    return ready;
+  }
+
+  submit(id: string, request: unknown, handlers: JobHandlers = {}): Submission {
+    const refused = (error: GGenError): Submission => ({
+      done: Promise.reject(error),
+      cancel: () => {},
+    });
+    if (this.#exitError) return refused(this.#exitError);
+    if (this.#closing) return refused(new GGenError("PROCESS_EXITED", "the session is closed"));
+    if (typeof id !== "string") {
+      return refused(new GGenError("INPUT_INVALID", "id: expected a string", { field: "id" }));
+    }
+    if (this.#pending.has(id)) {
+      return refused(new GGenError("JOB_CONFLICT", `job ${id} is already running`));
+    }
+    const line = JSON.stringify({ type: "submit", id, request });
+    if (Buffer.byteLength(line) + 1 > MAX_LINE_BYTES) {
+      return refused(
+        new GGenError("PAYLOAD_TOO_LARGE", `the request exceeds ${MAX_LINE_BYTES} bytes`),
+      );
+    }
+    let job!: Pending;
+    const done = new Promise<SessionSucceeded>((resolve, reject) => {
+      job = { ...handlers, resolve, reject, running: [] };
+    });
+    this.#pending.set(id, job);
+    this.#ref();
+    this.#send(line);
+    return {
+      done,
+      cancel: () => {
+        if (this.#pending.get(id) === job) this.#write({ type: "cancel", id });
+      },
+    };
+  }
+
+  /** Stops the jobs left and waits for the process to exit. */
+  async close(): Promise<void> {
+    this.#closing = true;
+    this.#ref();
+    this.#child.stdin.end();
+    await this.#exited;
+  }
+
+  #write(message: S["SessionCommand"]): void {
+    this.#send(JSON.stringify(message));
+  }
+
+  #send(line: string): void {
+    this.#child.stdin.write(`${line}\n`);
+  }
+
+  #receive(message: SessionEvent): void {
+    if (!("id" in message) || message.id === undefined) return;
+    const job = this.#pending.get(message.id);
+    if (!job) return;
+    if (job.failure) {
+      if (message.type === "status" || message.type === "progress") return;
+      this.#settle(message.id);
+      return job.reject(job.failure.error);
+    }
+    switch (message.type) {
+      case "status":
+        return this.#notify(message.id, job, () => job.onStatus?.(message));
+      case "progress":
+        return this.#notify(message.id, job, () => job.onProgress?.(message));
+      case "succeeded": {
+        this.#settle(message.id);
+        if (job.running.length === 0) return job.resolve(message);
+        this.#waiting++;
+        this.#ref();
+        void Promise.all(job.running).then(() => {
+          this.#waiting--;
+          this.#release();
+          if (job.failure) job.reject(job.failure.error);
+          else job.resolve(message);
+        });
+        return;
+      }
+      case "failed":
+        this.#settle(message.id);
+        return job.reject(fromDetail(message.error, { log: message.log }));
+      case "cancelled":
+        this.#settle(message.id);
+        return job.reject(new GGenError("CANCELLED", `job ${message.id} was cancelled`));
+      case "error":
+        this.#settle(message.id);
+        return job.reject(fromDetail(message.error));
+    }
+  }
+
+  /** A handler that throws, or returns a promise that rejects, cancels its own job, which then rejects with that error. */
+  #notify(id: string, job: Pending, handler: () => unknown): void {
+    const fail = (error: unknown) => {
+      if (job.failure) return;
+      job.failure = { error };
+      if (this.#pending.get(id) === job) this.#write({ type: "cancel", id });
+    };
+    try {
+      const result = handler();
+      if (result instanceof Promise) job.running.push(result.then(() => {}, fail));
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  #settle(id: string): void {
+    this.#pending.delete(id);
+    this.#release();
+  }
+
+  #release(): void {
+    if (this.#pending.size === 0 && this.#waiting === 0 && !this.#closing) this.#unref();
+  }
+
+  #exit(error: GGenError): void {
+    this.#exitError = error;
+    for (const job of this.#pending.values()) {
+      job.reject(this.#closing ? new GGenError("CANCELLED", "the session was closed") : error);
+    }
+    this.#pending.clear();
+  }
+
+  #ref(): void {
+    this.#child.ref();
+    for (const stream of [this.#child.stdin, this.#child.stdout, this.#child.stderr]) {
+      (stream as unknown as { ref?(): void }).ref?.();
+    }
+  }
+
+  #unref(): void {
+    this.#child.unref();
+    for (const stream of [this.#child.stdin, this.#child.stdout, this.#child.stderr]) {
+      (stream as unknown as { unref?(): void }).unref?.();
+    }
+  }
+
+  get pid(): number | undefined {
+    return this.#child.pid;
+  }
+
+  get stderr(): string {
+    return this.#stderr();
+  }
+}
+
+function fromDetail(
+  detail: { code: S["ErrorCode"]; message: string; field?: string },
+  extra: { log?: string; stderr?: string } = {},
+): GGenError {
+  return new GGenError(detail.code, detail.message, { field: detail.field, ...extra });
+}

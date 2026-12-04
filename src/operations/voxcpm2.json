@@ -1,0 +1,67 @@
+{
+  "family": "voxcpm2",
+  "operation": "audio.speech",
+  "components": {
+    "model": {
+      "packageFile": "voxcpm2-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
+        "sha256": "8df1faf274e1bdeedef1fd9ddd6aba6632536f66f2e080991d2352af35ceef72"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    },
+    "instruct": {
+      "description": "Natural-language description of the voice.",
+      "type": "string",
+      "required": false
+    },
+    "audios": {
+      "type": "audio[]",
+      "required": false,
+      "minItems": 0,
+      "maxItems": 1
+    },
+    "referenceText": {
+      "description": "Transcript of inputs.audios.",
+      "type": "string",
+      "required": false
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 4294967295
+    },
+    "steps": {
+      "type": "integer",
+      "default": 10,
+      "min": 1,
+      "max": 1000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 2,
+      "min": 0
+    },
+    "maxTokens": {
+      "type": "integer",
+      "default": 4096,
+      "min": 2,
+      "max": 8192
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

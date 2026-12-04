@@ -1,0 +1,338 @@
+use super::registry::{error, invalid};
+use crate::error::{Code, Error};
+use serde_json::Value;
+
+pub(crate) const H3_MIN_REFERENCE_FRAMES: i64 = 5;
+
+pub(crate) fn h3_reference_frames(frames: usize, fps: f64) -> i64 {
+    (frames as f64 * 24. / fps).round() as i64
+}
+
+pub(crate) fn prepares_request(family: &str, component: &str) -> bool {
+    matches!(family, "fish_drama3" | "qwen3_tts") && component == "asr"
+}
+
+pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
+    prepares_request(family, key)
+        && !(body["inputs"]["audios"][0].is_object()
+            && body["inputs"]["referenceText"]
+                .as_str()
+                .unwrap_or("")
+                .trim()
+                .is_empty())
+}
+
+pub(super) fn check(family: &str, request: &Value) -> Result<(), Error> {
+    match family {
+        "seedvr2" => seedvr2(request),
+        "minimax_h3" => minimax_h3(request),
+        "fibo2" => fibo2(request),
+        "ideogram4" => ideogram4(request),
+        "ltx2" => ltx2(request),
+        "voxcpm2" => voxcpm2(request),
+        "zonos3" => zonos3(request),
+        _ => Ok(()),
+    }
+}
+
+fn voxcpm2(request: &Value) -> Result<(), Error> {
+    let inputs = &request["inputs"];
+    if inputs["referenceText"].is_string() && !inputs["audios"][0].is_object() {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.referenceText",
+            "requires inputs.audios",
+        ));
+    }
+    Ok(())
+}
+
+fn zonos3(request: &Value) -> Result<(), Error> {
+    if !request["inputs"]["audios"][0].is_object()
+        && request["params"]["cfgScale"]
+            .as_f64()
+            .is_some_and(|n| n != 1.)
+    {
+        return Err(error(
+            Code::InputInvalid,
+            "params.cfgScale",
+            "must be 1 without inputs.audios",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn check_output_size(
+    family: &str,
+    request: &Value,
+    image_size: Option<(u32, u32)>,
+    video_size: Option<(u32, u32)>,
+) -> Result<(), Error> {
+    if request["formats"]["video"] == "webm" {
+        let output = match (family, video_size) {
+            ("seedvr2", Some((width, height))) => request["params"]["resolution"]
+                .as_u64()
+                .and_then(|resolution| seedvr2_output_size(width, height, resolution as u32))
+                .map(|size| (size, "params.resolution")),
+            ("relay_vsr", Some((width, height))) => {
+                let scale = request["params"]["scale"].as_u64().unwrap_or(2) as u32;
+                Some(((width * scale, height * scale), "params.scale"))
+            }
+            _ => None,
+        };
+        if let Some(((width, height), field)) = output
+            && width.max(height) > WEBM_MAX_EDGE
+        {
+            return Err(error(
+                Code::InputInvalid,
+                field,
+                &format!(
+                    "the {width}x{height} output exceeds the WebM limit of {WEBM_MAX_EDGE} pixels per edge"
+                ),
+            ));
+        }
+    }
+    match (family, image_size, video_size) {
+        ("kandinsky_imagesr", Some((width, height)), _) => {
+            let scale = request["params"]["scale"].as_u64().unwrap();
+            if kandinsky_imagesr_canvas_bytes(width, height, scale) > KANDINSKY_IMAGESR_TENSOR_LIMIT
+            {
+                return Err(error(
+                    Code::InputInvalid,
+                    "inputs.images[0]",
+                    "the upscaled image exceeds the engine's 1 GiB tensor limit",
+                ));
+            }
+        }
+        ("relay_vsr", _, Some((width, height))) => {
+            let frames = request["inputs"]["videos"][0]["frames"]
+                .as_array()
+                .map_or(0, Vec::len) as u64;
+            let window = request["params"]["windowSize"].as_u64().unwrap();
+            let (window_bytes, video_bytes) = relay_vsr_output_bytes(width, height, frames, window);
+            if window_bytes > RELAY_VSR_WINDOW_LIMIT {
+                return Err(error(
+                    Code::InputInvalid,
+                    "params.windowSize",
+                    "a 2x upscaled window exceeds the engine's 1 GiB tensor limit",
+                ));
+            }
+            if video_bytes > RELAY_VSR_VIDEO_LIMIT {
+                return Err(error(
+                    Code::InputInvalid,
+                    "inputs.videos[0].frames",
+                    "the 2x upscaled video exceeds the engine's 4 GiB limit",
+                ));
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+const WEBM_MAX_EDGE: u32 = 16383;
+const RELAY_VSR_WINDOW_LIMIT: u64 = 1 << 30;
+const RELAY_VSR_VIDEO_LIMIT: u64 = 4 << 30;
+
+fn relay_vsr_output_bytes(width: u32, height: u32, frames: u64, window: u64) -> (u64, u64) {
+    let frame = u64::from(width) * 2 * u64::from(height) * 2 * 3;
+    (frame * window.min(frames), frame * frames)
+}
+
+const KANDINSKY_IMAGESR_TENSOR_LIMIT: u64 = 1 << 30;
+
+fn kandinsky_imagesr_canvas_bytes(width: u32, height: u32, scale: u64) -> u64 {
+    let tile = 1024 / scale;
+    let edge = |n: u32| u64::from(n).max(tile) * scale;
+    edge(width) * edge(height) * 3 * 4
+}
+
+pub(crate) fn upscale_factor(
+    family: &str,
+    request: &Value,
+    video_size: Option<(u32, u32)>,
+) -> Result<i64, Error> {
+    let (Some(resolution), Some((width, height)), "seedvr2") =
+        (request["params"]["resolution"].as_u64(), video_size, family)
+    else {
+        return Ok(1);
+    };
+    seedvr2_output_size(width, height, resolution as u32).ok_or_else(|| {
+        error(
+            Code::InputInvalid,
+            "params.resolution",
+            "output dimensions overflow",
+        )
+    })?;
+    Ok(resolution.div_ceil(u64::from(width.min(height))) as i64)
+}
+
+pub(crate) fn output_fps(request: &Value) -> Option<&Value> {
+    [
+        &request["params"]["fps"],
+        &request["inputs"]["videos"][0]["fps"],
+    ]
+    .into_iter()
+    .find(|fps| fps.is_number())
+}
+
+fn seedvr2(request: &Value) -> Result<(), Error> {
+    if request["params"]["temporalChunkSize"]
+        .as_i64()
+        .is_some_and(|n| (n - 1) % 4 != 0)
+    {
+        return Err(invalid("params.temporalChunkSize"));
+    }
+    Ok(())
+}
+
+fn ideogram4(request: &Value) -> Result<(), Error> {
+    let caption = request["inputs"]["prompt"]
+        .as_str()
+        .and_then(|s| serde_json::from_str::<Value>(s).ok());
+    if !caption.is_some_and(|c| c["compositional_deconstruction"].is_object()) {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.prompt",
+            "must be a JSON caption with compositional_deconstruction",
+        ));
+    }
+    Ok(())
+}
+
+fn ltx2(request: &Value) -> Result<(), Error> {
+    if request["params"]["length"]
+        .as_i64()
+        .is_some_and(|n| (n - 1) % 8 != 0)
+    {
+        return Err(invalid("params.length"));
+    }
+    Ok(())
+}
+
+fn minimax_h3(request: &Value) -> Result<(), Error> {
+    let inputs = &request["inputs"];
+    let params = &request["params"];
+    let items = |key: &str| inputs[key].as_array().into_iter().flatten();
+    let beyond = |frame: &Value| {
+        params["length"]
+            .as_i64()
+            .is_some_and(|length| frame.as_i64().is_some_and(|frame| frame >= length))
+    };
+    if beyond(&params["frameIndex"]) {
+        return Err(invalid("params.frameIndex"));
+    }
+    for key in ["guideImages", "guideAudios"] {
+        if items(key).any(|guide| beyond(&guide["frame"])) {
+            return Err(invalid(&format!("inputs.{key}")));
+        }
+    }
+    if items("guideImages").next().is_some() && params["fps"].as_i64().unwrap_or(24) != 24 {
+        return Err(error(
+            Code::InputInvalid,
+            "params.fps",
+            "visual guides require 24 fps",
+        ));
+    }
+    check_videos("minimax_h3", request)
+}
+
+pub(crate) fn check_videos(family: &str, request: &Value) -> Result<(), Error> {
+    if family != "minimax_h3" {
+        return Ok(());
+    }
+    let videos = request["inputs"]["videos"].as_array().into_iter().flatten();
+    for (i, video) in videos.enumerate() {
+        let Some(frames) = video["frames"].as_array() else {
+            continue;
+        };
+        let fps = video["fps"].as_f64().unwrap_or(24.);
+        if h3_reference_frames(frames.len(), fps) < H3_MIN_REFERENCE_FRAMES {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("inputs.videos[{i}].frames"),
+                "needs at least 5 frames at 24 fps",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn fibo2(request: &Value) -> Result<(), Error> {
+    let inputs = &request["inputs"];
+    if inputs["images"].as_array().map_or(0, Vec::len) != 1 {
+        return Ok(());
+    }
+    let tokens = |edge: &Value| edge.as_u64().unwrap_or(0).div_ceil(32);
+    if tokens(&inputs["width"]) * tokens(&inputs["height"]) >= 4096 {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.images",
+            "the reference at the output size exceeds the 4096-token context",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn seedvr2_output_size(width: u32, height: u32, resolution: u32) -> Option<(u32, u32)> {
+    let short = width.min(height);
+    if short == 0 || resolution == 0 {
+        return None;
+    }
+    let scale = |edge: u32| {
+        let scaled = u64::from(edge) * u64::from(resolution) + u64::from(short / 2);
+        u32::try_from(scaled / u64::from(short)).ok()
+    };
+    Some((scale(width)?, scale(height)?))
+}
+
+#[test]
+fn scales_from_original_frames() {
+    assert_eq!(seedvr2_output_size(1280, 720, 1080), Some((1920, 1080)));
+    assert_eq!(seedvr2_output_size(720, 1280, 1440), Some((1440, 2560)));
+    assert_eq!(seedvr2_output_size(1920, 1080, 720), Some((1280, 720)));
+    assert_eq!(seedvr2_output_size(20_000_000, 1, 8192), None);
+    assert_eq!(seedvr2_output_size(0, 0, 1080), None);
+}
+
+#[test]
+fn kandinsky_imagesr_canvas_pads_to_one_tile() {
+    assert_eq!(
+        kandinsky_imagesr_canvas_bytes(100, 100, 2),
+        1024 * 1024 * 12
+    );
+    assert_eq!(
+        kandinsky_imagesr_canvas_bytes(100, 100, 4),
+        1024 * 1024 * 12
+    );
+    assert_eq!(
+        kandinsky_imagesr_canvas_bytes(4096, 2048, 2),
+        8192 * 4096 * 12
+    );
+    assert!(kandinsky_imagesr_canvas_bytes(4729, 4729, 2) <= KANDINSKY_IMAGESR_TENSOR_LIMIT);
+    assert!(kandinsky_imagesr_canvas_bytes(4730, 4730, 2) > KANDINSKY_IMAGESR_TENSOR_LIMIT);
+}
+
+#[test]
+fn relay_vsr_output_is_bounded_at_the_minimum_scale() {
+    assert_eq!(
+        relay_vsr_output_bytes(320, 192, 3, 16),
+        (737_280 * 3, 737_280 * 3)
+    );
+    let (window, video) = relay_vsr_output_bytes(3840, 2160, 100, 16);
+    assert!(window > RELAY_VSR_WINDOW_LIMIT && video > RELAY_VSR_VIDEO_LIMIT);
+    let (window, video) = relay_vsr_output_bytes(1920, 1080, 100, 16);
+    assert!(window <= RELAY_VSR_WINDOW_LIMIT && video <= RELAY_VSR_VIDEO_LIMIT);
+}
+
+#[test]
+fn webm_output_limit_uses_the_relay_vsr_scale() {
+    let request = |scale: u64| {
+        serde_json::json!({"params": {"scale": scale, "windowSize": 2},
+            "inputs": {"videos": [{"frames": [1]}]}, "formats": {"video": "webm"}})
+    };
+    let size = Some((4096, 64));
+    assert!(check_output_size("relay_vsr", &request(2), None, size).is_ok());
+    let error = check_output_size("relay_vsr", &request(4), None, size).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("params.scale"));
+}

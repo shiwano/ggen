@@ -1,0 +1,194 @@
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    path::Path,
+    process::{Command, Output},
+};
+
+fn ggen(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_ggen"))
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn devices_end_with_the_cpu() {
+    let output = ggen(&["devices"]);
+    assert!(output.status.success());
+    let body: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let devices = body["devices"].as_array().unwrap();
+    assert_eq!(devices.last().unwrap()["backend"], "cpu");
+}
+
+fn zip(entries: &[(&str, &[u8], u32, bool)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut directory = Vec::new();
+    for &(name, data, mode, deflate) in entries {
+        let body = if deflate {
+            let mut encoder =
+                flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+            encoder.write_all(data).unwrap();
+            encoder.finish().unwrap()
+        } else {
+            data.to_vec()
+        };
+        let method: u16 = if deflate { 8 } else { 0 };
+        let offset = out.len() as u32;
+        out.extend(b"PK\x03\x04");
+        out.extend([20, 0, 0, 0]);
+        out.extend(method.to_le_bytes());
+        out.extend([0; 8]);
+        out.extend((body.len() as u32).to_le_bytes());
+        out.extend((data.len() as u32).to_le_bytes());
+        out.extend((name.len() as u16).to_le_bytes());
+        out.extend([0, 0]);
+        out.extend(name.as_bytes());
+        out.extend(&body);
+        directory.extend(b"PK\x01\x02");
+        directory.extend([20, 3, 20, 0, 0, 0]);
+        directory.extend(method.to_le_bytes());
+        directory.extend([0; 8]);
+        directory.extend((body.len() as u32).to_le_bytes());
+        directory.extend((data.len() as u32).to_le_bytes());
+        directory.extend((name.len() as u16).to_le_bytes());
+        directory.extend([0; 8]);
+        directory.extend((mode << 16).to_le_bytes());
+        directory.extend(offset.to_le_bytes());
+        directory.extend(name.as_bytes());
+    }
+    let start = out.len() as u32;
+    out.extend(&directory);
+    out.extend(b"PK\x05\x06");
+    out.extend([0; 4]);
+    out.extend((entries.len() as u16).to_le_bytes());
+    out.extend((entries.len() as u16).to_le_bytes());
+    out.extend((directory.len() as u32).to_le_bytes());
+    out.extend(start.to_le_bytes());
+    out.extend([0, 0]);
+    out
+}
+
+fn serve_once(body: Vec<u8>) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/ggen.zip", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(&mut stream);
+        let mut line = String::new();
+        while reader.read_line(&mut line).unwrap() > 2 {
+            line.clear();
+        }
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        )
+        .unwrap();
+        stream.write_all(&body).unwrap();
+    });
+    url
+}
+
+fn write_manifest(dir: &Path, url: &str, sha256: &str) -> String {
+    let path = dir.join("manifest.json");
+    let manifest = json!({"version": "0.1.0", "archives": {
+        "linux-x86_64-cpu": {"url": url, "sha256": sha256, "size": 0}}});
+    std::fs::write(&path, manifest.to_string()).unwrap();
+    path.to_str().unwrap().into()
+}
+
+#[test]
+fn bundle_places_a_verified_archive_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = zip(&[
+        ("bin/ggen", b"#!/bin/sh\n", 0o100755, false),
+        ("lib/libengine.so", &[7; 4096], 0o100644, true),
+    ]);
+    let digest = format!("{:x}", Sha256::digest(&archive));
+    let binary_dir = dir.path().join("bin");
+    let binary_dir = binary_dir.to_str().unwrap();
+    let bundle = |manifest: &str| {
+        ggen(&[
+            "bundle",
+            "--binary-dir",
+            binary_dir,
+            "--platform",
+            "linux-x86_64",
+            "--backend",
+            "cpu",
+            "--manifest",
+            manifest,
+        ])
+    };
+
+    let mismatch = write_manifest(dir.path(), &serve_once(archive.clone()), &"0".repeat(64));
+    let output = bundle(&mismatch);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("SHA-256"));
+    assert!(!Path::new(binary_dir).join("linux-x86_64-cpu").exists());
+
+    let placed = Path::new(binary_dir).join("linux-x86_64-cpu");
+    std::fs::create_dir_all(placed.join("bin/stale")).unwrap();
+    let blocked = write_manifest(dir.path(), &serve_once(archive.clone()), &digest);
+    let output = bundle(&blocked);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("remove it"));
+    assert!(placed.join("bin/stale").is_dir(), "nothing is removed");
+    std::fs::remove_dir_all(&placed).unwrap();
+    let manifest = write_manifest(dir.path(), &serve_once(archive), &digest);
+    assert!(bundle(&manifest).status.success());
+    assert_eq!(
+        std::fs::read(placed.join("lib/libengine.so")).unwrap(),
+        [7; 4096]
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(placed.join("bin/ggen"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o755);
+    }
+    assert!(
+        bundle(&manifest).status.success(),
+        "the second run downloads nothing"
+    );
+    let other = tempfile::tempdir().unwrap();
+    let output = bundle(&write_manifest(
+        other.path(),
+        "http://127.0.0.1:9/unused.zip",
+        &"0".repeat(64),
+    ));
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("another archive"));
+}
+
+#[test]
+fn bundle_refuses_an_unknown_platform_or_backend() {
+    let dir = tempfile::tempdir().unwrap();
+    let outside = dir.path().join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    let manifest = dir.path().join("manifest.json");
+    std::fs::write(&manifest, r#"{"version":"0.0.0","archives":{}}"#).unwrap();
+    let binary_dir = dir.path().join("bin");
+    for (platform, backend) in [("linux-x86_64", "../../outside"), ("../outside", "cpu")] {
+        let output = ggen(&[
+            "bundle",
+            "--binary-dir",
+            binary_dir.to_str().unwrap(),
+            "--platform",
+            platform,
+            "--backend",
+            backend,
+            "--manifest",
+            manifest.to_str().unwrap(),
+        ]);
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("invalid value"));
+    }
+    assert!(outside.is_dir());
+}

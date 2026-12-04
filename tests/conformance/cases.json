@@ -1,0 +1,128 @@
+{
+  "cases": [
+    {
+      "name": "image",
+      "kind": "krea2/image.generate",
+      "inputs": { "prompt": "A white ceramic teapot.", "width": 256, "height": 272 },
+      "params": { "seed": 1234567, "steps": 3 },
+      "expect": {
+        "outputs": {
+          "image": { "type": "image", "mediaType": "image/png", "width": 256, "height": 272 }
+        },
+        "request": { "params": { "seed": 1234567, "steps": 3 } },
+        "progress": { "stage": "sample", "total": 3 }
+      }
+    },
+    {
+      "name": "seed is filled in",
+      "kind": "krea2/image.generate",
+      "inputs": { "prompt": "A white ceramic teapot.", "width": 256, "height": 256 },
+      "params": { "steps": 1 },
+      "expect": {
+        "outputs": { "image": { "type": "image" } },
+        "request": { "params": { "seed": { "$type": "integer" } } }
+      }
+    },
+    {
+      "name": "speech with a reference voice",
+      "kind": "qwen3_tts/audio.speech",
+      "inputs": {
+        "prompt": "How are you today?",
+        "audios": [{ "$media": "voice.wav" }],
+        "referenceText": "Good morning."
+      },
+      "expect": {
+        "outputs": {
+          "audio": { "type": "audio", "mediaType": "audio/wav", "sampleRate": 24000, "channels": 1 }
+        }
+      }
+    },
+    {
+      "name": "speech as Ogg Vorbis",
+      "kind": "qwen3_tts/audio.speech",
+      "inputs": { "prompt": "How are you today?", "audios": [{ "$media": "voice.wav" }] },
+      "formats": { "audio": "ogg" },
+      "expect": { "outputs": { "audio": { "type": "audio", "mediaType": "audio/ogg" } } }
+    },
+    {
+      "name": "video",
+      "kind": "ltx2/video.generate",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "images": [{ "$media": "teapot.png" }],
+        "width": 64,
+        "height": 64
+      },
+      "params": { "length": 9, "steps": 2 },
+      "expect": {
+        "outputs": {
+          "video": {
+            "type": "video",
+            "mediaType": "video/webm",
+            "width": 64,
+            "height": 64,
+            "count": 9,
+            "fps": 24,
+            "audio": { "sampleRate": 24000, "channels": 1 }
+          }
+        }
+      }
+    },
+    {
+      "name": "video as frames",
+      "kind": "ltx2/video.generate",
+      "inputs": { "prompt": "Steam rises from the spout.", "width": 64, "height": 64 },
+      "params": { "length": 9, "steps": 2 },
+      "formats": { "video": "png" },
+      "expect": {
+        "outputs": {
+          "frames": { "type": "images", "mediaType": "image/png", "count": 9, "width": 64, "height": 64 },
+          "audio": { "type": "audio", "mediaType": "audio/wav" }
+        }
+      }
+    },
+    {
+      "name": "a failed job carries its log",
+      "kind": "krea2/image.generate",
+      "inputs": { "prompt": "fail:out of luck", "width": 256, "height": 256 },
+      "params": { "steps": 2 },
+      "expect": { "error": { "code": "INTERNAL", "message": "out of luck", "log": true } }
+    },
+    {
+      "name": "an invalid input is rejected",
+      "kind": "krea2/image.generate",
+      "inputs": { "prompt": "A white ceramic teapot.", "width": 250, "height": 256 },
+      "expect": { "error": { "code": "INPUT_INVALID", "field": "inputs.width" } }
+    },
+    {
+      "name": "a missing media file is rejected",
+      "kind": "ltx2/video.generate",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "images": [{ "$media": "missing.png" }],
+        "width": 64,
+        "height": 64
+      },
+      "expect": { "error": { "code": "INPUT_INVALID", "field": "inputs.images[0]" } }
+    },
+    {
+      "name": "an unregistered kind is rejected",
+      "kind": "nope/image.generate",
+      "inputs": { "prompt": "A white ceramic teapot." },
+      "expect": { "error": { "code": "UNSUPPORTED", "field": "kind" } }
+    },
+    {
+      "name": "cancel",
+      "kind": "stable_audio/audio.generate",
+      "inputs": { "prompt": "Rain on a tin roof." },
+      "params": { "steps": 1000 },
+      "cancel": "onProgress",
+      "expect": { "cancelled": true }
+    },
+    {
+      "name": "fetch",
+      "fetch": "krea2",
+      "expect": {}
+    }
+  ]
+}

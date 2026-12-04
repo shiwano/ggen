@@ -1,0 +1,10 @@
+{
+  "kind": "zonos3/audio.speech",
+  "inputs": {
+    "prompt": "Good morning."
+  },
+  "params": {
+    "maxTokens": 128,
+    "seed": 123
+  }
+}

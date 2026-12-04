@@ -1,0 +1,886 @@
+mod parent;
+use bytes::Bytes;
+use clap::Parser;
+use ggen::{
+    error::{Code, Error},
+    openapi::openapi,
+    operations::operations,
+    server::{
+        jobs::Jobs,
+        uploads::{self, Uploads},
+    },
+    stdio,
+};
+use http_body_util::{BodyExt, Full, combinators::BoxBody};
+use hyper::{
+    Method, Request, Response, StatusCode,
+    body::{Body as _, Frame, Incoming, SizeHint},
+    header::{AUTHORIZATION, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HeaderValue},
+    service::service_fn,
+};
+use hyper_util::rt::{TokioIo, TokioTimer};
+use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    convert::Infallible,
+    env,
+    io::{self, Read, Write},
+    net::{IpAddr, TcpListener},
+    path::PathBuf,
+    pin::Pin,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    task::{Context as TaskContext, Poll},
+    time::Duration,
+};
+use tokio::sync::mpsc;
+
+#[derive(Parser)]
+#[command(version)]
+enum Cli {
+    /// Serve the HTTP API
+    Serve(ServeArgs),
+    /// Exchange JSON lines over stdin and stdout
+    Session(SessionArgs),
+    /// Download the default weights of families
+    Fetch(FetchArgs),
+    /// List the GPU backends this machine can run
+    Devices,
+    /// Write binaries and weights for shipping with an application
+    Bundle(BundleArgs),
+}
+
+#[derive(clap::Args)]
+struct BundleArgs {
+    families: Vec<String>,
+    #[arg(long, requires = "backends")]
+    binary_dir: Option<PathBuf>,
+    #[arg(long, default_value_t = ggen::bundle::platform(),
+          value_parser = clap::builder::PossibleValuesParser::new(ggen::bundle::PLATFORMS))]
+    platform: String,
+    #[arg(long = "backend", requires = "binary_dir",
+          value_parser = clap::builder::PossibleValuesParser::new(ggen::bundle::BACKENDS))]
+    backends: Vec<String>,
+    #[arg(long, default_value_t = ggen::bundle::default_manifest())]
+    manifest: String,
+    #[arg(long)]
+    model_dir: Vec<PathBuf>,
+    #[arg(long = "allow-download-host")]
+    allow_download_hosts: Vec<String>,
+}
+
+#[derive(clap::Args)]
+struct FetchArgs {
+    #[arg(required = true)]
+    families: Vec<String>,
+    #[arg(long)]
+    model_dir: Vec<PathBuf>,
+    #[arg(long = "allow-download-host")]
+    allow_download_hosts: Vec<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, clap::ValueEnum)]
+enum EngineKind {
+    Native,
+    Fake,
+}
+
+#[derive(clap::Args)]
+struct EngineArgs {
+    #[arg(long)]
+    model_dir: Vec<PathBuf>,
+    #[arg(long)]
+    backend: Option<String>,
+    #[arg(long, default_value_t = 0)]
+    device: usize,
+    #[arg(long = "allow-download-host")]
+    allow_download_hosts: Vec<String>,
+    #[arg(long, value_enum, default_value_t = EngineKind::Native)]
+    engine: EngineKind,
+    #[arg(long)]
+    offline: bool,
+}
+
+#[derive(clap::Args)]
+struct ServeArgs {
+    #[command(flatten)]
+    engine: EngineArgs,
+    #[arg(long, default_value = "127.0.0.1")]
+    host: IpAddr,
+    #[arg(long, default_value_t = 0)]
+    port: u16,
+    #[arg(long)]
+    api_key_env: Option<String>,
+    #[arg(long)]
+    exit_on_stdin_eof: bool,
+    #[arg(long, default_value_t = 1 << 30)]
+    max_upload_bytes: u64,
+    #[arg(long, default_value_t = 16 << 20)]
+    max_job_bytes: u64,
+    #[arg(long, value_name = "SECONDS", default_value_t = 3600)]
+    job_ttl: u64,
+    #[arg(long, value_name = "SECONDS", default_value_t = 3600)]
+    upload_ttl: u64,
+}
+
+#[derive(clap::Args)]
+struct SessionArgs {
+    #[command(flatten)]
+    engine: EngineArgs,
+    #[arg(long, conflicts_with_all = ["model_dir", "backend", "allow_download_hosts", "engine", "offline"])]
+    url: Option<String>,
+    #[arg(long, requires = "url")]
+    api_key_env: Option<String>,
+    #[arg(long)]
+    output_dir: Option<PathBuf>,
+    #[arg(long, default_value_t = 16 << 20)]
+    max_job_bytes: u64,
+}
+
+struct Started {
+    jobs: Arc<Jobs>,
+    worker: std::thread::JoinHandle<()>,
+    backend: String,
+}
+
+fn model_dirs(dirs: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
+    if !dirs.is_empty() {
+        return Ok(dirs);
+    }
+    let dir = ggen::default_model_dir().ok_or("no default model dir; pass --model-dir")?;
+    Ok(vec![dir])
+}
+
+impl EngineArgs {
+    fn start(self) -> Result<Started, String> {
+        let dirs = model_dirs(self.model_dir)?;
+        if self.engine == EngineKind::Fake {
+            let (jobs, worker) = Jobs::fake_with_hosts(dirs, self.allow_download_hosts);
+            if self.offline {
+                jobs.set_offline();
+            }
+            let backend = "cpu".into();
+            return Ok(Started {
+                jobs,
+                worker,
+                backend,
+            });
+        }
+        let devices = ggen::device::devices();
+        let available: Vec<_> = ["cuda", "rocm", "vulkan", "metal", "cpu"]
+            .into_iter()
+            .filter(|name| devices.iter().any(|device| device.kind() == *name))
+            .collect();
+        let backend = self
+            .backend
+            .or_else(|| available.first().map(|name| name.to_string()))
+            .ok_or("no backend device available")?;
+        if !available.contains(&backend.as_str()) {
+            return Err(format!("backend unavailable: {backend}"));
+        }
+        let engine_backend = devices
+            .iter()
+            .filter(|device| device.kind() == backend)
+            .nth(self.device)
+            .ok_or("unavailable device index")?
+            .id
+            .clone();
+        let (jobs, worker) = Jobs::start(dirs, engine_backend, self.allow_download_hosts);
+        if self.offline {
+            jobs.set_offline();
+        }
+        Ok(Started {
+            jobs,
+            worker,
+            backend,
+        })
+    }
+}
+
+fn api_key(name: Option<String>) -> Result<Option<String>, String> {
+    let key = name
+        .map(|name| env::var(&name).map_err(|e| format!("{name}: {e}")))
+        .transpose()?;
+    if key.as_deref() == Some("") {
+        return Err("empty API key".into());
+    }
+    Ok(key)
+}
+
+fn watch_stop_signals() {
+    #[cfg(unix)]
+    unsafe {
+        let handler = request_stop as extern "C" fn(libc::c_int) as libc::sighandler_t;
+        libc::signal(libc::SIGINT, handler);
+        libc::signal(libc::SIGTERM, handler);
+    }
+}
+
+fn exit_after_grace_period() {
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(5));
+        #[cfg(unix)]
+        unsafe {
+            libc::_exit(0);
+        }
+        #[cfg(windows)]
+        {
+            use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+
+            unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+            std::process::abort();
+        }
+    });
+}
+
+const READ_TIMEOUT: Duration = Duration::from_secs(30);
+const CHUNK: usize = 64 * 1024;
+
+static STOP: AtomicBool = AtomicBool::new(false);
+
+#[cfg(unix)]
+extern "C" fn request_stop(signal: libc::c_int) {
+    STOP.store(true, Ordering::Release);
+    unsafe {
+        libc::signal(signal, libc::SIG_DFL);
+    }
+}
+
+type Body = BoxBody<Bytes, io::Error>;
+
+fn full(bytes: impl Into<Bytes>) -> Body {
+    Full::new(bytes.into())
+        .map_err(|never| match never {})
+        .boxed()
+}
+
+fn with_type(status: u16, media_type: &str, body: Body) -> Response<Body> {
+    let mut response = Response::new(body);
+    *response.status_mut() = StatusCode::from_u16(status).unwrap();
+    response
+        .headers_mut()
+        .insert(CONTENT_TYPE, HeaderValue::from_str(media_type).unwrap());
+    response
+}
+
+fn reply(status: u16, body: Value) -> Response<Body> {
+    with_type(status, "application/json", full(body.to_string()))
+}
+
+fn fail(error: &Error) -> Response<Body> {
+    let status = error.code.http_status().unwrap_or(500);
+    reply(status, error.to_json())
+}
+
+fn closing(error: &Error) -> Response<Body> {
+    let mut response = fail(error);
+    response
+        .headers_mut()
+        .insert(CONNECTION, HeaderValue::from_static("close"));
+    response
+}
+
+fn respond(result: Result<Value, Error>) -> Response<Body> {
+    match result {
+        Ok(body) => reply(200, body),
+        Err(error) => fail(&error),
+    }
+}
+
+fn not_found() -> Error {
+    Error::new(Code::NotFound, "resource not found")
+}
+
+fn header(req: &Request<Incoming>, name: impl hyper::header::AsHeaderName) -> &str {
+    req.headers()
+        .get(name)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("")
+}
+
+fn decode_path(path: &str) -> Option<String> {
+    path.split('/')
+        .map(|segment| {
+            percent_encoding::percent_decode_str(segment)
+                .decode_utf8()
+                .ok()
+                .filter(|s| !s.contains('/'))
+        })
+        .collect::<Option<Vec<_>>>()
+        .map(|segments| segments.join("/"))
+}
+
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    tokio::task::spawn_blocking(work).await.unwrap()
+}
+
+enum BodyError {
+    TooLarge,
+    Failed(io::Error),
+}
+
+fn body_error(error: io::Error, field: &str) -> Error {
+    if error.kind() == io::ErrorKind::TimedOut {
+        Error::new(Code::RequestTimeout, "request body timed out").at(field)
+    } else {
+        error.into()
+    }
+}
+
+async fn next_chunk(body: &mut Incoming) -> Result<Option<Bytes>, io::Error> {
+    loop {
+        let frame = tokio::time::timeout(READ_TIMEOUT, body.frame())
+            .await
+            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "request body timed out"))?;
+        match frame {
+            None => return Ok(None),
+            Some(Err(error)) => return Err(io::Error::other(error)),
+            Some(Ok(frame)) => {
+                if let Ok(data) = frame.into_data() {
+                    return Ok(Some(data));
+                }
+            }
+        }
+    }
+}
+
+fn declared_length(body: &Incoming) -> u64 {
+    body.size_hint().lower()
+}
+
+async fn read_body(body: &mut Incoming, max: u64) -> Result<Vec<u8>, BodyError> {
+    if declared_length(body) > max {
+        return Err(BodyError::TooLarge);
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = next_chunk(body).await.map_err(BodyError::Failed)? {
+        if (bytes.len() + chunk.len()) as u64 > max {
+            return Err(BodyError::TooLarge);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+struct ChannelBody {
+    chunks: mpsc::Receiver<io::Result<Bytes>>,
+    size: u64,
+}
+
+impl hyper::body::Body for ChannelBody {
+    type Data = Bytes;
+    type Error = io::Error;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+    ) -> Poll<Option<Result<Frame<Bytes>, io::Error>>> {
+        self.chunks
+            .poll_recv(cx)
+            .map(|chunk| chunk.map(|chunk| chunk.map(Frame::data)))
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        SizeHint::with_exact(self.size)
+    }
+}
+
+fn stream<R: Read + Send + 'static>(reader: R, size: u64) -> Body {
+    let (send, chunks) = mpsc::channel(4);
+    tokio::spawn(async move {
+        let mut reader = Some(reader);
+        let mut buffer = vec![0; CHUNK];
+        loop {
+            let (r, b, read) = blocking(move || {
+                let mut r: R = reader.unwrap();
+                let read = r.read(&mut buffer);
+                (r, buffer, read)
+            })
+            .await;
+            (reader, buffer) = (Some(r), b);
+            let chunk = match read {
+                Ok(0) => break,
+                Ok(n) => Ok(Bytes::copy_from_slice(&buffer[..n])),
+                Err(error) => Err(error),
+            };
+            let failed = chunk.is_err();
+            if send.send(chunk).await.is_err() || failed {
+                break;
+            }
+        }
+    });
+    ChannelBody { chunks, size }.boxed()
+}
+
+struct Context {
+    uploads: Uploads,
+    jobs: Arc<Jobs>,
+    backend: String,
+    key: Option<String>,
+    max_job_bytes: u64,
+}
+
+impl Context {
+    fn health(&self) -> Value {
+        ggen::server::health(&self.backend, &self.jobs)
+    }
+}
+
+fn query_value(query: &str, name: &str) -> Option<String> {
+    url::form_urlencoded::parse(query.as_bytes())
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.into_owned())
+}
+
+fn query_numbers(query: &str) -> Result<HashMap<String, u64>, Error> {
+    url::form_urlencoded::parse(query.as_bytes())
+        .filter(|(name, _)| matches!(name.as_ref(), "since" | "waitMs" | "offset"))
+        .map(|(name, value)| match value.parse() {
+            Ok(number) => Ok((name.into_owned(), number)),
+            Err(_) => {
+                let message = format!("{name}: expected a non-negative integer");
+                Err(Error::invalid(message).at(name))
+            }
+        })
+        .collect()
+}
+
+async fn submit(mut req: Request<Incoming>, context: Arc<Context>, id: String) -> Response<Body> {
+    let too_large = || {
+        let error = Error::new(Code::PayloadTooLarge, "body exceeds --max-job-bytes");
+        error.at("body")
+    };
+    let body = match read_body(req.body_mut(), context.max_job_bytes).await {
+        Ok(body) => body,
+        Err(BodyError::TooLarge) => return closing(&too_large()),
+        Err(BodyError::Failed(error)) => return closing(&body_error(error, "body")),
+    };
+    let submission = blocking(move || {
+        let body =
+            serde_json::from_slice(&body).map_err(|e| Error::invalid(e.to_string()).at("body"))?;
+        context
+            .jobs
+            .submit_with_uploads(&id, body, Some(&context.uploads))
+    })
+    .await;
+    match submission {
+        Ok(submission) => reply(if submission.created { 201 } else { 200 }, submission.job),
+        Err(error) => fail(&error),
+    }
+}
+
+async fn job_route(
+    req: Request<Incoming>,
+    context: Arc<Context>,
+    id: String,
+    suffix: String,
+) -> Response<Body> {
+    let numbers = match query_numbers(req.uri().query().unwrap_or("")) {
+        Ok(numbers) => numbers,
+        Err(error) => return fail(&error),
+    };
+    let number = |name: &str| numbers.get(name).copied();
+    let jobs = context.jobs.clone();
+    match (req.method().clone(), suffix.as_str()) {
+        (Method::PUT, "") => submit(req, context, id).await,
+        (Method::GET, "") => {
+            let wait = number("waitMs").unwrap_or(0);
+            respond(jobs.wait(&id, number("since"), wait).await)
+        }
+        (Method::POST, "cancel") => respond(blocking(move || jobs.cancel(&id)).await),
+        (Method::DELETE, "") => {
+            respond(blocking(move || jobs.delete(&id).map(|()| json!({}))).await)
+        }
+        (Method::GET, "log") => {
+            let offset = number("offset").unwrap_or(0) as usize;
+            match blocking(move || jobs.log(&id, offset)).await {
+                Ok((bytes, next)) => {
+                    let mut response = with_type(200, "application/octet-stream", full(bytes));
+                    response
+                        .headers_mut()
+                        .insert("X-Next-Offset", HeaderValue::from(next));
+                    response
+                }
+                Err(error) => fail(&error),
+            }
+        }
+        (Method::GET, suffix) => {
+            let output = suffix
+                .strip_prefix("outputs/")
+                .and_then(|path| match path.split_once('/') {
+                    None => Some((path.to_owned(), None)),
+                    Some((name, index)) => index
+                        .parse()
+                        .ok()
+                        .filter(|_| index.bytes().all(|b| b.is_ascii_digit()))
+                        .map(|index| (name.to_owned(), Some(index))),
+                })
+                .ok_or_else(not_found);
+            let output = match output {
+                Ok((name, index)) => blocking(move || jobs.output(&id, &name, index)).await,
+                Err(error) => Err(error),
+            };
+            match output {
+                Ok((reader, size, media_type)) => {
+                    let mut response = with_type(200, media_type, stream(reader, size));
+                    response
+                        .headers_mut()
+                        .insert(CONTENT_LENGTH, HeaderValue::from(size));
+                    response
+                }
+                Err(error) => fail(&error),
+            }
+        }
+        _ => fail(&not_found()),
+    }
+}
+
+async fn put_upload(
+    mut req: Request<Incoming>,
+    context: Arc<Context>,
+    id: String,
+) -> Response<Body> {
+    if declared_length(req.body()) > context.uploads.max_bytes() {
+        return closing(&uploads::too_large());
+    }
+    let media = header(&req, CONTENT_TYPE).to_owned();
+    let store = context.clone();
+    let mut pending = match blocking(move || store.uploads.begin(&id, &media)).await {
+        Ok(uploads::Started::New(pending)) => pending,
+        Ok(uploads::Started::Existing(metadata)) => {
+            let mut response = reply(200, metadata);
+            response
+                .headers_mut()
+                .insert(CONNECTION, HeaderValue::from_static("close"));
+            return response;
+        }
+        Err(error) => return closing(&error),
+    };
+    loop {
+        let chunk = match next_chunk(req.body_mut()).await {
+            Ok(Some(chunk)) => chunk,
+            Ok(None) => break,
+            Err(error) => return closing(&body_error(error, "upload")),
+        };
+        let written = blocking(move || pending.write(&chunk).map(|()| pending)).await;
+        pending = match written {
+            Ok(pending) => pending,
+            Err(error) => return closing(&error),
+        };
+    }
+    respond(blocking(move || context.uploads.finish(pending)).await)
+}
+
+async fn upload_route(req: Request<Incoming>, context: Arc<Context>, id: String) -> Response<Body> {
+    match req.method().clone() {
+        Method::PUT => put_upload(req, context, id).await,
+        Method::HEAD => {
+            let status = if context.uploads.metadata(&id).is_some() {
+                StatusCode::OK
+            } else {
+                StatusCode::NOT_FOUND
+            };
+            let mut response = Response::new(full(Bytes::new()));
+            *response.status_mut() = status;
+            response
+        }
+        Method::DELETE if context.uploads.delete(&id) => reply(200, json!({})),
+        Method::DELETE => fail(&Error::new(Code::NotFound, "upload not found")),
+        _ => fail(&not_found()),
+    }
+}
+
+async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Body> {
+    if context
+        .key
+        .as_deref()
+        .is_some_and(|key| header(&req, AUTHORIZATION).strip_prefix("Bearer ") != Some(key))
+    {
+        return fail(&Error::new(Code::Unauthorized, "invalid bearer token"));
+    }
+    let Some(url) = decode_path(req.uri().path()) else {
+        return fail(&not_found());
+    };
+    if let Some(path) = url.strip_prefix("/v1/jobs/") {
+        let (id, suffix) = path.split_once('/').unwrap_or((path, ""));
+        let (id, suffix) = (id.to_owned(), suffix.to_owned());
+        return job_route(req, context, id, suffix).await;
+    }
+    if let Some(id) = url.strip_prefix("/v1/uploads/") {
+        let id = id.to_owned();
+        return upload_route(req, context, id).await;
+    }
+    match (req.method().clone(), url.as_str()) {
+        (Method::GET, "/v1/health") => reply(200, blocking(move || context.health()).await),
+        (Method::POST, "/v1/unload") => {
+            respond(blocking(move || context.jobs.unload().map(|()| context.health())).await)
+        }
+        (Method::GET, "/v1/operations") => reply(200, operations()),
+        (Method::GET, "/v1/jobs") => {
+            let status = query_value(req.uri().query().unwrap_or(""), "status");
+            respond(blocking(move || context.jobs.list(status.as_deref())).await)
+        }
+        (Method::GET, "/v1/uploads") => reply(200, context.uploads.list()),
+        (Method::GET, "/v1/openapi.json") => reply(200, openapi().clone()),
+        _ => fail(&not_found()),
+    }
+}
+
+async fn serve_http(listener: tokio::net::TcpListener, context: Arc<Context>) {
+    loop {
+        let stream = match listener.accept().await {
+            Ok((stream, _)) => stream,
+            Err(error) => {
+                eprintln!("accept failed: {error}");
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                continue;
+            }
+        };
+        let context = context.clone();
+        tokio::spawn(async move {
+            let service = service_fn(move |req| {
+                let context = context.clone();
+                async move { Ok::<_, Infallible>(dispatch(req, context).await) }
+            });
+            let _ = hyper::server::conn::http1::Builder::new()
+                .timer(TokioTimer::new())
+                .header_read_timeout(READ_TIMEOUT)
+                .half_close(true)
+                .serve_connection(TokioIo::new(stream), service)
+                .await;
+        });
+    }
+}
+
+fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let parent = parent::Parent::current()?;
+    let key = api_key(args.api_key_env)?;
+    let listener = TcpListener::bind((args.host, args.port))?;
+    listener.set_nonblocking(true)?;
+    let port = listener.local_addr()?.port();
+    let Started {
+        jobs,
+        worker,
+        backend,
+    } = args.engine.start()?;
+    jobs.set_ttl(Duration::from_secs(args.job_ttl));
+    let context = Arc::new(Context {
+        uploads: Uploads::with_limit(args.max_upload_bytes)?
+            .with_ttl(Duration::from_secs(args.upload_ttl)),
+        jobs: jobs.clone(),
+        backend,
+        key,
+        max_job_bytes: args.max_job_bytes,
+    });
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let listener = {
+        let _guard = runtime.enter();
+        tokio::net::TcpListener::from_std(listener)?
+    };
+    let sweeping = Arc::downgrade(&context);
+    std::thread::spawn(move || {
+        while let Some(context) = sweeping.upgrade() {
+            let interval = context.uploads.sweep();
+            drop(context);
+            std::thread::sleep(interval);
+        }
+    });
+    runtime.spawn(serve_http(listener, context));
+    println!(
+        "{}",
+        json!({"event":"listening","host":args.host,"port":port})
+    );
+    io::stdout().flush()?;
+    watch_stop_signals();
+    if args.exit_on_stdin_eof {
+        std::thread::spawn(move || {
+            let mut buffer = [0; 4096];
+            while matches!(io::stdin().read(&mut buffer), Ok(n) if n > 0) {}
+            STOP.store(true, Ordering::Release);
+        });
+    }
+    while parent.alive() && !STOP.load(Ordering::Acquire) {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    exit_after_grace_period();
+    jobs.stop();
+    runtime.shutdown_background();
+    ggen::output::remove_directory();
+    worker.join().map_err(|_| "job worker panicked")?;
+    Ok(())
+}
+
+fn session(args: SessionArgs) -> i32 {
+    let fail = |message: String| {
+        let error = Error::internal(message);
+        println!(
+            "{}",
+            json!({"type": "error", "error": error.to_json()["error"]})
+        );
+        1
+    };
+    let parent = match parent::Parent::current() {
+        Ok(parent) => parent,
+        Err(error) => return fail(error.to_string()),
+    };
+    watch_stop_signals();
+    let stopped = move || !parent.alive() || STOP.load(Ordering::Acquire);
+    let mut options = stdio::Options {
+        output_dir: args.output_dir,
+        max_line_bytes: args.max_job_bytes,
+        closing: || {},
+    };
+    let input = io::BufReader::new(io::stdin());
+    let output = Box::new(io::stdout());
+    if let Some(url) = args.url {
+        let key = match api_key(args.api_key_env) {
+            Ok(key) => key,
+            Err(error) => return fail(error),
+        };
+        options.closing = exit_after_grace_period;
+        return stdio::run(
+            stdio::Relay::new(&url, key),
+            options,
+            input,
+            output,
+            stopped,
+        );
+    }
+    let Started {
+        jobs,
+        worker,
+        backend,
+    } = match args.engine.start() {
+        Ok(started) => started,
+        Err(error) => return fail(error),
+    };
+    let local = match stdio::Local::new(jobs.clone(), backend) {
+        Ok(local) => local,
+        Err(error) => return fail(error.to_string()),
+    };
+    let status = stdio::run(local, options, input, output, stopped);
+    exit_after_grace_period();
+    jobs.stop();
+    ggen::output::remove_directory();
+    let _ = worker.join();
+    status
+}
+
+fn fetch(args: FetchArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let dirs = model_dirs(args.model_dir)?;
+    exit_on_error(fetch_families(
+        dirs,
+        args.allow_download_hosts,
+        args.families,
+    ))
+}
+
+fn exit_on_error(
+    result: Result<(), Error>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    if let Err(error) = result {
+        eprintln!("{}", error.to_json());
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+fn fetch_families(
+    dirs: Vec<PathBuf>,
+    hosts: Vec<String>,
+    families: Vec<String>,
+) -> Result<(), Error> {
+    let (jobs, worker) = Jobs::start(dirs, "cpu".into(), hosts);
+    watch_stop_signals();
+    let mut result = Ok(());
+    for family in families {
+        let id = format!("fetch-{family}");
+        let body = json!({"kind": ggen::operations::FETCH, "family": family});
+        let mut job = match jobs.submit(&id, body) {
+            Ok(submission) => submission.job,
+            Err(error) => {
+                result = Err(error);
+                break;
+            }
+        };
+        let mut reported = Value::Null;
+        while !matches!(
+            job["status"].as_str(),
+            Some("succeeded" | "failed" | "cancelled")
+        ) {
+            if STOP.load(Ordering::Acquire) {
+                jobs.cancel(&id)?;
+            }
+            let progress = &job["progress"];
+            if !progress.is_null() && *progress != reported {
+                eprintln!(
+                    "{family}: {} {}/{}",
+                    progress["stage"].as_str().unwrap_or_default(),
+                    progress["completed"],
+                    progress["total"]
+                );
+                reported = progress.clone();
+            }
+            job = jobs.get(&id, job["revision"].as_u64(), 200)?;
+        }
+        if job["status"] != "succeeded" {
+            result = Err(Error::from_detail(&job["error"]).unwrap_or_else(Error::cancelled));
+            break;
+        }
+        eprintln!("{family}: done");
+    }
+    jobs.stop();
+    if worker.join().is_err() {
+        return Err(Error::internal("job worker panicked"));
+    }
+    result
+}
+
+fn bundle(args: BundleArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    if args.families.is_empty() && args.binary_dir.is_none() {
+        return Err("pass families, --binary-dir, or both".into());
+    }
+    if let Some(binary_dir) = &args.binary_dir {
+        let manifest = ggen::bundle::read_manifest(&args.manifest)?;
+        for backend in &args.backends {
+            let dir = ggen::bundle::install(&manifest, &args.platform, backend, binary_dir)?;
+            eprintln!("{}", dir.display());
+        }
+    }
+    if args.families.is_empty() {
+        return Ok(());
+    }
+    let dirs = model_dirs(args.model_dir)?;
+    exit_on_error(fetch_families(
+        dirs,
+        args.allow_download_hosts,
+        args.families,
+    ))
+}
+
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Error: {error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    match Cli::parse() {
+        Cli::Serve(args) => serve(args),
+        Cli::Session(args) => std::process::exit(session(args)),
+        Cli::Fetch(args) => fetch(args),
+        Cli::Devices => {
+            println!("{}", ggen::probe::devices());
+            Ok(())
+        }
+        Cli::Bundle(args) => bundle(args),
+    }
+}

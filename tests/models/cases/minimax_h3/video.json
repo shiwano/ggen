@@ -1,0 +1,32 @@
+{
+  "kind": "minimax_h3/video.generate",
+  "inputs": {
+    "prompt": "The white teapot rests on the table while a sustained musical tone plays.",
+    "width": 320,
+    "height": 192,
+    "images": [],
+    "audios": [],
+    "guideImages": [
+      {
+        "frame": 0,
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      }
+    ],
+    "guideAudios": [
+      {
+        "frame": 0,
+        "upload": "sha256:68d28f98d80c873010711480657944bd6a526b55f0d54c0b089b98cc4051c9f1"
+      }
+    ]
+  },
+  "params": {
+    "seed": 123,
+    "steps": 2,
+    "length": 5,
+    "refImageSize": "match",
+    "fps": 24
+  },
+  "formats": {
+    "video": "png"
+  }
+}

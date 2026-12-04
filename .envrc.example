@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+# Dev shell for one backend; the default is cpu on Linux and metal on macOS.
+use flake
+# use flake .#cuda    # Linux, NVIDIA
+# use flake .#rocm    # Linux, AMD
+# use flake .#vulkan  # Linux
+# use flake .#metal   # macOS
+
+# export CMAKE_BUILD_PARALLEL_LEVEL=4
+# export HF_TOKEN=""

@@ -1,0 +1,9 @@
+{
+  "kind": "fish_drama3/audio.speech",
+  "inputs": {
+    "prompt": "Good morning."
+  },
+  "params": {
+    "seed": 123
+  }
+}

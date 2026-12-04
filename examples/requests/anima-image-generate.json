@@ -1,0 +1,11 @@
+{
+  "kind": "anima/image.generate",
+  "inputs": {
+    "prompt": "masterpiece, best quality, safe, 1girl, solo, white teapot, holding teapot, blue tablecloth, afternoon sunlight, indoors",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 1234567
+  }
+}

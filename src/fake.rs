@@ -1,0 +1,123 @@
+use crate::{
+    error::Error,
+    operations::lookup,
+    output::{Artifact, OutputWriter, pcm_wav},
+    session::Session,
+};
+use serde_json::Value;
+use std::{path::Path, time::Duration};
+
+const STEP: Duration = Duration::from_millis(20);
+const SAMPLE_RATE: u32 = 24000;
+
+pub struct FakeSession;
+
+fn input_size(request: &Value) -> Option<(u32, u32)> {
+    let inputs = &request["inputs"];
+    if let (Some(width), Some(height)) = (inputs["width"].as_u64(), inputs["height"].as_u64()) {
+        return Some((width as u32, height as u32));
+    }
+    let path = inputs["images"][0]
+        .as_str()
+        .or_else(|| inputs["videos"][0]["frames"][0].as_str())?;
+    let (width, height, _) = crate::codec::read_png(Path::new(path)).ok()?;
+    let scale = request["params"]["scale"].as_u64().unwrap_or(1) as u32;
+    Some((width * scale, height * scale))
+}
+
+fn png(width: u32, height: u32, shade: u64) -> Result<Vec<u8>, Error> {
+    let mut pixels = Vec::with_capacity((width * height * 3) as usize);
+    for y in 0..height {
+        for x in 0..width {
+            pixels.extend_from_slice(&[
+                (shade.wrapping_mul(37) % 256) as u8,
+                (x * 255 / width.max(1)) as u8,
+                (y * 255 / height.max(1)) as u8,
+            ]);
+        }
+    }
+    let mut bytes = Vec::new();
+    crate::codec::write_png(&mut bytes, width, height, &pixels)?;
+    Ok(bytes)
+}
+
+impl Session for FakeSession {
+    fn generate(
+        &mut self,
+        request: &Value,
+        progress: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let (inputs, params) = (&request["inputs"], &request["params"]);
+        let steps = params["steps"].as_i64().unwrap_or(4).max(1);
+        for step in 1..=steps {
+            std::thread::sleep(STEP);
+            if !progress("sample", step, steps) {
+                return Err(Error::cancelled());
+            }
+            if let Some(message) = inputs["prompt"]
+                .as_str()
+                .and_then(|p| p.strip_prefix("fail:"))
+            {
+                return Err(Error::internal(message.trim()));
+            }
+        }
+        let seed = params["seed"].as_u64().unwrap_or(0);
+        let (width, height) = input_size(request).unwrap_or((64, 64));
+        let video = &inputs["videos"][0];
+        let frames = params["length"]
+            .as_u64()
+            .or_else(|| video["frames"].as_array().map(|f| f.len() as u64))
+            .unwrap_or(2);
+        let fps = params["fps"]
+            .as_f64()
+            .or(video["fps"].as_f64())
+            .unwrap_or(24.);
+        let seconds = params["duration"]
+            .as_f64()
+            .or(params["maxDuration"].as_f64())
+            .unwrap_or(
+                if inputs["videos"].is_array() || params["fps"].is_number() {
+                    frames as f64 / fps
+                } else {
+                    1.
+                },
+            )
+            .clamp(0.1, 30.);
+        let operation = lookup(request["kind"].as_str().unwrap_or("")).unwrap();
+        let mut out = OutputWriter::new()?;
+        let mut artifacts = Vec::new();
+        for (name, output) in operation["outputs"].as_object().unwrap() {
+            match output["type"].as_str().unwrap() {
+                "image" => {
+                    let bytes = png(width, height, seed)?;
+                    artifacts
+                        .push(out.image(name.clone(), |f| std::io::Write::write_all(f, &bytes))?);
+                }
+                "image[]" => {
+                    for index in 0..frames as usize {
+                        let bytes = png(width, height, seed + index as u64)?;
+                        artifacts.push(
+                            out.image_item(name, index, |f| std::io::Write::write_all(f, &bytes))?,
+                        );
+                    }
+                }
+                "audio" if output["required"] != false || video["audio"].is_string() => {
+                    let count = (seconds * f64::from(SAMPLE_RATE)) as usize;
+                    let pitch = 220. * (1 + seed % 4) as f32;
+                    let samples: Vec<f32> = (0..count)
+                        .map(|i| {
+                            let t = i as f32 / SAMPLE_RATE as f32;
+                            0.25 * (std::f32::consts::TAU * pitch * t).sin()
+                        })
+                        .collect();
+                    artifacts.push(
+                        pcm_wav(&mut out, 1, SAMPLE_RATE, &samples)
+                            .map_err(|e| Error::internal(e.to_string()))?,
+                    );
+                }
+                _ => {}
+            }
+        }
+        Ok(artifacts)
+    }
+}

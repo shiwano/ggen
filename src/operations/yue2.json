@@ -1,0 +1,96 @@
+{
+  "family": "yue2",
+  "operation": "audio.generate",
+  "components": {
+    "vae": {
+      "packageFile": "yue2-vae-f16.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/Yue2-3B-GGUF/yue2-vae-f16.gguf",
+        "url": "https://huggingface.co/audio-cpp/Yue2-3B-GGUF/resolve/main/yue2-vae-f16.gguf",
+        "sha256": "d4f4a05d8f291ae820cd1e43609da3fa91b56465810091a2b08c3350b751719d"
+      }
+    },
+    "modelConfig": {
+      "packageFile": "sidecars/yue2-model-config.json",
+      "default": {
+        "file": "huggingface.co/audio-cpp/Yue2-3B-GGUF/sidecars/yue2-model-config.json",
+        "url": "https://huggingface.co/audio-cpp/Yue2-3B-GGUF/resolve/main/sidecars/yue2-model-config.json",
+        "sha256": "ad3477bbef890bf98ae196c1e4b44779494a6231c4ab66f32708eabadf265329"
+      }
+    },
+    "generationConfig": {
+      "packageFile": "sidecars/yue2-generation-config.json",
+      "default": {
+        "file": "huggingface.co/audio-cpp/Yue2-3B-GGUF/sidecars/yue2-generation-config.json",
+        "url": "https://huggingface.co/audio-cpp/Yue2-3B-GGUF/resolve/main/sidecars/yue2-generation-config.json",
+        "sha256": "203830cebde6e3644eb291925362990d198e66c3b6006cd11f1aaa21904bcc61"
+      }
+    },
+    "tokenizer": {
+      "packageFile": "sidecars/yue2-qwen.tiktoken",
+      "default": {
+        "file": "huggingface.co/audio-cpp/Yue2-3B-GGUF/sidecars/yue2-qwen.tiktoken",
+        "url": "https://huggingface.co/audio-cpp/Yue2-3B-GGUF/resolve/main/sidecars/yue2-qwen.tiktoken",
+        "sha256": "b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186"
+      }
+    },
+    "vaeConfig": {
+      "packageFile": "sidecars/yue2-vae-config.json",
+      "default": {
+        "file": "huggingface.co/audio-cpp/Yue2-3B-GGUF/sidecars/yue2-vae-config.json",
+        "url": "https://huggingface.co/audio-cpp/Yue2-3B-GGUF/resolve/main/sidecars/yue2-vae-config.json",
+        "sha256": "f0191bb9694009956de44e0c361a6f1334760be4c8f848e599bde242a54a0970"
+      }
+    },
+    "model": {
+      "packageFile": "yue2-3b-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/Yue2-3B-GGUF/yue2-3b-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/Yue2-3B-GGUF/resolve/main/yue2-3b-q8_0.gguf",
+        "sha256": "52be345b5155bf9ef0b2411e7df8d1d2b8e13b6d977a2f70c35612ec69b1f591"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "lyrics": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "bpm": {
+      "type": "integer",
+      "default": 120,
+      "min": 1,
+      "max": 600
+    },
+    "mode": {
+      "type": "string",
+      "default": "full",
+      "enum": [
+        "full",
+        "melody"
+      ]
+    },
+    "maxDuration": {
+      "type": "number",
+      "default": 360,
+      "min": 0.01
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

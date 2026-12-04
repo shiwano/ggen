@@ -1,0 +1,74 @@
+{
+  "family": "zonos2",
+  "operation": "audio.speech",
+  "components": {
+    "model": {
+      "packageFile": "zonos2-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/Zyphra/ZONOS2-GGUF/zonos2-q8_0.gguf",
+        "url": "https://huggingface.co/Zyphra/ZONOS2-GGUF/resolve/main/zonos2-q8_0.gguf",
+        "sha256": "42dbdc642936bee4c9b0ed3045eadd815aba2166038d41b9abd04d683e911fb4"
+      }
+    },
+    "dac": {
+      "packageFile": "dac.gguf",
+      "default": {
+        "file": "huggingface.co/Zyphra/ZONOS2-GGUF/dac.gguf",
+        "url": "https://huggingface.co/Zyphra/ZONOS2-GGUF/resolve/main/dac.gguf",
+        "sha256": "b5330fc112cfac5e7bae511a5083915ce5028899de4d7a4193dcc5874063532c"
+      }
+    },
+    "speakerEncoder": {
+      "packageFile": "spk-encoder.gguf",
+      "default": {
+        "file": "huggingface.co/Zyphra/ZONOS2-GGUF/spk-encoder.gguf",
+        "url": "https://huggingface.co/Zyphra/ZONOS2-GGUF/resolve/main/spk-encoder.gguf",
+        "sha256": "284849980047a811e2c2a13ce7527c8a6a286021df152e5325533d783240eb6d"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "maxTokens": {
+      "type": "integer",
+      "default": 1024,
+      "min": 1,
+      "max": 16384
+    },
+    "accurateMode": {
+      "type": "boolean",
+      "default": true
+    },
+    "repetitionPenalty": {
+      "type": "number",
+      "default": 1.2,
+      "min": 0.01
+    },
+    "cleanSpeakerBackground": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

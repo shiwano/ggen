@@ -1,0 +1,124 @@
+{
+  description = "ggen inference server";
+  inputs.self.submodules = true;
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+  outputs = { self, nixpkgs }:
+    let
+      systems = [ "x86_64-linux" "aarch64-darwin" ];
+      each = nixpkgs.lib.genAttrs systems;
+      packages = each (system:
+        let
+          pkgs = import nixpkgs { inherit system; config.allowUnfree = true; };
+          lib = pkgs.lib;
+          build = backend:
+            let
+              cuda = backend == "cuda";
+              rocm = backend == "rocm";
+              vulkan = backend == "vulkan";
+            in pkgs.rustPlatform.buildRustPackage {
+              pname = "ggen";
+              version = "0.1.0";
+              src = lib.fileset.toSource {
+                root = ./.;
+                fileset = lib.fileset.difference ./. (lib.fileset.unions [
+                  ./README.md
+                  ./AGENTS.md
+                  ./CLAUDE.md
+                  ./.github
+                  (lib.fileset.maybeMissing ./clients)
+                  (lib.fileset.fileFilter (file: file.hasExt "py") ./tests/models)
+                ]);
+              };
+              cargoLock.lockFile = ./Cargo.lock;
+              buildFeatures = lib.optional (backend != "cpu") backend;
+              nativeBuildInputs = [ pkgs.cmake pkgs.pkg-config pkgs.nasm pkgs.perl pkgs.rustPlatform.bindgenHook ]
+                ++ lib.optionals cuda [ pkgs.cudaPackages.cuda_nvcc pkgs.autoAddDriverRunpath ]
+                ++ lib.optionals vulkan [ pkgs.glslang pkgs.shaderc ]
+                ++ lib.optionals rocm [ pkgs.rocmPackages.clr ];
+              buildInputs = lib.optionals pkgs.stdenv.isDarwin [ pkgs.llvmPackages.openmp ]
+                ++ lib.optionals cuda [ pkgs.cudaPackages.cudatoolkit ]
+                ++ lib.optionals vulkan [ pkgs.vulkan-headers pkgs.vulkan-loader ]
+                ++ lib.optionals rocm (with pkgs.rocmPackages; [ hipblas rocblas hipcub rocprim rocm-device-libs rocm-comgr rocm-runtime ]);
+              env = lib.optionalAttrs cuda { CUDAARCHS = "120"; };
+              dontUseCmakeConfigure = true;
+              preBuild = lib.optionalString cuda ''
+                export CMAKE_BUILD_PARALLEL_LEVEL="''${CMAKE_BUILD_PARALLEL_LEVEL:-$NIX_BUILD_CORES}"
+              '';
+              passthru = { inherit backend; };
+              doCheck = backend == "cpu";
+              doInstallCheck = pkgs.stdenv.isDarwin;
+              installCheckPhase = ''
+                "$out/bin/ggen" --help > /dev/null
+              '';
+              postInstall = ''
+                mkdir -p $out/lib
+                for engine in stable-diffusion.cpp audio.cpp; do
+                  engineDir=$(find target -type d -path "*/engines/*/$engine/bin" -print -quit)
+                  find "$engineDir" -maxdepth 1 \( -name '*.so*' -o -name '*.dylib' \) -exec cp -P {} $out/lib/ \;
+                done
+              '' + lib.optionalString pkgs.stdenv.isLinux ''
+                server="$out/bin/ggen"
+                runtime=$(patchelf --print-rpath "$server" | tr ':' '\n' | sed '/^\/build\//d' | paste -sd:)
+                patchelf --set-rpath "$out/lib:$runtime" "$server"
+              '';
+            };
+          backends = if pkgs.stdenv.isDarwin then [ "metal" ] else [ "cpu" "cuda" "rocm" "vulkan" ];
+          variants = lib.genAttrs backends build;
+        in variants // { default = if pkgs.stdenv.isDarwin then variants.metal else variants.cpu; });
+    in {
+      inherit packages;
+      checks.x86_64-linux.cpu = packages.x86_64-linux.cpu;
+      checks.aarch64-darwin.metal = packages.aarch64-darwin.metal;
+      devShells = each (system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          gh-actions-lock =
+            let
+              version = "0.4.0";
+              dist = {
+                x86_64-linux = { suffix = "linux-amd64"; sha256 = "f9da98f2a6e9e0ae77deadf9a2319a8a86bb002b541cc3203b247cc59fb04842"; };
+                aarch64-darwin = { suffix = "darwin-arm64"; sha256 = "5934d40f8cc78ed3e9be15ba43fc82c2432cbf3aa088107f923878df07099bec"; };
+              }.${system};
+            in pkgs.stdenvNoCC.mkDerivation {
+              pname = "gh-actions-lock";
+              inherit version;
+              src = pkgs.fetchurl {
+                url = "https://github.com/github/gh-actions-lock/releases/download/v${version}/${dist.suffix}";
+                inherit (dist) sha256;
+              };
+              dontUnpack = true;
+              installPhase = ''
+                runHook preInstall
+                install -Dm755 $src $out/bin/gh-actions-lock
+                runHook postInstall
+              '';
+              meta.mainProgram = "gh-actions-lock";
+            };
+        in builtins.mapAttrs (_: package: pkgs.mkShell ({
+            inputsFrom = [ package ];
+            packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 gh-actions-lock ];
+            GGEN_BACKEND = package.backend;
+            CMAKE_C_COMPILER_LAUNCHER = "ccache";
+            CMAKE_CXX_COMPILER_LAUNCHER = "ccache";
+            CMAKE_CUDA_COMPILER_LAUNCHER = "ccache";
+            CMAKE_HIP_COMPILER_LAUNCHER = "ccache";
+            CCACHE_NOHASHDIR = "1";
+            shellHook = ''
+              export CCACHE_BASEDIR="$PWD"
+              if git rev-parse --git-dir >/dev/null 2>&1; then
+                git config --local core.hooksPath scripts/git-hooks
+              fi
+            '' + nixpkgs.lib.optionalString (package ? CUDAARCHS) ''
+              for driver in /run/opengl-driver/lib /usr/lib/wsl/lib; do
+                if [ -d "$driver" ]; then
+                  export LD_LIBRARY_PATH="$driver''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+                fi
+              done
+            '';
+          }
+          // nixpkgs.lib.optionalAttrs (package ? CUDAARCHS) {
+            inherit (package) CUDAARCHS;
+          })) packages.${system});
+    };
+}

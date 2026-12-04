@@ -1,0 +1,27 @@
+{
+  "kind": "relay_vsr/video.upscale",
+  "inputs": {
+    "videos": [
+      {
+        "fps": 24,
+        "frames": [
+          {
+            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+          },
+          {
+            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+          },
+          {
+            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+          }
+        ]
+      }
+    ]
+  },
+  "params": {
+    "seed": 123
+  },
+  "formats": {
+    "video": "png"
+  }
+}

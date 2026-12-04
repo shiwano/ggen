@@ -1,0 +1,12 @@
+{
+  "kind": "krea2/image.generate",
+  "inputs": {
+    "prompt": "A white ceramic teapot on a blue linen cloth in afternoon light.",
+    "width": 1280,
+    "height": 720
+  },
+  "params": {
+    "seed": 1234567,
+    "steps": 8
+  }
+}

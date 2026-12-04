@@ -1,0 +1,18 @@
+{
+  "kind": "ltx2/video.generate",
+  "inputs": {
+    "prompt": "The white teapot rests on the table while steam rises from its spout.",
+    "width": 320,
+    "height": 192,
+    "images": [
+      {
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      }
+    ]
+  },
+  "params": {
+    "seed": 123,
+    "length": 25,
+    "fps": 24
+  }
+}

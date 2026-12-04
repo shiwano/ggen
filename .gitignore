@@ -1,0 +1,8 @@
+/target/
+/dist/
+/models/*
+!/models/.gitkeep
+/tests/models/out/
+__pycache__/
+/.envrc
+/.direnv/

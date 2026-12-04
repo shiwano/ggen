@@ -1,0 +1,76 @@
+{
+  "family": "qwen3_tts",
+  "operation": "audio.speech",
+  "components": {
+    "model": {
+      "packageFile": "qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+        "sha256": "92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6"
+      }
+    },
+    "asr": {
+      "required": false,
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+        "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    },
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "referenceText": {
+      "type": "string",
+      "required": false
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 4294967295
+    },
+    "language": {
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "ru",
+        "pt",
+        "es",
+        "it"
+      ]
+    },
+    "maxTokens": {
+      "description": "Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config.",
+      "type": "integer",
+      "required": false,
+      "min": 1,
+      "max": 8192
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

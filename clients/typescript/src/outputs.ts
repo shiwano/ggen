@@ -1,0 +1,172 @@
+import { randomUUID } from "node:crypto";
+import { createReadStream, statSync } from "node:fs";
+import { copyFile, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { Readable } from "node:stream";
+import type { components } from "./openapi.ts";
+
+type S = components["schemas"];
+
+/**
+ * Where `save` moved each session file, and the file's identity there, so a resubmitted job's
+ * outputs point to it.
+ */
+export type Moves = Map<string, { path: string; dev: number; ino: number }>;
+
+export class GGenFile {
+  readonly name: string;
+  readonly mediaType: string;
+  readonly size: number;
+  readonly sha256: string;
+  readonly #origin: string;
+  readonly #moves: Moves;
+
+  constructor(
+    output: {
+      name: string;
+      mediaType: string;
+      size: number;
+      sha256: string;
+      file: string;
+    },
+    moves: Moves = new Map(),
+  ) {
+    this.name = output.name;
+    this.mediaType = output.mediaType;
+    this.size = output.size;
+    this.sha256 = output.sha256;
+    this.#origin = output.file;
+    this.#moves = moves;
+  }
+
+  /** Absolute path of the file. Removed at `close` unless saved. */
+  get file(): string {
+    const moved = this.#moves.get(this.#origin);
+    if (!moved) return this.#origin;
+    const now = statSync(moved.path, { throwIfNoEntry: false });
+    if (now && (now.dev !== moved.dev || now.ino !== moved.ino)) {
+      throw new Error(`${moved.path} no longer holds ${this.name}; it was overwritten`);
+    }
+    return moved.path;
+  }
+
+  async bytes(): Promise<Uint8Array> {
+    return new Uint8Array(await readFile(this.file));
+  }
+
+  stream(): ReadableStream<Uint8Array> {
+    return Readable.toWeb(createReadStream(this.file)) as ReadableStream<Uint8Array>;
+  }
+
+  /** Moves the file to `path`; `file` is `path` afterwards, also in a resubmitted job's result. */
+  async save(path: string): Promise<void> {
+    const target = resolve(path);
+    await mkdir(dirname(target), { recursive: true });
+    const source = this.file;
+    let identity = await stat(source);
+    try {
+      await rename(source, target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EXDEV") throw error;
+      const copy = `${target}.${randomUUID()}.tmp`;
+      try {
+        await copyFile(source, copy);
+        identity = await stat(copy);
+        await rename(copy, target);
+      } finally {
+        await rm(copy, { force: true });
+      }
+      await rm(source, { force: true });
+    }
+    const { dev, ino } = identity;
+    this.#moves.set(this.#origin, { path: target, dev, ino });
+  }
+}
+
+export class GGenImage extends GGenFile {
+  readonly width: number;
+  readonly height: number;
+
+  constructor(output: S["SessionImageOutput"], moves?: Moves) {
+    super(output, moves);
+    this.width = output.width;
+    this.height = output.height;
+  }
+}
+
+export class GGenAudio extends GGenFile {
+  readonly sampleRate: number;
+  readonly channels: number;
+
+  constructor(output: S["SessionAudioOutput"], moves?: Moves) {
+    super(output, moves);
+    this.sampleRate = output.sampleRate;
+    this.channels = output.channels;
+  }
+}
+
+export class GGenVideo extends GGenFile {
+  readonly width: number;
+  readonly height: number;
+  readonly fps: number;
+  /** Number of frames. */
+  readonly count: number;
+  readonly audio: { sampleRate: number; channels: number } | undefined;
+
+  constructor(output: S["SessionVideoOutput"], moves?: Moves) {
+    super(output, moves);
+    this.width = output.width;
+    this.height = output.height;
+    this.fps = output.fps;
+    this.count = output.count;
+    this.audio = output.audio;
+  }
+}
+
+export class GGenImages {
+  readonly name: string;
+  readonly mediaType: string;
+  readonly count: number;
+  readonly width: number;
+  readonly height: number;
+  readonly fps: number | undefined;
+  readonly items: GGenImage[];
+
+  constructor(output: S["SessionImagesOutput"], moves?: Moves) {
+    this.name = output.name;
+    this.mediaType = output.mediaType;
+    this.count = output.count;
+    this.width = output.width;
+    this.height = output.height;
+    this.fps = output.fps;
+    this.items = output.items.map(
+      (item, index) =>
+        new GGenImage(
+          {
+            ...item,
+            name: `${output.name}/${index}`,
+            type: "image",
+            mediaType: output.mediaType,
+            width: output.width,
+            height: output.height,
+          },
+          moves,
+        ),
+    );
+  }
+}
+
+export type GGenOutput = GGenImage | GGenImages | GGenAudio | GGenVideo;
+
+export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
+  switch (output.type) {
+    case "image":
+      return new GGenImage(output, moves);
+    case "images":
+      return new GGenImages(output, moves);
+    case "audio":
+      return new GGenAudio(output, moves);
+    case "video":
+      return new GGenVideo(output, moves);
+  }
+}

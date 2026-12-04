@@ -1,0 +1,62 @@
+{
+  "family": "fish_drama3",
+  "operation": "audio.speech",
+  "components": {
+    "model": {
+      "packageFile": "drama-3-backbone-8bit-experts-Q2_K.gguf",
+      "default": {
+        "file": "huggingface.co/Jmica/Drama-3-GGUF/drama-3-backbone-8bit-experts-Q2_K.gguf",
+        "url": "https://huggingface.co/Jmica/Drama-3-GGUF/resolve/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
+        "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826"
+      }
+    },
+    "asr": {
+      "required": false,
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+        "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "audios": {
+      "type": "audio[]",
+      "required": false,
+      "minItems": 0,
+      "maxItems": 1
+    },
+    "referenceText": {
+      "type": "string",
+      "required": false
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 4294967295
+    },
+    "maxFrames": {
+      "description": "Maximum acoustic frames per text chunk. 0 sizes the limit from the prompt.",
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 8192
+    },
+    "shortenLongPauses": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

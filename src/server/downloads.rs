@@ -1,0 +1,267 @@
+use flate2::read::MultiGzDecoder;
+use sha2::{Digest, Sha256};
+use std::{
+    fs::File,
+    io::{Read, Seek, SeekFrom, Write},
+    time::Duration,
+};
+use ureq::{Agent, ResponseExt};
+
+#[cfg(test)]
+mod tests;
+
+const MAX_ATTEMPTS: u64 = 3;
+
+pub(super) struct Partial<'a> {
+    pub etag: Option<&'a str>,
+    pub source: Option<&'a str>,
+    pub save: &'a mut dyn FnMut(Option<&str>, &str),
+}
+
+pub(super) fn fetch(
+    url: &str,
+    temp: &mut File,
+    expected: Option<&str>,
+    partial: Partial,
+    check: impl FnMut(Option<(u64, u64)>) -> Result<(), String>,
+) -> Result<(), String> {
+    let client = Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .build()
+        .new_agent();
+    fetch_with_agent(&client, url, temp, expected, partial, check)
+}
+
+fn fetch_with_agent(
+    client: &Agent,
+    url: &str,
+    temp: &mut File,
+    expected: Option<&str>,
+    partial: Partial,
+    mut check: impl FnMut(Option<(u64, u64)>) -> Result<(), String>,
+) -> Result<(), String> {
+    let hub = url::Url::parse(url)
+        .ok()
+        .filter(|u| u.scheme() == "https" && u.host_str() == Some("huggingface.co"));
+    let token = hub.as_ref().and_then(|_| std::env::var("HF_TOKEN").ok());
+    let mut completed = temp.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
+    let mut total = None;
+    let mut etag = partial
+        .etag
+        .and_then(|tag| ureq::http::HeaderValue::from_str(tag).ok());
+    let mut source = partial
+        .source
+        .and_then(|uri| uri.parse::<ureq::http::Uri>().ok());
+    let mut identity = true;
+    let mut hash = expected.map(|_| Sha256::new());
+    let mut buf = [0; 65536];
+    let mut attempt = 1;
+    let mut resumed = completed > 0 && (expected.is_some() || (etag.is_some() && source.is_some()));
+    if resumed {
+        if let Some(hash) = &mut hash {
+            temp.rewind().map_err(|e| e.to_string())?;
+            let mut remaining = completed;
+            while remaining > 0 {
+                check(None)?;
+                let size = remaining.min(buf.len() as u64) as usize;
+                temp.read_exact(&mut buf[..size])
+                    .map_err(|e| e.to_string())?;
+                hash.update(&buf[..size]);
+                remaining -= size as u64;
+            }
+        }
+    } else {
+        temp.set_len(0).map_err(|e| e.to_string())?;
+        temp.rewind().map_err(|e| e.to_string())?;
+        completed = 0;
+    }
+    let mut furthest = completed;
+
+    loop {
+        check(None)?;
+        let resume = completed > 0
+            && identity
+            && (resumed || total.is_some_and(|length| completed < length))
+            && (etag.is_some() || expected.is_some());
+        let mut request = client
+            .get(url)
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .header("Accept-Encoding", "identity");
+        if let Some(token) = &token {
+            request = request.header("Authorization", format!("Bearer {token}"));
+        }
+        if resume {
+            request = request.header("Range", format!("bytes={completed}-"));
+            if let Some(tag) = &etag {
+                request = request.header("If-Range", tag);
+            }
+        }
+        let error = match request.call() {
+            Ok(mut response) => {
+                let initial = std::mem::take(&mut resumed);
+                let length = response.body().content_length();
+                let headers = response.headers();
+                let response_etag = headers.get("etag");
+                let encoding = headers.get("content-encoding");
+                let unencoded = encoding.is_none_or(|value| value == "identity");
+                let gzip = encoding.is_some_and(|value| value == "gzip");
+                let status = response.status();
+                if !matches!(status.as_u16(), 200 | 206) {
+                    match status.as_u16() {
+                        416 if resume => total = None,
+                        408 | 429 | 500..=599 => resumed = initial,
+                        _ => return Err(refused(url, status.as_u16(), headers)),
+                    }
+                    attempt = retry(attempt, &format!("HTTP status {status}"))?;
+                    continue;
+                }
+                if status == 200 {
+                    if completed > 0 {
+                        temp.set_len(0).map_err(|e| e.to_string())?;
+                        temp.rewind().map_err(|e| e.to_string())?;
+                        completed = 0;
+                        hash = expected.map(|_| Sha256::new());
+                    }
+                    total = length.filter(|_| !gzip);
+                    let uri = response.get_uri().clone();
+                    etag = response_etag
+                        .filter(|tag| {
+                            tag.to_str().is_ok_and(|tag| {
+                                tag.len() >= 2 && tag.starts_with('"') && tag.ends_with('"')
+                            })
+                        })
+                        .cloned();
+                    identity = unencoded;
+                    (partial.save)(
+                        etag.as_ref().and_then(|tag| tag.to_str().ok()),
+                        &uri.to_string(),
+                    );
+                    source = Some(uri);
+                } else if status == 206 && resume {
+                    if initial {
+                        total = headers
+                            .get("content-range")
+                            .and_then(|range| range.to_str().ok())
+                            .and_then(|range| range.rsplit_once('/'))
+                            .and_then(|(_, size)| size.parse().ok())
+                            .filter(|&size| size > completed);
+                    }
+                    let Some(size) = total else {
+                        attempt = retry(attempt, "invalid partial response")?;
+                        continue;
+                    };
+                    let range = format!("bytes {completed}-{}/{size}", size - 1);
+                    if !unencoded
+                        || length.is_some_and(|length| length != size - completed)
+                        || (expected.is_none()
+                            && source.as_ref().is_some_and(|uri| uri != response.get_uri()))
+                        || headers
+                            .get("content-range")
+                            .is_none_or(|value| value != range.as_str())
+                        || matches!((&etag, response_etag), (Some(old), Some(new)) if old != new)
+                    {
+                        total = None;
+                        attempt = retry(attempt, "invalid partial response")?;
+                        continue;
+                    }
+                } else {
+                    return Err(format!("unexpected HTTP status {status}"));
+                }
+                let mut raw = response.body_mut().as_reader();
+                let mut decoded;
+                let reader: &mut dyn Read = if gzip {
+                    decoded = MultiGzDecoder::new(raw);
+                    &mut decoded
+                } else {
+                    &mut raw
+                };
+                loop {
+                    check(Some((completed, total.unwrap_or(0))))?;
+                    match reader.read(&mut buf) {
+                        Ok(0) if total.is_some_and(|size| completed != size) => {
+                            break "incomplete download".into();
+                        }
+                        Ok(0) => {
+                            if let (Some(digest), Some(expected)) = (&hash, expected)
+                                && !expected.eq_ignore_ascii_case(&format!(
+                                    "{:x}",
+                                    digest.clone().finalize()
+                                ))
+                            {
+                                if status == 206 {
+                                    total = None;
+                                    break "SHA-256 mismatch".into();
+                                }
+                                return Err("SHA-256 mismatch".into());
+                            }
+                            return check(None);
+                        }
+                        Ok(count) => {
+                            if total.is_some_and(|size| count as u64 > size - completed) {
+                                total = None;
+                                break "download exceeds expected length".into();
+                            }
+                            temp.write_all(&buf[..count]).map_err(|e| e.to_string())?;
+                            if let Some(hash) = &mut hash {
+                                hash.update(&buf[..count]);
+                            }
+                            completed += count as u64;
+                            if completed > furthest {
+                                furthest = completed;
+                                if status == 206 {
+                                    attempt = 1;
+                                }
+                            }
+                        }
+                        Err(error) => break error.to_string(),
+                    }
+                }
+            }
+            Err(error) => {
+                match error {
+                    ureq::Error::Io(_)
+                    | ureq::Error::Timeout(_)
+                    | ureq::Error::ConnectionFailed
+                    | ureq::Error::HostNotFound => {}
+                    _ => return Err(error.to_string()),
+                }
+                error.to_string()
+            }
+        };
+        attempt = retry(attempt, &error)?;
+    }
+}
+
+fn refused(url: &str, status: u16, headers: &ureq::http::HeaderMap) -> String {
+    let gated = headers
+        .get("x-error-code")
+        .is_some_and(|code| code == "GatedRepo");
+    let url = url::Url::parse(url).ok();
+    let repository = url.as_ref().and_then(|url| {
+        let mut path = url.path_segments()?;
+        let (owner, repo) = (path.next()?, path.next()?);
+        Some(format!(
+            "{}/{owner}/{repo}",
+            url.origin().ascii_serialization()
+        ))
+    });
+    match repository {
+        Some(repository) if gated => format!(
+            "{repository} is gated: accept its terms on Hugging Face \
+             and set HF_TOKEN to a token with access"
+        ),
+        _ => format!("HTTP status {status}"),
+    }
+}
+
+fn retry(attempt: u64, error: &str) -> Result<u64, String> {
+    if attempt == MAX_ATTEMPTS {
+        return Err(error.into());
+    }
+    std::thread::sleep(Duration::from_millis(250 * attempt));
+    Ok(attempt + 1)
+}

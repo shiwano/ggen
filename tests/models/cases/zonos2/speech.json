@@ -1,0 +1,15 @@
+{
+  "kind": "zonos2/audio.speech",
+  "inputs": {
+    "prompt": "Good morning.",
+    "audios": [
+      {
+        "upload": "sha256:68d28f98d80c873010711480657944bd6a526b55f0d54c0b089b98cc4051c9f1"
+      }
+    ]
+  },
+  "params": {
+    "maxTokens": 64,
+    "seed": 123
+  }
+}

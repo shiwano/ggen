@@ -1,0 +1,11 @@
+{
+  "kind": "fibo2/image.generate",
+  "inputs": {
+    "prompt": "A white ceramic teapot on a blue linen cloth in afternoon light.",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 1234567
+  }
+}

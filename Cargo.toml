@@ -1,0 +1,75 @@
+[package]
+name = "ggen"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lints.clippy]
+suspicious = { level = "deny", priority = -1 }
+dbg_macro = "deny"
+
+[dependencies]
+serde_json = "1"
+url = "2"
+percent-encoding = "2"
+sha2 = "0.10"
+tempfile = "3"
+fastrand = "2"
+aotuv_lancer_vorbis_sys = "0.1"
+ogg_next_sys = "0.1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+flate2 = "1"
+png = "0.18"
+chrono = { version = "0.4", features = ["clock"] }
+clap = { version = "4", features = ["derive"] }
+hound = "3.5.1"
+image = { version = "0.25", default-features = false }
+tokio = { version = "1", features = [
+  "rt-multi-thread",
+  "net",
+  "sync",
+  "time",
+  "macros",
+] }
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+bytes = "1"
+zyphra-textnorm = { version = "0.3", default-features = false, features = [
+  "lang-en",
+  "lang-fr",
+  "lang-de",
+  "lang-es",
+  "lang-it",
+  "lang-pt",
+  "lang-ja",
+  "lang-zh",
+  "lang-ko",
+  "prepass",
+] }
+
+[dev-dependencies]
+jsonschema = { version = "0.63", default-features = false }
+
+[features]
+default = ["native"]
+native = []
+cuda = ["native"]
+metal = ["native"]
+rocm = ["native"]
+vulkan = ["native"]
+
+[build-dependencies]
+bindgen = "0.72"
+cc = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+] }

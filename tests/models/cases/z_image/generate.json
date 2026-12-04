@@ -1,0 +1,11 @@
+{
+  "kind": "z_image/image.generate",
+  "inputs": {
+    "prompt": "A white ceramic teapot on a blue linen cloth in afternoon light.",
+    "width": 512,
+    "height": 512
+  },
+  "params": {
+    "seed": 1234567
+  }
+}

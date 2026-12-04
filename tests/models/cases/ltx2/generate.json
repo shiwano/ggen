@@ -1,0 +1,17 @@
+{
+  "kind": "ltx2/video.generate",
+  "inputs": {
+    "prompt": "A white teapot on a wooden table, steam slowly rising from its spout.",
+    "width": 320,
+    "height": 192
+  },
+  "params": {
+    "seed": 123,
+    "steps": 8,
+    "length": 25,
+    "fps": 24
+  },
+  "formats": {
+    "video": "png"
+  }
+}

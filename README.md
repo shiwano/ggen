@@ -1,0 +1,289 @@
+# ggen (WIP)
+
+Image, video, and audio generation as a library. Your app installs it, starts it, and calls it on the local GPU. Your users set up nothing.
+
+```ts
+import { GGen } from "@shiwano/ggen";
+
+await using ggen = await GGen.open();
+
+const { image } = await ggen.generate("krea2/image.generate", {
+  inputs: {
+    prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.",
+    width: 1280,
+    height: 720,
+  },
+});
+await image.save("teapot.png");
+
+const { audio } = await ggen.generate("qwen3_tts/audio.speech", {
+  inputs: { prompt: "How are you today?", audios: ["voice.wav"], referenceText: "Good morning." },
+});
+await audio.save("speech.wav");
+```
+
+`GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a generation downloads the weights it needs. ggen runs, and keeps the model loaded, for as long as the object lives.
+
+- **Nothing to set up.** No Python environment, model manager, or service to install.
+- **A known environment.** A library version pins the binary, the operations, and their default weights.
+- **A documented interface.** Every operation has a schema, and a request is checked against it before any weights load.
+- **Generation only.** One request is one generation, and no request changes the result of another. Chaining generations, managing prompts, and editing results belong to your app.
+
+## Install
+
+| Language   | Install                                                                             |
+| ---------- | ----------------------------------------------------------------------------------- |
+| TypeScript | `npm install @shiwano/ggen`                                                         |
+| Python     | `pip install ggen-py`                                                               |
+| Ruby       | `gem install ggen`                                                                  |
+| PHP        | `composer require shiwano/ggen`                                                     |
+| Go         | `go get github.com/shiwano/ggen/clients/go`                                         |
+| Rust       | `cargo add ggen-rs`                                                                 |
+| C#         | `dotnet add package GGen`                                                           |
+| C++        | [CMake package](clients/cpp/)                                                       |
+| Unity      | Add `https://github.com/shiwano/ggen.git?path=clients/unity` in the Package Manager |
+| Unreal     | [Plugin](clients/unreal/)                                                           |
+| Shell      | [Download a release](https://github.com/shiwano/ggen/releases)                      |
+
+ggen runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal).
+
+## Generate
+
+The same method takes every operation. Inputs that reference media take a file path.
+
+### Python
+
+```python
+import ggen
+
+with ggen.open() as g:
+    image = g.generate("krea2/image.generate", {"prompt": "A white ceramic teapot.", "width": 1280, "height": 720})
+    image.save("teapot.png")
+
+    video = g.generate(
+        "ltx2/video.generate",
+        {"prompt": "Steam rises from the spout of the teapot.", "images": ["teapot.png"], "width": 768, "height": 448},
+    )
+    video.save("teapot.mp4")
+```
+
+### Ruby
+
+```ruby
+require "ggen"
+
+GGen.open do |ggen|
+  image = ggen.generate("krea2/image.generate", prompt: "A white ceramic teapot.", width: 1280, height: 720)
+  image.save("teapot.png")
+end
+```
+
+### PHP
+
+```php
+use GGen\GGen;
+
+$ggen = GGen::open();
+$image = $ggen->generate('krea2/image.generate', ['prompt' => 'A white ceramic teapot.', 'width' => 1280, 'height' => 720]);
+$image->save('teapot.png');
+$ggen->close();
+```
+
+### Go
+
+```go
+g, err := ggen.Open(ctx)
+if err != nil {
+	return err
+}
+defer g.Close()
+
+image, err := g.Generate(ctx, ggen.Krea2ImageGenerate{
+	Prompt: "A white ceramic teapot.",
+	Width:  1280,
+	Height: 720,
+})
+if err != nil {
+	return err
+}
+err = image.Save("teapot.png")
+```
+
+### Rust
+
+```rust
+let ggen = GGen::open().await?;
+
+let image = ggen
+    .generate(Krea2ImageGenerate {
+        prompt: "A white ceramic teapot.".into(),
+        width: 1280,
+        height: 720,
+        ..Default::default()
+    })
+    .await?;
+image.save("teapot.png").await?;
+```
+
+### C#
+
+```csharp
+await using var ggen = await GGen.OpenAsync();
+
+var image = await ggen.GenerateAsync(new Krea2ImageGenerate
+{
+    Prompt = "A white ceramic teapot.",
+    Width = 1280,
+    Height = 720,
+});
+await image.SaveAsync("teapot.png");
+```
+
+### C++
+
+```cpp
+ggen::GGen g = ggen::open();
+
+ggen::Request request{"krea2/image.generate"};
+request.inputs["prompt"] = "A white ceramic teapot.";
+request.inputs["width"] = 1280;
+request.inputs["height"] = 720;
+
+ggen::Output image = g.generate(request);
+image.save("teapot.png");
+```
+
+### Unity
+
+```csharp
+await using var ggen = await GGen.OpenAsync();
+
+var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
+{
+    Prompt = "The gate is closed until dawn.",
+    Audios = new[] { "guard.wav" },
+    ReferenceText = "Halt. Who goes there?",
+});
+audioSource.PlayOneShot(speech.ToAudioClip());
+```
+
+### Unreal
+
+```cpp
+UGGenSubsystem* GGen = GetGameInstance()->GetSubsystem<UGGenSubsystem>();
+
+FGGenRequest Request(TEXT("moss_soundeffect/audio.generate"));
+Request.Inputs.Add(TEXT("prompt"), TEXT("A heavy wooden door creaks open."));
+
+GGen->GenerateSound(Request).Next([this](USoundWave* Sound)
+{
+    UGameplayStatics::PlaySound2D(this, Sound);
+});
+```
+
+ggen runs for as long as the game instance. The plugin also provides a Blueprint node for each output type.
+
+### Shell
+
+```sh
+ggen run krea2/image.generate --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
+```
+
+## Progress, cancellation, and seeds
+
+These work the same way in every language:
+
+```ts
+const controller = new AbortController();
+
+const { image, request } = await ggen.generate("krea2/image.generate", {
+  inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
+  params: { seed: 1234567, steps: 8 },
+  onProgress: ({ status, stage, completed, total }) => console.log(status, stage, completed, total),
+  signal: controller.signal,
+});
+console.log(request.params.seed);
+```
+
+A request with the same inputs, parameters, and seed returns the same bytes on the same machine, whether the model was already loaded or not.
+
+## Operations
+
+| Operation        | Model families                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `image.generate` | `krea2`, `minimax_h3`, `moss_image`, `qwen_image`, `flux3`, `z_image`, `ideogram4`, `fibo2`, `anima` |
+| `image.edit`     | `minimax_h3_image`, `qwen_image`, `flux3`, `fibo2`                                                   |
+| `image.upscale`  | `kandinsky_imagesr`                                                                                  |
+| `video.generate` | `minimax_h3`, `ltx2`                                                                                 |
+| `video.upscale`  | `seedvr2`, `relay_vsr`                                                                               |
+| `audio.generate` | `minimax_h3`, `stable_audio`, `ace_step`, `yue2`, `minimax_music3`, `moss_soundeffect`               |
+| `audio.speech`   | `zonos2`, `fish_drama3`, `qwen3_tts`, `qwen3_tts_design`, `zonos3`, `voxcpm2`, `irodori_tts`         |
+
+`ggen operations` lists the inputs and parameters of each family, and whether it fits the memory of this machine. The [request examples](examples/requests/) cover every pair.
+
+## Files
+
+The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`. `ggen fetch krea2` downloads the weights of a family ahead of time.
+
+`flux3` and `ltx2` are in gated Hugging Face repositories. Accept their terms on Hugging Face and set `HF_TOKEN`.
+
+To use other weights for a family, pass `components`. A `file` is relative to `modelDir`.
+
+```ts
+await ggen.generate("krea2/image.generate", {
+  inputs: { prompt, width: 1280, height: 720 },
+  components: { vae: { file: "my/vae.safetensors" } },
+});
+```
+
+## Where it runs
+
+**In a desktop app or a game.** Ship ggen and the weights with your build. `ggen bundle krea2 --platform windows-x86_64 --backend vulkan --backend cpu --binary-dir dist/ggen --model-dir dist/models` writes both directories; the library picks the backend that runs on the user's machine.
+
+```ts
+await using ggen = await GGen.open({
+  binaryDir: join(process.resourcesPath, "ggen"),
+  modelDir: join(process.resourcesPath, "models"),
+  download: false,
+});
+```
+
+**In a server, or on another machine.** Run one `ggen serve` and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time.
+
+```sh
+GGEN_API_KEY=... ggen serve --host 0.0.0.0 --port 8080 --api-key-env GGEN_API_KEY
+```
+
+```ts
+await using ggen = await GGen.open({
+  url: "http://gpu-host:8080",
+  apiKey: process.env.GGEN_API_KEY,
+});
+```
+
+## HTTP API
+
+`ggen serve` exposes the HTTP API. The OpenAPI 3.1 definition is in [openapi.json](openapi.json) and served at `GET /v1/openapi.json`.
+
+```sh
+ggen serve --port 8080 &
+api=http://127.0.0.1:8080/v1
+curl -fsS -X PUT -H 'Content-Type: application/json' \
+  --data-binary @examples/requests/krea2-image-generate.json "$api/jobs/teapot"
+curl -fsS "$api/jobs/teapot"
+curl -fsS "$api/jobs/teapot/outputs/image" -o teapot.png
+```
+
+The job ID is an idempotency key: resubmitting the same request with the same ID returns the existing job.
+
+## Engines
+
+ggen runs [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [audio.cpp](https://github.com/0xShug0/audio.cpp) behind one job queue. To run a model before ggen has a family for it, use the engines directly.
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to build ggen from source and run its tests.
+
+## License
+
+[MIT](LICENSE)

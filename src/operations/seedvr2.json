@@ -1,0 +1,59 @@
+{
+  "family": "seedvr2",
+  "operation": "video.upscale",
+  "components": {
+    "diffusionModel": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/SeedVR2/diffusion_models/seedvr2_3b_fp8_e4m3fn.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/diffusion_models/seedvr2_3b_fp8_e4m3fn.safetensors",
+        "sha256": "a0226eaa2c3e6f47ae5ce83225120f16479da890ced1a3bc32b1a14619787914"
+      }
+    },
+    "vae": {
+      "default": {
+        "file": "huggingface.co/numz/SeedVR2_comfyUI/ema_vae_fp16.safetensors",
+        "url": "https://huggingface.co/numz/SeedVR2_comfyUI/resolve/main/ema_vae_fp16.safetensors",
+        "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "fps": "number",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "temporalChunkSize": {
+      "type": "integer",
+      "required": false,
+      "min": 1,
+      "max": 2147483641,
+      "description": "Must be 4n + 1."
+    },
+    "resolution": {
+      "type": "integer",
+      "default": 1080,
+      "min": 1,
+      "max": 8192
+    }
+  },
+  "outputs": {
+    "frames": {
+      "type": "image[]"
+    },
+    "audio": {
+      "type": "audio",
+      "required": false
+    }
+  }
+}

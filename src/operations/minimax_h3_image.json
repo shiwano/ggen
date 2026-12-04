@@ -1,0 +1,93 @@
+{
+  "family": "minimax_h3_image",
+  "operation": "image.edit",
+  "components": {
+    "diffusionModel": {
+      "loras": true,
+      "default": {
+        "file": "huggingface.co/Comfy-Org/MiniMax-H3-Image/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+        "sha256": "83eb140f1ff95c068f8a6886e6d3f3d0d4ab2e07bb2fe6d2ef992a51146ee622"
+      }
+    },
+    "llm": {
+      "default": {
+        "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+        "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+        "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc"
+      }
+    },
+    "vae": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/MiniMax-H3-Image/vae/minimax_h3_image_vae_fp16.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors",
+        "sha256": "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "width": {
+      "type": "integer",
+      "required": true,
+      "min": 256,
+      "max": 4096,
+      "multipleOf": 16
+    },
+    "height": {
+      "type": "integer",
+      "required": true,
+      "min": 256,
+      "max": 4096,
+      "multipleOf": 16
+    },
+    "images": {
+      "type": "image[]",
+      "minItems": 1,
+      "maxItems": 9,
+      "required": true
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "steps": {
+      "type": "integer",
+      "min": 6,
+      "max": 6,
+      "default": 6
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1000
+    },
+    "sampler": {
+      "type": "string",
+      "enum": [
+        "euler"
+      ],
+      "default": "euler"
+    },
+    "scheduler": {
+      "type": "string",
+      "enum": [
+        "simple"
+      ],
+      "default": "simple"
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

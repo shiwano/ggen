@@ -1,0 +1,243 @@
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    fs::File,
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+    time::UNIX_EPOCH,
+};
+
+pub fn model_path(root: &Path, file: &str) -> io::Result<PathBuf> {
+    let path = root.join(file);
+    let base = match root.canonicalize() {
+        Ok(path) => path,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(path),
+        Err(e) => return Err(e),
+    };
+    let mut current = base.clone();
+    for part in Path::new(file).components() {
+        current.push(part);
+        match std::fs::symlink_metadata(&current) {
+            Ok(_) => {
+                let real = current.canonicalize()?;
+                if !real.starts_with(&base) {
+                    return Err(io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "model outside model dir",
+                    ));
+                }
+                current = real;
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(current)
+}
+
+pub fn find_model(dirs: &[PathBuf], file: &str) -> io::Result<Option<PathBuf>> {
+    for dir in dirs {
+        let path = model_path(dir, file)?;
+        if path.is_file() {
+            return Ok(Some(path));
+        }
+    }
+    Ok(None)
+}
+
+pub enum Record {
+    Missing,
+    Current(String),
+    Stale,
+}
+
+pub fn reserved(file: &str) -> bool {
+    [".ggen.json", ".ggen-part", ".ggen-part.json", ".ggen-lock"]
+        .iter()
+        .any(|suffix| file.ends_with(suffix))
+}
+
+fn record_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".ggen.json");
+    name.into()
+}
+
+fn stamp(path: &Path) -> io::Result<Value> {
+    let metadata = std::fs::metadata(path)?;
+    let mtime = metadata
+        .modified()?
+        .duration_since(UNIX_EPOCH)
+        .map_err(io::Error::other)?;
+    let mtime = u64::try_from(mtime.as_nanos()).map_err(io::Error::other)?;
+    Ok(json!({"size": metadata.len(), "mtimeNs": mtime}))
+}
+
+pub fn read_record(path: &Path) -> io::Result<Record> {
+    let text = match std::fs::read_to_string(record_path(path)) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Record::Missing),
+        Err(e) => return Err(e),
+    };
+    let record: Value = serde_json::from_str(&text).unwrap_or_default();
+    let stamp = stamp(path)?;
+    Ok(match record["sha256"].as_str() {
+        Some(digest)
+            if digest.len() == 64
+                && digest.bytes().all(|c| c.is_ascii_hexdigit())
+                && record["size"] == stamp["size"]
+                && record["mtimeNs"] == stamp["mtimeNs"] =>
+        {
+            Record::Current(digest.to_ascii_lowercase())
+        }
+        _ => Record::Stale,
+    })
+}
+
+pub fn write_record(path: &Path, digest: &str) -> io::Result<()> {
+    write_stamped(path, stamp(path)?, digest)
+}
+
+fn write_stamped(path: &Path, mut record: Value, digest: &str) -> io::Result<()> {
+    record["sha256"] = json!(digest.to_ascii_lowercase());
+    let target = record_path(path);
+    let mut temp = tempfile::NamedTempFile::new_in(target.parent().unwrap_or(Path::new(".")))?;
+    temp.write_all(record.to_string().as_bytes())?;
+    temp.persist(&target)?;
+    Ok(())
+}
+
+pub fn rehash(
+    path: &Path,
+    mut check: impl FnMut(u64, u64) -> Result<(), String>,
+) -> Result<String, String> {
+    let before = stamp(path).map_err(|e| e.to_string())?;
+    let mut file = File::open(path).map_err(|e| e.to_string())?;
+    let total = before["size"].as_u64().unwrap();
+    let mut hash = Sha256::new();
+    let mut buf = vec![0; 1 << 20];
+    let mut completed = 0;
+    loop {
+        check(completed, total)?;
+        let count = file.read(&mut buf).map_err(|e| e.to_string())?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buf[..count]);
+        completed += count as u64;
+    }
+    if stamp(path).map_err(|e| e.to_string())? != before {
+        return Err("changed while verifying".into());
+    }
+    let digest = format!("{:x}", hash.finalize());
+    let _ = write_stamped(path, before, &digest);
+    Ok(digest)
+}
+
+pub fn default_dir() -> Option<PathBuf> {
+    let var = |name| std::env::var_os(name).filter(|value| !value.is_empty());
+    if let Some(cache) = var("GGEN_CACHE_DIR") {
+        return Some(PathBuf::from(cache).join("models"));
+    }
+    let cache = match var("XDG_CACHE_HOME") {
+        Some(cache) => PathBuf::from(cache),
+        None => {
+            PathBuf::from(var(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?).join(".cache")
+        }
+    };
+    Some(cache.join("ggen").join("models"))
+}
+
+pub fn partial_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".ggen-part");
+    name.into()
+}
+
+pub fn lock_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".ggen-lock");
+    name.into()
+}
+
+fn partial_record_path(part: &Path) -> PathBuf {
+    let mut name = part.as_os_str().to_owned();
+    name.push(".json");
+    name.into()
+}
+
+pub fn partial_record(part: &Path, url: &str) -> (Option<String>, Option<String>) {
+    let record = std::fs::read_to_string(partial_record_path(part))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .filter(|record| record["url"] == url)
+        .unwrap_or_default();
+    let field = |key: &str| record[key].as_str().map(str::to_owned);
+    (field("etag"), field("source"))
+}
+
+pub fn write_partial_record(part: &Path, url: &str, etag: Option<&str>, source: &str) {
+    let path = partial_record_path(part);
+    let _ = std::fs::remove_file(&path);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    if let Ok(mut file) = options.open(&path) {
+        let record = json!({"url": url, "etag": etag, "source": source});
+        let _ = std::io::Write::write_all(&mut file, record.to_string().as_bytes());
+    }
+}
+
+pub fn remove_partial_record(part: &Path) {
+    let _ = std::fs::remove_file(partial_record_path(part));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn partial_records_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let part = dir.path().join("model.ggen-part");
+        write_partial_record(&part, "https://a/b", None, "https://c/d?signature=x");
+        let mode = std::fs::metadata(partial_record_path(&part))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
+        assert_eq!(
+            partial_record(&part, "https://a/b").1.as_deref(),
+            Some("https://c/d?signature=x")
+        );
+    }
+
+    #[test]
+    fn records_follow_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("weights");
+        std::fs::write(&path, b"abc").unwrap();
+        let digest = format!("{:x}", Sha256::digest(b"abc"));
+        assert!(matches!(read_record(&path).unwrap(), Record::Missing));
+
+        write_record(&path, &digest.to_ascii_uppercase()).unwrap();
+        assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
+
+        let file = File::options().write(true).open(&path).unwrap();
+        file.set_modified(UNIX_EPOCH + std::time::Duration::from_secs(1))
+            .unwrap();
+        assert!(matches!(read_record(&path).unwrap(), Record::Stale));
+        assert_eq!(rehash(&path, |_, _| Ok(())).unwrap(), digest);
+        assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
+
+        std::fs::write(record_path(&path), "{").unwrap();
+        assert!(matches!(read_record(&path).unwrap(), Record::Stale));
+        assert_eq!(
+            rehash(&path, |_, _| Err("cancelled".into())).unwrap_err(),
+            "cancelled"
+        );
+    }
+}

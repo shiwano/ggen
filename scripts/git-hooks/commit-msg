@@ -1,0 +1,6 @@
+#!/bin/sh
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+	echo "commit-msg: Python 3.11+ is required — enter the Nix dev shell" >&2
+	exit 1
+fi
+exec python3 scripts/check-commit-message.py --file "$1"

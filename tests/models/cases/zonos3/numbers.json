@@ -1,0 +1,10 @@
+{
+  "kind": "zonos3/audio.speech",
+  "inputs": {
+    "prompt": "It costs $42."
+  },
+  "params": {
+    "maxTokens": 256,
+    "seed": 123
+  }
+}

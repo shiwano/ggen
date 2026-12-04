@@ -1,0 +1,11 @@
+{
+  "kind": "moss_image/image.generate",
+  "inputs": {
+    "width": 512,
+    "height": 512,
+    "prompt": "A white teapot with a red flower painted on its side."
+  },
+  "params": {
+    "seed": 123
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "irodori_tts/audio.speech",
+  "inputs": {
+    "prompt": "おはようございます。"
+  },
+  "params": {
+    "seed": 123
+  }
+}

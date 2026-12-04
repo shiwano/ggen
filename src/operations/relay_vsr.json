@@ -1,0 +1,60 @@
+{
+  "family": "relay_vsr",
+  "operation": "video.upscale",
+  "components": {
+    "diffusionModel": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/RelayVSR/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+        "sha256": "240e75e0c17cf2845d559b25254a230ff7458f81449d7a8c5e7e3fb8275c7b3c"
+      }
+    },
+    "vae": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/RelayVSR/vae/relayvsr_flash_vae_x2_fp32.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/vae/relayvsr_flash_vae_x2_fp32.safetensors",
+        "sha256": "b5bb0339acb5b52545911ea29a51b4c5b805776a779222b5a14591571f42e21c"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "fps": "number",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "scale": {
+      "type": "integer",
+      "default": 2,
+      "min": 2,
+      "max": 4,
+      "multipleOf": 2,
+      "description": "Must match the weights. The default weights are 2x."
+    },
+    "windowSize": {
+      "type": "integer",
+      "default": 16,
+      "min": 2,
+      "max": 4097
+    }
+  },
+  "outputs": {
+    "frames": {
+      "type": "image[]"
+    },
+    "audio": {
+      "type": "audio",
+      "required": false
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "yue2/audio.generate",
+  "inputs": {
+    "prompt": "English, folk pop, acoustic guitar",
+    "lyrics": "[Verse]\nSoft light on the water."
+  },
+  "params": {
+    "seed": 123,
+    "maxDuration": 5,
+    "bpm": 100
+  }
+}

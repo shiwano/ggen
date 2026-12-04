@@ -1,0 +1,15 @@
+{
+  "kind": "qwen3_tts/audio.speech",
+  "inputs": {
+    "prompt": "How are you today?",
+    "referenceText": "Good morning.",
+    "audios": [
+      {
+        "upload": "sha256:d7704cda0253e2445b853fb1f6df6e546317d4d6d0a2fc67d232b56681f979b0"
+      }
+    ]
+  },
+  "params": {
+    "seed": 123
+  }
+}

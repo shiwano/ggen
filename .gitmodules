@@ -1,0 +1,12 @@
+[submodule "engines/stable-diffusion.cpp"]
+	path = engines/stable-diffusion.cpp
+	url = https://github.com/leejet/stable-diffusion.cpp.git
+[submodule "engines/audio.cpp"]
+	path = engines/audio.cpp
+	url = https://github.com/0xShug0/audio.cpp.git
+[submodule "thirdparty/libvpx"]
+	path = thirdparty/libvpx
+	url = https://chromium.googlesource.com/webm/libvpx
+[submodule "thirdparty/libwebm"]
+	path = thirdparty/libwebm
+	url = https://chromium.googlesource.com/webm/libwebm

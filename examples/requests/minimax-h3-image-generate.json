@@ -1,0 +1,19 @@
+{
+  "kind": "minimax_h3/image.generate",
+  "inputs": {
+    "prompt": "Task: reference generation. [Picture 1] A white ceramic teapot on a blue cloth in afternoon sunlight.",
+    "width": 320,
+    "height": 192,
+    "images": [
+      {
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      }
+    ]
+  },
+  "params": {
+    "seed": 123,
+    "steps": 10,
+    "length": 5,
+    "frameIndex": 0
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "family": "stable_audio",
+  "operation": "audio.generate",
+  "components": {
+    "model": {
+      "packageFile": "stable-audio-3-medium-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf",
+        "sha256": "d239eba564bd049b6fc0b103ee51cf179dc1a836ac7904c0d50088c6d45018a3"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "negativePrompt": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "params": {
+    "duration": {
+      "type": "number",
+      "default": 150,
+      "min": 0.01
+    },
+    "steps": {
+      "type": "integer",
+      "default": 8,
+      "min": 1,
+      "max": 1000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 1
+    },
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

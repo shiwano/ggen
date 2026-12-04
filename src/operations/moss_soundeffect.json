@@ -1,0 +1,54 @@
+{
+  "family": "moss_soundeffect",
+  "operation": "audio.generate",
+  "components": {
+    "model": {
+      "packageFile": "moss-soundeffect-v2-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-q8_0.gguf",
+        "sha256": "99feab80176e5fdd178aa005fa5e4079f8f6a8c45e576b8c4b48f26981ce63a1"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    },
+    "negativePrompt": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "params": {
+    "duration": {
+      "type": "number",
+      "default": 10,
+      "min": 0.1,
+      "max": 30
+    },
+    "steps": {
+      "type": "integer",
+      "default": 100,
+      "min": 1,
+      "max": 1000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 4
+    },
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 4294967295
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

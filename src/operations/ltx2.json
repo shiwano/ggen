@@ -1,0 +1,131 @@
+{
+  "family": "ltx2",
+  "operation": "video.generate",
+  "components": {
+    "diffusionModel": {
+      "loras": true,
+      "default": {
+        "file": "huggingface.co/Lightricks/LTX-2.5/diffusion_models/ltx-2.5-22b-dev-transformer-comfy-int8-convrot.safetensors",
+        "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-dev-transformer-comfy-int8-convrot.safetensors",
+        "sha256": "2edbdb4465cd6c3b532cd67a31ddb38a63e97dcad20be3729675e2a4e8caf92b"
+      }
+    },
+    "llm": {
+      "default": {
+        "file": "huggingface.co/Lightricks/LTX-2.5/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+        "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+        "sha256": "6ce688a0aa98a5fa36a9f1e6c3f42152a498cc2b53ee8c15674c64244f91487f"
+      }
+    },
+    "embeddingsConnectors": {
+      "required": false
+    },
+    "vae": {
+      "default": {
+        "file": "huggingface.co/Lightricks/LTX-2.5/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+        "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+        "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d"
+      }
+    },
+    "audioVae": {
+      "default": {
+        "file": "huggingface.co/Lightricks/LTX-2.5/vae/ltx-2.5-audio-vae-bf16.safetensors",
+        "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
+        "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "negativePrompt": {
+      "type": "string",
+      "default": ""
+    },
+    "width": {
+      "type": "integer",
+      "required": true,
+      "min": 32,
+      "max": 4096,
+      "multipleOf": 32
+    },
+    "height": {
+      "type": "integer",
+      "required": true,
+      "min": 32,
+      "max": 4096,
+      "multipleOf": 32
+    },
+    "images": {
+      "type": "image[]",
+      "minItems": 0,
+      "maxItems": 2,
+      "default": [],
+      "description": "The first frame, then optionally the last frame."
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "steps": {
+      "type": "integer",
+      "default": 20,
+      "min": 1,
+      "max": 10000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 3,
+      "min": 0,
+      "max": 1000
+    },
+    "sampler": {
+      "type": "string",
+      "enum": [
+        "euler"
+      ],
+      "default": "euler"
+    },
+    "scheduler": {
+      "type": "string",
+      "enum": [
+        "ltx2"
+      ],
+      "default": "ltx2"
+    },
+    "length": {
+      "type": "integer",
+      "min": 1,
+      "max": 65529,
+      "default": 121,
+      "description": "Frame count. Must be 8n + 1."
+    },
+    "fps": {
+      "type": "integer",
+      "min": 1,
+      "max": 240,
+      "default": 24
+    },
+    "imageStrength": {
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "default": 0.75,
+      "description": "How closely the output keeps the frames in inputs.images."
+    }
+  },
+  "outputs": {
+    "frames": {
+      "type": "image[]"
+    },
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

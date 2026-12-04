@@ -1,0 +1,10 @@
+{
+  "kind": "irodori_tts/audio.speech",
+  "inputs": {
+    "prompt": "おはようございます。",
+    "instruct": "落ち着いた大人の男性。深く響く声で丁寧に話している。"
+  },
+  "params": {
+    "seed": 123
+  }
+}

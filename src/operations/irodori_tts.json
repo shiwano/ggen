@@ -1,0 +1,52 @@
+{
+  "family": "irodori_tts",
+  "operation": "audio.speech",
+  "components": {
+    "model": {
+      "packageFile": "irodori-tts-v4-small-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-q8_0.gguf",
+        "sha256": "9be716e8ab66c887417acf446d198e5dc53f1669bb90136a410706232f1a0d38"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    },
+    "instruct": {
+      "description": "Natural-language description of the voice.",
+      "type": "string",
+      "required": false
+    },
+    "audios": {
+      "type": "audio[]",
+      "required": false,
+      "minItems": 0,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 4294967295
+    },
+    "steps": {
+      "description": "Omitted uses the checkpoint default.",
+      "type": "integer",
+      "required": false,
+      "min": 1,
+      "max": 1000
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

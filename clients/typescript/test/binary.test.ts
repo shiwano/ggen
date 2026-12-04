@@ -1,0 +1,302 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { readFile, readdir, rm, stat } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { deflateRawSync } from "node:zlib";
+import { GGenError } from "../src/index.ts";
+import {
+  defaultBinaryDir,
+  type Manifest,
+  platform,
+  resolveBinary,
+  withBinary,
+} from "../src/binary.ts";
+import { temp } from "./support.ts";
+
+const unix = process.platform !== "win32";
+
+function zip(entries: [name: string, data: string, mode: number][]): Buffer {
+  const locals: Buffer[] = [];
+  const central: Buffer[] = [];
+  let offset = 0;
+  for (const [name, data, mode] of entries) {
+    const body = deflateRawSync(data);
+    const nameBytes = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(body.length, 18);
+    local.writeUInt32LE(Buffer.byteLength(data), 22);
+    local.writeUInt16LE(nameBytes.length, 26);
+    const header = Buffer.alloc(46);
+    header.writeUInt32LE(0x02014b50, 0);
+    header.writeUInt16LE(0x0314, 4);
+    header.writeUInt16LE(8, 10);
+    header.writeUInt32LE(body.length, 20);
+    header.writeUInt32LE(Buffer.byteLength(data), 24);
+    header.writeUInt16LE(nameBytes.length, 28);
+    header.writeUInt32LE(((0o100000 | mode) << 16) >>> 0, 38);
+    header.writeUInt32LE(offset, 42);
+    locals.push(local, nameBytes, body);
+    central.push(header, nameBytes);
+    offset += 30 + nameBytes.length + body.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
+
+function script(devices: string[]): string {
+  const list = devices.map((backend) => ({ backend, index: 0, name: backend }));
+  return `#!/bin/sh\necho '${JSON.stringify({ devices: list })}'\n`;
+}
+
+const archives: Record<string, Buffer> = {};
+let server: Server;
+let base: string;
+let requests: string[] = [];
+
+before(async () => {
+  server = createServer((req, res) => {
+    requests.push(req.url!);
+    const body = archives[req.url!.slice(1)];
+    res.writeHead(body ? 200 : 404).end(body);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+after(() => server.close());
+
+function manifest(backends: Record<string, Buffer>, digest?: string): Manifest {
+  const entries: Manifest["archives"] = {};
+  for (const [backend, body] of Object.entries(backends)) {
+    const key = `${platform()}-${backend}`;
+    archives[key] = body;
+    entries[key] = {
+      url: `${base}/${key}`,
+      sha256: digest ?? createHash("sha256").update(body).digest("hex"),
+      size: body.length,
+    };
+  }
+  return { version: "9.9.9", archives: entries };
+}
+
+test("a binary is downloaded, verified and extracted once", { skip: !unix }, async () => {
+  const dir = await temp("download");
+  try {
+    const source = manifest({
+      cpu: zip([
+        ["bin/ggen", script(["cpu"]), 0o755],
+        ["lib/libengine.so", "engine", 0o644],
+      ]),
+    });
+    requests = [];
+    const progress: number[] = [];
+    const options = {
+      binaryDir: dir,
+      backend: "cpu" as const,
+      manifest: source,
+      onDownload: (p: { completed: number }) => progress.push(p.completed),
+    };
+    const { path, backend } = await resolveBinary(options);
+    assert.equal(backend, "cpu");
+    assert.equal(path, join(dir, `${platform()}-cpu`, "bin", "ggen"));
+    assert.equal((await stat(path)).mode & 0o777, 0o755);
+    assert.equal(
+      await readFile(join(dir, `${platform()}-cpu`, "lib", "libengine.so"), "utf8"),
+      "engine",
+    );
+    assert.equal(progress.at(-1), source.archives[`${platform()}-cpu`]!.size);
+    assert.equal(requests.length, 1);
+    await resolveBinary(options);
+    assert.equal(requests.length, 1);
+    assert.deepEqual(await readdir(dir), [`${platform()}-cpu`]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("an archive without the executable is not placed", async () => {
+  const dir = await temp("noexe");
+  try {
+    const source = manifest({ cpu: zip([["lib/libengine.so", "x", 0o644]]) });
+    const error = await resolveBinary({ binaryDir: dir, backend: "cpu", manifest: source }).then(
+      () => assert.fail("expected a rejection"),
+      (e: unknown) => e,
+    );
+    assert.equal((error as GGenError).code, "BINARY_UNAVAILABLE");
+    assert.match((error as GGenError).message, /no ggen executable/);
+    assert.deepEqual(await readdir(dir), []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("an archive that fails verification is not placed", async () => {
+  const dir = await temp("mismatch");
+  try {
+    const source = manifest({ cpu: zip([["bin/ggen", "x", 0o755]]) }, "0".repeat(64));
+    const error = await resolveBinary({ binaryDir: dir, backend: "cpu", manifest: source }).then(
+      () => assert.fail("expected a rejection"),
+      (e: unknown) => e,
+    );
+    assert.ok(error instanceof GGenError);
+    assert.equal(error.code, "BINARY_UNAVAILABLE");
+    assert.match(error.message, /SHA-256/);
+    assert.deepEqual(await readdir(dir), []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test(
+  "auto picks the first backend the devices report",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("auto");
+    try {
+      const source = manifest({
+        cpu: zip([["bin/ggen", script(["vulkan", "cpu"]), 0o755]]),
+        cuda: zip([["bin/ggen", script([]), 0o755]]),
+        vulkan: zip([["bin/ggen", script([]), 0o755]]),
+      });
+      requests = [];
+      const auto = await resolveBinary({ binaryDir: dir, backend: "auto", manifest: source });
+      assert.equal(auto.backend, "vulkan");
+      assert.deepEqual(requests.sort(), [`/${platform()}-cpu`, `/${platform()}-vulkan`]);
+      const offline = await resolveBinary({
+        binaryDir: dir,
+        backend: "auto",
+        manifest: source,
+        download: false,
+      });
+      assert.equal(offline.backend, "vulkan");
+      await rm(join(dir, `${platform()}-vulkan`), { recursive: true });
+      const cpu = await resolveBinary({
+        binaryDir: dir,
+        backend: "auto",
+        manifest: source,
+        download: false,
+      });
+      assert.equal(cpu.backend, "cpu");
+      const installed = await resolveBinary({
+        binaryDir: dir,
+        backend: "auto",
+        manifest: { version: source.version, archives: {} },
+      });
+      assert.equal(installed.backend, "cpu");
+      assert.equal(requests.length, 2);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test("the default binaryDir is under the cache directory", () => {
+  const saved = { ...process.env };
+  try {
+    delete process.env.GGEN_CACHE_DIR;
+    process.env.XDG_CACHE_HOME = join("/x", "cache");
+    assert.equal(defaultBinaryDir("1.2.3"), join("/x", "cache", "ggen", "bin", "1.2.3"));
+    process.env.GGEN_CACHE_DIR = join("/y");
+    assert.equal(defaultBinaryDir("1.2.3"), join("/y", "bin", "1.2.3"));
+  } finally {
+    process.env = saved;
+  }
+});
+
+test("the embedded manifest matches the package minor version", async () => {
+  const embedded = JSON.parse(
+    await readFile(new URL("../manifest.json", import.meta.url), "utf8"),
+  ) as Manifest;
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+    version: string;
+  };
+  const minor = (version: string) => version.split(".").slice(0, 2).join(".");
+  assert.equal(minor(embedded.version), minor(pkg.version));
+});
+
+test(
+  "auto probes the next backend when one cannot run, and a cache from another archive is refused",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("probe");
+    try {
+      const source = manifest({
+        cuda: zip([["bin/ggen", "#!/bin/sh\nexit 1\n", 0o755]]),
+        vulkan: zip([["bin/ggen", script(["vulkan", "cpu"]), 0o755]]),
+      });
+      const auto = await resolveBinary({ binaryDir: dir, backend: "auto", manifest: source });
+      assert.equal(auto.backend, "vulkan");
+      const other = manifest({ vulkan: zip([["bin/ggen", script([]), 0o755]]) });
+      const error = await resolveBinary({
+        binaryDir: dir,
+        backend: "vulkan",
+        manifest: other,
+      }).then(
+        () => assert.fail("expected a rejection"),
+        (e: unknown) => e,
+      );
+      assert.match((error as GGenError).message, /another archive/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "auto falls through to the next backend when the chosen one fails to start",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("start");
+    try {
+      const source = manifest({
+        cpu: zip([["bin/ggen", script(["cuda", "cpu"]), 0o755]]),
+        cuda: zip([["bin/ggen", script([]), 0o755]]),
+      });
+      const tried: string[] = [];
+      const started = await withBinary(
+        { binaryDir: dir, backend: "auto", manifest: source },
+        async ({ backend }) => {
+          tried.push(backend);
+          if (backend === "cuda") throw new GGenError("PROCESS_EXITED", "no driver");
+          return backend;
+        },
+      );
+      assert.equal(started, "cpu");
+      assert.deepEqual(tried, ["cuda", "cpu"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "auto still tries cpu when no binary can report devices",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("noprobe");
+    try {
+      const failing = "#!/bin/sh\nexit 1\n";
+      const source = manifest({
+        cpu: zip([["bin/ggen", failing, 0o755]]),
+        cuda: zip([["bin/ggen", failing, 0o755]]),
+      });
+      const auto = await resolveBinary({ binaryDir: dir, backend: "auto", manifest: source });
+      assert.equal(auto.backend, "cpu");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);

@@ -1,0 +1,64 @@
+{
+  "family": "qwen3_tts_design",
+  "operation": "audio.speech",
+  "components": {
+    "model": {
+      "packageFile": "qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
+        "sha256": "b86e03d1d2077bbaed157ab7a7fc646c3e309e69afa52c5e1c86b622b4715057"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    },
+    "instruct": {
+      "description": "Natural-language description of the voice.",
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 4294967295
+    },
+    "language": {
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "ru",
+        "pt",
+        "es",
+        "it"
+      ]
+    },
+    "maxTokens": {
+      "description": "Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config.",
+      "type": "integer",
+      "required": false,
+      "min": 1,
+      "max": 8192
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

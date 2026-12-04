@@ -1,0 +1,91 @@
+{
+  "family": "fibo2",
+  "operation": "image.generate",
+  "components": {
+    "diffusionModel": {
+      "loras": true,
+      "default": {
+        "file": "huggingface.co/Comfy-Org/Fibo-2.0/diffusion_models/fibo2_dev_int8_convrot.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/diffusion_models/fibo2_dev_int8_convrot.safetensors",
+        "sha256": "063dd397395809fd22234c6bd32932cfcb22619f4d2282bdbf1dc58c406fe325"
+      }
+    },
+    "llm": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/Fibo-2.0/text_encoders/qwen3vl_4b_bf16.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/text_encoders/qwen3vl_4b_bf16.safetensors",
+        "sha256": "36f3ff447ef59201722e8f9ce6020c9819fdcfba6aa2608c4e09b1c0ce114e34"
+      }
+    },
+    "vae": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/Fibo-2.0/vae/flux2-vae.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/vae/flux2-vae.safetensors",
+        "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "width": {
+      "type": "integer",
+      "required": true,
+      "min": 256,
+      "max": 4096,
+      "multipleOf": 16
+    },
+    "height": {
+      "type": "integer",
+      "required": true,
+      "min": 256,
+      "max": 4096,
+      "multipleOf": 16
+    },
+    "negativePrompt": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "steps": {
+      "type": "integer",
+      "default": 50,
+      "min": 1,
+      "max": 10000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 5,
+      "min": 0,
+      "max": 1000
+    },
+    "sampler": {
+      "type": "string",
+      "enum": [
+        "euler"
+      ],
+      "default": "euler"
+    },
+    "scheduler": {
+      "type": "string",
+      "enum": [
+        "simple"
+      ],
+      "default": "simple"
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

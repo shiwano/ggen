@@ -1,0 +1,119 @@
+{
+  "family": "minimax_h3",
+  "operation": "audio.generate",
+  "components": {
+    "diffusionModel": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779"
+      }
+    },
+    "llm": {
+      "default": {
+        "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+        "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+        "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc"
+      }
+    },
+    "vae": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+        "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e"
+      }
+    },
+    "audioVae": {
+      "default": {
+        "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
+        "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "width": {
+      "type": "integer",
+      "required": true,
+      "min": 32,
+      "max": 4096,
+      "multipleOf": 32
+    },
+    "height": {
+      "type": "integer",
+      "required": true,
+      "min": 32,
+      "max": 4096,
+      "multipleOf": 32
+    },
+    "images": {
+      "type": "image[]",
+      "minItems": 0,
+      "maxItems": 9,
+      "default": []
+    },
+    "audios": {
+      "type": "audio[]",
+      "minItems": 0,
+      "maxItems": 3,
+      "default": []
+    }
+  },
+  "params": {
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "steps": {
+      "type": "integer",
+      "default": 20,
+      "min": 1,
+      "max": 10000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1000
+    },
+    "sampler": {
+      "type": "string",
+      "enum": [
+        "res_multistep"
+      ],
+      "default": "res_multistep"
+    },
+    "scheduler": {
+      "type": "string",
+      "enum": [
+        "beta"
+      ],
+      "default": "beta"
+    },
+    "length": {
+      "type": "integer",
+      "min": 1,
+      "max": 2147483647,
+      "default": 5
+    },
+    "refImageSize": {
+      "type": "string",
+      "enum": [
+        "match",
+        "max"
+      ],
+      "default": "match"
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

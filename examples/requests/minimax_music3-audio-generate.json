@@ -1,0 +1,11 @@
+{
+  "kind": "minimax_music3/audio.generate",
+  "inputs": {
+    "prompt": "A bright pop rock song with clean drums, crisp rhythm guitars, a clear female vocal, and an energetic chorus.",
+    "lyrics": "[verse] City lights are shining low. I keep moving with the glow. [chorus] Turn it up and let it fly. Sing the melody tonight."
+  },
+  "params": {
+    "duration": 30,
+    "seed": 123
+  }
+}

@@ -1,0 +1,39 @@
+name: typescript
+on:
+  push:
+    tags: ["clients/typescript/v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: clients/typescript
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches the package
+        run: test "clients/typescript/v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - name: Manifest of the pinned server version
+        run: node scripts/manifest.ts
+      - run: |
+          npm run typecheck
+          npm run lint
+          npm run format:check
+      - name: Binary from the embedded manifest
+        run: |
+          node --input-type=module -e '
+            import { resolveBinary } from "./src/binary.ts";
+            const { path } = await resolveBinary({ backend: "cpu", binaryDir: process.env.RUNNER_TEMP + "/ggen" });
+            console.log(path);
+          ' | tail -n1 | sed 's/^/GGEN_BIN=/' >> "$GITHUB_ENV"
+      - run: npm test
+      - run: npm publish --provenance --access public

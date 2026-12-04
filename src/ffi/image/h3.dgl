@@ -1,0 +1,31 @@
+fn guide_pixels(clip, width, height, start, size) {
+    pixels = tensor::crop(image::to_f32(clip, channels = 3), axes = [0, 1], start = start, size = size)
+    return tensor::interpolate(pixels, size = [width, height], axes = [0, 1], mode = "lanczos")
+}
+
+fn visual_latent(vae, pixels, rng) {
+    return vae_to_dit_latents(vae, vae_encode(vae, pixels, rng = rng))
+}
+
+fn main(@inputs) {
+    @loaders
+    rng = make_rng("cuda", seed = seed)
+    video_base = tensor::zeros(latent_shape(vae, width = width, height = height, frames = frames))
+    audio_shape = audio_latent_shape(audio_vae, frames = frames, fps = 24)
+    base = pack_av(video_base, tensor::zeros(audio_shape), audio_scale = 4.0)
+    @references
+    positive = encode_prompt(text, prompt, width = width, height = height, clip_skip = 0@media)
+    @negative
+    pos = predictor(model, positive, guidance = 3.5, prediction = "auto", audio_length = audio_shape[0], fps = 24, video_sigma_shift = 12.0@conditioning)
+    neg = predictor(model, negative, guidance = 3.5, prediction = "auto", audio_length = audio_shape[0], fps = 24, video_sigma_shift = 12.0@conditioning)
+    guided = cfg(pos, neg, scale = cfg_scale)
+    sigmas = make_sigmas(guided, latent = base, steps = steps, scheduler = scheduler)
+    start = add_noise(guided, base, tensor::randn_like(base, rng = rng), sigma = sigmas[0])
+    latent = sample(start, sigmas, predict = guided, method = method, rng = rng, eta = 0.0)
+    video_latent = latent[:, :, :tensor::shape(video_base)[2], :tensor::shape(video_base)[3]]
+    frames_out = vae_decode(vae, dit_to_vae_latents(vae, video_latent))
+    sound = unpack_audio(latent, channels = tensor::shape(video_base)[3], audio_shape = audio_shape, audio_scale = 4.0)
+    decoded = audio_vae_decode(audio_vae, sound)
+    count = math::floor(tensor::shape(frames_out)[3] * decoded.sample_rate / 24)
+    return {frames = frames_out, samples = decoded.samples[:, :count], rate = decoded.sample_rate@reference_outputs}
+}

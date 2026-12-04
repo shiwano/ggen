@@ -1,0 +1,685 @@
+mod h3;
+pub mod seedvr2;
+pub mod upscale;
+
+use super::sd::*;
+use crate::codec::write_png;
+use crate::error::{Code, Error};
+use crate::output::{Artifact, OutputWriter};
+use serde_json::Value;
+use std::{
+    ffi::{CStr, CString},
+    fs::File,
+    io::{self, Write},
+    ptr::{self, NonNull},
+};
+
+fn check(status: sd_status_t) -> Result<(), Error> {
+    if status == sd_status_t_SD_STATUS_OK {
+        return Ok(());
+    }
+    let message = unsafe {
+        let ptr = sd_get_last_error();
+        if ptr.is_null() {
+            format!("engine status {status}")
+        } else {
+            CStr::from_ptr(ptr).to_string_lossy().into_owned()
+        }
+    };
+    let code = if status == sd_status_t_SD_STATUS_OUT_OF_MEMORY {
+        Code::OutOfMemory
+    } else if status == sd_status_t_SD_STATUS_CANCELLED {
+        Code::Cancelled
+    } else {
+        Code::Internal
+    };
+    Err(Error::new(code, message))
+}
+
+struct Options(NonNull<sd_opt_t>);
+
+impl Options {
+    fn new(ptr: *mut sd_opt_t) -> Result<Self, Error> {
+        NonNull::new(ptr)
+            .map(Self)
+            .ok_or_else(|| Error::out_of_memory("option allocation failed"))
+    }
+    fn string(&self, key: &CStr, value: &str) -> Result<(), Error> {
+        let value = CString::new(value).map_err(|_| Error::internal("embedded NUL"))?;
+        check(unsafe { sd_opt_set_string(self.0.as_ptr(), key.as_ptr(), value.as_ptr()) })
+    }
+    fn integer(&self, key: &CStr, value: i64) -> Result<(), Error> {
+        check(unsafe { sd_opt_set_int(self.0.as_ptr(), key.as_ptr(), value) })
+    }
+}
+impl Drop for Options {
+    fn drop(&mut self) {
+        unsafe { sd_opt_free(self.0.as_ptr()) }
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Loras {
+    pub dit: Vec<(String, f32)>,
+    pub text: Vec<(String, f32)>,
+}
+
+pub struct Session {
+    ctx: NonNull<sd_ctx_t>,
+    h3_loaders: Option<h3::Loaders>,
+    h3_references: h3::ReferenceCache,
+    loras: Vec<(CString, f32)>,
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        unsafe { sd_ctx_free(self.ctx.as_ptr()) }
+    }
+}
+
+struct Tensor(NonNull<sd_tensor_t>);
+impl Tensor {
+    fn dgl_input(&self, name: &CStr) -> sd_dgl_input_t {
+        sd_dgl_input_t {
+            name: name.as_ptr(),
+            kind: sd_dgl_input_kind_t_SD_DGL_INPUT_TENSOR,
+            value: sd_dgl_input_t__bindgen_ty_1 {
+                tensor: self.0.as_ptr(),
+            },
+        }
+    }
+}
+impl Drop for Tensor {
+    fn drop(&mut self) {
+        unsafe { sd_tensor_free(self.0.as_ptr()) }
+    }
+}
+
+struct Output(*mut sd_result_t);
+impl Drop for Output {
+    fn drop(&mut self) {
+        unsafe { sd_result_free(self.0) }
+    }
+}
+
+type Progress<'a> = dyn FnMut(&str, i64, i64) -> bool + 'a;
+enum CancelContext {
+    Generation(*mut sd_ctx_t),
+    Dgl(*mut sd_dgl_ctx_t),
+}
+struct Events<'a> {
+    cancel: CancelContext,
+    progress: &'a mut Progress<'a>,
+    last_progress: (&'static str, i64, i64),
+}
+
+unsafe extern "C" fn progress(event: *const sd_generation_progress_t, data: *mut std::ffi::c_void) {
+    let (Some(event), Some(events)) = (unsafe { event.as_ref() }, unsafe {
+        data.cast::<Events>().as_mut()
+    }) else {
+        return;
+    };
+    let stage = if event.stage.is_null() {
+        "sample"
+    } else {
+        unsafe { CStr::from_ptr(event.stage) }
+            .to_str()
+            .unwrap_or("sample")
+    };
+    let stage = match stage {
+        "loading" if events.last_progress.0 == "load" => Some("load"),
+        "loading" | "preparing" | "executing" => None,
+        "vae_decode" | "audio_decode" | "upscaling" => Some("decode"),
+        "conditioning" | "vae_encode" => Some("encode"),
+        _ => Some("sample"),
+    };
+    if let Some(stage) = stage {
+        events.last_progress = (stage, event.completed, event.total);
+    }
+    let (stage, completed, total) = events.last_progress;
+    if !(events.progress)(stage, completed, total) {
+        unsafe {
+            match events.cancel {
+                CancelContext::Generation(ctx) => {
+                    sd_cancel_generation(ctx, sd_cancel_mode_t_SD_CANCEL_ALL)
+                }
+                CancelContext::Dgl(ctx) => {
+                    sd_dgl_ctx_cancel(ctx);
+                }
+            }
+        }
+    }
+}
+
+impl Session {
+    pub fn load(
+        diffusion: &str,
+        llm: &str,
+        vae: &str,
+        audio_vae: Option<&str>,
+        loras: &Loras,
+        files: &[(&CStr, &str)],
+        backend: &str,
+    ) -> Result<Self, Error> {
+        let opts = Options::new(unsafe { sd_ctx_opt_create() })?;
+        for (key, value) in [
+            (c"diffusion_model_path", diffusion),
+            (c"llm_path", llm),
+            (c"vae_path", vae),
+            (c"backend", backend),
+        ]
+        .into_iter()
+        .chain(files.iter().copied())
+        {
+            opts.string(key, value)?;
+        }
+        let h3_loaders = if let Some(audio) = audio_vae {
+            opts.string(c"audio_vae_path", audio)?;
+            Some(h3::loaders(diffusion, llm, vae, audio, loras, backend))
+        } else {
+            None
+        };
+        let dit_loras = loras
+            .dit
+            .iter()
+            .map(|(path, strength)| {
+                CString::new(path.as_str())
+                    .map(|path| (path, *strength))
+                    .map_err(|_| Error::internal("embedded NUL"))
+            })
+            .collect::<Result<_, _>>()?;
+        let mut ctx = ptr::null_mut();
+        check(unsafe { sd_ctx_create(opts.0.as_ptr(), &mut ctx) })?;
+        NonNull::new(ctx)
+            .map(|ctx| Self {
+                ctx,
+                h3_loaders,
+                h3_references: h3::ReferenceCache::default(),
+                loras: dit_loras,
+            })
+            .ok_or_else(|| Error::internal("empty context"))
+    }
+
+    pub fn generate(
+        &mut self,
+        request: &Value,
+        notify: &mut Progress,
+    ) -> Result<Vec<Artifact>, Error> {
+        if request["family"] == "minimax_h3" {
+            let loaders = self
+                .h3_loaders
+                .as_ref()
+                .ok_or_else(|| Error::internal("MiniMax-H3 requires audio VAE weights"))?;
+            return h3::generate(
+                unsafe { sd_ctx_get_dgl_ctx(self.ctx.as_ptr()) },
+                loaders,
+                &mut self.h3_references,
+                request,
+                notify,
+            );
+        }
+        let inputs = &request["inputs"];
+        let params = &request["params"];
+        let video = request["operation"] == "video.generate";
+        let opts = Options::new(unsafe {
+            if video {
+                sd_vid_gen_opt_create()
+            } else {
+                sd_img_gen_opt_create()
+            }
+        })?;
+        if let Some(images) = inputs["images"].as_array() {
+            let tensors = images
+                .iter()
+                .map(|image| image_tensor(image.as_str().unwrap()))
+                .collect::<Result<Vec<_>, _>>()?;
+            if video {
+                for (key, tensor) in [c"init_image", c"end_image"].into_iter().zip(&tensors) {
+                    check(unsafe {
+                        sd_opt_set_tensor(opts.0.as_ptr(), key.as_ptr(), tensor.0.as_ptr())
+                    })?;
+                }
+            } else {
+                let refs: Vec<_> = tensors.iter().map(|t| t.0.as_ptr().cast_const()).collect();
+                check(unsafe {
+                    sd_opt_set_tensors(
+                        opts.0.as_ptr(),
+                        c"ref_images".as_ptr(),
+                        refs.as_ptr(),
+                        refs.len(),
+                    )
+                })?;
+            }
+        }
+        if video {
+            opts.integer(c"video_frames", params["length"].as_i64().unwrap())?;
+            opts.integer(c"fps", params["fps"].as_i64().unwrap())?;
+            let strength = params["imageStrength"].as_f64().unwrap();
+            check(unsafe { sd_opt_set_float(opts.0.as_ptr(), c"strength".as_ptr(), strength) })?;
+        }
+        for (key, value) in [
+            (c"prompt", &inputs["prompt"]),
+            (c"sample.method", &params["sampler"]),
+            (c"sample.scheduler", &params["scheduler"]),
+        ] {
+            opts.string(
+                key,
+                value
+                    .as_str()
+                    .ok_or_else(|| Error::internal("expected string"))?,
+            )?;
+        }
+        for (key, value) in [
+            (c"width", &inputs["width"]),
+            (c"height", &inputs["height"]),
+            (c"seed", &params["seed"]),
+            (c"sample.steps", &params["steps"]),
+        ] {
+            opts.integer(
+                key,
+                value
+                    .as_i64()
+                    .ok_or_else(|| Error::internal("expected integer"))?,
+            )?;
+        }
+        if let Some(negative) = inputs["negativePrompt"].as_str() {
+            opts.string(c"negative_prompt", negative)?;
+        }
+        if request["family"] == "minimax_h3_image" {
+            let sigmas = [
+                1_f32, 0.9675237, 0.8875485, 0.75, 0.5327739, 0.23200887, 0.0,
+            ];
+            check(unsafe {
+                sd_opt_set_floats(
+                    opts.0.as_ptr(),
+                    c"sample.sigmas".as_ptr(),
+                    sigmas.as_ptr(),
+                    sigmas.len(),
+                )
+            })?;
+        }
+        let cfg = params["cfgScale"]
+            .as_f64()
+            .ok_or_else(|| Error::internal("expected cfgScale"))?;
+        check(unsafe {
+            sd_opt_set_float(opts.0.as_ptr(), c"sample.guidance.txt_cfg".as_ptr(), cfg)
+        })?;
+        if !self.loras.is_empty() {
+            let loras: Vec<_> = self
+                .loras
+                .iter()
+                .map(|(path, multiplier)| sd_lora_t {
+                    is_high_noise: false,
+                    multiplier: *multiplier,
+                    path: path.as_ptr(),
+                })
+                .collect();
+            check(unsafe {
+                sd_opt_set_loras(
+                    opts.0.as_ptr(),
+                    c"loras".as_ptr(),
+                    loras.as_ptr(),
+                    loras.len(),
+                )
+            })?;
+        }
+        let mut result = Output(ptr::null_mut());
+        let ctx = self.ctx.as_ptr();
+        let mut events = Events {
+            cancel: CancelContext::Generation(ctx),
+            progress: notify,
+            last_progress: ("load", 0, 0),
+        };
+        let status = unsafe {
+            sd_cancel_generation(ctx, sd_cancel_mode_t_SD_CANCEL_RESET);
+            sd_set_generation_progress_callback(
+                ctx,
+                Some(progress),
+                std::ptr::from_mut(&mut events).cast(),
+            );
+            let status = if video {
+                sd_generate_video(ctx, opts.0.as_ptr(), &mut result.0)
+            } else {
+                sd_generate_image(ctx, opts.0.as_ptr(), &mut result.0)
+            };
+            let outcome = check(status);
+            sd_set_generation_progress_callback(ctx, None, ptr::null_mut());
+            outcome
+        };
+        status?;
+        if video {
+            let output = unsafe { sd_result_get_video(result.0).as_ref() }
+                .ok_or_else(|| Error::internal("missing video result"))?;
+            let audio = Some(&output.audio).filter(|audio| !audio.data.is_null());
+            return artifacts(request, output.data, audio, true);
+        }
+        let tensor = unsafe { sd_result_get_image(result.0, 0) };
+        artifacts(request, tensor, None, false)
+    }
+}
+
+fn image_tensor(path: &str) -> Result<Tensor, Error> {
+    let (w, h, rgb) = crate::codec::read_png(std::path::Path::new(path))?;
+    let shape = [3, i64::from(w), i64::from(h)];
+    let ptr = unsafe { sd_tensor_create(1, 3, shape.as_ptr(), rgb.as_ptr().cast(), rgb.len()) };
+    NonNull::new(ptr)
+        .map(Tensor)
+        .ok_or_else(|| Error::out_of_memory("reference allocation failed"))
+}
+
+fn artifacts(
+    request: &Value,
+    t: *const sd_tensor_t,
+    audio: Option<&sd_audio_t>,
+    video: bool,
+) -> Result<Vec<Artifact>, Error> {
+    let inputs = &request["inputs"];
+    let params = &request["params"];
+    let mut out = OutputWriter::new()?;
+    if request["operation"] == "audio.generate" {
+        let pcm = audio.ok_or_else(|| Error::internal("missing audio result"))?;
+        return Ok(vec![encode_wav(&mut out, pcm)?]);
+    }
+    let width = inputs["width"]
+        .as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        .unwrap_or(0);
+    let height = inputs["height"]
+        .as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        .unwrap_or(0);
+    let (pixels, frame_size, frames, channels) = unsafe {
+        let channels = if t.is_null() { 0 } else { sd_tensor_dim(t, 0) };
+        if t.is_null()
+            || sd_tensor_type(t) != 1
+            || sd_tensor_rank(t) != if video { 4 } else { 3 }
+            || !(channels == 3 || (!video && channels == 4))
+            || sd_tensor_dim(t, 1) != i64::from(width)
+            || sd_tensor_dim(t, 2) != i64::from(height)
+        {
+            let shape: Vec<_> = if t.is_null() {
+                Vec::new()
+            } else {
+                (0..sd_tensor_rank(t))
+                    .map(|axis| sd_tensor_dim(t, axis))
+                    .collect()
+            };
+            return Err(Error::internal(format!(
+                "expected RGB {width}x{height}, got tensor {shape:?}"
+            )));
+        }
+        let size = sd_tensor_byte_size(t);
+        let data = sd_tensor_data(t);
+        let frame_size = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(channels as usize))
+            .ok_or_else(|| Error::internal("image dimensions overflow"))?;
+        let frames = if video {
+            usize::try_from(sd_tensor_dim(t, 3)).unwrap_or(0)
+        } else {
+            1
+        };
+        if data.is_null() || frames == 0 || frame_size.checked_mul(frames) != Some(size) {
+            return Err(Error::internal("invalid image storage"));
+        }
+        (
+            std::slice::from_raw_parts(data.cast::<u8>(), size),
+            frame_size,
+            frames,
+            channels,
+        )
+    };
+    if request["operation"] == "video.generate" {
+        let frames: Vec<&[u8]> = pixels.chunks_exact(frame_size).collect();
+        let mut files = encode_frames(&mut out, &frames, usize::MAX, |file, frame| {
+            write_png(file, width, height, frame)
+        })?;
+        if let Some(audio) = audio {
+            files.push(encode_wav(&mut out, audio)?);
+        }
+        return Ok(files);
+    }
+    let index = params["frameIndex"].as_u64().unwrap_or(0) as usize;
+    if index >= frames {
+        return Err(Error::internal("frameIndex outside result"));
+    }
+    let frame = &pixels[index * frame_size..(index + 1) * frame_size];
+    let rgb: Vec<u8>;
+    let frame = if channels == 4 {
+        rgb = frame
+            .chunks_exact(4)
+            .flat_map(|pixel| pixel[..3].iter().copied())
+            .collect();
+        &rgb[..]
+    } else {
+        frame
+    };
+    Ok(vec![out.image("image".into(), |file| {
+        write_png(file, width, height, frame)
+    })?])
+}
+
+fn encode_wav(out: &mut OutputWriter, audio: &sd_audio_t) -> Result<Artifact, Error> {
+    let error = || Error::internal("invalid audio tensor");
+    let data = audio.data;
+    unsafe {
+        if data.is_null()
+            || audio.sample_rate == 0
+            || sd_tensor_type(data) != 4
+            || sd_tensor_rank(data) != 2
+        {
+            return Err(error());
+        }
+        let channels = u16::try_from(sd_tensor_dim(data, 0)).map_err(|_| error())?;
+        let frames = usize::try_from(sd_tensor_dim(data, 1)).map_err(|_| error())?;
+        let count = frames
+            .checked_mul(usize::from(channels))
+            .ok_or_else(error)?;
+        let ptr = sd_tensor_data(data);
+        if ptr.is_null() || count == 0 || count.checked_mul(4) != Some(sd_tensor_byte_size(data)) {
+            return Err(error());
+        }
+        let samples = std::slice::from_raw_parts(ptr.cast::<f32>(), count);
+        crate::output::pcm_wav(out, channels, audio.sample_rate, samples)
+            .map_err(|e| Error::internal(e.to_string()))
+    }
+}
+
+fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact, Error> {
+    let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
+    let spec = reader.spec();
+    if spec.bits_per_sample == 16 && spec.sample_format == hound::SampleFormat::Int {
+        return Ok(out.audio(|file| io::copy(&mut File::open(path)?, file).map(drop))?);
+    }
+    let (channels, rate, samples) = crate::codec::read_wav(std::path::Path::new(path))?;
+    crate::output::pcm_wav(out, channels, rate, &samples)
+        .map_err(|e| Error::internal(e.to_string()))
+}
+
+fn encode_frames(
+    out: &mut OutputWriter,
+    frames: &[&[u8]],
+    max_threads: usize,
+    encode: impl Fn(&mut Vec<u8>, &[u8]) -> Result<(), Error> + Sync,
+) -> Result<Vec<Artifact>, Error> {
+    let threads = std::thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(max_threads)
+        .max(1);
+    let encode = &encode;
+    let mut files = Vec::with_capacity(frames.len());
+    for batch in frames.chunks(threads) {
+        let encoded = std::thread::scope(|scope| {
+            let workers: Vec<_> = batch
+                .iter()
+                .map(|frame| {
+                    let work = move || {
+                        let mut bytes = Vec::new();
+                        encode(&mut bytes, frame).map(|()| bytes)
+                    };
+                    std::thread::Builder::new()
+                        .spawn_scoped(scope, work)
+                        .map_err(|_| work)
+                })
+                .collect();
+            workers
+                .into_iter()
+                .map(|worker| match worker {
+                    Ok(handle) => handle.join().unwrap(),
+                    Err(work) => work(),
+                })
+                .collect::<Result<Vec<_>, _>>()
+        })?;
+        for bytes in encoded {
+            let index = files.len();
+            files.push(out.image_item("frames", index, |file| file.write_all(&bytes))?);
+        }
+    }
+    Ok(files)
+}
+
+fn wav_tensor(path: &str) -> Result<(Tensor, u32), Error> {
+    let (channels, rate, samples) = crate::codec::read_wav(std::path::Path::new(path))?;
+    let shape = [
+        i64::from(channels),
+        (samples.len() / usize::from(channels)) as i64,
+    ];
+    let ptr = unsafe {
+        sd_tensor_create(
+            4,
+            2,
+            shape.as_ptr(),
+            samples.as_ptr().cast(),
+            std::mem::size_of_val(samples.as_slice()),
+        )
+    };
+    Ok((
+        Tensor(
+            NonNull::new(ptr)
+                .ok_or_else(|| Error::out_of_memory("audio reference allocation failed"))?,
+        ),
+        rate,
+    ))
+}
+
+fn frame_tensor(frames: &[&str]) -> Result<Tensor, Error> {
+    let mut pixels = Vec::new();
+    let mut dimensions = None;
+    for path in frames {
+        let (width, height, frame) = crate::codec::read_png(std::path::Path::new(path))?;
+        if dimensions
+            .replace((width, height))
+            .is_some_and(|old| old != (width, height))
+        {
+            return Err(Error::internal("inconsistent frame dimensions"));
+        }
+        pixels.extend(frame);
+    }
+    let (width, height) = dimensions.ok_or_else(|| Error::internal("empty video"))?;
+    let shape = [3, i64::from(width), i64::from(height), frames.len() as i64];
+    let data =
+        unsafe { sd_tensor_create(1, 4, shape.as_ptr(), pixels.as_ptr().cast(), pixels.len()) };
+    NonNull::new(data)
+        .map(Tensor)
+        .ok_or_else(|| Error::out_of_memory("video allocation failed"))
+}
+
+struct DglOutput(*mut sd_dgl_result_t);
+impl Drop for DglOutput {
+    fn drop(&mut self) {
+        unsafe { sd_dgl_result_free(self.0) }
+    }
+}
+
+#[test]
+fn generation_progress_keeps_the_last_stage_during_loading_and_preparation() {
+    let mut updates = Vec::new();
+    let mut events = Events {
+        cancel: CancelContext::Generation(ptr::null_mut()),
+        progress: &mut |stage, completed, total| {
+            updates.push((stage.to_owned(), completed, total));
+            true
+        },
+        last_progress: ("load", 0, 0),
+    };
+    for (stage, completed, total) in [
+        (c"executing", 0, 0),
+        (c"loading", 3, 5),
+        (c"preparing", 0, 0),
+        (c"vae_encode", 0, 0),
+        (c"loading", 1, 6),
+        (c"sampling", 2, 4),
+        (c"loading", 3, 6),
+        (c"sampling", 4, 4),
+        (c"preparing", 0, 0),
+        (c"vae_decode", 1, 3),
+        (c"loading", 6, 6),
+        (c"preparing", 0, 0),
+        (c"audio_decode", 0, 0),
+        (c"loading", 2, 2),
+    ] {
+        let event = sd_generation_progress_t {
+            stage: stage.as_ptr(),
+            detail: ptr::null(),
+            unit: ptr::null(),
+            sample_pass: 0,
+            completed,
+            total,
+        };
+        unsafe { progress(&event, ptr::from_mut(&mut events).cast()) };
+    }
+    assert_eq!(
+        updates
+            .iter()
+            .map(|(stage, completed, total)| (stage.as_str(), *completed, *total))
+            .collect::<Vec<_>>(),
+        [
+            ("load", 0, 0),
+            ("load", 3, 5),
+            ("load", 3, 5),
+            ("encode", 0, 0),
+            ("encode", 0, 0),
+            ("sample", 2, 4),
+            ("sample", 2, 4),
+            ("sample", 4, 4),
+            ("sample", 4, 4),
+            ("decode", 1, 3),
+            ("decode", 1, 3),
+            ("decode", 1, 3),
+            ("decode", 0, 0),
+            ("decode", 0, 0),
+        ],
+    );
+}
+
+#[test]
+fn frames_keep_order_when_encoded_in_parallel() {
+    let pixels: Vec<Vec<u8>> = (0..37u8).map(|i| vec![i; 4 * 3 * 3]).collect();
+    let frames: Vec<&[u8]> = pixels.iter().map(Vec::as_slice).collect();
+    let mut out = OutputWriter::new().unwrap();
+    let files = encode_frames(&mut out, &frames, 8, |file, frame| {
+        write_png(file, 4, 3, frame)
+    })
+    .unwrap();
+    assert_eq!(files.len(), frames.len());
+    for (i, file) in files.iter().enumerate() {
+        let mut expected = Vec::new();
+        write_png(&mut expected, 4, 3, frames[i]).unwrap();
+        assert_eq!((file.name.as_str(), file.index), ("frames", Some(i)));
+        let mut actual = Vec::new();
+        io::Read::read_to_end(&mut file.reader().unwrap(), &mut actual).unwrap();
+        assert_eq!(actual, expected);
+    }
+    assert!(
+        encode_frames(
+            &mut out,
+            &frames,
+            usize::MAX,
+            |_, frame| if frame[0] == 20 {
+                Err(Error::internal("failed"))
+            } else {
+                Ok(())
+            }
+        )
+        .is_err()
+    );
+}

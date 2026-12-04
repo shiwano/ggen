@@ -1,0 +1,637 @@
+use ggen::error::Code;
+use ggen::operations::{operations, validate, validate_with_hosts};
+use serde_json::{Value, json};
+use std::{fs, path::Path};
+
+mod support;
+
+#[test]
+fn every_registered_operation_has_a_valid_example() {
+    let mut examples = Vec::new();
+    for entry in
+        fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/requests")).unwrap()
+    {
+        let body: Value =
+            serde_json::from_slice(&fs::read(entry.unwrap().path()).unwrap()).unwrap();
+        assert!(body.get("components").is_none());
+        examples.push(validate(&body, &[]).unwrap()["kind"].clone());
+    }
+    for op in operations()["operations"].as_array().unwrap() {
+        assert!(examples.contains(&op["kind"]));
+    }
+}
+
+#[test]
+fn seedvr2_rejects_invalid_params_before_loading() {
+    let example: Value = serde_json::from_str(include_str!(
+        "../examples/requests/seedvr2-video-upscale.json"
+    ))
+    .unwrap();
+    for (param, value) in [("temporalChunkSize", 4), ("windowSize", 1)] {
+        let mut body = example.clone();
+        body["params"][param] = json!(value);
+        assert_eq!(
+            validate(&body, &[]).unwrap_err().field.unwrap(),
+            format!("params.{param}")
+        );
+    }
+}
+
+#[test]
+fn ltx2_length_is_8n_plus_1() {
+    let mut body: Value = serde_json::from_str(include_str!(
+        "../examples/requests/ltx2-video-generate.json"
+    ))
+    .unwrap();
+    for (length, valid) in [(1, true), (9, true), (121, true), (8, false), (120, false)] {
+        body["params"]["length"] = json!(length);
+        assert_eq!(
+            validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
+            (!valid).then_some("params.length"),
+            "{length}"
+        );
+    }
+}
+
+#[test]
+fn ace_step_seed_fits_engine_uint32() {
+    let mut body: Value = serde_json::from_str(include_str!(
+        "../examples/requests/ace_step-audio-generate.json"
+    ))
+    .unwrap();
+    body["params"]["seed"] = json!(u32::MAX);
+    validate(&body, &[]).unwrap();
+    body["params"]["seed"] = json!(u64::from(u32::MAX) + 1);
+    assert_eq!(
+        validate(&body, &[]).unwrap_err().field.unwrap(),
+        "params.seed"
+    );
+}
+
+#[test]
+fn drama_asr_is_resolved_only_for_untranscribed_audio() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/fish-drama3-audio-speech.json"
+    ))
+    .unwrap();
+    let normalize = |request: &Value| validate(request, &[]).unwrap();
+    assert!(normalize(&request)["components"]["asr"].is_null());
+    request["inputs"]["audios"] = json!([{"upload": "voice"}]);
+    for text in [None, Some(""), Some(" \t ")] {
+        if let Some(text) = text {
+            request["inputs"]["referenceText"] = json!(text);
+        }
+        assert!(normalize(&request)["components"]["asr"]["url"].is_string());
+    }
+    request["inputs"]["referenceText"] = json!("Good morning.");
+    request["components"]["asr"] = json!({"file":"unavailable.gguf"});
+    assert!(normalize(&request)["components"]["asr"].is_null());
+}
+
+#[test]
+fn qwen3_tts_asr_is_resolved_only_for_untranscribed_audio() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/qwen3_tts-audio-speech.json"
+    ))
+    .unwrap();
+    assert!(validate(&request, &[]).unwrap()["components"]["asr"].is_null());
+    request["inputs"]["referenceText"] = json!(" ");
+    assert!(validate(&request, &[]).unwrap()["components"]["asr"]["url"].is_string());
+    request["inputs"]["audios"] = json!([]);
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "inputs.audios"
+    );
+}
+
+#[test]
+fn voxcpm2_reference_text_requires_audio() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/voxcpm2-audio-speech.json"
+    ))
+    .unwrap();
+    request["inputs"]["referenceText"] = json!("Good morning.");
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "inputs.referenceText"
+    );
+    request["inputs"]["audios"] = json!([{"upload": "voice"}]);
+    validate(&request, &[]).unwrap();
+}
+
+#[test]
+fn blank_required_text_is_rejected() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/minimax_music3-audio-generate.json"
+    ))
+    .unwrap();
+    request["inputs"]["lyrics"] = json!(" \n");
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "inputs.lyrics"
+    );
+}
+
+#[test]
+fn zonos3_guidance_requires_a_speaker() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/zonos3-audio-speech.json"
+    ))
+    .unwrap();
+    request["inputs"].as_object_mut().unwrap().remove("audios");
+    request["params"]["cfgScale"] = json!(2);
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "params.cfgScale"
+    );
+    request["inputs"]["audios"] = json!([{"upload": "voice"}]);
+    validate(&request, &[]).unwrap();
+}
+
+#[test]
+fn ideogram4_prompt_is_a_json_caption() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/ideogram4-image-generate.json"
+    ))
+    .unwrap();
+    for prompt in [
+        "A white ceramic teapot.",
+        "[]",
+        r#"{"high_level_description":"A teapot."}"#,
+        r#"{"compositional_deconstruction":"A teapot."}"#,
+    ] {
+        request["inputs"]["prompt"] = json!(prompt);
+        assert_eq!(
+            validate(&request, &[]).unwrap_err().field.unwrap(),
+            "inputs.prompt",
+            "{prompt}"
+        );
+    }
+    request["inputs"]["prompt"] =
+        json!(r#"{"compositional_deconstruction":{"background":"","elements":[]}}"#);
+    validate(&request, &[]).unwrap();
+}
+
+#[test]
+fn h3_reference_size_defaults_to_match_and_accepts_max() {
+    for example in [
+        include_str!("../examples/requests/minimax-h3-image-generate.json"),
+        include_str!("../examples/requests/minimax-h3-video-generate.json"),
+        include_str!("../examples/requests/minimax-h3-audio-generate.json"),
+    ] {
+        let mut request: Value = serde_json::from_str(example).unwrap();
+        assert_eq!(
+            validate(&request, &[]).unwrap()["params"]["refImageSize"],
+            "match"
+        );
+        request["params"]["refImageSize"] = json!("max");
+        assert_eq!(
+            validate(&request, &[]).unwrap()["params"]["refImageSize"],
+            "max"
+        );
+        request["params"]["refImageSize"] = json!("invalid");
+        assert_eq!(
+            validate(&request, &[]).unwrap_err().field.unwrap(),
+            "params.refImageSize"
+        );
+    }
+}
+
+#[test]
+fn request_schemas_agree_with_validation() {
+    let dir = tempfile::tempdir().unwrap();
+    let dirs = [dir.path().to_owned()];
+    let schema = support::validator("JobRequest", false);
+    let registry = operations();
+    for entry in
+        fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/requests")).unwrap()
+    {
+        let path = entry.unwrap().path();
+        let example: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let explicit = support::with_default_components(example.clone());
+        let matches = registry["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|op| {
+                let name = ggen::openapi::request_name(op);
+                support::validator(&name, false).is_valid(&example)
+            })
+            .count();
+        assert_eq!(matches, 1, "{}", path.display());
+        let definition = registry["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|op| op["kind"] == example["kind"])
+            .unwrap();
+        let mut cases = vec![
+            ("unchanged".to_owned(), example.clone()),
+            ("explicit components".to_owned(), explicit.clone()),
+        ];
+        let mut null_components = example.clone();
+        null_components["components"] = Value::Null;
+        cases.push(("null components".to_owned(), null_components));
+        let example = explicit;
+        let mut body = example.clone();
+        body["unknown"] = json!(1);
+        cases.push(("top-level unknown".to_owned(), body));
+        let mut body = example.clone();
+        body["kind"] = json!("unknown/image.generate");
+        cases.push(("unregistered kind".to_owned(), body));
+        for group in ["components", "inputs", "params"] {
+            let mut body = example.clone();
+            body[group]["unknown"] = json!(1);
+            cases.push((format!("{group}.unknown"), body));
+            for (key, field) in definition[group].as_object().unwrap() {
+                let mut body = example.clone();
+                body[group].as_object_mut().unwrap().remove(key);
+                cases.push((format!("{group}.{key} removed"), body));
+                let mut set = |label: &str, value: Value| {
+                    let mut body = example.clone();
+                    body[group][key] = value;
+                    cases.push((format!("{group}.{key} {label}"), body));
+                };
+                if field.get("enum").is_some() {
+                    set("outside enum", json!("invalid"));
+                }
+                match field["type"].as_str() {
+                    Some("integer") => {
+                        if let Some(min) = field["min"].as_i64() {
+                            set("below min", json!(min - 1));
+                        }
+                        if let Some(max) = field["max"].as_i64().and_then(|n| n.checked_add(1)) {
+                            set("above max", json!(max));
+                        }
+                        set("fractional", json!(1.5));
+                    }
+                    Some("number") => {
+                        if let Some(min) = field["min"].as_f64() {
+                            set("below min", json!(min - 1.0));
+                        }
+                        if let Some(max) = field["max"].as_f64() {
+                            set("above max", json!(max + 1.0));
+                        }
+                    }
+                    Some("string") => set("wrong type", json!(1)),
+                    Some("video[]") => {
+                        let upload = json!({"upload": format!("sha256:{}", "0".repeat(64))});
+                        set("wrong type", json!("invalid"));
+                        set(
+                            "upload with fps",
+                            json!([{"upload": upload["upload"], "fps": 24}]),
+                        );
+                        set(
+                            "frames with an unknown key",
+                            json!([{"fps": 24, "frames": [upload], "unknown": 1}]),
+                        );
+                    }
+                    Some(_) => set("wrong type", json!("invalid")),
+                    None => {}
+                }
+            }
+        }
+        for formats in [
+            json!({"audio": "ogg"}),
+            json!({"video": "png", "audio": "ogg"}),
+            json!({"video": "webm", "audio": "wav"}),
+        ] {
+            let mut body = example.clone();
+            body["formats"] = formats.clone();
+            cases.push((format!("formats {formats}"), body));
+        }
+        for (label, body) in cases {
+            assert_eq!(
+                schema.is_valid(&body),
+                validate(&body, &dirs).is_ok(),
+                "{} {label}",
+                path.display()
+            );
+        }
+    }
+}
+
+#[test]
+fn model_cases_are_valid_and_reference_committed_media() {
+    use sha2::{Digest, Sha256};
+    fn uploads(value: &Value, found: &mut Vec<String>) {
+        match value {
+            Value::Object(fields) => {
+                if let Some(Value::String(id)) = fields.get("upload") {
+                    found.push(id.clone());
+                }
+                fields.values().for_each(|v| uploads(v, found));
+            }
+            Value::Array(items) => items.iter().for_each(|v| uploads(v, found)),
+            _ => {}
+        }
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/models");
+    let media: Vec<String> = fs::read_dir(root.join("media"))
+        .unwrap()
+        .map(|e| {
+            format!(
+                "sha256:{:x}",
+                Sha256::digest(fs::read(e.unwrap().path()).unwrap())
+            )
+        })
+        .collect();
+    for family in fs::read_dir(root.join("cases")).unwrap() {
+        for entry in fs::read_dir(family.unwrap().path()).unwrap() {
+            let path = entry.unwrap().path();
+            let body: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            validate(&body, &[]).unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+            let mut found = Vec::new();
+            uploads(&body["inputs"], &mut found);
+            for id in found {
+                assert!(media.contains(&id), "{}: {id}", path.display());
+            }
+        }
+    }
+}
+
+#[test]
+fn loras_nest_under_their_target_model() {
+    let dir = tempfile::tempdir().unwrap();
+    let dirs = [dir.path().to_owned()];
+    fs::write(dir.path().join("turbo.safetensors"), b"").unwrap();
+    let schema = support::validator("JobRequest", false);
+    let example: Value = serde_json::from_str(include_str!(
+        "../examples/requests/minimax-h3-video-generate.json"
+    ))
+    .unwrap();
+    let defaults = validate(&example, &dirs).unwrap()["components"].clone();
+    let with = |components: Value| {
+        let mut body = example.clone();
+        body["components"] = components;
+        body
+    };
+    let lora = json!({"file": "turbo.safetensors"});
+
+    let body = with(json!({"diffusionModel": {"loras": [lora]}}));
+    assert!(schema.is_valid(&body));
+    let normalized = validate(&body, &dirs).unwrap()["components"].clone();
+    assert_eq!(
+        normalized["diffusionModel"]["file"],
+        defaults["diffusionModel"]["file"]
+    );
+    assert_eq!(
+        normalized["diffusionModel"]["url"],
+        defaults["diffusionModel"]["url"]
+    );
+    assert_eq!(
+        normalized["diffusionModel"]["loras"],
+        json!([{"file": "turbo.safetensors", "strength": 1.0}])
+    );
+    assert_eq!(normalized["llm"], defaults["llm"]);
+
+    let body = with(json!({"llm": {"loras": [{"file": "turbo.safetensors", "strength": 0.5}]}}));
+    assert!(schema.is_valid(&body));
+    assert_eq!(
+        validate(&body, &dirs).unwrap()["components"]["llm"]["loras"][0]["strength"],
+        0.5
+    );
+
+    assert!(
+        validate(&with(json!({"diffusionModel": {"loras": []}})), &dirs).unwrap()["components"]
+            ["diffusionModel"]
+            .get("loras")
+            .is_none()
+    );
+
+    for (components, field) in [
+        (json!({"vae": {"loras": [lora]}}), "components.vae.loras"),
+        (
+            json!({"diffusionModel": {"loras": [{"strength": 1.0}]}}),
+            "components.diffusionModel.loras[0].file",
+        ),
+        (
+            json!({"diffusionModel": {"loras": [{"file": "turbo.safetensors", "strength": "1"}]}}),
+            "components.diffusionModel.loras[0].strength",
+        ),
+        (
+            json!({"diffusionModel": {"loras": lora}}),
+            "components.diffusionModel.loras",
+        ),
+        (
+            json!({"diffusionModel": {"url": "https://example.com/dit.safetensors"}}),
+            "components.diffusionModel.url",
+        ),
+        (
+            json!({"diffusionModel": {"loras": [{"file": "missing.safetensors"}]}}),
+            "components.diffusionModel.loras[0]",
+        ),
+    ] {
+        assert_eq!(
+            validate(&with(components), &dirs)
+                .unwrap_err()
+                .field
+                .unwrap(),
+            field
+        );
+    }
+    for components in [
+        json!({"diffusionModel": {"loras": [{"strength": 1.0}]}}),
+        json!({"diffusionModel": {"loras": [{"file": "turbo.safetensors", "strength": "1"}]}}),
+        json!({"diffusionModel": {"loras": lora}}),
+        json!({"diffusionModel": {"url": "https://example.com/dit.safetensors"}}),
+    ] {
+        assert!(!schema.is_valid(&with(components)));
+    }
+}
+
+#[test]
+fn h3_rejects_unusable_references_before_loading() {
+    let example: Value = serde_json::from_str(include_str!(
+        "../examples/requests/minimax-h3-video-generate.json"
+    ))
+    .unwrap();
+    let frames = |count: usize| vec![json!({"upload": "frame"}); count];
+    let guide = |frame: i64| json!([{"upload": "guide", "frame": frame}]);
+    let length = validate(&example, &[]).unwrap()["params"]["length"]
+        .as_i64()
+        .unwrap();
+    for (group, key, value, field) in [
+        ("params", "fps", json!(30), Some("params.fps")),
+        ("inputs", "guideImages", guide(length - 1), None),
+        (
+            "inputs",
+            "guideImages",
+            guide(length),
+            Some("inputs.guideImages"),
+        ),
+        (
+            "inputs",
+            "guideAudios",
+            guide(length),
+            Some("inputs.guideAudios"),
+        ),
+        (
+            "inputs",
+            "videos",
+            json!([{"fps": 24, "frames": frames(5)}]),
+            None,
+        ),
+        (
+            "inputs",
+            "videos",
+            json!([{"fps": 24, "frames": frames(5)}, {"fps": 24, "frames": frames(4)}]),
+            Some("inputs.videos[1].frames"),
+        ),
+        (
+            "inputs",
+            "videos",
+            json!([{"fps": 60, "frames": frames(10)}]),
+            Some("inputs.videos[0].frames"),
+        ),
+    ] {
+        let mut body = example.clone();
+        body["inputs"]["guideImages"] = guide(0);
+        body["inputs"]["videos"] = json!([]);
+        body[group][key] = value;
+        let field = field.map(str::to_owned);
+        assert_eq!(validate(&body, &[]).err().and_then(|e| e.field), field);
+    }
+}
+
+#[test]
+fn kind_selects_the_operation_and_rejects_unknown_keys() {
+    let example: Value = serde_json::from_str(include_str!(
+        "../examples/requests/krea2-image-generate.json"
+    ))
+    .unwrap();
+    let mut body = example.clone();
+    body["kind"] = json!("krea2/video.generate");
+    let error = validate(&body, &[]).unwrap_err();
+    assert_eq!(error.code, Code::Unsupported);
+    assert_eq!(error.field.as_deref(), Some("kind"));
+    for key in ["family", "operation", "extra"] {
+        let mut body = example.clone();
+        body[key] = json!("krea2");
+        let error = validate(&body, &[]).unwrap_err();
+        assert_eq!(error.code, Code::InputInvalid);
+        assert_eq!(error.field.as_deref(), Some(key));
+    }
+    let mut body = example;
+    body.as_object_mut().unwrap().remove("kind");
+    assert_eq!(
+        validate(&body, &[]).unwrap_err().field.as_deref(),
+        Some("kind")
+    );
+}
+
+#[test]
+fn download_hosts_restrict_every_url() {
+    let dir = tempfile::tempdir().unwrap();
+    let dirs = [dir.path().to_owned()];
+    let example: Value = serde_json::from_str(include_str!(
+        "../examples/requests/krea2-image-generate.json"
+    ))
+    .unwrap();
+    let hosts = ["HuggingFace.co".to_owned()];
+    validate_with_hosts(&example, &dirs, &hosts).unwrap();
+    let other = ["example.com".to_owned()];
+    assert_eq!(
+        validate_with_hosts(&example, &dirs, &other)
+            .unwrap_err()
+            .field
+            .as_deref(),
+        Some("components.diffusionModel.url")
+    );
+    let mut body = support::with_default_components(example);
+    for component in body["components"].as_object_mut().unwrap().values_mut() {
+        let file = dir.path().join(component["file"].as_str().unwrap());
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, []).unwrap();
+    }
+    body["components"]["llm"]["url"] = json!("https://example.com:8443/llm.safetensors");
+    assert_eq!(
+        validate_with_hosts(&body, &dirs, &hosts)
+            .unwrap_err()
+            .field
+            .as_deref(),
+        Some("components.llm.url")
+    );
+    validate_with_hosts(
+        &body,
+        &dirs,
+        &["example.com".into(), "huggingface.co".into()],
+    )
+    .unwrap();
+}
+
+#[test]
+fn qwen_image_requires_dimensions_in_multiples_of_32() {
+    for example in [
+        include_str!("../examples/requests/qwen_image-image-generate.json"),
+        include_str!("../examples/requests/image-qwen-image-edit-2-1.json"),
+    ] {
+        let mut body: Value = serde_json::from_str(example).unwrap();
+        body["inputs"]["width"] = json!(272);
+        assert_eq!(
+            validate(&body, &[]).unwrap_err().field.as_deref(),
+            Some("inputs.width")
+        );
+    }
+}
+
+#[test]
+fn fibo2_rejects_references_beyond_the_context_before_loading() {
+    let example: Value =
+        serde_json::from_str(include_str!("../examples/requests/fibo2-image-edit.json")).unwrap();
+    let image = json!({"upload": "image"});
+    for (width, height, images, field) in [
+        (1536, 1536, 1, None),
+        (2048, 2016, 1, None),
+        (2048, 2048, 1, Some("inputs.images")),
+        (4096, 4096, 1, Some("inputs.images")),
+        (4096, 4096, 3, None),
+    ] {
+        let mut body = example.clone();
+        body["inputs"]["width"] = json!(width);
+        body["inputs"]["height"] = json!(height);
+        body["inputs"]["images"] = json!(vec![image.clone(); images]);
+        assert_eq!(
+            validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
+            field,
+            "{width}x{height} {images}"
+        );
+    }
+}
+
+#[test]
+fn sampling_params_outside_the_engine_range_are_rejected() {
+    let registry = operations();
+    let mut checked = 0;
+    for entry in
+        fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/requests")).unwrap()
+    {
+        let example: Value =
+            serde_json::from_slice(&fs::read(entry.unwrap().path()).unwrap()).unwrap();
+        let params = &registry["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|op| op["kind"] == example["kind"])
+            .unwrap()["params"];
+        if params["cfgScale"]["max"] != 1000 {
+            continue;
+        }
+        checked += 1;
+        for (param, value) in [
+            ("steps", json!(10001)),
+            ("cfgScale", json!(-1)),
+            ("cfgScale", json!(1000.5)),
+        ] {
+            let mut body = example.clone();
+            body["params"][param] = value;
+            assert_eq!(
+                validate(&body, &[]).unwrap_err().field.unwrap(),
+                format!("params.{param}"),
+                "{}",
+                example["kind"]
+            );
+        }
+    }
+    assert_eq!(checked, 16);
+}

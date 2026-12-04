@@ -1,0 +1,343 @@
+use ggen::{error::Code, server::jobs::Jobs};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    time::Duration,
+};
+
+mod support;
+use support::assert_response;
+
+struct Reply {
+    path: &'static str,
+    range: Option<&'static str>,
+    head: String,
+    body: &'static [u8],
+    pause_after: Option<usize>,
+}
+
+fn reply(
+    path: &'static str,
+    range: Option<&'static str>,
+    head: &str,
+    body: &'static [u8],
+) -> Reply {
+    Reply {
+        path,
+        range,
+        head: head.into(),
+        body,
+        pause_after: None,
+    }
+}
+
+fn serve(listener: TcpListener, replies: Vec<Reply>) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        for reply in replies {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(&mut stream);
+            let mut headers = String::new();
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                if line == "\r\n" {
+                    break;
+                }
+                headers.push_str(&line.to_ascii_lowercase());
+            }
+            assert!(
+                headers.starts_with(&format!("get {} ", reply.path.to_ascii_lowercase())),
+                "{headers}"
+            );
+            match reply.range {
+                Some(range) => assert!(headers.contains(range), "{headers}"),
+                None => assert!(!headers.contains("range:"), "{headers}"),
+            }
+            write!(
+                stream,
+                "HTTP/1.1 {}\r\nConnection: close\r\n\r\n",
+                reply.head
+            )
+            .unwrap();
+            let split = reply.pause_after.unwrap_or(reply.body.len());
+            stream.write_all(&reply.body[..split]).unwrap();
+            stream.flush().unwrap();
+            if reply.pause_after.is_some() {
+                std::thread::sleep(Duration::from_millis(600));
+            }
+            stream.write_all(&reply.body[split..]).unwrap();
+        }
+    })
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn finish(jobs: &Jobs, id: &str) -> (Value, Vec<Value>) {
+    let mut seen = Vec::new();
+    let mut job = jobs.get(id, None, 0).unwrap();
+    while !matches!(
+        job["status"].as_str(),
+        Some("succeeded" | "failed" | "cancelled")
+    ) {
+        assert_response("Job", &job);
+        seen.push(job["progress"].clone());
+        job = jobs.get(id, job["revision"].as_u64(), 100).unwrap();
+    }
+    assert_response("Job", &job);
+    (job, seen)
+}
+
+const MODEL: &[u8] = b"model-bytes";
+const LLM: &[u8] = b"llm-bytes";
+const VAE: &[u8] = b"vae-bytes!!";
+
+#[test]
+fn fetch_reports_progress_resumes_and_names_gated_repositories() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let component = |name: &str, bytes: &[u8]| {
+        json!({"file": format!("weights/{name}"), "url": format!("{base}/owner/repo/{name}"),
+            "sha256": sha256(bytes)})
+    };
+    let body = json!({"kind": "fetch", "family": "krea2", "components": {
+        "diffusionModel": component("model", MODEL),
+        "llm": component("llm", LLM),
+        "vae": component("vae", VAE),
+    }});
+    let unavailable = "503 Service Unavailable\r\nContent-Length: 0";
+    let gated = "401 Unauthorized\r\nX-Error-Code: GatedRepo\r\nContent-Length: 0";
+    let resume = Some("range: bytes=4-\r\nif-range: \"model\"");
+    let server = serve(
+        listener,
+        vec![
+            reply(
+                "/owner/repo/model",
+                None,
+                "200 OK\r\nContent-Length: 11\r\nETag: \"model\"",
+                &MODEL[..4],
+            ),
+            reply("/owner/repo/model", resume, unavailable, b""),
+            reply("/owner/repo/model", resume, unavailable, b""),
+            reply(
+                "/owner/repo/model",
+                resume,
+                "206 Partial Content\r\nContent-Range: bytes 4-10/11\r\nContent-Length: 7",
+                &MODEL[4..],
+            ),
+            reply("/owner/repo/llm", None, "200 OK\r\nContent-Length: 9", LLM),
+            reply("/owner/repo/vae", None, gated, b""),
+            Reply {
+                pause_after: Some(4),
+                ..reply("/owner/repo/vae", None, "200 OK\r\nContent-Length: 11", VAE)
+            },
+        ],
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
+
+    jobs.submit("interrupted", body.clone()).unwrap();
+    let (job, _) = finish(&jobs, "interrupted");
+    assert_eq!(job["status"], "failed");
+    assert_eq!(job["error"]["code"], Code::ModelUnavailable.as_str());
+    assert!(
+        job["error"]["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("krea2: "),
+        "{job}"
+    );
+    let part = dir.path().join("weights/model.ggen-part");
+    assert_eq!(std::fs::read(&part).unwrap(), &MODEL[..4]);
+
+    jobs.submit("gated", body.clone()).unwrap();
+    let (job, _) = finish(&jobs, "gated");
+    let message = job["error"]["message"].as_str().unwrap();
+    assert!(message.starts_with("krea2: "), "{message}");
+    assert!(
+        message.contains(&format!("{base}/owner/repo is gated")),
+        "{message}"
+    );
+    assert!(!part.exists());
+    assert_eq!(
+        std::fs::read(dir.path().join("weights/model")).unwrap(),
+        MODEL
+    );
+
+    let created = jobs.submit("fetched", body.clone()).unwrap();
+    assert_eq!(created.job["request"]["family"], "krea2");
+    let (job, seen) = finish(&jobs, "fetched");
+    assert_eq!(job["status"], "succeeded", "{job}");
+    assert_eq!(job["outputs"], json!([]));
+    assert!(
+        seen.iter()
+            .any(|progress| progress["stage"] == "download" && progress["total"] == 11),
+        "{seen:?}"
+    );
+    for (name, bytes) in [("model", MODEL), ("llm", LLM), ("vae", VAE)] {
+        assert_eq!(
+            std::fs::read(dir.path().join("weights").join(name)).unwrap(),
+            bytes
+        );
+    }
+    assert!(!jobs.submit("fetched", body).unwrap().created);
+    let present = jobs
+        .submit(
+            "present",
+            json!({"kind": "fetch", "family": "krea2", "components": {
+            "diffusionModel": {"file": "weights/model"}, "llm": {"file": "weights/llm"},
+            "vae": {"file": "weights/vae"}}}),
+        )
+        .unwrap();
+    assert_eq!(
+        finish(&jobs, "present").0["status"],
+        "succeeded",
+        "{}",
+        present.job
+    );
+
+    let error = jobs
+        .submit("unknown", json!({"kind": "fetch", "family": "missing"}))
+        .unwrap_err();
+    assert_eq!(
+        (error.code, error.field.as_deref()),
+        (Code::Unsupported, Some("family"))
+    );
+    let error = jobs
+        .submit(
+            "extra",
+            json!({"kind": "fetch", "family": "krea2", "components": {"lora": {}}}),
+        )
+        .unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("components.lora"));
+
+    jobs.stop();
+    worker.join().unwrap();
+    server.join().unwrap();
+}
+
+#[test]
+fn fake_engine_fetch_succeeds_without_downloading() {
+    let dir = tempfile::tempdir().unwrap();
+    let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
+    let created = jobs
+        .submit("fetch", json!({"kind": "fetch", "family": "minimax_h3"}))
+        .unwrap();
+    assert_eq!(created.job["status"], "succeeded");
+    assert_eq!(
+        created.job["request"]["components"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect::<Vec<_>>(),
+        ["audioVae", "diffusionModel", "llm", "vae"]
+    );
+    jobs.stop();
+    worker.join().unwrap();
+}
+
+#[test]
+fn waits_for_another_process_fetching_the_same_file() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("weights")).unwrap();
+    let lock = std::fs::File::create(dir.path().join("weights/model.ggen-lock")).unwrap();
+    lock.lock().unwrap();
+    let unreachable = "http://127.0.0.1:9/owner/repo/model";
+    let component = |name: &str, bytes: &[u8]| json!({"file": format!("weights/{name}"), "url": unreachable, "sha256": sha256(bytes)});
+    for (name, bytes) in [("llm", LLM), ("vae", VAE)] {
+        std::fs::write(dir.path().join("weights").join(name), bytes).unwrap();
+    }
+    let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
+    jobs.submit(
+        "waiting",
+        json!({"kind": "fetch", "family": "krea2", "components": {
+            "diffusionModel": component("model", MODEL), "llm": component("llm", LLM),
+            "vae": component("vae", VAE)}}),
+    )
+    .unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(
+        jobs.get("waiting", None, 0).unwrap()["status"],
+        "downloading"
+    );
+    std::fs::write(dir.path().join("weights/model"), MODEL).unwrap();
+    drop(lock);
+    let (job, _) = finish(&jobs, "waiting");
+    assert_eq!(job["status"], "succeeded", "{job}");
+    jobs.stop();
+    worker.join().unwrap();
+}
+
+#[test]
+fn a_finished_download_keeps_a_file_placed_meanwhile() {
+    let dir = tempfile::tempdir().unwrap();
+    let weights = dir.path().join("weights");
+    std::fs::create_dir_all(&weights).unwrap();
+    for (name, bytes) in [("llm", LLM), ("vae", VAE)] {
+        std::fs::write(weights.join(name), bytes).unwrap();
+    }
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/owner/repo/model", listener.local_addr().unwrap());
+    let placed = weights.join("model");
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(&mut stream);
+        let mut line = String::new();
+        while line != "\r\n" {
+            line.clear();
+            reader.read_line(&mut line).unwrap();
+        }
+        std::fs::write(&placed, MODEL).unwrap();
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\nother")
+            .unwrap();
+    });
+    let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
+    jobs.submit(
+        "placed",
+        json!({"kind": "fetch", "family": "krea2", "components": {
+            "diffusionModel": {"file": "weights/model", "url": url},
+            "llm": {"file": "weights/llm"}, "vae": {"file": "weights/vae"}}}),
+    )
+    .unwrap();
+    let (job, _) = finish(&jobs, "placed");
+    assert_eq!(job["status"], "succeeded", "{job}");
+    assert_eq!(std::fs::read(weights.join("model")).unwrap(), MODEL);
+    assert!(!weights.join("model.ggen-part").exists());
+    server.join().unwrap();
+    jobs.stop();
+    worker.join().unwrap();
+}
+
+#[test]
+fn the_fake_engine_checks_download_hosts() {
+    let dir = tempfile::tempdir().unwrap();
+    let (jobs, worker) = Jobs::fake_with_hosts(
+        vec![dir.path().into()],
+        vec!["example.com".into(), "huggingface.co".into()],
+    );
+    let body = |host: &str| {
+        json!({"kind": "fetch", "family": "krea2", "components": {"diffusionModel":
+            {"file": "weights/model", "url": format!("https://{host}/owner/repo/model")}}})
+    };
+    let error = jobs.submit("other", body("other.example")).unwrap_err();
+    assert_eq!(
+        error.field.as_deref(),
+        Some("components.diffusionModel.url")
+    );
+    for file in ["weights/model.ggen-part", "weights/model.ggen-lock"] {
+        let mut reserved = body("example.com");
+        reserved["components"]["diffusionModel"]["file"] = json!(file);
+        let error = jobs.submit("reserved", reserved).unwrap_err();
+        assert_eq!(
+            error.field.as_deref(),
+            Some("components.diffusionModel.file")
+        );
+    }
+    jobs.submit("allowed", body("example.com")).unwrap();
+    jobs.stop();
+    worker.join().unwrap();
+}
