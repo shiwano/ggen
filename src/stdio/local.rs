@@ -51,9 +51,8 @@ impl Backend for Local {
         let (reader, _, _) = self.jobs.output(id, name, index)?;
         Ok(Box::new(reader))
     }
-    fn log(&self, id: &str) -> Result<String, Error> {
-        let (bytes, _) = self.jobs.log(id, 0)?;
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error> {
+        Ok(self.jobs.log(id, start)?.0)
     }
     fn delete(&self, id: &str) {
         let _ = self.jobs.delete(id);

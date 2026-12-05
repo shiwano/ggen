@@ -150,12 +150,12 @@ impl Backend for Relay {
         let body = self.checked(self.request("GET", &path).call())?;
         Ok(Box::new(body.into_reader()))
     }
-    fn log(&self, id: &str) -> Result<String, Error> {
-        let path = format!("{}/log", job(id));
-        let mut text = String::new();
-        self.checked(self.request("GET", &path).call())?
-            .into_reader()
-            .read_to_string(&mut text)?;
-        Ok(text)
+    fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error> {
+        let path = format!("{}/log?offset={start}", job(id));
+        let mut body = self.json(self.checked(self.request("GET", &path).call()))?;
+        match body["records"].take() {
+            Value::Array(records) => Ok(records),
+            _ => Err(Error::internal("relay: invalid log")),
+        }
     }
 }

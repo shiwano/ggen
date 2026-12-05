@@ -495,16 +495,11 @@ async fn job_route(
         }
         (Method::GET, "log") => {
             let offset = number("offset").unwrap_or(0) as usize;
-            match blocking(move || jobs.log(&id, offset)).await {
-                Ok((bytes, next)) => {
-                    let mut response = with_type(200, "application/octet-stream", full(bytes));
-                    response
-                        .headers_mut()
-                        .insert("X-Next-Offset", HeaderValue::from(next));
-                    response
-                }
-                Err(error) => fail(&error),
-            }
+            respond(
+                blocking(move || jobs.log(&id, offset))
+                    .await
+                    .map(|(records, next)| json!({"records": records, "nextOffset": next})),
+            )
         }
         (Method::GET, suffix) => {
             let output = suffix

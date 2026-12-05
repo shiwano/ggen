@@ -5,6 +5,7 @@ type S = components["schemas"];
 
 export type Health = S["Health"];
 export type Job = S["Job"];
+export type JobLog = S["JobLog"];
 export type JobRequest = S["JobRequest"];
 export type JobStatus = S["JobStatus"];
 export type JobSummary = S["JobSummary"];
@@ -128,17 +129,10 @@ export class GGenClient {
     await this.#request("DELETE", jobPath(jobId), options);
   }
 
-  async getJobLog(
-    jobId: string,
-    options: RequestOptions & { offset?: number } = {},
-  ): Promise<{ data: Uint8Array; nextOffset: number }> {
+  getJobLog(jobId: string, options: RequestOptions & { offset?: number } = {}): Promise<JobLog> {
     const query = new URLSearchParams();
     if (options.offset !== undefined) query.set("offset", String(options.offset));
-    const response = await this.#request("GET", withQuery(`${jobPath(jobId)}/log`, query), options);
-    return {
-      data: new Uint8Array(await response.arrayBuffer()),
-      nextOffset: Number(response.headers.get("X-Next-Offset")),
-    };
+    return this.#json("GET", withQuery(`${jobPath(jobId)}/log`, query), options);
   }
 
   /** The output `name`, or item `index` of an `images` output. */

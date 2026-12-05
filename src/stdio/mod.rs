@@ -31,7 +31,8 @@ pub trait Backend: Send + Sync + 'static {
     fn cancel(&self, id: &str) -> Result<Value, Error>;
     fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error>;
     fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error>;
-    fn log(&self, id: &str) -> Result<String, Error>;
+    /// The log records from `start`.
+    fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error>;
     fn delete(&self, _id: &str) {}
 }
 
@@ -52,6 +53,7 @@ struct Reported {
     status: Value,
     queue_position: Value,
     progress: Value,
+    log: usize,
 }
 
 struct Shared<B> {
@@ -135,7 +137,36 @@ impl<B: Backend> Shared<B> {
         self.emit(message);
     }
 
+    /// Returns whether no record up to `info["logCount"]` is left unsent.
+    fn report_log(&self, id: &str, info: &Value, reported: &mut Reported) -> bool {
+        let count = info["logCount"].as_u64().unwrap_or(0) as usize;
+        if count <= reported.log {
+            return true;
+        }
+        let Ok(records) = self.backend.log(id, reported.log) else {
+            return false;
+        };
+        reported.log += records.len();
+        for record in records {
+            self.emit(json!({"type": "log", "id": id, "record": record}));
+        }
+        true
+    }
+
+    /// Sends the records left before the job's final message, retrying a failed read.
+    fn report_final_log(&self, id: &str, info: &Value, reported: &mut Reported) {
+        let mut delay = Duration::from_millis(500);
+        for _ in 0..5 {
+            if self.report_log(id, info, reported) || self.closing.load(Ordering::Relaxed) {
+                return;
+            }
+            std::thread::sleep(delay);
+            delay *= 2;
+        }
+    }
+
     fn report(&self, id: &str, info: &Value, reported: &mut Reported) {
+        self.report_log(id, info, reported);
         if terminal(info) {
             return;
         }
@@ -246,7 +277,7 @@ impl<B: Backend> Shared<B> {
 
     fn finish(&self, id: &str, info: &Value) {
         let failed = |error: Value| {
-            let log = self.backend.log(id).unwrap_or_default();
+            let log = self.backend.log(id, 0).unwrap_or_default();
             json!({"type": "failed", "id": id, "error": error, "log": log})
         };
         let message = match info["status"].as_str() {
@@ -290,6 +321,7 @@ impl<B: Backend> Shared<B> {
             };
             self.report(&id, &info, &mut reported);
         }
+        self.report_final_log(&id, &info, &mut reported);
         self.finish(&id, &info);
     }
 
@@ -348,10 +380,11 @@ impl<B: Backend> Shared<B> {
             },
         );
         drop(entries);
+        let mut reported = Reported::default();
         if terminal(&info) {
+            self.report_final_log(id, &info, &mut reported);
             return self.finish(id, &info);
         }
-        let mut reported = Reported::default();
         self.report(id, &info, &mut reported);
         let shared = self.clone();
         let id = id.to_owned();

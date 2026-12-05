@@ -6,9 +6,11 @@ export type GGenErrorCode =
   | "PROCESS_EXITED"
   | "CANCELLED";
 
+export type GGenLogRecord = components["schemas"]["LogRecord"];
+
 export interface GGenErrorDetails {
   field?: string | undefined;
-  log?: string | undefined;
+  log?: GGenLogRecord[] | undefined;
   stderr?: string | undefined;
   status?: number | undefined;
   cause?: unknown;
@@ -19,7 +21,7 @@ export class GGenError extends Error {
   /** The input the error is about. */
   readonly field: string | undefined;
   /** The job log of a failed job. */
-  readonly log: string | undefined;
+  readonly log: GGenLogRecord[] | undefined;
   /** The end of the process's stderr when it exited. */
   readonly stderr: string | undefined;
   /** The HTTP status, from `GGenClient`. */

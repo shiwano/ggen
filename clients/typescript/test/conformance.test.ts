@@ -11,6 +11,7 @@ import {
   GGenImage,
   GGenImages,
   type GGenKind,
+  type GGenLogRecord,
   type GGenProgress,
   GGenVideo,
 } from "../src/index.ts";
@@ -96,6 +97,8 @@ async function checkFile(file: GGenFile): Promise<void> {
 for (const c of cases) {
   test(c.name, async () => {
     const progress: GGenProgress[] = [];
+    const logged: GGenLogRecord[] = [];
+    const onLog = (record: GGenLogRecord) => logged.push(record);
     const controller = new AbortController();
     const onProgress = (p: GGenProgress) => {
       progress.push(p);
@@ -103,12 +106,13 @@ for (const c of cases) {
         controller.abort(new Error("cancelled"));
     };
     const run = c.fetch
-      ? ggen.fetch(c.fetch as never, { onProgress, signal: controller.signal })
+      ? ggen.fetch(c.fetch as never, { onProgress, onLog, signal: controller.signal })
       : ggen.generate(c.kind as GGenKind, {
           inputs: resolveMedia(c.inputs) as never,
           params: c.params as never,
           formats: c.formats as never,
           onProgress,
+          onLog,
           signal: controller.signal,
         });
     const { expect } = c;
@@ -125,7 +129,10 @@ for (const c of cases) {
       assert.equal(error.code, expect.error!.code);
       if (expect.error!.field !== undefined) assert.equal(error.field, expect.error!.field);
       if (expect.error!.message !== undefined) assert.equal(error.message, expect.error!.message);
-      if (expect.error!.log) assert.ok(error.log, "log");
+      if (expect.error!.log) {
+        assert.ok(error.log?.length, "log");
+        assert.deepEqual(logged, error.log);
+      }
       return;
     }
     const result = (await run) as Record<string, unknown> | undefined;

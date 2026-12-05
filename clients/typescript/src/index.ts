@@ -13,7 +13,12 @@ export {
   type GGenResult,
 } from "./ggen.ts";
 export type { GGenKinds } from "./kinds.ts";
-export { GGenError, type GGenErrorCode, type GGenErrorDetails } from "./errors.ts";
+export {
+  GGenError,
+  type GGenErrorCode,
+  type GGenErrorDetails,
+  type GGenLogRecord,
+} from "./errors.ts";
 export {
   GGenAudio,
   GGenFile,
@@ -31,6 +36,7 @@ export {
   type Health,
   isTerminal,
   type Job,
+  type JobLog,
   type JobRequest,
   type JobStatus,
   type JobSummary,

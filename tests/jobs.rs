@@ -1,4 +1,5 @@
 use ggen::error::{Code, Error};
+use ggen::joblog::Level;
 use ggen::output::{Artifact, OutputWriter};
 use ggen::server::jobs::Jobs;
 use ggen::server::uploads::Uploads;
@@ -313,6 +314,61 @@ fn unchanged_progress_keeps_the_revision() {
     assert_eq!(revision(1), revision(50));
 }
 
+struct LoggingSession;
+impl Session for LoggingSession {
+    fn generate(
+        &mut self,
+        request: &Value,
+        _: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        ggen::joblog::write(Level::Info, "first\nsec");
+        ggen::joblog::write(Level::Warn, "third");
+        if request["params"]["seed"] == 2 {
+            return Err(Error::internal("broken"));
+        }
+        Ok(vec![image(b"output")])
+    }
+}
+
+#[test]
+fn log_records_count_toward_the_revision() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("weights"), []).unwrap();
+    let c = json!({"file":"weights"});
+    let (jobs, t) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), |_, _, _| {
+        Ok(Box::new(LoggingSession))
+    });
+    let run = |id: &str, seed: u64| {
+        let request = json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
+            "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{"seed":seed}});
+        jobs.submit(id, request).unwrap();
+        let mut job = jobs.get(id, None, 0).unwrap();
+        let mut counts = vec![job["logCount"].as_u64().unwrap()];
+        while !matches!(job["status"].as_str(), Some("succeeded" | "failed")) {
+            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
+            assert_response("Job", &job);
+            counts.push(job["logCount"].as_u64().unwrap());
+        }
+        assert!(counts.is_sorted());
+        let (records, next) = jobs.log(id, 1).unwrap();
+        assert_eq!(next as u64, *counts.last().unwrap());
+        records
+    };
+    assert_eq!(
+        run("ok", 1),
+        [
+            json!({"level": "info", "message": "sec"}),
+            json!({"level": "warn", "message": "third"}),
+        ]
+    );
+    assert_eq!(
+        run("failing", 2)[2],
+        json!({"level": "error", "message": "broken"})
+    );
+    jobs.stop();
+    t.join().unwrap();
+}
+
 #[test]
 fn loras_are_resolved_and_change_the_session() {
     static LOADS: std::sync::Mutex<Vec<Vec<String>>> = std::sync::Mutex::new(Vec::new());
@@ -450,8 +506,16 @@ fn only_reused_generation_retries_out_of_memory() {
                 Code::OutOfMemory.as_str()
             );
         }
-        let log = String::from_utf8(jobs.log(id, 0).unwrap().0).unwrap();
-        assert_eq!(log.matches("Retrying generation").count(), 1);
+        let retries: Vec<_> = (jobs.log(id, 0).unwrap().0.into_iter())
+            .filter(|r| {
+                r["message"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("Retrying generation")
+            })
+            .collect();
+        assert_eq!(retries.len(), 1);
+        assert_eq!(retries[0]["level"], "warn");
     }
 
     submit("cancel");

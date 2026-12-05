@@ -488,7 +488,10 @@ pub(super) fn generate(
         "../../../engines/stable-diffusion.cpp/src/api/templates/video_helpers.dgl"
     ));
     source.push_str(&graph);
-    crate::ffi::LogCapture::dgl_program(&source);
+    crate::joblog::write(
+        crate::joblog::Level::Debug,
+        &format!("Executing DGL program:\n{source}\n"),
+    );
     let source = CString::new(source).map_err(|_| Error::internal("invalid DGL string"))?;
     let mut events = Events {
         cancel: CancelContext::Dgl(ctx),

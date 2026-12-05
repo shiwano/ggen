@@ -320,9 +320,15 @@ fn cancel_and_end_of_input_stop_jobs() {
     let mut failing = image_request();
     failing["inputs"]["prompt"] = json!("fail: broken");
     session.send(submit("failing", failing));
-    let failed = session.until("failing", "failed").pop().unwrap();
+    let mut seen = session.until("failing", "failed");
+    let failed = seen.pop().unwrap();
     assert_eq!(failed["error"]["message"], "broken");
-    assert!(failed["log"].as_str().unwrap().contains("broken"));
+    let record = json!({"level": "error", "message": "broken"});
+    assert_eq!(failed["log"], json!([record]));
+    assert_eq!(
+        seen.pop().unwrap(),
+        json!({"type": "log", "id": "failing", "record": record})
+    );
 
     session.send(submit("second", long_request()));
     let mut seen = session.until("second", "progress");

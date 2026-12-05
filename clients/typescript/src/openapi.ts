@@ -880,6 +880,11 @@ export interface components {
             finishedAt: string | null;
             id: string;
             kind: string;
+            /**
+             * Format: int64
+             * @description Number of log records.
+             */
+            logCount: number;
             outputs: components["schemas"]["JobOutput"][];
             progress: null | components["schemas"]["Progress"];
             queuePosition: number | null;
@@ -897,6 +902,14 @@ export interface components {
         JobError: {
             code: components["schemas"]["ErrorCode"];
             message: string;
+        };
+        JobLog: {
+            /**
+             * Format: int64
+             * @description Offset for the next read.
+             */
+            nextOffset: number;
+            records: components["schemas"]["LogRecord"][];
         };
         JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"];
         JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3ImageGenerateRequest"] | components["schemas"]["MinimaxH3AudioGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImageImageGenerateRequest"] | components["schemas"]["QwenImageImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsDesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["FetchRequest"];
@@ -1002,6 +1015,12 @@ export interface components {
         LoadedSession: {
             configId: string;
             family: string;
+        };
+        /** @description One line of a job log. */
+        LogRecord: {
+            /** @enum {string} */
+            level: "debug" | "info" | "warn" | "error";
+            message: string;
         };
         Lora: {
             /** @description Path relative to a `--model-dir`. */
@@ -2087,14 +2106,14 @@ export interface components {
              */
             type: "error";
         };
-        SessionEvent: components["schemas"]["SessionReady"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionProgress"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
+        SessionEvent: components["schemas"]["SessionReady"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionProgress"] | components["schemas"]["SessionLog"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
         /** @description The job failed. */
         SessionFailed: {
             error: components["schemas"]["JobError"];
             /** @description Job ID. */
             id: string;
             /** @description The whole job log. */
-            log: string;
+            log: components["schemas"]["LogRecord"][];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -2141,6 +2160,17 @@ export interface components {
             type: "images";
             /** @description Shared by all items. */
             width: number;
+        };
+        /** @description A line was added to the job log. */
+        SessionLog: {
+            /** @description Job ID. */
+            id: string;
+            record: components["schemas"]["LogRecord"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "log";
         };
         SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionVideoOutput"];
         /** @description Progress changed. */
@@ -2777,7 +2807,7 @@ export interface operations {
     getJobLog: {
         parameters: {
             query?: {
-                /** @description Byte offset to read from. */
+                /** @description Record index to read from. */
                 offset?: number;
             };
             header?: never;
@@ -2788,15 +2818,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Log bytes from `offset`. */
+            /** @description Log records from `offset`. */
             200: {
                 headers: {
-                    /** @description Offset for the next read. */
-                    "X-Next-Offset"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": string;
+                    "application/json": components["schemas"]["JobLog"];
                 };
             };
             401: components["responses"]["Error"];

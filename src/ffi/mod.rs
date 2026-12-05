@@ -9,11 +9,11 @@ pub mod image;
 mod load;
 pub mod sound;
 
+use crate::joblog::{Level, Sink};
 pub(crate) use load::{load, prepare};
 use std::{
-    cell::RefCell,
     ffi::{CStr, CString, c_char, c_void},
-    sync::{Arc, Mutex, MutexGuard, Weak},
+    sync::{Mutex, MutexGuard},
 };
 
 pub fn devices() -> Vec<crate::device::Device> {
@@ -40,51 +40,61 @@ pub fn devices() -> Vec<crate::device::Device> {
 }
 
 pub(crate) struct LogCapture {
-    _buffer: Arc<Mutex<Vec<u8>>>,
+    _sink: Box<*const Sink<'static>>,
     _guard: MutexGuard<'static, ()>,
 }
 
-thread_local! {
-    static JOB_LOG: RefCell<Weak<Mutex<Vec<u8>>>> = const { RefCell::new(Weak::new()) };
+unsafe fn send(data: *mut c_void, level: Option<Level>, text: *const c_char) {
+    if text.is_null() {
+        return;
+    }
+    let sink = unsafe { &**data.cast::<*const Sink<'static>>() };
+    sink(level, &unsafe { CStr::from_ptr(text) }.to_string_lossy());
 }
 
 impl LogCapture {
-    pub(crate) fn dgl_program(source: &str) {
-        if let Some(buffer) = JOB_LOG.with_borrow(Weak::upgrade)
-            && let Ok(mut bytes) = buffer.lock()
-        {
-            bytes.extend_from_slice(b"Executing DGL program:\n");
-            bytes.extend_from_slice(source.as_bytes());
-            bytes.push(b'\n');
-        }
-    }
-
-    pub fn start(buffer: Arc<Mutex<Vec<u8>>>) -> Self {
-        unsafe extern "C" fn capture(
-            _: sd::sd_log_level_t,
+    /// # Safety
+    /// `sink` must outlive the returned value.
+    pub(crate) unsafe fn start(sink: *const Sink<'static>) -> Self {
+        unsafe extern "C" fn sd_log(
+            level: sd::sd_log_level_t,
             text: *const c_char,
             data: *mut c_void,
         ) {
-            if text.is_null() {
-                return;
-            }
-            let buffer = unsafe { &*data.cast::<Mutex<Vec<u8>>>() };
-            if let Ok(mut bytes) = buffer.lock() {
-                bytes.extend_from_slice(unsafe { CStr::from_ptr(text) }.to_bytes());
-            }
+            let level = match level {
+                sd::sd_log_level_t_SD_LOG_INFO => Level::Info,
+                sd::sd_log_level_t_SD_LOG_WARN => Level::Warn,
+                sd::sd_log_level_t_SD_LOG_ERROR => Level::Error,
+                _ => Level::Debug,
+            };
+            unsafe { send(data, Some(level), text) };
+        }
+        unsafe extern "C" fn audio_log(
+            level: audio::audiocpp_log_level,
+            text: *const c_char,
+            data: *mut c_void,
+        ) {
+            let level = match level {
+                audio::audiocpp_log_level_AUDIOCPP_LOG_LEVEL_CONT => None,
+                audio::audiocpp_log_level_AUDIOCPP_LOG_LEVEL_DEBUG => Some(Level::Debug),
+                audio::audiocpp_log_level_AUDIOCPP_LOG_LEVEL_WARN => Some(Level::Warn),
+                audio::audiocpp_log_level_AUDIOCPP_LOG_LEVEL_ERROR => Some(Level::Error),
+                _ => Some(Level::Info),
+            };
+            unsafe { send(data, level, text) };
         }
         unsafe extern "C" fn progress(_: i32, _: i32, _: f32, _: *mut c_void) {}
         static CALLBACK: Mutex<()> = Mutex::new(());
         let guard = CALLBACK.lock().unwrap();
+        let sink = Box::new(sink);
         unsafe {
-            let data = Arc::as_ptr(&buffer).cast_mut().cast();
-            sd::sd_set_log_callback(Some(capture), data);
+            let data = (&raw const *sink).cast_mut().cast();
+            sd::sd_set_log_callback(Some(sd_log), data);
             sd::sd_set_progress_callback(Some(progress), std::ptr::null_mut());
-            audio::audiocpp_log_set(Some(capture), data);
+            audio::audiocpp_log_set(Some(audio_log), data);
         }
-        JOB_LOG.set(Arc::downgrade(&buffer));
         Self {
-            _buffer: buffer,
+            _sink: sink,
             _guard: guard,
         }
     }
@@ -92,7 +102,6 @@ impl LogCapture {
 
 impl Drop for LogCapture {
     fn drop(&mut self) {
-        JOB_LOG.set(Weak::new());
         unsafe {
             audio::audiocpp_log_set(None, std::ptr::null_mut());
             sd::sd_set_log_callback(None, std::ptr::null_mut());

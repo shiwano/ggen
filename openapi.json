@@ -1644,6 +1644,11 @@
           "kind": {
             "type": "string"
           },
+          "logCount": {
+            "description": "Number of log records.",
+            "format": "int64",
+            "type": "integer"
+          },
           "outputs": {
             "items": {
               "$ref": "#/components/schemas/JobOutput"
@@ -1693,6 +1698,7 @@
           "configId",
           "status",
           "revision",
+          "logCount",
           "queuePosition",
           "progress",
           "createdAt",
@@ -1716,6 +1722,26 @@
         "required": [
           "code",
           "message"
+        ],
+        "type": "object"
+      },
+      "JobLog": {
+        "properties": {
+          "nextOffset": {
+            "description": "Offset for the next read.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/LogRecord"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "records",
+          "nextOffset"
         ],
         "type": "object"
       },
@@ -2133,6 +2159,28 @@
         "required": [
           "family",
           "configId"
+        ],
+        "type": "object"
+      },
+      "LogRecord": {
+        "description": "One line of a job log.",
+        "properties": {
+          "level": {
+            "enum": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "message"
         ],
         "type": "object"
       },
@@ -4571,6 +4619,7 @@
             "cancelled": "#/components/schemas/SessionCancelled",
             "error": "#/components/schemas/SessionError",
             "failed": "#/components/schemas/SessionFailed",
+            "log": "#/components/schemas/SessionLog",
             "progress": "#/components/schemas/SessionProgress",
             "ready": "#/components/schemas/SessionReady",
             "status": "#/components/schemas/SessionStatus",
@@ -4587,6 +4636,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionProgress"
+          },
+          {
+            "$ref": "#/components/schemas/SessionLog"
           },
           {
             "$ref": "#/components/schemas/SessionSucceeded"
@@ -4614,7 +4666,10 @@
           },
           "log": {
             "description": "The whole job log.",
-            "type": "string"
+            "items": {
+              "$ref": "#/components/schemas/LogRecord"
+            },
+            "type": "array"
           },
           "type": {
             "enum": [
@@ -4743,6 +4798,30 @@
           "items",
           "width",
           "height"
+        ],
+        "type": "object"
+      },
+      "SessionLog": {
+        "description": "A line was added to the job log.",
+        "properties": {
+          "id": {
+            "description": "Job ID.",
+            "type": "string"
+          },
+          "record": {
+            "$ref": "#/components/schemas/LogRecord"
+          },
+          "type": {
+            "enum": [
+              "log"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "record"
         ],
         "type": "object"
       },
@@ -6007,7 +6086,7 @@
         "operationId": "getJobLog",
         "parameters": [
           {
-            "description": "Byte offset to read from.",
+            "description": "Record index to read from.",
             "in": "query",
             "name": "offset",
             "schema": {
@@ -6021,23 +6100,13 @@
         "responses": {
           "200": {
             "content": {
-              "application/octet-stream": {
+              "application/json": {
                 "schema": {
-                  "format": "binary",
-                  "type": "string"
+                  "$ref": "#/components/schemas/JobLog"
                 }
               }
             },
-            "description": "Log bytes from `offset`.",
-            "headers": {
-              "X-Next-Offset": {
-                "description": "Offset for the next read.",
-                "schema": {
-                  "format": "int64",
-                  "type": "integer"
-                }
-              }
-            }
+            "description": "Log records from `offset`."
           },
           "401": {
             "$ref": "#/components/responses/Error"

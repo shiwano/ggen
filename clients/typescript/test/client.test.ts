@@ -63,7 +63,9 @@ test("a job runs and its output and log can be read", async () => {
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
   assert.equal(await uploadId(bytes), `sha256:${(done.outputs![0] as { sha256: string }).sha256}`);
   const log = await client.getJobLog("teapot");
-  assert.equal(log.nextOffset, log.data.length);
+  assert.equal(log.nextOffset, done.logCount);
+  assert.equal(log.records.length, done.logCount);
+  assert.deepEqual((await client.getJobLog("teapot", { offset: log.nextOffset })).records, []);
   await client.deleteJob("teapot");
 });
 

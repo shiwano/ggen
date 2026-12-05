@@ -189,7 +189,7 @@ ggen runs for as long as the game instance. The plugin also provides a Blueprint
 ggen run krea2/image.generate --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
 ```
 
-## Progress, cancellation, and seeds
+## Progress, logs, cancellation, and seeds
 
 These work the same way in every language:
 
@@ -200,6 +200,7 @@ const { image, request } = await ggen.generate("krea2/image.generate", {
   inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
   params: { seed: 1234567, steps: 8 },
   onProgress: ({ status, stage, completed, total }) => console.log(status, stage, completed, total),
+  onLog: ({ level, message }) => console.error(level, message),
   signal: controller.signal,
 });
 console.log(request.params.seed);

@@ -56,7 +56,12 @@ class Client:
         return job
 
     def log(self, job_id):
-        return self.call("GET", f"/jobs/{job_id}/log").decode(errors="replace")
+        body = self.call("GET", f"/jobs/{job_id}/log")
+        try:
+            records = json.loads(body)["records"]
+        except (ValueError, KeyError, TypeError):
+            return body.decode(errors="replace")
+        return "".join(f"{record['message']}\n" for record in records)
 
     def cancel(self, job_id):
         return self.json("POST", f"/jobs/{job_id}/cancel")

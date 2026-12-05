@@ -14,6 +14,7 @@ const MAX_LINE_BYTES = 16 << 20;
 export interface JobHandlers {
   onStatus?: ((message: S["SessionStatus"]) => unknown) | undefined;
   onProgress?: ((message: S["SessionProgress"]) => unknown) | undefined;
+  onLog?: ((message: S["SessionLog"]) => unknown) | undefined;
 }
 
 interface Pending extends JobHandlers {
@@ -153,7 +154,9 @@ export class Session {
     const job = this.#pending.get(message.id);
     if (!job) return;
     if (job.failure) {
-      if (message.type === "status" || message.type === "progress") return;
+      if (message.type === "status" || message.type === "progress" || message.type === "log") {
+        return;
+      }
       this.#settle(message.id);
       return job.reject(job.failure.error);
     }
@@ -162,6 +165,8 @@ export class Session {
         return this.#notify(message.id, job, () => job.onStatus?.(message));
       case "progress":
         return this.#notify(message.id, job, () => job.onProgress?.(message));
+      case "log":
+        return this.#notify(message.id, job, () => job.onLog?.(message));
       case "succeeded": {
         this.#settle(message.id);
         if (job.running.length === 0) return job.resolve(message);
@@ -244,7 +249,7 @@ export class Session {
 
 function fromDetail(
   detail: { code: S["ErrorCode"]; message: string; field?: string },
-  extra: { log?: string; stderr?: string } = {},
+  extra: { log?: S["LogRecord"][]; stderr?: string } = {},
 ): GGenError {
   return new GGenError(detail.code, detail.message, { field: detail.field, ...extra });
 }

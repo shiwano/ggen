@@ -1,4 +1,5 @@
 use crate::error::{Code, Error, string_enum};
+use crate::joblog::{JobLog, Level};
 use crate::models::Record;
 use crate::operations::{FETCH, lookup, rules, validate_with};
 use crate::output::Artifact;
@@ -103,7 +104,7 @@ struct Job {
     fetch: bool,
     upscale_factor: i64,
     seq: u64,
-    log: Arc<Mutex<Vec<u8>>>,
+    log: JobLog,
     uploads: super::media::Retained,
     waiters: Arc<tokio::sync::Notify>,
 }
@@ -167,6 +168,7 @@ impl Job {
             "configId": self.config,
             "status": self.status.as_str(),
             "revision": self.revision,
+            "logCount": self.log.len(),
             "queuePosition": self.queue_position,
             "progress": self.progress.as_ref().map(|p| {
                 json!({"stage": p.stage, "completed": p.completed, "total": p.total})
@@ -325,25 +327,22 @@ struct Task {
     request: Value,
     upscale_factor: i64,
     reload: bool,
-    log: Arc<Mutex<Vec<u8>>>,
     _uploads: super::media::Retained,
 }
 
-impl Task {
-    fn log_device_memory(&self, backend: &str, phase: &str) {
-        if crate::backend_kind(backend) == "cpu" {
-            return;
-        }
-        if let Some(device) = crate::device::devices()
-            .into_iter()
-            .find(|device| device.id == backend && device.memory_total > 0)
-        {
-            let line = format!(
-                "VRAM {phase} device={} freeBytes={} totalBytes={}\n",
-                device.id, device.memory_free, device.memory_total
-            );
-            self.log.lock().unwrap().extend_from_slice(line.as_bytes());
-        }
+fn log_device_memory(backend: &str, phase: &str) {
+    if crate::backend_kind(backend) == "cpu" {
+        return;
+    }
+    if let Some(device) = crate::device::devices()
+        .into_iter()
+        .find(|device| device.id == backend && device.memory_total > 0)
+    {
+        let line = format!(
+            "VRAM {phase} device={} freeBytes={} totalBytes={}\n",
+            device.id, device.memory_free, device.memory_total
+        );
+        crate::joblog::write(Level::Debug, &line);
     }
 }
 
@@ -539,7 +538,7 @@ impl Jobs {
             fetch,
             upscale_factor,
             seq: state.seq,
-            log: Arc::default(),
+            log: JobLog::default(),
             uploads: media.retained(),
         };
         if needs_download {
@@ -634,6 +633,7 @@ impl Jobs {
         let mut state = self.state.lock().unwrap();
         let j = state.jobs.get_mut(id).ok_or_else(missing)?;
         if !j.status.terminal() {
+            j.log.end();
             j.change(Status::Cancelled);
         }
         let uploads = std::mem::take(&mut j.uploads);
@@ -672,11 +672,21 @@ impl Jobs {
             .ok_or_else(missing)?;
         Ok((file.reader()?, file.size, file.media_type))
     }
-    pub fn log(&self, id: &str, start: usize) -> Result<(Vec<u8>, usize), Error> {
+    /// The log records from `start`, and the offset after them.
+    pub fn log(&self, id: &str, start: usize) -> Result<(Vec<Value>, usize), Error> {
         let state = self.state.lock().unwrap();
         let j = state.jobs.get(id).ok_or_else(missing)?;
-        let bytes = j.log.lock().unwrap();
-        Ok((bytes[start.min(bytes.len())..].to_vec(), bytes.len()))
+        Ok((j.log.records(start), j.log.len()))
+    }
+
+    fn write_log(&self, id: &str, seq: u64, level: Option<Level>, text: &str) {
+        let mut state = self.state.lock().unwrap();
+        if let Some(j) = state.unfinished(id, seq)
+            && j.log.write(level, text)
+        {
+            j.bump();
+            self.notify_changed();
+        }
     }
     pub fn loaded(&self) -> Value {
         let s = self.state.lock().unwrap();
@@ -802,9 +812,11 @@ impl Jobs {
     fn work(&self, backend: &str, engine: impl Engine) {
         let mut session: Option<Box<dyn Session>> = None;
         while let Some(mut task) = self.next(&mut session) {
-            #[cfg(feature = "native")]
-            let _capture = crate::ffi::LogCapture::start(task.log.clone());
-            let outcome = self.run(&mut task, &mut session, &engine, backend);
+            let (id, seq) = (task.id.clone(), task.seq);
+            let sink = |level: Option<Level>, text: &str| self.write_log(&id, seq, level, text);
+            let outcome = crate::joblog::capture(&sink, || {
+                self.run(&mut task, &mut session, &engine, backend)
+            });
             self.finish(&task, outcome);
         }
     }
@@ -844,7 +856,6 @@ impl Jobs {
                 seq: job.seq,
                 upscale_factor: job.upscale_factor,
                 reload: !state.can_reuse(job),
-                log: job.log.clone(),
                 id,
             };
             state.active = Some(task.id.clone());
@@ -886,7 +897,7 @@ impl Jobs {
         };
         if task.reload && session.is_some() {
             self.release(session);
-            task.log_device_memory(backend, "after_drop");
+            log_device_memory(backend, "after_drop");
         }
         Outcome::Finished(self.generate(task, &paths, session, engine, backend))
     }
@@ -916,12 +927,12 @@ impl Jobs {
             .change(Status::Loading);
         self.notify_changed();
         drop(state);
-        task.log
-            .lock()
-            .unwrap()
-            .extend_from_slice(b"Retrying generation with a fresh session after out of memory.\n");
+        crate::joblog::write(
+            Level::Warn,
+            "Retrying generation with a fresh session after out of memory.\n",
+        );
         self.release(session);
-        task.log_device_memory(backend, "after_drop");
+        log_device_memory(backend, "after_drop");
         self.generate_prepared(task, paths, session, engine, backend)
     }
 
@@ -937,14 +948,14 @@ impl Jobs {
         let session = match session {
             Some(session) => session,
             None => {
-                task.log_device_memory(backend, "before_load");
+                log_device_memory(backend, "before_load");
                 self.state
                     .lock()
                     .unwrap()
                     .proceed(id, seq)
                     .ok_or_else(Error::cancelled)?;
                 let loaded = engine.load(&task.request, paths, backend, task.upscale_factor)?;
-                task.log_device_memory(backend, "after_load");
+                log_device_memory(backend, "after_load");
                 session.insert(loaded)
             }
         };
@@ -985,6 +996,7 @@ impl Jobs {
         };
         let mut state = self.state.lock().unwrap();
         if let Some(j) = state.unfinished(&task.id, task.seq) {
+            j.log.end();
             match outcome {
                 None => j.change(Status::Downloading),
                 Some(Ok((files, outputs))) => {
@@ -995,10 +1007,8 @@ impl Jobs {
                 }
                 Some(Err(error)) => {
                     j.uploads = Default::default();
-                    j.log
-                        .lock()
-                        .unwrap()
-                        .extend_from_slice(error.message.as_bytes());
+                    j.log.write(Some(Level::Error), &error.message);
+                    j.log.end();
                     j.fail(error);
                 }
             }

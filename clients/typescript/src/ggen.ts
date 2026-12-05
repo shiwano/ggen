@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type GGenBackend, type GGenDownloadProgress, platform, withBinary } from "./binary.ts";
+import type { GGenLogRecord } from "./errors.ts";
 import { type GGenKinds, mediaInputs } from "./kinds.ts";
 import type { components } from "./openapi.ts";
 import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
@@ -52,6 +53,8 @@ export interface GGenProgress {
 
 export interface GGenJobOptions {
   onProgress?: ((progress: GGenProgress) => void) | undefined;
+  /** Each line added to the job log. */
+  onLog?: ((record: GGenLogRecord) => void) | undefined;
   signal?: AbortSignal | undefined;
   /** Job ID. Defaults to a random UUID. */
   id?: string | undefined;
@@ -168,7 +171,7 @@ export class GGen implements AsyncDisposable {
   }
 
   async #run(request: Record<string, unknown>, options: GGenJobOptions) {
-    const { signal, onProgress } = options;
+    const { signal, onProgress, onLog } = options;
     signal?.throwIfAborted();
     const id = options.id ?? randomUUID();
     const progress: GGenProgress = {
@@ -193,6 +196,7 @@ export class GGen implements AsyncDisposable {
         Object.assign(progress, message.progress);
         return onProgress?.({ ...progress });
       },
+      onLog: (message) => onLog?.(message.record),
     });
     if (!signal) return job.done;
     let abort!: () => void;
