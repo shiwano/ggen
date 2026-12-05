@@ -6,7 +6,7 @@
 	url = https://github.com/0xShug0/audio.cpp.git
 [submodule "thirdparty/libvpx"]
 	path = thirdparty/libvpx
-	url = https://chromium.googlesource.com/webm/libvpx
+	url = https://github.com/webmproject/libvpx.git
 [submodule "thirdparty/libwebm"]
 	path = thirdparty/libwebm
-	url = https://chromium.googlesource.com/webm/libwebm
+	url = https://github.com/webmproject/libwebm.git
