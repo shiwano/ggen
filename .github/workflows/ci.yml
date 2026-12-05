@@ -1,26 +1,164 @@
 name: ci
-on: [pull_request, workflow_dispatch]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  cpu:
-    runs-on: ubuntu-latest
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      server: ${{ steps.diff.outputs.server }}
+      clients: ${{ steps.diff.outputs.clients }}
+      typescript: ${{ steps.diff.outputs.typescript }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          all=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            all=true
+          elif ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq '.files[] | .filename, .previous_filename // empty') ||
+            [ "$(wc -l <<<"$files")" -ge 300 ]; then
+            all=true
+          fi
+          server=false
+          if [ "$all" = true ] || grep -qvE '^clients/|\.md$' <<<"$files"; then
+            server=true
+          fi
+          clients=false
+          client() {
+            if [ "$server" = true ] || grep -qE "$2" <<<"$files"; then
+              echo "$1=true"
+              clients=true
+            else
+              echo "$1=false"
+            fi
+          }
+          {
+            client typescript '^clients/typescript/|^README\.md$'
+            echo "server=$server"
+            echo "clients=$clients"
+          } >> "$GITHUB_OUTPUT"
+  server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true' || needs.changes.outputs.clients == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      SERVER: ${{ needs.changes.outputs.server }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - run: rustup component add rustfmt clippy
-      - run: sudo apt-get update && sudo apt-get install -y nasm
-      - run: make format CHECK=1
-      - run: make lint
-      - run: make test BACKEND=cpu
+      - if: env.SERVER == 'true'
+        run: |
+          rustup component add rustfmt clippy
+          make format CHECK=1
+      - id: keys
+        run: |
+          {
+            echo "cargo=ci-cargo-$ImageOS-$(rustc -V | sha256sum | cut -c1-16)"
+            echo "native=ci-native-$ImageOS-$(git rev-parse HEAD:engines/stable-diffusion.cpp HEAD:engines/audio.cpp HEAD:thirdparty/libvpx | sha256sum | cut -c1-16)"
+          } >> "$GITHUB_OUTPUT"
+      - id: cargo
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: ${{ steps.keys.outputs.cargo }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ steps.keys.outputs.cargo }}-
+      - id: native
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            target/engines/cpu/stable-diffusion.cpp/bin
+            target/engines/cpu/audio.cpp/bin
+            target/thirdparty/libvpx/libvpx.a
+          key: ${{ steps.keys.outputs.native }}-${{ hashFiles('build.rs') }}
+      - if: steps.native.outputs.cache-hit == 'true'
+        run: |
+          {
+            echo "GGEN_PREBUILT_SD=$PWD/target/engines/cpu/stable-diffusion.cpp"
+            echo "GGEN_PREBUILT_AUDIO=$PWD/target/engines/cpu/audio.cpp"
+            echo "GGEN_LIBVPX_DIR=$PWD/target/thirdparty/libvpx"
+          } >> "$GITHUB_ENV"
+      - if: steps.native.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y nasm
+      - if: env.SERVER == 'true'
+        run: make lint
+      - if: env.SERVER == 'true'
+        run: make test BACKEND=cpu
+      - if: env.SERVER != 'true'
+        run: cargo build --locked --bin ggen
+      - if: >-
+          !cancelled() && steps.native.outcome == 'success' && steps.native.outputs.cache-hit != 'true'
+          && hashFiles('target/engines/cpu/stable-diffusion.cpp/bin/*') != ''
+          && hashFiles('target/engines/cpu/audio.cpp/bin/*') != ''
+          && hashFiles('target/thirdparty/libvpx/libvpx.a') != ''
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: |
+            target/engines/cpu/stable-diffusion.cpp/bin
+            target/engines/cpu/audio.cpp/bin
+            target/thirdparty/libvpx/libvpx.a
+          key: ${{ steps.native.outputs.cache-primary-key }}
+      - if: needs.changes.outputs.clients == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ggen-cpu
+          retention-days: 1
+          path: |
+            target/debug/ggen
+            target/engines/cpu/stable-diffusion.cpp/bin
+            target/engines/cpu/audio.cpp/bin
+      - if: "!cancelled() && github.event_name == 'push' && steps.cargo.outcome == 'success' && steps.cargo.outputs.cache-hit != 'true'"
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
+  typescript:
+    needs: [changes, server]
+    if: needs.changes.outputs.typescript == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clients/typescript
+    steps:
+      - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
-      - working-directory: clients/typescript
-        run: |
+          cache: npm
+          cache-dependency-path: clients/typescript/package-lock.json
+      - run: |
           npm ci
           npm run generate
           git diff --exit-code src/openapi.ts
           npm run typecheck
           npm run lint
           npm run format:check
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - run: |
+          chmod +x ../../target/debug/ggen
           npm test
