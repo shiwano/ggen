@@ -5,15 +5,15 @@ user-invocable: true
 argument-hint: "<version>"
 ---
 
-A release is one commit that moves the version, tagged `v<version>` and pushed with `main`; `release.yml` publishes the GitHub release from the tag. Done = the tag is pushed and the `release.yml` run on it is reported.
+A release is one commit that moves the version, tagged `v<version>` and pushed with `main`; `release.yml` publishes the GitHub release from the tag, and once it succeeds `typescript.yml` publishes the TypeScript package. Done = the tag is pushed and the `release.yml` run on it is reported.
 
 ## Procedure
 
 1. Start on a green `main` — clean tree, even with `origin/main`, and the latest `ci` run on `main` succeeded (`gh run list --branch main --workflow ci.yml --limit 1`).
-2. The version is the human's — `$ARGUMENTS`, else ask.
-3. Set `version` in `Cargo.toml`'s `[package]` and in `flake.nix`, then `cargo update --workspace --offline` for `Cargo.lock`. That is the whole diff; `clients/typescript/` keeps its own version.
+2. The version is the human's — `$ARGUMENTS`, else ask. It must be above the version of every package under `clients/`; if it is not, say so and stop.
+3. Set `version` in `Cargo.toml`'s `[package]` and in `flake.nix`, then `cargo update --workspace --offline` for `Cargo.lock`. Set the same version, and the server version it runs, in every package under `clients/` — for TypeScript, `npm version <version> --no-git-tag-version` and `ggen.server` in `clients/typescript/package.json`. That is the whole diff.
 4. Commit with the subject `🔮 Materialize v<version>` and no body.
-5. Tag and push together — `git tag v<version> && git push origin main v<version>`. The workflow refuses a tag that is not on `main` or disagrees with `Cargo.toml`.
+5. Tag and push together — `git tag v<version> && git push origin main v<version>`. The workflow refuses a tag that is not on `main`, disagrees with `Cargo.toml` or a client's versions, or names a version a registry already has.
 6. Report the URL of the `release.yml` run on the tag (`gh run list --workflow release.yml --branch v<version> --limit 1`) and `https://github.com/shiwano/ggen/releases/tag/v<version>`, where the release appears when the run finishes. Don't wait for it.
 
 ## Don't

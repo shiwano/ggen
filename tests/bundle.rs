@@ -129,6 +129,10 @@ fn bundle_places_a_verified_archive_once() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("SHA-256"));
     assert!(!Path::new(binary_dir).join("linux-x86_64-cpu").exists());
+    assert!(
+        !Path::new(binary_dir).join("manifest.json").exists(),
+        "a failed first placement leaves no claim"
+    );
 
     let placed = Path::new(binary_dir).join("linux-x86_64-cpu");
     std::fs::create_dir_all(placed.join("bin/stale")).unwrap();
@@ -156,6 +160,41 @@ fn bundle_places_a_verified_archive_once() {
     assert!(
         bundle(&manifest).status.success(),
         "the second run downloads nothing"
+    );
+    let saved: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(Path::new(binary_dir).join("manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        saved["archives"]["linux-x86_64-cpu"]["sha256"],
+        digest.as_str()
+    );
+    let mut kept = saved.clone();
+    kept["archives"]["linux-x86_64-cuda"] =
+        json!({"url": "https://example.com/cuda.zip", "sha256": "1".repeat(64), "size": 1});
+    std::fs::write(
+        Path::new(binary_dir).join("manifest.json"),
+        kept.to_string(),
+    )
+    .unwrap();
+    assert!(bundle(&manifest).status.success());
+    let saved: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(Path::new(binary_dir).join("manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(saved, kept, "entries of other backends are kept");
+    let newer = tempfile::tempdir().unwrap();
+    let path = newer.path().join("manifest.json");
+    std::fs::write(
+        &path,
+        json!({"version": "0.2.0", "archives": {}}).to_string(),
+    )
+    .unwrap();
+    let output = bundle(path.to_str().unwrap());
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("holds the binaries of ggen 0.1.0, not 0.2.0")
     );
     let other = tempfile::tempdir().unwrap();
     let output = bundle(&write_manifest(

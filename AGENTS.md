@@ -16,7 +16,7 @@ The subject is `<scope>: ` followed by an imperative sentence. The body states w
 
 The scope is `engine` for `engines/`, the directory name for `clients/<language>`, and `ggen` for everything else.
 
-A commit that bumps `[package].version` in `Cargo.toml` has the subject `🔮 Materialize v<version>` and no body; one that bumps the version of a package under `clients/<language>` has `🔮 Materialize <language> v<version>` and no body. A PR's title and description become the squash commit's subject and body.
+A commit that bumps `[package].version` in `Cargo.toml` has the subject `🔮 Materialize v<version>` and no body; it moves every package under `clients/`, and the server version each runs, to the same version. One that bumps only the patch of a package under `clients/<language>` has `🔮 Materialize <language> v<version>` and no body. A PR's title and description become the squash commit's subject and body.
 
 ## Common Commands
 

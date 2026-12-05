@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   access,
@@ -44,13 +44,115 @@ export interface BinaryOptions {
 const AUTO_ORDER: readonly GGenBackend[] = ["cuda", "vulkan", "cpu"];
 const BACKENDS: readonly GGenBackend[] = ["cpu", "cuda", "rocm", "vulkan", "metal"];
 
-let embedded: Manifest | undefined;
+let server: string | undefined;
 
-export function manifest(): Manifest {
-  embedded ??= JSON.parse(
-    readFileSync(new URL("../manifest.json", import.meta.url), "utf8"),
-  ) as Manifest;
-  return embedded;
+/** The server version this package runs. */
+export function serverVersion(): string {
+  server ??= (
+    JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      ggen: { server: string };
+    }
+  ).ggen.server;
+  return server;
+}
+
+const RELEASES = "https://github.com/shiwano/ggen/releases/download";
+const MANIFEST = "manifest.json";
+const fetching = new Map<string, Promise<Manifest>>();
+
+function parseManifest(text: string, origin: string): Manifest {
+  const manifest = JSON.parse(text) as Manifest;
+  if (typeof manifest?.version !== "string" || !isObject(manifest.archives)) {
+    throw new Error(`${origin}: not a manifest`);
+  }
+  for (const [key, entry] of Object.entries(manifest.archives)) {
+    if (
+      !isObject(entry) ||
+      typeof entry.sha256 !== "string" ||
+      typeof entry.url !== "string" ||
+      !/^[0-9a-f]{64}$/i.test(entry.sha256) ||
+      !(entry.size > 0) ||
+      !/^https?:\/\//.test(entry.url)
+    ) {
+      throw new Error(`${origin}: invalid entry ${key}`);
+    }
+  }
+  return manifest;
+}
+
+function isObject(value: unknown): boolean {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** `<binaryDir>/manifest.json`, unless it is absent or unreadable; one of another version is refused. */
+async function savedManifest(binaryDir: string, version: string): Promise<Manifest | undefined> {
+  const path = join(binaryDir, MANIFEST);
+  const text = await readFile(path, "utf8").catch(() => undefined);
+  if (text === undefined) return undefined;
+  let manifest: Manifest;
+  try {
+    manifest = parseManifest(text, path);
+  } catch {
+    return undefined;
+  }
+  if (manifest.version !== version) {
+    throw new GGenError(
+      "BINARY_UNAVAILABLE",
+      `${binaryDir} holds the binaries of ggen ${manifest.version}, not ${version}; use another binaryDir`,
+    );
+  }
+  return manifest;
+}
+
+/** The manifest of the release of `version`, saved as `<binaryDir>/manifest.json` when none is there. */
+function releaseManifest(binaryDir: string, version: string): Promise<Manifest> {
+  const key = `${binaryDir}\0${version}`;
+  let pending = fetching.get(key);
+  if (!pending) {
+    pending = (async () => {
+      const url = `${RELEASES}/v${version}/${MANIFEST}`;
+      let text: string;
+      let manifest: Manifest;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        text = await response.text();
+        manifest = parseManifest(text, url);
+        if (manifest.version !== version) {
+          throw new Error(`version ${manifest.version}, expected ${version}`);
+        }
+      } catch (cause) {
+        throw new GGenError("BINARY_UNAVAILABLE", `${url}: ${String(cause)}`, { cause });
+      }
+      await save(binaryDir, text);
+      await savedManifest(binaryDir, version);
+      return manifest;
+    })();
+    fetching.set(key, pending);
+    const settled = () => fetching.delete(key);
+    pending.then(settled, settled);
+  }
+  return pending;
+}
+
+/** Writes `text` as `<binaryDir>/manifest.json` unless a readable one is there. */
+async function save(binaryDir: string, text: string): Promise<void> {
+  const path = join(binaryDir, MANIFEST);
+  const current = await readFile(path, "utf8").catch(() => undefined);
+  if (current !== undefined && readable(current)) return;
+  await mkdir(binaryDir, { recursive: true });
+  const temp = join(binaryDir, `.${MANIFEST}.${randomUUID()}`);
+  await writeFile(temp, text);
+  await rename(temp, path);
+}
+
+function readable(text: string): boolean {
+  try {
+    parseManifest(text, MANIFEST);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function platform(): string {
@@ -105,21 +207,36 @@ export async function withBinary<T>(
   options: BinaryOptions,
   start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
 ): Promise<T> {
-  const source = options.manifest ?? manifest();
-  const binaryDir = options.binaryDir ?? defaultBinaryDir(source.version);
+  const version = options.manifest?.version ?? serverVersion();
+  const binaryDir = options.binaryDir ?? defaultBinaryDir(version);
   const download = options.download ?? true;
+  const given = options.manifest;
+  const known = async () => given ?? (await savedManifest(binaryDir, version));
+  let pending: Promise<Manifest> | undefined;
+  const merged = (): Promise<Manifest> => {
+    if (given) return Promise.resolve(given);
+    pending ??= (async () => {
+      const release = await releaseManifest(binaryDir, version);
+      const saved = await savedManifest(binaryDir, version);
+      return { version, archives: { ...release.archives, ...saved?.archives } };
+    })();
+    pending.catch(() => (pending = undefined));
+    return pending;
+  };
   const ensure = async (backend: GGenBackend) => {
     const path = executable(binaryDir, backend);
     if (await exists(path)) {
       const key = `${platform()}-${backend}`;
-      const expected = source.archives[key]?.sha256;
+      const expected = (await known())?.archives[key]?.sha256;
       const recorded = await readFile(join(binaryDir, key, ARCHIVE_DIGEST), "utf8").catch(
         () => undefined,
       );
-      if (expected && recorded && recorded.trim().toLowerCase() !== expected.toLowerCase()) {
+      if (!expected || !recorded) {
+        await checkVersion(path, version);
+      } else if (recorded.trim().toLowerCase() !== expected.toLowerCase()) {
         throw new GGenError(
           "BINARY_UNAVAILABLE",
-          `${join(binaryDir, key)} holds another archive than the manifest of ${source.version}; remove it`,
+          `${join(binaryDir, key)} holds another archive than the manifest of ${version}; remove it`,
         );
       }
       return path;
@@ -127,53 +244,107 @@ export async function withBinary<T>(
     if (!download) {
       throw new GGenError("BINARY_UNAVAILABLE", `${path} not found and download is false`);
     }
+    const local = await known();
+    const key = `${platform()}-${backend}`;
+    const source = local && key in local.archives ? local : await merged();
     await install(source, binaryDir, backend, options.onDownload);
     return path;
   };
-  const order =
-    options.backend === undefined || options.backend === "auto"
-      ? await detect(source, binaryDir, download, ensure)
-      : [options.backend];
+  const tried: GGenBackend[] = [];
   const errors: unknown[] = [];
-  for (const backend of order) {
-    try {
-      return await start({ path: await ensure(backend), backend });
-    } catch (error) {
-      errors.push(error);
+  const attempt = async (order: readonly GGenBackend[]): Promise<{ value: T } | undefined> => {
+    for (const backend of order) {
+      if (tried.includes(backend)) continue;
+      tried.push(backend);
+      try {
+        return { value: await start({ path: await ensure(backend), backend }) };
+      } catch (error) {
+        errors.push(error);
+      }
     }
+    return undefined;
+  };
+  if (options.backend !== undefined && options.backend !== "auto") {
+    const done = await attempt([options.backend]);
+    if (done) return done.value;
+  } else {
+    const plan = (remote: boolean) =>
+      detect(known, merged, given !== undefined, version, binaryDir, download, ensure, remote);
+    let failure: unknown;
+    const first = await plan(false).catch((error: unknown) => {
+      failure = error;
+      return undefined;
+    });
+    let second: Awaited<ReturnType<typeof plan>> | undefined;
+    if (first?.missing) {
+      second = await plan(true).catch(() => undefined);
+      const done = second && (await attempt(second.order));
+      if (done) return done.value;
+    }
+    const done = first && (await attempt(first.order));
+    if (done) return done.value;
+    if (download && !first?.consulted && !second) {
+      second = await plan(true).catch(() => undefined);
+      const more = second && (await attempt(second.order));
+      if (more) return more.value;
+    }
+    if (tried.length === 0) throw failure;
   }
   if (errors.length === 1) throw errors[0];
   const last = errors.at(-1);
   throw new GGenError(
     last instanceof GGenError ? last.code : "BINARY_UNAVAILABLE",
-    order.map((backend, i) => `${backend}: ${(errors[i] as Error).message}`).join("; "),
+    tried.map((backend, i) => `${backend}: ${(errors[i] as Error).message}`).join("; "),
     { cause: last },
   );
 }
 
 async function detect(
-  source: Manifest,
+  known: () => Promise<Manifest | undefined>,
+  merged: () => Promise<Manifest>,
+  given: boolean,
+  version: string,
   binaryDir: string,
   download: boolean,
   ensure: (backend: GGenBackend) => Promise<string>,
-): Promise<GGenBackend[]> {
+  remote: boolean,
+): Promise<{ order: GGenBackend[]; consulted: boolean; missing?: boolean }> {
   const key = platform();
-  if (key === "darwin-arm64") return ["metal"];
+  if (key === "darwin-arm64") return { order: ["metal"], consulted: true };
   const present = (await readdir(binaryDir).catch(() => [] as string[]))
     .filter((name) => name.startsWith(`${key}-`))
     .map((name) => name.slice(key.length + 1) as GGenBackend)
     .filter((b) => BACKENDS.includes(b));
   const installed: GGenBackend[] = [];
   for (const b of present) if (await exists(executable(binaryDir, b))) installed.push(b);
-  const candidates = AUTO_ORDER.filter(
-    (b) => installed.includes(b) || (download && `${key}-${b}` in source.archives),
-  );
-  if (candidates.length === 0) {
-    const where = download ? `${binaryDir} or the manifest of ${source.version}` : binaryDir;
-    const rocm = installed.includes("rocm") ? '; pass backend: "rocm" to use rocm' : "";
-    throw new GGenError("BINARY_UNAVAILABLE", `no ggen binary for ${key} in ${where}${rocm}`);
+  let archives: Manifest["archives"] = {};
+  let unreachable = "";
+  let consulted = given;
+  if (download) {
+    const local = await known();
+    if (given || (!remote && local)) {
+      archives = local!.archives;
+    } else if (remote || !AUTO_ORDER.some((b) => installed.includes(b))) {
+      consulted = true;
+      try {
+        archives = (await merged()).archives;
+      } catch (error) {
+        unreachable = ` (${(error as Error).message})`;
+      }
+    }
   }
-  if (candidates.length === 1 && candidates[0] === "cpu") return ["cpu"];
+  const candidates = AUTO_ORDER.filter((b) => installed.includes(b) || `${key}-${b}` in archives);
+  if (candidates.length === 0) {
+    const where = download ? `${binaryDir} or the manifest of ${version}` : binaryDir;
+    const rocm = installed.includes("rocm") ? '; pass backend: "rocm" to use rocm' : "";
+    throw new GGenError(
+      "BINARY_UNAVAILABLE",
+      `no ggen binary for ${key} in ${where}${rocm}${unreachable}`,
+    );
+  }
+  if ((consulted || !download) && candidates.length === 1 && candidates[0] === "cpu") {
+    return { order: ["cpu"], consulted };
+  }
   const probes = [
     ...candidates.filter((b) => b === "cpu"),
     ...candidates.filter((b) => b !== "cpu" && installed.includes(b)),
@@ -189,19 +360,37 @@ async function detect(
       continue;
     }
     const usable = candidates.filter((b) => available.has(b));
-    if (usable.length > 0) return usable;
+    const better = AUTO_ORDER.slice(0, AUTO_ORDER.indexOf(usable[0]!));
+    const missing =
+      download &&
+      !consulted &&
+      better.some(
+        (b) => available.has(b) && !installed.includes(b) && !(`${key}-${b}` in archives),
+      );
+    if (usable.length > 0) return { order: usable, consulted, missing };
     failures.push(`${probe}: none of ${candidates.join(", ")} has a device`);
     break;
   }
-  if (candidates.includes("cpu")) return ["cpu"];
+  if (candidates.includes("cpu")) return { order: ["cpu"], consulted };
   throw new GGenError(
     "BINARY_UNAVAILABLE",
     `no ggen backend for ${key} runs here (${failures.join("; ")})`,
   );
 }
 
-async function devices(binary: string): Promise<Set<string>> {
-  const child = spawn(binary, ["devices"], {
+async function checkVersion(binary: string, version: string): Promise<void> {
+  const output = await run(binary, ["--version"]);
+  const actual = output.trim().split(/\s+/).at(-1);
+  if (actual !== version) {
+    throw new GGenError(
+      "BINARY_UNAVAILABLE",
+      `${binary} is ggen ${actual}, not ${version}; use another binaryDir`,
+    );
+  }
+}
+
+async function run(binary: string, args: string[]): Promise<string> {
+  const child = spawn(binary, args, {
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   });
@@ -209,18 +398,25 @@ async function devices(binary: string): Promise<Set<string>> {
   let stderr = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
   child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+  const command = `${binary} ${args.join(" ")}`;
   const code = await new Promise<number | null>((resolve, reject) => {
     child.once("error", reject);
     child.once("close", resolve);
   }).catch((cause: unknown) => {
-    throw new GGenError("PROCESS_EXITED", `${binary} devices: ${String(cause)}`, { cause });
+    throw new GGenError("PROCESS_EXITED", `${command}: ${String(cause)}`, { cause });
   });
   if (code !== 0) {
-    throw new GGenError("PROCESS_EXITED", `${binary} devices exited with ${code}`, {
+    throw new GGenError("PROCESS_EXITED", `${command} exited with ${code}`, {
       stderr: stderr.slice(-8192),
     });
   }
-  const { devices } = JSON.parse(stdout) as { devices: { backend: string }[] };
+  return stdout;
+}
+
+async function devices(binary: string): Promise<Set<string>> {
+  const { devices } = JSON.parse(await run(binary, ["devices"])) as {
+    devices: { backend: string }[];
+  };
   return new Set(devices.map((device) => device.backend));
 }
 

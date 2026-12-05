@@ -50,6 +50,91 @@ pub fn read_manifest(source: &str) -> Result<Value, String> {
     serde_json::from_str(&text).map_err(|e| format!("{source}: {e}"))
 }
 
+/// The `manifest.json` in `binary_dir` when it parses, refused when it names another version.
+fn saved_manifest(
+    text: &str,
+    manifest: &Value,
+    binary_dir: &Path,
+) -> Result<Option<Value>, String> {
+    let Some(saved) = serde_json::from_str::<Value>(text)
+        .ok()
+        .filter(|saved| saved["archives"].is_object())
+    else {
+        return Ok(None);
+    };
+    if saved["version"] != manifest["version"] {
+        return Err(format!(
+            "{} holds the binaries of ggen {}, not {}; use another --binary-dir",
+            binary_dir.display(),
+            saved["version"].as_str().unwrap_or_default(),
+            manifest["version"].as_str().unwrap_or_default()
+        ));
+    }
+    Ok(Some(saved))
+}
+
+/// Replaces `<binary_dir>/manifest.json` with what `update` returns for it, in one rename.
+/// Returns whether there was no readable manifest before.
+fn update_manifest(
+    manifest: &Value,
+    binary_dir: &Path,
+    update: impl FnOnce(Option<Value>) -> Option<Value>,
+) -> Result<bool, String> {
+    let path = binary_dir.join("manifest.json");
+    let error = |e: io::Error| format!("{}: {e}", path.display());
+    let text = fs::read_to_string(&path).unwrap_or_default();
+    let saved = saved_manifest(&text, manifest, binary_dir)?;
+    let created = saved.is_none();
+    let Some(written) = update(saved) else {
+        return Ok(false);
+    };
+    fs::create_dir_all(binary_dir).map_err(error)?;
+    let temp = binary_dir.join(format!(".manifest.json.{}", std::process::id()));
+    let text = serde_json::to_string_pretty(&written).map_err(|e| e.to_string())? + "\n";
+    fs::write(&temp, text).map_err(error)?;
+    fs::rename(&temp, &path).map_err(error)?;
+    Ok(created)
+}
+
+/// Claims `binary_dir` for the version of `manifest` before anything is placed there; returns
+/// whether this call made the claim.
+pub fn reserve_manifest(manifest: &Value, binary_dir: &Path) -> Result<bool, String> {
+    update_manifest(manifest, binary_dir, |saved| {
+        saved.is_none().then(|| manifest.clone())
+    })
+}
+
+/// Withdraws a claim `reserve_manifest` made, unless an archive it lists has been placed.
+pub fn withdraw_manifest(binary_dir: &Path) -> Result<(), String> {
+    let path = binary_dir.join("manifest.json");
+    let saved: Value = fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    let used = saved["archives"].as_object().is_some_and(|archives| {
+        archives.iter().any(|(key, entry)| {
+            let marker = fs::read_to_string(binary_dir.join(key).join(ARCHIVE_DIGEST));
+            marker.is_ok_and(|marker| Some(marker.trim()) == entry["sha256"].as_str())
+        })
+    });
+    if used {
+        return Ok(());
+    }
+    fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Records the entries of `keys` in `<binary_dir>/manifest.json`, keeping its other entries.
+pub fn record_manifest(manifest: &Value, keys: &[String], binary_dir: &Path) -> Result<(), String> {
+    update_manifest(manifest, binary_dir, |saved| {
+        let mut written = saved.unwrap_or_else(|| manifest.clone());
+        for key in keys {
+            written["archives"][key] = manifest["archives"][key].clone();
+        }
+        Some(written)
+    })
+    .map(|_| ())
+}
+
 /// Places the archive of `<platform>-<backend>` as `<binary_dir>/<platform>-<backend>/`, unless present.
 pub fn install(
     manifest: &Value,

@@ -2,14 +2,18 @@ name: typescript
 on:
   push:
     tags: ["clients/typescript/v*"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   publish:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
     defaults:
       run:
         working-directory: clients/typescript
@@ -20,15 +24,19 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: Tag matches the package
-        run: test "clients/typescript/v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          case "$TAG" in
+            "v$version") test "$(node -p 'require("./package.json").ggen.server')" = "$version" ;;
+            "clients/typescript/v$version") ;;
+            *) echo "tag $TAG does not match the package version $version" >&2; exit 1 ;;
+          esac
       - run: npm ci
-      - name: Manifest of the pinned server version
-        run: node scripts/manifest.ts
       - run: |
           npm run typecheck
           npm run lint
           npm run format:check
-      - name: Binary from the embedded manifest
+      - name: Binary of the released server
         run: |
           node --input-type=module -e '
             import { resolveBinary } from "./src/binary.ts";

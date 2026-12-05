@@ -846,9 +846,21 @@ fn bundle(args: BundleArgs) -> Result<(), Box<dyn std::error::Error + Send + Syn
     }
     if let Some(binary_dir) = &args.binary_dir {
         let manifest = ggen::bundle::read_manifest(&args.manifest)?;
-        for backend in &args.backends {
-            let dir = ggen::bundle::install(&manifest, &args.platform, backend, binary_dir)?;
-            eprintln!("{}", dir.display());
+        let reserved = ggen::bundle::reserve_manifest(&manifest, binary_dir)?;
+        for (i, backend) in args.backends.iter().enumerate() {
+            match ggen::bundle::install(&manifest, &args.platform, backend, binary_dir) {
+                Ok(dir) => {
+                    let key = format!("{}-{backend}", args.platform);
+                    ggen::bundle::record_manifest(&manifest, &[key], binary_dir)?;
+                    eprintln!("{}", dir.display());
+                }
+                Err(error) => {
+                    if reserved && i == 0 {
+                        ggen::bundle::withdraw_manifest(binary_dir)?;
+                    }
+                    return Err(error.into());
+                }
+            }
         }
     }
     if args.families.is_empty() {

@@ -1,6 +1,9 @@
 {
   "name": "@shiwano/ggen",
   "version": "0.1.0",
+  "ggen": {
+    "server": "0.1.0"
+  },
   "description": "Generate images, video and audio with ggen from TypeScript",
   "license": "MIT",
   "repository": {
@@ -16,22 +19,20 @@
     }
   },
   "files": [
-    "dist",
-    "manifest.json"
+    "dist"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "generate": "openapi-typescript ../../openapi.json --default-non-nullable false --empty-objects-unknown -o src/openapi.ts && node scripts/generate.ts",
-    "manifest": "node scripts/manifest.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings .",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "build": "tsc -p tsconfig.build.json",
     "test": "node --test test/*.test.ts",
-    "prepack": "node scripts/manifest.ts && cp ../../LICENSE . && npm run build"
+    "prepack": "cp ../../LICENSE . && npm run build"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

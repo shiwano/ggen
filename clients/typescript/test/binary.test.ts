@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { readFile, readdir, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -13,9 +13,10 @@ import {
   type Manifest,
   platform,
   resolveBinary,
+  serverVersion,
   withBinary,
 } from "../src/binary.ts";
-import { temp } from "./support.ts";
+import { root, temp } from "./support.ts";
 
 const unix = process.platform !== "win32";
 
@@ -55,9 +56,9 @@ function zip(entries: [name: string, data: string, mode: number][]): Buffer {
   return Buffer.concat([...locals, directory, end]);
 }
 
-function script(devices: string[]): string {
+function script(devices: string[], version = serverVersion()): string {
   const list = devices.map((backend) => ({ backend, index: 0, name: backend }));
-  return `#!/bin/sh\necho '${JSON.stringify({ devices: list })}'\n`;
+  return `#!/bin/sh\n[ "$1" = --version ] && { echo "ggen ${version}"; exit; }\necho '${JSON.stringify({ devices: list })}'\n`;
 }
 
 const archives: Record<string, Buffer> = {};
@@ -89,7 +90,7 @@ function manifest(backends: Record<string, Buffer>, digest?: string): Manifest {
       size: body.length,
     };
   }
-  return { version: "9.9.9", archives: entries };
+  return { version: serverVersion(), archives: entries };
 }
 
 test("a binary is downloaded, verified and extracted once", { skip: !unix }, async () => {
@@ -216,15 +217,198 @@ test("the default binaryDir is under the cache directory", () => {
   }
 });
 
-test("the embedded manifest matches the package minor version", async () => {
-  const embedded = JSON.parse(
-    await readFile(new URL("../manifest.json", import.meta.url), "utf8"),
-  ) as Manifest;
+test(
+  "the manifest saved in binaryDir is used and checked without fetching it",
+  { skip: !unix },
+  async () => {
+    const dir = await temp("saved");
+    try {
+      const body = zip([["bin/ggen", script(["cpu"]), 0o755]]);
+      const saved = { ...manifest({ cpu: body }), version: serverVersion() };
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, "manifest.json"), JSON.stringify(saved));
+      requests = [];
+      const { backend } = await resolveBinary({ binaryDir: dir, backend: "cpu" });
+      assert.equal(backend, "cpu");
+      assert.deepEqual(requests, [`/${platform()}-cpu`]);
+      const other = {
+        ...saved,
+        archives: {
+          [`${platform()}-cpu`]: {
+            ...saved.archives[`${platform()}-cpu`]!,
+            sha256: "0".repeat(64),
+          },
+        },
+      };
+      await writeFile(join(dir, "manifest.json"), JSON.stringify(other));
+      const error = await resolveBinary({ binaryDir: dir, backend: "cpu" }).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      assert.ok(error instanceof GGenError);
+      assert.match(error.message, /another archive than the manifest of/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "an installed binary runs without the release manifest, and a binaryDir of another version is refused",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("local");
+    try {
+      const source = {
+        ...manifest({ cpu: zip([["bin/ggen", script(["cpu"]), 0o755]]) }),
+        version: serverVersion(),
+      };
+      await resolveBinary({ binaryDir: dir, backend: "cpu", manifest: source });
+      const auto = await resolveBinary({ binaryDir: dir });
+      assert.equal(auto.backend, "cpu");
+      assert.deepEqual(await readdir(dir), [`${platform()}-cpu`]);
+      await writeFile(join(dir, "manifest.json"), JSON.stringify({ version: serverVersion() }));
+      assert.equal((await resolveBinary({ binaryDir: dir, download: false })).backend, "cpu");
+      await writeFile(join(dir, "manifest.json"), JSON.stringify({ ...source, version: "0.0.1" }));
+      const error = await resolveBinary({ binaryDir: dir, download: false }).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      assert.ok(error instanceof GGenError);
+      assert.match(error.message, /holds the binaries of ggen 0\.0\.1/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "auto falls back to the release manifest when the installed binaries cannot run",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("fallback");
+    const real = globalThis.fetch;
+    try {
+      const release = {
+        ...manifest({
+          cuda: zip([["bin/ggen", script(["cpu"]), 0o755]]),
+          cpu: zip([["bin/ggen", script(["cpu"]), 0o755]]),
+        }),
+        version: serverVersion(),
+      };
+      const cuda = `${platform()}-cuda`;
+      await resolveBinary({
+        binaryDir: dir,
+        backend: "cuda",
+        manifest: { ...release, archives: { [cuda]: release.archives[cuda]! } },
+      });
+      const fetched: string[] = [];
+      globalThis.fetch = async (input, init) => {
+        const url = String(input);
+        if (!url.startsWith("https://github.com/")) return real(input, init);
+        fetched.push(url);
+        return new Response(JSON.stringify(release));
+      };
+      const auto = await resolveBinary({ binaryDir: dir });
+      assert.equal(auto.backend, "cpu");
+      assert.deepEqual(fetched, [
+        `https://github.com/shiwano/ggen/releases/download/v${serverVersion()}/manifest.json`,
+      ]);
+      assert.ok((await readdir(dir)).includes("manifest.json"));
+    } finally {
+      globalThis.fetch = real;
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "a backend the saved manifest lacks comes from the release, and an old binary without a manifest is refused",
+  { skip: !unix },
+  async () => {
+    const dir = await temp("partial");
+    const real = globalThis.fetch;
+    try {
+      const release = {
+        ...manifest({
+          cpu: zip([["bin/ggen", script(["cpu"]), 0o755]]),
+          vulkan: zip([["bin/ggen", script(["cpu"]), 0o755]]),
+        }),
+        version: serverVersion(),
+      };
+      const vulkan = `${platform()}-vulkan`;
+      const saved = JSON.stringify({
+        ...release,
+        archives: { [vulkan]: release.archives[vulkan] },
+      });
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, "manifest.json"), saved);
+      globalThis.fetch = async (input, init) =>
+        String(input).startsWith("https://github.com/")
+          ? new Response(JSON.stringify(release))
+          : real(input, init);
+      assert.equal((await resolveBinary({ binaryDir: dir, backend: "cpu" })).backend, "cpu");
+      assert.equal(await readFile(join(dir, "manifest.json"), "utf8"), saved);
+
+      const old = await temp("old");
+      try {
+        const source = manifest({ cpu: zip([["bin/ggen", script(["cpu"], "0.0.1"), 0o755]]) });
+        await resolveBinary({ binaryDir: old, backend: "cpu", manifest: source });
+        const error = await resolveBinary({ binaryDir: old, backend: "cpu", download: false }).then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+        assert.ok(error instanceof GGenError);
+        assert.match(error.message, /is ggen 0\.0\.1, not /);
+      } finally {
+        await rm(old, { recursive: true, force: true });
+      }
+    } finally {
+      globalThis.fetch = real;
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "auto fetches the release manifest when an installed binary reports a GPU it lacks",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("upgrade");
+    const real = globalThis.fetch;
+    try {
+      const release = manifest({
+        cpu: zip([["bin/ggen", script(["cuda", "cpu"]), 0o755]]),
+        cuda: zip([["bin/ggen", script(["cuda", "cpu"]), 0o755]]),
+      });
+      const cpu = `${platform()}-cpu`;
+      await resolveBinary({
+        binaryDir: dir,
+        backend: "cpu",
+        manifest: { ...release, archives: { [cpu]: release.archives[cpu]! } },
+      });
+      globalThis.fetch = async (input, init) =>
+        String(input).startsWith("https://github.com/")
+          ? new Response(JSON.stringify(release))
+          : real(input, init);
+      assert.equal((await resolveBinary({ binaryDir: dir })).backend, "cuda");
+    } finally {
+      globalThis.fetch = real;
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test("the package runs the server of this tree and shares its major and minor", async () => {
+  const cargo = await readFile(join(root, "Cargo.toml"), "utf8");
+  assert.equal(serverVersion(), /^\[package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1]);
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
     version: string;
   };
-  const minor = (version: string) => version.split(".").slice(0, 2).join(".");
-  assert.equal(minor(embedded.version), minor(pkg.version));
+  const [major, minor, patch] = pkg.version.split(".").map(Number);
+  const [serverMajor, serverMinor, serverPatch] = serverVersion().split(".").map(Number);
+  assert.deepEqual([major, minor], [serverMajor, serverMinor]);
+  assert.ok(patch! >= serverPatch!);
 });
 
 test(
