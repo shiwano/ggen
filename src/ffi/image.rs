@@ -446,7 +446,9 @@ fn artifacts(
     let rgb: Vec<u8>;
     let frame = if channels == 4 {
         rgb = frame
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|pixel| pixel[..3].iter().copied())
             .collect();
         &rgb[..]
