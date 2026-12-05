@@ -4,11 +4,10 @@ import { access, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/p
 import { once } from "node:events";
 import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { after, before, test } from "node:test";
 import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
 import { platform } from "../src/binary.ts";
-import { binary, binaryDir, temp } from "./support.ts";
+import { binary, binaryDir, port, stop, temp } from "./support.ts";
 
 let bin: string;
 let models: string;
@@ -301,18 +300,14 @@ test("url relays jobs to a server with the API key", async () => {
     { env: { ...process.env, KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
   );
   try {
-    const [line] = (await once(createInterface({ input: server.stdout }), "line")) as [string];
-    const { port } = JSON.parse(line) as { port: number };
-    const url = `http://127.0.0.1:${port}`;
+    const url = `http://127.0.0.1:${await port(server)}`;
     await using ggen = await GGen.open({ binaryDir: bin, url, apiKey: "secret", download: false });
     const { image: output } = await ggen.generate("krea2/image.generate", { inputs: image });
     assert.equal(output.height, 256);
     const denied = await rejection(GGen.open({ binaryDir: bin, url, apiKey: "wrong" }));
     assert.ok(denied instanceof GGenError);
   } finally {
-    const exited = new Promise((resolve) => server.once("exit", resolve));
-    server.stdin.end();
-    await exited;
+    await stop(server);
   }
 });
 

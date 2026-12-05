@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { after, before, test } from "node:test";
 import { GGenClient, GGenError, isTerminal, type Job, uploadId } from "../src/index.ts";
-import { binary, root, temp } from "./support.ts";
+import { binary, port, root, stop, temp } from "./support.ts";
 
 let models: string;
 let server: ReturnType<typeof spawn>;
@@ -28,15 +26,11 @@ before(async () => {
     ],
     { env: { ...process.env, KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
   );
-  const [line] = (await once(createInterface({ input: server.stdout! }), "line")) as [string];
-  const { port } = JSON.parse(line) as { port: number };
-  client = new GGenClient({ baseUrl: `http://127.0.0.1:${port}`, apiKey: "secret" });
+  client = new GGenClient({ baseUrl: `http://127.0.0.1:${await port(server)}`, apiKey: "secret" });
 });
 
 after(async () => {
-  const exited = once(server, "exit");
-  server.stdin!.end();
-  await exited;
+  await stop(server);
   await rm(models, { recursive: true, force: true });
 });
 

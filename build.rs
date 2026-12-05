@@ -181,9 +181,18 @@ fn engine(root: &Path, name: &str, target: &str, options: &[&str], prebuilt_var:
     println!("cargo:rustc-link-lib=dylib={target}");
 }
 
+fn target_dir(out: &Path) -> &Path {
+    let build = out
+        .ancestors()
+        .find(|path| path.file_name() == Some("build".as_ref()))
+        .unwrap();
+    build.parent().unwrap().parent().unwrap()
+}
+
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    libvpx(&out.ancestors().nth(4).unwrap().join("thirdparty"));
+    let target = target_dir(&out);
+    libvpx(&target.join("thirdparty"));
     if env::var_os("CARGO_FEATURE_NATIVE").is_none() {
         return;
     }
@@ -197,10 +206,7 @@ fn main() {
         })
         .collect::<Vec<_>>()
         .join("-");
-    let root = out
-        .ancestors()
-        .nth(4)
-        .unwrap()
+    let root = target
         .join("engines")
         .join(if backend.is_empty() { "cpu" } else { &backend });
     fs::create_dir_all(&root).unwrap();
