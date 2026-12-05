@@ -1,0 +1,22 @@
+---
+name: ggen-client-release
+description: Release a patch of one client package alone — the version commit, its `clients/<language>/v<version>` tag, and the push that starts the language's publish workflow. Use when asked to release, publish, or tag one client without a server release, or on /ggen-client-release.
+user-invocable: true
+argument-hint: "<language> <version>"
+---
+
+A client release is one commit that moves the patch of `clients/<language>/`, tagged `clients/<language>/v<version>` and pushed with `main`; the language's workflow (`typescript.yml` for TypeScript) publishes it from the tag. A release that moves the server version is `ggen-release`. Done = the tag is pushed and the workflow run on it is reported.
+
+## Procedure
+
+1. Start on a green `main` — clean tree, even with `origin/main`, and the latest `ci` run on `main` succeeded (`gh run list --branch main --workflow ci.yml --limit 1`).
+2. The language and version are the human's — `$ARGUMENTS`, else ask. The language is a directory under `clients/`; PHP has no release of its own and takes a server patch through `ggen-release`. The version keeps the major and minor of the package and its server version, its patch is above the package's, and the registry does not have it (`npm view @shiwano/ggen@<version> version` prints nothing for TypeScript); if any fails, say so and stop.
+3. Set the version of the package alone — for TypeScript, `npm version <version> --no-git-tag-version` in `clients/typescript/`. Leave the server version it runs (`ggen.server` in `package.json`). That is the whole diff.
+4. Commit with the subject `🔮 Materialize <language> v<version>` and no body.
+5. Tag and push together — `git tag clients/<language>/v<version> && git push origin main clients/<language>/v<version>`. The workflow refuses a tag that disagrees with the package's version.
+6. Report the URL of the workflow run on the tag (`gh run list --workflow typescript.yml --branch clients/typescript/v<version> --limit 1`) and the package page, `https://www.npmjs.com/package/@shiwano/ggen` for TypeScript. Don't wait for it.
+
+## Don't
+
+- Don't tag a commit that is not the version commit.
+- Don't re-tag. A wrong release is a new version.

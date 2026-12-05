@@ -5,7 +5,7 @@ user-invocable: true
 argument-hint: "<version>"
 ---
 
-A release is one commit that moves the version, tagged `v<version>` and pushed with `main`; `release.yml` publishes the GitHub release from the tag, and once it succeeds `typescript.yml` publishes the TypeScript package. Done = the tag is pushed and the `release.yml` run on it is reported.
+A release is one commit that moves the version, tagged `v<version>` and pushed with `main`; `release.yml` publishes the GitHub release from the tag, then tags the same commit `clients/<language>/v<version>` for every client and starts each one's publish workflow on that tag. Done = the tag is pushed and the `release.yml` run on it is reported.
 
 ## Procedure
 

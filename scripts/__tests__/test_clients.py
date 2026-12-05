@@ -1,0 +1,70 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.lib.clients import check_client, check_release
+
+
+class ClientsTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.addCleanup(self.temp.cleanup)
+        self.typescript("0.1.3", "0.1.3")
+
+    def typescript(self, version, server):
+        path = self.root / "clients/typescript/package.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"name": "@shiwano/ggen", "version": version, "ggen": {"server": server}}))
+
+    def published(self, *versions):
+        return lambda name: set(versions) if name == "@shiwano/ggen" else set()
+
+    def test_release_moves_every_client(self):
+        self.assertEqual(check_release(self.root, "v0.1.3", self.published("0.1.2")), [])
+        self.typescript("0.1.3", "0.1.2")
+        self.assertEqual(
+            check_release(self.root, "v0.1.3", self.published()),
+            ["clients/typescript is 0.1.3 for server 0.1.2; the release commit moves both to 0.1.3"],
+        )
+
+    def test_release_above_published_clients(self):
+        self.assertEqual(
+            check_release(self.root, "v0.1.3", self.published("0.1.3")),
+            ["@shiwano/ggen 0.1.3 is already published; release a version above every client's"],
+        )
+
+    def test_release_refuses_unknown_client(self):
+        (self.root / "clients/python").mkdir()
+        self.assertEqual(
+            check_release(self.root, "v0.1.3", self.published()),
+            ["clients/python has no entry in scripts/lib/clients.py"],
+        )
+
+    def test_client_patch(self):
+        self.typescript("0.1.4", "0.1.3")
+        self.assertEqual(check_client(self.root, "clients/typescript/v0.1.4", self.published("0.1.3")), [])
+        self.assertEqual(
+            check_client(self.root, "clients/typescript/v0.1.4", self.published("0.1.4")),
+            ["@shiwano/ggen 0.1.4 is already published"],
+        )
+
+    def test_client_tag_matches_package(self):
+        self.assertEqual(
+            check_client(self.root, "clients/typescript/v0.1.4", self.published()),
+            ["clients/typescript/v0.1.4 does not match clients/typescript version 0.1.3"],
+        )
+        self.assertEqual(
+            check_client(self.root, "clients/python/v0.1.3", self.published()),
+            ["clients/python has no entry in scripts/lib/clients.py"],
+        )
+
+    def test_client_keeps_server_major_and_minor(self):
+        for version, server in (("0.2.0", "0.1.3"), ("0.1.2", "0.1.3")):
+            self.typescript(version, server)
+            self.assertEqual(len(check_client(self.root, f"clients/typescript/v{version}", self.published())), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

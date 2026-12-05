@@ -1,0 +1,86 @@
+import json
+import re
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+
+
+@dataclass(frozen=True)
+class Package:
+    name: str
+    version: str
+    server: str
+
+
+def typescript(root: Path) -> Package:
+    package = json.loads((root / "clients/typescript/package.json").read_text(encoding="utf-8"))
+    return Package(package["name"], package["version"], package["ggen"]["server"])
+
+
+def npm_published(name: str) -> set[str]:
+    url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return set(json.load(response).get("versions", {}))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return set()
+        raise
+
+
+CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] = {
+    "typescript": (typescript, npm_published),
+}
+
+
+def languages(root: Path) -> list[str]:
+    return sorted(path.name for path in (root / "clients").iterdir() if path.is_dir())
+
+
+def check_release(root: Path, tag: str, published=None) -> list[str]:
+    if not tag.startswith("v"):
+        return [f"{tag} is not a server tag v<version>"]
+    version = tag[1:]
+    errors = []
+    for language in languages(root):
+        if language not in CLIENTS:
+            errors.append(f"clients/{language} has no entry in scripts/lib/clients.py")
+            continue
+        read, registry = CLIENTS[language]
+        package = read(root)
+        if package.version != version or package.server != version:
+            errors.append(
+                f"clients/{language} is {package.version} for server {package.server}; "
+                f"the release commit moves both to {version}"
+            )
+        elif version in (published or registry)(package.name):
+            errors.append(f"{package.name} {version} is already published; release a version above every client's")
+    return errors
+
+
+def check_client(root: Path, tag: str, published=None) -> list[str]:
+    match = re.fullmatch(r"clients/([^/]+)/v(.+)", tag)
+    if match is None:
+        return [f"{tag} is not a client tag clients/<language>/v<version>"]
+    language, version = match.groups()
+    if language not in CLIENTS:
+        return [f"clients/{language} has no entry in scripts/lib/clients.py"]
+    read, registry = CLIENTS[language]
+    package = read(root)
+    if package.version != version:
+        return [f"{tag} does not match clients/{language} version {package.version}"]
+    client, server = VERSION.fullmatch(version), VERSION.fullmatch(package.server)
+    if client is None or server is None:
+        return [f"clients/{language} is {version} for server {package.server}; both are <major>.<minor>.<patch>"]
+    if client.groups()[:2] != server.groups()[:2] or int(client[3]) < int(server[3]):
+        return [
+            f"clients/{language} {version} must keep the major and minor of server {package.server} "
+            "and a patch not below it"
+        ]
+    if version in (published or registry)(package.name):
+        return [f"{package.name} {version} is already published"]
+    return []
