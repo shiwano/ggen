@@ -47,6 +47,18 @@ await audio.save("speech.wav");
 
 ggen runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal).
 
+## Requirements
+
+| Backend | GPU                                                         | Driver                                                                                         |
+| ------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| CUDA    | NVIDIA, compute capability 7.5 or later                     | Supports CUDA 12                                                                               |
+| ROCm    | AMD `gfx1100`, `gfx1101`, `gfx1151`, `gfx1200` or `gfx1201` | Linux: `amdgpu` with access to `/dev/kfd`. Windows: one that provides `amdhip64_7.dll` (HIP 7) |
+| Vulkan  | Vulkan 1.2 with 16-bit storage buffers                      | —                                                                                              |
+| Metal   | Apple silicon                                               | —                                                                                              |
+| CPU     | —                                                           | —                                                                                              |
+
+`ggen devices` lists the backends the machine can run.
+
 ## Generate
 
 The same method takes every operation. Inputs that reference media take a file path.
