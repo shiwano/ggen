@@ -241,12 +241,13 @@ jobs:
           stub=$(find "$CUDA_PATH/" -path '*/stubs/libcuda.so' -print -quit)
           ln -s "$stub" "$stubs/libcuda.so.1"
           echo "LD_LIBRARY_PATH=$stubs" >> "$GITHUB_ENV"
-      - if: matrix.backend == 'cuda' && runner.os == 'Windows'
+      - if: (matrix.backend == 'cuda' || matrix.backend == 'rocm') && runner.os == 'Windows'
         shell: pwsh
         run: |
-          python scripts/cuda_stub.py dist/ggen-windows-x86_64-cuda.zip "$env:RUNNER_TEMP\cuda-stub"
+          $driver = @{ cuda = 'nvcuda.dll'; rocm = 'amdhip64_7.dll' }['${{ matrix.backend }}']
+          python scripts/driver_stub.py dist/ggen-windows-x86_64-${{ matrix.backend }}.zip "$env:RUNNER_TEMP\driver-stub" $driver
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "$env:RUNNER_TEMP\cuda-stub" >> $env:GITHUB_PATH
+          "$env:RUNNER_TEMP\driver-stub" >> $env:GITHUB_PATH
       - if: matrix.backend == 'vulkan' && runner.os == 'Windows'
         shell: pwsh
         run: |
