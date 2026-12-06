@@ -57,7 +57,7 @@ ggen runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vu
 | Metal   | Apple silicon                                               | —                                                                                              |
 | CPU     | —                                                           | —                                                                                              |
 
-`ggen devices` lists the backends the machine can run.
+Every language lists the devices the machine can run.
 
 ## Generate
 
