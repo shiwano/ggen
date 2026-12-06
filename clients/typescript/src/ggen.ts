@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { type GGenBackend, type GGenDownloadProgress, platform, withBinary } from "./binary.ts";
+import {
+  type GGenBackend,
+  type GGenDevice,
+  type GGenDownloadProgress,
+  listDevices,
+  platform,
+  withBinary,
+} from "./binary.ts";
 import type { GGenLogRecord } from "./errors.ts";
 import { type GGenKinds, mediaInputs } from "./kinds.ts";
 import type { components } from "./openapi.ts";
@@ -89,6 +96,8 @@ export interface GGenOptions {
   engine?: "native" | "fake" | undefined;
 }
 
+export type GGenDevicesOptions = Pick<GGenOptions, "binaryDir" | "download" | "onDownload">;
+
 export class GGen implements AsyncDisposable {
   readonly #session: Session;
   readonly #moves: Moves = new Map();
@@ -110,6 +119,11 @@ export class GGen implements AsyncDisposable {
       onDownload: options.onDownload,
     };
     return withBinary(binary, ({ path, backend }) => GGen.#start(path, backend, options));
+  }
+
+  /** The devices of the backends this machine can run, as `ggen devices`. */
+  static devices(options: GGenDevicesOptions = {}): Promise<GGenDevice[]> {
+    return listDevices(options);
   }
 
   static async #start(binary: string, backend: GGenBackend, options: GGenOptions): Promise<GGen> {

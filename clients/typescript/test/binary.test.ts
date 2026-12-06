@@ -10,6 +10,7 @@ import { deflateRawSync } from "node:zlib";
 import { GGenError } from "../src/index.ts";
 import {
   defaultBinaryDir,
+  listDevices,
   type Manifest,
   platform,
   resolveBinary,
@@ -160,6 +161,44 @@ test("an archive that fails verification is not placed", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test(
+  "devices are listed by an installed binary that runs, else by the downloaded CPU one",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("devices");
+    try {
+      const source = manifest({
+        cpu: zip([["bin/ggen", script(["vulkan", "cpu"]), 0o755]]),
+        cuda: zip([["bin/ggen", "#!/bin/sh\nexit 127\n", 0o755]]),
+        vulkan: zip([["bin/ggen", script(["vulkan", "cpu"]), 0o755]]),
+      });
+      await resolveBinary({ binaryDir: dir, backend: "cuda", manifest: source });
+      await resolveBinary({ binaryDir: dir, backend: "vulkan", manifest: source });
+      requests = [];
+      const vulkan = await listDevices({ binaryDir: dir, manifest: source });
+      assert.deepEqual(vulkan, [
+        { backend: "vulkan", index: 0, name: "vulkan" },
+        { backend: "cpu", index: 0, name: "cpu" },
+      ]);
+      assert.deepEqual(requests, []);
+      await rm(join(dir, `${platform()}-vulkan`), { recursive: true });
+      const offline = await listDevices({ binaryDir: dir, manifest: source, download: false }).then(
+        () => assert.fail("expected a rejection"),
+        (e: unknown) => e,
+      );
+      assert.equal((offline as GGenError).code, "PROCESS_EXITED");
+      const cpu = await listDevices({ binaryDir: dir, manifest: source });
+      assert.deepEqual(
+        cpu.map((device) => device.backend),
+        ["vulkan", "cpu"],
+      );
+      assert.deepEqual(requests, [`/${platform()}-cpu`]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
 
 test(
   "auto picks the first backend the devices report",

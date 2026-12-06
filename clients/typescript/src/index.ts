@@ -1,5 +1,6 @@
 export {
   GGen,
+  type GGenDevicesOptions,
   type GGenFamily,
   type GGenFetchOptions,
   type GGenFormats,
@@ -27,7 +28,7 @@ export {
   type GGenOutput,
   GGenVideo,
 } from "./outputs.ts";
-export type { GGenBackend, GGenDownloadProgress } from "./binary.ts";
+export type { GGenBackend, GGenDevice, GGenDownloadProgress } from "./binary.ts";
 export {
   type BinaryInput,
   GGenClient,

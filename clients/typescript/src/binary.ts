@@ -27,6 +27,14 @@ export interface Manifest {
   archives: Record<string, { url: string; sha256: string; size: number }>;
 }
 
+export interface GGenDevice {
+  backend: GGenBackend;
+  index: number;
+  name: string;
+  /** Bytes. Absent for Vulkan and CPU. */
+  memoryTotal?: number;
+}
+
 export interface GGenDownloadProgress {
   backend: GGenBackend;
   completed: number;
@@ -200,6 +208,52 @@ export async function resolveBinary(
 }
 
 /**
+ * `ggen devices`, run by the first binary in `binaryDir` that runs, the fallback's first,
+ * else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+ */
+export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
+  const version = options.manifest?.version ?? serverVersion();
+  const binaryDir = options.binaryDir ?? defaultBinaryDir(version);
+  const fallback: GGenBackend = platform() === "darwin-arm64" ? "metal" : "cpu";
+  const installed: GGenBackend[] = [];
+  for (const b of [fallback, ...BACKENDS.filter((b) => b !== fallback)]) {
+    if (await exists(executable(binaryDir, b))) installed.push(b);
+  }
+  const errors: unknown[] = [];
+  for (const backend of installed) {
+    try {
+      return await withBinary({ ...options, backend, download: false }, ({ path }) =>
+        devices(path),
+      );
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  const tried = [...installed];
+  if (options.download !== false && !installed.includes(fallback)) {
+    tried.push(fallback);
+    try {
+      return await withBinary({ ...options, backend: fallback }, ({ path }) => devices(path));
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length === 0) {
+    throw new GGenError(
+      "BINARY_UNAVAILABLE",
+      `no ggen binary for ${platform()} in ${binaryDir} and download is false`,
+    );
+  }
+  const last = errors.at(-1);
+  throw new GGenError(
+    last instanceof GGenError ? last.code : "BINARY_UNAVAILABLE",
+    tried.map((backend, i) => `${backend}: ${(errors[i] as Error).message}`).join("; "),
+    { cause: last },
+  );
+}
+
+/**
  * Calls `start` with the binary of each backend `options` allows, in order, until one succeeds.
  * Under `auto` a backend whose binary cannot be had or started falls through to the next.
  */
@@ -353,7 +407,7 @@ async function detect(
   for (const probe of probes) {
     let available: Set<string>;
     try {
-      available = await devices(await ensure(probe));
+      available = new Set((await devices(await ensure(probe))).map((device) => device.backend));
     } catch (error) {
       failures.push(`${probe}: ${(error as Error).message}`);
       continue;
@@ -412,11 +466,8 @@ async function run(binary: string, args: string[]): Promise<string> {
   return stdout;
 }
 
-async function devices(binary: string): Promise<Set<string>> {
-  const { devices } = JSON.parse(await run(binary, ["devices"])) as {
-    devices: { backend: string }[];
-  };
-  return new Set(devices.map((device) => device.backend));
+async function devices(binary: string): Promise<GGenDevice[]> {
+  return (JSON.parse(await run(binary, ["devices"])) as { devices: GGenDevice[] }).devices;
 }
 
 async function install(
