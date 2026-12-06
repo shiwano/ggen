@@ -277,6 +277,20 @@ test("options of a local session are refused with url, and apiKey without it", a
   assert.equal((local as GGenError).field, "apiKey");
 });
 
+test("health reports the device and the loaded model, and rejects once closed", async () => {
+  const ggen = await open();
+  const idle = await ggen.health();
+  assert.equal(idle.backend, "cpu");
+  assert.equal(idle.device, 0);
+  assert.ok(idle.devices.some((device) => device.index === idle.device));
+  assert.equal(idle.loaded, null);
+  await ggen.generate("krea2/image.generate", { inputs: image });
+  assert.equal((await ggen.health()).loaded?.family, "krea2");
+  await ggen.close();
+  const error = await rejection(ggen.health());
+  assert.ok(error instanceof GGenError);
+});
+
 test("a missing binary with download false is BINARY_UNAVAILABLE", async () => {
   const empty = await temp("empty");
   try {
@@ -318,6 +332,7 @@ test("url relays jobs to a server with the API key", async () => {
     await using ggen = await GGen.open({ binaryDir: bin, url, apiKey: "secret", download: false });
     const { image: output } = await ggen.generate("krea2/image.generate", { inputs: image });
     assert.equal(output.height, 256);
+    assert.equal((await ggen.health()).loaded?.family, "krea2");
     const denied = await rejection(GGen.open({ binaryDir: bin, url, apiKey: "wrong" }));
     assert.ok(denied instanceof GGenError);
   } finally {

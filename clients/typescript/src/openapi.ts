@@ -2096,7 +2096,7 @@ export interface components {
              */
             type: "cancelled";
         };
-        SessionCommand: components["schemas"]["SessionSubmit"] | components["schemas"]["SessionCancel"];
+        SessionCommand: components["schemas"]["SessionSubmit"] | components["schemas"]["SessionCancel"] | components["schemas"]["SessionHealthRequest"];
         /** @description A line was not accepted, or startup failed. */
         SessionError: {
             error: components["schemas"]["ErrorDetail"];
@@ -2108,7 +2108,7 @@ export interface components {
              */
             type: "error";
         };
-        SessionEvent: components["schemas"]["SessionReady"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionProgress"] | components["schemas"]["SessionLog"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
+        SessionEvent: components["schemas"]["SessionReady"] | components["schemas"]["SessionHealth"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionProgress"] | components["schemas"]["SessionLog"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
         /** @description The job failed. */
         SessionFailed: {
             error: components["schemas"]["JobError"];
@@ -2121,6 +2121,27 @@ export interface components {
              * @enum {string}
              */
             type: "failed";
+        };
+        /** @description The server state a `health` command requested. */
+        SessionHealth: {
+            health: components["schemas"]["Health"];
+            /** @description Request ID. */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "health";
+        };
+        /** @description Request the server state. */
+        SessionHealthRequest: {
+            /** @description Request ID, echoed by its `health` or `error` event. */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "health";
         };
         SessionImageOutput: {
             /** @description Absolute path of the output file. */

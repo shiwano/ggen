@@ -9,6 +9,7 @@ import {
 } from "./binary.ts";
 import { GGenError, type GGenLogRecord } from "./errors.ts";
 import { type GGenKinds, mediaInputs } from "./kinds.ts";
+import type { Health } from "./client.ts";
 import type { components } from "./openapi.ts";
 import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
 import { Session } from "./session.ts";
@@ -124,7 +125,7 @@ export class GGen implements AsyncDisposable {
 
   private constructor(session: Session) {
     this.#session = session;
-    this.backend = session.health.backend;
+    this.backend = session.backend;
   }
 
   static async open(options: GGenOptions = {}): Promise<GGen> {
@@ -196,6 +197,11 @@ export class GGen implements AsyncDisposable {
     const request: Record<string, unknown> = { kind: "fetch", family };
     if (options.components !== undefined) request.components = options.components;
     await this.#run(request, options);
+  }
+
+  /** The backend, the device that runs jobs, the devices with their free memory, and the loaded model. */
+  health(): Promise<Health> {
+    return this.#session.health();
   }
 
   /** The process ID of `ggen session`. */

@@ -1,4 +1,5 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { GGenError } from "./errors.ts";
 import type { components } from "./openapi.ts";
@@ -34,9 +35,14 @@ export interface Submission {
 
 /** One `ggen session` process and the JSON lines exchanged with it. */
 export class Session {
-  readonly health: S["Health"];
+  /** The backend the ready event reported. */
+  readonly backend: S["Health"]["backend"];
   readonly #child: ChildProcessWithoutNullStreams;
   readonly #pending = new Map<string, Pending>();
+  readonly #queries = new Map<
+    string,
+    { resolve(health: S["Health"]): void; reject(error: unknown): void }
+  >();
   readonly #exited: Promise<void>;
   #stderr: () => string;
   #closing = false;
@@ -51,7 +57,7 @@ export class Session {
     stderr: () => string,
   ) {
     this.#child = child;
-    this.health = health;
+    this.backend = health.backend;
     this.#exited = exited;
     this.#stderr = stderr;
     this.#unref();
@@ -133,6 +139,21 @@ export class Session {
     };
   }
 
+  /** Asks the process for the server state now. */
+  health(): Promise<S["Health"]> {
+    if (this.#exitError) return Promise.reject(this.#exitError);
+    if (this.#closing) {
+      return Promise.reject(new GGenError("PROCESS_EXITED", "the session is closed"));
+    }
+    const id = randomUUID();
+    const done = new Promise<S["Health"]>((resolve, reject) => {
+      this.#queries.set(id, { resolve, reject });
+    });
+    this.#ref();
+    this.#write({ type: "health", id });
+    return done;
+  }
+
   /** Stops the jobs left and waits for the process to exit. */
   async close(): Promise<void> {
     this.#closing = true;
@@ -151,6 +172,13 @@ export class Session {
 
   #receive(message: SessionEvent): void {
     if (!("id" in message) || message.id === undefined) return;
+    const query = this.#queries.get(message.id);
+    if (query && (message.type === "health" || message.type === "error")) {
+      this.#queries.delete(message.id);
+      this.#release();
+      if (message.type === "health") return query.resolve(message.health);
+      return query.reject(fromDetail(message.error));
+    }
     const job = this.#pending.get(message.id);
     if (!job) return;
     if (job.failure) {
@@ -213,7 +241,8 @@ export class Session {
   }
 
   #release(): void {
-    if (this.#pending.size === 0 && this.#waiting === 0 && !this.#closing) this.#unref();
+    const idle = this.#pending.size === 0 && this.#queries.size === 0 && this.#waiting === 0;
+    if (idle && !this.#closing) this.#unref();
   }
 
   #exit(error: GGenError): void {
@@ -222,6 +251,8 @@ export class Session {
       job.reject(this.#closing ? new GGenError("CANCELLED", "the session was closed") : error);
     }
     this.#pending.clear();
+    for (const query of this.#queries.values()) query.reject(error);
+    this.#queries.clear();
   }
 
   #ref(): void {
