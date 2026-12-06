@@ -262,7 +262,7 @@ fn gfx_target(version: u64) -> String {
 
 #[cfg(windows)]
 fn rocm() -> Vec<(usize, String, u64)> {
-    let Some(lib) = Library::open(&[c"amdhip64_7.dll", c"amdhip64_6.dll"]) else {
+    let Some(lib) = Library::open(&[c"amdhip64_7.dll"]) else {
         return Vec::new();
     };
     type Init = unsafe extern "C" fn(c_uint) -> c_int;

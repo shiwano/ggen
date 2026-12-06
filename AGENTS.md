@@ -56,7 +56,7 @@ A **session** is an engine context loaded for one model configuration. Queued jo
 
 ### Probe
 
-`probe/` is the `ggen-probe` crate: the backends a machine can run, found through its drivers without loading an engine. `ggen devices` prints the same list. A ROCm device counts only if its gfx target is in `probe/rocm-targets`, the list the release builds for. A CUDA device counts only if its driver supports the major version in `probe/cuda-version` and its compute capability is at least the lowest in `probe/cuda-targets`; the release builds with that toolkit for those targets.
+`probe/` is the `ggen-probe` crate: the backends a machine can run, found through its drivers without loading an engine. `ggen devices` prints the same list. A ROCm device counts only if its gfx target is in `probe/rocm-targets`, the list the release builds for, and on Windows only if the driver's `amdhip64_7.dll`, the HIP runtime the release links, finds it. A CUDA device counts only if its driver supports the major version in `probe/cuda-version` and its compute capability is at least the lowest in `probe/cuda-targets`; the release builds with that toolkit for those targets.
 
 ## Real-model Verification
 
