@@ -3,12 +3,21 @@ name = "ggen"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+default-run = "ggen"
 
-[lints.clippy]
+[workspace]
+members = ["probe"]
+default-members = [".", "probe"]
+
+[workspace.lints.clippy]
 suspicious = { level = "deny", priority = -1 }
 dbg_macro = "deny"
 
+[lints]
+workspace = true
+
 [dependencies]
+ggen-probe = { path = "probe" }
 serde_json = "1"
 url = "2"
 percent-encoding = "2"

@@ -9,6 +9,7 @@ on:
       - build.rs
       - scripts/build_archive.py
       - scripts/manifest.py
+      - probe/rocm-targets
       - .github/workflows/release.yml
 permissions:
   contents: read
@@ -108,7 +109,7 @@ jobs:
       - if: matrix.backend == 'rocm'
         shell: bash
         run: |
-          targets="gfx1100;gfx1101;gfx1151;gfx1200;gfx1201"
+          targets="$(tr -d '\r\n' < probe/rocm-targets)"
           extras="device-${targets//;/,device-}"
           python -m pip install --no-cache-dir --index-url https://stable.repo.amd.com/rocm/whl-next/ "rocm[libraries,devel,$extras]==10.1.0"
           rocm-sdk init
@@ -137,7 +138,7 @@ jobs:
         id: engines
         shell: bash
         env:
-          CONFIG_HASH: ${{ hashFiles('build.rs', 'scripts/build_archive.py', '.github/workflows/release.yml') }}
+          CONFIG_HASH: ${{ hashFiles('build.rs', 'scripts/build_archive.py', 'probe/rocm-targets', '.github/workflows/release.yml') }}
         run: |
           {
             echo "GGEN_ENGINE_CACHE=$RUNNER_TEMP/ggen-engines"

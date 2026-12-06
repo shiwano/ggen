@@ -5,6 +5,10 @@ const CUDA_MIN_DRIVER: c_int = 12000;
 const CUDA_MIN_CAPABILITY: (c_int, c_int) = (7, 5);
 const CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR: c_int = 75;
 const CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR: c_int = 76;
+#[cfg(any(target_os = "linux", windows))]
+const ROCM_TARGETS: &str = include_str!("../rocm-targets");
+#[cfg(windows)]
+const HIP_PROPERTIES_GCN_ARCH_NAME: usize = 1160;
 const VK_API_1_2: u32 = (1 << 22) | (2 << 12);
 const VK_DEVICE_TYPE_INTEGRATED_GPU: u32 = 1;
 const VK_DEVICE_TYPE_DISCRETE_GPU: u32 = 2;
@@ -16,6 +20,10 @@ pub fn devices() -> Value {
     for (index, name, memory) in cuda() {
         devices
             .push(json!({"backend": "cuda", "index": index, "name": name, "memoryTotal": memory}));
+    }
+    for (index, name, memory) in rocm() {
+        devices
+            .push(json!({"backend": "rocm", "index": index, "name": name, "memoryTotal": memory}));
     }
     if let Some((name, memory)) = metal() {
         devices.push(json!({"backend": "metal", "index": 0, "name": name, "memoryTotal": memory}));
@@ -129,6 +137,157 @@ fn cuda() -> Vec<(c_int, String, usize)> {
             })
             .collect()
     }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+fn rocm_supported(target: &str) -> bool {
+    ROCM_TARGETS
+        .trim()
+        .split(';')
+        .any(|supported| supported == target)
+}
+
+#[cfg(target_os = "linux")]
+fn rocm() -> Vec<(usize, String, u64)> {
+    let kfd = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open("/dev/kfd");
+    if kfd.is_err() {
+        return Vec::new();
+    }
+    let gpus = kfd_gpus(std::path::Path::new("/sys/class/kfd/kfd/topology/nodes"));
+    let hip = std::env::var("HIP_VISIBLE_DEVICES")
+        .or_else(|_| std::env::var("CUDA_VISIBLE_DEVICES"))
+        .ok();
+    let lists = [std::env::var("ROCR_VISIBLE_DEVICES").ok(), hip];
+    visible(gpus.len(), &lists)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, gpu)| {
+            let (target, memory) = &gpus[gpu];
+            rocm_supported(target).then(|| (index, target.clone(), *memory))
+        })
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+fn visible(count: usize, lists: &[Option<String>]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..count).collect();
+    for list in lists.iter().flatten() {
+        order = list
+            .split(',')
+            .map(|item| {
+                item.trim()
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|i| order.get(i).copied())
+            })
+            .collect::<Option<Vec<_>>>()
+            .unwrap_or_default();
+    }
+    order
+}
+
+#[cfg(target_os = "linux")]
+fn kfd_gpus(nodes: &std::path::Path) -> Vec<(String, u64)> {
+    let Ok(entries) = std::fs::read_dir(nodes) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<u32> = entries
+        .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
+        .collect();
+    ids.sort_unstable();
+    ids.into_iter()
+        .filter_map(|id| {
+            let node = nodes.join(id.to_string());
+            let version = kfd_property(&node.join("properties"), "gfx_target_version")?;
+            (version != 0).then(|| {
+                let memory = std::fs::read_dir(node.join("mem_banks"))
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|bank| {
+                        kfd_property(&bank.ok()?.path().join("properties"), "size_in_bytes")
+                    })
+                    .sum();
+                (gfx_target(version), memory)
+            })
+        })
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+fn kfd_property(path: &std::path::Path, key: &str) -> Option<u64> {
+    std::fs::read_to_string(path)
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix(key)?
+                .strip_prefix(' ')?
+                .trim()
+                .parse()
+                .ok()
+        })
+}
+
+#[cfg(target_os = "linux")]
+fn gfx_target(version: u64) -> String {
+    format!(
+        "gfx{}{:x}{:x}",
+        version / 10000,
+        version / 100 % 100,
+        version % 100
+    )
+}
+
+#[cfg(windows)]
+fn rocm() -> Vec<(usize, String, u64)> {
+    let Some(lib) = Library::open(&[c"amdhip64_7.dll", c"amdhip64_6.dll"]) else {
+        return Vec::new();
+    };
+    type Init = unsafe extern "C" fn(c_uint) -> c_int;
+    type Count = unsafe extern "C" fn(*mut c_int) -> c_int;
+    type Name = unsafe extern "C" fn(*mut c_char, c_int, c_int) -> c_int;
+    type Memory = unsafe extern "C" fn(*mut usize, c_int) -> c_int;
+    type Properties = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
+    unsafe {
+        let (Some(init), Some(count), Some(name), Some(memory), Some(properties)) = (
+            lib.symbol::<Init>(c"hipInit"),
+            lib.symbol::<Count>(c"hipGetDeviceCount"),
+            lib.symbol::<Name>(c"hipDeviceGetName"),
+            lib.symbol::<Memory>(c"hipDeviceTotalMem"),
+            lib.symbol::<Properties>(c"hipGetDevicePropertiesR0600"),
+        ) else {
+            return Vec::new();
+        };
+        let mut total = 0;
+        if init(0) != 0 || count(&mut total) != 0 {
+            return Vec::new();
+        }
+        (0..total)
+            .filter_map(|ordinal| {
+                let mut props = [0u64; 1024];
+                let mut buffer = [0 as c_char; 256];
+                let mut bytes = 0;
+                if properties(props.as_mut_ptr().cast(), ordinal) != 0 {
+                    return None;
+                }
+                let props: &[u8] = std::slice::from_raw_parts(props.as_ptr().cast(), 8192);
+                let arch =
+                    text(&props[HIP_PROPERTIES_GCN_ARCH_NAME..HIP_PROPERTIES_GCN_ARCH_NAME + 256]);
+                let target = arch.split(':').next().unwrap_or_default();
+                (rocm_supported(target)
+                    && name(buffer.as_mut_ptr(), buffer.len() as c_int, ordinal) == 0
+                    && memory(&mut bytes, ordinal) == 0)
+                    .then(|| (ordinal as usize, text(&buffer), bytes as u64))
+            })
+            .collect()
+    }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn rocm() -> Vec<(usize, String, u64)> {
+    Vec::new()
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -302,4 +461,65 @@ fn text<T: Copy + Into<i16>>(bytes: &[T]) -> String {
         .take_while(|&b| b != 0)
         .collect();
     String::from_utf8_lossy(&bytes).into_owned()
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn gfx_targets_decode_kfd_versions() {
+        assert_eq!(gfx_target(110501), "gfx1151");
+        assert_eq!(gfx_target(120001), "gfx1201");
+        assert_eq!(gfx_target(90010), "gfx90a");
+    }
+
+    #[test]
+    fn kfd_gpus_skip_cpu_nodes_in_node_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let node = |id: &str, version: u64, banks: &[u64]| {
+            let path = dir.path().join(id);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(
+                path.join("properties"),
+                format!("cpu_cores_count 0\ngfx_target_version {version}\nsimd_count 80\n"),
+            )
+            .unwrap();
+            for (bank, size) in banks.iter().enumerate() {
+                let bank = path.join("mem_banks").join(bank.to_string());
+                fs::create_dir_all(&bank).unwrap();
+                fs::write(
+                    bank.join("properties"),
+                    format!("heap_type 1\nsize_in_bytes {size}\n"),
+                )
+                .unwrap();
+            }
+        };
+        node("0", 0, &[]);
+        node("1", 110501, &[1024, 2048]);
+        node("10", 100300, &[]);
+        node("2", 120001, &[4096]);
+        assert_eq!(
+            kfd_gpus(dir.path()),
+            [
+                ("gfx1151".to_string(), 3072),
+                ("gfx1201".to_string(), 4096),
+                ("gfx1030".to_string(), 0),
+            ]
+        );
+        assert!(rocm_supported("gfx1151"));
+        assert!(!rocm_supported("gfx1030"));
+    }
+
+    #[test]
+    fn visible_devices_apply_rocr_then_hip_lists() {
+        let list = |value: &str| Some(value.to_string());
+        assert_eq!(visible(3, &[None, None]), [0, 1, 2]);
+        assert_eq!(visible(3, &[list("2,0"), None]), [2, 0]);
+        assert_eq!(visible(3, &[list("2,0"), list("1")]), [0]);
+        assert_eq!(visible(3, &[None, list("")]), [] as [usize; 0]);
+        assert_eq!(visible(3, &[list("GPU-1234"), None]), [] as [usize; 0]);
+        assert_eq!(visible(3, &[list("0,3"), None]), [] as [usize; 0]);
+    }
 }

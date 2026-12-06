@@ -560,6 +560,7 @@ dependencies = [
  "clap",
  "fastrand",
  "flate2",
+ "ggen-probe",
  "hound",
  "http-body-util",
  "hyper",
@@ -578,6 +579,16 @@ dependencies = [
  "url",
  "windows-sys 0.61.2",
  "zyphra-textnorm",
+]
+
+[[package]]
+name = "ggen-probe"
+version = "0.0.0"
+dependencies = [
+ "libc",
+ "serde_json",
+ "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

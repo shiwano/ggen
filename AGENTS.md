@@ -48,6 +48,10 @@ An error that reaches a job or a response is a `crate::error::Error` carrying a 
 
 A **session** is an engine context loaded for one model configuration. Queued jobs that can reuse the loaded session run first, then by submission order (`src/server/jobs.rs`). `Session` (`src/session.rs`) is the one boundary to the engines; the model-independent tests inject their own through `Jobs::with_loader`.
 
+### Probe
+
+`probe/` is the `ggen-probe` crate: the backends a machine can run, found through its drivers without loading an engine. `ggen devices` prints the same list. A ROCm device counts only if its gfx target is in `probe/rocm-targets`, the list the release builds for.
+
 ## Real-model Verification
 
 A change to real-model behavior needs an A/B run against the merge base, with `tests/models/out/report.md` pasted into the PR:

@@ -885,7 +885,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         Cli::Session(args) => std::process::exit(session(args)),
         Cli::Fetch(args) => fetch(args),
         Cli::Devices => {
-            println!("{}", ggen::probe::devices());
+            println!("{}", ggen_probe::devices());
             Ok(())
         }
         Cli::Bundle(args) => bundle(args),

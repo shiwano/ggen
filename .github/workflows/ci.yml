@@ -147,6 +147,25 @@ jobs:
             ~/.cargo/git/db
             target/debug
           key: ${{ steps.cargo.outputs.cache-primary-key }}
+  probe:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: rustup component add clippy
+      - run: cargo clippy --locked -p ggen-probe --all-targets -- -D warnings
+      - run: cargo test --locked -p ggen-probe
+      - run: cargo build --locked --release -p ggen-probe
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ggen-probe-${{ matrix.os }}
+          retention-days: 7
+          path: target/release/ggen-probe${{ runner.os == 'Windows' && '.exe' || '' }}
   typescript:
     needs: [changes, server]
     if: needs.changes.outputs.typescript == 'true'
