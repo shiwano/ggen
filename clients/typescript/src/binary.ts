@@ -14,7 +14,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { GGenError } from "./errors.ts";
@@ -22,9 +22,17 @@ import { extractZip } from "./zip.ts";
 
 export type GGenBackend = "cpu" | "cuda" | "rocm" | "vulkan" | "metal";
 
+interface ManifestEntry {
+  url: string;
+  sha256: string;
+  size: number;
+}
+
 export interface Manifest {
   version: string;
-  archives: Record<string, { url: string; sha256: string; size: number }>;
+  archives: Record<string, ManifestEntry>;
+  /** `ggen-probe` by platform. */
+  probes?: Record<string, ManifestEntry> | undefined;
 }
 
 export interface GGenDevice {
@@ -70,10 +78,17 @@ const fetching = new Map<string, Promise<Manifest>>();
 
 function parseManifest(text: string, origin: string): Manifest {
   const manifest = JSON.parse(text) as Manifest;
-  if (typeof manifest?.version !== "string" || !isObject(manifest.archives)) {
+  if (
+    typeof manifest?.version !== "string" ||
+    !isObject(manifest.archives) ||
+    (manifest.probes !== undefined && !isObject(manifest.probes))
+  ) {
     throw new Error(`${origin}: not a manifest`);
   }
-  for (const [key, entry] of Object.entries(manifest.archives)) {
+  for (const [key, entry] of [
+    ...Object.entries(manifest.archives),
+    ...Object.entries(manifest.probes ?? {}),
+  ]) {
     if (
       !isObject(entry) ||
       typeof entry.sha256 !== "string" ||
@@ -209,7 +224,7 @@ export async function resolveBinary(
 
 /**
  * `ggen devices`, run by the first binary in `binaryDir` that runs, the fallback's first,
- * else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+ * else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
  */
 export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
   const version = options.manifest?.version ?? serverVersion();
@@ -229,8 +244,22 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
       errors.push(error);
     }
   }
-  const tried = [...installed];
-  if (options.download !== false && !installed.includes(fallback)) {
+  const tried: string[] = [...installed];
+  const download = options.download !== false;
+  const source =
+    options.manifest ??
+    (await savedManifest(binaryDir, version).catch(() => undefined)) ??
+    (download ? await releaseManifest(binaryDir, version).catch(() => undefined) : undefined);
+  const probe = source?.probes?.[platform()];
+  if (probe && (download || (await exists(probePath(binaryDir, probe))))) {
+    tried.push("ggen-probe");
+    try {
+      return await probeDevices(await ensureProbe(binaryDir, probe));
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (download && !installed.includes(fallback)) {
     tried.push(fallback);
     try {
       return await withBinary({ ...options, backend: fallback }, ({ path }) => devices(path));
@@ -272,7 +301,11 @@ export async function withBinary<T>(
     pending ??= (async () => {
       const release = await releaseManifest(binaryDir, version);
       const saved = await savedManifest(binaryDir, version);
-      return { version, archives: { ...release.archives, ...saved?.archives } };
+      return {
+        version,
+        archives: { ...release.archives, ...saved?.archives },
+        probes: { ...release.probes, ...saved?.probes },
+      };
     })();
     pending.catch(() => (pending = undefined));
     return pending;
@@ -371,22 +404,23 @@ async function detect(
     .filter((b) => BACKENDS.includes(b));
   const installed: GGenBackend[] = [];
   for (const b of present) if (await exists(executable(binaryDir, b))) installed.push(b);
-  let archives: Manifest["archives"] = {};
+  let source: Manifest | undefined;
   let unreachable = "";
   let consulted = given;
   if (download) {
     const local = await known();
     if (given || (!remote && local)) {
-      archives = local!.archives;
+      source = local!;
     } else if (remote || !AUTO_ORDER.some((b) => installed.includes(b))) {
       consulted = true;
       try {
-        archives = (await merged()).archives;
+        source = await merged();
       } catch (error) {
         unreachable = ` (${(error as Error).message})`;
       }
     }
   }
+  const archives = source?.archives ?? {};
   const candidates = AUTO_ORDER.filter((b) => installed.includes(b) || `${key}-${b}` in archives);
   if (candidates.length === 0) {
     const where = download ? `${binaryDir} or the manifest of ${version}` : binaryDir;
@@ -398,18 +432,30 @@ async function detect(
   if ((consulted || !download) && candidates.length === 1 && candidates[0] === "cpu") {
     return { order: ["cpu"], consulted };
   }
-  const probes = [
+  const order = [
     ...candidates.filter((b) => b === "cpu"),
     ...candidates.filter((b) => b !== "cpu" && installed.includes(b)),
     ...candidates.filter((b) => b !== "cpu" && !installed.includes(b)),
   ];
+  const listers = order.map((b) => ({
+    name: b as string,
+    list: async () => devices(await ensure(b)),
+  }));
+  const probe = source?.probes?.[key];
+  const firstDownload = order.findIndex((b) => !installed.includes(b));
+  if (probe && firstDownload >= 0) {
+    listers.splice(firstDownload, 0, {
+      name: "ggen-probe",
+      list: async () => probeDevices(await ensureProbe(binaryDir, probe)),
+    });
+  }
   const failures: string[] = [];
-  for (const probe of probes) {
+  for (const { name, list } of listers) {
     let available: Set<string>;
     try {
-      available = new Set((await devices(await ensure(probe))).map((device) => device.backend));
+      available = new Set((await list()).map((device) => device.backend));
     } catch (error) {
-      failures.push(`${probe}: ${(error as Error).message}`);
+      failures.push(`${name}: ${(error as Error).message}`);
       continue;
     }
     const usable = candidates.filter((b) => available.has(b));
@@ -421,7 +467,7 @@ async function detect(
         (b) => available.has(b) && !installed.includes(b) && !(`${key}-${b}` in archives),
       );
     if (usable.length > 0) return { order: usable, consulted, missing };
-    failures.push(`${probe}: none of ${candidates.join(", ")} has a device`);
+    failures.push(`${name}: none of ${candidates.join(", ")} has a device`);
     break;
   }
   if (candidates.includes("cpu")) return { order: ["cpu"], consulted };
@@ -468,6 +514,37 @@ async function run(binary: string, args: string[]): Promise<string> {
 
 async function devices(binary: string): Promise<GGenDevice[]> {
   return (JSON.parse(await run(binary, ["devices"])) as { devices: GGenDevice[] }).devices;
+}
+
+async function probeDevices(probe: string): Promise<GGenDevice[]> {
+  return (JSON.parse(await run(probe, [])) as { devices: GGenDevice[] }).devices;
+}
+
+function probePath(binaryDir: string, entry: ManifestEntry): string {
+  const name = entry.sha256.toLowerCase() + (process.platform === "win32" ? ".exe" : "");
+  return join(binaryDir, `${platform()}-probe`, name);
+}
+
+/** Downloads `ggen-probe` unless it is there. */
+async function ensureProbe(binaryDir: string, entry: ManifestEntry): Promise<string> {
+  const path = probePath(binaryDir, entry);
+  if (await exists(path)) return path;
+  const dir = dirname(path);
+  await mkdir(dir, { recursive: true });
+  const temp = join(dir, `.${randomUUID()}`);
+  try {
+    await fetchArchive(entry, temp, () => {}).catch((cause: unknown) => {
+      if (cause instanceof GGenError) throw cause;
+      throw new GGenError("BINARY_UNAVAILABLE", `${entry.url}: ${String(cause)}`, { cause });
+    });
+    if (process.platform !== "win32") await chmod(temp, 0o755);
+    await rename(temp, path).catch(async (cause: unknown) => {
+      if (!(await exists(path))) throw cause;
+    });
+  } finally {
+    await rm(temp, { force: true });
+  }
+  return path;
 }
 
 async function install(
@@ -526,7 +603,7 @@ async function install(
 }
 
 async function fetchArchive(
-  entry: Manifest["archives"][string],
+  entry: ManifestEntry,
   path: string,
   progress: (completed: number) => void,
 ): Promise<void> {

@@ -200,6 +200,96 @@ test(
   },
 );
 
+function withProbe(source: Manifest, body: string): Manifest {
+  const name = `ggen-probe-${platform()}`;
+  archives[name] = Buffer.from(body);
+  const entry = {
+    url: `${base}/${name}`,
+    sha256: createHash("sha256").update(body).digest("hex"),
+    size: Buffer.byteLength(body),
+  };
+  return { ...source, probes: { [platform()]: entry } };
+}
+
+function probe(devices: string[]): string {
+  return script(devices).replace("#!/bin/sh\n", "#!/bin/sh\n[ $# -eq 0 ] || exit 2\n");
+}
+
+test(
+  "ggen-probe lists the devices and picks the backend without the CPU archive",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("ggen-probe");
+    try {
+      const source = withProbe(
+        manifest({
+          cpu: zip([["bin/ggen", script(["cpu"]), 0o755]]),
+          vulkan: zip([["bin/ggen", script(["vulkan", "cpu"]), 0o755]]),
+        }),
+        probe(["vulkan", "cpu"]),
+      );
+      requests = [];
+      const listed = await listDevices({ binaryDir: dir, manifest: source });
+      assert.deepEqual(
+        listed.map((device) => device.backend),
+        ["vulkan", "cpu"],
+      );
+      await listDevices({ binaryDir: dir, manifest: source, download: false });
+      assert.deepEqual(requests, [`/ggen-probe-${platform()}`]);
+      const auto = await resolveBinary({ binaryDir: dir, backend: "auto", manifest: source });
+      assert.equal(auto.backend, "vulkan");
+      assert.deepEqual(requests, [`/ggen-probe-${platform()}`, `/${platform()}-vulkan`]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "ggen-probe lists the devices when the installed binaries fail to run",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("ggen-probe-broken");
+    try {
+      const source = withProbe(
+        manifest({ cpu: zip([["bin/ggen", "#!/bin/sh\nexit 127\n", 0o755]]) }),
+        probe(["cpu"]),
+      );
+      await resolveBinary({ binaryDir: dir, backend: "cpu", manifest: source });
+      const listed = await listDevices({ binaryDir: dir, manifest: source });
+      assert.deepEqual(
+        listed.map((device) => device.backend),
+        ["cpu"],
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "auto probes with the CPU archive when ggen-probe fails",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("ggen-probe-fails");
+    try {
+      const source = withProbe(
+        manifest({
+          cpu: zip([["bin/ggen", script(["vulkan", "cpu"]), 0o755]]),
+          vulkan: zip([["bin/ggen", script(["vulkan", "cpu"]), 0o755]]),
+        }),
+        "#!/bin/sh\nexit 1\n",
+      );
+      const auto = await resolveBinary({ binaryDir: dir, backend: "auto", manifest: source });
+      assert.equal(auto.backend, "vulkan");
+      const listed = await listDevices({ binaryDir: dir, manifest: source });
+      assert.equal(listed[0]?.backend, "vulkan");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
 test(
   "auto picks the first backend the devices report",
   { skip: !unix || platform() === "darwin-arm64" },
