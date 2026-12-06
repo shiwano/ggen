@@ -1479,13 +1479,17 @@
           },
           {
             "$ref": "#/components/schemas/SessionCancel"
+          },
+          {
+            "$ref": "#/components/schemas/SessionHealthRequest"
           }
         ],
         "discriminator": {
           "propertyName": "type",
           "mapping": {
             "submit": "#/components/schemas/SessionSubmit",
-            "cancel": "#/components/schemas/SessionCancel"
+            "cancel": "#/components/schemas/SessionCancel",
+            "health": "#/components/schemas/SessionHealthRequest"
           }
         }
       },
@@ -1533,10 +1537,33 @@
           }
         }
       },
+      "SessionHealthRequest": {
+        "type": "object",
+        "description": "Request the server state.",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "health"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Request ID, echoed by its `health` or `error` event."
+          }
+        }
+      },
       "SessionEvent": {
         "oneOf": [
           {
             "$ref": "#/components/schemas/SessionReady"
+          },
+          {
+            "$ref": "#/components/schemas/SessionHealth"
           },
           {
             "$ref": "#/components/schemas/SessionStatus"
@@ -1564,6 +1591,7 @@
           "propertyName": "type",
           "mapping": {
             "ready": "#/components/schemas/SessionReady",
+            "health": "#/components/schemas/SessionHealth",
             "status": "#/components/schemas/SessionStatus",
             "progress": "#/components/schemas/SessionProgress",
             "log": "#/components/schemas/SessionLog",
@@ -1587,6 +1615,30 @@
             "enum": [
               "ready"
             ]
+          },
+          "health": {
+            "$ref": "#/components/schemas/Health"
+          }
+        }
+      },
+      "SessionHealth": {
+        "type": "object",
+        "description": "The server state a `health` command requested.",
+        "required": [
+          "type",
+          "id",
+          "health"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "health"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Request ID."
           },
           "health": {
             "$ref": "#/components/schemas/Health"

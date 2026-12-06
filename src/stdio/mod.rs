@@ -423,6 +423,15 @@ impl<B: Backend> Shared<B> {
         match message.get("type").and_then(Value::as_str) {
             Some("submit") => self.submit(id, message.get("request").unwrap_or(&Value::Null)),
             Some("cancel") => self.cancel(id),
+            Some("health") => {
+                let (shared, id) = (self.clone(), id.to_owned());
+                std::thread::spawn(move || match shared.backend.health() {
+                    Ok(health) => {
+                        shared.emit(json!({"type": "health", "id": id, "health": health}))
+                    }
+                    Err(error) => shared.reject(Some(&id), &error),
+                });
+            }
             _ => self.reject(Some(id), &Error::invalid("type: unknown value").at("type")),
         }
     }

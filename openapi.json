@@ -4582,6 +4582,7 @@
         "discriminator": {
           "mapping": {
             "cancel": "#/components/schemas/SessionCancel",
+            "health": "#/components/schemas/SessionHealthRequest",
             "submit": "#/components/schemas/SessionSubmit"
           },
           "propertyName": "type"
@@ -4592,6 +4593,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionCancel"
+          },
+          {
+            "$ref": "#/components/schemas/SessionHealthRequest"
           }
         ]
       },
@@ -4624,6 +4628,7 @@
             "cancelled": "#/components/schemas/SessionCancelled",
             "error": "#/components/schemas/SessionError",
             "failed": "#/components/schemas/SessionFailed",
+            "health": "#/components/schemas/SessionHealth",
             "log": "#/components/schemas/SessionLog",
             "progress": "#/components/schemas/SessionProgress",
             "ready": "#/components/schemas/SessionReady",
@@ -4635,6 +4640,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/SessionReady"
+          },
+          {
+            "$ref": "#/components/schemas/SessionHealth"
           },
           {
             "$ref": "#/components/schemas/SessionStatus"
@@ -4688,6 +4696,50 @@
           "id",
           "error",
           "log"
+        ],
+        "type": "object"
+      },
+      "SessionHealth": {
+        "description": "The server state a `health` command requested.",
+        "properties": {
+          "health": {
+            "$ref": "#/components/schemas/Health"
+          },
+          "id": {
+            "description": "Request ID.",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "health"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "health"
+        ],
+        "type": "object"
+      },
+      "SessionHealthRequest": {
+        "description": "Request the server state.",
+        "properties": {
+          "id": {
+            "description": "Request ID, echoed by its `health` or `error` event.",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "health"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
         ],
         "type": "object"
       },

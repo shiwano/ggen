@@ -215,6 +215,10 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
         (&json!(9), &json!(24.0), &json!(1))
     );
     assert_eq!(decode_webm(video["file"].as_str().unwrap()).frames, 9);
+    session.send(json!({"type": "health", "id": "health"}));
+    let mut health = session.until("health", "health").pop().unwrap();
+    assert_eq!(health["health"]["loaded"]["family"], "seedvr2");
+    health["health"].as_object_mut().unwrap().remove("devices");
 
     session.send(submit("image", image_request()));
     let again = session.next();
@@ -235,7 +239,7 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     let fetched = session.until("fetch", "succeeded").pop().unwrap();
     assert_eq!(fetched["outputs"], json!([]));
     vec![
-        image_done, video_done, webm_done, upscaled, conflict, fetched,
+        image_done, video_done, webm_done, upscaled, health, conflict, fetched,
     ]
 }
 
@@ -344,7 +348,10 @@ fn cancel_and_end_of_input_stop_jobs() {
     );
 }
 
-fn flaky_proxy(upstream: String) -> (String, std::sync::Arc<std::sync::atomic::AtomicBool>) {
+type Flag = std::sync::Arc<std::sync::atomic::AtomicBool>;
+
+/// Fails the first poll of a job, and holds `GET /v1/health` unanswered while the second flag is set.
+fn flaky_proxy(upstream: String) -> (String, Flag, Flag) {
     use std::{
         io::Read,
         net::{TcpListener, TcpStream},
@@ -354,6 +361,8 @@ fn flaky_proxy(upstream: String) -> (String, std::sync::Arc<std::sync::atomic::A
     let url = format!("http://{}", listener.local_addr().unwrap());
     let failed = Arc::new(AtomicBool::new(false));
     let flag = failed.clone();
+    let hang = Arc::new(AtomicBool::new(false));
+    let hanging = hang.clone();
     std::thread::spawn(move || {
         for client in listener.incoming() {
             let mut client = client.unwrap();
@@ -375,6 +384,13 @@ fn flaky_proxy(upstream: String) -> (String, std::sync::Arc<std::sync::atomic::A
                     head.push_str(&line);
                 }
             }
+            if head.starts_with("GET /v1/health") && hanging.load(Ordering::SeqCst) {
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(60));
+                    drop(client);
+                });
+                continue;
+            }
             if head.starts_with("GET /v1/jobs/")
                 && head.contains("since=")
                 && !flag.swap(true, Ordering::SeqCst)
@@ -393,7 +409,7 @@ fn flaky_proxy(upstream: String) -> (String, std::sync::Arc<std::sync::atomic::A
             let _ = std::io::copy(&mut server, &mut client);
         }
     });
-    (url, failed)
+    (url, failed, hang)
 }
 
 #[test]
@@ -408,12 +424,35 @@ fn relay_keeps_watching_after_a_failed_poll() {
         models.path().to_str().unwrap(),
     ]);
     let listening = server.lines.recv_timeout(TIMEOUT).unwrap();
-    let (url, failed) = flaky_proxy(format!("127.0.0.1:{}", listening["port"]));
+    let (url, failed, _) = flaky_proxy(format!("127.0.0.1:{}", listening["port"]));
     let mut relay = Process::session(&["--url", &url]);
     relay.send(submit("image", image_request()));
     let done = relay.until("image", "succeeded").pop().unwrap();
     assert_eq!(done["type"], "succeeded", "{done}");
     assert!(failed.load(std::sync::atomic::Ordering::SeqCst));
+    relay.close();
+}
+
+#[test]
+fn relay_cancels_jobs_while_health_hangs() {
+    let models = tempfile::tempdir().unwrap();
+    let server = Process::spawn(&[
+        "serve",
+        "--engine",
+        "fake",
+        "--exit-on-stdin-eof",
+        "--model-dir",
+        models.path().to_str().unwrap(),
+    ]);
+    let listening = server.lines.recv_timeout(TIMEOUT).unwrap();
+    let (url, _, hang) = flaky_proxy(format!("127.0.0.1:{}", listening["port"]));
+    let mut relay = Process::session(&["--url", &url]);
+    relay.send(submit("long", long_request()));
+    relay.until("long", "progress");
+    hang.store(true, std::sync::atomic::Ordering::SeqCst);
+    relay.send(json!({"type": "health", "id": "health"}));
+    relay.send(json!({"type": "cancel", "id": "long"}));
+    relay.until("long", "cancelled");
     relay.close();
 }
 
