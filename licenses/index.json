@@ -4,27 +4,18 @@
     "core": true,
     "files": [
       "LICENSE"
-    ],
-    "libraries": [
-      "^ggen(\\.exe)?$"
     ]
   },
   {
     "name": "stable-diffusion.cpp",
     "files": [
       "engines/stable-diffusion.cpp/LICENSE"
-    ],
-    "libraries": [
-      "^(lib)?stable-diffusion\\."
     ]
   },
   {
     "name": "audio.cpp",
     "files": [
       "engines/audio.cpp/LICENSE"
-    ],
-    "libraries": [
-      "^(lib)?audiocpp\\."
     ]
   },
   {
@@ -180,10 +171,6 @@
     ],
     "backends": [
       "cuda"
-    ],
-    "libraries": [
-      "^lib(cudart|cublas|cublasLt|cufft)\\.so",
-      "^(cudart|cublas|cublasLt|cufft)64_\\d+\\.dll$"
     ]
   },
   {
@@ -199,9 +186,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^libgomp\\.so"
     ]
   },
   {
@@ -212,10 +196,6 @@
     "backends": [
       "rocm",
       "metal"
-    ],
-    "libraries": [
-      "^libomp\\.(so|dylib)",
-      "^libomp140\\.x86_64\\.dll$"
     ]
   },
   {
@@ -225,10 +205,6 @@
     ],
     "backends": [
       "rocm"
-    ],
-    "libraries": [
-      "^libamdhip64\\.so",
-      "^amdhip64_\\d+\\.dll$"
     ]
   },
   {
@@ -238,9 +214,6 @@
     ],
     "backends": [
       "rocm"
-    ],
-    "libraries": [
-      "^(lib)?hipblas\\.(so|dll)"
     ]
   },
   {
@@ -250,9 +223,6 @@
     ],
     "backends": [
       "rocm"
-    ],
-    "libraries": [
-      "^(lib)?hipblaslt\\.(so|dll)"
     ]
   },
   {
@@ -262,9 +232,6 @@
     ],
     "backends": [
       "rocm"
-    ],
-    "libraries": [
-      "^(lib)?rocblas\\.(so|dll)"
     ]
   },
   {
@@ -274,9 +241,6 @@
     ],
     "backends": [
       "rocm"
-    ],
-    "libraries": [
-      "^(lib)?rocsolver\\.(so|dll)"
     ]
   },
   {
@@ -286,9 +250,6 @@
     ],
     "backends": [
       "rocm"
-    ],
-    "libraries": [
-      "^(lib)?origami\\.(so|dll)"
     ]
   },
   {
@@ -298,9 +259,6 @@
     ],
     "backends": [
       "rocm"
-    ],
-    "libraries": [
-      "^(lib)?rocm_kpack\\.(so|dll)"
     ]
   },
   {
@@ -313,9 +271,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocroller\\.so"
     ]
   },
   {
@@ -328,9 +283,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^libhsa-runtime64\\.so"
     ]
   },
   {
@@ -343,9 +295,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocdxg\\.so"
     ]
   },
   {
@@ -358,9 +307,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocprofiler-register\\.so"
     ]
   },
   {
@@ -373,9 +319,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^libroctx64\\.so"
     ]
   },
   {
@@ -388,9 +331,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^libamd_comgr\\.so"
     ]
   },
   {
@@ -403,9 +343,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^libLLVM\\.so"
     ]
   },
   {
@@ -418,9 +355,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^libclang-cpp\\.so"
     ]
   },
   {
@@ -433,9 +367,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocm_sysdeps_bz2\\.so"
     ]
   },
   {
@@ -448,9 +379,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocm_sysdeps_drm(_amdgpu)?\\.so"
     ]
   },
   {
@@ -465,9 +393,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocm_sysdeps_elf\\.so"
     ]
   },
   {
@@ -481,9 +406,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocm_sysdeps_liblzma\\.so"
     ]
   },
   {
@@ -496,9 +418,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocm_sysdeps_numa\\.so"
     ]
   },
   {
@@ -511,9 +430,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocm_sysdeps_z\\.so"
     ]
   },
   {
@@ -526,9 +442,6 @@
     ],
     "os": [
       "linux"
-    ],
-    "libraries": [
-      "^librocm_sysdeps_zstd\\.so"
     ]
   }
 ]

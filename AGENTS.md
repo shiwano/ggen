@@ -55,10 +55,6 @@ The caller chooses the job ID, and it is the idempotency key: resubmitting one b
 
 A **session** is an engine context loaded for one model configuration. Queued jobs that can reuse the loaded session run first, then by submission order (`src/server/jobs.rs`). `Session` (`src/session.rs`) is the one boundary to the engines; the model-independent tests inject their own through `Jobs::with_loader`.
 
-### Licenses
-
-`ggen licenses` prints the licenses compiled into the binary: the entries of `licenses/index.json` that match its backend and OS (only `core` ones without the `native` feature), then `licenses/crates.txt`, the crates the release targets link. `tests/licenses.rs` fails when `crates.txt` no longer matches `Cargo.lock`; run `make licenses`. The smoke test of an archive fails on a file in `bin/` or `lib/`, other than the Microsoft C++ runtime, that no printed entry's `libraries` matches.
-
 ### Probe
 
 `probe/` is the `ggen-probe` crate: the backends a machine can run, found through its drivers without loading an engine. `ggen devices` prints the same list. A ROCm device counts only if its gfx target is in `probe/rocm-targets`, the list the release builds for, and on Windows only if the driver's `amdhip64_7.dll`, the HIP runtime the release links, finds it. A CUDA device counts only if its driver supports the major version in `probe/cuda-version` and its compute capability is at least the lowest in `probe/cuda-targets`; the release builds with that toolkit for those targets.

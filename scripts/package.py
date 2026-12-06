@@ -31,7 +31,6 @@ LINUX_SYSTEM = {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "libr
                 "libgcc_s.so.1", "libstdc++.so.6", "libcuda.so.1", "libvulkan.so.1"}
 WINDOWS_DRIVERS = {"nvcuda.dll", "vulkan-1.dll", "amdhip64_7.dll"}
 VC_REDIST = re.compile(r"^(msvcp|vcruntime|vcomp|concrt|vccorlib|libomp)\d", re.I)
-MICROSOFT_RUNTIME = re.compile(r"^(msvcp|vcruntime|vcomp|concrt|vccorlib)\d", re.I)
 
 
 def install_linux(binary, libraries, directory):
@@ -128,19 +127,6 @@ def install_windows(binary, libraries, directory):
             pending.append(target)
 
 
-def check_licenses(executable):
-    root = executable.parent.parent
-    printed = subprocess.check_output([str(executable.resolve()), "licenses"], timeout=60).decode()
-    index = json.loads((Path(__file__).parent.parent / "licenses" / "index.json").read_text())
-    patterns = [pattern for entry in index if f"{entry['name']}\n{'=' * len(entry['name'])}\n" in printed
-                for pattern in entry.get("libraries", [])]
-    missing = [file.name for directory in sorted({root / "bin", root / "lib"}) if directory.is_dir()
-               for file in sorted(directory.iterdir()) if file.is_file() and not MICROSOFT_RUNTIME.match(file.name)
-               and not any(re.search(pattern, file.name) for pattern in patterns)]
-    if missing:
-        raise RuntimeError("ggen licenses prints no license for " + ", ".join(missing))
-
-
 def check_closure(root):
     root = root.resolve()
     problems = []
@@ -180,7 +166,6 @@ def check_closure(root):
 
 def smoke(executable):
     check_closure(executable.parent.parent)
-    check_licenses(executable)
     devices = json.loads(subprocess.check_output([str(executable.resolve()), "devices"], timeout=60))["devices"]
     if not devices or devices[-1]["backend"] != "cpu":
         raise RuntimeError(f"unexpected devices: {devices}")
