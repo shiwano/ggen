@@ -31,8 +31,8 @@ export interface GGenDevice {
   backend: GGenBackend;
   index: number;
   name: string;
-  /** Bytes. Absent for Vulkan and CPU. */
-  memoryTotal?: number;
+  /** Bytes. */
+  memoryTotal: number;
 }
 
 export interface GGenDownloadProgress {

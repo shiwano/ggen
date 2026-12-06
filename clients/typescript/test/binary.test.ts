@@ -58,7 +58,7 @@ function zip(entries: [name: string, data: string, mode: number][]): Buffer {
 }
 
 function script(devices: string[], version = serverVersion()): string {
-  const list = devices.map((backend) => ({ backend, index: 0, name: backend }));
+  const list = devices.map((backend) => ({ backend, index: 0, name: backend, memoryTotal: 1 }));
   return `#!/bin/sh\n[ "$1" = --version ] && { echo "ggen ${version}"; exit; }\necho '${JSON.stringify({ devices: list })}'\n`;
 }
 
@@ -178,8 +178,8 @@ test(
       requests = [];
       const vulkan = await listDevices({ binaryDir: dir, manifest: source });
       assert.deepEqual(vulkan, [
-        { backend: "vulkan", index: 0, name: "vulkan" },
-        { backend: "cpu", index: 0, name: "cpu" },
+        { backend: "vulkan", index: 0, name: "vulkan", memoryTotal: 1 },
+        { backend: "cpu", index: 0, name: "cpu", memoryTotal: 1 },
       ]);
       assert.deepEqual(requests, []);
       await rm(join(dir, `${platform()}-vulkan`), { recursive: true });
