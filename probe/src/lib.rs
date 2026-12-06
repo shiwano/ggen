@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 use std::ffi::{CStr, c_char, c_int, c_uint, c_void};
 
-const CUDA_MIN_DRIVER: c_int = 12000;
-const CUDA_MIN_CAPABILITY: (c_int, c_int) = (7, 5);
+const CUDA_VERSION: &str = include_str!("../cuda-version");
+const CUDA_TARGETS: &str = include_str!("../cuda-targets");
 const CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR: c_int = 75;
 const CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR: c_int = 76;
 #[cfg(any(target_os = "linux", windows))]
@@ -107,7 +107,7 @@ fn cuda() -> Vec<(c_int, String, usize)> {
         };
         let mut driver = 0;
         let mut total = 0;
-        if init(0) != 0 || version(&mut driver) != 0 || driver < CUDA_MIN_DRIVER {
+        if init(0) != 0 || version(&mut driver) != 0 || driver < cuda_min_driver(CUDA_VERSION) {
             return Vec::new();
         }
         if count(&mut total) != 0 {
@@ -130,13 +130,33 @@ fn cuda() -> Vec<(c_int, String, usize)> {
                         CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR,
                         device,
                     ) == 0
-                    && (major, minor) >= CUDA_MIN_CAPABILITY
+                    && (major, minor) >= cuda_min_capability(CUDA_TARGETS)
                     && name(buffer.as_mut_ptr(), buffer.len() as c_int, device) == 0
                     && memory(&mut bytes, device) == 0)
                     .then(|| (ordinal, text(&buffer), bytes))
             })
             .collect()
     }
+}
+
+fn cuda_min_driver(version: &str) -> c_int {
+    let major: c_int = version.trim().split('.').next().unwrap().parse().unwrap();
+    major * 1000
+}
+
+fn cuda_min_capability(targets: &str) -> (c_int, c_int) {
+    let arch = targets
+        .trim()
+        .split(';')
+        .map(|target| {
+            let digits = target
+                .find(|c: char| !c.is_ascii_digit())
+                .unwrap_or(target.len());
+            target[..digits].parse::<c_int>().unwrap()
+        })
+        .min()
+        .unwrap();
+    (arch / 10, arch % 10)
 }
 
 #[cfg(any(target_os = "linux", windows))]
@@ -467,6 +487,17 @@ fn text<T: Copy + Into<i16>>(bytes: &[T]) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn cuda_minimums_follow_the_release_toolkit_and_targets() {
+        assert_eq!(cuda_min_driver("12.8.1\n"), 12000);
+        assert_eq!(cuda_min_driver("13.0.2\r\n"), 13000);
+        assert_eq!(cuda_min_capability("80-real;75-real;120\n"), (7, 5));
+        assert_eq!(cuda_min_capability("120"), (12, 0));
+        assert_eq!(cuda_min_capability("120a-real;100f"), (10, 0));
+        cuda_min_driver(CUDA_VERSION);
+        cuda_min_capability(CUDA_TARGETS);
+    }
 
     #[test]
     fn gfx_targets_decode_kfd_versions() {

@@ -10,6 +10,8 @@ on:
       - scripts/build_archive.py
       - scripts/manifest.py
       - probe/rocm-targets
+      - probe/cuda-version
+      - probe/cuda-targets
       - .github/workflows/release.yml
 permissions:
   contents: read
@@ -91,13 +93,16 @@ jobs:
       - if: runner.os == 'Windows' && (matrix.backend == 'cuda' || matrix.backend == 'rocm')
         run: choco install ccache -y --no-progress
       - if: matrix.backend == 'cuda'
+        id: cuda
+        shell: bash
+        run: |
+          echo "version=$(tr -d '\r\n' < probe/cuda-version)" >> "$GITHUB_OUTPUT"
+          echo "CUDAARCHS=$(tr -d '\r\n' < probe/cuda-targets)" >> "$GITHUB_ENV"
+      - if: matrix.backend == 'cuda'
         uses: Jimver/cuda-toolkit@v0.2.36
         with:
-          cuda: "12.8.1"
+          cuda: ${{ steps.cuda.outputs.version }}
           method: network
-      - if: matrix.backend == 'cuda'
-        shell: bash
-        run: echo 'CUDAARCHS=75-real;80-real;86-real;89-real;90-real;100-real;120' >> "$GITHUB_ENV"
       - if: matrix.backend == 'vulkan' && runner.os == 'Linux'
         run: sudo apt-get install -y libvulkan-dev glslc glslang-tools spirv-headers
       - if: matrix.backend == 'vulkan' && runner.os == 'Windows'
@@ -141,7 +146,7 @@ jobs:
         id: engines
         shell: bash
         env:
-          CONFIG_HASH: ${{ hashFiles('build.rs', 'scripts/build_archive.py', 'probe/rocm-targets', '.github/workflows/release.yml') }}
+          CONFIG_HASH: ${{ hashFiles('build.rs', 'scripts/build_archive.py', 'probe/rocm-targets', 'probe/cuda-version', 'probe/cuda-targets', '.github/workflows/release.yml') }}
         run: |
           {
             echo "GGEN_ENGINE_CACHE=$RUNNER_TEMP/ggen-engines"
@@ -221,9 +226,12 @@ jobs:
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
           Get-ChildItem env: | Where-Object { $before[$_.Name] -ne $_.Value } | ForEach-Object { "$($_.Name)=$($_.Value)" } | Add-Content $env:GITHUB_ENV
       - if: matrix.backend == 'cuda' && runner.os == 'Linux'
+        id: cuda
+        run: echo "version=$(tr -d '\r\n' < probe/cuda-version)" >> "$GITHUB_OUTPUT"
+      - if: matrix.backend == 'cuda' && runner.os == 'Linux'
         uses: Jimver/cuda-toolkit@v0.2.36
         with:
-          cuda: "12.8.1"
+          cuda: ${{ steps.cuda.outputs.version }}
           method: network
           sub-packages: '["driver-dev"]'
       - if: matrix.backend == 'cuda' && runner.os == 'Linux'
