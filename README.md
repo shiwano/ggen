@@ -26,8 +26,8 @@ await audio.save("speech.wav");
 
 - **Nothing to set up.** No Python environment, and no second app to keep running.
 - **No platform lock-in.** No account, no API key, no per-call billing, no vendor agent, skill, or MCP server.
+- **No workflow graphs.** One request is one generation. Chaining, prompts, and editing belong to your app.
 - **Nothing drifts.** A library version pins the binary, the operations, and their default weights.
-- **Generation only.** One request is one generation. Chaining, prompts, and editing belong to your app.
 
 ## Install
 
@@ -257,7 +257,7 @@ const { image, request } = await ggen.generate("krea2/image.generate", {
 console.log(request.params.seed);
 ```
 
-A request with the same inputs, parameters, and seed returns the same bytes on the same machine, whether the model was already loaded or not.
+The same inputs, parameters, and seed reproduce the result.
 
 ## Operations
 
