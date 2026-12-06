@@ -13,6 +13,7 @@ const VK_API_1_2: u32 = (1 << 22) | (2 << 12);
 const VK_DEVICE_TYPE_INTEGRATED_GPU: u32 = 1;
 const VK_DEVICE_TYPE_DISCRETE_GPU: u32 = 2;
 const VK_DEVICE_TYPE_CPU: u32 = 4;
+const VK_MEMORY_HEAP_DEVICE_LOCAL_BIT: u32 = 1;
 const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2: u32 = 1000059001;
 const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES: u32 = 1000071004;
 const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES: u32 = 1000196000;
@@ -47,10 +48,13 @@ pub fn devices() -> Value {
     if let Some((name, memory)) = metal() {
         devices.push(json!({"backend": "metal", "index": 0, "name": name, "memoryTotal": memory}));
     }
-    for (index, name) in vulkan() {
-        devices.push(json!({"backend": "vulkan", "index": index, "name": name}));
+    for (index, name, memory) in vulkan() {
+        devices.push(
+            json!({"backend": "vulkan", "index": index, "name": name, "memoryTotal": memory}),
+        );
     }
-    devices.push(json!({"backend": "cpu", "index": 0, "name": "CPU"}));
+    let (name, memory) = cpu();
+    devices.push(json!({"backend": "cpu", "index": 0, "name": name, "memoryTotal": memory}));
     json!({"devices": devices})
 }
 
@@ -329,15 +333,15 @@ fn rocm() -> Vec<(usize, String, u64)> {
     Vec::new()
 }
 
+#[cfg(target_os = "macos")]
+fn sysctl<T: Copy>(name: &CStr, value: &mut T) -> bool {
+    let mut size = std::mem::size_of::<T>();
+    let pointer = (value as *mut T).cast();
+    unsafe { libc::sysctlbyname(name.as_ptr(), pointer, &mut size, std::ptr::null_mut(), 0) == 0 }
+}
+
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn metal() -> Option<(String, u64)> {
-    fn sysctl<T: Copy>(name: &CStr, value: &mut T) -> bool {
-        let mut size = std::mem::size_of::<T>();
-        let pointer = (value as *mut T).cast();
-        unsafe {
-            libc::sysctlbyname(name.as_ptr(), pointer, &mut size, std::ptr::null_mut(), 0) == 0
-        }
-    }
     let mut brand = [0 as c_char; 256];
     let mut memory = 0u64;
     (sysctl(c"machdep.cpu.brand_string", &mut brand) && sysctl(c"hw.memsize", &mut memory))
@@ -347,6 +351,83 @@ fn metal() -> Option<(String, u64)> {
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 fn metal() -> Option<(String, u64)> {
     None
+}
+
+/// The name and memory ggml-cpu gives the CPU.
+fn cpu() -> (String, u64) {
+    let name = cpu_name()
+        .map(|name| name.trim().to_string())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "CPU".into());
+    (name, cpu_memory())
+}
+
+#[cfg(target_os = "linux")]
+fn cpu_name() -> Option<String> {
+    cpuinfo_model(&std::fs::read_to_string("/proc/cpuinfo").ok()?).map(String::from)
+}
+
+#[cfg(target_os = "linux")]
+fn cpuinfo_model(cpuinfo: &str) -> Option<&str> {
+    cpuinfo
+        .lines()
+        .find(|line| line.starts_with("model name"))?
+        .split_once(':')
+        .map(|(_, model)| model)
+}
+
+#[cfg(target_os = "macos")]
+fn cpu_name() -> Option<String> {
+    let mut brand = [0 as c_char; 256];
+    sysctl(c"machdep.cpu.brand_string", &mut brand).then(|| text(&brand))
+}
+
+#[cfg(windows)]
+fn cpu_name() -> Option<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueA};
+    let mut buffer = [0u8; 256];
+    let mut size = buffer.len() as u32;
+    let status = unsafe {
+        RegGetValueA(
+            HKEY_LOCAL_MACHINE,
+            c"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"
+                .as_ptr()
+                .cast(),
+            c"ProcessorNameString".as_ptr().cast(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            buffer.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    (status == 0).then(|| text(&buffer))
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+fn cpu_name() -> Option<String> {
+    None
+}
+
+#[cfg(unix)]
+fn cpu_memory() -> u64 {
+    let (pages, size) = unsafe {
+        (
+            libc::sysconf(libc::_SC_PHYS_PAGES),
+            libc::sysconf(libc::_SC_PAGE_SIZE),
+        )
+    };
+    (pages.max(0) as u64) * (size.max(0) as u64)
+}
+
+#[cfg(windows)]
+fn cpu_memory() -> u64 {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+    status.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+    if unsafe { GlobalMemoryStatusEx(&mut status) } == 0 {
+        return 0;
+    }
+    status.ullTotalPhys
 }
 
 #[repr(C)]
@@ -413,6 +494,32 @@ struct IdProperties {
     device_luid_valid: u32,
 }
 
+#[repr(C)]
+struct MemoryHeap {
+    size: u64,
+    flags: u32,
+}
+
+#[repr(C)]
+struct MemoryProperties {
+    type_count: u32,
+    types: [[u32; 2]; 32],
+    heap_count: u32,
+    heaps: [MemoryHeap; 16],
+}
+
+/// The memory ggml-vulkan gives a device: every heap of an integrated GPU, else the device-local ones.
+fn vulkan_memory(kind: u32, heaps: &[MemoryHeap]) -> u64 {
+    heaps
+        .iter()
+        .filter(|heap| {
+            kind == VK_DEVICE_TYPE_INTEGRATED_GPU
+                || heap.flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT != 0
+        })
+        .map(|heap| heap.size)
+        .sum()
+}
+
 struct VulkanDevice {
     kind: u32,
     supported: bool,
@@ -477,7 +584,7 @@ fn vulkan_driver_priority(vendor: u32, driver: u32) -> u32 {
 }
 
 /// The Vulkan devices ggen can run, with their indices among the devices ggml-vulkan uses.
-fn vulkan() -> Vec<(usize, String)> {
+fn vulkan() -> Vec<(usize, String, u64)> {
     if cfg!(target_os = "macos") {
         return Vec::new();
     }
@@ -494,15 +601,25 @@ fn vulkan() -> Vec<(usize, String)> {
     type Enumerate = unsafe extern "system" fn(usize, *mut u32, *mut usize) -> c_int;
     type Properties = unsafe extern "system" fn(usize, *mut Properties2);
     type Features = unsafe extern "system" fn(usize, *mut Features2);
+    type Memory = unsafe extern "system" fn(usize, *mut MemoryProperties);
     type Destroy = unsafe extern "system" fn(usize, *const c_void);
     unsafe {
-        let (Some(create), Some(enumerate), Some(properties), Some(features), Some(destroy)) = (
+        let (
+            Some(create),
+            Some(enumerate),
+            Some(properties),
+            Some(features),
+            Some(memory),
+            Some(destroy),
+        ) = (
             lib.symbol::<Create>(c"vkCreateInstance"),
             lib.symbol::<Enumerate>(c"vkEnumeratePhysicalDevices"),
             lib.symbol::<Properties>(c"vkGetPhysicalDeviceProperties2"),
             lib.symbol::<Features>(c"vkGetPhysicalDeviceFeatures2"),
+            lib.symbol::<Memory>(c"vkGetPhysicalDeviceMemoryProperties"),
             lib.symbol::<Destroy>(c"vkDestroyInstance"),
-        ) else {
+        )
+        else {
             return Vec::new();
         };
         let application = ApplicationInfo {
@@ -596,7 +713,11 @@ fn vulkan() -> Vec<(usize, String)> {
                     uuid: id.device_uuid,
                     luid: (id.device_luid_valid != 0).then_some(id.device_luid),
                 };
-                (device, (field(0), text(&bytes[20..276])))
+                let mut heaps: MemoryProperties = std::mem::zeroed();
+                memory(handle, &mut heaps);
+                let count = (heaps.heap_count as usize).min(heaps.heaps.len());
+                let total = vulkan_memory(device.kind, &heaps.heaps[..count]);
+                (device, (field(0), text(&bytes[20..276]), total))
             })
             .unzip();
         destroy(instance, std::ptr::null());
@@ -605,8 +726,8 @@ fn vulkan() -> Vec<(usize, String)> {
             .into_iter()
             .enumerate()
             .filter_map(|(index, k)| {
-                let (api, name) = &details[k];
-                (*api >= VK_API_1_2 && devices[k].supported).then(|| (index, name.clone()))
+                let (api, name, total) = &details[k];
+                (*api >= VK_API_1_2 && devices[k].supported).then(|| (index, name.clone(), *total))
             })
             .collect()
     }
@@ -635,6 +756,13 @@ mod tests {
         assert_eq!(cuda_min_capability("120a-real;100f"), (10, 0));
         cuda_min_driver(CUDA_VERSION);
         cuda_min_capability(CUDA_TARGETS);
+    }
+
+    #[test]
+    fn cpu_names_come_from_the_first_model_name() {
+        let cpuinfo = "processor\t: 0\nvendor_id\t: AuthenticAMD\nmodel name\t:  AMD Ryzen 9 \n\nprocessor\t: 1\nmodel name\t: other\n";
+        assert_eq!(cpuinfo_model(cpuinfo).map(str::trim), Some("AMD Ryzen 9"));
+        assert_eq!(cpuinfo_model("processor\t: 0\nBogoMIPS\t: 48.00\n"), None);
     }
 
     #[test]
@@ -739,6 +867,23 @@ mod tests {
             vulkan_selection(&[device(VK_DEVICE_TYPE_CPU, true, 0, 13, 0, None)]),
             [] as [usize; 0]
         );
+    }
+
+    #[test]
+    fn vulkan_memory_follows_ggml() {
+        let heaps = [
+            MemoryHeap {
+                size: 8,
+                flags: VK_MEMORY_HEAP_DEVICE_LOCAL_BIT,
+            },
+            MemoryHeap { size: 32, flags: 0 },
+            MemoryHeap {
+                size: 2,
+                flags: VK_MEMORY_HEAP_DEVICE_LOCAL_BIT,
+            },
+        ];
+        assert_eq!(vulkan_memory(VK_DEVICE_TYPE_DISCRETE_GPU, &heaps), 10);
+        assert_eq!(vulkan_memory(VK_DEVICE_TYPE_INTEGRATED_GPU, &heaps), 42);
     }
 
     #[test]
