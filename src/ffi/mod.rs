@@ -30,7 +30,7 @@ pub fn devices() -> Vec<crate::device::Device> {
                 sd::sd_device_memory(device.as_ptr(), &mut free, &mut total);
                 Some(crate::device::Device {
                     id: backend.to_lowercase(),
-                    name: name.into(),
+                    name: name.trim().into(),
                     memory_free: free,
                     memory_total: total,
                 })
