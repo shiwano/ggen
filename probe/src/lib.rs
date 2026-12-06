@@ -12,6 +12,25 @@ const HIP_PROPERTIES_GCN_ARCH_NAME: usize = 1160;
 const VK_API_1_2: u32 = (1 << 22) | (2 << 12);
 const VK_DEVICE_TYPE_INTEGRATED_GPU: u32 = 1;
 const VK_DEVICE_TYPE_DISCRETE_GPU: u32 = 2;
+const VK_DEVICE_TYPE_CPU: u32 = 4;
+const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2: u32 = 1000059001;
+const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES: u32 = 1000071004;
+const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES: u32 = 1000196000;
+const VK_DRIVER_ID_AMD_PROPRIETARY: u32 = 1;
+const VK_DRIVER_ID_AMD_OPEN_SOURCE: u32 = 2;
+const VK_DRIVER_ID_MESA_RADV: u32 = 3;
+const VK_DRIVER_ID_NVIDIA_PROPRIETARY: u32 = 4;
+const VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS: u32 = 5;
+const VK_DRIVER_ID_INTEL_OPEN_SOURCE_MESA: u32 = 6;
+const VK_DRIVER_ID_QUALCOMM_PROPRIETARY: u32 = 8;
+const VK_DRIVER_ID_MOLTENVK: u32 = 14;
+const VK_DRIVER_ID_MESA_TURNIP: u32 = 18;
+const VK_DRIVER_ID_MESA_DOZEN: u32 = 23;
+const VK_DRIVER_ID_MESA_NVK: u32 = 24;
+const VK_VENDOR_ID_AMD: u32 = 0x1002;
+const VK_VENDOR_ID_INTEL: u32 = 0x8086;
+const VK_VENDOR_ID_NVIDIA: u32 = 0x10de;
+const VK_VENDOR_ID_QUALCOMM: u32 = 0x5143;
 const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES: u32 = 49;
 const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2: u32 = 1000059000;
 
@@ -28,7 +47,7 @@ pub fn devices() -> Value {
     if let Some((name, memory)) = metal() {
         devices.push(json!({"backend": "metal", "index": 0, "name": name, "memoryTotal": memory}));
     }
-    for (index, name) in vulkan().into_iter().enumerate() {
+    for (index, name) in vulkan() {
         devices.push(json!({"backend": "vulkan", "index": index, "name": name}));
     }
     devices.push(json!({"backend": "cpu", "index": 0, "name": "CPU"}));
@@ -368,7 +387,97 @@ struct Vulkan11Features {
     rest: [u32; 11],
 }
 
-fn vulkan() -> Vec<String> {
+#[repr(C)]
+struct Properties2 {
+    s_type: u32,
+    next: *mut c_void,
+    properties: [u64; 128],
+}
+
+#[repr(C)]
+struct DriverProperties {
+    s_type: u32,
+    next: *mut c_void,
+    driver_id: u32,
+    rest: [u8; 516],
+}
+
+#[repr(C)]
+struct IdProperties {
+    s_type: u32,
+    next: *mut c_void,
+    device_uuid: [u8; 16],
+    driver_uuid: [u8; 16],
+    device_luid: [u8; 8],
+    device_node_mask: u32,
+    device_luid_valid: u32,
+}
+
+struct VulkanDevice {
+    kind: u32,
+    supported: bool,
+    vendor: u32,
+    driver: u32,
+    uuid: [u8; 16],
+    luid: Option<[u8; 8]>,
+}
+
+/// The physical devices ggml-vulkan uses without `GGML_VK_VISIBLE_DEVICES`, in its order:
+/// GPUs with 16-bit storage buffers, one per UUID or LUID, else the first device not a CPU.
+fn vulkan_selection(devices: &[VulkanDevice]) -> Vec<usize> {
+    let mut selected: Vec<usize> = Vec::new();
+    for (i, device) in devices.iter().enumerate() {
+        let gpu = matches!(
+            device.kind,
+            VK_DEVICE_TYPE_INTEGRATED_GPU | VK_DEVICE_TYPE_DISCRETE_GPU
+        );
+        if !gpu || !device.supported {
+            continue;
+        }
+        let same = selected.iter().position(|&k| {
+            let old = &devices[k];
+            let same_id = old.uuid == device.uuid
+                || matches!((old.luid, device.luid), (Some(a), Some(b)) if a == b);
+            same_id
+                && !(old.driver == VK_DRIVER_ID_MOLTENVK && device.driver == VK_DRIVER_ID_MOLTENVK)
+        });
+        match same {
+            None => selected.push(i),
+            Some(at) => {
+                let old = &devices[selected[at]];
+                if vulkan_driver_priority(old.vendor, device.driver)
+                    < vulkan_driver_priority(old.vendor, old.driver)
+                {
+                    selected.remove(at);
+                    selected.push(i);
+                }
+            }
+        }
+    }
+    if selected.is_empty() {
+        selected.extend(devices.iter().position(|d| d.kind != VK_DEVICE_TYPE_CPU));
+    }
+    selected
+}
+
+fn vulkan_driver_priority(vendor: u32, driver: u32) -> u32 {
+    match (vendor, driver) {
+        (_, VK_DRIVER_ID_MESA_DOZEN) => 100,
+        (VK_VENDOR_ID_AMD, VK_DRIVER_ID_MESA_RADV)
+        | (VK_VENDOR_ID_INTEL, VK_DRIVER_ID_INTEL_OPEN_SOURCE_MESA)
+        | (VK_VENDOR_ID_NVIDIA, VK_DRIVER_ID_NVIDIA_PROPRIETARY)
+        | (VK_VENDOR_ID_QUALCOMM, VK_DRIVER_ID_QUALCOMM_PROPRIETARY) => 1,
+        (VK_VENDOR_ID_AMD, VK_DRIVER_ID_AMD_OPEN_SOURCE)
+        | (VK_VENDOR_ID_INTEL, VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS)
+        | (VK_VENDOR_ID_NVIDIA, VK_DRIVER_ID_MESA_NVK)
+        | (VK_VENDOR_ID_QUALCOMM, VK_DRIVER_ID_MESA_TURNIP) => 2,
+        (VK_VENDOR_ID_AMD, VK_DRIVER_ID_AMD_PROPRIETARY) => 3,
+        _ => u32::MAX,
+    }
+}
+
+/// The Vulkan devices ggen can run, with their indices among the devices ggml-vulkan uses.
+fn vulkan() -> Vec<(usize, String)> {
     if cfg!(target_os = "macos") {
         return Vec::new();
     }
@@ -383,14 +492,14 @@ fn vulkan() -> Vec<String> {
     type Create =
         unsafe extern "system" fn(*const InstanceCreateInfo, *const c_void, *mut usize) -> c_int;
     type Enumerate = unsafe extern "system" fn(usize, *mut u32, *mut usize) -> c_int;
-    type Properties = unsafe extern "system" fn(usize, *mut u8);
+    type Properties = unsafe extern "system" fn(usize, *mut Properties2);
     type Features = unsafe extern "system" fn(usize, *mut Features2);
     type Destroy = unsafe extern "system" fn(usize, *const c_void);
     unsafe {
         let (Some(create), Some(enumerate), Some(properties), Some(features), Some(destroy)) = (
             lib.symbol::<Create>(c"vkCreateInstance"),
             lib.symbol::<Enumerate>(c"vkEnumeratePhysicalDevices"),
-            lib.symbol::<Properties>(c"vkGetPhysicalDeviceProperties"),
+            lib.symbol::<Properties>(c"vkGetPhysicalDeviceProperties2"),
             lib.symbol::<Features>(c"vkGetPhysicalDeviceFeatures2"),
             lib.symbol::<Destroy>(c"vkDestroyInstance"),
         ) else {
@@ -435,42 +544,71 @@ fn vulkan() -> Vec<String> {
                 .collect::<Option<Vec<_>>>()
                 .unwrap_or_default()
         });
-        let listed = visible.is_some();
-        let order = visible.unwrap_or_else(|| (0..handles.len()).collect());
-        let names = order
-            .into_iter()
-            .filter_map(|index| {
-                let handle = handles[index];
-                let mut buffer = [0u64; 256];
-                properties(handle, buffer.as_mut_ptr().cast());
-                let bytes: &[u8] = std::slice::from_raw_parts(buffer.as_ptr().cast(), 276);
+        let (devices, details): (Vec<_>, Vec<_>) = handles
+            .iter()
+            .map(|&handle| {
+                let mut id = IdProperties {
+                    s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES,
+                    next: std::ptr::null_mut(),
+                    device_uuid: [0; 16],
+                    driver_uuid: [0; 16],
+                    device_luid: [0; 8],
+                    device_node_mask: 0,
+                    device_luid_valid: 0,
+                };
+                let mut driver = DriverProperties {
+                    s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
+                    next: (&raw mut id).cast(),
+                    driver_id: 0,
+                    rest: [0; 516],
+                };
+                let mut props = Properties2 {
+                    s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+                    next: (&raw mut driver).cast(),
+                    properties: [0; 128],
+                };
+                properties(handle, &mut props);
+                let bytes: &[u8] =
+                    std::slice::from_raw_parts(props.properties.as_ptr().cast(), 276);
                 let field = |offset: usize| {
                     u32::from_ne_bytes(bytes[offset..offset + 4].try_into().unwrap())
                 };
-                let mut vk11 = Vulkan11Features {
-                    s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
-                    next: std::ptr::null_mut(),
-                    storage_buffer_16_bit_access: 0,
-                    rest: [0; 11],
-                };
-                let mut all = Features2 {
-                    s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
-                    next: (&raw mut vk11).cast(),
-                    features: [0; 55],
-                };
-                let gpu = matches!(
-                    field(16),
-                    VK_DEVICE_TYPE_INTEGRATED_GPU | VK_DEVICE_TYPE_DISCRETE_GPU
-                );
-                let usable = (listed || gpu) && {
+                let supported = {
+                    let mut vk11 = Vulkan11Features {
+                        s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
+                        next: std::ptr::null_mut(),
+                        storage_buffer_16_bit_access: 0,
+                        rest: [0; 11],
+                    };
+                    let mut all = Features2 {
+                        s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+                        next: (&raw mut vk11).cast(),
+                        features: [0; 55],
+                    };
                     features(handle, &mut all);
                     vk11.storage_buffer_16_bit_access != 0
                 };
-                (field(0) >= VK_API_1_2 && usable).then(|| text(&bytes[20..276]))
+                let device = VulkanDevice {
+                    kind: field(16),
+                    supported,
+                    vendor: field(8),
+                    driver: driver.driver_id,
+                    uuid: id.device_uuid,
+                    luid: (id.device_luid_valid != 0).then_some(id.device_luid),
+                };
+                (device, (field(0), text(&bytes[20..276])))
             })
-            .collect();
+            .unzip();
         destroy(instance, std::ptr::null());
-        names
+        visible
+            .unwrap_or_else(|| vulkan_selection(&devices))
+            .into_iter()
+            .enumerate()
+            .filter_map(|(index, k)| {
+                let (api, name) = &details[k];
+                (*api >= VK_API_1_2 && devices[k].supported).then(|| (index, name.clone()))
+            })
+            .collect()
     }
 }
 
@@ -541,6 +679,66 @@ mod tests {
         );
         assert!(rocm_supported("gfx1151"));
         assert!(!rocm_supported("gfx1030"));
+    }
+
+    #[test]
+    fn vulkan_selection_follows_ggml() {
+        let device = |kind, supported, vendor, driver, uuid: u8, luid: Option<u8>| VulkanDevice {
+            kind,
+            supported,
+            vendor,
+            driver,
+            uuid: [uuid; 16],
+            luid: luid.map(|luid| [luid; 8]),
+        };
+        let (discrete, integrated, virtual_gpu) = (
+            VK_DEVICE_TYPE_DISCRETE_GPU,
+            VK_DEVICE_TYPE_INTEGRATED_GPU,
+            3,
+        );
+        let cpu = device(VK_DEVICE_TYPE_CPU, true, 0, 13, 0, None);
+        assert_eq!(
+            vulkan_selection(&[
+                cpu,
+                device(discrete, true, VK_VENDOR_ID_NVIDIA, 4, 1, None),
+                device(integrated, false, VK_VENDOR_ID_INTEL, 6, 2, None),
+                device(integrated, true, VK_VENDOR_ID_INTEL, 6, 3, None),
+            ]),
+            [1, 3]
+        );
+        let amd = |driver, uuid| device(discrete, true, VK_VENDOR_ID_AMD, driver, uuid, None);
+        assert_eq!(
+            vulkan_selection(&[
+                amd(VK_DRIVER_ID_AMD_OPEN_SOURCE, 1),
+                amd(VK_DRIVER_ID_MESA_RADV, 2),
+                amd(VK_DRIVER_ID_MESA_RADV, 1),
+            ]),
+            [1, 2]
+        );
+        let nvidia =
+            |driver, uuid, luid| device(discrete, true, VK_VENDOR_ID_NVIDIA, driver, uuid, luid);
+        assert_eq!(
+            vulkan_selection(&[
+                nvidia(VK_DRIVER_ID_NVIDIA_PROPRIETARY, 1, Some(7)),
+                nvidia(VK_DRIVER_ID_MESA_NVK, 2, Some(7)),
+                nvidia(VK_DRIVER_ID_MESA_DOZEN, 1, None),
+            ]),
+            [0]
+        );
+        let molten = |uuid| device(integrated, true, 0x106b, VK_DRIVER_ID_MOLTENVK, uuid, None);
+        assert_eq!(vulkan_selection(&[molten(1), molten(1)]), [0, 1]);
+        assert_eq!(
+            vulkan_selection(&[
+                device(VK_DEVICE_TYPE_CPU, true, 0, 13, 0, None),
+                device(virtual_gpu, true, 0, 0, 1, None),
+                device(discrete, false, VK_VENDOR_ID_AMD, 3, 2, None),
+            ]),
+            [1]
+        );
+        assert_eq!(
+            vulkan_selection(&[device(VK_DEVICE_TYPE_CPU, true, 0, 13, 0, None)]),
+            [] as [usize; 0]
+        );
     }
 
     #[test]
