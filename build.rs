@@ -181,6 +181,64 @@ fn engine(root: &Path, name: &str, target: &str, options: &[&str], prebuilt_var:
     println!("cargo:rustc-link-lib=dylib={target}");
 }
 
+fn read_text(path: &Path) -> String {
+    let text = fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    String::from_utf8_lossy(&text)
+        .replace("\r\n", "\n")
+        .trim()
+        .to_string()
+}
+
+fn licenses(out: &Path, backend: &str, native: bool) {
+    println!("cargo:rerun-if-changed=licenses");
+    let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
+    let index: Vec<serde_json::Value> =
+        serde_json::from_str(&read_text(Path::new("licenses/index.json"))).unwrap();
+    let applies = |entry: &serde_json::Value, key: &str, value: &str| {
+        entry[key]
+            .as_array()
+            .is_none_or(|values| values.iter().any(|v| v == value))
+    };
+    let sections = index
+        .iter()
+        .filter(|entry| native || entry["core"] == true)
+        .filter(|entry| applies(entry, "backends", backend) && applies(entry, "os", &os))
+        .map(|entry| {
+            let texts: Vec<_> = entry["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|file| {
+                    let file = file.as_str().unwrap();
+                    println!("cargo:rerun-if-changed={file}");
+                    read_text(Path::new(file))
+                })
+                .collect();
+            (entry["name"].as_str().unwrap().to_string(), texts)
+        })
+        .collect::<Vec<_>>();
+    let mut written = std::collections::HashMap::new();
+    let mut document = String::new();
+    for (heading, texts) in &sections {
+        document += &format!("{heading}\n{}\n\n", "=".repeat(heading.chars().count()));
+        for text in texts {
+            if let Some(first) = written.get(text) {
+                document += &format!("The same text as under {first}.\n\n");
+            } else {
+                written.insert(text, heading);
+                document += &format!("{text}\n\n");
+            }
+        }
+        document += "\n";
+    }
+    document += &fs::read_to_string("licenses/crates.txt").unwrap_or_default();
+    fs::write(
+        out.join("licenses.txt"),
+        document.trim_end().to_string() + "\n",
+    )
+    .unwrap();
+}
+
 fn target_dir(out: &Path) -> &Path {
     let build = out
         .ancestors()
@@ -192,13 +250,6 @@ fn target_dir(out: &Path) -> &Path {
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let target = target_dir(&out);
-    libvpx(&target.join("thirdparty"));
-    if env::var_os("CARGO_FEATURE_NATIVE").is_none() {
-        return;
-    }
-    if env::var("CARGO_CFG_TARGET_OS").unwrap() == "macos" {
-        println!("cargo:rustc-link-arg-bin=ggen=-Wl,-rpath,@executable_path/../lib");
-    }
     let backend = ["cuda", "rocm", "vulkan", "metal"]
         .into_iter()
         .filter(|feature| {
@@ -206,9 +257,16 @@ fn main() {
         })
         .collect::<Vec<_>>()
         .join("-");
-    let root = target
-        .join("engines")
-        .join(if backend.is_empty() { "cpu" } else { &backend });
+    let backend = if backend.is_empty() { "cpu" } else { &backend };
+    licenses(&out, backend, env::var_os("CARGO_FEATURE_NATIVE").is_some());
+    libvpx(&target.join("thirdparty"));
+    if env::var_os("CARGO_FEATURE_NATIVE").is_none() {
+        return;
+    }
+    if env::var("CARGO_CFG_TARGET_OS").unwrap() == "macos" {
+        println!("cargo:rustc-link-arg-bin=ggen=-Wl,-rpath,@executable_path/../lib");
+    }
+    let root = target.join("engines").join(backend);
     fs::create_dir_all(&root).unwrap();
     let lock = fs::File::create(root.join(".lock")).unwrap();
     lock.lock().unwrap();

@@ -284,7 +284,7 @@ jobs:
             range="$previous..$GITHUB_SHA"
           fi
           git log --format='- %s (%h)' --invert-grep --grep='^🔮' "$range" -- \
-            src engines thirdparty build.rs Cargo.toml Cargo.lock scripts/package.py scripts/build_archive.py scripts/licenses > notes.md
+            src engines thirdparty build.rs Cargo.toml Cargo.lock scripts/package.py scripts/build_archive.py licenses > notes.md
           if [ -n "${previous:-}" ]; then
             printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
               "$REPO" "$previous" "$TAG" >> notes.md

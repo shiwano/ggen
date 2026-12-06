@@ -50,6 +50,8 @@ enum Cli {
     Devices,
     /// Write binaries and weights for shipping with an application
     Bundle(BundleArgs),
+    /// Print the licenses of ggen and the software it includes
+    Licenses,
 }
 
 #[derive(clap::Args)]
@@ -889,5 +891,12 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             Ok(())
         }
         Cli::Bundle(args) => bundle(args),
+        Cli::Licenses => {
+            let licenses = include_str!(concat!(env!("OUT_DIR"), "/licenses.txt"));
+            match io::stdout().write_all(licenses.as_bytes()) {
+                Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(error.into()),
+                _ => Ok(()),
+            }
+        }
     }
 }

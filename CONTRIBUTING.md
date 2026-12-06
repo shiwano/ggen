@@ -23,6 +23,4 @@ Run `make test` for the model-independent tests. To build a ZIP and SHA-256 chec
 
 `make clean` removes `target/`, `dist/`, the A/B results, and Python caches. `make gc` runs `nix store gc`, which deletes every Nix store path that no GC root references, including those from other projects.
 
-If CUDA packaging cannot find the Toolkit EULA, set `CUDA_LICENSE` to the EULA text file for the bundled Toolkit version.
-
 See [AGENTS.md](AGENTS.md) for the design policy, commit rules, and real-model verification.

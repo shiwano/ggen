@@ -1,0 +1,534 @@
+[
+  {
+    "name": "ggen",
+    "core": true,
+    "files": [
+      "LICENSE"
+    ],
+    "libraries": [
+      "^ggen(\\.exe)?$"
+    ]
+  },
+  {
+    "name": "stable-diffusion.cpp",
+    "files": [
+      "engines/stable-diffusion.cpp/LICENSE"
+    ],
+    "libraries": [
+      "^(lib)?stable-diffusion\\."
+    ]
+  },
+  {
+    "name": "audio.cpp",
+    "files": [
+      "engines/audio.cpp/LICENSE"
+    ],
+    "libraries": [
+      "^(lib)?audiocpp\\."
+    ]
+  },
+  {
+    "name": "ggml and llama.cpp",
+    "files": [
+      "engines/stable-diffusion.cpp/ggml/LICENSE"
+    ]
+  },
+  {
+    "name": "YaRN",
+    "files": [
+      "licenses/yarn/LICENSE"
+    ]
+  },
+  {
+    "name": "Darts-clone",
+    "files": [
+      "engines/stable-diffusion.cpp/thirdparty/LICENSE.darts_clone.txt"
+    ]
+  },
+  {
+    "name": "Oniguruma",
+    "files": [
+      "engines/stable-diffusion.cpp/thirdparty/oniguruma/COPYING"
+    ]
+  },
+  {
+    "name": "utf8proc",
+    "files": [
+      "engines/stable-diffusion.cpp/thirdparty/utf8proc/LICENSE.md"
+    ]
+  },
+  {
+    "name": "JSON for Modern C++",
+    "files": [
+      "licenses/nlohmann-json/LICENSE.MIT"
+    ]
+  },
+  {
+    "name": "miniz",
+    "files": [
+      "licenses/miniz/LICENSE"
+    ]
+  },
+  {
+    "name": "zip",
+    "files": [
+      "licenses/zip/LICENSE"
+    ]
+  },
+  {
+    "name": "stb",
+    "files": [
+      "licenses/stb/LICENSE"
+    ]
+  },
+  {
+    "name": "SentencePiece",
+    "files": [
+      "engines/audio.cpp/external/sentencepiece/LICENSE"
+    ]
+  },
+  {
+    "name": "Abseil",
+    "files": [
+      "engines/audio.cpp/external/sentencepiece/third_party/absl/LICENSE"
+    ]
+  },
+  {
+    "name": "Protocol Buffers",
+    "files": [
+      "engines/audio.cpp/external/sentencepiece/third_party/protobuf-lite/LICENSE"
+    ]
+  },
+  {
+    "name": "cJSON",
+    "files": [
+      "engines/audio.cpp/external/cJSON/LICENSE"
+    ]
+  },
+  {
+    "name": "LibYAML",
+    "files": [
+      "engines/audio.cpp/external/libyaml/License"
+    ]
+  },
+  {
+    "name": "PocketFFT",
+    "files": [
+      "licenses/pocketfft/LICENSE"
+    ]
+  },
+  {
+    "name": "transcribe.cpp",
+    "files": [
+      "licenses/transcribe.cpp/LICENSE"
+    ]
+  },
+  {
+    "name": "NeMo-Speech.cpp",
+    "files": [
+      "licenses/nemo/NOTICE",
+      "engines/audio.cpp/external/sentencepiece/LICENSE"
+    ]
+  },
+  {
+    "name": "libvpx",
+    "core": true,
+    "files": [
+      "thirdparty/libvpx/LICENSE",
+      "thirdparty/libvpx/PATENTS"
+    ]
+  },
+  {
+    "name": "libwebm",
+    "core": true,
+    "files": [
+      "thirdparty/libwebm/LICENSE.TXT",
+      "thirdparty/libwebm/PATENTS.TXT"
+    ]
+  },
+  {
+    "name": "CUTLASS",
+    "files": [
+      "engines/stable-diffusion.cpp/thirdparty/cutlass/LICENSE.txt"
+    ],
+    "backends": [
+      "cuda"
+    ]
+  },
+  {
+    "name": "FlashAttention",
+    "files": [
+      "licenses/flash-attention/LICENSE"
+    ],
+    "backends": [
+      "cuda"
+    ]
+  },
+  {
+    "name": "SageAttention",
+    "files": [
+      "engines/stable-diffusion.cpp/src/core/cuda/sageattention/LICENSE"
+    ],
+    "backends": [
+      "cuda"
+    ]
+  },
+  {
+    "name": "NVIDIA CUDA Toolkit",
+    "files": [
+      "licenses/cuda/EULA.txt"
+    ],
+    "backends": [
+      "cuda"
+    ],
+    "libraries": [
+      "^lib(cudart|cublas|cublasLt|cufft)\\.so",
+      "^(cudart|cublas|cublasLt|cufft)64_\\d+\\.dll$"
+    ]
+  },
+  {
+    "name": "GCC OpenMP runtime (libgomp)",
+    "files": [
+      "licenses/libgomp/COPYING3",
+      "licenses/libgomp/COPYING.RUNTIME"
+    ],
+    "backends": [
+      "cpu",
+      "cuda",
+      "vulkan"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^libgomp\\.so"
+    ]
+  },
+  {
+    "name": "LLVM OpenMP runtime",
+    "files": [
+      "licenses/llvm-openmp/LICENSE.TXT"
+    ],
+    "backends": [
+      "rocm",
+      "metal"
+    ],
+    "libraries": [
+      "^libomp\\.(so|dylib)",
+      "^libomp140\\.x86_64\\.dll$"
+    ]
+  },
+  {
+    "name": "HIP",
+    "files": [
+      "licenses/hip/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "libraries": [
+      "^libamdhip64\\.so",
+      "^amdhip64_\\d+\\.dll$"
+    ]
+  },
+  {
+    "name": "hipBLAS",
+    "files": [
+      "licenses/hipblas/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "libraries": [
+      "^(lib)?hipblas\\.(so|dll)"
+    ]
+  },
+  {
+    "name": "hipBLASLt",
+    "files": [
+      "licenses/hipblaslt/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "libraries": [
+      "^(lib)?hipblaslt\\.(so|dll)"
+    ]
+  },
+  {
+    "name": "rocBLAS",
+    "files": [
+      "licenses/rocblas/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "libraries": [
+      "^(lib)?rocblas\\.(so|dll)"
+    ]
+  },
+  {
+    "name": "rocSOLVER",
+    "files": [
+      "licenses/rocsolver/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "libraries": [
+      "^(lib)?rocsolver\\.(so|dll)"
+    ]
+  },
+  {
+    "name": "Origami",
+    "files": [
+      "licenses/origami/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "libraries": [
+      "^(lib)?origami\\.(so|dll)"
+    ]
+  },
+  {
+    "name": "rocm-kpack",
+    "files": [
+      "licenses/rocm-kpack/LICENSE"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "libraries": [
+      "^(lib)?rocm_kpack\\.(so|dll)"
+    ]
+  },
+  {
+    "name": "rocRoller",
+    "files": [
+      "licenses/rocroller/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocroller\\.so"
+    ]
+  },
+  {
+    "name": "ROCr runtime",
+    "files": [
+      "licenses/rocr-runtime/LICENSE.txt"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^libhsa-runtime64\\.so"
+    ]
+  },
+  {
+    "name": "libhsakmt",
+    "files": [
+      "licenses/libhsakmt/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocdxg\\.so"
+    ]
+  },
+  {
+    "name": "rocprofiler-register",
+    "files": [
+      "licenses/rocprofiler-register/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocprofiler-register\\.so"
+    ]
+  },
+  {
+    "name": "ROCTracer",
+    "files": [
+      "licenses/roctracer/LICENSE.md"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^libroctx64\\.so"
+    ]
+  },
+  {
+    "name": "AMD Code Object Manager",
+    "files": [
+      "licenses/amd-comgr/LICENSE.txt"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^libamd_comgr\\.so"
+    ]
+  },
+  {
+    "name": "LLVM",
+    "files": [
+      "licenses/llvm/LICENSE.TXT"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^libLLVM\\.so"
+    ]
+  },
+  {
+    "name": "Clang",
+    "files": [
+      "licenses/clang/LICENSE.TXT"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^libclang-cpp\\.so"
+    ]
+  },
+  {
+    "name": "bzip2",
+    "files": [
+      "licenses/bzip2/LICENSE"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocm_sysdeps_bz2\\.so"
+    ]
+  },
+  {
+    "name": "libdrm",
+    "files": [
+      "licenses/libdrm/COPYING"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocm_sysdeps_drm(_amdgpu)?\\.so"
+    ]
+  },
+  {
+    "name": "elfutils (libelf)",
+    "files": [
+      "licenses/elfutils/COPYING-LGPLV3",
+      "licenses/elfutils/COPYING-GPLV2",
+      "licenses/elfutils/COPYING"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocm_sysdeps_elf\\.so"
+    ]
+  },
+  {
+    "name": "XZ Utils (liblzma)",
+    "files": [
+      "licenses/xz/COPYING",
+      "licenses/xz/COPYING.0BSD"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocm_sysdeps_liblzma\\.so"
+    ]
+  },
+  {
+    "name": "numactl (libnuma)",
+    "files": [
+      "licenses/numactl/LICENSE.LGPL2.1"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocm_sysdeps_numa\\.so"
+    ]
+  },
+  {
+    "name": "zlib",
+    "files": [
+      "licenses/zlib/LICENSE"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocm_sysdeps_z\\.so"
+    ]
+  },
+  {
+    "name": "Zstandard",
+    "files": [
+      "licenses/zstd/LICENSE"
+    ],
+    "backends": [
+      "rocm"
+    ],
+    "os": [
+      "linux"
+    ],
+    "libraries": [
+      "^librocm_sysdeps_zstd\\.so"
+    ]
+  }
+]

@@ -1,4 +1,4 @@
-.PHONY: build format lint test openapi package ab engine clean gc
+.PHONY: build format lint test openapi licenses package ab engine clean gc
 
 BACKEND ?= $(or $(GGEN_BACKEND),$(if $(filter Darwin,$(shell uname -s)),metal,cpu))
 CARGO_FEATURES = $(if $(filter-out cpu,$(BACKEND)),--features "$(BACKEND)")
@@ -28,6 +28,9 @@ test:
 openapi:
 	UPDATE_OPENAPI=1 cargo test --locked --no-default-features --test openapi
 	cd clients/typescript && { [ -d node_modules ] || npm ci; } && npm run generate
+
+licenses:
+	UPDATE_LICENSES=1 cargo test --locked --no-default-features --test licenses
 
 ab:
 	$(CHECK_BACKEND)

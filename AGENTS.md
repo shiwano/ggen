@@ -30,6 +30,7 @@ make format [CHECK=1]                        # rustfmt; CHECK=1 only checks
 make lint                                    # clippy; a warning fails
 make build BACKEND=<backend>                 # target/release/ggen
 make openapi                                 # regenerate openapi.json and the TypeScript client
+make licenses                                # regenerate licenses/crates.txt
 ```
 
 `BACKEND` is `cpu`, `cuda`, `rocm`, `vulkan` or `metal`, defaulting to the direnv dev shell's backend; `make build`, `make test` and `make ab` fail on another backend. In `clients/typescript/`, `npm test` starts `target/debug/ggen`, so run `cargo build` first.
@@ -53,6 +54,10 @@ An error that reaches a job or a response is a `crate::error::Error` carrying a 
 The caller chooses the job ID, and it is the idempotency key: resubmitting one before the job expires never runs the job twice.
 
 A **session** is an engine context loaded for one model configuration. Queued jobs that can reuse the loaded session run first, then by submission order (`src/server/jobs.rs`). `Session` (`src/session.rs`) is the one boundary to the engines; the model-independent tests inject their own through `Jobs::with_loader`.
+
+### Licenses
+
+`ggen licenses` prints the licenses compiled into the binary: the entries of `licenses/index.json` that match its backend and OS (only `core` ones without the `native` feature), then `licenses/crates.txt`, the crates the release targets link. `tests/licenses.rs` fails when `crates.txt` no longer matches `Cargo.lock`; run `make licenses`. The smoke test of an archive fails on a file in `bin/` or `lib/`, other than the Microsoft C++ runtime, that no printed entry's `libraries` matches.
 
 ### Probe
 

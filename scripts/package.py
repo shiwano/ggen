@@ -31,11 +31,11 @@ LINUX_SYSTEM = {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "libr
                 "libgcc_s.so.1", "libstdc++.so.6", "libcuda.so.1", "libvulkan.so.1"}
 WINDOWS_DRIVERS = {"nvcuda.dll", "vulkan-1.dll", "amdhip64_7.dll"}
 VC_REDIST = re.compile(r"^(msvcp|vcruntime|vcomp|concrt|vccorlib|libomp)\d", re.I)
+MICROSOFT_RUNTIME = re.compile(r"^(msvcp|vcruntime|vcomp|concrt|vccorlib)\d", re.I)
 
 
 def install_linux(binary, libraries, directory):
     system = LINUX_SYSTEM
-    sources = []
     pending = [binary, *libraries]
     while pending:
         obj = pending.pop()
@@ -49,7 +49,6 @@ def install_linux(binary, libraries, directory):
                 if not source.is_file():
                     raise RuntimeError(f"{obj}: missing dependency {name}")
                 shutil.copy2(source, target)
-                sources.append(source)
                 if name.startswith("libhsa-runtime64.so"):
                     dxg = next(source.parent.glob("librocdxg.so*"), None)
                     if dxg is not None:
@@ -63,7 +62,6 @@ def install_linux(binary, libraries, directory):
         obj.chmod(obj.stat().st_mode | 0o200)
         rpath = "$ORIGIN/../lib" if obj == binary else "$ORIGIN"
         subprocess.run(["patchelf", "--set-rpath", rpath, obj], check=True)
-    return sources
 
 
 def install_macos(binary, libraries, directory):
@@ -100,7 +98,6 @@ def install_macos(binary, libraries, directory):
 
 
 def install_windows(binary, libraries, directory):
-    sources = []
     pending = [binary, *libraries]
     visited = set()
     windows_dir = Path(os.environ["SystemRoot"]).resolve()
@@ -125,64 +122,23 @@ def install_windows(binary, libraries, directory):
             if source.is_relative_to(windows_dir) and not VC_REDIST.match(name):
                 continue
             shutil.copy2(source, target)
-            sources.append(source)
             for component in ("rocblas", "hipblaslt"):
                 if name.lower().startswith(component):
                     install_blas_kernels(source, directory, component)
             pending.append(target)
-    return sources
 
 
-def cuda_license(sources):
-    if override := os.environ.get("CUDA_LICENSE"):
-        return Path(override)
-    roots = []
-    for source in sources:
-        root = source.resolve().parent.parent
-        roots.extend([source.parent.parent, root])
-        if root.parent.name == "targets":
-            roots.append(root.parent.parent)
-    if toolkit := os.environ.get("CUDA_PATH"):
-        roots.append(Path(toolkit))
-    for root in roots:
-        for name in ("EULA.txt", "doc/EULA.txt", "LICENSE"):
-            path = root / name
-            if path.is_file():
-                return path
-    raise FileNotFoundError("Set CUDA_LICENSE to the EULA text file for the bundled CUDA Toolkit.")
-
-
-def install_licenses(directory, sources):
-    engines = Path("engines")
-    audio = engines / "audio.cpp"
-    image = engines / "stable-diffusion.cpp"
-    documents = {
-        "audio.cpp/LICENSE": audio / "LICENSE",
-        "audio.cpp/ggml/LICENSE": audio / "external/ggml/LICENSE",
-        "stable-diffusion.cpp/LICENSE": image / "LICENSE",
-        "stable-diffusion.cpp/ggml/LICENSE": image / "ggml/LICENSE",
-        "libvpx/LICENSE": Path("thirdparty/libvpx/LICENSE"),
-        "libvpx/PATENTS": Path("thirdparty/libvpx/PATENTS"),
-        "libwebm/LICENSE.TXT": Path("thirdparty/libwebm/LICENSE.TXT"),
-        "libwebm/PATENTS.TXT": Path("thirdparty/libwebm/PATENTS.TXT"),
-    }
-    cuda = [source for source in sources if re.match(
-        r"(?:lib(?:cublas(?:lt)?|cudart|cufft)\.so(?:\.|$)|(?:cublas(?:lt)?|cudart|cufft)64_\d+\.dll$)",
-        source.name, re.IGNORECASE)]
-    if cuda:
-        documents["stable-diffusion.cpp/cutlass/LICENSE.txt"] = image / "thirdparty/cutlass/LICENSE.txt"
-        documents["cuda/EULA.txt"] = cuda_license(cuda)
-    if any(source.name.startswith("libgomp.so") for source in sources):
-        gomp = Path(__file__).with_name("licenses") / "libgomp"
-        for name in ("COPYING3", "COPYING.RUNTIME"):
-            documents[f"libgomp/{name}"] = gomp / name
-    bundled = Path(__file__).with_name("licenses")
-    for library in ("libvorbis", "libogg"):
-        documents[f"{library}/COPYING"] = bundled / library / "COPYING"
-    for name, source in documents.items():
-        dest = directory / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, dest)
+def check_licenses(executable):
+    root = executable.parent.parent
+    printed = subprocess.check_output([str(executable.resolve()), "licenses"], timeout=60).decode()
+    index = json.loads((Path(__file__).parent.parent / "licenses" / "index.json").read_text())
+    patterns = [pattern for entry in index if f"{entry['name']}\n{'=' * len(entry['name'])}\n" in printed
+                for pattern in entry.get("libraries", [])]
+    missing = [file.name for directory in sorted({root / "bin", root / "lib"}) if directory.is_dir()
+               for file in sorted(directory.iterdir()) if file.is_file() and not MICROSOFT_RUNTIME.match(file.name)
+               and not any(re.search(pattern, file.name) for pattern in patterns)]
+    if missing:
+        raise RuntimeError("ggen licenses prints no license for " + ", ".join(missing))
 
 
 def check_closure(root):
@@ -224,6 +180,7 @@ def check_closure(root):
 
 def smoke(executable):
     check_closure(executable.parent.parent)
+    check_licenses(executable)
     devices = json.loads(subprocess.check_output([str(executable.resolve()), "devices"], timeout=60))["devices"]
     if not devices or devices[-1]["backend"] != "cpu":
         raise RuntimeError(f"unexpected devices: {devices}")
@@ -262,7 +219,6 @@ def main():
         binary = bin_dir / args.binary.name
         shutil.copy2(args.binary, binary)
         libraries = []
-        sources = list(args.runtime)
         for source in [args.sd_library, args.audio_library, *args.runtime]:
             target = lib_dir / source.name
             shutil.copy2(source, target)
@@ -273,12 +229,11 @@ def main():
                 if soname and soname != source.name:
                     source.rename(lib_dir / soname)
                     libraries[libraries.index(source)] = lib_dir / soname
-            sources.extend(install_linux(binary, libraries, lib_dir))
+            install_linux(binary, libraries, lib_dir)
         elif platform.system() == "Darwin":
             install_macos(binary, libraries, lib_dir)
         elif os.name == "nt":
-            sources.extend(install_windows(binary, libraries, lib_dir))
-        install_licenses(root / "licenses", sources)
+            install_windows(binary, libraries, lib_dir)
         candidate = Path(tmp) / args.archive.name
         with zipfile.ZipFile(candidate, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
             for file in sorted(root.rglob("*")):

@@ -71,6 +71,7 @@ vulkan = ["native"]
 [build-dependencies]
 bindgen = "0.72"
 cc = "1"
+serde_json = "1"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
