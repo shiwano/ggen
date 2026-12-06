@@ -30,7 +30,7 @@ def install_blas_kernels(library, directory, component):
 LINUX_SYSTEM = {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1",
                 "libgcc_s.so.1", "libstdc++.so.6", "libcuda.so.1", "libvulkan.so.1"}
 WINDOWS_DRIVERS = {"nvcuda.dll", "vulkan-1.dll"}
-VC_REDIST = re.compile(r"^(msvcp|vcruntime|vcomp|concrt|vccorlib)\d", re.I)
+VC_REDIST = re.compile(r"^(msvcp|vcruntime|vcomp|concrt|vccorlib|libomp)\d", re.I)
 
 
 def install_linux(binary, libraries, directory):
@@ -122,7 +122,7 @@ def install_windows(binary, libraries, directory):
             if not source:
                 raise FileNotFoundError(name)
             source = Path(source).resolve()
-            if source.is_relative_to(windows_dir):
+            if source.is_relative_to(windows_dir) and not VC_REDIST.match(name):
                 continue
             shutil.copy2(source, target)
             sources.append(source)
