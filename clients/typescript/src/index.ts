@@ -8,8 +8,10 @@ export {
   type GGenInputs,
   type GGenJobOptions,
   type GGenKind,
+  type GGenLocalOptions,
   type GGenOptions,
   type GGenProgress,
+  type GGenRelayOptions,
   type GGenRequest,
   type GGenResult,
 } from "./ggen.ts";

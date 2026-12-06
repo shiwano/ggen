@@ -717,6 +717,8 @@ export interface components {
         Health: {
             /** @enum {string} */
             backend: "cuda" | "rocm" | "vulkan" | "metal" | "cpu";
+            /** @description `index` of the device in `devices` that runs jobs. */
+            device: number;
             devices: components["schemas"]["Device"][];
             loaded: null | components["schemas"]["LoadedSession"];
             /** @enum {string} */

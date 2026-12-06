@@ -7,7 +7,7 @@ import {
   platform,
   withBinary,
 } from "./binary.ts";
-import type { GGenLogRecord } from "./errors.ts";
+import { GGenError, type GGenLogRecord } from "./errors.ts";
 import { type GGenKinds, mediaInputs } from "./kinds.ts";
 import type { components } from "./openapi.ts";
 import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
@@ -78,23 +78,42 @@ export interface GGenFetchOptions extends GGenJobOptions {
   components?: S["FetchRequest"]["components"];
 }
 
-export interface GGenOptions {
-  /** `--model-dir`. Defaults to the binary's default, `~/.cache/ggen/models`. */
-  modelDir?: string | readonly string[] | undefined;
+interface GGenBaseOptions {
   /** Defaults to `~/.cache/ggen/bin/<version>`. */
   binaryDir?: string | undefined;
-  backend?: GGenBackend | "auto" | undefined;
   /** `false` downloads neither the binary nor weights. With `url`, only the binary. */
   download?: boolean | undefined;
   onDownload?: ((progress: GGenDownloadProgress) => void) | undefined;
-  /** Relays jobs to the `ggen serve` at this URL. */
-  url?: string | undefined;
-  apiKey?: string | undefined;
+}
+
+/** Runs jobs in a `ggen session` of this machine. */
+export interface GGenLocalOptions extends GGenBaseOptions {
+  /** `--model-dir`. Defaults to the binary's default, `~/.cache/ggen/models`. */
+  modelDir?: string | readonly string[] | undefined;
+  backend?: GGenBackend | "auto" | undefined;
+  /** `--device`: the `index` of a device of the backend, as `GGen.devices()` gives it. Defaults to 0. */
+  device?: number | undefined;
   /** Passed to the process as `HF_TOKEN`. */
   hfToken?: string | undefined;
   /** `fake` runs jobs without an engine or weights, as `--engine fake`. */
   engine?: "native" | "fake" | undefined;
+  url?: undefined;
+  apiKey?: undefined;
 }
+
+/** Relays jobs to a `ggen serve` through the CPU binary, Metal on macOS arm64. */
+export interface GGenRelayOptions extends GGenBaseOptions {
+  /** The URL of the `ggen serve`. */
+  url: string;
+  apiKey?: string | undefined;
+  modelDir?: undefined;
+  backend?: undefined;
+  device?: undefined;
+  hfToken?: undefined;
+  engine?: undefined;
+}
+
+export type GGenOptions = GGenLocalOptions | GGenRelayOptions;
 
 export type GGenDevicesOptions = Pick<GGenOptions, "binaryDir" | "download" | "onDownload">;
 
@@ -109,12 +128,20 @@ export class GGen implements AsyncDisposable {
   }
 
   static async open(options: GGenOptions = {}): Promise<GGen> {
+    const relay = options.url !== undefined;
+    const keys = relay
+      ? (["modelDir", "backend", "device", "hfToken", "engine"] as const)
+      : (["apiKey"] as const);
+    const misplaced = keys.filter((key) => options[key] !== undefined);
+    if (misplaced.length > 0) {
+      const where = relay ? "without url" : "with url";
+      throw new GGenError("INPUT_INVALID", `${misplaced.join(", ")}: only ${where}`, {
+        field: misplaced[0],
+      });
+    }
     const binary = {
       binaryDir: options.binaryDir,
-      backend:
-        options.url === undefined || (options.backend !== undefined && options.backend !== "auto")
-          ? options.backend
-          : relayBackend(),
+      backend: relay ? relayBackend() : options.backend,
       download: options.download,
       onDownload: options.onDownload,
     };
@@ -139,6 +166,7 @@ export class GGen implements AsyncDisposable {
       const dirs = options.modelDir === undefined ? [] : [options.modelDir].flat();
       for (const dir of dirs) args.push("--model-dir", dir);
       args.push("--backend", backend);
+      if (options.device !== undefined) args.push("--device", String(options.device));
       if (options.engine !== undefined) args.push("--engine", options.engine);
       if (options.download === false) args.push("--offline");
       if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;

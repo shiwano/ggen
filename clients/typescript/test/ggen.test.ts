@@ -255,6 +255,28 @@ test("download false fetches no weights", async () => {
   assert.equal((error as GGenError).code, "MODEL_UNAVAILABLE");
 });
 
+test("device selects the index of a device of the backend", async () => {
+  const options = { binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake" } as const;
+  await (await GGen.open({ ...options, device: 0 })).close();
+  const error = await rejection(GGen.open({ ...options, device: 1 }));
+  assert.match((error as GGenError).message, /unavailable device index/);
+});
+
+test("options of a local session are refused with url, and apiKey without it", async () => {
+  const url = "http://127.0.0.1:1";
+  const relay = await rejection(
+    // @ts-expect-error device applies only without url
+    GGen.open({ binaryDir: bin, url, device: 1, backend: "cpu", modelDir: models }),
+  );
+  assert.equal((relay as GGenError).code, "INPUT_INVALID");
+  assert.equal((relay as GGenError).field, "modelDir");
+  assert.match((relay as GGenError).message, /^modelDir, backend, device: only without url$/);
+  // @ts-expect-error apiKey applies only with url
+  const local = await rejection(GGen.open({ binaryDir: bin, apiKey: "secret" }));
+  assert.equal((local as GGenError).code, "INPUT_INVALID");
+  assert.equal((local as GGenError).field, "apiKey");
+});
+
 test("a missing binary with download false is BINARY_UNAVAILABLE", async () => {
   const empty = await temp("empty");
   try {
