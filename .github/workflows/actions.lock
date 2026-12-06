@@ -11,15 +11,15 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
     '.github/workflows/pr-message.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/release-typescript.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
     '.github/workflows/release.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
         - 'jimver/cuda-toolkit@v0.2.36'
-    '.github/workflows/typescript.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.2.0'
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'

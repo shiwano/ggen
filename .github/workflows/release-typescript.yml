@@ -1,4 +1,4 @@
-name: typescript
+name: release-typescript
 on:
   push:
     tags: ["clients/typescript/v*"]
