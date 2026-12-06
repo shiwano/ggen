@@ -204,6 +204,25 @@ test(
   },
 );
 
+test(
+  "auto prefers rocm to vulkan when the devices report both",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("rocm");
+    try {
+      const source = manifest({
+        cpu: zip([["bin/ggen", script(["rocm", "vulkan", "cpu"]), 0o755]]),
+        rocm: zip([["bin/ggen", script([]), 0o755]]),
+        vulkan: zip([["bin/ggen", script([]), 0o755]]),
+      });
+      const auto = await resolveBinary({ binaryDir: dir, backend: "auto", manifest: source });
+      assert.equal(auto.backend, "rocm");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
 test("the default binaryDir is under the cache directory", () => {
   const saved = { ...process.env };
   try {

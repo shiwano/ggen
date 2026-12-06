@@ -41,7 +41,7 @@ export interface BinaryOptions {
   manifest?: Manifest | undefined;
 }
 
-const AUTO_ORDER: readonly GGenBackend[] = ["cuda", "vulkan", "cpu"];
+const AUTO_ORDER: readonly GGenBackend[] = ["cuda", "rocm", "vulkan", "cpu"];
 const BACKENDS: readonly GGenBackend[] = ["cpu", "cuda", "rocm", "vulkan", "metal"];
 
 let server: string | undefined;
@@ -336,10 +336,9 @@ async function detect(
   const candidates = AUTO_ORDER.filter((b) => installed.includes(b) || `${key}-${b}` in archives);
   if (candidates.length === 0) {
     const where = download ? `${binaryDir} or the manifest of ${version}` : binaryDir;
-    const rocm = installed.includes("rocm") ? '; pass backend: "rocm" to use rocm' : "";
     throw new GGenError(
       "BINARY_UNAVAILABLE",
-      `no ggen binary for ${key} in ${where}${rocm}${unreachable}`,
+      `no ggen binary for ${key} in ${where}${unreachable}`,
     );
   }
   if ((consulted || !download) && candidates.length === 1 && candidates[0] === "cpu") {

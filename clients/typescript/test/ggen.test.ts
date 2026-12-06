@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { access, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { access, readFile, rm, stat, symlink } from "node:fs/promises";
 import { once } from "node:events";
 import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
-import { platform } from "../src/binary.ts";
 import { binary, binaryDir, port, stop, temp } from "./support.ts";
 
 let bin: string;
@@ -262,13 +261,6 @@ test("a missing binary with download false is BINARY_UNAVAILABLE", async () => {
     for (const backend of ["cpu", "auto"] as const) {
       const error = await rejection(GGen.open({ binaryDir: empty, backend, download: false }));
       assert.equal((error as GGenError).code, "BINARY_UNAVAILABLE");
-    }
-    if (platform() !== "darwin-arm64") {
-      const rocm = join(empty, `${platform()}-rocm`, "bin");
-      await mkdir(rocm, { recursive: true });
-      await writeFile(join(rocm, process.platform === "win32" ? "ggen.exe" : "ggen"), "");
-      const error = await rejection(GGen.open({ binaryDir: empty, download: false }));
-      assert.match((error as GGenError).message, /backend: "rocm"/);
     }
   } finally {
     await rm(empty, { recursive: true, force: true });
