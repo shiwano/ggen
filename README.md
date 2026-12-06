@@ -51,18 +51,47 @@ ggen runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vu
 
 The same method takes every operation. Inputs that reference media take a file path.
 
+### TypeScript
+
+```ts
+await using ggen = await GGen.open();
+
+const { image } = await ggen.generate("krea2/image.generate", {
+  inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
+});
+await image.save("teapot.png");
+
+const { video } = await ggen.generate("ltx2/video.generate", {
+  inputs: {
+    prompt: "Steam rises from the spout of the teapot.",
+    images: ["teapot.png"],
+    width: 768,
+    height: 448,
+  },
+});
+await video.save("teapot.mp4");
+```
+
 ### Python
 
 ```python
 import ggen
 
 with ggen.open() as g:
-    image = g.generate("krea2/image.generate", {"prompt": "A white ceramic teapot.", "width": 1280, "height": 720})
+    image = g.generate(
+        "krea2/image.generate",
+        {"prompt": "A white ceramic teapot.", "width": 1280, "height": 720},
+    )
     image.save("teapot.png")
 
     video = g.generate(
         "ltx2/video.generate",
-        {"prompt": "Steam rises from the spout of the teapot.", "images": ["teapot.png"], "width": 768, "height": 448},
+        {
+            "prompt": "Steam rises from the spout of the teapot.",
+            "images": ["teapot.png"],
+            "width": 768,
+            "height": 448,
+        },
     )
     video.save("teapot.mp4")
 ```
@@ -73,7 +102,12 @@ with ggen.open() as g:
 require "ggen"
 
 GGen.open do |ggen|
-  image = ggen.generate("krea2/image.generate", prompt: "A white ceramic teapot.", width: 1280, height: 720)
+  image = ggen.generate(
+    "krea2/image.generate",
+    prompt: "A white ceramic teapot.",
+    width: 1280,
+    height: 720,
+  )
   image.save("teapot.png")
 end
 ```
@@ -84,7 +118,11 @@ end
 use GGen\GGen;
 
 $ggen = GGen::open();
-$image = $ggen->generate('krea2/image.generate', ['prompt' => 'A white ceramic teapot.', 'width' => 1280, 'height' => 720]);
+$image = $ggen->generate('krea2/image.generate', [
+    'prompt' => 'A white ceramic teapot.',
+    'width' => 1280,
+    'height' => 720,
+]);
 $image->save('teapot.png');
 $ggen->close();
 ```
@@ -186,7 +224,8 @@ ggen runs for as long as the game instance. The plugin also provides a Blueprint
 ### Shell
 
 ```sh
-ggen run krea2/image.generate --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
+ggen run krea2/image.generate \
+  --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
 ```
 
 ## Progress, logs, cancellation, and seeds
