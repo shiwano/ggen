@@ -40,11 +40,11 @@ fn license_files(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-fn linked_packages(target: &str, packages: &mut BTreeMap<String, PathBuf>) {
+fn linked_packages(manifest: &Path, target: &str, packages: &mut BTreeMap<String, PathBuf>) {
     let output = Command::new(env!("CARGO"))
         .args(["metadata", "--format-version", "1", "--locked"])
         .args(["--filter-platform", target, "--manifest-path"])
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"))
+        .arg(manifest)
         .output()
         .unwrap();
     assert!(
@@ -105,10 +105,10 @@ fn linked_packages(target: &str, packages: &mut BTreeMap<String, PathBuf>) {
     }
 }
 
-fn crate_licenses() -> String {
+fn crate_licenses(manifest: &Path) -> String {
     let mut packages = BTreeMap::new();
     for target in TARGETS {
-        linked_packages(target, &mut packages);
+        linked_packages(manifest, target, &mut packages);
     }
     let mut written = HashMap::new();
     let mut document = String::new();
@@ -137,13 +137,19 @@ fn crate_licenses() -> String {
 
 #[test]
 fn committed_crate_licenses_match_the_lockfile() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("licenses/crates.txt");
-    let generated = crate_licenses();
-    if std::env::var_os("UPDATE_LICENSES").is_some() {
-        fs::write(&path, &generated).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for (manifest, committed) in [
+        ("Cargo.toml", "licenses/crates.txt"),
+        ("probe/Cargo.toml", "licenses/probe-crates.txt"),
+    ] {
+        let path = root.join(committed);
+        let generated = crate_licenses(&root.join(manifest));
+        if std::env::var_os("UPDATE_LICENSES").is_some() {
+            fs::write(&path, &generated).unwrap();
+        }
+        assert!(
+            fs::read_to_string(&path).unwrap_or_default() == generated,
+            "{committed} is stale; run `make licenses`"
+        );
     }
-    assert!(
-        fs::read_to_string(&path).unwrap_or_default() == generated,
-        "licenses/crates.txt is stale; run `make licenses`"
-    );
 }
