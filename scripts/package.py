@@ -123,7 +123,7 @@ def install_windows(binary, libraries, directory):
                 continue
             shutil.copy2(source, target)
             for component in ("rocblas", "hipblaslt"):
-                if name.lower().startswith(component):
+                if name.lower().startswith((component, f"lib{component}")):
                     install_blas_kernels(source, directory, component)
             pending.append(target)
 
