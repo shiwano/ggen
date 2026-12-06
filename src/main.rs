@@ -145,6 +145,7 @@ struct Started {
     jobs: Arc<Jobs>,
     worker: std::thread::JoinHandle<()>,
     backend: String,
+    device: usize,
 }
 
 fn model_dirs(dirs: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
@@ -159,6 +160,9 @@ impl EngineArgs {
     fn start(self) -> Result<Started, String> {
         let dirs = model_dirs(self.model_dir)?;
         if self.engine == EngineKind::Fake {
+            if self.device != 0 {
+                return Err("unavailable device index".into());
+            }
             let (jobs, worker) = Jobs::fake_with_hosts(dirs, self.allow_download_hosts);
             if self.offline {
                 jobs.set_offline();
@@ -168,6 +172,7 @@ impl EngineArgs {
                 jobs,
                 worker,
                 backend,
+                device: 0,
             });
         }
         let devices = ggen::device::devices();
@@ -197,6 +202,7 @@ impl EngineArgs {
             jobs,
             worker,
             backend,
+            device: self.device,
         })
     }
 }
@@ -420,13 +426,14 @@ struct Context {
     uploads: Uploads,
     jobs: Arc<Jobs>,
     backend: String,
+    device: usize,
     key: Option<String>,
     max_job_bytes: u64,
 }
 
 impl Context {
     fn health(&self) -> Value {
-        ggen::server::health(&self.backend, &self.jobs)
+        ggen::server::health(&self.backend, self.device, &self.jobs)
     }
 }
 
@@ -661,6 +668,7 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
         jobs,
         worker,
         backend,
+        device,
     } = args.engine.start()?;
     jobs.set_ttl(Duration::from_secs(args.job_ttl));
     let context = Arc::new(Context {
@@ -668,6 +676,7 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
             .with_ttl(Duration::from_secs(args.upload_ttl)),
         jobs: jobs.clone(),
         backend,
+        device,
         key,
         max_job_bytes: args.max_job_bytes,
     });
@@ -751,11 +760,12 @@ fn session(args: SessionArgs) -> i32 {
         jobs,
         worker,
         backend,
+        device,
     } = match args.engine.start() {
         Ok(started) => started,
         Err(error) => return fail(error),
     };
-    let local = match stdio::Local::new(jobs.clone(), backend) {
+    let local = match stdio::Local::new(jobs.clone(), backend, device) {
         Ok(local) => local,
         Err(error) => return fail(error.to_string()),
     };

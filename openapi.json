@@ -1229,6 +1229,10 @@
             ],
             "type": "string"
           },
+          "device": {
+            "description": "`index` of the device in `devices` that runs jobs.",
+            "type": "integer"
+          },
           "devices": {
             "items": {
               "$ref": "#/components/schemas/Device"
@@ -1259,6 +1263,7 @@
           "status",
           "version",
           "backend",
+          "device",
           "devices",
           "loaded"
         ],

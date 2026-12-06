@@ -10,21 +10,23 @@ pub struct Local {
     jobs: Arc<Jobs>,
     uploads: Uploads,
     backend: String,
+    device: usize,
 }
 
 impl Local {
-    pub fn new(jobs: Arc<Jobs>, backend: String) -> std::io::Result<Self> {
+    pub fn new(jobs: Arc<Jobs>, backend: String, device: usize) -> std::io::Result<Self> {
         Ok(Self {
             jobs,
             uploads: Uploads::new()?,
             backend,
+            device,
         })
     }
 }
 
 impl Backend for Local {
     fn health(&self) -> Result<Value, Error> {
-        Ok(health(&self.backend, &self.jobs))
+        Ok(health(&self.backend, self.device, &self.jobs))
     }
     fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
         self.uploads

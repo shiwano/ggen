@@ -643,6 +643,7 @@
           "status",
           "version",
           "backend",
+          "device",
           "devices",
           "loaded"
         ],
@@ -665,6 +666,10 @@
               "metal",
               "cpu"
             ]
+          },
+          "device": {
+            "type": "integer",
+            "description": "`index` of the device in `devices` that runs jobs."
           },
           "devices": {
             "type": "array",
