@@ -8,21 +8,30 @@ import urllib.request
 from pathlib import Path
 
 NAME = re.compile(r"ggen-(?P<key>[a-z0-9_]+-[a-z0-9_]+-[a-z]+)\.zip")
+PROBE = re.compile(r"ggen-probe-(?P<key>[a-z0-9_]+-[a-z0-9_]+)(\.exe)?")
+
+
+def asset(path, version, repo):
+    return {
+        "url": f"https://github.com/{repo}/releases/download/v{version}/{path.name}",
+        "sha256": Path(f"{path}.sha256").read_text().split()[0],
+        "size": path.stat().st_size,
+    }
 
 
 def write(dist, version, repo):
     archives = {}
-    for archive in sorted(dist.glob("ggen-*.zip")):
-        key = NAME.fullmatch(archive.name)["key"]
-        digest = archive.with_suffix(".zip.sha256").read_text().split()[0]
-        archives[key] = {
-            "url": f"https://github.com/{repo}/releases/download/v{version}/{archive.name}",
-            "sha256": digest,
-            "size": archive.stat().st_size,
-        }
+    for path in sorted(dist.glob("ggen-*.zip")):
+        if not (match := NAME.fullmatch(path.name)):
+            raise ValueError(f"{path.name} is not an archive name")
+        archives[match["key"]] = asset(path, version, repo)
     if not archives:
         raise FileNotFoundError(f"{dist}/ggen-*.zip")
-    manifest = {"version": version, "archives": archives}
+    probes = {match["key"]: asset(path, version, repo) for path in sorted(dist.glob("ggen-probe-*"))
+              if (match := PROBE.fullmatch(path.name))}
+    if not probes:
+        raise FileNotFoundError(f"{dist}/ggen-probe-*")
+    manifest = {"version": version, "archives": archives, "probes": probes}
     (dist / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
@@ -69,7 +78,9 @@ def verify(path, draft=None, repo=None):
             return urllib.request.urlopen(entry["url"], timeout=60)
 
     failed = False
-    for key, entry in manifest["archives"].items():
+    entries = [*manifest["archives"].items(),
+               *((f"probe {key}", value) for key, value in manifest.get("probes", {}).items())]
+    for key, entry in entries:
         digest = hashlib.sha256()
         size = 0
         with open_archive(entry) as response:

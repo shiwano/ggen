@@ -264,9 +264,24 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP/vulkanrt.zip" $env:RUNNER_TEMP
           "$env:RUNNER_TEMP\$name\x64" >> $env:GITHUB_PATH
       - run: python scripts/build_archive.py --smoke
+  probe:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: python scripts/build_probe.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ggen-probe-${{ matrix.os }}
+          path: dist/*
   publish:
     if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
-    needs: smoke
+    needs: [smoke, probe]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -293,7 +308,8 @@ jobs:
             range="$previous..$GITHUB_SHA"
           fi
           git log --format='- %s (%h)' --invert-grep --grep='^🔮' "$range" -- \
-            src engines thirdparty build.rs Cargo.toml Cargo.lock scripts/package.py scripts/build_archive.py licenses > notes.md
+            src probe engines thirdparty build.rs Cargo.toml Cargo.lock scripts/package.py scripts/build_archive.py \
+            scripts/build_probe.py licenses > notes.md
           if [ -n "${previous:-}" ]; then
             printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
               "$REPO" "$previous" "$TAG" >> notes.md

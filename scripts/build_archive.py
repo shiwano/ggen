@@ -12,6 +12,12 @@ from pathlib import Path
 from package import smoke
 
 
+def platform_name():
+    machine = platform.machine().lower()
+    machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(machine, machine)
+    return f"{platform.system().lower()}-{machine}"
+
+
 def verify():
     archives = sorted(Path("dist").glob("*.zip"))
     if not archives:
@@ -76,9 +82,7 @@ def build(cache_only=False, skip_smoke=False):
         for pattern in ["cudart64_*.dll", "cublas64_*.dll", "cublasLt64_*.dll"]:
             dll, = (Path(os.environ["CUDA_PATH"]) / "bin").glob(pattern)
             command += ["--runtime", str(dll)]
-    machine = platform.machine().lower()
-    machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(machine, machine)
-    name = f"ggen-{platform.system().lower()}-{machine}-{backend}.zip"
+    name = f"ggen-{platform_name()}-{backend}.zip"
     if skip_smoke:
         command += ["--skip-smoke"]
     subprocess.run(command + ["--archive", str(Path("dist") / name)], check=True)
