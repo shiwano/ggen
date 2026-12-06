@@ -2,17 +2,21 @@
 
 ## Design Policy
 
-**The server holds no state between requests.** A request carries resolved inputs, and the caller owns job IDs, dependencies between jobs and retries. The job ID is the idempotency key; resubmitting one before the job expires never runs the job twice.
+**A request stands alone.** It carries resolved inputs and never names another job; dependencies between jobs and retries are the caller's.
 
-**A reused session leaves no trace.** A job run on a session another job loaded must produce what a fresh server produces.
+**A reused session leaves no trace.** A job on a session another job loaded produces the bytes a fresh server produces.
 
-**Reject before generating.** An unsupported operation or an invalid input is a validation error at submission, never a failure after weights load.
+**Engines are upstream's.** Sources under `engines/` are never edited here; what a C API lacks is added upstream and pulled in.
 
-**Engine sources under `engines/` are never edited here.** The server calls each engine through its C API only; what the C API lacks is added upstream and pulled in.
+**Defaults are compiled in.** An operation's schema, its defaults and the sha256 of its default weights ship in the binary.
+
+**The binary is the whole install.** No feature needs an interpreter, a helper process or an install step.
+
+**The network only fetches.** Outbound requests download the binary and weights.
 
 ## Commits
 
-The subject is `<scope>: ` followed by an imperative sentence. The body states what holds after the change, in the present tense, then what made it necessary when that is not evident; it is where the reason lives, and never lists files or narrates the work. Its lines wrap at 80 characters.
+The subject is `<scope>: ` followed by an imperative sentence. The body states what holds after the change, in the present tense, then what made it necessary when that is not evident; it never lists files or narrates the work. Its lines wrap at 80 characters.
 
 The scope is `engine` for `engines/`, the directory name for `clients/<language>`, and `ggen` for everything else.
 
@@ -46,6 +50,8 @@ An error that reaches a job or a response is a `crate::error::Error` carrying a 
 
 ### Jobs and sessions
 
+The caller chooses the job ID, and it is the idempotency key: resubmitting one before the job expires never runs the job twice.
+
 A **session** is an engine context loaded for one model configuration. Queued jobs that can reuse the loaded session run first, then by submission order (`src/server/jobs.rs`). `Session` (`src/session.rs`) is the one boundary to the engines; the model-independent tests inject their own through `Jobs::with_loader`.
 
 ### Probe
@@ -60,8 +66,7 @@ A change to real-model behavior needs an A/B run against the merge base, with `t
 make ab BACKEND=<backend> [MODEL_DIR=<dir>] [BASE=main] [CASES="<family> <family>/<case>"]
 ```
 
-The merge base is built in the worktree `target/ab-base`. `CASES=cross-engine/stable_audio-krea2` compares both engine switches with fresh
-servers. On CUDA, `RESERVE_MIB=512` reserves 512 MiB throughout the A/B run.
+The merge base is built in the worktree `target/ab-base`. `CASES=cross-engine/stable_audio-krea2` compares both engine switches with fresh servers. On CUDA, `RESERVE_MIB=512` reserves 512 MiB throughout the A/B run.
 
 `tests/models/compare.py` compares session reuse, a configuration switch and a fresh server; `tests/models/run.py` runs a single request. Both take `--server target/release/ggen`.
 
