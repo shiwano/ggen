@@ -24,6 +24,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'ruby/setup-ruby@v1.348.0'
         - 'rubygems/configure-rubygems-credentials@v2.2.0'
+    '.github/workflows/release-rust.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'rust-lang/crates-io-auth-action@v1.0.6'
     '.github/workflows/release-typescript.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
@@ -84,3 +87,8 @@ dependencies:
         commit: 'sha1-c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f'
         owner_id: 208761
         repo_id: 631633510
+    'rust-lang/crates-io-auth-action@v1.0.6':
+        ref: 'v1.0.6'
+        commit: 'sha1-3268eb413133e2960fa4ae0e963ca76380c54cd9'
+        owner_id: 5430905
+        repo_id: 1008931044

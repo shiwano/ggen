@@ -1,0 +1,386 @@
+//! Runs `tests/conformance/binaries.json` against the binary resolution.
+
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+use crate::binary::{DownloadProgress, default_binary_dir, hex, platform};
+use crate::resolver::{BinaryOptions, Resolved, list_devices, resolve_binary};
+use crate::{Backend, Device, Error, SERVER_VERSION};
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+#[derive(Default)]
+struct State {
+    manifest: Option<(u16, Vec<u8>)>,
+    requests: Vec<String>,
+}
+
+/// The release server of the cases.
+struct Release {
+    url: String,
+    files: Arc<BTreeMap<String, Vec<u8>>>,
+    state: Arc<Mutex<State>>,
+}
+
+impl Release {
+    fn start(files: Arc<BTreeMap<String, Vec<u8>>>) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let state = Arc::new(Mutex::new(State::default()));
+        let (served, shared) = (files.clone(), state.clone());
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { return };
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                if reader.read_line(&mut line).is_err() {
+                    continue;
+                }
+                loop {
+                    let mut header = String::new();
+                    if reader.read_line(&mut header).unwrap_or(0) <= 2 {
+                        break;
+                    }
+                }
+                let path = line.split(' ').nth(1).unwrap_or_default().to_owned();
+                let (status, body) = {
+                    let mut state = shared.lock().unwrap();
+                    state.requests.push(path.clone());
+                    if path == format!("/v{SERVER_VERSION}/manifest.json") {
+                        state.manifest.clone().unwrap_or((404, Vec::new()))
+                    } else if let Some(code) = path.strip_prefix("/status/") {
+                        (code.parse().unwrap(), Vec::new())
+                    } else if let Some(file) = served.get(&path) {
+                        (200, file.clone())
+                    } else {
+                        (404, Vec::new())
+                    }
+                };
+                let head = format!(
+                    "HTTP/1.1 {status} Status\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(head.as_bytes());
+                let _ = stream.write_all(&body);
+            }
+        });
+        Self { url, files, state }
+    }
+
+    fn entry(&self, spec: &Value, path: impl Fn(&str) -> String) -> Value {
+        if let Some(status) = spec["status"].as_u64() {
+            return json!({
+                "url": format!("{}/status/{status}", self.url),
+                "sha256": "0".repeat(64),
+                "size": 1,
+            });
+        }
+        let name = spec.as_str().or_else(|| spec["archive"].as_str()).unwrap();
+        let body = &self.files[&path(name)];
+        let digest = spec["sha256"]
+            .as_str()
+            .map_or_else(|| hex(&Sha256::digest(body)), str::to_owned);
+        json!({ "url": self.url.clone() + &path(name), "sha256": digest, "size": body.len() })
+    }
+
+    fn manifest(&self, spec: &Value, platform: &str) -> Value {
+        let archives: serde_json::Map<String, Value> = spec["archives"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(backend, archive)| {
+                (
+                    format!("{platform}-{backend}"),
+                    self.entry(archive, |name| format!("/archives/{name}.zip")),
+                )
+            })
+            .collect();
+        let mut manifest = json!({
+            "version": spec["version"].as_str().unwrap_or(SERVER_VERSION),
+            "archives": archives,
+        });
+        if spec["probe"].is_string() {
+            manifest["probes"] = json!({
+                platform: self.entry(&spec["probe"], |name| format!("/binaries/{name}")),
+            });
+        }
+        manifest
+    }
+}
+
+fn script(binary: &Value) -> Vec<u8> {
+    let mut lines = vec!["#!/bin/sh".to_owned()];
+    if binary["probe"] == true {
+        lines.push("[ $# -eq 0 ] || exit 2".into());
+    }
+    if let Some(code) = binary["exit"].as_i64() {
+        lines.push(format!("exit {code}"));
+    }
+    let version = binary["version"].as_str().unwrap_or(SERVER_VERSION);
+    let devices: Vec<Value> = binary["devices"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|b| json!({ "backend": b, "index": 0, "name": b, "memoryTotal": 1 }))
+        .collect();
+    lines.push(format!(
+        r#"[ "$1" = --version ] && {{ echo "ggen {version}"; exit; }}"#
+    ));
+    lines.push(format!("echo '{}'", json!({ "devices": devices })));
+    (lines.join("\n") + "\n").into_bytes()
+}
+
+fn files(fixtures: &Value) -> BTreeMap<String, Vec<u8>> {
+    let binaries = fixtures["binaries"].as_object().unwrap();
+    let mut files: BTreeMap<String, Vec<u8>> = binaries
+        .iter()
+        .map(|(name, binary)| (format!("/binaries/{name}"), script(binary)))
+        .collect();
+    for (name, archive) in fixtures["archives"].as_object().unwrap() {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (path, content) in archive.as_object().unwrap() {
+            let options = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated);
+            let (options, data) = match content.as_str() {
+                Some(binary) => (options.unix_permissions(0o755), script(&binaries[binary])),
+                None => (
+                    options.unix_permissions(0o644),
+                    content["text"].as_str().unwrap().as_bytes().to_vec(),
+                ),
+            };
+            zip.start_file(path, options).unwrap();
+            zip.write_all(&data).unwrap();
+        }
+        let bytes = zip.finish().unwrap().into_inner();
+        files.insert(format!("/archives/{name}.zip"), bytes);
+    }
+    files
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn binaries() {
+    let fixtures: Value = serde_json::from_slice(
+        &std::fs::read(root().join("tests/conformance/binaries.json")).unwrap(),
+    )
+    .unwrap();
+    let platform = platform().unwrap();
+    let files = Arc::new(files(&fixtures));
+    for case in fixtures["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let skipped = case["skip"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|prefix| platform.starts_with(prefix.as_str().unwrap()));
+        if skipped {
+            continue;
+        }
+        let release = Release::start(files.clone());
+        let dir = tempfile::TempDir::new().unwrap();
+        for (i, step) in case["steps"].as_array().unwrap().iter().enumerate() {
+            let text = step
+                .to_string()
+                .replace("{platform}", platform)
+                .replace("{version}", SERVER_VERSION)
+                .replace("{binaryDir}", &dir.path().to_string_lossy());
+            let step: Value = serde_json::from_str(&text).unwrap();
+            run_step(&release, &step, dir.path(), platform)
+                .await
+                .unwrap_or_else(|failure| panic!("{name}: step {i}: {failure}"));
+        }
+    }
+}
+
+enum Outcome {
+    Resolved(Resolved),
+    Devices(Vec<Device>),
+    Path(PathBuf),
+}
+
+async fn run_step(
+    release: &Release,
+    step: &Value,
+    dir: &Path,
+    platform: &str,
+) -> Result<(), String> {
+    if let Some(spec) = step.get("release") {
+        let served = match spec["status"].as_u64() {
+            Some(status) => (status as u16, Vec::new()),
+            None => (
+                200,
+                release.manifest(spec, platform).to_string().into_bytes(),
+            ),
+        };
+        release.state.lock().unwrap().manifest = Some(served);
+    }
+    if let Some(spec) = step.get("save") {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(
+            dir.join("manifest.json"),
+            release.manifest(spec, platform).to_string(),
+        )
+        .unwrap();
+    }
+    for (path, text) in step["write"].as_object().into_iter().flatten() {
+        std::fs::write(dir.join(path), text.as_str().unwrap()).unwrap();
+    }
+    if let Some(path) = step["remove"].as_str() {
+        let path = dir.join(path);
+        if path.is_dir() {
+            std::fs::remove_dir_all(path).unwrap();
+        } else {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+    release.state.lock().unwrap().requests.clear();
+
+    let downloaded = Arc::new(Mutex::new(None::<DownloadProgress>));
+    let progress = downloaded.clone();
+    let options = |download: &Value| BinaryOptions {
+        binary_dir: Some(dir.to_path_buf()),
+        download: download.as_bool().unwrap_or(true),
+        on_download: Some(Arc::new({
+            let progress = progress.clone();
+            move |d: &DownloadProgress| *progress.lock().unwrap() = Some(*d)
+        })),
+        releases: Some(release.url.clone()),
+    };
+    let outcome: Result<Outcome, Error> = if let Some(resolve) = step.get("resolve") {
+        let backend = resolve["backend"]
+            .as_str()
+            .filter(|b| *b != "auto")
+            .map(|b| b.parse::<Backend>().unwrap());
+        resolve_binary(options(&resolve["download"]), backend)
+            .await
+            .map(Outcome::Resolved)
+    } else if let Some(list) = step.get("listDevices") {
+        list_devices(options(&list["download"]))
+            .await
+            .map(Outcome::Devices)
+    } else if let Some(spec) = step.get("defaultBinaryDir") {
+        let env = spec["env"].clone();
+        default_binary_dir(spec["version"].as_str().unwrap(), |name| {
+            match env.get(name) {
+                Some(Value::String(value)) => Some(OsString::from(value)),
+                Some(_) => None,
+                None => std::env::var_os(name),
+            }
+        })
+        .map(Outcome::Path)
+    } else {
+        Ok(Outcome::Path(PathBuf::new()))
+    };
+
+    let expect = &step["expect"];
+    let outcome = match (outcome, expect.get("error")) {
+        (Err(e), Some(want)) => {
+            if want["code"] != e.code.as_str() {
+                return Err(format!("code: want {}, got {e}", want["code"]));
+            }
+            if let Some(pattern) = want["message"].as_str()
+                && !regex::Regex::new(pattern).unwrap().is_match(&e.message)
+            {
+                return Err(format!(
+                    "message {:?} does not match {pattern:?}",
+                    e.message
+                ));
+            }
+            None
+        }
+        (Err(e), None) => return Err(e.to_string()),
+        (Ok(_), Some(want)) => return Err(format!("want {want}, got success")),
+        (Ok(outcome), None) => Some(outcome),
+    };
+    if let Some(backend) = expect["backend"].as_str() {
+        match &outcome {
+            Some(Outcome::Resolved(r)) if r.backend.as_str() == backend => {}
+            _ => return Err(format!("backend: want {backend}")),
+        }
+    }
+    if let Some(path) = expect["path"].as_str() {
+        let got = match &outcome {
+            Some(Outcome::Resolved(r)) => r.path.clone(),
+            Some(Outcome::Path(p)) => p.clone(),
+            _ => PathBuf::new(),
+        };
+        if Path::new(path) != got {
+            return Err(format!("path: want {path}, got {}", got.display()));
+        }
+        #[cfg(unix)]
+        if matches!(outcome, Some(Outcome::Resolved(_))) {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&got).map(|m| m.permissions().mode());
+            if !mode.is_ok_and(|mode| mode & 0o111 != 0) {
+                return Err(format!("{} is not executable", got.display()));
+            }
+        }
+    }
+    if let Some(devices) = expect["devices"].as_array() {
+        let want: Vec<Device> = devices
+            .iter()
+            .map(|b| Device {
+                backend: b.as_str().unwrap().parse().unwrap(),
+                index: 0,
+                name: b.as_str().unwrap().into(),
+                memory_total: 1,
+            })
+            .collect();
+        match &outcome {
+            Some(Outcome::Devices(listed)) if *listed == want => {}
+            Some(Outcome::Devices(listed)) => {
+                return Err(format!("devices: want {want:?}, got {listed:?}"));
+            }
+            _ => return Err("devices: none listed".into()),
+        }
+    }
+    for (path, text) in expect["files"].as_object().into_iter().flatten() {
+        let data = std::fs::read_to_string(dir.join(path)).unwrap_or_default();
+        if data != text.as_str().unwrap() {
+            return Err(format!("{path}: want {text}, got {data:?}"));
+        }
+    }
+    if let Some(archive) = expect["downloaded"].as_str() {
+        let size = release.files[&format!("/archives/{archive}.zip")].len() as u64;
+        let last = *downloaded.lock().unwrap();
+        if !last.is_some_and(|d| d.completed == size && d.total == size) {
+            return Err(format!("downloaded: want {size}, got {last:?}"));
+        }
+    }
+    if let Some(requests) = expect["requests"].as_array() {
+        let got = release.state.lock().unwrap().requests.clone();
+        let want: Vec<&str> = requests.iter().map(|r| r.as_str().unwrap()).collect();
+        if want != got {
+            return Err(format!("requests: want {want:?}, got {got:?}"));
+        }
+    }
+    if let Some(entries) = expect["entries"].as_array() {
+        let mut want: Vec<&str> = entries.iter().map(|e| e.as_str().unwrap()).collect();
+        want.sort();
+        let mut got: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        got.sort();
+        if want != got {
+            return Err(format!("entries: want {want:?}, got {got:?}"));
+        }
+    }
+    if let Some(spec) = expect.get("saved") {
+        let saved: Value =
+            serde_json::from_slice(&std::fs::read(dir.join("manifest.json")).unwrap()).unwrap();
+        let want = release.manifest(spec, platform);
+        if saved != want {
+            return Err(format!("saved: want {want}, got {saved}"));
+        }
+    }
+    Ok(())
+}

@@ -1,0 +1,368 @@
+//! Generates `src/kinds.rs` from `openapi.json` with `UPDATE_KINDS=1`, and otherwise checks it.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::io::Write as _;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+use serde_json::Value;
+
+const OUTPUT_TYPES: [(&str, &str); 4] = [
+    ("image", "Image"),
+    ("images", "Images"),
+    ("audio", "Audio"),
+    ("video", "Video"),
+];
+
+#[test]
+fn kinds_match_openapi() {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = crate_dir.join("../..");
+    let spec: Value =
+        serde_json::from_slice(&std::fs::read(root.join("openapi.json")).unwrap()).unwrap();
+    let source = format(&generate(&spec["components"]["schemas"]), &root);
+    let path = crate_dir.join("src/kinds.rs");
+    if std::env::var_os("UPDATE_KINDS").is_some() {
+        std::fs::write(&path, &source).unwrap();
+    }
+    let committed = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(
+        committed == source,
+        "src/kinds.rs is stale; run `make openapi`"
+    );
+}
+
+fn format(source: &str, root: &Path) -> String {
+    let mut rustfmt = Command::new("rustfmt")
+        .args(["--edition", "2024", "--emit", "stdout", "--config-path"])
+        .arg(root.join("rustfmt.toml"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("rustfmt");
+    rustfmt
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(source.as_bytes())
+        .unwrap();
+    let output = rustfmt.wait_with_output().unwrap();
+    assert!(output.status.success(), "rustfmt failed on:\n{source}");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn generate(schemas: &Value) -> String {
+    let mut b = String::from(
+        "// Code generated from openapi.json by tests/kinds.rs. DO NOT EDIT.\n\n\
+         use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
+         use crate::error::Result;\n\
+         use crate::outputs::{Audio, Image, Images, RawResult, Video, take, take_optional};\n\
+         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, GuideMedia, Media, Request, VideoFormats, VideoInput,\n    decode_request, encode, is_default, sealed,\n};\n\n",
+    );
+
+    let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c.as_str().unwrap())
+        .chain(["BINARY_UNAVAILABLE", "PROCESS_EXITED"])
+        .collect();
+    b += "/// The kind of an [`Error`](crate::Error): one of the server's error codes, \
+          [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].\n\
+          #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n#[non_exhaustive]\npub enum Code {\n";
+    for code in &codes {
+        writeln!(b, "{},", pascal(&code.to_lowercase(), '_')).unwrap();
+    }
+    b += "}\n\nimpl Code {\npub fn as_str(self) -> &'static str {\nmatch self {\n";
+    for code in &codes {
+        writeln!(
+            b,
+            "Code::{} => {code:?},",
+            pascal(&code.to_lowercase(), '_')
+        )
+        .unwrap();
+    }
+    b += "}\n}\n\n/// The code of `name`, [`Code::Internal`] for one this crate does not know.\n\
+          pub(crate) fn parse(name: &str) -> Code {\nmatch name {\n";
+    for code in &codes {
+        writeln!(
+            b,
+            "{code:?} => Code::{},",
+            pascal(&code.to_lowercase(), '_')
+        )
+        .unwrap();
+    }
+    b += "_ => Code::Internal,\n}\n}\n}\n";
+
+    let mapping = schemas["JobRequest"]["discriminator"]["mapping"]
+        .as_object()
+        .unwrap();
+    let kinds: BTreeMap<&str, &str> = mapping
+        .iter()
+        .filter(|(kind, _)| *kind != "fetch")
+        .map(|(kind, r)| (kind.as_str(), ref_name(r.as_str().unwrap())))
+        .collect();
+
+    b += "\n/// The input keys of `kind` that hold files.\n\
+          pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {\nmatch kind {\n";
+    for (kind, schema) in &kinds {
+        let keys: Vec<String> = schemas[schema]["x-media-inputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|k| format!("{k}"))
+            .collect();
+        if !keys.is_empty() {
+            writeln!(b, "{kind:?} => &[{}],", keys.join(", ")).unwrap();
+        }
+    }
+    b += "_ => &[],\n}\n}\n";
+
+    for (kind, schema) in &kinds {
+        write_kind(
+            &mut b,
+            kind,
+            schema.strip_suffix("Request").unwrap(),
+            &schemas[schema],
+        );
+    }
+    b
+}
+
+fn write_kind(b: &mut String, kind: &str, name: &str, s: &Value) {
+    let props = &s["properties"];
+    let formats = match &props["formats"] {
+        Value::Null => None,
+        f if f["oneOf"].as_array().is_some_and(|o| o.len() == 2) => Some("VideoFormats"),
+        f if f["properties"]
+            .as_object()
+            .is_some_and(|p| p.keys().eq(["audio"])) =>
+        {
+            Some("AudioFormats")
+        }
+        _ => panic!("{kind}: unsupported formats"),
+    };
+    writeln!(
+        b,
+        "\n/// A request of `{kind}`.\n\
+         #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]\n\
+         pub struct {name} {{\npub inputs: {name}Inputs,\n#[serde(default)]\npub params: {name}Params,"
+    )
+    .unwrap();
+    if let Some(formats) = formats {
+        writeln!(
+            b,
+            "#[serde(default, skip_serializing_if = \"is_default\")]\npub formats: {formats},"
+        )
+        .unwrap();
+    }
+    writeln!(
+        b,
+        "#[serde(default, skip_serializing_if = \"is_default\")]\npub components: {name}Components,\n}}"
+    )
+    .unwrap();
+
+    write_fields(
+        b,
+        &format!("{name}Inputs"),
+        &format!("The inputs of `{kind}`."),
+        &props["inputs"],
+    );
+    write_fields(
+        b,
+        &format!("{name}Params"),
+        &format!("The params of `{kind}`; `None` takes the default."),
+        &props["params"],
+    );
+
+    writeln!(
+        b,
+        "\n/// The components of `{kind}`; `None` takes the default.\n\
+         #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]\npub struct {name}Components {{"
+    )
+    .unwrap();
+    for (key, component) in sorted(&props["components"]["properties"]) {
+        let r = ref_name(component["$ref"].as_str().unwrap());
+        assert!(
+            r == "Component" || r == "ComponentWithLoras",
+            "{kind}: components.{key}: unexpected {r}"
+        );
+        write_field(
+            b,
+            key,
+            &format!("Option<{r}>"),
+            "skip_serializing_if = \"Option::is_none\"",
+        );
+    }
+    b.push_str("}\n");
+
+    let frames = s["x-frame-outputs"].as_object();
+    let mut outputs: BTreeMap<&str, (&str, bool)> = BTreeMap::new();
+    for source in [s["x-outputs"].as_object(), frames].into_iter().flatten() {
+        for (key, o) in source {
+            let t = OUTPUT_TYPES
+                .iter()
+                .find(|(t, _)| *t == o["type"])
+                .unwrap_or_else(|| panic!("{kind}: output {key} of unknown type"))
+                .1;
+            let required = frames.is_none() && o["required"] == true;
+            outputs.insert(key, (t, required));
+        }
+    }
+    write!(b, "\n/// The result of `{kind}`.").unwrap();
+    if frames.is_some() {
+        b.push_str(" With `formats.video` PNG it has the frame outputs, else the others.");
+    }
+    writeln!(b, "\n#[derive(Clone, Debug)]\npub struct {name}Result {{").unwrap();
+    for (key, (t, required)) in &outputs {
+        let t = if *required {
+            t.to_string()
+        } else {
+            format!("Option<{t}>")
+        };
+        writeln!(b, "pub {}: {t},", snake(key)).unwrap();
+    }
+    writeln!(
+        b,
+        "/// The request as run, with defaults and the seed filled in.\npub request: {name},\n}}\n\n\
+         impl sealed::Sealed for {name} {{}}\n\n\
+         impl Request for {name} {{\ntype Result = {name}Result;\n\n\
+         fn encode(&self) -> Result<Value> {{\nencode({kind:?}, self)\n}}\n\n\
+         fn decode(mut result: RawResult) -> Result<{name}Result> {{\nOk({name}Result {{"
+    )
+    .unwrap();
+    for (key, (_, required)) in &outputs {
+        let take = if *required { "take" } else { "take_optional" };
+        writeln!(b, "{}: {take}(&mut result.outputs, {key:?})?,", snake(key)).unwrap();
+    }
+    b.push_str("request: decode_request(result.request)?,\n})\n}\n}\n");
+}
+
+fn write_fields(b: &mut String, type_name: &str, doc: &str, s: &Value) {
+    writeln!(
+        b,
+        "\n/// {doc}\n#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]\npub struct {type_name} {{"
+    )
+    .unwrap();
+    let required: Vec<&str> = s["required"]
+        .as_array()
+        .map(|r| r.iter().map(|k| k.as_str().unwrap()).collect())
+        .unwrap_or_default();
+    for (key, field) in sorted(&s["properties"]) {
+        let (t, list) = field_type(&format!("{type_name}.{key}"), field);
+        if required.contains(&key.as_str()) {
+            let attrs = if list { "default" } else { "" };
+            write_field(b, key, &t, attrs);
+        } else if list {
+            write_field(
+                b,
+                key,
+                &t,
+                "default, skip_serializing_if = \"Vec::is_empty\"",
+            );
+        } else {
+            write_field(
+                b,
+                key,
+                &format!("Option<{t}>"),
+                "skip_serializing_if = \"Option::is_none\"",
+            );
+        }
+    }
+    b.push_str("}\n");
+}
+
+fn write_field(b: &mut String, key: &str, t: &str, attrs: &str) {
+    let name = snake(key);
+    let mut attrs: Vec<String> = attrs
+        .split(", ")
+        .filter(|a| !a.is_empty())
+        .map(str::to_owned)
+        .collect();
+    if name != key {
+        attrs.insert(0, format!("rename = {key:?}"));
+    }
+    if !attrs.is_empty() {
+        writeln!(b, "#[serde({})]", attrs.join(", ")).unwrap();
+    }
+    writeln!(b, "pub {name}: {t},").unwrap();
+}
+
+fn field_type(path: &str, s: &Value) -> (String, bool) {
+    let non_negative = s["minimum"].as_f64().is_some_and(|m| m >= 0.0);
+    let t = match s["type"].as_str() {
+        Some("integer") if s["format"] == "int64" => {
+            if non_negative {
+                "u64"
+            } else {
+                "i64"
+            }
+        }
+        Some("integer") => {
+            if non_negative {
+                "u32"
+            } else {
+                "i32"
+            }
+        }
+        Some("number") => "f64",
+        Some("string") => "String",
+        Some("boolean") => "bool",
+        Some("array") => {
+            let items = &s["items"];
+            let t = match items["$ref"].as_str().map(ref_name) {
+                Some("MediaRef") => "Media",
+                Some("GuideMedia") => "GuideMedia",
+                _ if items["oneOf"]
+                    .as_array()
+                    .is_some_and(|o| o.len() == 2 && !o[1]["properties"]["frames"].is_null()) =>
+                {
+                    match items["oneOf"][1]["properties"]["fps"]["type"].as_str() {
+                        Some("integer") => "VideoInput<u32>",
+                        Some("number") => "VideoInput<f64>",
+                        _ => panic!("{path}: unsupported fps"),
+                    }
+                }
+                _ => panic!("{path}: unsupported schema"),
+            };
+            return (format!("Vec<{t}>"), true);
+        }
+        _ => panic!("{path}: unsupported schema"),
+    };
+    (t.into(), false)
+}
+
+/// The properties of `s` by key, whatever the order of serde_json's map.
+fn sorted(s: &Value) -> BTreeMap<&String, &Value> {
+    s.as_object().into_iter().flatten().collect()
+}
+
+fn ref_name(r: &str) -> &str {
+    &r[r.rfind('/').map_or(0, |i| i + 1)..]
+}
+
+fn words(key: &str, sep: char) -> Vec<String> {
+    if key.contains(sep) {
+        return key.split(sep).map(str::to_lowercase).collect();
+    }
+    let mut words = vec![String::new()];
+    for c in key.chars() {
+        if c.is_ascii_uppercase() && !words.last().unwrap().is_empty() {
+            words.push(String::new());
+        }
+        words.last_mut().unwrap().push(c.to_ascii_lowercase());
+    }
+    words
+}
+
+fn pascal(key: &str, sep: char) -> String {
+    words(key, sep)
+        .iter()
+        .map(|w| w[..1].to_uppercase() + &w[1..])
+        .collect()
+}
+
+fn snake(key: &str) -> String {
+    words(key, '_').join("_")
+}

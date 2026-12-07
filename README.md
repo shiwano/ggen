@@ -181,15 +181,33 @@ return steam.Video.Save("teapot.webm")
 ```rust
 let ggen = GGen::open().await?;
 
-let image = ggen
+let teapot = ggen
     .generate(Krea2ImageGenerate {
-        prompt: "A white ceramic teapot.".into(),
-        width: 1280,
-        height: 720,
+        inputs: Krea2ImageGenerateInputs {
+            prompt: "A white ceramic teapot.".into(),
+            width: 1280,
+            height: 720,
+        },
         ..Default::default()
     })
     .await?;
-image.save("teapot.png").await?;
+teapot.image.save("teapot.png").await?;
+
+let steam = ggen
+    .generate(Ltx2VideoGenerate {
+        inputs: Ltx2VideoGenerateInputs {
+            prompt: "Steam rises from the spout of the teapot.".into(),
+            images: vec!["teapot.png".into()],
+            width: 768,
+            height: 448,
+            ..Default::default()
+        },
+        ..Default::default()
+    })
+    .await?;
+if let Some(video) = steam.video {
+    video.save("teapot.webm").await?;
+}
 ```
 
 ### C#

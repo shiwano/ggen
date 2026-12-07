@@ -1,0 +1,533 @@
+//! Image, video and audio generation with a `ggen session` child process, which [`GGen::open`]
+//! downloads on first use.
+//!
+//! ```no_run
+//! use ggen_rs::{GGen, Krea2ImageGenerate, Krea2ImageGenerateInputs};
+//!
+//! # async fn run() -> Result<(), Box<dyn std::error::Error>> {
+//! let ggen = GGen::open().await?;
+//! let teapot = ggen
+//!     .generate(Krea2ImageGenerate {
+//!         inputs: Krea2ImageGenerateInputs {
+//!             prompt: "A white ceramic teapot.".into(),
+//!             width: 1280,
+//!             height: 720,
+//!         },
+//!         ..Default::default()
+//!     })
+//!     .await?;
+//! teapot.image.save("teapot.png").await?;
+//! ggen.close().await;
+//! # Ok(())
+//! # }
+//! ```
+
+mod binary;
+mod error;
+mod kinds;
+mod outputs;
+mod request;
+mod resolver;
+mod session;
+mod version;
+
+#[cfg(test)]
+mod tests;
+
+use std::ffi::OsString;
+use std::fmt;
+use std::future::{Future, IntoFuture};
+use std::path::PathBuf;
+use std::pin::Pin;
+use std::sync::Arc;
+
+use serde::Deserialize;
+
+pub use binary::{Backend, Device, DownloadProgress};
+pub use error::{Code, Error, LogRecord, Result};
+pub use kinds::*;
+pub use outputs::{Audio, AudioTrack, File, Image, Images, Output, RawResult, Video};
+pub use request::{
+    AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, GuideMedia, Lora,
+    Media, Raw, Request, VideoFormat, VideoFormats, VideoInput,
+};
+pub use version::{SERVER_VERSION, VERSION};
+
+use binary::{platform, relay_backend};
+use outputs::Moves;
+use resolver::{BinaryOptions, list_devices, resolve_binary};
+use session::{JobEvent, Session};
+
+/// A `ggen session` process. It lives until [`GGen::close`], or until it is dropped, which ends
+/// the process without waiting for it.
+pub struct GGen {
+    session: Session,
+    moves: Arc<Moves>,
+}
+
+/// Options of [`GGen`], from [`GGen::builder`].
+#[derive(Clone)]
+pub struct Builder {
+    model_dirs: Vec<PathBuf>,
+    binary_dir: Option<PathBuf>,
+    backend: Option<Backend>,
+    device: Option<u32>,
+    download: bool,
+    engine: Option<String>,
+    hf_token: Option<String>,
+    url: Option<String>,
+    api_key: Option<String>,
+    on_download: Option<binary::OnDownload>,
+    releases: Option<String>,
+}
+
+impl Default for Builder {
+    fn default() -> Self {
+        Self {
+            model_dirs: Vec::new(),
+            binary_dir: None,
+            backend: None,
+            device: None,
+            download: true,
+            engine: None,
+            hf_token: None,
+            url: None,
+            api_key: None,
+            on_download: None,
+            releases: None,
+        }
+    }
+}
+
+impl Builder {
+    /// Passes `dir` as `--model-dir`, once per call. The default is the binary's.
+    pub fn model_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.model_dirs.push(dir.into());
+        self
+    }
+
+    /// Where the binaries are, by default `~/.cache/ggen/bin/<SERVER_VERSION>`.
+    pub fn binary_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.binary_dir = Some(dir.into());
+        self
+    }
+
+    /// The backend. Without it, the session runs the first of CUDA, ROCm, Vulkan and CPU that
+    /// [`GGen::devices`] lists, and Metal on macOS arm64.
+    pub fn backend(mut self, backend: Backend) -> Self {
+        self.backend = Some(backend);
+        self
+    }
+
+    /// The index of a device of the backend. The default is 0.
+    pub fn device(mut self, index: u32) -> Self {
+        self.device = Some(index);
+        self
+    }
+
+    /// `false` downloads neither the binary nor weights; with [`Builder::url`], only the binary.
+    pub fn download(mut self, download: bool) -> Self {
+        self.download = download;
+        self
+    }
+
+    /// The engine; `fake` runs jobs without an engine or weights.
+    pub fn engine(mut self, engine: impl Into<String>) -> Self {
+        self.engine = Some(engine.into());
+        self
+    }
+
+    /// Passes `token` to the process as `HF_TOKEN`.
+    pub fn hf_token(mut self, token: impl Into<String>) -> Self {
+        self.hf_token = Some(token.into());
+        self
+    }
+
+    /// Relays jobs to the `ggen serve` at `url` through the CPU binary, Metal's on macOS arm64.
+    pub fn url(mut self, url: impl Into<String>) -> Self {
+        self.url = Some(url.into());
+        self
+    }
+
+    /// The API key of the server of [`Builder::url`].
+    pub fn api_key(mut self, key: impl Into<String>) -> Self {
+        self.api_key = Some(key.into());
+        self
+    }
+
+    /// Calls `f` while the binary downloads.
+    pub fn on_download(mut self, f: impl Fn(&DownloadProgress) + Send + Sync + 'static) -> Self {
+        self.on_download = Some(Arc::new(f));
+        self
+    }
+
+    #[doc(hidden)]
+    pub fn releases(mut self, base: impl Into<String>) -> Self {
+        self.releases = Some(base.into());
+        self
+    }
+
+    fn binary(&self) -> BinaryOptions {
+        BinaryOptions {
+            binary_dir: self.binary_dir.clone(),
+            download: self.download,
+            on_download: self.on_download.clone(),
+            releases: self.releases.clone(),
+        }
+    }
+
+    /// Downloads the binary unless it is there and starts a session. Dropping the future stops
+    /// the start.
+    pub async fn open(self) -> Result<GGen> {
+        let relay = self.url.is_some();
+        let set = [
+            ("modelDir", !self.model_dirs.is_empty()),
+            ("backend", self.backend.is_some()),
+            ("device", self.device.is_some()),
+            ("hfToken", self.hf_token.is_some()),
+            ("engine", self.engine.is_some()),
+            ("apiKey", self.api_key.is_some()),
+        ];
+        let misplaced: Vec<&str> = set
+            .iter()
+            .filter(|(name, set)| *set && relay == (*name != "apiKey"))
+            .map(|(name, _)| *name)
+            .collect();
+        if let Some(first) = misplaced.first() {
+            let place = if relay { "without" } else { "with" };
+            return Err(Error::new(
+                Code::InputInvalid,
+                format!("{}: only {place} url", misplaced.join(", ")),
+            )
+            .with_field(*first));
+        }
+
+        let backend = if relay {
+            Some(relay_backend(platform()?))
+        } else {
+            self.backend
+        };
+        let resolved = resolve_binary(self.binary(), backend).await?;
+        let mut args: Vec<OsString> = Vec::new();
+        let mut env = Vec::new();
+        if let Some(url) = self.url {
+            args.extend(["--url".into(), url.into()]);
+            if let Some(key) = self.api_key {
+                args.extend(["--api-key-env".into(), "GGEN_API_KEY".into()]);
+                env.push(("GGEN_API_KEY", key));
+            }
+        } else {
+            for dir in self.model_dirs {
+                args.extend(["--model-dir".into(), dir.into()]);
+            }
+            args.extend(["--backend".into(), resolved.backend.as_str().into()]);
+            if let Some(device) = self.device {
+                args.extend(["--device".into(), device.to_string().into()]);
+            }
+            if let Some(engine) = self.engine {
+                args.extend(["--engine".into(), engine.into()]);
+            }
+            if !self.download {
+                args.push("--offline".into());
+            }
+            if let Some(token) = self.hf_token {
+                env.push(("HF_TOKEN", token));
+            }
+        }
+        let session = Session::start(&resolved.path, args, env).await?;
+        Ok(GGen {
+            session,
+            moves: Arc::default(),
+        })
+    }
+
+    /// Lists the devices of the backends this machine can run, as `ggen devices`. It takes
+    /// [`Builder::binary_dir`], [`Builder::download`] and [`Builder::on_download`].
+    pub async fn devices(self) -> Result<Vec<Device>> {
+        list_devices(self.binary()).await
+    }
+}
+
+impl GGen {
+    /// Opens a session with the default options.
+    pub async fn open() -> Result<Self> {
+        Builder::default().open().await
+    }
+
+    /// The options of a session.
+    pub fn builder() -> Builder {
+        Builder::default()
+    }
+
+    /// Lists the devices of the backends this machine can run, with the default options.
+    pub async fn devices() -> Result<Vec<Device>> {
+        Builder::default().devices().await
+    }
+
+    /// The backend the session runs.
+    pub fn backend(&self) -> Backend {
+        self.session.backend
+    }
+
+    /// The process ID of `ggen session`.
+    pub fn pid(&self) -> Option<u32> {
+        self.session.pid
+    }
+
+    /// A job of `request`. Awaiting it runs the job; dropping the future cancels it. Several may
+    /// run at once.
+    pub fn generate<R: Request>(&self, request: R) -> Job<'_, R> {
+        Job {
+            ggen: self,
+            request,
+            id: None,
+            on_progress: None,
+            on_log: None,
+        }
+    }
+
+    /// A job that downloads the default weights of a family without generating.
+    pub fn fetch(&self, request: impl Into<FetchRequest>) -> Job<'_, FetchRequest> {
+        self.generate(request.into())
+    }
+
+    /// The backend, the device that runs jobs, the devices with their free memory, and the
+    /// loaded model.
+    pub async fn health(&self) -> Result<Health> {
+        self.session.health().await
+    }
+
+    /// Cancels unfinished jobs, removes unsaved outputs and waits for the process to exit.
+    pub async fn close(&self) {
+        self.session.close().await;
+    }
+}
+
+/// A job's status and the progress of its stage. `queue_position` is set while queued; `stage`,
+/// `completed` and `total` while running.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Progress {
+    pub status: String,
+    pub queue_position: Option<u32>,
+    pub stage: Option<String>,
+    pub completed: u64,
+    pub total: u64,
+}
+
+type Callback<'a, T> = Box<dyn FnMut(&T) + Send + 'a>;
+
+/// A job of [`GGen::generate`] or [`GGen::fetch`], run by awaiting it.
+#[must_use = "a job runs when it is awaited"]
+pub struct Job<'a, R> {
+    ggen: &'a GGen,
+    request: R,
+    id: Option<String>,
+    on_progress: Option<Callback<'a, Progress>>,
+    on_log: Option<Callback<'a, LogRecord>>,
+}
+
+impl<'a, R: Request + 'a> Job<'a, R> {
+    /// The job ID, a random UUID by default. Resubmitting the ID of a finished job returns its
+    /// result.
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    /// Calls `f` with each progress of the job, on the task that awaits it.
+    pub fn on_progress(mut self, f: impl FnMut(&Progress) + Send + 'a) -> Self {
+        self.on_progress = Some(Box::new(f));
+        self
+    }
+
+    /// Calls `f` with each line added to the job log, on the task that awaits it.
+    pub fn on_log(mut self, f: impl FnMut(&LogRecord) + Send + 'a) -> Self {
+        self.on_log = Some(Box::new(f));
+        self
+    }
+
+    async fn run(self) -> Result<R::Result> {
+        let Job {
+            ggen,
+            request,
+            id,
+            mut on_progress,
+            mut on_log,
+        } = self;
+        let encoded = request.encode()?;
+        drop(request);
+        let id = id.unwrap_or_else(new_id);
+        let (serial, mut events) = ggen.session.submit(&id, &encoded)?;
+        drop(encoded);
+        let mut pending = CancelOnDrop {
+            session: &ggen.session,
+            id: &id,
+            serial,
+            armed: true,
+        };
+        let mut progress = Progress {
+            status: "queued".into(),
+            ..Progress::default()
+        };
+        loop {
+            let Some(event) = events.recv().await else {
+                pending.armed = false;
+                return Err(Error::new(Code::ProcessExited, "the session ended"));
+            };
+            match event {
+                JobEvent::Update(e) => {
+                    if let Some(status) = e.status {
+                        progress = Progress {
+                            status,
+                            queue_position: e.queue_position,
+                            ..Progress::default()
+                        };
+                        if let Some(f) = &mut on_progress {
+                            f(&progress);
+                        }
+                    } else if let Some(stage) = e.progress {
+                        progress.stage = Some(stage.stage);
+                        progress.completed = stage.completed;
+                        progress.total = stage.total;
+                        if let Some(f) = &mut on_progress {
+                            f(&progress);
+                        }
+                    } else if let (Some(record), Some(f)) = (e.record, &mut on_log) {
+                        f(&record);
+                    }
+                }
+                JobEvent::Succeeded(e) => {
+                    pending.armed = false;
+                    let outputs = e
+                        .outputs
+                        .into_iter()
+                        .map(|o| o.into_output(&ggen.moves))
+                        .collect::<Result<_>>()?;
+                    return R::decode(RawResult {
+                        outputs,
+                        request: e.request,
+                    });
+                }
+                JobEvent::Failed(e) => {
+                    pending.armed = false;
+                    return Err(e);
+                }
+                JobEvent::Cancelled => {
+                    pending.armed = false;
+                    return Err(Error::new(
+                        Code::Cancelled,
+                        format!("job {id} was cancelled"),
+                    ));
+                }
+            }
+        }
+    }
+}
+
+impl<'a, R: Request + 'a> IntoFuture for Job<'a, R> {
+    type Output = Result<R::Result>;
+    type IntoFuture = Pin<Box<dyn Future<Output = Self::Output> + Send + 'a>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(self.run())
+    }
+}
+
+impl fmt::Debug for GGen {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("GGen")
+            .field("backend", &self.session.backend)
+            .field("pid", &self.session.pid)
+            .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Debug for Builder {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let redacted = |secret: &Option<String>| secret.as_ref().map(|_| "…");
+        f.debug_struct("Builder")
+            .field("model_dirs", &self.model_dirs)
+            .field("binary_dir", &self.binary_dir)
+            .field("backend", &self.backend)
+            .field("device", &self.device)
+            .field("download", &self.download)
+            .field("engine", &self.engine)
+            .field("hf_token", &redacted(&self.hf_token))
+            .field("url", &self.url)
+            .field("api_key", &redacted(&self.api_key))
+            .finish_non_exhaustive()
+    }
+}
+
+impl<R: fmt::Debug> fmt::Debug for Job<'_, R> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Job")
+            .field("request", &self.request)
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Cancels a job whose future is dropped before it ends.
+struct CancelOnDrop<'a> {
+    session: &'a Session,
+    id: &'a str,
+    serial: u64,
+    armed: bool,
+}
+
+impl Drop for CancelOnDrop<'_> {
+    fn drop(&mut self) {
+        if self.armed {
+            self.session.cancel(self.id, self.serial);
+        }
+    }
+}
+
+/// The state of the server.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Health {
+    pub status: String,
+    pub version: String,
+    pub backend: Backend,
+    /// The `index` of the device in `devices` that runs jobs.
+    pub device: u32,
+    pub devices: Vec<HealthDevice>,
+    /// The loaded model, if any.
+    pub loaded: Option<LoadedSession>,
+}
+
+/// A device of the session's backend. Memory is in bytes.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HealthDevice {
+    pub index: u32,
+    pub name: String,
+    pub memory_free: u64,
+    pub memory_total: u64,
+}
+
+/// The model configuration a session holds.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoadedSession {
+    pub family: String,
+    pub config_id: String,
+}
+
+pub(crate) fn new_id() -> String {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).expect("the OS random source");
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h = binary::hex(&b);
+    format!(
+        "{}-{}-{}-{}-{}",
+        &h[0..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..32]
+    )
+}

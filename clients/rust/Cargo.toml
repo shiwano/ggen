@@ -1,0 +1,45 @@
+[package]
+name = "ggen-rs"
+version = "0.1.4"
+edition = "2024"
+license = "MIT"
+description = "Image, video, and audio generation on the local GPU with a ggen child process"
+repository = "https://github.com/shiwano/ggen"
+homepage = "https://github.com/shiwano/ggen/tree/main/clients/rust"
+readme = "README.md"
+keywords = ["image-generation", "text-to-speech", "diffusion", "gpu"]
+categories = ["multimedia", "api-bindings"]
+include = ["/src/**/*.rs", "!/src/tests/**", "/README.md", "/LICENSE"]
+
+[lints.clippy]
+suspicious = { level = "deny", priority = -1 }
+dbg_macro = "deny"
+
+[dependencies]
+flate2 = "1"
+getrandom = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = [
+  "fs",
+  "io-util",
+  "macros",
+  "process",
+  "rt",
+  "sync",
+  "time",
+] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+] }
+
+[dev-dependencies]
+regex = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "signal"] }

@@ -1,0 +1,323 @@
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use crate::error::{Code, Error, Result};
+use crate::outputs::RawResult;
+
+pub(crate) mod sealed {
+    pub trait Sealed {}
+    impl<T: Sealed> Sealed for &T {}
+}
+
+/// A job request whose result is [`Request::Result`]: a generated kind such as
+/// [`Krea2ImageGenerate`](crate::Krea2ImageGenerate), [`Raw`] or [`FetchRequest`].
+pub trait Request: sealed::Sealed + Send {
+    type Result: Send;
+
+    #[doc(hidden)]
+    fn encode(&self) -> Result<Value>;
+
+    #[doc(hidden)]
+    fn decode(result: RawResult) -> Result<Self::Result>;
+}
+
+impl<T: Request + Sync> Request for &T {
+    type Result = T::Result;
+
+    fn encode(&self) -> Result<Value> {
+        (*self).encode()
+    }
+
+    fn decode(result: RawResult) -> Result<Self::Result> {
+        T::decode(result)
+    }
+}
+
+pub(crate) fn encode(kind: &str, request: &impl Serialize) -> Result<Value> {
+    let mut value = serde_json::to_value(request)
+        .map_err(|e| Error::new(Code::InputInvalid, format!("the request: {e}")))?;
+    if let Value::Object(map) = &mut value {
+        map.insert("kind".into(), Value::String(kind.into()));
+    }
+    Ok(value)
+}
+
+pub(crate) fn decode_request<T: DeserializeOwned>(request: Value) -> Result<T> {
+    serde_json::from_value(request)
+        .map_err(|e| Error::new(Code::Internal, format!("the request of the result: {e}")))
+}
+
+/// A request of any kind with the keys of the request JSON. A string in a media input is a file
+/// path.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Raw {
+    pub kind: String,
+    pub inputs: Map<String, Value>,
+    pub params: Map<String, Value>,
+    pub formats: Option<Map<String, Value>>,
+    pub components: Option<Map<String, Value>>,
+}
+
+impl Raw {
+    pub fn new(kind: impl Into<String>) -> Self {
+        Self {
+            kind: kind.into(),
+            ..Self::default()
+        }
+    }
+}
+
+impl sealed::Sealed for Raw {}
+
+impl Request for Raw {
+    type Result = RawResult;
+
+    fn encode(&self) -> Result<Value> {
+        let media = crate::kinds::media_inputs(&self.kind);
+        let inputs: Map<String, Value> = self
+            .inputs
+            .iter()
+            .map(|(key, value)| {
+                let value = if media.contains(&key.as_str()) {
+                    media_ref(value.clone())
+                } else {
+                    value.clone()
+                };
+                (key.clone(), value)
+            })
+            .collect();
+        let mut request = Map::new();
+        request.insert("kind".into(), Value::String(self.kind.clone()));
+        request.insert("inputs".into(), Value::Object(inputs));
+        request.insert("params".into(), Value::Object(self.params.clone()));
+        if let Some(formats) = &self.formats {
+            request.insert("formats".into(), Value::Object(formats.clone()));
+        }
+        if let Some(components) = &self.components {
+            request.insert("components".into(), Value::Object(components.clone()));
+        }
+        Ok(Value::Object(request))
+    }
+
+    fn decode(result: RawResult) -> Result<RawResult> {
+        Ok(result)
+    }
+}
+
+fn media_ref(value: Value) -> Value {
+    match value {
+        Value::String(path) => serde_json::json!({ "path": path }),
+        Value::Array(items) => Value::Array(items.into_iter().map(media_ref).collect()),
+        Value::Object(mut video) if video.contains_key("frames") => {
+            if let Some(frames) = video.remove("frames") {
+                video.insert("frames".into(), media_ref(frames));
+            }
+            if let Some(audio) = video.remove("audio") {
+                let audio = if audio.is_null() {
+                    audio
+                } else {
+                    media_ref(audio)
+                };
+                video.insert("audio".into(), audio);
+            }
+            Value::Object(video)
+        }
+        value => value,
+    }
+}
+
+/// Downloads the default components of `family`, with any of `components` in their place.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct FetchRequest {
+    pub family: String,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub components: BTreeMap<String, ComponentWithLoras>,
+}
+
+impl From<&str> for FetchRequest {
+    fn from(family: &str) -> Self {
+        family.to_owned().into()
+    }
+}
+
+impl From<String> for FetchRequest {
+    fn from(family: String) -> Self {
+        Self {
+            family,
+            components: BTreeMap::new(),
+        }
+    }
+}
+
+impl sealed::Sealed for FetchRequest {}
+
+impl Request for FetchRequest {
+    type Result = ();
+
+    fn encode(&self) -> Result<Value> {
+        encode("fetch", self)
+    }
+
+    fn decode(_: RawResult) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// An input file: `path` in a request. The request of a result has `upload`, the uploaded content
+/// the session ran with, in its place.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Media {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upload: Option<String>,
+}
+
+impl<P: AsRef<Path> + ?Sized> From<&P> for Media {
+    fn from(path: &P) -> Self {
+        path.as_ref().to_path_buf().into()
+    }
+}
+
+impl From<PathBuf> for Media {
+    fn from(path: PathBuf) -> Self {
+        Self {
+            path: Some(path),
+            upload: None,
+        }
+    }
+}
+
+impl From<String> for Media {
+    fn from(path: String) -> Self {
+        PathBuf::from(path).into()
+    }
+}
+
+/// An input file placed at a frame.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GuideMedia {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upload: Option<String>,
+    pub frame: u32,
+}
+
+/// A WebM file, or frames with their frame rate and an optional audio track. `Fps` is `u32` for
+/// an operation that takes a whole frame rate.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum VideoInput<Fps = f64> {
+    Frames {
+        frames: Vec<Media>,
+        fps: Fps,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        audio: Option<Media>,
+    },
+    File(Media),
+}
+
+impl<Fps> From<Media> for VideoInput<Fps> {
+    fn from(file: Media) -> Self {
+        Self::File(file)
+    }
+}
+
+impl<Fps, P: AsRef<Path> + ?Sized> From<&P> for VideoInput<Fps> {
+    fn from(path: &P) -> Self {
+        Self::File(path.into())
+    }
+}
+
+impl<Fps> From<PathBuf> for VideoInput<Fps> {
+    fn from(path: PathBuf) -> Self {
+        Self::File(path.into())
+    }
+}
+
+impl<Fps> From<String> for VideoInput<Fps> {
+    fn from(path: String) -> Self {
+        Self::File(path.into())
+    }
+}
+
+/// An audio output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AudioFormat {
+    Wav,
+    Ogg,
+}
+
+/// A video output format: a WebM file, or PNG frames.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VideoFormat {
+    Webm,
+    Png,
+}
+
+/// The output formats of an audio operation. `None` is WAV.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio: Option<AudioFormat>,
+}
+
+/// The output formats of a video operation. `None` is WebM; `audio` requires
+/// [`VideoFormat::Png`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VideoFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video: Option<VideoFormat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio: Option<AudioFormat>,
+}
+
+/// A model file. Leave `file` empty for the registered default.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Component {
+    /// A path relative to a model dir.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// Checked when the file is downloaded from `url`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
+    /// The HTTP or HTTPS source used when `file` is missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+/// A [`Component`] with LoRA adapters applied in order.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ComponentWithLoras {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loras: Vec<Lora>,
+}
+
+/// A LoRA adapter. A `strength` of `None` is 1.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Lora {
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strength: Option<f64>,
+}
+
+pub(crate) fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}

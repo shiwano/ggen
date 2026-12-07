@@ -31,6 +31,7 @@ openapi:
 	ruby clients/ruby/scripts/generate.rb
 	cd clients/go && go generate ./...
 	python3 clients/python/scripts/generate.py
+	cd clients/rust && UPDATE_KINDS=1 cargo test --locked --test kinds
 
 licenses:
 	UPDATE_LICENSES=1 cargo test --locked --no-default-features --test licenses

@@ -1,5 +1,6 @@
 import json
 import re
+import tomllib
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -48,6 +49,15 @@ def python(root: Path) -> Package:
     return Package("ggen-py", version[1], server[1])
 
 
+def rust(root: Path) -> Package:
+    manifest = tomllib.loads((root / "clients/rust/Cargo.toml").read_text(encoding="utf-8"))
+    source = (root / "clients/rust/src/version.rs").read_text(encoding="utf-8")
+    server = re.search(r'^pub const SERVER_VERSION: &str = "([^"]+)";', source, re.M)
+    if server is None:
+        raise ValueError("clients/rust/src/version.rs lacks SERVER_VERSION")
+    return Package("ggen-rs", manifest["package"]["version"], server[1])
+
+
 def npm_published(name: str) -> set[str]:
     url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
     try:
@@ -92,11 +102,23 @@ def go_published(name: str) -> set[str]:
         raise
 
 
+def crates_published(name: str) -> set[str]:
+    url = f"https://index.crates.io/{name[:2]}/{name[2:4]}/{name}"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return {json.loads(line)["vers"] for line in response.read().decode().splitlines() if line.strip()}
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return set()
+        raise
+
+
 CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] = {
     "typescript": (typescript, npm_published),
     "ruby": (ruby, rubygems_published),
     "go": (go, go_published),
     "python": (python, pypi_published),
+    "rust": (rust, crates_published),
 }
 
 

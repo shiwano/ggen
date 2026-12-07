@@ -1,0 +1,543 @@
+mod support;
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use ggen_rs::{
+    AudioFormat, Code, GGen, Krea2ImageGenerate, Krea2ImageGenerateInputs,
+    Krea2ImageGenerateParams, Ltx2VideoGenerate, Ltx2VideoGenerateInputs, Ltx2VideoGenerateParams,
+    Media, Output, Progress, Qwen3TtsAudioSpeech, Qwen3TtsAudioSpeechInputs, Raw,
+    StableAudioAudioGenerate, StableAudioAudioGenerateInputs, StableAudioAudioGenerateParams,
+    VideoFormat, VideoFormats, VideoInput,
+};
+use serde_json::json;
+use support::{Dirs, code};
+
+fn image(seed: u64) -> Krea2ImageGenerate {
+    Krea2ImageGenerate {
+        inputs: Krea2ImageGenerateInputs {
+            prompt: "A white ceramic teapot.".into(),
+            width: 256,
+            height: 256,
+        },
+        params: Krea2ImageGenerateParams {
+            seed: Some(seed),
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn rain() -> StableAudioAudioGenerate {
+    StableAudioAudioGenerate {
+        inputs: StableAudioAudioGenerateInputs {
+            prompt: "Rain.".into(),
+            ..Default::default()
+        },
+        params: StableAudioAudioGenerateParams {
+            steps: Some(1000),
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn speech() -> Qwen3TtsAudioSpeech {
+    Qwen3TtsAudioSpeech {
+        inputs: Qwen3TtsAudioSpeechInputs {
+            prompt: "Hello.".into(),
+            audios: vec![support::media("voice.wav").into()],
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let out = dirs.new_dir();
+    let first = ggen.generate(image(1)).id("kept").await.unwrap();
+    let second = ggen.generate(image(2)).await.unwrap();
+    let data = first.image.bytes().await.unwrap();
+    assert_eq!(data.len() as u64, first.image.size);
+    let mut streamed = Vec::new();
+    tokio::io::AsyncReadExt::read_to_end(&mut first.image.open().await.unwrap(), &mut streamed)
+        .await
+        .unwrap();
+    assert_eq!(streamed, data);
+
+    let saved = out.join("nested/teapot.png");
+    first.image.save(&saved).await.unwrap();
+    assert_eq!(first.image.path().unwrap(), saved);
+    let again = ggen.generate(image(1)).id("kept").await.unwrap();
+    assert_eq!(again.image.path().unwrap(), saved);
+    let moved = out.join("moved.png");
+    again.image.save(&moved).await.unwrap();
+    assert_eq!(first.image.path().unwrap(), moved);
+
+    let other = ggen.generate(image(3)).await.unwrap();
+    let overwritten = out.join("overwritten.png");
+    other.image.save(&overwritten).await.unwrap();
+    first.image.save(&overwritten).await.unwrap();
+    assert!(
+        other.image.path().is_err(),
+        "an overwritten file has a path"
+    );
+
+    let unsaved = second.image.path().unwrap();
+    ggen.close().await;
+    assert!(!unsaved.exists(), "{} outlived close", unsaved.display());
+    assert!(overwritten.exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn jobs_run_concurrently_and_report_status_and_progress() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let seen = Mutex::new(Vec::<Progress>::new());
+    let mut req = image(1);
+    req.params.steps = Some(3);
+    let (res, voice) = tokio::join!(
+        ggen.generate(req)
+            .on_progress(|p| seen.lock().unwrap().push(p.clone()))
+            .into_future(),
+        ggen.generate(speech()).into_future(),
+    );
+    let (res, voice) = (res.unwrap(), voice.unwrap());
+    assert_eq!((res.image.width, voice.audio.channels), (256, 1));
+    let seen = seen.into_inner().unwrap();
+    assert_eq!(seen[0].status, "queued");
+    assert!(
+        seen.iter()
+            .any(|p| p.status == "running" && p.stage.as_deref() == Some("sample") && p.total == 3),
+        "{seen:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn jobs_run_from_spawned_tasks() {
+    let mut dirs = Dirs::default();
+    let ggen = Arc::new(dirs.fake().open().await.unwrap());
+    let tasks: Vec<_> = (0..3)
+        .map(|i| {
+            let ggen = ggen.clone();
+            tokio::spawn(async move { ggen.generate(image(i)).await.map(|r| r.image.width) })
+        })
+        .collect();
+    for task in tasks {
+        assert_eq!(task.await.unwrap().unwrap(), 256);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn dropping_the_future_cancels_the_job() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let started = tokio::sync::Notify::new();
+    let cancelled = tokio::select! {
+        biased;
+        _ = ggen.generate(rain()).id("dropped").on_progress(|p| {
+            if p.stage.is_some() {
+                started.notify_one();
+            }
+        }).into_future() => false,
+        () = started.notified() => true,
+    };
+    assert!(cancelled);
+    code(wait_until_ended(&ggen, "dropped").await, Code::Cancelled);
+    ggen.generate(image(1)).await.unwrap();
+    let timed_out = tokio::time::timeout(
+        Duration::from_millis(50),
+        ggen.generate(rain()).into_future(),
+    )
+    .await;
+    assert!(timed_out.is_err());
+}
+
+/// Resubmits the job of `id`, which fails with a conflict while the job runs, until it ended.
+async fn wait_until_ended(
+    ggen: &GGen,
+    id: &str,
+) -> ggen_rs::Result<ggen_rs::StableAudioAudioGenerateResult> {
+    for _ in 0..500 {
+        match ggen.generate(rain()).id(id).await {
+            Err(e) if e.code == Code::JobConflict => {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            ended => return ended,
+        }
+    }
+    panic!("job {id} still runs");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn close_cancels_running_jobs() {
+    let mut dirs = Dirs::default();
+    let ggen = Arc::new(dirs.fake().open().await.unwrap());
+    let running = {
+        let ggen = ggen.clone();
+        tokio::spawn(async move { ggen.generate(rain()).await.map(|_| ()) })
+    };
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    ggen.close().await;
+    code(running.await.unwrap(), Code::Cancelled);
+    ggen.close().await;
+    code(ggen.generate(image(1)).await, Code::ProcessExited);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_process_that_died_fails_jobs_with_process_exited_and_its_stderr() {
+    let mut dirs = Dirs::default();
+    let ggen = Arc::new(dirs.fake().open().await.unwrap());
+    let running = {
+        let ggen = ggen.clone();
+        tokio::spawn(async move { ggen.generate(rain()).await.map(|_| ()) })
+    };
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let killed = std::process::Command::new("kill")
+        .args(["-9", &ggen.pid().unwrap().to_string()])
+        .status()
+        .unwrap();
+    assert!(killed.success());
+    let during = code(running.await.unwrap(), Code::ProcessExited);
+    let after = code(ggen.generate(image(1)).await, Code::ProcessExited);
+    assert_eq!(during.stderr, after.stderr);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_job_id_resubmitted_while_running_is_a_conflict() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let mut req = image(1);
+    req.params.steps = Some(10);
+    let started = tokio::sync::Notify::new();
+    let running = ggen
+        .generate(req)
+        .id("same")
+        .on_progress(|_| started.notify_one())
+        .into_future();
+    let conflict = async {
+        started.notified().await;
+        ggen.generate(image(1)).id("same").await
+    };
+    let (running, conflict) = tokio::join!(running, conflict);
+    running.unwrap();
+    code(conflict, Code::JobConflict);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_result_is_the_type_of_its_kind_and_formats() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let mut video = Ltx2VideoGenerate {
+        inputs: Ltx2VideoGenerateInputs {
+            prompt: "Steam.".into(),
+            width: 64,
+            height: 64,
+            ..Default::default()
+        },
+        params: Ltx2VideoGenerateParams {
+            length: Some(9),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let webm = ggen.generate(&video).await.unwrap();
+    assert!(webm.video.is_some() && webm.frames.is_none() && webm.audio.is_none());
+    video.formats = VideoFormats {
+        video: Some(VideoFormat::Png),
+        audio: Some(AudioFormat::Ogg),
+    };
+    let frames = ggen.generate(&video).await.unwrap();
+    assert!(frames.video.is_none());
+    assert_eq!(frames.frames.unwrap().items.len(), 9);
+    assert_eq!(frames.audio.unwrap().media_type, "audio/ogg");
+    assert_eq!(frames.request.formats.video, Some(VideoFormat::Png));
+    assert!(frames.request.params.seed.is_some());
+    assert!(frames.request.params.steps.unwrap() > 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_progress_callback_that_panics_cancels_only_its_own_job() {
+    let mut dirs = Dirs::default();
+    let ggen = Arc::new(dirs.fake().open().await.unwrap());
+    let panicked = {
+        let ggen = ggen.clone();
+        tokio::spawn(async move {
+            ggen.generate(rain())
+                .id("panicked")
+                .on_progress(|p| {
+                    if p.stage.is_some() {
+                        panic!("callback");
+                    }
+                })
+                .await
+                .map(|_| ())
+        })
+    };
+    assert!(panicked.await.unwrap_err().is_panic());
+    ggen.generate(image(1)).await.unwrap();
+    code(wait_until_ended(&ggen, "panicked").await, Code::Cancelled);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_over_the_session_line_limit_is_refused_before_sending() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let mut req = image(1);
+    req.inputs.prompt = "a".repeat(17 << 20);
+    code(ggen.generate(req).await, Code::PayloadTooLarge);
+    ggen.generate(image(1)).await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn raw_requests_take_media_paths() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let mut raw = Raw::new("qwen3_tts/audio.speech");
+    raw.inputs.insert("prompt".into(), json!("Hello."));
+    raw.inputs
+        .insert("audios".into(), json!([support::media("voice.wav")]));
+    let res = ggen.generate(raw).await.unwrap();
+    let Output::Audio(audio) = &res.outputs["audio"] else {
+        panic!("{:?}", res.outputs);
+    };
+    assert_eq!(audio.channels, 1);
+    assert_eq!(res.request["kind"], "qwen3_tts/audio.speech");
+}
+
+#[test]
+fn video_inputs_encode_a_file_or_frames() {
+    let inputs: Vec<VideoInput> = vec![
+        VideoInput::from("clip.webm"),
+        VideoInput::Frames {
+            frames: vec!["0.png".into(), "1.png".into()],
+            fps: 24.0,
+            audio: None,
+        },
+        VideoInput::Frames {
+            frames: vec!["0.png".into()],
+            fps: 29.97,
+            audio: Some("voice.wav".into()),
+        },
+    ];
+    let data = serde_json::to_string(&inputs).unwrap();
+    assert_eq!(
+        data,
+        r#"[{"path":"clip.webm"},{"frames":[{"path":"0.png"},{"path":"1.png"}],"fps":24.0},{"frames":[{"path":"0.png"}],"fps":29.97,"audio":{"path":"voice.wav"}}]"#
+    );
+    let decoded: Vec<VideoInput> = serde_json::from_str(&data).unwrap();
+    assert_eq!(decoded, inputs);
+    let whole: VideoInput<u32> = serde_json::from_str(r#"{"frames":[],"fps":24}"#).unwrap();
+    assert!(matches!(whole, VideoInput::Frames { fps: 24, .. }));
+    let uploaded: VideoInput = serde_json::from_str(r#"{"upload":"sha256:00"}"#).unwrap();
+    assert_eq!(
+        uploaded,
+        VideoInput::File(Media {
+            path: None,
+            upload: Some("sha256:00".into()),
+        })
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_request_of_a_result_has_the_upload_of_each_media_input() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let res = ggen.generate(speech()).await.unwrap();
+    let audios = &res.request.inputs.audios;
+    assert_eq!(audios.len(), 1);
+    assert!(audios[0].path.is_none());
+    assert!(audios[0].upload.as_ref().unwrap().starts_with("sha256:"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn download_false_fetches_no_weights() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().download(false).open().await.unwrap();
+    code(ggen.generate(image(1)).await, Code::ModelUnavailable);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn device_selects_the_index_of_a_device_of_the_backend() {
+    let mut dirs = Dirs::default();
+    dirs.fake().device(0).open().await.unwrap();
+    let e = dirs.fake().device(1).open().await.err().unwrap();
+    assert!(e.message.contains("unavailable device index"), "{e}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn options_of_a_local_session_are_refused_with_url_and_api_key_without_it() {
+    let mut dirs = Dirs::default();
+    let relay = GGen::builder()
+        .binary_dir(dirs.binary_dir())
+        .url("http://127.0.0.1:1")
+        .device(1)
+        .backend(ggen_rs::Backend::Cpu)
+        .model_dir(dirs.new_dir())
+        .open()
+        .await;
+    let relay = code(relay, Code::InputInvalid);
+    assert_eq!(relay.field.as_deref(), Some("modelDir"));
+    assert_eq!(relay.message, "modelDir, backend, device: only without url");
+    let local = GGen::builder()
+        .binary_dir(dirs.binary_dir())
+        .api_key("secret")
+        .open()
+        .await;
+    assert_eq!(
+        code(local, Code::InputInvalid).field.as_deref(),
+        Some("apiKey")
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn health_reports_the_device_and_the_loaded_model_and_fails_once_closed() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let idle = ggen.health().await.unwrap();
+    assert_eq!(idle.backend, ggen_rs::Backend::Cpu);
+    assert_eq!(idle.device, 0);
+    assert!(idle.loaded.is_none());
+    assert_eq!(ggen.backend(), ggen_rs::Backend::Cpu);
+    ggen.generate(image(1)).await.unwrap();
+    let loaded = ggen.health().await.unwrap();
+    assert_eq!(loaded.loaded.unwrap().family, "krea2");
+    ggen.close().await;
+    assert!(ggen.health().await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn fetch_downloads_the_weights_of_a_family() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    ggen.fetch("krea2").await.unwrap();
+    let e = code(ggen.fetch("nope").await, Code::Unsupported);
+    assert_eq!(e.field.as_deref(), Some("family"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_binary_with_download_false_is_binary_unavailable() {
+    let mut dirs = Dirs::default();
+    for backend in [Some(ggen_rs::Backend::Cpu), None] {
+        let mut builder = GGen::builder().binary_dir(dirs.new_dir()).download(false);
+        if let Some(backend) = backend {
+            builder = builder.backend(backend);
+        }
+        code(builder.open().await, Code::BinaryUnavailable);
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn an_interrupted_start_ends_the_process() {
+    let mut dirs = Dirs::default();
+    let dir = dirs.new_dir();
+    let exe = support::executable(&dir, "cpu");
+    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    let pid_file = dir.join("pid");
+    let script = format!(
+        "#!/bin/sh\n[ \"$1\" = --version ] && {{ echo \"ggen {}\"; exit; }}\necho $$ > {}\nexec sleep 30\n",
+        ggen_rs::SERVER_VERSION,
+        pid_file.display()
+    );
+    support::write_script(&exe, &script);
+    let start = GGen::builder()
+        .binary_dir(&dir)
+        .backend(ggen_rs::Backend::Cpu)
+        .open();
+    let started = tokio::time::timeout(Duration::from_secs(1), start).await;
+    assert!(started.is_err(), "{started:?}");
+    let pid = std::fs::read_to_string(&pid_file).unwrap();
+    for _ in 0..250 {
+        let alive = std::process::Command::new("kill")
+            .args(["-0", pid.trim()])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .unwrap()
+            .success();
+        if !alive {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("process {} still runs", pid.trim());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_binary_dir_that_is_a_file_is_binary_unavailable() {
+    let mut dirs = Dirs::default();
+    let file = dirs.new_dir().join("file");
+    std::fs::write(&file, "").unwrap();
+    let open = GGen::builder()
+        .binary_dir(file)
+        .backend(ggen_rs::Backend::Cpu)
+        .open()
+        .await;
+    code(open, Code::BinaryUnavailable);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_that_fails_to_start_reports_its_error() {
+    let mut dirs = Dirs::default();
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let open = GGen::builder()
+        .binary_dir(dirs.binary_dir())
+        .url(format!("http://127.0.0.1:{port}"))
+        .open()
+        .await;
+    assert!(open.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn url_relays_jobs_to_a_server_with_the_api_key() {
+    let mut dirs = Dirs::default();
+    let model_dir = dirs.new_dir();
+    let server = support::serve(
+        &[
+            "--engine",
+            "fake",
+            "--api-key-env",
+            "KEY",
+            "--model-dir",
+            model_dir.to_str().unwrap(),
+        ],
+        &[("KEY", "secret")],
+    );
+    let url = format!("http://127.0.0.1:{}", server.port);
+    let bin = dirs.binary_dir();
+    let ggen = GGen::builder()
+        .binary_dir(&bin)
+        .url(&url)
+        .api_key("secret")
+        .download(false)
+        .open()
+        .await
+        .unwrap();
+    assert_eq!(ggen.generate(image(1)).await.unwrap().image.height, 256);
+    let health = ggen.health().await.unwrap();
+    assert_eq!(health.loaded.unwrap().family, "krea2");
+    ggen.close().await;
+    let wrong = GGen::builder()
+        .binary_dir(&bin)
+        .url(&url)
+        .api_key("wrong")
+        .open()
+        .await;
+    assert!(wrong.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unknown_kind_is_rejected() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().open().await.unwrap();
+    let mut raw = Raw::new("constructor");
+    raw.inputs.insert("prompt".into(), json!("x"));
+    assert!(ggen.generate(raw).await.is_err());
+}

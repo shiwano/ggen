@@ -20,6 +20,7 @@ jobs:
       ruby: ${{ steps.diff.outputs.ruby }}
       go: ${{ steps.diff.outputs.go }}
       python: ${{ steps.diff.outputs.python }}
+      rust: ${{ steps.diff.outputs.rust }}
     steps:
       - id: diff
         env:
@@ -52,6 +53,7 @@ jobs:
             client ruby '^clients/ruby/|^README\.md$'
             client go '^clients/go/|^README\.md$'
             client python '^clients/python/|^README\.md$'
+            client rust '^clients/rust/|^README\.md$'
             echo "server=$server"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
               echo "scripts=true"
@@ -278,3 +280,27 @@ jobs:
       - run: |
           chmod +x ../../target/debug/ggen
           uv run --locked pytest
+  rust:
+    needs: [changes, server]
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    defaults:
+      run:
+        working-directory: clients/rust
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: |
+          rustup component add rustfmt clippy
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - run: |
+          chmod +x ../../target/debug/ggen
+          cargo test --locked

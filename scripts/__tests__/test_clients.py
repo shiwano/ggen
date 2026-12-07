@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.clients import check_client, check_release, go, python, ruby
+from scripts.lib.clients import (check_client, check_release, go, python, ruby,
+                                 rust)
 
 
 class ClientsTest(unittest.TestCase):
@@ -93,6 +94,14 @@ class ClientsTest(unittest.TestCase):
         path.write_text('__version__ = "0.1.4"\nSERVER_VERSION = "0.1.3"\n')
         package = python(self.root)
         self.assertEqual((package.name, package.version, package.server), ("ggen-py", "0.1.4", "0.1.3"))
+
+    def test_rust_reads_the_manifest_and_the_version_file(self):
+        path = self.root / "clients/rust/src/version.rs"
+        path.parent.mkdir(parents=True)
+        path.write_text('pub const VERSION: &str = env!("CARGO_PKG_VERSION");\n\npub const SERVER_VERSION: &str = "0.1.3";\n')
+        (self.root / "clients/rust/Cargo.toml").write_text('[package]\nname = "ggen-rs"\nversion = "0.1.4"\n')
+        package = rust(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("ggen-rs", "0.1.4", "0.1.3"))
 
 
 if __name__ == "__main__":
