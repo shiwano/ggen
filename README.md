@@ -281,7 +281,7 @@ The same inputs, parameters, and seed reproduce the result.
 
 The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`. `ggen fetch krea2` downloads the weights of a family ahead of time.
 
-`flux3` and `ltx2` are in gated Hugging Face repositories. Accept their terms on Hugging Face and set `HF_TOKEN`.
+Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set.
 
 To use other weights for a family, pass `components`. A `file` is relative to `modelDir`.
 
