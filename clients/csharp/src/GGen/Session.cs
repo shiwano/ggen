@@ -1,0 +1,403 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+
+namespace GGen;
+
+/// <summary>What a job hears from the session: updates, then one end.</summary>
+internal sealed record JobEvent(string Type, JsonElement Event, GGenException? Error = null)
+{
+    public bool IsEnd => Type is "succeeded" or "failed" or "cancelled" or "error";
+}
+
+/// <summary>An unbounded queue that one reader awaits.</summary>
+internal sealed class AsyncQueue<T>
+{
+    private readonly ConcurrentQueue<T> _items = new();
+    private readonly SemaphoreSlim _count = new(0);
+
+    public void Add(T item)
+    {
+        _items.Enqueue(item);
+        _count.Release();
+    }
+
+    public async Task<T> Take(CancellationToken ct)
+    {
+        await _count.WaitAsync(ct).ConfigureAwait(false);
+        _items.TryDequeue(out var item);
+        return item!;
+    }
+}
+
+/// <summary>One <c>ggen session</c> process and the JSON lines exchanged with it.</summary>
+internal sealed class Session
+{
+    /// <summary>The default <c>--max-job-bytes</c> of <c>ggen session</c>.</summary>
+    public const int MaxLineBytes = 16 << 20;
+    /// <summary>The deepest nesting of a line that <c>ggen session</c> parses.</summary>
+    public const int MaxDepth = 127;
+    private const int StderrTail = 16 * 1024;
+
+    private readonly Process _process;
+    private readonly string _binary;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, (long Serial, AsyncQueue<JobEvent> Events)> _pending = [];
+    private readonly Dictionary<string, TaskCompletionSource<GGenHealth>> _queries = [];
+    private readonly AsyncQueue<byte[]?> _out = new();
+    private readonly TaskCompletionSource<GGenBackend> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<bool> _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly List<byte> _tail = [];
+    private bool _closing;
+    private GGenException? _exit;
+    private long _serial;
+
+    private Session(Process process, string binary)
+    {
+        _process = process;
+        _binary = binary;
+        ProcessId = process.Id;
+    }
+
+    public GGenBackend Backend { get; private set; }
+
+    public int ProcessId { get; }
+
+    public static async Task<Session> Start(string binary, IEnumerable<string> args, IDictionary<string, string> env, CancellationToken ct)
+    {
+        var info = new ProcessStartInfo(binary)
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Processes.Utf8,
+            CreateNoWindow = true,
+        };
+        Processes.AddArguments(info, ["session", .. args]);
+        foreach (var (name, value) in env)
+        {
+            info.Environment[name] = value;
+        }
+        Process process;
+        try
+        {
+            process = Process.Start(info) ?? throw new IOException("no process");
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            throw new GGenException(GGenErrorCode.ProcessExited, $"{binary}: {e.Message}");
+        }
+        var session = new Session(process, binary);
+        _ = session.Write(process.StandardInput.BaseStream);
+        _ = session.Read(process.StandardOutput, session.ReadStderr(process.StandardError.BaseStream));
+
+        try
+        {
+            using (ct.Register(() => Processes.Kill(process)))
+            {
+                await Task.WhenAny(session._ready.Task, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
+                session.Backend = await session._ready.Task.ConfigureAwait(false);
+                return session;
+            }
+        }
+        catch (GGenException)
+        {
+            await session.Close().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private GGenException? CheckOpen()
+    {
+        if (_exit != null)
+        {
+            return _exit;
+        }
+        return _closing ? new GGenException(GGenErrorCode.ProcessExited, "the session is closed") : null;
+    }
+
+    public (long Serial, AsyncQueue<JobEvent> Events) Submit(string id, byte[] line)
+    {
+        var events = new AsyncQueue<JobEvent>();
+        lock (_gate)
+        {
+            if (CheckOpen() is { } closed)
+            {
+                throw closed;
+            }
+            if (_pending.ContainsKey(id))
+            {
+                throw new GGenException(GGenErrorCode.JobConflict, $"job {id} is already running");
+            }
+            var serial = ++_serial;
+            _pending[id] = (serial, events);
+            _out.Add(line);
+            return (serial, events);
+        }
+    }
+
+    /// <summary>Asks the process to cancel the job of <paramref name="serial"/>, unless it ended; a later job of the same ID is left alone.</summary>
+    public void Cancel(string id, long serial)
+    {
+        lock (_gate)
+        {
+            if (_pending.TryGetValue(id, out var pending) && pending.Serial == serial)
+            {
+                _out.Add(Line(w =>
+                {
+                    w.WriteString("type", "cancel");
+                    w.WriteString("id", id);
+                }));
+            }
+        }
+    }
+
+    public async Task<GGenHealth> Health(CancellationToken ct)
+    {
+        var id = Guid.NewGuid().ToString();
+        var answer = new TaskCompletionSource<GGenHealth>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_gate)
+        {
+            if (CheckOpen() is { } closed)
+            {
+                throw closed;
+            }
+            _queries[id] = answer;
+            _out.Add(Line(w =>
+            {
+                w.WriteString("type", "health");
+                w.WriteString("id", id);
+            }));
+        }
+        try
+        {
+            using (ct.Register(() => answer.TrySetCanceled(ct)))
+            {
+                return await answer.Task.ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _queries.Remove(id);
+            }
+        }
+    }
+
+    /// <summary>Ends the input, so the process cancels its jobs and exits, and waits for it.</summary>
+    public Task Close()
+    {
+        End();
+        return _done.Task;
+    }
+
+    /// <summary>Ends the input without waiting.</summary>
+    public void End()
+    {
+        lock (_gate)
+        {
+            _closing = true;
+        }
+        _out.Add(null);
+    }
+
+    public static byte[] Line(Action<Utf8JsonWriter> fields)
+    {
+        using var buffer = new MemoryStream();
+        using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, MaxDepth = MaxDepth }))
+        {
+            w.WriteStartObject();
+            fields(w);
+            w.WriteEndObject();
+        }
+        buffer.WriteByte((byte)'\n');
+        return buffer.ToArray();
+    }
+
+    private void Receive(string type, JsonElement e)
+    {
+        if (Json.OptString(e, "id") is not { } id)
+        {
+            return;
+        }
+        lock (_gate)
+        {
+            if (type is "health" or "error" && _queries.TryGetValue(id, out var query))
+            {
+                _queries.Remove(id);
+                if (type == "health" && Json.TryGet(e, "health", out var health))
+                {
+                    query.TrySetResult(GGenHealth.Read(health));
+                }
+                else
+                {
+                    query.TrySetException(Errors.Read(e));
+                }
+                return;
+            }
+            if (!_pending.TryGetValue(id, out var pending))
+            {
+                return;
+            }
+            JobEvent message;
+            switch (type)
+            {
+                case "status" or "progress" or "log" or "succeeded" or "cancelled":
+                    message = new JobEvent(type, e);
+                    break;
+                case "failed":
+                    message = new JobEvent(type, e, Errors.Read(e).WithLog(Json.List(e, "log", Errors.ReadRecord)));
+                    break;
+                case "error":
+                    message = new JobEvent(type, e, Errors.Read(e));
+                    break;
+                default:
+                    return;
+            }
+            pending.Events.Add(message);
+            if (message.IsEnd)
+            {
+                _pending.Remove(id);
+            }
+        }
+    }
+
+    private async Task Write(Stream stdin)
+    {
+        try
+        {
+            while (await _out.Take(CancellationToken.None).ConfigureAwait(false) is { } line)
+            {
+                await stdin.WriteAsync(line, 0, line.Length).ConfigureAwait(false);
+                await stdin.FlushAsync().ConfigureAwait(false);
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+        }
+        finally
+        {
+            try
+            {
+                stdin.Dispose();
+            }
+            catch (Exception e) when (e is IOException or ObjectDisposedException)
+            {
+            }
+        }
+    }
+
+    private async Task ReadStderr(Stream stderr)
+    {
+        using var input = stderr;
+        var buffer = new byte[8192];
+        try
+        {
+            int n;
+            while ((n = await stderr.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
+            {
+                lock (_tail)
+                {
+                    _tail.AddRange(buffer.Take(n));
+                    if (_tail.Count > StderrTail)
+                    {
+                        _tail.RemoveRange(0, _tail.Count - StderrTail);
+                    }
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+        }
+    }
+
+    private string Tail()
+    {
+        lock (_tail)
+        {
+            return Encoding.UTF8.GetString([.. _tail]);
+        }
+    }
+
+    private async Task Read(StreamReader stdout, Task stderr)
+    {
+        var ready = false;
+        try
+        {
+            while (await stdout.ReadLineAsync().ConfigureAwait(false) is { } line)
+            {
+                JsonElement e;
+                try
+                {
+                    using var doc = JsonDocument.Parse(line);
+                    e = doc.RootElement.Clone();
+                }
+                catch (JsonException)
+                {
+                    continue;
+                }
+                var type = Json.String(e, "type");
+                if (ready)
+                {
+                    Receive(type, e);
+                }
+                else if (type == "ready")
+                {
+                    ready = true;
+                    var backend = Json.TryGet(e, "health", out var health) ? GGenHealth.Read(health).Backend : GGenBackend.Cpu;
+                    _ready.TrySetResult(backend);
+                }
+                else if (type == "error" && Json.TryGet(e, "error", out _))
+                {
+                    _ready.TrySetException(Errors.Read(e).WithStderr(Tail()));
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+        }
+        stdout.Dispose();
+        await stderr.ConfigureAwait(false);
+        await Processes.WaitForExit(_process).ConfigureAwait(false);
+        var failure = new GGenException(GGenErrorCode.ProcessExited, $"{_binary} exited ({_process.ExitCode})", stderr: Tail());
+        _process.Dispose();
+        List<AsyncQueue<JobEvent>> pending;
+        List<TaskCompletionSource<GGenHealth>> queries;
+        bool closing;
+        lock (_gate)
+        {
+            _exit = failure;
+            pending = [.. _pending.Values.Select(p => p.Events)];
+            queries = [.. _queries.Values];
+            _pending.Clear();
+            _queries.Clear();
+            closing = _closing;
+        }
+        _ready.TrySetException(failure);
+        _out.Add(null);
+        foreach (var job in pending)
+        {
+            var end = closing ? new GGenException(GGenErrorCode.Cancelled, "the session was closed") : failure;
+            job.Add(new JobEvent("failed", default, end));
+        }
+        foreach (var query in queries)
+        {
+            query.TrySetException(failure);
+        }
+        _done.TrySetResult(true);
+    }
+}
+
+internal static class Errors
+{
+    public static GGenException Read(JsonElement e) =>
+        Json.TryGet(e, "error", out var error)
+            ? new GGenException(ErrorCodes.Parse(Json.String(error, "code")), Json.String(error, "message"), Json.OptString(error, "field"))
+            : new GGenException(GGenErrorCode.Internal, "an error event without an error");
+
+    public static GGenLogRecord ReadRecord(JsonElement e) => new(Json.String(e, "level"), Json.String(e, "message"));
+}

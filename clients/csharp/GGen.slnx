@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/GGen/GGen.csproj" />
+  <Project Path="test/GGen.Tests/GGen.Tests.csproj" />
+  <Project Path="test/GGen.Tests.NetStandard/GGen.Tests.NetStandard.csproj" />
+</Solution>

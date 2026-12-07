@@ -1,0 +1,403 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace GGen.Tests;
+
+/// <summary>Runs <c>tests/conformance/binaries.json</c> against the binary resolution.</summary>
+public class BinariesTests
+{
+    /// <summary>The release server of the cases.</summary>
+    private sealed class Release : IDisposable
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private readonly object _gate = new();
+        private (int Status, byte[] Body)? _manifest;
+        private readonly List<string> _requests = [];
+
+        public Release(IReadOnlyDictionary<string, byte[]> files)
+        {
+            Files = files;
+            _listener.Start();
+            Url = $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}";
+            _ = Serve();
+        }
+
+        public string Url { get; }
+
+        public IReadOnlyDictionary<string, byte[]> Files { get; }
+
+        public (int Status, byte[] Body)? Manifest
+        {
+            set
+            {
+                lock (_gate)
+                {
+                    _manifest = value;
+                }
+            }
+        }
+
+        public List<string> TakeRequests()
+        {
+            lock (_gate)
+            {
+                var requests = _requests.ToList();
+                _requests.Clear();
+                return requests;
+            }
+        }
+
+        private async Task Serve()
+        {
+            while (true)
+            {
+                TcpClient client;
+                try
+                {
+                    client = await _listener.AcceptTcpClientAsync();
+                }
+                catch (Exception e) when (e is ObjectDisposedException or SocketException)
+                {
+                    return;
+                }
+                using (client)
+                {
+                    try
+                    {
+                        await Respond(client.GetStream());
+                    }
+                    catch (IOException)
+                    {
+                    }
+                }
+            }
+        }
+
+        private async Task Respond(NetworkStream stream)
+        {
+            var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+            var line = await reader.ReadLineAsync() ?? "";
+            while (!string.IsNullOrEmpty(await reader.ReadLineAsync()))
+            {
+            }
+            var path = line.Split(' ').ElementAtOrDefault(1) ?? "";
+            (int Status, byte[] Body) response;
+            lock (_gate)
+            {
+                _requests.Add(path);
+                if (path == $"/v{GGenVersion.Server}/manifest.json")
+                {
+                    response = _manifest ?? (404, []);
+                }
+                else if (path.StartsWith("/status/", StringComparison.Ordinal))
+                {
+                    response = (int.Parse(path["/status/".Length..]), []);
+                }
+                else
+                {
+                    response = Files.TryGetValue(path, out var file) ? (200, file) : (404, []);
+                }
+            }
+            var head = $"HTTP/1.1 {response.Status} Status\r\nContent-Length: {response.Body.Length}\r\nConnection: close\r\n\r\n";
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(head));
+            await stream.WriteAsync(response.Body);
+        }
+
+        public JsonObject Entry(JsonElement spec, Func<string, string> path)
+        {
+            if (spec.ValueKind == JsonValueKind.Object && spec.TryGetProperty("status", out var status))
+            {
+                return new() { ["url"] = $"{Url}/status/{status.GetInt32()}", ["sha256"] = new string('0', 64), ["size"] = 1 };
+            }
+            var name = spec.ValueKind == JsonValueKind.String ? spec.GetString()! : spec.GetProperty("archive").GetString()!;
+            var body = Files[path(name)];
+            var digest = spec.ValueKind == JsonValueKind.Object && spec.TryGetProperty("sha256", out var sha) ? sha.GetString() : Convert.ToHexStringLower(SHA256.HashData(body));
+            return new() { ["url"] = Url + path(name), ["sha256"] = digest, ["size"] = body.Length };
+        }
+
+        public JsonObject ManifestOf(JsonElement spec, string platform)
+        {
+            var archives = new JsonObject();
+            if (spec.TryGetProperty("archives", out var a))
+            {
+                foreach (var p in a.EnumerateObject())
+                {
+                    archives[$"{platform}-{p.Name}"] = Entry(p.Value, name => $"/archives/{name}.zip");
+                }
+            }
+            var manifest = new JsonObject
+            {
+                ["version"] = spec.TryGetProperty("version", out var v) ? v.GetString() : GGenVersion.Server,
+                ["archives"] = archives,
+            };
+            if (spec.TryGetProperty("probe", out var probe) && probe.ValueKind == JsonValueKind.String)
+            {
+                manifest["probes"] = new JsonObject { [platform] = Entry(probe, name => $"/binaries/{name}") };
+            }
+            return manifest;
+        }
+
+        public void Dispose() => _listener.Stop();
+    }
+
+    private static byte[] Script(JsonElement binary)
+    {
+        var lines = new List<string> { "#!/bin/sh" };
+        if (binary.TryGetProperty("probe", out var probe) && probe.ValueKind == JsonValueKind.True)
+        {
+            lines.Add("[ $# -eq 0 ] || exit 2");
+        }
+        if (binary.TryGetProperty("exit", out var exit))
+        {
+            lines.Add($"exit {exit.GetInt32()}");
+        }
+        var version = binary.TryGetProperty("version", out var v) ? v.GetString() : GGenVersion.Server;
+        var devices = new JsonArray();
+        if (binary.TryGetProperty("devices", out var listed))
+        {
+            foreach (var b in listed.EnumerateArray())
+            {
+                devices.Add(new JsonObject { ["backend"] = b.GetString(), ["index"] = 0, ["name"] = b.GetString(), ["memoryTotal"] = 1 });
+            }
+        }
+        lines.Add($"[ \"$1\" = --version ] && {{ echo \"ggen {version}\"; exit; }}");
+        lines.Add($"echo '{new JsonObject { ["devices"] = devices }.ToJsonString()}'");
+        return Encoding.UTF8.GetBytes(string.Join("\n", lines) + "\n");
+    }
+
+    private static Dictionary<string, byte[]> FilesOf(JsonElement fixtures)
+    {
+        var binaries = fixtures.GetProperty("binaries");
+        var files = binaries.EnumerateObject().ToDictionary(p => $"/binaries/{p.Name}", p => Script(p.Value));
+        foreach (var archive in fixtures.GetProperty("archives").EnumerateObject())
+        {
+            using var buffer = new MemoryStream();
+            using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                foreach (var entry in archive.Value.EnumerateObject())
+                {
+                    var file = zip.CreateEntry(entry.Name, CompressionLevel.Optimal);
+                    var (mode, data) = entry.Value.ValueKind == JsonValueKind.String
+                        ? (0b111_101_101, Script(binaries.GetProperty(entry.Value.GetString()!)))
+                        : (0b110_100_100, Encoding.UTF8.GetBytes(entry.Value.GetProperty("text").GetString()!));
+                    file.ExternalAttributes = (0b1000 << 28) | (mode << 16);
+                    using var stream = file.Open();
+                    stream.Write(data);
+                }
+            }
+            files[$"/archives/{archive.Name}.zip"] = buffer.ToArray();
+        }
+        return files;
+    }
+
+    [Fact]
+    public async Task Cases()
+    {
+        Assert.SkipWhen(Support.IsWindows, "the binaries are shell scripts");
+        using var fixtures = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Support.Root, "tests/conformance/binaries.json")));
+        var platform = Support.Platform;
+        var files = FilesOf(fixtures.RootElement);
+        foreach (var c in fixtures.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            var name = c.GetProperty("name").GetString();
+            if (c.TryGetProperty("skip", out var skip) && skip.EnumerateArray().Any(p => platform.StartsWith(p.GetString()!, StringComparison.Ordinal)))
+            {
+                continue;
+            }
+            using var release = new Release(files);
+            using var dirs = new Dirs();
+            var dir = dirs.NewDir();
+            var i = 0;
+            foreach (var raw in c.GetProperty("steps").EnumerateArray())
+            {
+                var text = raw.GetRawText()
+                    .Replace("{platform}", platform, StringComparison.Ordinal)
+                    .Replace("{version}", GGenVersion.Server, StringComparison.Ordinal)
+                    .Replace("{binaryDir}", JsonEncodedText.Encode(dir).ToString(), StringComparison.Ordinal);
+                using var step = JsonDocument.Parse(text);
+                var failure = await RunStep(release, step.RootElement, dir, platform);
+                Assert.True(failure == null, $"{name}: step {i}: {failure}");
+                i++;
+            }
+        }
+    }
+
+    private static async Task<string?> RunStep(Release release, JsonElement step, string dir, string platform)
+    {
+        if (step.TryGetProperty("release", out var spec))
+        {
+            release.Manifest = spec.TryGetProperty("status", out var status)
+                ? (status.GetInt32(), [])
+                : (200, Encoding.UTF8.GetBytes(release.ManifestOf(spec, platform).ToJsonString()));
+        }
+        if (step.TryGetProperty("save", out var save))
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "manifest.json"), release.ManifestOf(save, platform).ToJsonString());
+        }
+        if (step.TryGetProperty("write", out var write))
+        {
+            foreach (var p in write.EnumerateObject())
+            {
+                File.WriteAllText(Path.Combine(dir, p.Name), p.Value.GetString());
+            }
+        }
+        if (step.TryGetProperty("remove", out var remove))
+        {
+            var path = Path.Combine(dir, remove.GetString()!);
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+            else
+            {
+                File.Delete(path);
+            }
+        }
+        release.TakeRequests();
+
+        GGenDownloadProgress? downloaded = null;
+        BinaryOptions Options(JsonElement s) => new(
+            dir,
+            !s.TryGetProperty("download", out var d) || d.ValueKind != JsonValueKind.False,
+            new Reporter<GGenDownloadProgress>(p => downloaded = p),
+            release.Url);
+        object? outcome = null;
+        GGenException? error = null;
+        try
+        {
+            if (step.TryGetProperty("resolve", out var resolve))
+            {
+                var backend = resolve.TryGetProperty("backend", out var b) && b.GetString() != "auto" ? Backends.Parse(b.GetString()) : null;
+                outcome = await Resolver.Resolve(Options(resolve), backend, CancellationToken.None);
+            }
+            else if (step.TryGetProperty("listDevices", out var list))
+            {
+                outcome = await Resolver.ListDevices(Options(list), CancellationToken.None);
+            }
+            else if (step.TryGetProperty("defaultBinaryDir", out var def))
+            {
+                var env = def.TryGetProperty("env", out var e) ? e : default;
+                outcome = Binary.DefaultBinaryDir(def.GetProperty("version").GetString()!, name =>
+                    env.ValueKind == JsonValueKind.Object && env.TryGetProperty(name, out var value)
+                        ? value.ValueKind == JsonValueKind.String ? value.GetString() : null
+                        : Environment.GetEnvironmentVariable(name));
+            }
+        }
+        catch (GGenException e)
+        {
+            error = e;
+        }
+
+        var expect = step.TryGetProperty("expect", out var x) ? x : default;
+        JsonElement Expect(string key) => expect.ValueKind == JsonValueKind.Object && expect.TryGetProperty(key, out var v) ? v : default;
+        var wantError = Expect("error");
+        if (error != null && wantError.ValueKind == JsonValueKind.Undefined)
+        {
+            return error.ToString();
+        }
+        if (error == null && wantError.ValueKind != JsonValueKind.Undefined)
+        {
+            return $"want {wantError}, got success";
+        }
+        if (error != null)
+        {
+            if (wantError.GetProperty("code").GetString() != ErrorCodes.Name(error.Code))
+            {
+                return $"code: want {wantError.GetProperty("code")}, got {error}";
+            }
+            if (wantError.TryGetProperty("message", out var pattern) && !Regex.IsMatch(error.Message, pattern.GetString()!))
+            {
+                return $"message \"{error.Message}\" does not match \"{pattern}\"";
+            }
+        }
+        if (Expect("backend") is { ValueKind: JsonValueKind.String } backendWant
+            && (outcome is not Resolved r || Backends.Name(r.Backend) != backendWant.GetString()))
+        {
+            return $"backend: want {backendWant}";
+        }
+        if (Expect("path") is { ValueKind: JsonValueKind.String } pathWant)
+        {
+            var got = outcome switch
+            {
+                Resolved r1 => r1.Path,
+                string p => p,
+                _ => "",
+            };
+            if (pathWant.GetString() != got)
+            {
+                return $"path: want {pathWant}, got {got}";
+            }
+            if (outcome is Resolved && !OperatingSystem.IsWindows() && (File.GetUnixFileMode(got) & UnixFileMode.UserExecute) == 0)
+            {
+                return $"{got} is not executable";
+            }
+        }
+        if (Expect("devices") is { ValueKind: JsonValueKind.Array } devices)
+        {
+            var want = devices.EnumerateArray().Select(b => new GGenDevice(Backends.Parse(b.GetString())!.Value, 0, b.GetString()!, 1)).ToList();
+            if (outcome is not List<GGenDevice> listed)
+            {
+                return "devices: none listed";
+            }
+            if (!listed.SequenceEqual(want))
+            {
+                return $"devices: want {string.Join(", ", want)}, got {string.Join(", ", listed)}";
+            }
+        }
+        if (Expect("files") is { ValueKind: JsonValueKind.Object } expectedFiles)
+        {
+            foreach (var p in expectedFiles.EnumerateObject())
+            {
+                var path = Path.Combine(dir, p.Name);
+                var data = File.Exists(path) ? File.ReadAllText(path) : "";
+                if (data != p.Value.GetString())
+                {
+                    return $"{p.Name}: want {p.Value}, got \"{data}\"";
+                }
+            }
+        }
+        if (Expect("downloaded") is { ValueKind: JsonValueKind.String } archive)
+        {
+            var size = release.Files[$"/archives/{archive.GetString()}.zip"].Length;
+            if (downloaded is not { } d || d.Completed != size || d.Total != size)
+            {
+                return $"downloaded: want {size}, got {downloaded}";
+            }
+        }
+        if (Expect("requests") is { ValueKind: JsonValueKind.Array } requests)
+        {
+            var got = release.TakeRequests();
+            var want = requests.EnumerateArray().Select(r => r.GetString()!).ToList();
+            if (!want.SequenceEqual(got))
+            {
+                return $"requests: want {string.Join(", ", want)}, got {string.Join(", ", got)}";
+            }
+        }
+        if (Expect("entries") is { ValueKind: JsonValueKind.Array } entries)
+        {
+            var want = entries.EnumerateArray().Select(e => e.GetString()!).Order(StringComparer.Ordinal).ToList();
+            var got = Directory.EnumerateFileSystemEntries(dir).Select(e => Path.GetFileName(e)).Order(StringComparer.Ordinal).ToList();
+            if (!want.SequenceEqual(got))
+            {
+                return $"entries: want {string.Join(", ", want)}, got {string.Join(", ", got)}";
+            }
+        }
+        if (Expect("saved") is { ValueKind: JsonValueKind.Object } saved)
+        {
+            var got = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "manifest.json")));
+            var want = release.ManifestOf(saved, platform);
+            if (!JsonNode.DeepEquals(got, want))
+            {
+                return $"saved: want {want.ToJsonString()}, got {got?.ToJsonString()}";
+            }
+        }
+        return null;
+    }
+}

@@ -1,0 +1,50 @@
+name: release-csharp
+on:
+  push:
+    tags: ["clients/csharp/v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    defaults:
+      run:
+        working-directory: clients/csharp
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Tag matches the package
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "tag $TAG is not on main" >&2
+            exit 1
+          }
+          python3 ../../scripts/clients.py check "$TAG"
+      - run: |
+          dotnet restore GGen.slnx --locked-mode
+          dotnet format GGen.slnx --verify-no-changes --no-restore
+          dotnet build GGen.slnx --no-restore
+      - name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            dotnet test --project test/GGen.Tests --no-build --filter-method '*.ResolveTheReleasedBinary'
+      - run: dotnet test GGen.slnx --no-build
+      - run: dotnet pack src/GGen --no-restore -c Release -o dist
+      - uses: nuget/login@v1.2.0
+        id: login
+        with:
+          user: shiwano
+      - run: dotnet nuget push "dist/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json

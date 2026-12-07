@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.clients import (check_client, check_release, go, python, ruby,
-                                 rust)
+from scripts.lib.clients import (check_client, check_release, csharp, go,
+                                 python, ruby, rust)
 
 
 class ClientsTest(unittest.TestCase):
@@ -102,6 +102,14 @@ class ClientsTest(unittest.TestCase):
         (self.root / "clients/rust/Cargo.toml").write_text('[package]\nname = "ggen-rs"\nversion = "0.1.4"\n')
         package = rust(self.root)
         self.assertEqual((package.name, package.version, package.server), ("ggen-rs", "0.1.4", "0.1.3"))
+
+    def test_csharp_reads_the_project_and_the_version_file(self):
+        path = self.root / "clients/csharp/src/GGen/Version.cs"
+        path.parent.mkdir(parents=True)
+        path.write_text('public static class GGenVersion\n{\n    public const string Server = "0.1.3";\n}\n')
+        (path.parent / "GGen.csproj").write_text("<Project>\n  <PropertyGroup>\n    <Version>0.1.4</Version>\n  </PropertyGroup>\n</Project>\n")
+        package = csharp(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3"))
 
 
 if __name__ == "__main__":

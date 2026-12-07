@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../GGen.Tests/**/*.cs" Exclude="../GGen.Tests/obj/**;../GGen.Tests/bin/**" />
+    <ProjectReference Include="../../src/GGen/GGen.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+  </ItemGroup>
+</Project>

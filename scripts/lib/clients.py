@@ -58,6 +58,16 @@ def rust(root: Path) -> Package:
     return Package("ggen-rs", manifest["package"]["version"], server[1])
 
 
+def csharp(root: Path) -> Package:
+    project = (root / "clients/csharp/src/GGen/GGen.csproj").read_text(encoding="utf-8")
+    source = (root / "clients/csharp/src/GGen/Version.cs").read_text(encoding="utf-8")
+    version = re.search(r"<Version>([^<]+)</Version>", project)
+    server = re.search(r'^\s*public const string Server = "([^"]+)";', source, re.M)
+    if version is None or server is None:
+        raise ValueError("clients/csharp lacks <Version> in GGen.csproj or Server in Version.cs")
+    return Package("GGen", version[1], server[1])
+
+
 def npm_published(name: str) -> set[str]:
     url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
     try:
@@ -113,12 +123,24 @@ def crates_published(name: str) -> set[str]:
         raise
 
 
+def nuget_published(name: str) -> set[str]:
+    url = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/index.json"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return set(json.load(response)["versions"])
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return set()
+        raise
+
+
 CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] = {
     "typescript": (typescript, npm_published),
     "ruby": (ruby, rubygems_published),
     "go": (go, go_published),
     "python": (python, pypi_published),
     "rust": (rust, crates_published),
+    "csharp": (csharp, nuget_published),
 }
 
 

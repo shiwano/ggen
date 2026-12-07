@@ -213,15 +213,25 @@ if let Some(video) = steam.video {
 ### C#
 
 ```csharp
-await using var ggen = await GGen.OpenAsync();
+await using var ggen = await GGenSession.OpenAsync();
 
-var image = await ggen.GenerateAsync(new Krea2ImageGenerate
+var teapot = await ggen.GenerateAsync(new Krea2ImageGenerate
 {
-    Prompt = "A white ceramic teapot.",
-    Width = 1280,
-    Height = 720,
+    Inputs = new() { Prompt = "A white ceramic teapot.", Width = 1280, Height = 720 },
 });
-await image.SaveAsync("teapot.png");
+await teapot.Image.SaveAsync("teapot.png");
+
+var steam = await ggen.GenerateAsync(new Ltx2VideoGenerate
+{
+    Inputs = new()
+    {
+        Prompt = "Steam rises from the spout of the teapot.",
+        Images = ["teapot.png"],
+        Width = 768,
+        Height = 448,
+    },
+});
+await steam.Video!.SaveAsync("teapot.webm");
 ```
 
 ### C++
@@ -241,15 +251,13 @@ image.save("teapot.png");
 ### Unity
 
 ```csharp
-await using var ggen = await GGen.OpenAsync();
+await using var ggen = await GGenSession.OpenAsync();
 
 var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
 {
-    Prompt = "The gate is closed until dawn.",
-    Audios = new[] { "guard.wav" },
-    ReferenceText = "Halt. Who goes there?",
+    Inputs = new() { Prompt = "The gate is closed until dawn.", Audios = ["guard.wav"], ReferenceText = "Halt. Who goes there?" },
 });
-audioSource.PlayOneShot(speech.ToAudioClip());
+audioSource.PlayOneShot(speech.Audio.ToAudioClip());
 ```
 
 ### Unreal

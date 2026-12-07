@@ -1,0 +1,283 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace GGen.Tests;
+
+public class ConformanceTests
+{
+    [Fact]
+    public async Task Cases()
+    {
+        using var file = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Support.Root, "tests/conformance/cases.json")));
+        using var dirs = new Dirs();
+        await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), TestContext.Current.CancellationToken);
+        var runs = file.RootElement.GetProperty("cases").EnumerateArray()
+            .Select(async c =>
+            {
+                var failures = await RunCase(ggen, c);
+                return failures.Count == 0 ? null : $"{c.GetProperty("name").GetString()}: {string.Join("; ", failures)}";
+            })
+            .ToList();
+        var failed = (await Task.WhenAll(runs)).OfType<string>().ToList();
+        Assert.True(failed.Count == 0, string.Join("\n", failed));
+    }
+
+    private static JsonNode? ResolveMedia(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Array => new JsonArray([.. value.EnumerateArray().Select(ResolveMedia)]),
+        JsonValueKind.Object when value.TryGetProperty("$media", out var name) => JsonValue.Create(Support.Media(name.GetString()!)),
+        JsonValueKind.Object => new JsonObject(value.EnumerateObject().Select(p => KeyValuePair.Create(p.Name, ResolveMedia(p.Value)))),
+        _ => JsonNode.Parse(value.GetRawText()),
+    };
+
+    private static JsonObject Object(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Object ? (JsonObject)JsonNode.Parse(value.GetRawText())! : [];
+
+    private static async Task<List<string>> RunCase(GGenSession ggen, JsonElement c)
+    {
+        var progress = new ConcurrentQueue<GGenProgress>();
+        var logged = new ConcurrentQueue<GGenLogRecord>();
+        using var cancel = new CancellationTokenSource();
+        var onCancel = c.TryGetProperty("cancel", out var cancelOn) && cancelOn.GetString() == "onProgress";
+        var options = new GGenJobOptions
+        {
+            Progress = new Reporter<GGenProgress>(p =>
+            {
+                progress.Enqueue(p);
+                if (onCancel && p.Stage != null)
+                {
+                    cancel.Cancel();
+                }
+            }),
+            Log = new Reporter<GGenLogRecord>(logged.Enqueue),
+        };
+
+        GGenRawResult? result = null;
+        Exception? error = null;
+        try
+        {
+            if (c.TryGetProperty("fetch", out var family))
+            {
+                await ggen.FetchAsync(new GGenFetchRequest(family.GetString()!), options, cancel.Token);
+            }
+            else
+            {
+                var raw = new GGenRawRequest(c.GetProperty("kind").GetString()!)
+                {
+                    Inputs = (JsonObject)ResolveMedia(c.GetProperty("inputs"))!,
+                    Params = Object(Json(c, "params")),
+                    Formats = Json(c, "formats").ValueKind == JsonValueKind.Object ? Object(Json(c, "formats")) : null,
+                };
+                result = await ggen.GenerateAsync(raw, options, cancel.Token);
+            }
+        }
+        catch (Exception e)
+        {
+            error = e;
+        }
+
+        var expect = c.GetProperty("expect");
+        var failures = new List<string>();
+        if (Json(expect, "cancelled").ValueKind == JsonValueKind.True)
+        {
+            if (error is not OperationCanceledException)
+            {
+                failures.Add($"want a cancellation, got {error?.ToString() ?? "a result"}");
+            }
+            return failures;
+        }
+        if (error is OperationCanceledException)
+        {
+            return ["cancelled"];
+        }
+        if (expect.TryGetProperty("error", out var want))
+        {
+            if (error is not GGenException e)
+            {
+                return [$"want an error, got {error?.ToString() ?? "a result"}"];
+            }
+            if (want.GetProperty("code").GetString() != ErrorCodes.Name(e.Code))
+            {
+                return [$"code: want {want.GetProperty("code")}, got {e}"];
+            }
+            if (want.TryGetProperty("field", out var field) && field.GetString() != e.Field)
+            {
+                failures.Add($"field: want {field}, got {e.Field}");
+            }
+            if (want.TryGetProperty("message", out var message) && message.GetString() != e.Message)
+            {
+                failures.Add($"message: want {message}, got {e.Message}");
+            }
+            if (want.TryGetProperty("log", out var log) && log.ValueKind == JsonValueKind.True)
+            {
+                if (e.Log.Count == 0)
+                {
+                    failures.Add("log: empty");
+                }
+                if (!e.Log.SequenceEqual(logged))
+                {
+                    failures.Add($"log: {string.Join(", ", e.Log)}, notified {string.Join(", ", logged)}");
+                }
+            }
+            return failures;
+        }
+        if (error != null)
+        {
+            return [error.ToString()];
+        }
+        if (result == null)
+        {
+            return failures;
+        }
+        if (expect.TryGetProperty("outputs", out var outputs))
+        {
+            var got = result.Outputs.Keys.ToList();
+            var wanted = outputs.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            if (!got.SequenceEqual(wanted))
+            {
+                return [$"outputs: want {string.Join(",", wanted)}, got {string.Join(",", got)}"];
+            }
+            foreach (var p in outputs.EnumerateObject())
+            {
+                var output = result.Outputs[p.Name];
+                Contains(failures, p.Name, View(output), p.Value);
+                foreach (var file in Files(output))
+                {
+                    await CheckFile(failures, file);
+                }
+            }
+        }
+        if (expect.TryGetProperty("request", out var request))
+        {
+            Contains(failures, "request", result.Request, request);
+        }
+        if (expect.TryGetProperty("progress", out var wantProgress))
+        {
+            var matched = progress.Any(p =>
+            {
+                var view = new JsonObject
+                {
+                    ["status"] = p.Status,
+                    ["queuePosition"] = p.QueuePosition,
+                    ["stage"] = p.Stage,
+                    ["completed"] = p.Completed,
+                    ["total"] = p.Total,
+                };
+                return wantProgress.EnumerateObject().All(w => Same(view[w.Name], w.Value));
+            });
+            if (!matched)
+            {
+                failures.Add($"no progress matches {wantProgress} in {string.Join(", ", progress)}");
+            }
+        }
+        return failures;
+    }
+
+    private static JsonElement Json(JsonElement e, string key) => e.TryGetProperty(key, out var v) ? v : default;
+
+    private static JsonObject View(GGenOutput output) => output switch
+    {
+        GGenImage o => new() { ["type"] = "image", ["mediaType"] = o.MediaType, ["width"] = o.Width, ["height"] = o.Height },
+        GGenAudio o => new() { ["type"] = "audio", ["mediaType"] = o.MediaType, ["sampleRate"] = o.SampleRate, ["channels"] = o.Channels },
+        GGenVideo o => new()
+        {
+            ["type"] = "video",
+            ["mediaType"] = o.MediaType,
+            ["width"] = o.Width,
+            ["height"] = o.Height,
+            ["fps"] = o.Fps,
+            ["count"] = o.Count,
+            ["audio"] = o.Audio == null ? null : new JsonObject { ["sampleRate"] = o.Audio.SampleRate, ["channels"] = o.Audio.Channels },
+        },
+        GGenImages o => new()
+        {
+            ["type"] = "images",
+            ["mediaType"] = o.MediaType,
+            ["count"] = o.Count,
+            ["width"] = o.Width,
+            ["height"] = o.Height,
+            ["fps"] = o.Fps,
+        },
+        _ => [],
+    };
+
+    private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch
+    {
+        GGenImages images => images.Items,
+        GGenFile file => [file],
+        _ => [],
+    };
+
+    private static async Task CheckFile(List<string> failures, GGenFile file)
+    {
+        byte[] data;
+        try
+        {
+            data = await file.ReadAllBytesAsync();
+        }
+        catch (IOException e)
+        {
+            failures.Add($"{file.Name}: {e.Message}");
+            return;
+        }
+        if (data.Length != file.Size)
+        {
+            failures.Add($"{file.Name}: size {data.Length}, want {file.Size}");
+        }
+        if (Convert.ToHexStringLower(SHA256.HashData(data)) != file.Sha256)
+        {
+            failures.Add($"{file.Name}: sha256 mismatch");
+        }
+    }
+
+    private static double? Number(JsonNode? node) =>
+        node is JsonValue v && v.GetValueKind() == JsonValueKind.Number
+            ? double.Parse(v.ToJsonString(), System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+
+    /// <summary>Whether <paramref name="actual"/> equals <paramref name="expected"/>, numbers by value.</summary>
+    private static bool Same(JsonNode? actual, JsonElement expected)
+    {
+        if (expected.ValueKind == JsonValueKind.Number)
+        {
+            return Number(actual) == expected.GetDouble();
+        }
+        if (expected.ValueKind == JsonValueKind.Null)
+        {
+            return actual == null;
+        }
+        return actual != null && JsonNode.DeepEquals(actual, JsonNode.Parse(expected.GetRawText()));
+    }
+
+    /// <summary>Checks that <paramref name="actual"/> holds the expected values; <c>{"$type": "integer"}</c> matches any integer.</summary>
+    private static void Contains(List<string> failures, string path, JsonNode? actual, JsonElement expected)
+    {
+        if (expected.ValueKind != JsonValueKind.Object)
+        {
+            if (!Same(actual, expected))
+            {
+                failures.Add($"{path}: want {expected}, got {actual?.ToJsonString() ?? "null"}");
+            }
+            return;
+        }
+        if (expected.TryGetProperty("$type", out var type) && type.GetString() == "integer")
+        {
+            if (Number(actual) is not { } n || n % 1 != 0)
+            {
+                failures.Add($"{path}: want an integer, got {actual?.ToJsonString() ?? "null"}");
+            }
+            return;
+        }
+        if (actual is not JsonObject obj)
+        {
+            failures.Add($"{path}: want an object, got {actual?.ToJsonString() ?? "null"}");
+            return;
+        }
+        foreach (var p in expected.EnumerateObject())
+        {
+            Contains(failures, $"{path}.{p.Name}", obj[p.Name], p.Value);
+        }
+    }
+}
