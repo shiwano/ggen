@@ -54,7 +54,8 @@ export interface BinaryOptions {
   backend?: GGenBackend | "auto" | undefined;
   download?: boolean | undefined;
   onDownload?: ((progress: GGenDownloadProgress) => void) | undefined;
-  manifest?: Manifest | undefined;
+  /** Where the release manifests are: `<releases>/v<version>/manifest.json`. */
+  releases?: string | undefined;
 }
 
 const AUTO_ORDER: readonly GGenBackend[] = ["cuda", "rocm", "vulkan", "cpu"];
@@ -128,12 +129,12 @@ async function savedManifest(binaryDir: string, version: string): Promise<Manife
 }
 
 /** The manifest of the release of `version`, saved as `<binaryDir>/manifest.json` when none is there. */
-function releaseManifest(binaryDir: string, version: string): Promise<Manifest> {
-  const key = `${binaryDir}\0${version}`;
+function releaseManifest(binaryDir: string, version: string, releases: string): Promise<Manifest> {
+  const key = `${binaryDir}\0${version}\0${releases}`;
   let pending = fetching.get(key);
   if (!pending) {
     pending = (async () => {
-      const url = `${RELEASES}/v${version}/${MANIFEST}`;
+      const url = `${releases}/v${version}/${MANIFEST}`;
       let text: string;
       let manifest: Manifest;
       try {
@@ -227,7 +228,7 @@ export async function resolveBinary(
  * else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
  */
 export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
-  const version = options.manifest?.version ?? serverVersion();
+  const version = serverVersion();
   const binaryDir = options.binaryDir ?? defaultBinaryDir(version);
   const fallback: GGenBackend = platform() === "darwin-arm64" ? "metal" : "cpu";
   const installed: GGenBackend[] = [];
@@ -247,9 +248,12 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
   const tried: string[] = [...installed];
   const download = options.download !== false;
   const source =
-    options.manifest ??
     (await savedManifest(binaryDir, version).catch(() => undefined)) ??
-    (download ? await releaseManifest(binaryDir, version).catch(() => undefined) : undefined);
+    (download
+      ? await releaseManifest(binaryDir, version, options.releases ?? RELEASES).catch(
+          () => undefined,
+        )
+      : undefined);
   const probe = source?.probes?.[platform()];
   if (probe && (download || (await exists(probePath(binaryDir, probe))))) {
     tried.push("ggen-probe");
@@ -290,16 +294,14 @@ export async function withBinary<T>(
   options: BinaryOptions,
   start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
 ): Promise<T> {
-  const version = options.manifest?.version ?? serverVersion();
+  const version = serverVersion();
   const binaryDir = options.binaryDir ?? defaultBinaryDir(version);
   const download = options.download ?? true;
-  const given = options.manifest;
-  const known = async () => given ?? (await savedManifest(binaryDir, version));
+  const known = () => savedManifest(binaryDir, version);
   let pending: Promise<Manifest> | undefined;
   const merged = (): Promise<Manifest> => {
-    if (given) return Promise.resolve(given);
     pending ??= (async () => {
-      const release = await releaseManifest(binaryDir, version);
+      const release = await releaseManifest(binaryDir, version, options.releases ?? RELEASES);
       const saved = await savedManifest(binaryDir, version);
       return {
         version,
@@ -342,12 +344,12 @@ export async function withBinary<T>(
     backend = options.backend;
   } else {
     const plan = (remote: boolean) =>
-      detect(known, merged, given !== undefined, version, binaryDir, download, ensure, remote);
+      detect(known, merged, version, binaryDir, download, ensure, remote);
     let chosen: Awaited<ReturnType<typeof plan>>;
     try {
       chosen = await plan(false);
     } catch (error) {
-      if (!download || given) throw error;
+      if (!download) throw error;
       chosen = await plan(true);
     }
     if (chosen.missing) {
@@ -362,7 +364,6 @@ export async function withBinary<T>(
 async function detect(
   known: () => Promise<Manifest | undefined>,
   merged: () => Promise<Manifest>,
-  given: boolean,
   version: string,
   binaryDir: string,
   download: boolean,
@@ -379,11 +380,11 @@ async function detect(
   for (const b of present) if (await exists(executable(binaryDir, b))) installed.push(b);
   let source: Manifest | undefined;
   let unreachable = "";
-  let consulted = given;
+  let consulted = false;
   if (download) {
     const local = await known();
-    if (given || (!remote && local)) {
-      source = local!;
+    if (!remote && local) {
+      source = local;
     } else if (remote || !AUTO_ORDER.some((b) => installed.includes(b))) {
       consulted = true;
       try {
