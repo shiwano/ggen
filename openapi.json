@@ -488,7 +488,7 @@
         "type": "object"
       },
       "ErrorCode": {
-        "description": "| code | HTTP | returned in |\n| --- | --- | --- |\n| `INPUT_INVALID` | 422 | response, job |\n| `UNSUPPORTED` | 422 | response |\n| `MODEL_UNAVAILABLE` | 422 | response, job |\n| `NOT_FOUND` | 404 | response |\n| `JOB_CONFLICT` | 409 | response |\n| `UNAUTHORIZED` | 401 | response |\n| `PAYLOAD_TOO_LARGE` | 413 | response |\n| `REQUEST_TIMEOUT` | 408 | response |\n| `OUT_OF_MEMORY` | — | job |\n| `CANCELLED` | — | job (only when the server stops) |\n| `INTERNAL` | 500 | response, job |\n",
+        "description": "| code | HTTP | returned in |\n| --- | --- | --- |\n| `INPUT_INVALID` | 422 | response, job |\n| `UNSUPPORTED` | 422 | response |\n| `MODEL_UNAVAILABLE` | 422 | response, job |\n| `NOT_FOUND` | 404 | response |\n| `JOB_CONFLICT` | 409 | response |\n| `UNAUTHORIZED` | 401 | response |\n| `PAYLOAD_TOO_LARGE` | 413 | response |\n| `REQUEST_TIMEOUT` | 408 | response |\n| `OUT_OF_MEMORY` | — | job |\n| `CANCELLED` | — | job (only when the server stops) |\n| `VERSION_MISMATCH` | — | session (only with `--url`) |\n| `INTERNAL` | 500 | response, job |\n",
         "enum": [
           "INPUT_INVALID",
           "UNSUPPORTED",
@@ -500,6 +500,7 @@
           "REQUEST_TIMEOUT",
           "OUT_OF_MEMORY",
           "CANCELLED",
+          "VERSION_MISMATCH",
           "INTERNAL"
         ],
         "type": "string"

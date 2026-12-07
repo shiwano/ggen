@@ -1,5 +1,5 @@
 use super::Backend;
-use crate::error::Error;
+use crate::error::{Code, Error};
 use serde_json::Value;
 use std::{fs::File, io::Read, path::Path, time::Duration};
 use ureq::{Agent, Body, http::Response};
@@ -103,7 +103,20 @@ fn job(id: &str) -> String {
 
 impl Backend for Relay {
     fn health(&self) -> Result<Value, Error> {
-        self.json(self.checked(self.request("GET", "health").call()))
+        let health = self.json(self.checked(self.request("GET", "health").call()))?;
+        let version = env!("CARGO_PKG_VERSION");
+        if health["version"] != version {
+            return Err(Error::new(
+                Code::VersionMismatch,
+                format!(
+                    "relay: the server is ggen {}, not {version}",
+                    health["version"]
+                        .as_str()
+                        .unwrap_or("of an unknown version")
+                ),
+            ));
+        }
+        Ok(health)
     }
     fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
         let path = format!("uploads/{id}");

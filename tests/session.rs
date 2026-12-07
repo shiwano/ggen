@@ -434,6 +434,38 @@ fn relay_keeps_watching_after_a_failed_poll() {
 }
 
 #[test]
+fn relay_refuses_a_server_of_another_version() {
+    use std::{io::Read, net::TcpListener};
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for client in listener.incoming() {
+            let mut client = client.unwrap();
+            let mut request = [0; 4096];
+            let _ = client.read(&mut request).unwrap();
+            let body = json!({"status": "ready", "version": "0.0.0"}).to_string();
+            let _ = write!(
+                client,
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    let mut relay = Process::spawn(&["session", "--url", &url]);
+    let error = relay.next();
+    assert_eq!(error["type"], "error", "{error}");
+    assert_eq!(error["error"]["code"], "VERSION_MISMATCH", "{error}");
+    assert_eq!(
+        error["error"]["message"],
+        format!(
+            "relay: the server is ggen 0.0.0, not {}",
+            env!("CARGO_PKG_VERSION")
+        )
+    );
+    assert!(!relay.child.wait().unwrap().success());
+}
+
+#[test]
 fn relay_cancels_jobs_while_health_hangs() {
     let models = tempfile::tempdir().unwrap();
     let server = Process::spawn(&[

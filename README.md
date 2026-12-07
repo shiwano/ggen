@@ -302,7 +302,7 @@ await using ggen = await GGen.open({
 });
 ```
 
-**In a server, or on another machine.** Run one `ggen serve` and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time.
+**In a server, or on another machine.** Run one `ggen serve` and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time. The server must be the version the package pins.
 
 ```sh
 GGEN_API_KEY=... ggen serve --host 0.0.0.0 --port 8080 --api-key-env GGEN_API_KEY

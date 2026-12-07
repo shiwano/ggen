@@ -405,10 +405,11 @@ export interface components {
          *     | `REQUEST_TIMEOUT` | 408 | response |
          *     | `OUT_OF_MEMORY` | — | job |
          *     | `CANCELLED` | — | job (only when the server stops) |
+         *     | `VERSION_MISMATCH` | — | session (only with `--url`) |
          *     | `INTERNAL` | 500 | response, job |
          * @enum {string}
          */
-        ErrorCode: "INPUT_INVALID" | "UNSUPPORTED" | "MODEL_UNAVAILABLE" | "NOT_FOUND" | "JOB_CONFLICT" | "UNAUTHORIZED" | "PAYLOAD_TOO_LARGE" | "REQUEST_TIMEOUT" | "OUT_OF_MEMORY" | "CANCELLED" | "INTERNAL";
+        ErrorCode: "INPUT_INVALID" | "UNSUPPORTED" | "MODEL_UNAVAILABLE" | "NOT_FOUND" | "JOB_CONFLICT" | "UNAUTHORIZED" | "PAYLOAD_TOO_LARGE" | "REQUEST_TIMEOUT" | "OUT_OF_MEMORY" | "CANCELLED" | "VERSION_MISMATCH" | "INTERNAL";
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
             /** @description Request field that caused the error, such as `params.steps`. */

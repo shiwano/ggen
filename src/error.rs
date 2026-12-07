@@ -33,6 +33,7 @@ string_enum! { pub enum Code {
     RequestTimeout = "REQUEST_TIMEOUT",
     OutOfMemory = "OUT_OF_MEMORY",
     Cancelled = "CANCELLED",
+    VersionMismatch = "VERSION_MISMATCH",
     Internal = "INTERNAL",
 } }
 
@@ -46,7 +47,7 @@ impl Code {
             Self::PayloadTooLarge => Some(413),
             Self::RequestTimeout => Some(408),
             Self::Internal => Some(500),
-            Self::OutOfMemory | Self::Cancelled => None,
+            Self::OutOfMemory | Self::Cancelled | Self::VersionMismatch => None,
         }
     }
 
@@ -55,6 +56,7 @@ impl Code {
             Self::InputInvalid | Self::ModelUnavailable | Self::Internal => "response, job",
             Self::OutOfMemory => "job",
             Self::Cancelled => "job (only when the server stops)",
+            Self::VersionMismatch => "session (only with `--url`)",
             _ => "response",
         }
     }
