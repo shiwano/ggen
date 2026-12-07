@@ -1,0 +1,267 @@
+package ggen
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sync"
+	"syscall"
+)
+
+// Result is the outputs of a job by name, and the request as run.
+type Result struct {
+	// Outputs holds an *Image, *Images, *Audio or *Video by output name.
+	Outputs map[string]Output
+	// Request is the request as run, with defaults and the seed filled in.
+	Request json.RawMessage
+}
+
+// Output is an *Image, *Images, *Audio or *Video.
+type Output interface {
+	output()
+}
+
+// moves records where Save moved each session file, and the file's identity there, so a resubmitted
+// job's outputs point to it.
+type moves struct {
+	mu    sync.Mutex
+	moved map[string]moved
+}
+
+type moved struct {
+	path string
+	info os.FileInfo
+}
+
+func (m *moves) get(origin string) (moved, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	v, ok := m.moved[origin]
+	return v, ok
+}
+
+func (m *moves) set(origin string, v moved) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.moved == nil {
+		m.moved = map[string]moved{}
+	}
+	m.moved[origin] = v
+}
+
+// File is an output file. It is removed at Close unless saved.
+type File struct {
+	Name      string
+	MediaType string
+	Size      int64
+	SHA256    string
+	origin    string
+	moves     *moves
+}
+
+// Path returns the absolute path of the file. It fails once another file was saved over it.
+func (f *File) Path() (string, error) {
+	m, ok := f.moves.get(f.origin)
+	if !ok {
+		return f.origin, nil
+	}
+	if now, err := os.Stat(m.path); err == nil && !os.SameFile(now, m.info) {
+		return "", fmt.Errorf("ggen: %s no longer holds %s; it was overwritten", m.path, f.Name)
+	}
+	return m.path, nil
+}
+
+// Bytes reads the file.
+func (f *File) Bytes() ([]byte, error) {
+	path, err := f.Path()
+	if err != nil {
+		return nil, err
+	}
+	return os.ReadFile(path)
+}
+
+// Open opens the file for reading.
+func (f *File) Open() (*os.File, error) {
+	path, err := f.Path()
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(path)
+}
+
+// Save moves the file to path, copying it across file systems. Path returns path afterwards, also in
+// the result of a resubmitted job.
+func (f *File) Save(path string) error {
+	target, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	source, err := f.Path()
+	if err != nil {
+		return err
+	}
+	info, err := identity(source)
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(source, target); err != nil {
+		if !crossDevice(err) {
+			return err
+		}
+		if info, err = copyFile(source, target); err != nil {
+			return err
+		}
+		_ = os.Remove(source)
+	}
+	f.moves.set(f.origin, moved{path: target, info: info})
+	return nil
+}
+
+// identity is the FileInfo of path read through an open handle, so that os.SameFile can compare it
+// after path is gone; os.Stat on Windows reads the file ID from the path only when compared.
+func identity(path string) (os.FileInfo, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return f.Stat()
+}
+
+// crossDevice is a rename that failed for moving across file systems; Windows reports
+// ERROR_NOT_SAME_DEVICE (17) for it.
+func crossDevice(err error) bool {
+	var errno syscall.Errno
+	return errors.As(err, &errno) && (errno == syscall.EXDEV || isWindows() && errno == 17)
+}
+
+// copyFile copies source to target through a temporary file and returns the identity of the copy.
+func copyFile(source, target string) (_ os.FileInfo, err error) {
+	in, err := os.Open(source)
+	if err != nil {
+		return nil, err
+	}
+	defer in.Close()
+	temp, err := os.CreateTemp(filepath.Dir(target), filepath.Base(target)+".*.tmp")
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			_ = os.Remove(temp.Name())
+		}
+	}()
+	if _, err := io.Copy(temp, in); err != nil {
+		temp.Close()
+		return nil, err
+	}
+	info, err := temp.Stat()
+	if closeErr := temp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return nil, err
+	}
+	return info, os.Rename(temp.Name(), target)
+}
+
+// Image is a PNG image.
+type Image struct {
+	File
+	Width  int
+	Height int
+}
+
+// Audio is a WAV or Ogg Vorbis file.
+type Audio struct {
+	File
+	SampleRate int
+	Channels   int
+}
+
+// Video is a WebM file of Count frames.
+type Video struct {
+	File
+	Width  int
+	Height int
+	FPS    float64
+	Count  int
+	// Audio is the audio track, or nil.
+	Audio *AudioTrack
+}
+
+// AudioTrack is the audio track of a Video.
+type AudioTrack struct {
+	SampleRate int `json:"sampleRate"`
+	Channels   int `json:"channels"`
+}
+
+// Images is a sequence of images, such as the frames of a video, each an *Image in Items.
+type Images struct {
+	Name      string
+	MediaType string
+	Count     int
+	Width     int
+	Height    int
+	// FPS is set for the frames of a video.
+	FPS   float64
+	Items []*Image
+}
+
+func (*Image) output()  {}
+func (*Audio) output()  {}
+func (*Video) output()  {}
+func (*Images) output() {}
+
+type sessionOutput struct {
+	Name       string      `json:"name"`
+	Type       string      `json:"type"`
+	MediaType  string      `json:"mediaType"`
+	Size       int64       `json:"size"`
+	SHA256     string      `json:"sha256"`
+	File       string      `json:"file"`
+	Width      int         `json:"width"`
+	Height     int         `json:"height"`
+	SampleRate int         `json:"sampleRate"`
+	Channels   int         `json:"channels"`
+	FPS        float64     `json:"fps"`
+	Count      int         `json:"count"`
+	Audio      *AudioTrack `json:"audio"`
+	Items      []struct {
+		Size   int64  `json:"size"`
+		SHA256 string `json:"sha256"`
+		File   string `json:"file"`
+	} `json:"items"`
+}
+
+func (o *sessionOutput) toOutput(m *moves) (Output, error) {
+	file := File{Name: o.Name, MediaType: o.MediaType, Size: o.Size, SHA256: o.SHA256, origin: o.File, moves: m}
+	switch o.Type {
+	case "image":
+		return &Image{File: file, Width: o.Width, Height: o.Height}, nil
+	case "audio":
+		return &Audio{File: file, SampleRate: o.SampleRate, Channels: o.Channels}, nil
+	case "video":
+		return &Video{File: file, Width: o.Width, Height: o.Height, FPS: o.FPS, Count: o.Count, Audio: o.Audio}, nil
+	case "images":
+		images := &Images{Name: o.Name, MediaType: o.MediaType, Count: o.Count, Width: o.Width, Height: o.Height, FPS: o.FPS}
+		for i, item := range o.Items {
+			images.Items = append(images.Items, &Image{
+				File: File{
+					Name: fmt.Sprintf("%s/%d", o.Name, i), MediaType: o.MediaType, Size: item.Size,
+					SHA256: item.SHA256, origin: item.File, moves: m,
+				},
+				Width:  o.Width,
+				Height: o.Height,
+			})
+		}
+		return images, nil
+	}
+	return nil, fmt.Errorf("ggen: output %s of unknown type %q", o.Name, o.Type)
+}

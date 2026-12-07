@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.clients import check_client, check_release, ruby
+from scripts.lib.clients import check_client, check_release, go, ruby
 
 
 class ClientsTest(unittest.TestCase):
@@ -50,6 +50,12 @@ class ClientsTest(unittest.TestCase):
             ["@shiwano/ggen 0.1.4 is already published"],
         )
 
+    def test_client_tag_that_is_the_release_skips_the_registry(self):
+        self.typescript("0.1.4", "0.1.3")
+        self.assertEqual(
+            check_client(self.root, "clients/typescript/v0.1.4", self.published("0.1.4"), registry=False), []
+        )
+
     def test_client_tag_matches_package(self):
         self.assertEqual(
             check_client(self.root, "clients/typescript/v0.1.4", self.published()),
@@ -71,6 +77,15 @@ class ClientsTest(unittest.TestCase):
         path.write_text('class GGen\n  VERSION = "0.1.4"\n  SERVER_VERSION = "0.1.3"\nend\n')
         package = ruby(self.root)
         self.assertEqual((package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3"))
+
+    def test_go_reads_the_version_file(self):
+        path = self.root / "clients/go/version.go"
+        path.parent.mkdir(parents=True)
+        path.write_text('package ggen\n\nconst Version = "0.1.4"\n\nconst ServerVersion = "0.1.3"\n')
+        package = go(self.root)
+        self.assertEqual(
+            (package.name, package.version, package.server), ("github.com/shiwano/ggen/clients/go", "0.1.4", "0.1.3")
+        )
 
 
 if __name__ == "__main__":

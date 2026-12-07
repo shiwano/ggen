@@ -1,0 +1,456 @@
+package ggen
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+)
+
+type fixtures struct {
+	Binaries map[string]struct {
+		Devices []string `json:"devices"`
+		Probe   bool     `json:"probe"`
+		Exit    *int     `json:"exit"`
+		Version string   `json:"version"`
+	} `json:"binaries"`
+	Archives map[string]map[string]json.RawMessage `json:"archives"`
+	Cases    []struct {
+		Name  string            `json:"name"`
+		Skip  []string          `json:"skip"`
+		Steps []json.RawMessage `json:"steps"`
+	} `json:"cases"`
+}
+
+type manifestSpec struct {
+	Status   int                        `json:"status"`
+	Version  string                     `json:"version"`
+	Archives map[string]json.RawMessage `json:"archives"`
+	Probe    string                     `json:"probe"`
+}
+
+type step struct {
+	Release *manifestSpec     `json:"release"`
+	Save    *manifestSpec     `json:"save"`
+	Write   map[string]string `json:"write"`
+	Remove  string            `json:"remove"`
+	Resolve *struct {
+		Backend  string `json:"backend"`
+		Download *bool  `json:"download"`
+	} `json:"resolve"`
+	ListDevices *struct {
+		Download *bool `json:"download"`
+	} `json:"listDevices"`
+	DefaultBinaryDir *struct {
+		Version string             `json:"version"`
+		Env     map[string]*string `json:"env"`
+	} `json:"defaultBinaryDir"`
+	Expect struct {
+		Error *struct {
+			Code    Code   `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+		Backend    *string           `json:"backend"`
+		Path       *string           `json:"path"`
+		Devices    []string          `json:"devices"`
+		Files      map[string]string `json:"files"`
+		Downloaded string            `json:"downloaded"`
+		Requests   []string          `json:"requests"`
+		Entries    []string          `json:"entries"`
+		Saved      *manifestSpec     `json:"saved"`
+	} `json:"expect"`
+}
+
+// release is the release server of the cases.
+type release struct {
+	*httptest.Server
+	files    map[string][]byte
+	mu       sync.Mutex
+	manifest *manifestSpec
+	body     []byte
+	requests []string
+}
+
+func (r *release) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	r.mu.Lock()
+	r.requests = append(r.requests, req.URL.Path)
+	status, body := http.StatusNotFound, []byte(nil)
+	switch {
+	case req.URL.Path == "/v"+ServerVersion+"/manifest.json":
+		if r.manifest != nil {
+			status, body = r.manifest.Status, r.body
+		}
+	case strings.HasPrefix(req.URL.Path, "/status/"):
+		status, _ = strconv.Atoi(strings.TrimPrefix(req.URL.Path, "/status/"))
+	default:
+		if file, ok := r.files[req.URL.Path]; ok {
+			status, body = http.StatusOK, file
+		}
+	}
+	r.mu.Unlock()
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
+
+func (f *fixtures) script(name string) []byte {
+	binary := f.Binaries[name]
+	lines := []string{"#!/bin/sh"}
+	if binary.Probe {
+		lines = append(lines, "[ $# -eq 0 ] || exit 2")
+	}
+	if binary.Exit != nil {
+		lines = append(lines, fmt.Sprintf("exit %d", *binary.Exit))
+	}
+	version := binary.Version
+	if version == "" {
+		version = ServerVersion
+	}
+	devices := []map[string]any{}
+	for _, b := range binary.Devices {
+		devices = append(devices, map[string]any{"backend": b, "index": 0, "name": b, "memoryTotal": 1})
+	}
+	listed, _ := json.Marshal(map[string]any{"devices": devices})
+	lines = append(lines,
+		fmt.Sprintf(`[ "$1" = --version ] && { echo "ggen %s"; exit; }`, version),
+		fmt.Sprintf("echo '%s'", listed))
+	return []byte(strings.Join(lines, "\n") + "\n")
+}
+
+func (f *fixtures) files(t *testing.T) map[string][]byte {
+	files := map[string][]byte{}
+	for name := range f.Binaries {
+		files["/binaries/"+name] = f.script(name)
+	}
+	for name, archive := range f.Archives {
+		var buf bytes.Buffer
+		w := zip.NewWriter(&buf)
+		for _, path := range sortedKeys(archive) {
+			var binary string
+			var text struct {
+				Text string `json:"text"`
+			}
+			header := &zip.FileHeader{Name: path, Method: zip.Deflate}
+			var data []byte
+			if json.Unmarshal(archive[path], &binary) == nil {
+				header.SetMode(0o755)
+				data = f.script(binary)
+			} else if err := json.Unmarshal(archive[path], &text); err == nil {
+				header.SetMode(0o644)
+				data = []byte(text.Text)
+			}
+			out, err := w.CreateHeader(header)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = out.Write(data)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		files["/archives/"+name+".zip"] = buf.Bytes()
+	}
+	return files
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+func (r *release) entry(spec json.RawMessage, path func(string) string) map[string]any {
+	var name string
+	var object struct {
+		Archive string `json:"archive"`
+		SHA256  string `json:"sha256"`
+		Status  int    `json:"status"`
+	}
+	if json.Unmarshal(spec, &name) != nil {
+		_ = json.Unmarshal(spec, &object)
+		if object.Status != 0 {
+			return map[string]any{"url": fmt.Sprintf("%s/status/%d", r.URL, object.Status), "sha256": strings.Repeat("0", 64), "size": 1}
+		}
+		name = object.Archive
+	}
+	body := r.files[path(name)]
+	digest := object.SHA256
+	if digest == "" {
+		sum := sha256.Sum256(body)
+		digest = hex.EncodeToString(sum[:])
+	}
+	return map[string]any{"url": r.URL + path(name), "sha256": digest, "size": len(body)}
+}
+
+func (r *release) manifestOf(spec *manifestSpec, p string) any {
+	archives := map[string]any{}
+	for backend, archive := range spec.Archives {
+		archives[p+"-"+backend] = r.entry(archive, func(name string) string { return "/archives/" + name + ".zip" })
+	}
+	version := spec.Version
+	if version == "" {
+		version = ServerVersion
+	}
+	m := map[string]any{"version": version, "archives": archives}
+	if spec.Probe != "" {
+		probe, _ := json.Marshal(spec.Probe)
+		m["probes"] = map[string]any{p: r.entry(probe, func(name string) string { return "/binaries/" + name })}
+	}
+	return normalize(m)
+}
+
+func TestBinaries(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(root, "tests", "conformance", "binaries.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f fixtures
+	if err := json.Unmarshal(data, &f); err != nil {
+		t.Fatal(err)
+	}
+	p, err := platform()
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := f.files(t)
+	for _, c := range f.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			if slices.ContainsFunc(c.Skip, func(prefix string) bool { return strings.HasPrefix(p, prefix) }) {
+				t.Skip("not on " + p)
+			}
+			r := &release{files: files}
+			r.Server = httptest.NewServer(r)
+			defer r.Close()
+			dir := t.TempDir()
+			for i, raw := range c.Steps {
+				text := strings.NewReplacer("{platform}", p, "{version}", ServerVersion, "{binaryDir}", filepath.ToSlash(dir)).
+					Replace(string(raw))
+				var s step
+				if err := json.Unmarshal([]byte(text), &s); err != nil {
+					t.Fatal(err)
+				}
+				t.Logf("step %d", i)
+				runStep(t, r, &s, dir, p)
+			}
+		})
+	}
+}
+
+func runStep(t *testing.T, r *release, s *step, dir, p string) {
+	if s.Release != nil {
+		r.mu.Lock()
+		r.manifest = s.Release
+		if s.Release.Status == 0 {
+			r.manifest = &manifestSpec{Status: http.StatusOK}
+			r.body, _ = json.Marshal(r.manifestOf(s.Release, p))
+		}
+		r.mu.Unlock()
+	}
+	if s.Save != nil {
+		body, _ := json.Marshal(r.manifestOf(s.Save, p))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "manifest.json"), body, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, text := range s.Write {
+		if err := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.Remove != "" {
+		if err := os.RemoveAll(filepath.Join(dir, s.Remove)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.mu.Lock()
+	r.requests = nil
+	r.mu.Unlock()
+
+	var downloaded *DownloadProgress
+	o := binaryOptions{
+		binaryDir:  dir,
+		releases:   r.URL,
+		onDownload: func(d DownloadProgress) { downloaded = &d },
+	}
+	var res resolved
+	var listed []Device
+	var err error
+	ctx := context.Background()
+	switch {
+	case s.Resolve != nil:
+		o.download = s.Resolve.Download == nil || *s.Resolve.Download
+		res, err = resolveBinary(ctx, o, s.Resolve.Backend)
+	case s.ListDevices != nil:
+		o.download = s.ListDevices.Download == nil || *s.ListDevices.Download
+		listed, err = listDevices(ctx, o)
+	case s.DefaultBinaryDir != nil:
+		for name, value := range s.DefaultBinaryDir.Env {
+			if value == nil {
+				t.Setenv(name, "")
+				os.Unsetenv(name)
+			} else {
+				t.Setenv(name, *value)
+			}
+		}
+		res.path, err = defaultBinaryDir(s.DefaultBinaryDir.Version)
+	}
+
+	e := s.Expect
+	if e.Error != nil {
+		got := asError(t, err)
+		if got.Code != e.Error.Code {
+			t.Fatalf("code: want %s, got %s (%s)", e.Error.Code, got.Code, got.Message)
+		}
+		if e.Error.Message != "" && !regexp.MustCompile(e.Error.Message).MatchString(got.Message) {
+			t.Fatalf("message %q does not match %q", got.Message, e.Error.Message)
+		}
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	if e.Backend != nil && res.backend != *e.Backend {
+		t.Errorf("backend: want %s, got %s", *e.Backend, res.backend)
+	}
+	if e.Path != nil {
+		if filepath.Clean(filepath.FromSlash(*e.Path)) != filepath.Clean(res.path) {
+			t.Errorf("path: want %s, got %s", *e.Path, res.path)
+		}
+		if s.Resolve != nil && !isWindows() {
+			if info, err := os.Stat(res.path); err != nil || info.Mode()&0o111 == 0 {
+				t.Errorf("%s is not executable", res.path)
+			}
+		}
+	}
+	if e.Devices != nil {
+		want := make([]Device, len(e.Devices))
+		for i, b := range e.Devices {
+			want[i] = Device{Backend: b, Index: 0, Name: b, MemoryTotal: 1}
+		}
+		if !reflect.DeepEqual(want, listed) {
+			t.Errorf("devices: want %v, got %v", want, listed)
+		}
+	}
+	for path, text := range e.Files {
+		data, err := os.ReadFile(filepath.Join(dir, path))
+		if err != nil || string(data) != text {
+			t.Errorf("%s: want %q, got %q (%v)", path, text, data, err)
+		}
+	}
+	if e.Downloaded != "" {
+		size := int64(len(r.files["/archives/"+e.Downloaded+".zip"]))
+		if downloaded == nil || downloaded.Completed != size || downloaded.Total != size {
+			t.Errorf("downloaded: want %d, got %+v", size, downloaded)
+		}
+	}
+	if e.Requests != nil {
+		r.mu.Lock()
+		requests := append([]string{}, r.requests...)
+		r.mu.Unlock()
+		if !slices.Equal(e.Requests, requests) {
+			t.Errorf("requests: want %v, got %v", e.Requests, requests)
+		}
+	}
+	if e.Entries != nil {
+		names, _ := os.ReadDir(dir)
+		var got []string
+		for _, name := range names {
+			got = append(got, name.Name())
+		}
+		want := slices.Clone(e.Entries)
+		slices.Sort(want)
+		if !slices.Equal(want, got) {
+			t.Errorf("entries: want %v, got %v", want, got)
+		}
+	}
+	if e.Saved != nil {
+		data, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var saved any
+		if err := json.Unmarshal(data, &saved); err != nil {
+			t.Fatal(err)
+		}
+		if want := r.manifestOf(e.Saved, p); !reflect.DeepEqual(want, saved) {
+			t.Errorf("saved: want %v, got %v", want, saved)
+		}
+	}
+}
+
+func TestProbeWithASpaceInItsPathRunsWithoutArguments(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "with space")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	probe := filepath.Join(dir, "a probe")
+	script := "#!/bin/sh\n[ $# -eq 0 ] || exit 2\necho '{\"devices\":[{\"backend\":\"cpu\",\"index\":0,\"name\":\"cpu\",\"memoryTotal\":1}]}'\n"
+	if err := os.WriteFile(probe, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	listed, err := probeDevices(context.Background(), probe)
+	if err != nil || len(listed) != 1 || listed[0].Backend != "cpu" {
+		t.Fatalf("got %v, %v", listed, err)
+	}
+}
+
+func TestSavedManifestWithInvalidUTF8IsUnreadable(t *testing.T) {
+	dir := t.TempDir()
+	text := fmt.Sprintf(`{"version":%q,"archives":{"x":{"url":"http://a/`+"\xff"+`","sha256":%q,"size":1}}}`,
+		ServerVersion, strings.Repeat("0", 64))
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if m, err := savedManifest(dir, ServerVersion); m != nil || err != nil {
+		t.Fatalf("got %v, %v", m, err)
+	}
+}
+
+func TestThePackageRunsTheServerOfThisTreeAndSharesItsMajorAndMinor(t *testing.T) {
+	cargo, err := os.ReadFile(filepath.Join(root, "Cargo.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	match := regexp.MustCompile(`(?ms)^\[package\][^\[]*?^version = "([^"]+)"`).FindSubmatch(cargo)
+	if match == nil || string(match[1]) != ServerVersion {
+		t.Fatalf("Cargo.toml is %s, ServerVersion %s", match[1], ServerVersion)
+	}
+	client, server := strings.Split(Version, "."), strings.Split(ServerVersion, ".")
+	clientPatch, _ := strconv.Atoi(client[2])
+	serverPatch, _ := strconv.Atoi(server[2])
+	if !slices.Equal(client[:2], server[:2]) || clientPatch < serverPatch {
+		t.Fatalf("Version %s must keep the major and minor of ServerVersion %s and a patch not below it", Version, ServerVersion)
+	}
+}
+
+func TestAnEndedContextStopsTheDownloadWithItsError(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	stalled := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cancel()
+		<-r.Context().Done()
+	}))
+	defer stalled.Close()
+	_, err := resolveBinary(ctx, binaryOptions{binaryDir: t.TempDir(), download: true, releases: stalled.URL}, "cpu")
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("want context.Canceled, got %v", err)
+	}
+}

@@ -1,0 +1,274 @@
+package ggen
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"testing"
+)
+
+type conformanceCase struct {
+	Name    string         `json:"name"`
+	Kind    string         `json:"kind"`
+	Fetch   string         `json:"fetch"`
+	Inputs  map[string]any `json:"inputs"`
+	Params  map[string]any `json:"params"`
+	Formats map[string]any `json:"formats"`
+	Cancel  string         `json:"cancel"`
+	Expect  struct {
+		Outputs  map[string]map[string]any `json:"outputs"`
+		Request  map[string]any            `json:"request"`
+		Progress map[string]any            `json:"progress"`
+		Error    *struct {
+			Code    Code    `json:"code"`
+			Field   *string `json:"field"`
+			Message *string `json:"message"`
+			Log     bool    `json:"log"`
+		} `json:"error"`
+		Cancelled bool `json:"cancelled"`
+	} `json:"expect"`
+}
+
+func TestConformance(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(root, "tests", "conformance", "cases.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Cases []conformanceCase `json:"cases"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil {
+		t.Fatal(err)
+	}
+	g := openFake(t)
+	for _, c := range file.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			t.Parallel()
+			runCase(t, g, c)
+		})
+	}
+}
+
+func resolveMedia(value any) any {
+	switch v := value.(type) {
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = resolveMedia(item)
+		}
+		return out
+	case map[string]any:
+		if name, ok := v["$media"].(string); ok {
+			return filepath.Join(mediaDir, name)
+		}
+		out := map[string]any{}
+		for key, item := range v {
+			out[key] = resolveMedia(item)
+		}
+		return out
+	}
+	return value
+}
+
+func runCase(t *testing.T, g *GGen, c conformanceCase) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var progress []Progress
+	var logged []LogRecord
+	opts := []JobOption{
+		WithProgress(func(p Progress) {
+			progress = append(progress, p)
+			if c.Cancel == "onProgress" && p.Stage != "" {
+				cancel()
+			}
+		}),
+		WithLog(func(r LogRecord) { logged = append(logged, r) }),
+	}
+	var result *Result
+	var err error
+	if c.Fetch != "" {
+		err = g.Fetch(ctx, FetchRequest{Family: c.Fetch}, opts...)
+	} else {
+		inputs := resolveMedia(c.Inputs).(map[string]any)
+		result, err = g.Generate(ctx, Raw{Kind: c.Kind, Inputs: inputs, Params: c.Params, Formats: c.Formats}, opts...)
+	}
+	expect := c.Expect
+	if expect.Cancelled {
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("want a cancellation, got %v", err)
+		}
+		return
+	}
+	if expect.Error != nil {
+		e := asError(t, err)
+		if e.Code != expect.Error.Code {
+			t.Fatalf("code: want %s, got %s (%s)", expect.Error.Code, e.Code, e.Message)
+		}
+		if expect.Error.Field != nil && e.Field != *expect.Error.Field {
+			t.Errorf("field: want %s, got %s", *expect.Error.Field, e.Field)
+		}
+		if expect.Error.Message != nil && e.Message != *expect.Error.Message {
+			t.Errorf("message: want %s, got %s", *expect.Error.Message, e.Message)
+		}
+		if expect.Error.Log {
+			if len(e.Log) == 0 {
+				t.Error("log: empty")
+			}
+			if !reflect.DeepEqual(e.Log, logged) {
+				t.Errorf("log: %v, notified %v", e.Log, logged)
+			}
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Fetch != "" {
+		return
+	}
+	if expect.Outputs != nil {
+		var want, got []string
+		for name := range expect.Outputs {
+			want = append(want, name)
+		}
+		for name := range result.Outputs {
+			got = append(got, name)
+		}
+		slices.Sort(want)
+		slices.Sort(got)
+		if !slices.Equal(want, got) {
+			t.Fatalf("outputs: want %v, got %v", want, got)
+		}
+		for name, metadata := range expect.Outputs {
+			output := result.Outputs[name]
+			view := outputView(output)
+			contains(t, name, view, normalize(metadata))
+			for _, f := range outputFiles(output) {
+				checkFile(t, f)
+			}
+		}
+	}
+	if expect.Request != nil {
+		var request any
+		if err := json.Unmarshal(result.Request, &request); err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "request", request, normalize(expect.Request))
+	}
+	if expect.Progress != nil {
+		want := normalize(expect.Progress).(map[string]any)
+		matched := slices.ContainsFunc(progress, func(p Progress) bool {
+			view := normalize(map[string]any{
+				"status": p.Status, "queuePosition": p.QueuePosition, "stage": p.Stage,
+				"completed": p.Completed, "total": p.Total,
+			}).(map[string]any)
+			for key, value := range want {
+				if !reflect.DeepEqual(view[key], value) {
+					return false
+				}
+			}
+			return true
+		})
+		if !matched {
+			t.Errorf("no progress matches %v in %v", want, progress)
+		}
+	}
+}
+
+func normalize(v any) any {
+	data, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	var out any
+	if err := json.Unmarshal(data, &out); err != nil {
+		panic(err)
+	}
+	return out
+}
+
+func outputView(o Output) any {
+	var view map[string]any
+	switch o := o.(type) {
+	case *Image:
+		view = map[string]any{"type": "image", "mediaType": o.MediaType, "width": o.Width, "height": o.Height}
+	case *Audio:
+		view = map[string]any{"type": "audio", "mediaType": o.MediaType, "sampleRate": o.SampleRate, "channels": o.Channels}
+	case *Video:
+		view = map[string]any{
+			"type": "video", "mediaType": o.MediaType, "width": o.Width, "height": o.Height,
+			"fps": o.FPS, "count": o.Count, "audio": o.Audio,
+		}
+	case *Images:
+		view = map[string]any{
+			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
+			"height": o.Height, "fps": o.FPS,
+		}
+	}
+	return normalize(view)
+}
+
+func outputFiles(o Output) []*File {
+	switch o := o.(type) {
+	case *Image:
+		return []*File{&o.File}
+	case *Audio:
+		return []*File{&o.File}
+	case *Video:
+		return []*File{&o.File}
+	case *Images:
+		files := make([]*File, len(o.Items))
+		for i, item := range o.Items {
+			files[i] = &item.File
+		}
+		return files
+	}
+	return nil
+}
+
+func checkFile(t *testing.T, f *File) {
+	t.Helper()
+	data, err := f.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if int64(len(data)) != f.Size {
+		t.Errorf("%s: size %d, want %d", f.Name, len(data), f.Size)
+	}
+	sum := sha256.Sum256(data)
+	if hex.EncodeToString(sum[:]) != f.SHA256 {
+		t.Errorf("%s: sha256 mismatch", f.Name)
+	}
+}
+
+// contains checks that actual holds the expected values; {"$type": "integer"} matches any integer.
+func contains(t *testing.T, path string, actual, expected any) {
+	t.Helper()
+	if want, ok := expected.(map[string]any); ok {
+		if want["$type"] == "integer" {
+			n, ok := actual.(float64)
+			if !ok || n != float64(int64(n)) {
+				t.Errorf("%s: want an integer, got %v", path, actual)
+			}
+			return
+		}
+		got, ok := actual.(map[string]any)
+		if !ok {
+			t.Errorf("%s: want an object, got %v", path, actual)
+			return
+		}
+		for key, value := range want {
+			contains(t, path+"."+key, got[key], value)
+		}
+		return
+	}
+	if !reflect.DeepEqual(actual, expected) {
+		t.Errorf("%s: want %v, got %v", path, expected, actual)
+	}
+}

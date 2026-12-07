@@ -18,6 +18,7 @@ jobs:
       clients: ${{ steps.diff.outputs.clients }}
       typescript: ${{ steps.diff.outputs.typescript }}
       ruby: ${{ steps.diff.outputs.ruby }}
+      go: ${{ steps.diff.outputs.go }}
     steps:
       - id: diff
         env:
@@ -48,6 +49,7 @@ jobs:
           {
             client typescript '^clients/typescript/|^README\.md$'
             client ruby '^clients/ruby/|^README\.md$'
+            client go '^clients/go/|^README\.md$'
             echo "server=$server"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
               echo "scripts=true"
@@ -222,3 +224,28 @@ jobs:
       - run: |
           chmod +x ../../target/debug/ggen
           bundle exec rake test
+  go:
+    needs: [changes, server]
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clients/go
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: clients/go/go.mod
+          cache: false
+      - run: |
+          go generate ./...
+          git diff --exit-code kinds.go
+          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
+          go vet ./...
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - run: |
+          chmod +x ../../target/debug/ggen
+          go test -race ./...

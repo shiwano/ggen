@@ -29,7 +29,7 @@ class CommitMessageTest(unittest.TestCase):
             "ggen: Name the refused host ✨",
             "ggen: Name " + "x" * 62,
             "ggen: fix: Name the refused host",
-            "go: Retry polling",
+            "swift: Retry polling",
         ):
             with self.subTest(subject=subject):
                 self.assertEqual(len(check_commit_message(subject)), 1)

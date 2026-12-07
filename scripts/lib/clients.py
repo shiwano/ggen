@@ -30,6 +30,15 @@ def ruby(root: Path) -> Package:
     return Package("ggen", version[1], server[1])
 
 
+def go(root: Path) -> Package:
+    source = (root / "clients/go/version.go").read_text(encoding="utf-8")
+    version = re.search(r'^const Version = "([^"]+)"', source, re.M)
+    server = re.search(r'^const ServerVersion = "([^"]+)"', source, re.M)
+    if version is None or server is None:
+        raise ValueError("clients/go/version.go lacks Version or ServerVersion")
+    return Package("github.com/shiwano/ggen/clients/go", version[1], server[1])
+
+
 def npm_published(name: str) -> set[str]:
     url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
     try:
@@ -52,9 +61,21 @@ def rubygems_published(name: str) -> set[str]:
         raise
 
 
+def go_published(name: str) -> set[str]:
+    url = f"https://proxy.golang.org/{name}/@v/list"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return {line.strip().removeprefix("v") for line in response.read().decode().splitlines() if line.strip()}
+    except urllib.error.HTTPError as error:
+        if error.code in (404, 410):
+            return set()
+        raise
+
+
 CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] = {
     "typescript": (typescript, npm_published),
     "ruby": (ruby, rubygems_published),
+    "go": (go, go_published),
 }
 
 
@@ -83,14 +104,14 @@ def check_release(root: Path, tag: str, published=None) -> list[str]:
     return errors
 
 
-def check_client(root: Path, tag: str, published=None) -> list[str]:
+def check_client(root: Path, tag: str, published=None, registry: bool = True) -> list[str]:
     match = re.fullmatch(r"clients/([^/]+)/v(.+)", tag)
     if match is None:
         return [f"{tag} is not a client tag clients/<language>/v<version>"]
     language, version = match.groups()
     if language not in CLIENTS:
         return [f"clients/{language} has no entry in scripts/lib/clients.py"]
-    read, registry = CLIENTS[language]
+    read, published_in = CLIENTS[language]
     package = read(root)
     if package.version != version:
         return [f"{tag} does not match clients/{language} version {package.version}"]
@@ -102,6 +123,6 @@ def check_client(root: Path, tag: str, published=None) -> list[str]:
             f"clients/{language} {version} must keep the major and minor of server {package.server} "
             "and a patch not below it"
         ]
-    if version in (published or registry)(package.name):
+    if registry and version in (published or published_in)(package.name):
         return [f"{package.name} {version} is already published"]
     return []

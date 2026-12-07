@@ -1,0 +1,173 @@
+package ggen
+
+import (
+	"bytes"
+	"encoding/json"
+)
+
+// Request is a job request whose result is R: a generated kind such as Krea2ImageGenerate, or Raw.
+type Request[R any] interface {
+	kind() string
+	encode() (json.RawMessage, error)
+	newResult(*Result) (R, error)
+}
+
+// Raw is a request of any kind with the keys of the request JSON. A string in a media input is a file path.
+type Raw struct {
+	Kind       string
+	Inputs     map[string]any
+	Params     map[string]any
+	Formats    map[string]any
+	Components map[string]any
+}
+
+func (r Raw) kind() string { return r.Kind }
+
+func (r Raw) encode() (json.RawMessage, error) {
+	inputs := make(map[string]any, len(r.Inputs))
+	media := mediaInputs[r.Kind]
+	for key, value := range r.Inputs {
+		for _, m := range media {
+			if key == m {
+				value = mediaRef(value)
+			}
+		}
+		inputs[key] = value
+	}
+	params := r.Params
+	if params == nil {
+		params = map[string]any{}
+	}
+	request := map[string]any{"kind": r.Kind, "inputs": inputs, "params": params}
+	if r.Formats != nil {
+		request["formats"] = r.Formats
+	}
+	if r.Components != nil {
+		request["components"] = r.Components
+	}
+	return json.Marshal(request)
+}
+
+func (Raw) newResult(r *Result) (*Result, error) { return r, nil }
+
+func mediaRef(value any) any {
+	switch v := value.(type) {
+	case string:
+		return Media{Path: v}
+	case []string:
+		refs := make([]Media, len(v))
+		for i, path := range v {
+			refs[i] = Media{Path: path}
+		}
+		return refs
+	case []any:
+		refs := make([]any, len(v))
+		for i, item := range v {
+			refs[i] = mediaRef(item)
+		}
+		return refs
+	case map[string]any:
+		frames, ok := v["frames"]
+		if !ok {
+			return v
+		}
+		video := make(map[string]any, len(v))
+		for key, item := range v {
+			video[key] = item
+		}
+		video["frames"] = mediaRef(frames)
+		if audio, ok := v["audio"]; ok && audio != nil {
+			video["audio"] = mediaRef(audio)
+		}
+		return video
+	}
+	return value
+}
+
+// FetchRequest downloads the default components of Family, with any of Components in their place.
+type FetchRequest struct {
+	Family     string                        `json:"family"`
+	Components map[string]ComponentWithLoras `json:"components,omitempty"`
+}
+
+// Media is an input file: Path in a request. The request of a result has Upload, the uploaded
+// content the session ran with, in its place.
+type Media struct {
+	Path   string `json:"path,omitempty"`
+	Upload string `json:"upload,omitempty"`
+}
+
+// GuideMedia is an input file placed at a frame.
+type GuideMedia struct {
+	Path   string `json:"path,omitempty"`
+	Upload string `json:"upload,omitempty"`
+	Frame  int    `json:"frame"`
+}
+
+// VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload
+// like a Media's.
+type VideoInput struct {
+	Path   string  `json:"path,omitempty"`
+	Upload string  `json:"upload,omitempty"`
+	Frames []Media `json:"frames,omitempty"`
+	FPS    float64 `json:"fps,omitempty"`
+	Audio  *Media  `json:"audio,omitempty"`
+}
+
+// AudioFormats are the output formats of an audio operation. Audio is "wav", the default, or "ogg".
+type AudioFormats struct {
+	Audio string `json:"audio,omitempty"`
+}
+
+// VideoFormats are the output formats of a video operation. Video is "webm", the default, or "png"
+// for the frames; Audio, "wav" or "ogg", requires Video "png".
+type VideoFormats struct {
+	Video string `json:"video,omitempty"`
+	Audio string `json:"audio,omitempty"`
+}
+
+// Component is a model file. Leave File empty for the registered default.
+type Component struct {
+	// File is a path relative to a model dir.
+	File string `json:"file,omitempty"`
+	// SHA256 is checked when the file is downloaded from URL.
+	SHA256 string `json:"sha256,omitempty"`
+	// URL is the HTTP or HTTPS source used when File is missing.
+	URL string `json:"url,omitempty"`
+}
+
+// ComponentWithLoras is a Component with LoRA adapters applied in order.
+type ComponentWithLoras struct {
+	File   string `json:"file,omitempty"`
+	SHA256 string `json:"sha256,omitempty"`
+	URL    string `json:"url,omitempty"`
+	Loras  []Lora `json:"loras,omitempty"`
+}
+
+// Lora is a LoRA adapter. A nil Strength is 1.
+type Lora struct {
+	File     string   `json:"file"`
+	SHA256   string   `json:"sha256,omitempty"`
+	URL      string   `json:"url,omitempty"`
+	Strength *float64 `json:"strength,omitempty"`
+}
+
+// Ptr returns a pointer to v, for an optional field.
+func Ptr[T any](v T) *T { return &v }
+
+// withKind encodes v, a JSON object, with "kind" first.
+func withKind(kind string, v any) (json.RawMessage, error) {
+	body, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	name, _ := json.Marshal(kind)
+	var b bytes.Buffer
+	b.WriteString(`{"kind":`)
+	b.Write(name)
+	if len(body) > 2 {
+		b.WriteByte(',')
+	}
+	b.Write(body[1:])
+	return b.Bytes(), nil
+}

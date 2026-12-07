@@ -2,8 +2,9 @@
   description = "ggen inference server";
   inputs.self.submodules = true;
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.nixpkgs-go.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  outputs = { self, nixpkgs }:
+  outputs = { self, nixpkgs, nixpkgs-go }:
     let
       systems = [ "x86_64-linux" "aarch64-darwin" ];
       each = nixpkgs.lib.genAttrs systems;
@@ -97,7 +98,7 @@
             };
         in builtins.mapAttrs (_: package: pkgs.mkShell ({
             inputsFrom = [ package ];
-            packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 pkgs.ruby_3_4 gh-actions-lock ];
+            packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 pkgs.ruby_3_4 nixpkgs-go.legacyPackages.${system}.go_1_27 gh-actions-lock ];
             GGEN_BACKEND = package.backend;
             CMAKE_C_COMPILER_LAUNCHER = "ccache";
             CMAKE_CXX_COMPILER_LAUNCHER = "ccache";

@@ -1,0 +1,41 @@
+name: release-go
+on:
+  push:
+    tags: ["clients/go/v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        working-directory: clients/go
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: clients/go/go.mod
+          cache: false
+      - name: Tag matches the package
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "tag $TAG is not on main" >&2
+            exit 1
+          }
+          python3 ../../scripts/clients.py check --no-registry "$TAG"
+      - run: |
+          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
+          go vet ./...
+      - name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" go test -run '^TestResolveTheReleasedBinary$' -count=1 -v . |
+            grep '^GGEN_BIN=' >> "$GITHUB_ENV"
+      - run: go test -race ./...
+      - name: Publish to the module proxy
+        run: GOPROXY=https://proxy.golang.org go list -m "github.com/shiwano/ggen/clients/go@${TAG#clients/go/}"

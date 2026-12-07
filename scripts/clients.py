@@ -13,13 +13,16 @@ def main():
     commands.add_parser("list")
     check = commands.add_parser("check")
     check.add_argument("tag")
+    check.add_argument(
+        "--no-registry", action="store_true", help="skip the registry, for a tag that is itself the release"
+    )
     args = parser.parse_args()
 
     if args.command == "list":
         print("\n".join(languages(ROOT)))
         return 0
     if args.tag.startswith("clients/"):
-        errors = check_client(ROOT, args.tag)
+        errors = check_client(ROOT, args.tag, registry=not args.no_registry)
     else:
         errors = check_release(ROOT, args.tag)
     for error in errors:

@@ -150,15 +150,28 @@ if err != nil {
 }
 defer g.Close()
 
-image, err := g.Generate(ctx, ggen.Krea2ImageGenerate{
-	Prompt: "A white ceramic teapot.",
-	Width:  1280,
-	Height: 720,
+teapot, err := g.Generate(ctx, ggen.Krea2ImageGenerate{
+	Inputs: ggen.Krea2ImageGenerateInputs{Prompt: "A white ceramic teapot.", Width: 1280, Height: 720},
 })
 if err != nil {
 	return err
 }
-err = image.Save("teapot.png")
+if err := teapot.Image.Save("teapot.png"); err != nil {
+	return err
+}
+
+steam, err := g.Generate(ctx, ggen.Ltx2VideoGenerate{
+	Inputs: ggen.Ltx2VideoGenerateInputs{
+		Prompt: "Steam rises from the spout of the teapot.",
+		Images: []ggen.Media{{Path: "teapot.png"}},
+		Width:  768,
+		Height: 448,
+	},
+})
+if err != nil {
+	return err
+}
+return steam.Video.Save("teapot.webm")
 ```
 
 ### Rust
