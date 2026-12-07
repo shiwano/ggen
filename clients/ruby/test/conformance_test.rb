@@ -1,0 +1,118 @@
+# frozen_string_literal: true
+
+require_relative "test_helper"
+require "digest"
+
+class ConformanceTest < Minitest::Test
+  DIR = File.join(Support::ROOT, "tests/conformance")
+  CASES = JSON.parse(File.read(File.join(DIR, "cases.json")))["cases"]
+
+  class << self
+    attr_accessor :ggen
+  end
+
+  dirs = [Support.binary_dir, Support.temp("models")]
+  self.ggen = GGen.open(binary_dir: dirs[0], model_dir: dirs[1], backend: "cpu", engine: "fake")
+  Minitest.after_run do
+    ggen.close
+    dirs.each { |d| FileUtils.rm_rf(d) }
+  end
+
+  def resolve_media(value)
+    case value
+    when Array then value.map { |v| resolve_media(v) }
+    when Hash
+      return File.join(DIR, "media", value["$media"]) if value["$media"].is_a?(String)
+
+      value.transform_values { |v| resolve_media(v) }
+    else value
+    end
+  end
+
+  def attribute(actual, key)
+    return actual[key.to_sym] if actual.is_a?(Hash)
+
+    actual.public_send(key.gsub(/([A-Z])/) { "_#{::Regexp.last_match(1).downcase}" })
+  end
+
+  def contains(actual, expected, path)
+    if expected.is_a?(Hash)
+      if expected["$type"] == "integer"
+        assert_kind_of Integer, actual, path
+        return
+      end
+      refute_nil actual, path
+      expected.each { |key, value| contains(attribute(actual, key), value, "#{path}.#{key}") }
+      return
+    end
+    assert_equal expected, actual, path
+  end
+
+  def type_of(output)
+    { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video" }
+      .find { |klass, _| output.instance_of?(klass) }&.last
+  end
+
+  def check_file(file)
+    bytes = File.binread(file.file)
+    assert_equal file.size, bytes.bytesize, "#{file.name}: size"
+    assert_equal file.sha256, Digest::SHA256.hexdigest(bytes), "#{file.name}: sha256"
+  end
+
+  def check_error(error, expected, logged)
+    assert_equal expected["code"], error.code
+    assert_equal expected["field"], error.field if expected.key?("field")
+    assert_equal expected["message"], error.message if expected.key?("message")
+    return unless expected["log"]
+
+    refute_empty error.log.to_a, "log"
+    assert_equal error.log, logged
+  end
+
+  def check_result(result, expect, progress)
+    if expect["outputs"]
+      assert_equal expect["outputs"].keys.sort, result.keys.map(&:to_s).sort
+      expect["outputs"].each do |name, metadata|
+        output = result[name]
+        rest = metadata.except("type")
+        assert_equal metadata["type"], type_of(output), "#{name}: type"
+        contains(output, rest, name)
+        (output.is_a?(GGen::Images) ? output.items : [output]).each { |file| check_file(file) }
+      end
+    end
+    contains(result.request, expect["request"], "request") if expect["request"]
+    return unless expect["progress"]
+
+    matched = progress.any? { |p| expect["progress"].all? { |k, v| attribute(p, k) == v } }
+    assert matched, "no progress matches #{expect['progress']}"
+  end
+
+  CASES.each do |c|
+    define_method("test_#{c['name']}") do
+      progress = []
+      logged = []
+      job = nil
+      on_progress = lambda do |p|
+        progress << p
+        job&.cancel if c["cancel"] == "onProgress" && p.stage
+      end
+      on_log = ->(record) { logged << record }
+      ggen = self.class.ggen
+      job = if c["fetch"]
+              ggen.submit_fetch(c["fetch"], on_log: on_log, &on_progress)
+            else
+              ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]), params: c["params"] || {},
+                                     formats: c["formats"], on_log: on_log, &on_progress)
+            end
+      expect = c["expect"]
+      if expect["error"] || expect["cancelled"]
+        error = assert_raises(GGen::Error) { job.result }
+        expected = expect["cancelled"] ? { "code" => "CANCELLED" } : expect["error"]
+        check_error(error, expected, logged)
+        return
+      end
+      result = job.result
+      check_result(result, expect, progress) unless c["fetch"]
+    end
+  end
+end

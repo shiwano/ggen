@@ -97,7 +97,7 @@
             };
         in builtins.mapAttrs (_: package: pkgs.mkShell ({
             inputsFrom = [ package ];
-            packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 gh-actions-lock ];
+            packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 pkgs.ruby_3_4 gh-actions-lock ];
             GGEN_BACKEND = package.backend;
             CMAKE_C_COMPILER_LAUNCHER = "ccache";
             CMAKE_CXX_COMPILER_LAUNCHER = "ccache";

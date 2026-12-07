@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.clients import check_client, check_release
+from scripts.lib.clients import check_client, check_release, ruby
 
 
 class ClientsTest(unittest.TestCase):
@@ -64,6 +64,13 @@ class ClientsTest(unittest.TestCase):
         for version, server in (("0.2.0", "0.1.3"), ("0.1.2", "0.1.3")):
             self.typescript(version, server)
             self.assertEqual(len(check_client(self.root, f"clients/typescript/v{version}", self.published())), 1)
+
+    def test_ruby_reads_the_version_file(self):
+        path = self.root / "clients/ruby/lib/ggen/version.rb"
+        path.parent.mkdir(parents=True)
+        path.write_text('class GGen\n  VERSION = "0.1.4"\n  SERVER_VERSION = "0.1.3"\nend\n')
+        package = ruby(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3"))
 
 
 if __name__ == "__main__":

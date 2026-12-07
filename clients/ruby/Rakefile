@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+require "rake/testtask"
+
+desc "Regenerate lib/ggen/kinds.rb from openapi.json"
+task :generate do
+  ruby "scripts/generate.rb"
+end
+
+desc "Check lib against the signatures in sig"
+task :typecheck do
+  sh "steep", "check"
+end
+
+desc "Check style and lint"
+task :lint do
+  sh "rubocop"
+end
+
+desc "Fix style"
+task :format do
+  sh "rubocop", "--autocorrect-all"
+end
+
+Rake::TestTask.new(:test) do |t|
+  t.test_files = FileList["test/*_test.rb"]
+  t.warning = false
+end
+
+task default: %i[typecheck lint test]

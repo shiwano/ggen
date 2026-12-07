@@ -1,0 +1,51 @@
+name: release-ruby
+on:
+  push:
+    tags: ["clients/ruby/v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        working-directory: clients/ruby
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1.348.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: clients/ruby
+      - name: Tag matches the package
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "tag $TAG is not on main" >&2
+            exit 1
+          }
+          python3 ../../scripts/clients.py check "$TAG"
+      - run: |
+          bundle exec rake typecheck
+          bundle exec rake lint
+      - name: Binary of the released server
+        run: |
+          ruby -Ilib -rggen -e '
+            puts GGen::Binary.resolve(backend: "cpu", binary_dir: File.join(ENV["RUNNER_TEMP"], "ggen")).path
+          ' | tail -n1 | sed 's/^/GGEN_BIN=/' >> "$GITHUB_ENV"
+      - run: bundle exec rake test
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: "97486"
+      - run: |
+          cp ../../LICENSE .
+          gem build ggen.gemspec
+          gem push "ggen-${TAG#clients/ruby/v}.gem"

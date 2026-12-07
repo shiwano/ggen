@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+LIBRARIES = %w[digest fileutils json net-http open3 pathname securerandom tmpdir uri zlib].freeze
+
+target :lib do
+  signature "sig"
+  check "lib"
+  ignore "lib/ggen/kinds.rb"
+  library(*LIBRARIES)
+end
+
+target :usage do
+  signature "sig"
+  check "test/typecheck"
+  library(*LIBRARIES)
+end

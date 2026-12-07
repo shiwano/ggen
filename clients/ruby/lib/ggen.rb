@@ -1,0 +1,197 @@
+# frozen_string_literal: true
+
+require "securerandom"
+require_relative "ggen/version"
+require_relative "ggen/error"
+require_relative "ggen/zip"
+require_relative "ggen/binary"
+require_relative "ggen/resolver"
+require_relative "ggen/outputs"
+require_relative "ggen/kinds"
+require_relative "ggen/job"
+require_relative "ggen/session"
+
+# Runs jobs in a `ggen session` child process. The process lives until `close`.
+class GGen
+  # @api private
+  module ForkHook
+    def _fork
+      GGen::Session.forking do
+        pid = super
+        GGen::Session.after_fork if pid.zero?
+        pid
+      end
+    end
+  end
+  Process.singleton_class.prepend(ForkHook)
+
+  class << self
+    # Starts a session. With `url`, jobs are relayed to that `ggen serve` through the CPU binary,
+    # Metal's on macOS arm64. With a block, yields the session, closes it and returns the block's value.
+    #
+    # - `model_dir`: `--model-dir`, a path or an array of paths. Defaults to the binary's default.
+    # - `binary_dir`: defaults to `~/.cache/ggen/bin/<SERVER_VERSION>`.
+    # - `backend`: `auto`, the default, runs the first of cuda, rocm, vulkan and cpu that
+    #   `GGen.devices` lists; Metal on macOS arm64.
+    # - `device`: the `index` of a device of the backend. Defaults to 0.
+    # - `download`: `false` downloads neither the binary nor weights. With `url`, only the binary.
+    # - `engine`: `fake` runs jobs without an engine or weights.
+    # - `hf_token`: passed to the process as `HF_TOKEN`.
+    # - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
+    # - `on_download`: called with a `GGen::DownloadProgress` while the binary downloads.
+    def open(model_dir: nil, binary_dir: nil, backend: nil, device: nil, download: true, engine: nil, hf_token: nil,
+             url: nil, api_key: nil, on_download: nil)
+      relay = !url.nil?
+      misplaced = if relay
+                    { model_dir: model_dir, backend: backend, device: device, hf_token: hf_token, engine: engine }
+                      .compact.keys
+                  else
+                    api_key.nil? ? [] : [:api_key] # : Array[Symbol]
+                  end
+      unless misplaced.empty?
+        raise Error.new("INPUT_INVALID", "#{misplaced.join(', ')}: only #{relay ? 'without' : 'with'} url",
+                        field: misplaced[0].to_s)
+      end
+
+      resolved = Binary.resolve(binary_dir: binary_dir&.to_s, backend: relay ? Binary.relay_backend : backend,
+                                download: download, on_download: on_download)
+      args, env = arguments(resolved.backend, url: url, download: download, model_dir: model_dir, device: device,
+                                              engine: engine, hf_token: hf_token, api_key: api_key)
+      ggen = new(Session.start(resolved.path, args, env))
+      return ggen unless block_given?
+
+      begin
+        yield ggen
+      ensure
+        ggen.close
+      end
+    end
+
+    # The devices of the backends this machine can run, as `ggen devices`.
+    def devices(binary_dir: nil, download: true, on_download: nil)
+      Binary.list_devices(binary_dir: binary_dir&.to_s, download: download, on_download: on_download)
+    end
+
+    private
+
+    def arguments(backend, url:, download:, model_dir:, device:, engine:, hf_token:, api_key:)
+      args = [] # : Array[String]
+      env = {} # : Hash[String, String]
+      if url
+        args.push("--url", url.to_s)
+        if api_key
+          args.push("--api-key-env", "GGEN_API_KEY")
+          env["GGEN_API_KEY"] = api_key.to_s
+        end
+      else
+        [model_dir].flatten.compact.each { |dir| args.push("--model-dir", dir.to_s) }
+        args.push("--backend", backend)
+        args.push("--device", device.to_s) unless device.nil?
+        args.push("--engine", engine.to_s) unless engine.nil?
+        args.push("--offline") if download == false
+        env["HF_TOKEN"] = hf_token.to_s unless hf_token.nil?
+      end
+      [args, env]
+    end
+  end
+
+  # The backend the session runs.
+  attr_reader :backend
+
+  # @api private
+  def initialize(session)
+    @session = session
+    @moves = Moves.new
+    @backend = session.backend
+  end
+
+  # Runs a job and waits for it; returns a `GGen::Result`. Takes the arguments of `submit`.
+  def generate(kind, **, &)
+    @session.check_waiting
+    submit(kind, **, &).result
+  end
+
+  # Submits a job and returns its `GGen::Job` at once. `inputs`, `params`, `formats` and `components`
+  # take the keys of the request JSON; a media input is a file path. The block receives each
+  # `GGen::Progress` and `on_log` each `GGen::LogRecord`, on the thread that reads the session.
+  # `id` is the job ID, a random UUID by default.
+  def submit(kind, inputs:, params: {}, formats: nil, components: nil, id: nil, on_log: nil, &on_progress)
+    kind = kind.to_s
+    request = { kind: kind, inputs: media_refs(kind, inputs), params: params || {} } # : json_object
+    request[:components] = components unless components.nil?
+    request[:formats] = formats unless formats.nil?
+    run(request, id: id, on_progress: on_progress, on_log: on_log) do |done|
+      outputs = done[:outputs].to_h { |output| [output[:name].to_sym, GGen.to_output(output, @moves)] }
+      result_class(kind, done[:request]).new(outputs, done[:request]) # : untyped
+    end
+  end
+
+  # Downloads the default weights of `family` without generating, and waits for it.
+  def fetch(family, **, &)
+    @session.check_waiting
+    submit_fetch(family, **, &).result
+    nil
+  end
+
+  # Submits the job of `fetch` and returns its `GGen::Job` at once.
+  def submit_fetch(family, components: nil, id: nil, on_log: nil, &on_progress)
+    request = { kind: "fetch", family: family.to_s } # : json_object
+    request[:components] = components unless components.nil?
+    run(request, id: id, on_progress: on_progress, on_log: on_log) { nil }
+  end
+
+  # The backend, the device that runs jobs, the devices with their free memory, and the loaded model.
+  def health = @session.health
+
+  # The process ID of `ggen session`.
+  def pid = @session.pid
+
+  # Cancels unfinished jobs, removes unsaved outputs and ends the process.
+  def close = @session.close
+
+  def closed? = @session.closed?
+
+  private
+
+  def run(request, id:, on_progress:, on_log:, &)
+    @session.submit(id.nil? ? SecureRandom.uuid : id, request, on_progress: on_progress, on_log: on_log, &)
+  end
+
+  def result_class(kind, request)
+    default, frames = RESULTS[kind]
+    return Result unless default
+
+    video = request.is_a?(Hash) ? request.dig(:formats, :video) : nil
+    video == "png" && frames ? frames : default
+  end
+
+  def media_refs(kind, inputs)
+    return inputs unless inputs.is_a?(Hash)
+
+    converted = inputs.dup
+    MEDIA_INPUTS.fetch(kind, []).each do |key|
+      [key.to_sym, key].each do |k|
+        converted[k] = media_ref(converted[k]) if converted.key?(k)
+      end
+    end
+    converted
+  end
+
+  def media_ref(value)
+    case value
+    when String then { path: value }
+    when Array then value.map { |v| media_ref(v) }
+    when Hash
+      frames = value.key?(:frames) ? :frames : "frames"
+      return value unless value.key?(frames)
+
+      video = value.dup
+      video[frames] = media_ref(video[frames])
+      audio = value.key?(:audio) ? :audio : "audio"
+      video[audio] = media_ref(video[audio]) unless video[audio].nil?
+      video
+    else
+      value.respond_to?(:to_path) ? { path: value.to_path } : value
+    end
+  end
+end

@@ -1,0 +1,179 @@
+# frozen_string_literal: true
+
+require "fileutils"
+require "securerandom"
+
+class GGen
+  # Where `save` moved each session file, and the file's identity there, so a resubmitted job's
+  # outputs point to it.
+  # @api private
+  class Moves
+    def initialize
+      @lock = Mutex.new
+      @moves = {}
+    end
+
+    def [](origin) = @lock.synchronize { @moves[origin] }
+
+    def []=(origin, moved)
+      @lock.synchronize { @moves[origin] = moved }
+    end
+  end
+
+  # An output file. It is removed at `close` unless saved.
+  class Output
+    attr_reader :name, :media_type, :size, :sha256
+
+    def initialize(output, moves)
+      @name = output[:name]
+      @media_type = output[:mediaType]
+      @size = output[:size]
+      @sha256 = output[:sha256]
+      @origin = output[:file]
+      @moves = moves
+    end
+
+    # The absolute path of the file.
+    def file
+      moved = @moves[@origin]
+      return @origin unless moved
+
+      now = begin
+        File.stat(moved[:path])
+      rescue SystemCallError
+        nil
+      end
+      if now && (now.dev != moved[:dev] || now.ino != moved[:ino])
+        raise IOError, "#{moved[:path]} no longer holds #{name}; it was overwritten"
+      end
+
+      moved[:path]
+    end
+
+    # The bytes of the file, as a binary String.
+    def read = File.binread(file)
+
+    # Opens the file for reading; with a block, yields it and closes it.
+    def open(&block)
+      block ? File.open(file, "rb", &block) : File.open(file, "rb")
+    end
+
+    # Moves the file to `path`; `file` is `path` afterwards, also in a resubmitted job's result.
+    def save(path)
+      target = File.expand_path(path.to_s)
+      FileUtils.mkdir_p(File.dirname(target))
+      source = file
+      identity = File.stat(source)
+      begin
+        File.rename(source, target)
+        # Windows renames across drives by copying.
+        identity = File.stat(target) if Gem.win_platform?
+      rescue Errno::EXDEV
+        copy = "#{target}.#{SecureRandom.uuid}.tmp"
+        begin
+          FileUtils.cp(source, copy)
+          identity = File.stat(copy)
+          File.rename(copy, target)
+        ensure
+          FileUtils.rm_f(copy)
+        end
+        FileUtils.rm_f(source)
+      end
+      @moves[@origin] = { path: target, dev: identity.dev, ino: identity.ino }
+      target
+    end
+  end
+
+  class Image < Output
+    attr_reader :width, :height
+
+    def initialize(output, moves)
+      super
+      @width = output[:width]
+      @height = output[:height]
+    end
+  end
+
+  class Audio < Output
+    attr_reader :sample_rate, :channels
+
+    def initialize(output, moves)
+      super
+      @sample_rate = output[:sampleRate]
+      @channels = output[:channels]
+    end
+  end
+
+  class Video < Output
+    Track = Data.define(:sample_rate, :channels)
+
+    # `count` is the number of frames; `audio` is the audio track, or nil.
+    attr_reader :width, :height, :fps, :count, :audio
+
+    def initialize(output, moves)
+      super
+      @width = output[:width]
+      @height = output[:height]
+      @fps = output[:fps]
+      @count = output[:count]
+      audio = output[:audio]
+      @audio = audio && Track.new(sample_rate: audio[:sampleRate], channels: audio[:channels])
+    end
+  end
+
+  # Frames, each an `Image` in `items`.
+  class Images
+    include Enumerable
+
+    attr_reader :name, :media_type, :count, :width, :height, :fps, :items
+
+    def initialize(output, moves)
+      @name = output[:name]
+      @media_type = output[:mediaType]
+      @count = output[:count]
+      @width = output[:width]
+      @height = output[:height]
+      @fps = output[:fps]
+      @items = output[:items].each_with_index.map do |item, index|
+        Image.new(item.merge(name: "#{name}/#{index}", type: "image", mediaType: media_type,
+                             width: width, height: height), moves)
+      end
+    end
+
+    def each(&block)
+      block ? @items.each(&block) : @items.each
+    end
+  end
+
+  # The outputs of a job by name, and `request`, the request as run, with defaults and `seed` filled in.
+  class Result
+    include Enumerable
+
+    attr_reader :request
+
+    def initialize(outputs, request)
+      @outputs = outputs
+      @request = request
+    end
+
+    def [](name) = @outputs[name.to_sym]
+
+    def fetch(name) = @outputs.fetch(name.to_sym)
+
+    def key?(name) = @outputs.key?(name.to_sym)
+
+    def keys = @outputs.keys
+
+    def each(&block)
+      block ? @outputs.each(&block) : @outputs.each
+    end
+
+    def to_h = @outputs.dup
+  end
+
+  OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video }.freeze
+  private_constant :OUTPUT_CLASSES
+
+  # @api private
+  def self.to_output(output, moves) = OUTPUT_CLASSES.fetch(output[:type]).new(output, moves)
+end

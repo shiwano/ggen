@@ -21,6 +21,15 @@ def typescript(root: Path) -> Package:
     return Package(package["name"], package["version"], package["ggen"]["server"])
 
 
+def ruby(root: Path) -> Package:
+    source = (root / "clients/ruby/lib/ggen/version.rb").read_text(encoding="utf-8")
+    version = re.search(r'^\s*VERSION = "([^"]+)"', source, re.M)
+    server = re.search(r'^\s*SERVER_VERSION = "([^"]+)"', source, re.M)
+    if version is None or server is None:
+        raise ValueError("clients/ruby/lib/ggen/version.rb lacks VERSION or SERVER_VERSION")
+    return Package("ggen", version[1], server[1])
+
+
 def npm_published(name: str) -> set[str]:
     url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
     try:
@@ -32,8 +41,20 @@ def npm_published(name: str) -> set[str]:
         raise
 
 
+def rubygems_published(name: str) -> set[str]:
+    url = f"https://rubygems.org/api/v1/versions/{name}.json"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return {version["number"] for version in json.load(response)}
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return set()
+        raise
+
+
 CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] = {
     "typescript": (typescript, npm_published),
+    "ruby": (ruby, rubygems_published),
 }
 
 

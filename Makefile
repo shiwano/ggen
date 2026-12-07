@@ -28,6 +28,7 @@ test:
 openapi:
 	UPDATE_OPENAPI=1 cargo test --locked --no-default-features --test openapi
 	cd clients/typescript && { [ -d node_modules ] || npm ci; } && npm run generate
+	ruby clients/ruby/scripts/generate.rb
 
 licenses:
 	UPDATE_LICENSES=1 cargo test --locked --no-default-features --test licenses

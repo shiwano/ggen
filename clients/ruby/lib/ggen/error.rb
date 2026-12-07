@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+class GGen
+  # One line of a job log.
+  LogRecord = Data.define(:level, :message)
+
+  # Every failure of this package. `code` is the server's `ErrorCode`,
+  # `BINARY_UNAVAILABLE`, `PROCESS_EXITED` or `CANCELLED`.
+  class Error < StandardError
+    attr_reader :code, :field, :log, :stderr
+
+    def initialize(code, message, field: nil, log: nil, stderr: nil)
+      super(message)
+      @code = code
+      @field = field
+      @log = log
+      @stderr = stderr
+    end
+
+    def self.from_detail(detail, log: nil, stderr: nil)
+      new(detail[:code], detail[:message], field: detail[:field], log: log, stderr: stderr)
+    end
+  end
+end

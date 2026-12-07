@@ -17,6 +17,7 @@ jobs:
       scripts: ${{ steps.diff.outputs.scripts }}
       clients: ${{ steps.diff.outputs.clients }}
       typescript: ${{ steps.diff.outputs.typescript }}
+      ruby: ${{ steps.diff.outputs.ruby }}
     steps:
       - id: diff
         env:
@@ -46,6 +47,7 @@ jobs:
           }
           {
             client typescript '^clients/typescript/|^README\.md$'
+            client ruby '^clients/ruby/|^README\.md$'
             echo "server=$server"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
               echo "scripts=true"
@@ -194,3 +196,29 @@ jobs:
       - run: |
           chmod +x ../../target/debug/ggen
           npm test
+  ruby:
+    needs: [changes, server]
+    if: needs.changes.outputs.ruby == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clients/ruby
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1.348.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: clients/ruby
+      - run: |
+          bundle exec rake generate
+          git diff --exit-code lib/ggen/kinds.rb sig/ggen/kinds.rbs
+          bundle exec rake typecheck
+          bundle exec rake lint
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - run: |
+          chmod +x ../../target/debug/ggen
+          bundle exec rake test

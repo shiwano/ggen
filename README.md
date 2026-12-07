@@ -116,13 +116,13 @@ with ggen.open() as g:
 require "ggen"
 
 GGen.open do |ggen|
-  image = ggen.generate(
-    "krea2/image.generate",
-    prompt: "A white ceramic teapot.",
-    width: 1280,
-    height: 720,
-  )
-  image.save("teapot.png")
+  result = ggen.generate("krea2/image.generate",
+    inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
+  result[:image].save("teapot.png")
+
+  result = ggen.generate("ltx2/video.generate",
+    inputs: { prompt: "Steam rises from the spout of the teapot.", images: ["teapot.png"], width: 768, height: 448 })
+  result[:video].save("teapot.webm")
 end
 ```
 

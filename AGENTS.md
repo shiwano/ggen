@@ -29,7 +29,7 @@ make test BACKEND=<backend>                  # model-independent tests
 make format [CHECK=1]                        # rustfmt; CHECK=1 only checks
 make lint                                    # clippy; a warning fails
 make build BACKEND=<backend>                 # target/release/ggen
-make openapi                                 # regenerate openapi.json and the TypeScript client
+make openapi                                 # regenerate openapi.json and the clients' generated files
 make licenses                                # regenerate licenses/crates.txt
 ```
 

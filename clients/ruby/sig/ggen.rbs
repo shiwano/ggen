@@ -1,0 +1,484 @@
+class GGen
+  type backend = "cpu" | "cuda" | "rocm" | "vulkan" | "metal"
+  type path = String | Pathname
+  type json = untyped
+  type json_object = Hash[Symbol | String, json]
+  type progress_block = ^(Progress) -> void
+  type log_block = ^(LogRecord) -> void
+  type download_block = ^(DownloadProgress) -> void
+
+  VERSION: String
+  SERVER_VERSION: String
+  MEDIA_INPUTS: Hash[String, Array[String]]
+
+  module ForkHook : _Fork
+    def _fork: () -> Integer
+  end
+
+  interface _Fork
+    def _fork: () -> Integer
+  end
+
+  def self.open: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+                  ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                  ?url: String?, ?api_key: String?, ?on_download: download_block?) -> GGen
+               | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+                      ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                      ?url: String?, ?api_key: String?, ?on_download: download_block?) { (GGen) -> T } -> T
+
+  def self.devices: (?binary_dir: path?, ?download: bool, ?on_download: download_block?) -> Array[Device]
+
+  def self.arguments: (String backend, url: String?, download: bool, model_dir: path | Array[path]?,
+                       device: Integer?, engine: String | Symbol?, hf_token: String?, api_key: String?)
+                      -> [Array[String], Hash[String, String]]
+
+  def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video)
+
+  def self.log_record: (json_object record) -> LogRecord
+
+  attr_reader backend: String
+
+  def initialize: (Session session) -> void
+
+  def generate: (String | Symbol kind, inputs: json_object, ?params: json_object?, ?formats: json_object?,
+                 ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Result
+
+  def submit: (String | Symbol kind, inputs: json_object, ?params: json_object?, ?formats: json_object?,
+               ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Result]
+
+  def fetch: (String | Symbol family, ?components: json_object?, ?id: String?, ?on_log: log_block?)
+             ?{ (Progress) -> void } -> nil
+
+  def submit_fetch: (String | Symbol family, ?components: json_object?, ?id: String?, ?on_log: log_block?)
+                    ?{ (Progress) -> void } -> Job[nil]
+
+  def health: () -> json_object
+
+  def pid: () -> Integer
+
+  def close: () -> void
+
+  def closed?: () -> bool
+
+  private
+
+  @session: Session
+  @moves: Moves
+  @backend: String
+
+  def run: [T] (json_object request, id: String?, on_progress: progress_block?, on_log: log_block?)
+           { (json_object) -> T } -> Job[T]
+
+  def media_refs: (String kind, json inputs) -> json
+
+  def media_ref: (json value) -> json
+
+  def result_class: (String kind, json request) -> singleton(Result)
+
+  class Progress < Data
+    attr_reader status: String
+    attr_reader queue_position: Integer?
+    attr_reader stage: String?
+    attr_reader completed: Integer?
+    attr_reader total: Integer?
+
+    def self.new: (status: String, queue_position: Integer?, stage: String?, completed: Integer?,
+                   total: Integer?) -> instance
+
+    def with: (?status: String, ?queue_position: Integer?, ?stage: String?, ?completed: Integer?,
+               ?total: Integer?) -> Progress
+  end
+
+  class LogRecord < Data
+    attr_reader level: String
+    attr_reader message: String
+
+    def self.new: (level: String, message: String) -> instance
+  end
+
+  class Device < Data
+    attr_reader backend: String
+    attr_reader index: Integer
+    attr_reader name: String
+    attr_reader memory_total: Integer?
+
+    def self.new: (backend: String, index: Integer, name: String, memory_total: Integer?) -> instance
+  end
+
+  class DownloadProgress < Data
+    attr_reader backend: String
+    attr_reader completed: Integer
+    attr_reader total: Integer
+
+    def self.new: (backend: String, completed: Integer, total: Integer) -> instance
+  end
+
+  class Error < StandardError
+    attr_reader code: String
+    attr_reader field: String?
+    attr_reader log: Array[LogRecord]?
+    attr_reader stderr: String?
+
+    def initialize: (String code, String message, ?field: String?, ?log: Array[LogRecord]?,
+                     ?stderr: String?) -> void
+
+    def self.from_detail: (json_object detail, ?log: Array[LogRecord]?, ?stderr: String?) -> Error
+  end
+
+  class Job[T]
+    attr_reader id: String
+    attr_accessor failure: Exception?
+
+    def initialize: (String id, Session session, on_progress: progress_block?, on_log: log_block?)
+                    { (json_object) -> T } -> void
+
+    def result: () -> T
+
+    def done?: () -> bool
+
+    def cancel: () -> nil
+
+    def handle: (json_object message) -> void
+
+    def succeed: (json_object message) -> void
+
+    def reject: (Exception error) -> void
+
+    private
+
+    def settle: () { () -> void } -> void
+
+    @session: Session
+    @on_progress: progress_block?
+    @on_log: log_block?
+    @convert: ^(json_object) -> T
+    @progress: Progress
+    @lock: Thread::Mutex
+    @settled: Thread::ConditionVariable
+    @done: bool
+    @error: Exception?
+    @value: T
+  end
+
+  class Moves
+    type moved = { path: String, dev: Integer, ino: Integer }
+
+    def initialize: () -> void
+
+    def []: (String origin) -> moved?
+
+    def []=: (String origin, moved moved) -> moved
+
+    @lock: Thread::Mutex
+    @moves: Hash[String, moved]
+  end
+
+  class Output
+    attr_reader name: String
+    attr_reader media_type: String
+    attr_reader size: Integer
+    attr_reader sha256: String
+
+    def initialize: (json_object output, Moves moves) -> void
+
+    def file: () -> String
+
+    def read: () -> String
+
+    def open: () -> File
+            | [T] () { (File) -> T } -> T
+
+    def save: (path path) -> String
+
+    @origin: String
+    @moves: Moves
+  end
+
+  class Image < Output
+    attr_reader width: Integer
+    attr_reader height: Integer
+  end
+
+  class Audio < Output
+    attr_reader sample_rate: Integer
+    attr_reader channels: Integer
+  end
+
+  class Video < Output
+    class Track < Data
+      attr_reader sample_rate: Integer
+      attr_reader channels: Integer
+
+      def self.new: (sample_rate: Integer, channels: Integer) -> instance
+    end
+
+    attr_reader width: Integer
+    attr_reader height: Integer
+    attr_reader fps: Numeric
+    attr_reader count: Integer
+    attr_reader audio: Track?
+  end
+
+  class Images
+    include Enumerable[Image]
+
+    attr_reader name: String
+    attr_reader media_type: String
+    attr_reader count: Integer
+    attr_reader width: Integer
+    attr_reader height: Integer
+    attr_reader fps: Numeric?
+    attr_reader items: Array[Image]
+
+    def initialize: (json_object output, Moves moves) -> void
+
+    def each: () { (Image) -> void } -> Array[Image]
+            | () -> Enumerator[Image, Array[Image]]
+  end
+
+  class Result
+    type output = Image | Images | Audio | Video
+
+    include Enumerable[[Symbol, output]]
+
+    attr_reader request: json_object
+
+    def initialize: (Hash[Symbol, output] outputs, json_object request) -> void
+
+    def []: (Symbol | String name) -> output?
+
+    def fetch: (Symbol | String name) -> output
+
+    def key?: (Symbol | String name) -> bool
+
+    def keys: () -> Array[Symbol]
+
+    def each: () { ([Symbol, output]) -> void } -> Hash[Symbol, output]
+            | () -> Enumerator[[Symbol, output], Hash[Symbol, output]]
+
+    def to_h: () -> Hash[Symbol, output]
+
+    @outputs: Hash[Symbol, output]
+  end
+
+  OUTPUT_CLASSES: Hash[String, singleton(Image) | singleton(Images) | singleton(Audio) | singleton(Video)]
+
+  module Zip
+    CHUNK: Integer
+
+    def self?.extract: (String archive, String dest) -> void
+
+    def self?.each_entry: (File file, String archive) { (String, Integer, Integer, Integer, Integer) -> void } -> void
+
+    def self?.u16: (String data, Integer at) -> Integer
+
+    def self?.u32: (String data, Integer at) -> Integer
+
+    def self?.read: (File file, Integer length, String archive) -> String
+
+    def self?.inflate: (File file, File out, Integer compressed) -> void
+  end
+
+  module Binary
+    type manifest = Hash[String, untyped]
+    type entry = Hash[String, untyped]
+
+    RELEASES: String
+    MANIFEST: String
+    ARCHIVE_DIGEST: String
+    AUTO_ORDER: Array[String]
+    BACKENDS: Array[String]
+    REDIRECTS: Integer
+
+    class Resolved < Data
+      attr_reader path: String
+      attr_reader backend: String
+
+      def self.new: (path: String, backend: String) -> instance
+    end
+
+    class ManifestError < StandardError
+    end
+
+    class HTTPError < StandardError
+    end
+
+    def self?.platform: () -> String
+
+    def self?.windows?: () -> bool
+
+    def self?.relay_backend: () -> String
+
+    def self?.default_binary_dir: (String version) -> String
+
+    def self?.executable: (String binary_dir, String backend) -> String
+
+    def self?.resolve: (?binary_dir: String?, ?backend: String | Symbol?, ?download: bool, ?on_download: download_block?,
+                        ?releases: String?) -> Resolved
+
+    def self?.list_devices: (?binary_dir: String?, ?download: bool, ?on_download: download_block?,
+                             ?releases: String?) -> Array[Device]
+
+    def self?.io_unavailable: [T] (String binary_dir) { () -> T } -> T
+
+    def self?.find_devices: (String binary_dir, bool download, download_block? on_download, String? releases)
+                           -> Array[Device]
+
+    def self?.parse_manifest: (String text, String origin) -> manifest
+
+    def self?.readable?: (String text) -> bool
+
+    def self?.read_text: (String path) -> String?
+
+    def self?.saved_manifest: (String binary_dir, String version) -> manifest?
+
+    def self?.release_manifest: (String binary_dir, String version, String releases) -> manifest
+
+    def self?.save: (String binary_dir, String text) -> void
+
+    def self?.check_version: (String binary, String version) -> void
+
+    def self?.run: (String binary, Array[String] args) -> String
+
+    def self?.devices: (String binary) -> Array[Device]
+
+    def self?.probe_devices: (String probe) -> Array[Device]
+
+    def self?.parse_devices: (String text) -> Array[Device]
+
+    def self?.probe_path: (String binary_dir, entry entry) -> String
+
+    def self?.ensure_probe: (String binary_dir, entry entry) -> String
+
+    def self?.install: (manifest source, String binary_dir, String backend, download_block? on_download) -> void
+
+    def self?.place: (String extracted, String dest, String binary_dir, String backend, entry entry) -> void
+
+    def self?.unavailable: [T] (entry entry) { () -> T } -> T
+
+    def self?.fetch_archive: (entry entry, String path) ?{ (Integer) -> void } -> void
+
+    def self?.http_get: (String url) { (untyped response) -> untyped } -> untyped
+
+    class Resolver
+      type detected = { backend: String, ?missing: bool }
+
+      def initialize: (binary_dir: String?, download: bool, on_download: download_block?, releases: String?) -> void
+
+      def resolve: (String | Symbol | nil backend) -> Resolved
+
+      private
+
+      def choose: (String | Symbol | nil backend) -> Resolved
+
+      def known: () -> manifest?
+
+      def merged: () -> manifest
+
+      def ensure_backend: (String backend) -> String
+
+      def installed: () -> Array[String]
+
+      def detect: (remote: bool) -> detected
+
+      @version: String
+      @binary_dir: String
+      @download: bool
+      @on_download: download_block?
+      @releases: String
+      @platform: String
+      @merged: manifest?
+    end
+  end
+
+  class Session
+    type answer = json_object | Exception
+
+    STDERR_TAIL: Integer
+    MAX_LINE_BYTES: Integer
+
+    self.@live: Hash[Session, true]
+    self.@live_lock: Thread::Mutex
+
+    def self.start: (String binary, Array[String] args, Hash[String, String] env) -> Session
+
+    def self.register: [T] (Session session) { () -> T } -> T
+
+    def self.forking: [T] () { () -> T } -> T
+
+    def self.unregister: (Session session) -> void
+
+    def self.after_fork: () -> void
+
+    attr_reader backend: String
+    attr_reader pid: Integer
+
+    def initialize: (String binary, Array[String] args, Hash[String, String] env) -> void
+
+    def started: () -> Exception?
+
+    def stderr: () -> String
+
+    def submit: [T] (String id, json_object request, on_progress: progress_block?, on_log: log_block?)
+                { (json_object) -> T } -> Job[T]
+
+    def cancel: (String id) -> void
+
+    def health: () -> json_object
+
+    def close: () -> void
+
+    def closed?: () -> bool
+
+    def kill: () -> void
+
+    def check_waiting: () -> void
+
+    def abandon: () -> void
+
+    private
+
+    def forked?: () -> bool
+
+    def utf8: (untyped id) -> String
+
+    def forked_error: () -> Error
+
+    def check_open: () -> void
+
+    def read_stderr: () -> void
+
+    def write_lines: () -> void
+
+    def read_events: () -> void
+
+    def exited: () -> void
+
+    def receive: (json_object message) -> void
+
+    def notify: (Job[untyped] job) { () -> void } -> void
+
+    def settle: (String id) -> void
+
+    @binary: String
+    @lock: Thread::Mutex
+    @close_lock: Thread::Mutex
+    @pending: Hash[String, Job[untyped]]
+    @queries: Hash[String, Thread::Queue[answer]]
+    @closing: bool
+    @closed: bool
+    @forked: bool
+    @exit_error: Error?
+    @owner: Integer
+    @stderr: String
+    @started: Thread::Queue[Exception?]
+    @outbox: Thread::Queue[String | :close]
+    @stdin: IO
+    @stdout: IO
+    @stderr_io: IO
+    @wait: Process::Waiter
+    @stderr_reader: Thread
+    @writer: Thread
+    @reader: Thread
+  end
+end
