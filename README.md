@@ -1,6 +1,6 @@
 # ggen (WIP)
 
-Image, video, and audio generation as a library. Your app installs it, starts it, and calls it on the local GPU. Your users set up nothing.
+Image, video, and audio generation as a library. Your app installs it, starts it, and calls it on the GPU of the machine it runs on. Nobody sets up anything.
 
 ```ts
 import { GGen } from "@shiwano/ggen";
@@ -51,13 +51,13 @@ await audio.save("speech.wav");
 
 ## Requirements
 
-| Backend | GPU                                                         | Driver                                                                                         |
-| ------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| CUDA    | NVIDIA, compute capability 7.5 or later                     | Supports CUDA 12                                                                               |
-| ROCm    | AMD `gfx1100`, `gfx1101`, `gfx1151`, `gfx1200` or `gfx1201` | Linux: `amdgpu` with access to `/dev/kfd`. Windows: one that provides `amdhip64_7.dll` (HIP 7) |
-| Vulkan  | Vulkan 1.2 with 16-bit storage buffers                      | —                                                                                              |
-| Metal   | Apple silicon                                               | —                                                                                              |
-| CPU     | —                                                           | —                                                                                              |
+| Backend | GPU                                                         | Driver                                                                                            |
+| ------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| CUDA    | NVIDIA, compute capability 7.5 or later                     | Supports CUDA 12                                                                                  |
+| ROCm    | AMD `gfx1100`, `gfx1101`, `gfx1151`, `gfx1200` or `gfx1201` | Linux: `amdgpu` with access to `/dev/kfd`.<br>Windows: one that provides `amdhip64_7.dll` (HIP 7) |
+| Vulkan  | Vulkan 1.2 with 16-bit storage buffers                      | —                                                                                                 |
+| Metal   | Apple silicon                                               | —                                                                                                 |
+| CPU     | —                                                           | —                                                                                                 |
 
 ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal), and lists the devices the machine can run.
 
