@@ -17,7 +17,11 @@ const { image } = await ggen.generate("krea2/image.generate", {
 await image.save("teapot.png");
 
 const { audio } = await ggen.generate("qwen3_tts/audio.speech", {
-  inputs: { prompt: "How are you today?", audios: ["voice.wav"], referenceText: "Good morning." },
+  inputs: {
+    prompt: "How are you today?",
+    audios: ["voice.wav"],
+    referenceText: "Good morning.",
+  },
 });
 await audio.save("speech.wav");
 ```
@@ -27,7 +31,7 @@ await audio.save("speech.wav");
 - **Nothing to set up.** No Python environment, and no second app to keep running.
 - **No platform lock-in.** No account, no API key, no per-call billing, no vendor agent, skill, or MCP server.
 - **No workflow graphs.** One request is one generation. Chaining, prompts, and editing belong to your app.
-- **Nothing drifts.** A library version pins the binary, the operations, and their default weights.
+- **Nothing drifts.** The same library version gives the same results.
 
 ## Install
 
