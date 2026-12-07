@@ -17,6 +17,11 @@ SCOPES = {
     "engine": (ENGINES, ".gitmodules"),
     **{client.name: (f"clients/{client.name}/",) for client in sorted(CLIENTS.iterdir()) if client.is_dir()},
 }
+WORKFLOWS = {
+    name: (".github/workflows/ci.yml", f".github/workflows/release-{name}.yml")
+    for name, roots in SCOPES.items()
+    if roots and roots[0].startswith("clients/")
+}
 ATTRIBUTION = re.compile(r"(?:co-authored-by:|generated[- ](?:by|with)\b)", re.I | re.ASCII)
 SCISSORS = re.compile(r"# -+ >8 -+")
 
@@ -81,7 +86,8 @@ def check_paths(scope, paths):
         if engine:
             return [f"{scope}: does not change {engine} — commit engine changes alone under \"engine: \""]
     else:
-        outside = next((path for path in paths if not in_scope(path, roots)), None)
+        allowed = (*roots, *WORKFLOWS.get(scope, ()))
+        outside = next((path for path in paths if not in_scope(path, allowed)), None)
         if outside:
             return [f"{scope}: changes only {roots[0].rstrip('/')}, not {outside}"]
     if all(path == ".gitmodules" for path in paths):

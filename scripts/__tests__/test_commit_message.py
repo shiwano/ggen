@@ -73,6 +73,9 @@ class CommitMessageTest(unittest.TestCase):
             ("engine: Switch sd.cpp to a fork", [".gitmodules", *sd]),
             ("engine: Update both engines", [*sd, "engines/audio.cpp"]),
             ("typescript: Retry polling", client),
+            ("typescript: Check the kinds in CI", [".github/workflows/ci.yml", *client]),
+            ("typescript: Publish with provenance", [".github/workflows/release-typescript.yml"]),
+            ("ggen: Cache the CI build", [".github/workflows/ci.yml"]),
             ("ggen: Regenerate the client types", ["src/openapi.rs", *client]),
             ("ggen: Reuse the loaded model", ["src/server/jobs.rs"]),
             ("ggen: Track the engine submodules", [".gitmodules"]),
@@ -91,6 +94,7 @@ class CommitMessageTest(unittest.TestCase):
             ("ggen: Retry polling", ["clients/typescript/src/client.ts"]),
             ("ggen: Update the diffusion engine", [*sd, "src/ffi/image.rs"]),
             ("typescript: Regenerate the types", ["src/openapi.rs", "clients/typescript/src/openapi.ts"]),
+            ("typescript: Publish the server", [".github/workflows/release.yml"]),
             ('Revert "ggen: Patch the diffusion engine"', sd),
         ):
             with self.subTest(subject=subject, paths=paths):
