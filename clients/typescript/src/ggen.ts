@@ -91,6 +91,7 @@ interface GGenBaseOptions {
 export interface GGenLocalOptions extends GGenBaseOptions {
   /** `--model-dir`. Defaults to the binary's default, `~/.cache/ggen/models`. */
   modelDir?: string | readonly string[] | undefined;
+  /** `auto`, the default, runs the first of cuda, rocm, vulkan and cpu that `GGen.devices()` lists; Metal on macOS arm64. */
   backend?: GGenBackend | "auto" | undefined;
   /** `--device`: the `index` of a device of the backend, as `GGen.devices()` gives it. Defaults to 0. */
   device?: number | undefined;
