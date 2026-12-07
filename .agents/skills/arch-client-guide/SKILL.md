@@ -1,24 +1,29 @@
-# Clients
+---
+name: arch-client-guide
+description: How the client packages under `clients/<language>` work and what every one implements — generated kinds, binary resolution, the session, jobs, errors — and the conformance cases they share in `tests/conformance/`. Use when changing a client, adding a client for another language, or adding or changing a conformance case.
+---
 
-A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `binaryDir`. Each language is one package under `clients/<language>`. The TypeScript client is the reference.
+A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `binaryDir`. Each language is one package under `clients/<language>`; `clients/typescript` is the reference.
 
 ## Shared sources
 
-| source               | gives                                                      |
-| -------------------- | ---------------------------------------------------------- |
-| `openapi.json`       | the request, output, session and error schemas             |
-| `tests/conformance/` | the cases every client runs; its README gives their format |
-| `examples/requests/` | a request for every kind                                   |
+| source                                          | gives                                                                               |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `openapi.json`                                  | the request, output, session and error schemas                                      |
+| `tests/conformance/cases.json`, `binaries.json` | the cases every client runs, in [the conformance format](references/conformance.md) |
+| `examples/requests/`                            | a request for every kind                                                            |
 
-Each job request schema (`components.schemas.<Family><Operation>Request`) carries:
+A behavior every client shares is a conformance case; a client's own tests cover only what is particular to its language. A change to a shared behavior changes the case and every client's implementation together.
+
+## Generated kinds
+
+A client generates its types from `openapi.json` and its kinds from these keys of each job request schema (`components.schemas.<Family><Operation>Request`). Generated files are never edited by hand.
 
 | key               | value                                                                    |
 | ----------------- | ------------------------------------------------------------------------ |
 | `x-outputs`       | the outputs under the default `formats`                                  |
 | `x-frame-outputs` | for a `video.*` operation, the outputs with `formats.video` set to `png` |
 | `x-media-inputs`  | the input keys that hold files                                           |
-
-A client generates its kinds and their types from these, and never edits the generated files by hand.
 
 ## `open`
 
@@ -34,13 +39,13 @@ A client generates its kinds and their types from these, and never edits the gen
 | `url`       |                         | `--url`; the binary is cpu's, metal's on macOS arm64 |
 | `apiKey`    |                         | `--api-key-env GGEN_API_KEY` with that variable set  |
 
-`<cache>` is `$GGEN_CACHE_DIR`, else `$XDG_CACHE_HOME/ggen`, else `~/.cache/ggen`. `<version>` is the server version the package pins. The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`.
+`<cache>` is `$GGEN_CACHE_DIR`, else `$XDG_CACHE_HOME/ggen`, else `~/.cache/ggen`. `<version>` is the server version the package pins (`ggen.server` in TypeScript's `package.json`). The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`.
 
 `close` closes the child's stdin and waits for it to exit; running jobs are cancelled and unsaved outputs removed.
 
 ## The binary
 
-The release of `<version>` holds `manifest.json`, which maps `<platform>-<backend>` to an archive and `<platform>` to `ggen-probe` (`probes`). An archive extracts to `<binaryDir>/<platform>-<backend>/` with `bin/ggen` (`ggen.exe` on Windows) and `.archive-sha256`; `ggen-probe` goes to `<binaryDir>/<platform>-probe/<sha256>` (`<sha256>.exe` on Windows).
+The release of `<version>` holds `manifest.json`, which maps `<platform>-<backend>` to an archive and `<platform>` to `ggen-probe` (`probes`). The release's base URL is an internal option, defaulting to `https://github.com/shiwano/ggen/releases/download`. An archive extracts to `<binaryDir>/<platform>-<backend>/` with `bin/ggen` (`ggen.exe` on Windows) and `.archive-sha256`; `ggen-probe` goes to `<binaryDir>/<platform>-probe/<sha256>` (`<sha256>.exe` on Windows).
 
 - An installed backend is checked against the `sha256` of `<binaryDir>/manifest.json`, or by `ggen --version` without it. A `<binaryDir>/manifest.json` of another version is refused.
 - A missing archive comes from `<binaryDir>/manifest.json`, else from the release's manifest, which is saved as `<binaryDir>/manifest.json` when none is readable there. It is downloaded into a temporary directory under `binaryDir`, verified, extracted and renamed into place.
@@ -57,7 +62,7 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 
 ## Adding a client
 
-- `clients/<language>/` with its generator, its tests and a README in the shape of the TypeScript one.
-- Its runners for `tests/conformance/cases.json` and `binaries.json`, against `target/debug/ggen`.
-- In `.github/workflows/ci.yml`, a `client <language> '<paths>'` line in `changes` and a job; `release-<language>.yml` for the tag `clients/<language>/v<version>`.
-- A section under "Generate" in the top-level README.
+- `clients/<language>/` with a package manifest pinning the server version, and generate, typecheck, lint, format and test commands.
+- Runners for both conformance suites against `target/debug/ggen` (`cargo build` first). What `clients/typescript/test/ggen.test.ts` checks beyond them has a counterpart in the language's own tests.
+- In `.github/workflows/ci.yml`, a `client <language> '<paths>'` line in `changes` and a job that regenerates, checks the generated files are unchanged, lints and tests; `release-<language>.yml`, publishing on the tag `clients/<language>/v<version>` like `release-typescript.yml`.
+- A README in the shape of `clients/typescript/README.md`, and the language's section under "Generate" in the top-level README.
