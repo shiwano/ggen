@@ -49,8 +49,6 @@ await audio.save("speech.wav");
 | Unreal     | [Plugin](clients/unreal/)                                                           |
 | Shell      | [Download a release](https://github.com/shiwano/ggen/releases)                      |
 
-ggen runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal).
-
 ## Requirements
 
 | Backend | GPU                                                         | Driver                                                                                         |
@@ -61,7 +59,7 @@ ggen runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vu
 | Metal   | Apple silicon                                               | —                                                                                              |
 | CPU     | —                                                           | —                                                                                              |
 
-Every language lists the devices the machine can run.
+ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal), and lists the devices the machine can run.
 
 ## Generate
 
