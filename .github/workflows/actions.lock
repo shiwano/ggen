@@ -10,12 +10,16 @@ workflows:
         - 'actions/setup-go@v7.1.0'
         - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.2'
+        - 'astral-sh/setup-uv@v10.4.2'
         - 'ruby/setup-ruby@v1.348.0'
     '.github/workflows/pr-message.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/release-go.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
+    '.github/workflows/release-python.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'astral-sh/setup-uv@v10.4.2'
     '.github/workflows/release-ruby.yml':
         - 'actions/checkout@v7.0.1'
         - 'ruby/setup-ruby@v1.348.0'
@@ -60,6 +64,11 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
+    'astral-sh/setup-uv@v10.4.2':
+        ref: 'v10.4.2'
+        commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
+        owner_id: 115962839
+        repo_id: 846733598
     'jimver/cuda-toolkit@v0.2.36':
         ref: 'v0.2.36'
         commit: 'sha1-b8bf9c6c28f8a92fbb04dcfcaee872e60c57462d'

@@ -1,0 +1,51 @@
+name: release-python
+on:
+  push:
+    tags: ["clients/python/v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        working-directory: clients/python
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.11"
+          enable-cache: false
+      - name: Tag matches the package
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "tag $TAG is not on main" >&2
+            exit 1
+          }
+          python3 ../../scripts/clients.py check "$TAG"
+      - run: |
+          uv run --locked mypy
+          uv run --locked pyright
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+      - name: Binary of the released server
+        run: |
+          uv run --locked python -c '
+          import os
+          from ggen import _binary
+          print(_binary.resolve(backend="cpu", binary_dir=os.path.join(os.environ["RUNNER_TEMP"], "ggen")).path)
+          ' | tail -n1 | sed 's/^/GGEN_BIN=/' >> "$GITHUB_ENV"
+      - run: uv run --locked pytest
+      - run: |
+          cp ../../LICENSE .
+          uv build
+          uv publish --trusted-publishing always

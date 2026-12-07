@@ -39,6 +39,15 @@ def go(root: Path) -> Package:
     return Package("github.com/shiwano/ggen/clients/go", version[1], server[1])
 
 
+def python(root: Path) -> Package:
+    source = (root / "clients/python/src/ggen/_version.py").read_text(encoding="utf-8")
+    version = re.search(r'^__version__ = "([^"]+)"', source, re.M)
+    server = re.search(r'^SERVER_VERSION = "([^"]+)"', source, re.M)
+    if version is None or server is None:
+        raise ValueError("clients/python/src/ggen/_version.py lacks __version__ or SERVER_VERSION")
+    return Package("ggen-py", version[1], server[1])
+
+
 def npm_published(name: str) -> set[str]:
     url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
     try:
@@ -61,6 +70,17 @@ def rubygems_published(name: str) -> set[str]:
         raise
 
 
+def pypi_published(name: str) -> set[str]:
+    url = f"https://pypi.org/pypi/{name}/json"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return set(json.load(response).get("releases", {}))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return set()
+        raise
+
+
 def go_published(name: str) -> set[str]:
     url = f"https://proxy.golang.org/{name}/@v/list"
     try:
@@ -76,6 +96,7 @@ CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] 
     "typescript": (typescript, npm_published),
     "ruby": (ruby, rubygems_published),
     "go": (go, go_published),
+    "python": (python, pypi_published),
 }
 
 

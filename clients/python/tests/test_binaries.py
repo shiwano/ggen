@@ -1,0 +1,305 @@
+from __future__ import annotations
+
+import hashlib
+import http.server
+import io
+import json
+import os
+import re
+import threading
+import tomllib
+import zipfile
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from typing import Any
+
+import pytest
+
+import ggen
+from ggen import _binary
+from tests import support
+
+with open(os.path.join(support.ROOT, "tests/conformance/binaries.json"), encoding="utf-8") as f:
+    FIXTURES: dict[str, Any] = json.load(f)
+PLATFORM = _binary.platform()
+VERSION = ggen.SERVER_VERSION
+
+
+def script(spec: dict[str, Any]) -> str:
+    lines = ["#!/bin/sh"]
+    if spec.get("probe"):
+        lines.append("[ $# -eq 0 ] || exit 2")
+    if "exit" in spec:
+        lines.append(f"exit {spec['exit']}")
+    devices = [{"backend": b, "index": 0, "name": b, "memoryTotal": 1} for b in spec.get("devices", [])]
+    lines.append(f'[ "$1" = --version ] && {{ echo "ggen {spec.get("version", VERSION)}"; exit; }}')
+    lines.append(f"echo '{json.dumps({'devices': devices}, separators=(',', ':'))}'")
+    return "\n".join(lines) + "\n"
+
+
+def zip_archive(entries: list[tuple[str, str, int]]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data, mode in entries:
+            info = zipfile.ZipInfo(name)
+            info.external_attr = (0o100000 | mode) << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, data)
+    return buffer.getvalue()
+
+
+def build_files() -> dict[str, bytes]:
+    files = {f"/binaries/{name}": script(spec).encode() for name, spec in FIXTURES["binaries"].items()}
+    for name, archive in FIXTURES["archives"].items():
+        entries = [
+            (path, script(FIXTURES["binaries"][file]), 0o755) if isinstance(file, str) else (path, file["text"], 0o644)
+            for path, file in archive.items()
+        ]
+        files[f"/archives/{name}.zip"] = zip_archive(entries)
+    return files
+
+
+FILES = build_files()
+
+
+class Release:
+    """The release server of the cases."""
+
+    def __init__(self) -> None:
+        self.manifest: dict[str, Any] = {"status": 404}
+        self.requests: list[str] = []
+        release = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                release.requests.append(self.path)
+                status, body = release.respond(self.path)
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *args: Any) -> None:
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def respond(self, path: str) -> tuple[int, bytes]:
+        if path == f"/v{VERSION}/manifest.json":
+            return self.manifest["status"], self.manifest.get("body", b"")
+        if m := re.fullmatch(r"/status/(\d+)", path):
+            return int(m[1]), b""
+        body = FILES.get(path)
+        return (200, body) if body is not None else (404, b"")
+
+
+@pytest.fixture(scope="module")
+def release() -> Iterator[Release]:
+    server = Release()
+    yield server
+    server.server.shutdown()
+
+
+def entry(release: Release, spec: Any, path: Callable[[str], str]) -> dict[str, Any]:
+    if isinstance(spec, dict) and "status" in spec:
+        return {"url": f"{release.base}/status/{spec['status']}", "sha256": "0" * 64, "size": 1}
+    name = spec if isinstance(spec, str) else spec["archive"]
+    body = FILES[path(name)]
+    sha256 = hashlib.sha256(body).hexdigest() if isinstance(spec, str) else spec["sha256"]
+    return {"url": release.base + path(name), "sha256": sha256, "size": len(body)}
+
+
+def manifest(release: Release, spec: dict[str, Any]) -> dict[str, Any]:
+    archives = {
+        f"{PLATFORM}-{backend}": entry(release, archive, lambda name: f"/archives/{name}.zip")
+        for backend, archive in spec["archives"].items()
+    }
+    result: dict[str, Any] = {"version": spec.get("version", VERSION), "archives": archives}
+    if spec.get("probe"):
+        result["probes"] = {PLATFORM: entry(release, spec["probe"], lambda name: f"/binaries/{name}")}
+    return result
+
+
+def substitute(value: Any, binary_dir: str) -> Any:
+    if isinstance(value, str):
+        return value.replace("{platform}", PLATFORM).replace("{version}", VERSION).replace("{binaryDir}", binary_dir)
+    if isinstance(value, list):
+        return [substitute(v, binary_dir) for v in value]
+    if isinstance(value, dict):
+        return {substitute(k, binary_dir): substitute(v, binary_dir) for k, v in value.items()}
+    return value
+
+
+@contextmanager
+def environment(env: dict[str, str | None]) -> Iterator[None]:
+    saved = dict(os.environ)
+    for name, value in env.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+    try:
+        yield
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+
+
+def prepare(release: Release, step: dict[str, Any], binary_dir: str) -> None:
+    if "release" in step:
+        spec = step["release"]
+        release.manifest = (
+            {"status": spec["status"]}
+            if "status" in spec
+            else {"status": 200, "body": json.dumps(manifest(release, spec)).encode()}
+        )
+    if "save" in step:
+        os.makedirs(binary_dir, exist_ok=True)
+        with open(os.path.join(binary_dir, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest(release, step["save"]), f)
+    for path, text in step.get("write", {}).items():
+        with open(os.path.join(binary_dir, path), "w", encoding="utf-8") as f:
+            f.write(text)
+    if "remove" in step:
+        target = os.path.join(binary_dir, step["remove"])
+        if os.path.isdir(target) and not os.path.islink(target):
+            support.remove(target)
+        elif os.path.lexists(target):
+            os.remove(target)
+
+
+def call(release: Release, step: dict[str, Any], binary_dir: str, downloaded: list[ggen.DownloadProgress]) -> Any:
+    common: dict[str, Any] = {"binary_dir": binary_dir, "releases": release.base, "on_download": downloaded.append}
+    if "resolve" in step:
+        resolve = step["resolve"]
+        return _binary.resolve(**common, backend=resolve.get("backend"), download=resolve.get("download", True))
+    if "listDevices" in step:
+        return _binary.list_devices(**common, download=step["listDevices"].get("download", True))
+    if "defaultBinaryDir" in step:
+        default = step["defaultBinaryDir"]
+        with environment(default["env"]):
+            return _binary.Resolved(path=_binary.default_binary_dir(default["version"]), backend="")
+    return None
+
+
+def run_step(release: Release, step: dict[str, Any], binary_dir: str) -> None:
+    prepare(release, step, binary_dir)
+    release.requests.clear()
+    downloaded: list[ggen.DownloadProgress] = []
+    value: Any = None
+    error: Exception | None = None
+    try:
+        value = call(release, step, binary_dir, downloaded)
+    except Exception as e:
+        error = e
+    expect = step.get("expect", {})
+    if "error" in expect:
+        assert isinstance(error, ggen.GGenError), error
+        assert error.code == expect["error"]["code"]
+        if "message" in expect["error"]:
+            assert re.search(expect["error"]["message"], error.message), error.message
+    elif error is not None:
+        raise error
+    if "backend" in expect:
+        assert value.backend == expect["backend"]
+    if "path" in expect:
+        assert os.path.abspath(value.path) == os.path.abspath(expect["path"])
+        if "resolve" in step and not _binary.windows():
+            assert os.access(value.path, os.X_OK)
+    if "devices" in expect:
+        assert value == [ggen.Device(backend=b, index=0, name=b, memory_total=1) for b in expect["devices"]]
+    for path, text in expect.get("files", {}).items():
+        with open(os.path.join(binary_dir, path), encoding="utf-8") as f:
+            assert f.read() == text, path
+    if "downloaded" in expect:
+        size = len(FILES[f"/archives/{expect['downloaded']}.zip"])
+        assert downloaded, "no download progress"
+        assert (downloaded[-1].completed, downloaded[-1].total) == (size, size)
+    if "requests" in expect:
+        assert release.requests == expect["requests"]
+    if "entries" in expect:
+        assert sorted(os.listdir(binary_dir)) == sorted(expect["entries"])
+    if "saved" in expect:
+        with open(os.path.join(binary_dir, "manifest.json"), encoding="utf-8") as f:
+            assert json.load(f) == manifest(release, expect["saved"])
+
+
+CASES: list[dict[str, Any]] = FIXTURES["cases"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_case(release: Release, case: dict[str, Any]) -> None:
+    if any(PLATFORM.startswith(prefix) for prefix in case.get("skip", [])):
+        pytest.skip(f"not on {PLATFORM}")
+    directory = support.temp("binaries")
+    release.manifest = {"status": 404}
+    try:
+        for step in case["steps"]:
+            run_step(release, substitute(step, directory), directory)
+    finally:
+        support.remove(directory)
+
+
+def test_a_probe_whose_path_has_a_space_runs_without_arguments() -> None:
+    directory = support.temp("with space")
+    probe = os.path.join(directory, "a probe")
+    try:
+        with open(probe, "w", encoding="utf-8") as f:
+            f.write(script({"devices": ["cpu"], "probe": True}))
+        os.chmod(probe, 0o755)
+        assert [d.backend for d in _binary.probe_devices(probe)] == ["cpu"]
+    finally:
+        support.remove(directory)
+
+
+def test_a_saved_manifest_with_invalid_utf8_is_unreadable() -> None:
+    directory = support.temp("manifest")
+    try:
+        entry = b'{"url":"http://a/\xff","sha256":"' + b"0" * 64 + b'","size":1}'
+        with open(os.path.join(directory, "manifest.json"), "wb") as f:
+            f.write(b'{"version":"' + VERSION.encode() + b'","archives":{"x":' + entry + b"}}")
+        assert _binary.saved_manifest(directory, VERSION) is None
+    finally:
+        support.remove(directory)
+
+
+def test_the_package_runs_the_server_of_this_tree_and_shares_its_major_and_minor() -> None:
+    with open(os.path.join(support.ROOT, "Cargo.toml"), "rb") as f:
+        assert tomllib.load(f)["package"]["version"] == VERSION
+    major, minor, patch = (int(p) for p in ggen.__version__.split("."))
+    server_major, server_minor, server_patch = (int(p) for p in VERSION.split("."))
+    assert (major, minor) == (server_major, server_minor)
+    assert patch >= server_patch
+
+
+def test_a_stop_ends_the_download_with_stopped() -> None:
+    stop = threading.Event()
+
+    class Stalled(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            stop.set()
+            self.send_response(200)
+            self.send_header("Content-Length", "100000000")
+            self.end_headers()
+            self.wfile.write(b"{")
+            self.wfile.flush()
+            threading.Event().wait(30)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stalled)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    directory = support.temp("stalled")
+    try:
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        archive = {"url": f"{base}/archive.zip", "sha256": "0" * 64, "size": 100000000}
+        source = {"version": VERSION, "archives": {f"{PLATFORM}-cpu": archive}}
+        with pytest.raises(_binary.Stopped):
+            _binary.install(source, directory, "cpu", None, stop)
+        assert os.listdir(directory) == []
+    finally:
+        server.shutdown()
+        support.remove(directory)

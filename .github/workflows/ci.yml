@@ -19,6 +19,7 @@ jobs:
       typescript: ${{ steps.diff.outputs.typescript }}
       ruby: ${{ steps.diff.outputs.ruby }}
       go: ${{ steps.diff.outputs.go }}
+      python: ${{ steps.diff.outputs.python }}
     steps:
       - id: diff
         env:
@@ -50,6 +51,7 @@ jobs:
             client typescript '^clients/typescript/|^README\.md$'
             client ruby '^clients/ruby/|^README\.md$'
             client go '^clients/go/|^README\.md$'
+            client python '^clients/python/|^README\.md$'
             echo "server=$server"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
               echo "scripts=true"
@@ -249,3 +251,30 @@ jobs:
       - run: |
           chmod +x ../../target/debug/ggen
           go test -race ./...
+  python:
+    needs: [changes, server]
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clients/python
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.11"
+          enable-cache: false
+      - run: |
+          uv run --locked python scripts/generate.py
+          git diff --exit-code src/ggen/_kinds.py
+          uv run --locked mypy
+          uv run --locked pyright
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - run: |
+          chmod +x ../../target/debug/ggen
+          uv run --locked pytest

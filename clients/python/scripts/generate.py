@@ -1,0 +1,345 @@
+"""Writes src/ggen/_kinds.py from openapi.json."""
+
+from __future__ import annotations
+
+import json
+import keyword
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+OUT = HERE.parent / "src/ggen/_kinds.py"
+
+OUTPUT_CLASSES = {"image": "Image", "images": "Images", "audio": "Audio", "video": "Video"}
+RESERVED = {"get", "items", "keys", "values", "request"}
+JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
+
+
+def ref_name(ref: str) -> str:
+    return ref.rsplit("/", 1)[-1]
+
+
+def literal(values: list[Any]) -> str:
+    return f"Literal[{', '.join(json.dumps(v) for v in values)}]"
+
+
+def field_type(path: str, schema: dict[str, Any]) -> str:
+    if "enum" in schema:
+        return literal(schema["enum"])
+    kind = schema.get("type")
+    if kind == "integer":
+        return "int"
+    if kind == "number":
+        return "float"
+    if kind == "string":
+        return "str"
+    if kind == "boolean":
+        return "bool"
+    if kind == "array":
+        items = schema["items"]
+        ref = ref_name(items.get("$ref", ""))
+        if ref == "MediaRef":
+            return "list[Media]"
+        if ref == "GuideMedia":
+            return "list[GuideMedia]"
+        one_of = items.get("oneOf", [])
+        if len(one_of) == 2 and "frames" in one_of[1].get("properties", {}):
+            fps = one_of[1]["properties"]["fps"]["type"]
+            if fps == "number":
+                return "list[VideoInput]"
+            if fps == "integer":
+                return "list[IntegerFpsVideoInput]"
+    raise SystemExit(f"{path}: unsupported schema {schema}")
+
+
+def field_name(path: str, key: str) -> str:
+    if keyword.iskeyword(key) or not key.isidentifier():
+        raise SystemExit(f"{path}: {key} cannot be a TypedDict key")
+    return key
+
+
+def typed_dict(name: str, doc: str, schema: dict[str, Any], *, total: bool) -> str:
+    required = set(schema.get("required", []))
+    lines = [f"class {name}(TypedDict{'' if total else ', total=False'}):", f'    """{doc}"""', ""]
+    for key in sorted(schema.get("properties", {})):
+        typ = field_type(f"{name}.{key}", schema["properties"][key])
+        if total and key not in required:
+            typ = f"NotRequired[{typ}]"
+        lines.append(f"    {field_name(name, key)}: {typ}")
+    return "\n".join(lines) + "\n"
+
+
+def components_dict(name: str, kind: str, schema: dict[str, Any]) -> str:
+    doc = f"The components of {json.dumps(kind)}; an absent key takes the default."
+    lines = [f"class {name}(TypedDict, total=False):", f'    """{doc}"""', ""]
+    for key in sorted(schema.get("properties", {})):
+        ref = ref_name(schema["properties"][key]["$ref"])
+        if ref not in ("Component", "ComponentWithLoras"):
+            raise SystemExit(f"{kind}: components.{key}: unexpected {ref}")
+        lines.append(f"    {field_name(name, key)}: {ref}")
+    return "\n".join(lines) + "\n"
+
+
+def result_class(name: str, kind: str, outputs: dict[str, Any], note: str) -> str:
+    lines = [f"class {name}(Result):", f'    """The result of {json.dumps(kind)}{note}."""', ""]
+    for key in sorted(outputs):
+        if key in RESERVED or keyword.iskeyword(key) or not key.isidentifier():
+            raise SystemExit(f"{kind}: output {key} cannot be an attribute")
+        cls = OUTPUT_CLASSES[outputs[key]["type"]]
+        lines.append("    @property")
+        if outputs[key]["required"]:
+            lines.append(f"    def {key}(self) -> {cls}:")
+            lines.append(f"        return cast({cls}, self[{json.dumps(key)}])")
+        else:
+            lines.append(f"    def {key}(self) -> {cls} | None:")
+            lines.append(f"        return cast({cls} | None, self.get({json.dumps(key)}))")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def formats_variants(kind: str, schema: dict[str, Any] | None, name: str) -> list[tuple[str, str]]:
+    """The `formats` parameter and the result of each overload."""
+    if schema is None:
+        return [("", name + "Result")]
+    if len(schema.get("oneOf", [])) == 2:
+        frames = name + "FramesResult"
+        result = name + "Result"
+        return [
+            ("formats: VideoFrameFormats, ", frames),
+            ("formats: VideoFormats | None = None, ", result),
+            ("formats: VideoFormats | VideoFrameFormats, ", f"{result} | {frames}"),
+        ]
+    if sorted(schema.get("properties", {})) == ["audio"]:
+        return [("formats: AudioFormats | None = None, ", name + "Result")]
+    raise SystemExit(f"{kind}: unsupported formats")
+
+
+def overloads(kind: str, name: str, variants: list[tuple[str, str]]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {"generate": [], "submit": [], "async_generate": []}
+    for formats, result in variants:
+        args = (
+            f"self, kind: Literal[{json.dumps(kind)}], *, inputs: {name}Inputs, params: {name}Params | None = None, "
+            f"{formats}components: {name}Components | None = None, {JOB_OPTIONS}"
+        )
+        out["generate"].append(f"    @overload\n    def generate({args}) -> {result}: ...\n")
+        out["submit"].append(f"    @overload\n    def submit({args}) -> Job[{result}]: ...\n")
+        out["async_generate"].append(f"    @overload\n    async def generate({args}) -> {result}: ...\n")
+    return out
+
+
+IMPLEMENTATION_ARGS = (
+    "self, kind: str, *, inputs: Mapping[str, Any], params: Mapping[str, Any] | None = None, "
+    "formats: Mapping[str, Any] | None = None, components: Mapping[str, Any] | None = None, " + JOB_OPTIONS
+)
+FORWARD = (
+    "kind, inputs=inputs, params=params, formats=formats, components=components, id=id, "
+    "on_progress=on_progress, on_log=on_log"
+)
+
+
+def main() -> None:
+    schemas: dict[str, Any] = json.loads((ROOT / "openapi.json").read_text(encoding="utf-8"))["components"]["schemas"]
+    mapping: dict[str, str] = schemas["JobRequest"]["discriminator"]["mapping"]
+    kinds = sorted(k for k in mapping if k != "fetch")
+
+    media = []
+    types = []
+    results = []
+    methods: dict[str, list[str]] = {"generate": [], "submit": [], "async_generate": []}
+    for kind in kinds:
+        schema_name = ref_name(mapping[kind])
+        schema = schemas[schema_name]
+        props = schema["properties"]
+        name = schema_name.removesuffix("Request")
+        media.append(
+            f"    {json.dumps(kind)}: ({''.join(json.dumps(k) + ', ' for k in schema['x-media-inputs']).rstrip(' ')}),"
+        )
+        types.append(typed_dict(f"{name}Inputs", f"The inputs of {json.dumps(kind)}.", props["inputs"], total=True))
+        types.append(
+            typed_dict(
+                f"{name}Params",
+                f"The params of {json.dumps(kind)}; an absent key takes the default.",
+                props["params"],
+                total=False,
+            )
+        )
+        types.append(components_dict(f"{name}Components", kind, props["components"]))
+        frames = schema.get("x-frame-outputs")
+        note = ", with `formats.video` other than `png`" if frames else ""
+        types.append(result_class(f"{name}Result", kind, schema["x-outputs"], note))
+        if frames:
+            types.append(result_class(f"{name}FramesResult", kind, frames, ", with `formats.video` set to `png`"))
+            results.append(f"    {json.dumps(kind)}: ({name}Result, {name}FramesResult),")
+        else:
+            results.append(f"    {json.dumps(kind)}: ({name}Result, None),")
+        for method, lines in overloads(kind, name, formats_variants(kind, props.get("formats"), name)).items():
+            methods[method].extend(lines)
+
+    public = [
+        "AudioFormats",
+        "Component",
+        "ComponentWithLoras",
+        "ErrorCode",
+        "Family",
+        "IntegerFpsVideoFrames",
+        "IntegerFpsVideoInput",
+        "GuideMedia",
+        "Kind",
+        "Lora",
+        "Media",
+        "PathRef",
+        "UploadRef",
+        "VideoFormats",
+        "VideoFrameFormats",
+        "VideoFrames",
+        "VideoInput",
+    ]
+    public += [line.split("(")[0].removeprefix("class ") for line in types]
+    exports = "".join(f"    {json.dumps(name)},\n" for name in sorted(public))
+    codes = schemas["ErrorCode"]["enum"]
+    families = sorted({k.split("/")[0] for k in kinds})
+    source = f'''# Generated from openapi.json by scripts/generate.py. Do not edit.
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, cast, overload
+
+from ._outputs import Audio, Image, Images, Result, Video
+
+if TYPE_CHECKING:
+    from ._client import Job, LogCallback, ProgressCallback
+
+ErrorCode = {literal(codes)}
+"""The server's error codes."""
+
+Kind = {literal(kinds)}
+
+Family = {literal(families)}
+
+class PathRef(TypedDict):
+    path: str
+
+
+class UploadRef(TypedDict):
+    upload: str
+
+
+Media = str | os.PathLike[str] | PathRef | UploadRef
+"""A media file: its path, or a reference as the request JSON holds it."""
+
+
+class GuideMedia(TypedDict):
+    frame: int
+    path: NotRequired[str]
+    upload: NotRequired[str]
+
+
+class VideoFrames(TypedDict):
+    frames: list[Media]
+    fps: float
+    audio: NotRequired[Media]
+
+
+VideoInput = Media | VideoFrames
+"""A WebM file, or a video given as frames."""
+
+
+class IntegerFpsVideoFrames(TypedDict):
+    frames: list[Media]
+    fps: int
+    audio: NotRequired[Media]
+
+
+IntegerFpsVideoInput = Media | IntegerFpsVideoFrames
+"""A WebM file, or a video given as frames at a whole fps."""
+
+
+class Lora(TypedDict):
+    file: str
+    sha256: NotRequired[str]
+    strength: NotRequired[float]
+    url: NotRequired[str]
+
+
+class Component(TypedDict, total=False):
+    file: str
+    sha256: str
+    url: str
+
+
+class ComponentWithLoras(TypedDict, total=False):
+    file: str
+    loras: list[Lora]
+    sha256: str
+    url: str
+
+
+class AudioFormats(TypedDict, total=False):
+    audio: Literal["wav", "ogg"]
+
+
+class VideoFormats(TypedDict, total=False):
+    video: Literal["webm"]
+
+
+class VideoFrameFormats(TypedDict):
+    video: Literal["png"]
+    audio: NotRequired[Literal["wav", "ogg"]]
+
+
+MEDIA_INPUTS: dict[str, tuple[str, ...]] = {{
+{chr(10).join(media)}
+}}
+"""The input keys of each kind that hold files."""
+
+
+{(chr(10) * 2).join(types)}
+
+RESULTS: dict[str, tuple[type[Result], type[Result] | None]] = {{
+{chr(10).join(results)}
+}}
+"""The result class of each kind, and of its frames when `formats.video` is `png`."""
+
+
+class SyncKinds:
+{chr(10).join(methods["generate"])}
+    def generate({IMPLEMENTATION_ARGS}) -> Any:
+        """Runs a job and waits for it. `inputs`, `params`, `formats` and `components` take the keys of
+        the request JSON; a media input is a file path. `on_progress` receives each `Progress` and
+        `on_log` each `LogRecord`, on the thread that reads the session. `id` is the job ID, a random
+        UUID by default. An interrupt while waiting cancels the job."""
+        return self._generate({FORWARD})
+
+{chr(10).join(methods["submit"])}
+    def submit({IMPLEMENTATION_ARGS}) -> Any:
+        """Submits a job and returns its `Job` at once. Takes the arguments of `generate`."""
+        return self._submit({FORWARD})
+
+    def _generate({IMPLEMENTATION_ARGS}) -> Any:
+        raise NotImplementedError
+
+    def _submit({IMPLEMENTATION_ARGS}) -> Any:
+        raise NotImplementedError
+
+
+__all__ = [
+{exports}]
+
+
+class AsyncKinds:
+{chr(10).join(methods["async_generate"])}
+    async def generate({IMPLEMENTATION_ARGS}) -> Any:
+        """Runs a job and waits for it. Takes the arguments of `GGen.generate`; `on_progress` and
+        `on_log` run on the event loop. Cancelling the task cancels the job."""
+        return await self._generate({FORWARD})
+
+    async def _generate({IMPLEMENTATION_ARGS}) -> Any:
+        raise NotImplementedError
+'''
+    OUT.write_text(source, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class LogRecord:
+    """One line of a job log."""
+
+    level: str
+    message: str
+
+
+class GGenError(Exception):
+    """Every failure of this package but a cancellation. `code` is the server's `ErrorCode`,
+    `BINARY_UNAVAILABLE` or `PROCESS_EXITED`."""
+
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        field: str | None = None,
+        log: list[LogRecord] | None = None,
+        stderr: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.field = field
+        self.log = log
+        self.stderr = stderr
+
+    @classmethod
+    def from_detail(
+        cls, detail: Mapping[str, Any], *, log: list[LogRecord] | None = None, stderr: str | None = None
+    ) -> GGenError:
+        return cls(
+            str(detail.get("code")), str(detail.get("message")), field=detail.get("field"), log=log, stderr=stderr
+        )
+
+
+def log_record(record: Mapping[str, Any]) -> LogRecord:
+    return LogRecord(level=record["level"], message=record["message"])

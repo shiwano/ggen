@@ -1,0 +1,53 @@
+"""Checked by mypy, never run: the types a caller sees."""
+
+from __future__ import annotations
+
+import concurrent.futures
+import contextlib
+from typing import assert_type
+
+import ggen
+
+
+def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFrameFormats) -> None:
+    image = g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 256, "height": 256})
+    assert_type(image, ggen.Krea2ImageGenerateResult)
+    assert_type(image.image, ggen.Image)
+    assert_type(image.image.width, int)
+
+    video = g.generate("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64})
+    assert_type(video.video, ggen.Video)
+    frames = g.generate(
+        "ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats={"video": "png"}
+    )
+    assert_type(frames, ggen.Ltx2VideoGenerateFramesResult)
+    assert_type(frames.frames, ggen.Images)
+    either = g.generate("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats=chosen)
+    assert_type(either, ggen.Ltx2VideoGenerateResult | ggen.Ltx2VideoGenerateFramesResult)
+
+    job = g.submit("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
+    assert_type(job, ggen.Job[ggen.Qwen3TtsAudioSpeechResult])
+    with contextlib.suppress(concurrent.futures.CancelledError):
+        assert_type(job.result().audio.sample_rate, int)
+
+    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
+    g.generate("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
+    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
+    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={})  # type: ignore[call-overload]
+    g.generate("no/such.kind", inputs={})  # type: ignore[call-overload]
+
+
+def frames(g: ggen.GGen) -> None:
+    g.generate("seedvr2/video.upscale", inputs={"videos": [{"frames": ["0.png"], "fps": 29.97}]})
+    whole: list[ggen.IntegerFpsVideoInput] = [{"frames": ["0.png"], "fps": 30}]
+    g.generate("minimax_h3/video.generate", inputs={"prompt": "x", "width": 64, "height": 64, "videos": whole})
+    whole.append({"frames": ["0.png"], "fps": 29.97})  # type: ignore[arg-type]
+
+
+async def asynchronous(g: ggen.AsyncGGen) -> None:
+    speech = await g.generate("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
+    assert_type(speech, ggen.Qwen3TtsAudioSpeechResult)
+    assert_type(await speech.audio.save_async("speech.wav"), str)
+    async with ggen.open_async() as opened:
+        assert_type(opened, ggen.AsyncGGen)
+    assert_type(await ggen.open_async(), ggen.AsyncGGen)

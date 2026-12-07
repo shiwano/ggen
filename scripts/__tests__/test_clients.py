@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.clients import check_client, check_release, go, ruby
+from scripts.lib.clients import check_client, check_release, go, python, ruby
 
 
 class ClientsTest(unittest.TestCase):
@@ -36,10 +36,10 @@ class ClientsTest(unittest.TestCase):
         )
 
     def test_release_refuses_unknown_client(self):
-        (self.root / "clients/python").mkdir()
+        (self.root / "clients/swift").mkdir()
         self.assertEqual(
             check_release(self.root, "v0.1.3", self.published()),
-            ["clients/python has no entry in scripts/lib/clients.py"],
+            ["clients/swift has no entry in scripts/lib/clients.py"],
         )
 
     def test_client_patch(self):
@@ -62,8 +62,8 @@ class ClientsTest(unittest.TestCase):
             ["clients/typescript/v0.1.4 does not match clients/typescript version 0.1.3"],
         )
         self.assertEqual(
-            check_client(self.root, "clients/python/v0.1.3", self.published()),
-            ["clients/python has no entry in scripts/lib/clients.py"],
+            check_client(self.root, "clients/swift/v0.1.3", self.published()),
+            ["clients/swift has no entry in scripts/lib/clients.py"],
         )
 
     def test_client_keeps_server_major_and_minor(self):
@@ -86,6 +86,13 @@ class ClientsTest(unittest.TestCase):
         self.assertEqual(
             (package.name, package.version, package.server), ("github.com/shiwano/ggen/clients/go", "0.1.4", "0.1.3")
         )
+
+    def test_python_reads_the_version_file(self):
+        path = self.root / "clients/python/src/ggen/_version.py"
+        path.parent.mkdir(parents=True)
+        path.write_text('__version__ = "0.1.4"\nSERVER_VERSION = "0.1.3"\n')
+        package = python(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("ggen-py", "0.1.4", "0.1.3"))
 
 
 if __name__ == "__main__":

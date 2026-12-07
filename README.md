@@ -92,23 +92,25 @@ await video.save("teapot.mp4");
 import ggen
 
 with ggen.open() as g:
-    image = g.generate(
+    teapot = g.generate(
         "krea2/image.generate",
-        {"prompt": "A white ceramic teapot.", "width": 1280, "height": 720},
+        inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720},
     )
-    image.save("teapot.png")
+    teapot.image.save("teapot.png")
 
-    video = g.generate(
+    steam = g.generate(
         "ltx2/video.generate",
-        {
+        inputs={
             "prompt": "Steam rises from the spout of the teapot.",
             "images": ["teapot.png"],
             "width": 768,
             "height": 448,
         },
     )
-    video.save("teapot.mp4")
+    steam.video.save("teapot.webm")
 ```
+
+`ggen.open_async()` gives the same methods for asyncio.
 
 ### Ruby
 

@@ -1,0 +1,696 @@
+from __future__ import annotations
+
+import asyncio
+import concurrent.futures
+import contextlib
+import os
+import threading
+import uuid
+from collections.abc import Callable, Generator, Mapping, Sequence
+from types import TracebackType
+from typing import Any, Generic, TypeVar, cast
+
+from . import _binary as binary
+from ._binary import Device, DownloadProgress
+from ._errors import GGenError, LogRecord
+from ._kinds import MEDIA_INPUTS, RESULTS, AsyncKinds, SyncKinds
+from ._outputs import Moves, Result, to_output
+from ._session import Cancelled, JobState, Progress, Session
+
+R = TypeVar("R")
+R_co = TypeVar("R_co", covariant=True)
+
+ProgressCallback = Callable[[Progress], object]
+LogCallback = Callable[[LogRecord], object]
+PathLike = str | os.PathLike[str]
+
+_LOCAL_OPTIONS = ("model_dir", "backend", "device", "hf_token", "engine")
+
+
+class _Options:
+    def __init__(
+        self,
+        *,
+        model_dir: PathLike | Sequence[PathLike] | None,
+        binary_dir: PathLike | None,
+        backend: str | None,
+        device: int | None,
+        download: bool,
+        engine: str | None,
+        hf_token: str | None,
+        url: str | None,
+        api_key: str | None,
+        on_download: Callable[[DownloadProgress], object] | None,
+    ) -> None:
+        given = {
+            "model_dir": model_dir,
+            "backend": backend,
+            "device": device,
+            "hf_token": hf_token,
+            "engine": engine,
+        }
+        relay = url is not None
+        misplaced = [k for k in _LOCAL_OPTIONS if given[k] is not None] if relay else (["api_key"] if api_key else [])
+        if misplaced:
+            raise GGenError(
+                "INPUT_INVALID",
+                f"{', '.join(misplaced)}: only {'without' if relay else 'with'} url",
+                field=misplaced[0],
+            )
+        self.binary_dir = os.fspath(binary_dir) if binary_dir is not None else None
+        self.backend = binary.relay_backend() if relay else backend
+        self.download = download is not False
+        self.on_download = on_download
+        self._model_dir = model_dir
+        self._device = device
+        self._engine = engine
+        self._hf_token = hf_token
+        self._url = url
+        self._api_key = api_key
+
+    def arguments(self, backend: str) -> tuple[list[str], dict[str, str]]:
+        args: list[str] = []
+        env: dict[str, str] = {}
+        if self._url is not None:
+            args += ["--url", self._url]
+            if self._api_key is not None:
+                args += ["--api-key-env", "GGEN_API_KEY"]
+                env["GGEN_API_KEY"] = self._api_key
+            return args, env
+        dirs = (
+            []
+            if self._model_dir is None
+            else [self._model_dir]
+            if isinstance(self._model_dir, str | os.PathLike)
+            else list(self._model_dir)
+        )
+        for directory in dirs:
+            args += ["--model-dir", os.fspath(directory)]
+        args += ["--backend", backend]
+        if self._device is not None:
+            args += ["--device", str(self._device)]
+        if self._engine is not None:
+            args += ["--engine", self._engine]
+        if not self.download:
+            args.append("--offline")
+        if self._hf_token is not None:
+            env["HF_TOKEN"] = self._hf_token
+        return args, env
+
+    def start(self, stop: threading.Event | None = None) -> Session:
+        def on_download(progress: DownloadProgress) -> None:
+            if self.on_download is not None:
+                self.on_download(progress)
+
+        resolved = binary.resolve(
+            binary_dir=self.binary_dir,
+            backend=self.backend,
+            download=self.download,
+            on_download=on_download,
+            stop=stop,
+        )
+        args, env = self.arguments(resolved.backend)
+        binary.check_stop(stop)
+        return Session.start(resolved.path, args, env, stop)
+
+
+def _media_ref(value: Any) -> Any:
+    if isinstance(value, str | os.PathLike):
+        return {"path": os.path.abspath(os.fspath(value))}
+    if isinstance(value, list | tuple):
+        return [_media_ref(v) for v in value]
+    if isinstance(value, Mapping) and "frames" in value:
+        video = dict(value)
+        video["frames"] = _media_ref(video["frames"])
+        if video.get("audio") is not None:
+            video["audio"] = _media_ref(video["audio"])
+        return video
+    return value
+
+
+def _request(
+    kind: str,
+    inputs: Mapping[str, Any],
+    params: Mapping[str, Any] | None,
+    formats: Mapping[str, Any] | None,
+    components: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    converted = dict(inputs)
+    for key in MEDIA_INPUTS.get(kind, ()):
+        if key in converted:
+            converted[key] = _media_ref(converted[key])
+    request: dict[str, Any] = {"kind": kind, "inputs": converted, "params": dict(params or {})}
+    if components is not None:
+        request["components"] = dict(components)
+    if formats is not None:
+        request["formats"] = dict(formats)
+    return request
+
+
+def _fetch_request(family: str, components: Mapping[str, Any] | None) -> dict[str, Any]:
+    request: dict[str, Any] = {"kind": "fetch", "family": family}
+    if components is not None:
+        request["components"] = dict(components)
+    return request
+
+
+def _converter(kind: str, moves: Moves) -> Callable[[Mapping[str, Any]], Result]:
+    def convert(message: Mapping[str, Any]) -> Result:
+        request = message["request"]
+        default, frames = RESULTS.get(kind, (Result, None))
+        video = request.get("formats", {}).get("video") if isinstance(request, dict) else None
+        cls = frames if video == "png" and frames is not None else default
+        outputs = {output["name"]: to_output(output, moves) for output in message["outputs"]}
+        return cls(outputs, request)
+
+    return convert
+
+
+def _job_id(job_id: str | None) -> str:
+    return str(uuid.uuid4()) if job_id is None else job_id
+
+
+class Job(JobState, Generic[R_co]):
+    """A submitted job."""
+
+    def __init__(
+        self,
+        job_id: str,
+        session: Session,
+        convert: Callable[[Mapping[str, Any]], R_co],
+        on_progress: ProgressCallback | None,
+        on_log: LogCallback | None,
+    ) -> None:
+        super().__init__(job_id)
+        self._session = session
+        self._convert = convert
+        self._on_progress = on_progress
+        self._on_log = on_log
+        self._done = threading.Event()
+        self._value: object = None
+        self._error: BaseException | None = None
+        self._lock = threading.Lock()
+
+    def result(self, timeout: float | None = None) -> R_co:
+        """Waits for the job to end; returns its result, or raises its `GGenError`, or
+        `concurrent.futures.CancelledError` once cancelled. Raises `TimeoutError` after `timeout` seconds."""
+        self._session.check_waiting()
+        if not self._done.wait(timeout):
+            raise TimeoutError(f"job {self.id} is still running")
+        if self._error is not None:
+            raise self._error
+        return cast(R_co, self._value)
+
+    def done(self) -> bool:
+        return self._done.is_set()
+
+    def cancel(self) -> None:
+        """Asks the session to cancel the job; `result` then raises `concurrent.futures.CancelledError`.
+        Does nothing once the job ended. Callable from a signal handler."""
+        if not self.done():
+            self._session.cancel(self)
+
+    def notify_progress(self, progress: Progress) -> None:
+        if self._on_progress is not None:
+            try:
+                self._on_progress(progress)
+            except BaseException as e:
+                self.fail_by(e)
+
+    def notify_log(self, record: LogRecord) -> None:
+        if self._on_log is not None:
+            try:
+                self._on_log(record)
+            except BaseException as e:
+                self.fail_by(e)
+
+    def succeed(self, message: Mapping[str, Any]) -> None:
+        try:
+            value = self._convert(message)
+        except Exception as e:
+            self.reject(e)
+            return
+        self._settle(value, None)
+
+    def reject(self, error: BaseException) -> None:
+        if isinstance(error, Cancelled):
+            error = concurrent.futures.CancelledError(f"job {self.id} was cancelled")
+        self._settle(None, error)
+
+    def _settle(self, value: object, error: BaseException | None) -> None:
+        with self._lock:
+            if self._done.is_set():
+                return
+            self._value = value
+            self._error = error
+            self._done.set()
+
+
+class GGen(SyncKinds):
+    """Runs jobs in a `ggen session` child process. The process lives until `close`."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._moves = Moves()
+
+    def __enter__(self) -> GGen:
+        return self
+
+    def __exit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        self.close()
+
+    @property
+    def backend(self) -> str | None:
+        """The backend the session runs."""
+        return self._session.backend
+
+    @property
+    def pid(self) -> int:
+        """The process ID of `ggen session`."""
+        return self._session.pid
+
+    @property
+    def closed(self) -> bool:
+        return self._session.closed
+
+    def _submit(
+        self,
+        kind: str,
+        *,
+        inputs: Mapping[str, Any],
+        params: Mapping[str, Any] | None = None,
+        formats: Mapping[str, Any] | None = None,
+        components: Mapping[str, Any] | None = None,
+        id: str | None = None,
+        on_progress: ProgressCallback | None = None,
+        on_log: LogCallback | None = None,
+    ) -> Job[Result]:
+        kind = str(kind)
+        request = _request(kind, inputs, params, formats, components)
+        job = Job(_job_id(id), self._session, _converter(kind, self._moves), on_progress, on_log)
+        self._session.submit(job, request)
+        return job
+
+    def _generate(
+        self,
+        kind: str,
+        *,
+        inputs: Mapping[str, Any],
+        params: Mapping[str, Any] | None = None,
+        formats: Mapping[str, Any] | None = None,
+        components: Mapping[str, Any] | None = None,
+        id: str | None = None,
+        on_progress: ProgressCallback | None = None,
+        on_log: LogCallback | None = None,
+    ) -> Result:
+        self._session.check_waiting()
+        return _wait(
+            self._submit(
+                kind,
+                inputs=inputs,
+                params=params,
+                formats=formats,
+                components=components,
+                id=id,
+                on_progress=on_progress,
+                on_log=on_log,
+            )
+        )
+
+    def fetch(
+        self,
+        family: str,
+        *,
+        components: Mapping[str, Any] | None = None,
+        id: str | None = None,
+        on_progress: ProgressCallback | None = None,
+        on_log: LogCallback | None = None,
+    ) -> None:
+        """Downloads the default weights of `family` without generating, and waits for it."""
+        self._session.check_waiting()
+        _wait(self.submit_fetch(family, components=components, id=id, on_progress=on_progress, on_log=on_log))
+
+    def submit_fetch(
+        self,
+        family: str,
+        *,
+        components: Mapping[str, Any] | None = None,
+        id: str | None = None,
+        on_progress: ProgressCallback | None = None,
+        on_log: LogCallback | None = None,
+    ) -> Job[None]:
+        """Submits the job of `fetch` and returns its `Job` at once."""
+        job: Job[None] = Job(_job_id(id), self._session, lambda _: None, on_progress, on_log)
+        self._session.submit(job, _fetch_request(family, components))
+        return job
+
+    def health(self) -> dict[str, Any]:
+        """The backend, the device that runs jobs, the devices with their free memory, and the loaded model."""
+        return self._session.health()
+
+    def close(self) -> None:
+        """Cancels unfinished jobs, removes unsaved outputs and ends the process."""
+        self._session.close()
+
+
+def _wait(job: Job[R]) -> R:
+    try:
+        return job.result()
+    except BaseException:
+        job.cancel()
+        raise
+
+
+def _settable(error: BaseException) -> BaseException:
+    """A `StopIteration` cannot be set on a Future; it is raised wrapped, as a generator does."""
+    if isinstance(error, StopIteration):
+        wrapped = RuntimeError(f"a callback raised {error!r}")
+        wrapped.__cause__ = error
+        return wrapped
+    return error
+
+
+class _AsyncJob(JobState):
+    def __init__(
+        self,
+        job_id: str,
+        loop: asyncio.AbstractEventLoop,
+        convert: Callable[[Mapping[str, Any]], Any],
+        on_progress: ProgressCallback | None,
+        on_log: LogCallback | None,
+    ) -> None:
+        super().__init__(job_id)
+        self.future: asyncio.Future[Any] = loop.create_future()
+        self._loop = loop
+        self._convert = convert
+        self._on_progress = on_progress
+        self._on_log = on_log
+
+    def _call_soon(self, callback: Callable[[], None]) -> None:
+        with contextlib.suppress(RuntimeError):
+            self._loop.call_soon_threadsafe(callback)
+
+    def _run(self, callback: Callable[[], object]) -> None:
+        if self.failure is not None or self.future.done():
+            return
+        try:
+            callback()
+        except BaseException as e:
+            self.fail_by(e)
+
+    def notify_progress(self, progress: Progress) -> None:
+        on_progress = self._on_progress
+        if on_progress is not None:
+            self._call_soon(lambda: self._run(lambda: on_progress(progress)))
+
+    def notify_log(self, record: LogRecord) -> None:
+        on_log = self._on_log
+        if on_log is not None:
+            self._call_soon(lambda: self._run(lambda: on_log(record)))
+
+    def succeed(self, message: Mapping[str, Any]) -> None:
+        def settle() -> None:
+            if self.future.done():
+                return
+            if self.failure is not None:
+                self.future.set_exception(_settable(self.failure))
+                return
+            try:
+                self.future.set_result(self._convert(message))
+            except Exception as e:
+                self.future.set_exception(_settable(e))
+
+        self._call_soon(settle)
+
+    def reject(self, error: BaseException) -> None:
+        def settle() -> None:
+            if self.future.done():
+                return
+            if self.failure is not None:
+                self.future.set_exception(_settable(self.failure))
+            elif isinstance(error, Cancelled):
+                self.future.cancel()
+            else:
+                self.future.set_exception(_settable(error))
+
+        self._call_soon(settle)
+
+
+class AsyncGGen(AsyncKinds):
+    """Runs jobs in a `ggen session` child process from asyncio. The process lives until `close`."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._moves = Moves()
+
+    async def __aenter__(self) -> AsyncGGen:
+        return self
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        await self.close()
+
+    @property
+    def backend(self) -> str | None:
+        """The backend the session runs."""
+        return self._session.backend
+
+    @property
+    def pid(self) -> int:
+        """The process ID of `ggen session`."""
+        return self._session.pid
+
+    @property
+    def closed(self) -> bool:
+        return self._session.closed
+
+    async def _run(self, state: _AsyncJob, request: Mapping[str, Any]) -> Any:
+        self._session.submit(state, request)
+        try:
+            return await state.future
+        except asyncio.CancelledError:
+            self._session.cancel(state)
+            raise
+
+    async def _generate(
+        self,
+        kind: str,
+        *,
+        inputs: Mapping[str, Any],
+        params: Mapping[str, Any] | None = None,
+        formats: Mapping[str, Any] | None = None,
+        components: Mapping[str, Any] | None = None,
+        id: str | None = None,
+        on_progress: ProgressCallback | None = None,
+        on_log: LogCallback | None = None,
+    ) -> Result:
+        kind = str(kind)
+        request = _request(kind, inputs, params, formats, components)
+        loop = asyncio.get_running_loop()
+        state = _AsyncJob(_job_id(id), loop, _converter(kind, self._moves), on_progress, on_log)
+        result: Result = await self._run(state, request)
+        return result
+
+    async def fetch(
+        self,
+        family: str,
+        *,
+        components: Mapping[str, Any] | None = None,
+        id: str | None = None,
+        on_progress: ProgressCallback | None = None,
+        on_log: LogCallback | None = None,
+    ) -> None:
+        """Downloads the default weights of `family` without generating, and waits for it."""
+        loop = asyncio.get_running_loop()
+        state = _AsyncJob(_job_id(id), loop, lambda _: None, on_progress, on_log)
+        await self._run(state, _fetch_request(family, components))
+
+    async def health(self) -> dict[str, Any]:
+        """The backend, the device that runs jobs, the devices with their free memory, and the loaded model."""
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[Any] = loop.create_future()
+
+        def answer(value: Any) -> None:
+            def settle() -> None:
+                if future.done():
+                    return
+                if isinstance(value, BaseException):
+                    future.set_exception(value)
+                else:
+                    future.set_result(dict(value))
+
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(settle)
+
+        if self._session.closed:
+            raise GGenError("PROCESS_EXITED", "the session is closed")
+        self._session.query_health(answer)
+        result: dict[str, Any] = await future
+        return result
+
+    async def close(self) -> None:
+        """Cancels unfinished jobs, removes unsaved outputs and ends the process."""
+        await asyncio.to_thread(self._session.close)
+
+
+def open(
+    *,
+    model_dir: PathLike | Sequence[PathLike] | None = None,
+    binary_dir: PathLike | None = None,
+    backend: str | None = None,
+    device: int | None = None,
+    download: bool = True,
+    engine: str | None = None,
+    hf_token: str | None = None,
+    url: str | None = None,
+    api_key: str | None = None,
+    on_download: Callable[[DownloadProgress], object] | None = None,
+) -> GGen:
+    """Starts a session. With `url`, jobs are relayed to that `ggen serve` through the CPU binary,
+    Metal's on macOS arm64. Use it in a `with` block, or call `close`.
+
+    - `model_dir`: `--model-dir`, a path or a list of paths. Defaults to the binary's default.
+    - `binary_dir`: defaults to `~/.cache/ggen/bin/<SERVER_VERSION>`.
+    - `backend`: `auto`, the default, runs the first of cuda, rocm, vulkan and cpu that
+      `ggen.devices()` lists; Metal on macOS arm64.
+    - `device`: the `index` of a device of the backend. Defaults to 0.
+    - `download`: `False` downloads neither the binary nor weights. With `url`, only the binary.
+    - `engine`: `fake` runs jobs without an engine or weights.
+    - `hf_token`: passed to the process as `HF_TOKEN`.
+    - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
+    - `on_download`: called with a `DownloadProgress` while the binary downloads.
+    """
+    options = _Options(
+        model_dir=model_dir,
+        binary_dir=binary_dir,
+        backend=backend,
+        device=device,
+        download=download,
+        engine=engine,
+        hf_token=hf_token,
+        url=url,
+        api_key=api_key,
+        on_download=on_download,
+    )
+    return GGen(options.start())
+
+
+class _Opening:
+    """The `AsyncGGen` being opened: awaited, or used in `async with`."""
+
+    def __init__(self, options: _Options) -> None:
+        self._options = options
+        self._ggen: AsyncGGen | None = None
+
+    def __await__(self) -> Generator[Any, None, AsyncGGen]:
+        return self._open().__await__()
+
+    async def __aenter__(self) -> AsyncGGen:
+        self._ggen = await self._open()
+        return self._ggen
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        if self._ggen is not None:
+            await self._ggen.close()
+
+    async def _open(self) -> AsyncGGen:
+        loop = asyncio.get_running_loop()
+        on_download = self._options.on_download
+        if on_download is not None:
+            self._options.on_download = lambda p: loop.call_soon_threadsafe(on_download, p)
+        stop = threading.Event()
+        started: asyncio.Future[Session] = loop.create_future()
+        threading.Thread(target=self._start, args=(stop, loop, started), name="ggen-open", daemon=True).start()
+        try:
+            session = await asyncio.shield(started)
+        except asyncio.CancelledError:
+            stop.set()
+            if started.done() and not started.cancelled() and started.exception() is None:
+                threading.Thread(target=_end, args=(started.result(),), daemon=True).start()
+            raise
+        return AsyncGGen(session)
+
+    def _start(self, stop: threading.Event, loop: asyncio.AbstractEventLoop, started: asyncio.Future[Session]) -> None:
+        """Resolves the binary and starts the session on its own thread, which the loop does not wait for
+        at exit; a session started after the caller gave up on it is ended."""
+        try:
+            session = self._options.start(stop)
+        except BaseException as e:
+            error = e
+
+            def reject() -> None:
+                if not started.done():
+                    started.set_exception(error)
+                    if stop.is_set():
+                        started.exception()
+
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(reject)
+            return
+
+        def resolve() -> None:
+            if stop.is_set() or started.done():
+                threading.Thread(target=_end, args=(session,), daemon=True).start()
+            else:
+                started.set_result(session)
+
+        try:
+            loop.call_soon_threadsafe(resolve)
+        except RuntimeError:
+            _end(session)
+
+
+def _end(session: Session) -> None:
+    session.kill()
+    session.close()
+
+
+def open_async(
+    *,
+    model_dir: PathLike | Sequence[PathLike] | None = None,
+    binary_dir: PathLike | None = None,
+    backend: str | None = None,
+    device: int | None = None,
+    download: bool = True,
+    engine: str | None = None,
+    hf_token: str | None = None,
+    url: str | None = None,
+    api_key: str | None = None,
+    on_download: Callable[[DownloadProgress], object] | None = None,
+) -> _Opening:
+    """Starts a session for asyncio: `await ggen.open_async()`, or `async with ggen.open_async() as g`.
+    Takes the options of `open`; `on_download` runs on the event loop. Cancelling the task stops
+    the download and the start."""
+    return _Opening(
+        _Options(
+            model_dir=model_dir,
+            binary_dir=binary_dir,
+            backend=backend,
+            device=device,
+            download=download,
+            engine=engine,
+            hf_token=hf_token,
+            url=url,
+            api_key=api_key,
+            on_download=on_download,
+        )
+    )
+
+
+def devices(
+    *,
+    binary_dir: PathLike | None = None,
+    download: bool = True,
+    on_download: Callable[[DownloadProgress], object] | None = None,
+) -> list[Device]:
+    """The devices of the backends this machine can run, as `ggen devices`."""
+    return binary.list_devices(
+        binary_dir=os.fspath(binary_dir) if binary_dir is not None else None,
+        download=download,
+        on_download=on_download,
+    )
