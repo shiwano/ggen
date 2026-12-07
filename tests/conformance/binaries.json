@@ -1,0 +1,956 @@
+{
+  "binaries": {
+    "cpu": {
+      "devices": [
+        "cpu"
+      ]
+    },
+    "vulkan-cpu": {
+      "devices": [
+        "vulkan",
+        "cpu"
+      ]
+    },
+    "cuda-cpu": {
+      "devices": [
+        "cuda",
+        "cpu"
+      ]
+    },
+    "rocm-vulkan-cpu": {
+      "devices": [
+        "rocm",
+        "vulkan",
+        "cpu"
+      ]
+    },
+    "none": {
+      "devices": []
+    },
+    "old-cpu": {
+      "devices": [
+        "cpu"
+      ],
+      "version": "0.0.1"
+    },
+    "failing": {
+      "exit": 1
+    },
+    "probe-cpu": {
+      "devices": [
+        "cpu"
+      ],
+      "probe": true
+    },
+    "probe-vulkan-cpu": {
+      "devices": [
+        "vulkan",
+        "cpu"
+      ],
+      "probe": true
+    }
+  },
+  "archives": {
+    "cpu": {
+      "bin/ggen": "cpu"
+    },
+    "cpu-with-lib": {
+      "bin/ggen": "cpu",
+      "lib/libengine.so": {
+        "text": "engine"
+      }
+    },
+    "vulkan-cpu": {
+      "bin/ggen": "vulkan-cpu"
+    },
+    "cuda-cpu": {
+      "bin/ggen": "cuda-cpu"
+    },
+    "rocm-vulkan-cpu": {
+      "bin/ggen": "rocm-vulkan-cpu"
+    },
+    "none": {
+      "bin/ggen": "none"
+    },
+    "old-cpu": {
+      "bin/ggen": "old-cpu"
+    },
+    "failing": {
+      "bin/ggen": "failing"
+    },
+    "lib-only": {
+      "lib/libengine.so": {
+        "text": "x"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a binary is downloaded, verified and extracted once",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu-with-lib"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "path": "{binaryDir}/{platform}-cpu/bin/ggen",
+            "files": {
+              "{platform}-cpu/lib/libengine.so": "engine"
+            },
+            "downloaded": "cpu-with-lib",
+            "requests": [
+              "/v{version}/manifest.json",
+              "/archives/cpu-with-lib.zip"
+            ]
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "requests": [],
+            "entries": [
+              "manifest.json",
+              "{platform}-cpu"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "an archive without the executable is not placed",
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "lib-only"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "no ggen executable"
+            },
+            "entries": [
+              "manifest.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "an archive that fails verification is not placed",
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": {
+                "archive": "cpu",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "SHA-256"
+            },
+            "entries": [
+              "manifest.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "devices are listed by an installed binary that runs, else by the downloaded CPU one",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "vulkan-cpu",
+              "cuda": "failing",
+              "vulkan": "vulkan-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cuda"
+          },
+          "expect": {
+            "backend": "cuda"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "vulkan"
+          },
+          "expect": {
+            "backend": "vulkan"
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "devices": [
+              "vulkan",
+              "cpu"
+            ],
+            "requests": []
+          }
+        },
+        {
+          "remove": "{platform}-vulkan"
+        },
+        {
+          "listDevices": {
+            "download": false
+          },
+          "expect": {
+            "error": {
+              "code": "PROCESS_EXITED"
+            }
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "devices": [
+              "vulkan",
+              "cpu"
+            ],
+            "requests": [
+              "/archives/vulkan-cpu.zip"
+            ],
+            "entries": [
+              "manifest.json",
+              "{platform}-cuda",
+              "{platform}-cpu"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ggen-probe lists the devices and picks the backend without the CPU archive",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu",
+              "vulkan": "vulkan-cpu"
+            },
+            "probe": "probe-vulkan-cpu"
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "devices": [
+              "vulkan",
+              "cpu"
+            ],
+            "requests": [
+              "/v{version}/manifest.json",
+              "/binaries/probe-vulkan-cpu"
+            ]
+          }
+        },
+        {
+          "listDevices": {
+            "download": false
+          },
+          "expect": {
+            "devices": [
+              "vulkan",
+              "cpu"
+            ],
+            "requests": []
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "backend": "vulkan",
+            "requests": [
+              "/archives/vulkan-cpu.zip"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ggen-probe lists the devices when the installed binaries fail to run",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "failing"
+            },
+            "probe": "probe-cpu"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "devices": [
+              "cpu"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto probes with the CPU archive when ggen-probe fails",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "vulkan-cpu",
+              "vulkan": "vulkan-cpu"
+            },
+            "probe": "failing"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "backend": "vulkan",
+            "requests": [
+              "/v{version}/manifest.json",
+              "/binaries/failing",
+              "/archives/vulkan-cpu.zip",
+              "/archives/vulkan-cpu.zip"
+            ]
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "devices": [
+              "vulkan",
+              "cpu"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto picks the first backend the devices report",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "vulkan-cpu",
+              "cuda": "none",
+              "vulkan": "none"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "backend": "vulkan",
+            "requests": [
+              "/v{version}/manifest.json",
+              "/archives/vulkan-cpu.zip",
+              "/archives/none.zip"
+            ]
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto",
+            "download": false
+          },
+          "expect": {
+            "backend": "vulkan",
+            "requests": []
+          }
+        },
+        {
+          "remove": "{platform}-vulkan"
+        },
+        {
+          "resolve": {
+            "backend": "auto",
+            "download": false
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto prefers rocm to vulkan when the devices report both",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "rocm-vulkan-cpu",
+              "rocm": "none",
+              "vulkan": "none"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "backend": "rocm"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto probes the next backend when one cannot run",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cuda": "failing",
+              "vulkan": "vulkan-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "backend": "vulkan"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto fails when no binary can report devices",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "failing",
+              "cuda": "failing"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "no ggen backend for .* runs here"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the manifest saved in binaryDir is used and checked without fetching it",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "save": {
+            "archives": {
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "requests": [
+              "/archives/cpu.zip"
+            ]
+          }
+        },
+        {
+          "save": {
+            "archives": {
+              "cpu": {
+                "archive": "cpu",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "another archive than the manifest of"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an installed binary runs without a manifest, and a binaryDir of another version is refused",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "remove": "manifest.json"
+        },
+        {
+          "release": {
+            "status": 503
+          }
+        },
+        {
+          "resolve": {},
+          "expect": {
+            "backend": "cpu",
+            "requests": [],
+            "entries": [
+              "{platform}-cpu"
+            ]
+          }
+        },
+        {
+          "write": {
+            "manifest.json": "{\"version\": \"{version}\"}"
+          }
+        },
+        {
+          "resolve": {
+            "download": false
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "save": {
+            "version": "0.0.1",
+            "archives": {
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "download": false
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "holds the binaries of ggen 0\\.0\\.1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an installed binary of another version without a manifest is refused",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "old-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "remove": "manifest.json"
+        },
+        {
+          "resolve": {
+            "backend": "cpu",
+            "download": false
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "is ggen 0\\.0\\.1, not "
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a backend the saved manifest lacks comes from the release, which is not saved",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "save": {
+            "archives": {
+              "vulkan": "cpu"
+            }
+          }
+        },
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu",
+              "vulkan": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "saved": {
+              "archives": {
+                "vulkan": "cpu"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a cache from another archive than the saved manifest's is refused",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "vulkan": "vulkan-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "vulkan"
+          },
+          "expect": {
+            "backend": "vulkan"
+          }
+        },
+        {
+          "save": {
+            "archives": {
+              "vulkan": "none"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "vulkan"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "another archive"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto falls back to the release manifest when the installed binaries cannot run",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cuda": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cuda"
+          },
+          "expect": {
+            "backend": "cuda"
+          }
+        },
+        {
+          "release": {
+            "archives": {
+              "cuda": "cpu",
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {},
+          "expect": {
+            "backend": "cpu",
+            "requests": [
+              "/v{version}/manifest.json",
+              "/archives/cpu.zip"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto fetches the release manifest when an installed binary reports a GPU it lacks",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cuda-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "release": {
+            "archives": {
+              "cpu": "cuda-cpu",
+              "cuda": "cuda-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {},
+          "expect": {
+            "backend": "cuda"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto fails when an installed binary reports a GPU it lacks and the release manifest is unreachable",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cuda-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "release": {
+            "status": 503
+          }
+        },
+        {
+          "resolve": {},
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "HTTP 503"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "download": false
+          },
+          "expect": {
+            "backend": "cpu"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto reports the download failure when it detects again with the release manifest",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cuda": "failing"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cuda"
+          },
+          "expect": {
+            "backend": "cuda"
+          }
+        },
+        {
+          "release": {
+            "archives": {
+              "cuda": "failing",
+              "cpu": {
+                "status": 503
+              }
+            }
+          }
+        },
+        {
+          "resolve": {},
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "cpu: .*503"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the default binaryDir is under the cache directory",
+      "steps": [
+        {
+          "defaultBinaryDir": {
+            "version": "1.2.3",
+            "env": {
+              "GGEN_CACHE_DIR": null,
+              "XDG_CACHE_HOME": "/x/cache"
+            }
+          },
+          "expect": {
+            "path": "/x/cache/ggen/bin/1.2.3"
+          }
+        },
+        {
+          "defaultBinaryDir": {
+            "version": "1.2.3",
+            "env": {
+              "GGEN_CACHE_DIR": "/y"
+            }
+          },
+          "expect": {
+            "path": "/y/bin/1.2.3"
+          }
+        }
+      ]
+    }
+  ]
+}
