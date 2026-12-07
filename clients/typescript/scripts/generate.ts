@@ -1,8 +1,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 
+type Outputs = Record<string, { type: keyof typeof classes; required: boolean }>;
+
 interface Schema {
-  properties?: Record<string, Schema>;
-  "x-outputs"?: Record<string, { type: "image" | "images" | "audio"; required: boolean }>;
+  "x-outputs"?: Outputs;
+  "x-frame-outputs"?: Outputs;
+  "x-media-inputs"?: string[];
   discriminator?: { mapping: Record<string, string> };
 }
 
@@ -10,7 +13,17 @@ const document = JSON.parse(
   await readFile(new URL("../../../openapi.json", import.meta.url), "utf8"),
 ) as { components: { schemas: Record<string, Schema> } };
 const schemas = document.components.schemas;
-const classes = { image: "GGenImage", images: "GGenImages", audio: "GGenAudio" } as const;
+const classes = {
+  image: "GGenImage",
+  images: "GGenImages",
+  audio: "GGenAudio",
+  video: "GGenVideo",
+} as const;
+
+const fields = (outputs: Outputs) =>
+  Object.entries(outputs)
+    .map(([output, { type, required }]) => `${output}${required ? "" : "?"}: ${classes[type]}`)
+    .join("; ");
 
 const kinds: string[] = [];
 const media: string[] = [];
@@ -18,20 +31,15 @@ for (const [kind, ref] of Object.entries(schemas.JobRequest!.discriminator!.mapp
   if (kind === "fetch") continue;
   const name = ref.split("/").pop()!;
   const schema = schemas[name]!;
-  const outputs = Object.entries(schema["x-outputs"]!).map(
-    ([output, { type, required }]) => `${output}${required ? "" : "?"}: ${classes[type]}`,
-  );
-  const video = JSON.stringify(schema.properties?.formats ?? {}).includes('"webm"');
+  const frames = schema["x-frame-outputs"];
   kinds.push(
     `  ${JSON.stringify(kind)}: {`,
     `    request: S[${JSON.stringify(name)}];`,
-    `    outputs: { ${video ? "video: GGenVideo" : outputs.join("; ")} };`,
-    `    frameOutputs: ${video ? `{ ${outputs.join("; ")} }` : "never"};`,
+    `    outputs: { ${fields(schema["x-outputs"]!)} };`,
+    `    frameOutputs: ${frames ? `{ ${fields(frames)} }` : "never"};`,
     `  };`,
   );
-  const keys = Object.entries(schema.properties!.inputs!.properties!)
-    .filter(([, field]) => /schemas\/(MediaRef|GuideMedia)"/.test(JSON.stringify(field)))
-    .map(([key]) => JSON.stringify(key));
+  const keys = schema["x-media-inputs"]!.map((key) => JSON.stringify(key));
   media.push(`  ${JSON.stringify(kind)}: [${keys.join(", ")}],`);
 }
 
