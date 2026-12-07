@@ -283,8 +283,8 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
 }
 
 /**
- * Calls `start` with the binary of each backend `options` allows, in order, until one succeeds.
- * Under `auto` a backend whose binary cannot be had or started falls through to the next.
+ * Calls `start` with the binary of the backend `options` names, or under `auto` of the first
+ * of cuda, rocm, vulkan and cpu that the devices report.
  */
 export async function withBinary<T>(
   options: BinaryOptions,
@@ -337,53 +337,26 @@ export async function withBinary<T>(
     await install(source, binaryDir, backend, options.onDownload);
     return path;
   };
-  const tried: GGenBackend[] = [];
-  const errors: unknown[] = [];
-  const attempt = async (order: readonly GGenBackend[]): Promise<{ value: T } | undefined> => {
-    for (const backend of order) {
-      if (tried.includes(backend)) continue;
-      tried.push(backend);
-      try {
-        return { value: await start({ path: await ensure(backend), backend }) };
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    return undefined;
-  };
+  let backend: GGenBackend;
   if (options.backend !== undefined && options.backend !== "auto") {
-    const done = await attempt([options.backend]);
-    if (done) return done.value;
+    backend = options.backend;
   } else {
     const plan = (remote: boolean) =>
       detect(known, merged, given !== undefined, version, binaryDir, download, ensure, remote);
-    let failure: unknown;
-    const first = await plan(false).catch((error: unknown) => {
-      failure = error;
-      return undefined;
-    });
-    let second: Awaited<ReturnType<typeof plan>> | undefined;
-    if (first?.missing) {
-      second = await plan(true).catch(() => undefined);
-      const done = second && (await attempt(second.order));
-      if (done) return done.value;
+    let chosen: Awaited<ReturnType<typeof plan>>;
+    try {
+      chosen = await plan(false);
+    } catch (error) {
+      if (!download || given) throw error;
+      chosen = await plan(true);
     }
-    const done = first && (await attempt(first.order));
-    if (done) return done.value;
-    if (download && !first?.consulted && !second) {
-      second = await plan(true).catch(() => undefined);
-      const more = second && (await attempt(second.order));
-      if (more) return more.value;
+    if (chosen.missing) {
+      await merged();
+      chosen = await plan(true);
     }
-    if (tried.length === 0) throw failure;
+    backend = chosen.backend;
   }
-  if (errors.length === 1) throw errors[0];
-  const last = errors.at(-1);
-  throw new GGenError(
-    last instanceof GGenError ? last.code : "BINARY_UNAVAILABLE",
-    tried.map((backend, i) => `${backend}: ${(errors[i] as Error).message}`).join("; "),
-    { cause: last },
-  );
+  return start({ path: await ensure(backend), backend });
 }
 
 async function detect(
@@ -395,9 +368,9 @@ async function detect(
   download: boolean,
   ensure: (backend: GGenBackend) => Promise<string>,
   remote: boolean,
-): Promise<{ order: GGenBackend[]; consulted: boolean; missing?: boolean }> {
+): Promise<{ backend: GGenBackend; missing?: boolean }> {
   const key = platform();
-  if (key === "darwin-arm64") return { order: ["metal"], consulted: true };
+  if (key === "darwin-arm64") return { backend: "metal" };
   const present = (await readdir(binaryDir).catch(() => [] as string[]))
     .filter((name) => name.startsWith(`${key}-`))
     .map((name) => name.slice(key.length + 1) as GGenBackend)
@@ -430,7 +403,7 @@ async function detect(
     );
   }
   if ((consulted || !download) && candidates.length === 1 && candidates[0] === "cpu") {
-    return { order: ["cpu"], consulted };
+    return { backend: "cpu" };
   }
   const order = [
     ...candidates.filter((b) => b === "cpu"),
@@ -466,11 +439,10 @@ async function detect(
       better.some(
         (b) => available.has(b) && !installed.includes(b) && !(`${key}-${b}` in archives),
       );
-    if (usable.length > 0) return { order: usable, consulted, missing };
+    if (usable.length > 0) return { backend: usable[0]!, missing };
     failures.push(`${name}: none of ${candidates.join(", ")} has a device`);
     break;
   }
-  if (candidates.includes("cpu")) return { order: ["cpu"], consulted };
   throw new GGenError(
     "BINARY_UNAVAILABLE",
     `no ggen backend for ${key} runs here (${failures.join("; ")})`,

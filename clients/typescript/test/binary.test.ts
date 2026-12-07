@@ -547,6 +547,76 @@ test(
   },
 );
 
+test(
+  "auto fails when an installed binary reports a GPU it lacks and the release manifest is unreachable",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("offline");
+    const real = globalThis.fetch;
+    try {
+      const release = manifest({
+        cpu: zip([["bin/ggen", script(["cuda", "cpu"]), 0o755]]),
+        cuda: zip([["bin/ggen", script(["cuda", "cpu"]), 0o755]]),
+      });
+      const cpu = `${platform()}-cpu`;
+      await resolveBinary({
+        binaryDir: dir,
+        backend: "cpu",
+        manifest: { ...release, archives: { [cpu]: release.archives[cpu]! } },
+      });
+      globalThis.fetch = async (input, init) =>
+        String(input).startsWith("https://github.com/")
+          ? new Response("", { status: 503 })
+          : real(input, init);
+      await assert.rejects(resolveBinary({ binaryDir: dir }), /HTTP 503/);
+      assert.equal((await resolveBinary({ binaryDir: dir, download: false })).backend, "cpu");
+    } finally {
+      globalThis.fetch = real;
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "auto reports the download failure when it detects again with the release manifest",
+  { skip: !unix || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("redetect");
+    const real = globalThis.fetch;
+    try {
+      const failing = "#!/bin/sh\nexit 1\n";
+      const release = manifest({
+        cpu: zip([["bin/ggen", script(["cpu"]), 0o755]]),
+        cuda: zip([["bin/ggen", failing, 0o755]]),
+      });
+      const cuda = `${platform()}-cuda`;
+      await resolveBinary({
+        binaryDir: dir,
+        backend: "cuda",
+        manifest: { ...release, archives: { [cuda]: release.archives[cuda]! } },
+      });
+      const cpu = `${platform()}-cpu`;
+      const unreachable = {
+        ...release,
+        archives: {
+          ...release.archives,
+          [cpu]: { ...release.archives[cpu]!, url: "https://github.com/unreachable" },
+        },
+      };
+      globalThis.fetch = async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/manifest.json")) return new Response(JSON.stringify(unreachable));
+        if (url.startsWith("https://github.com/")) return new Response("", { status: 503 });
+        return real(input, init);
+      };
+      await assert.rejects(resolveBinary({ binaryDir: dir }), /cpu: .*503/);
+    } finally {
+      globalThis.fetch = real;
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
 test("the package runs the server of this tree and shares its major and minor", async () => {
   const cargo = await readFile(join(root, "Cargo.toml"), "utf8");
   assert.equal(serverVersion(), /^\[package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1]);
@@ -588,7 +658,7 @@ test(
 );
 
 test(
-  "auto falls through to the next backend when the chosen one fails to start",
+  "auto does not fall through to another backend when the chosen one fails to start",
   { skip: !unix || platform() === "darwin-arm64" },
   async () => {
     const dir = await temp("start");
@@ -598,16 +668,18 @@ test(
         cuda: zip([["bin/ggen", script([]), 0o755]]),
       });
       const tried: string[] = [];
-      const started = await withBinary(
+      const error = await withBinary(
         { binaryDir: dir, backend: "auto", manifest: source },
         async ({ backend }) => {
           tried.push(backend);
-          if (backend === "cuda") throw new GGenError("PROCESS_EXITED", "no driver");
-          return backend;
+          throw new GGenError("PROCESS_EXITED", "no driver");
         },
+      ).then(
+        () => assert.fail("expected a rejection"),
+        (e: unknown) => e,
       );
-      assert.equal(started, "cpu");
-      assert.deepEqual(tried, ["cuda", "cpu"]);
+      assert.equal((error as GGenError).code, "PROCESS_EXITED");
+      assert.deepEqual(tried, ["cuda"]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -615,7 +687,7 @@ test(
 );
 
 test(
-  "auto still tries cpu when no binary can report devices",
+  "auto fails when no binary can report devices",
   { skip: !unix || platform() === "darwin-arm64" },
   async () => {
     const dir = await temp("noprobe");
@@ -625,8 +697,10 @@ test(
         cpu: zip([["bin/ggen", failing, 0o755]]),
         cuda: zip([["bin/ggen", failing, 0o755]]),
       });
-      const auto = await resolveBinary({ binaryDir: dir, backend: "auto", manifest: source });
-      assert.equal(auto.backend, "cpu");
+      await assert.rejects(
+        resolveBinary({ binaryDir: dir, backend: "auto", manifest: source }),
+        /no ggen backend for .* runs here/,
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
