@@ -204,13 +204,31 @@ fn request(operation: &Value) -> Value {
             (name.clone(), json!({"type": kind, "required": required}))
         })
         .collect();
-    json!({
+    let media_inputs: Vec<&String> = operation["inputs"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, definition)| {
+            matches!(
+                definition["type"].as_str().unwrap(),
+                "image[]" | "audio[]" | "guideImage[]" | "guideAudio[]" | "video[]"
+            )
+        })
+        .map(|(key, _)| key)
+        .collect();
+    let mut schema = json!({
         "type": "object",
         "additionalProperties": false,
         "required": ["kind", "inputs", "params"],
         "properties": properties,
         "x-outputs": outputs,
-    })
+        "x-media-inputs": media_inputs,
+    });
+    if formats.contains_key("video") {
+        schema["x-frame-outputs"] = schema["x-outputs"].take();
+        schema["x-outputs"] = json!({"video": {"type": "video", "required": true}});
+    }
+    schema
 }
 
 fn field(definition: &Value) -> Value {
