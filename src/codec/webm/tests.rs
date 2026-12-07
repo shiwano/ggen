@@ -115,6 +115,15 @@ fn video_without_audio_and_with_fractional_fps() {
 }
 
 #[test]
+fn keyframes_are_at_most_a_second_apart() {
+    let (_, _, packets) = video_packets(&artifacts(40, false));
+    let keys: Vec<usize> = (0..packets.len()).filter(|&i| packets[i].key).collect();
+    assert_eq!(keys[0], 0);
+    assert!(keys.windows(2).all(|w| w[1] - w[0] <= 12), "{keys:?}");
+    assert!(packets.len() - keys.last().unwrap() <= 12, "{keys:?}");
+}
+
+#[test]
 fn cancelled_encoding_stops() {
     let error = encode(artifacts(3, false), &json!(24), &mut |_, done, _| done < 1)
         .err()

@@ -73,7 +73,8 @@ struct ggen_vp8_encoder {
 };
 
 ggen_vp8_encoder* ggen_vp8_encoder_new(unsigned width, unsigned height, int timebase_den,
-                                       unsigned threads, int cq_level, int cpu_used) {
+                                       unsigned threads, int cq_level, int cpu_used,
+                                       unsigned kf_max_dist) {
   vpx_codec_enc_cfg_t cfg;
   if (vpx_codec_enc_config_default(vpx_codec_vp8_cx(), &cfg, 0) != VPX_CODEC_OK) return nullptr;
   cfg.g_w = width;
@@ -86,6 +87,7 @@ ggen_vp8_encoder* ggen_vp8_encoder_new(unsigned width, unsigned height, int time
   cfg.rc_min_quantizer = 0;
   cfg.rc_max_quantizer = 63;
   cfg.kf_mode = VPX_KF_AUTO;
+  cfg.kf_max_dist = kf_max_dist;
   ggen_vp8_encoder* encoder = new (std::nothrow) ggen_vp8_encoder();
   if (!encoder) return nullptr;
   if (vpx_codec_enc_init(&encoder->codec, vpx_codec_vp8_cx(), &cfg, 0) != VPX_CODEC_OK) {

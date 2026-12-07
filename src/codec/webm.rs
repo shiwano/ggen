@@ -67,6 +67,7 @@ mod ffi {
             threads: u32,
             cq_level: i32,
             cpu_used: i32,
+            kf_max_dist: u32,
         ) -> *mut Encoder;
         pub fn ggen_vp8_encode(
             encoder: *mut Encoder,
@@ -305,8 +306,17 @@ fn encode_video(
             }
             None => {
                 size = (width, height);
+                let keyframe_interval = (fps.floor() as u32).max(1);
                 let raw = unsafe {
-                    ffi::ggen_vp8_encoder_new(width, height, TIMEBASE, THREADS, CQ_LEVEL, CPU_USED)
+                    ffi::ggen_vp8_encoder_new(
+                        width,
+                        height,
+                        TIMEBASE,
+                        THREADS,
+                        CQ_LEVEL,
+                        CPU_USED,
+                        keyframe_interval,
+                    )
                 };
                 if raw.is_null() {
                     return Err(Error::internal(format!(
