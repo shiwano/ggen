@@ -11,10 +11,16 @@ fn every_registered_operation_has_a_valid_example() {
     for entry in
         fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/requests")).unwrap()
     {
-        let body: Value =
-            serde_json::from_slice(&fs::read(entry.unwrap().path()).unwrap()).unwrap();
+        let path = entry.unwrap().path();
+        let body: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert!(body.get("components").is_none());
-        examples.push(validate(&body, &[]).unwrap()["kind"].clone());
+        let kind = validate(&body, &[]).unwrap()["kind"].clone();
+        let (family, operation) = kind.as_str().unwrap().split_once('/').unwrap();
+        assert_eq!(
+            path.file_name().unwrap().to_str().unwrap(),
+            format!("{family}-{}.json", operation.replace('.', "-"))
+        );
+        examples.push(kind);
     }
     for op in operations()["operations"].as_array().unwrap() {
         assert!(examples.contains(&op["kind"]));
@@ -71,7 +77,7 @@ fn ace_step_seed_fits_engine_uint32() {
 #[test]
 fn drama_asr_is_resolved_only_for_untranscribed_audio() {
     let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/fish-drama3-audio-speech.json"
+        "../examples/requests/fish_drama3-audio-speech.json"
     ))
     .unwrap();
     let normalize = |request: &Value| validate(request, &[]).unwrap();
@@ -175,7 +181,7 @@ fn ideogram4_prompt_is_a_json_caption() {
 #[test]
 fn h3_reference_size_defaults_to_match_and_accepts_max() {
     let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax-h3-ref2va-video-generate.json"
+        "../examples/requests/minimax_h3_ref2va-video-generate.json"
     ))
     .unwrap();
     assert_eq!(
@@ -359,7 +365,7 @@ fn loras_nest_under_their_target_model() {
     fs::write(dir.path().join("turbo.safetensors"), b"").unwrap();
     let schema = support::validator("JobRequest", false);
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax-h3-ref2va-video-generate.json"
+        "../examples/requests/minimax_h3_ref2va-video-generate.json"
     ))
     .unwrap();
     let defaults = validate(&example, &dirs).unwrap()["components"].clone();
@@ -445,7 +451,7 @@ fn loras_nest_under_their_target_model() {
 #[test]
 fn h3_rejects_unusable_references_before_loading() {
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax-h3-ref2va-video-generate.json"
+        "../examples/requests/minimax_h3_ref2va-video-generate.json"
     ))
     .unwrap();
     let frames = |count: usize| vec![json!({"upload": "frame"}); count];
@@ -566,7 +572,7 @@ fn download_hosts_restrict_every_url() {
 fn qwen_image_requires_dimensions_in_multiples_of_32() {
     for example in [
         include_str!("../examples/requests/qwen_image-image-generate.json"),
-        include_str!("../examples/requests/image-qwen-image-edit-2-1.json"),
+        include_str!("../examples/requests/qwen_image-image-edit.json"),
     ] {
         let mut body: Value = serde_json::from_str(example).unwrap();
         body["inputs"]["width"] = json!(272);
