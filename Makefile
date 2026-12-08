@@ -34,6 +34,7 @@ openapi:
 	cd clients/rust && UPDATE_KINDS=1 cargo test --locked --test kinds
 	cd clients/csharp && dotnet run scripts/Generate.cs
 	cmake -S clients/cpp -B clients/cpp/build && cmake --build clients/cpp/build --target generate
+	php clients/php/scripts/generate.php
 
 licenses:
 	UPDATE_LICENSES=1 cargo test --locked --no-default-features --test licenses

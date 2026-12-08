@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+// Generated from openapi.json by scripts/generate.php.
+
+namespace GGen;
+
+final class Kinds
+{
+    /** The input keys of each kind that hold files. */
+    public const MEDIA_INPUTS = [
+        'ace_step/audio.generate' => [],
+        'anima/image.generate' => [],
+        'fibo2/image.edit' => ['images'],
+        'fibo2/image.generate' => [],
+        'fish_drama3/audio.speech' => ['audios'],
+        'flux3/image.edit' => ['images'],
+        'flux3/image.generate' => [],
+        'ideogram4/image.generate' => [],
+        'irodori_tts/audio.speech' => ['audios'],
+        'kandinsky_imagesr/image.upscale' => ['images'],
+        'krea2/image.generate' => [],
+        'ltx2/video.generate' => ['images'],
+        'minimax_h3/audio.generate' => ['audios', 'images'],
+        'minimax_h3/image.generate' => ['images'],
+        'minimax_h3/video.generate' => ['audios', 'guideAudios', 'guideImages', 'images', 'videos'],
+        'minimax_h3_image/image.edit' => ['images'],
+        'minimax_music3/audio.generate' => [],
+        'moss_image/image.generate' => [],
+        'moss_soundeffect/audio.generate' => [],
+        'qwen3_tts/audio.speech' => ['audios'],
+        'qwen3_tts_design/audio.speech' => [],
+        'qwen_image/image.edit' => ['images'],
+        'qwen_image/image.generate' => [],
+        'relay_vsr/video.upscale' => ['videos'],
+        'seedvr2/video.upscale' => ['videos'],
+        'stable_audio/audio.generate' => [],
+        'voxcpm2/audio.speech' => ['audios'],
+        'yue2/audio.generate' => [],
+        'z_image/image.generate' => [],
+        'zonos2/audio.speech' => ['audios'],
+        'zonos3/audio.speech' => ['audios'],
+    ];
+}

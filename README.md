@@ -134,14 +134,19 @@ end
 use GGen\GGen;
 
 $ggen = GGen::open();
-$image = $ggen->generate('krea2/image.generate', [
-    'prompt' => 'A white ceramic teapot.',
-    'width' => 1280,
-    'height' => 720,
-]);
-$image->save('teapot.png');
+
+$teapot = $ggen->generate('krea2/image.generate',
+    inputs: ['prompt' => 'A white ceramic teapot.', 'width' => 1280, 'height' => 720]);
+$teapot['image']->save('teapot.png');
+
+$steam = $ggen->generate('ltx2/video.generate',
+    inputs: ['prompt' => 'Steam rises from the spout of the teapot.', 'images' => ['teapot.png'], 'width' => 768, 'height' => 448]);
+$steam['video']->save('teapot.webm');
+
 $ggen->close();
 ```
+
+ggen runs until `close`, or until the object is destroyed at the end of a PHP-FPM request; pass `url` to keep the model loaded across requests.
 
 ### Go
 

@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GGen\Tests;
+
+use GGen\Audio;
+use GGen\Cancellation;
+use GGen\GGen;
+use GGen\GGenException;
+use GGen\Image;
+use GGen\Images;
+use GGen\LogRecord;
+use GGen\Output;
+use GGen\Progress;
+use GGen\Result;
+use GGen\Video;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class ConformanceTest extends TestCase
+{
+    private static ?GGen $ggen = null;
+    /** @var list<string> */
+    private static array $dirs = [];
+
+    public static function setUpBeforeClass(): void
+    {
+        self::$dirs = [Support::binaryDir(), Support::temp('models')];
+        self::$ggen = GGen::open(binaryDir: self::$dirs[0], modelDir: self::$dirs[1], backend: 'cpu', engine: 'fake');
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::$ggen?->close();
+        self::$ggen = null;
+        Support::remove(...self::$dirs);
+    }
+
+    /** @return iterable<string, array{array<string, mixed>}> */
+    public static function cases(): iterable
+    {
+        $fixture = json_decode((string) file_get_contents(Support::root() . '/tests/conformance/cases.json'), true, 512, JSON_THROW_ON_ERROR);
+        foreach ($fixture['cases'] as $case) {
+            yield $case['name'] => [$case];
+        }
+    }
+
+    /** @param array<string, mixed> $case */
+    #[DataProvider('cases')]
+    public function testCase(array $case): void
+    {
+        $ggen = self::$ggen;
+        self::assertNotNull($ggen);
+        /** @var list<Progress> $progress */
+        $progress = [];
+        /** @var list<LogRecord> $logged */
+        $logged = [];
+        $cancellation = new Cancellation();
+        $onProgress = static function (Progress $p) use (&$progress, $case, $cancellation): void {
+            $progress[] = $p;
+            if (($case['cancel'] ?? null) === 'onProgress' && $p->stage !== null) {
+                $cancellation->cancel();
+            }
+        };
+        $onLog = static function (LogRecord $record) use (&$logged): void {
+            $logged[] = $record;
+        };
+        /** @var array<string, mixed> $expect */
+        $expect = $case['expect'];
+        $result = null;
+        $error = null;
+        try {
+            if (isset($case['fetch'])) {
+                $ggen->fetch($case['fetch'], onProgress: $onProgress, onLog: $onLog, cancellation: $cancellation);
+            } else {
+                $result = $ggen->generate(
+                    $case['kind'],
+                    self::resolveMedia($case['inputs']),
+                    $case['params'] ?? [],
+                    $case['formats'] ?? null,
+                    onProgress: $onProgress,
+                    onLog: $onLog,
+                    cancellation: $cancellation,
+                );
+            }
+        } catch (GGenException $e) {
+            $error = $e;
+        }
+        if (isset($expect['error']) || isset($expect['cancelled'])) {
+            self::assertNotNull($error, 'the job succeeded');
+            $this->checkError($error, isset($expect['cancelled']) ? ['code' => 'CANCELLED'] : $expect['error'], $logged);
+
+            return;
+        }
+        if ($error !== null) {
+            throw $error;
+        }
+        if ($result !== null) {
+            $this->checkResult($result, $expect, $progress);
+        } else {
+            $this->addToAssertionCount(1);
+        }
+    }
+
+    private static function resolveMedia(mixed $value): mixed
+    {
+        if (!\is_array($value)) {
+            return $value;
+        }
+        if (\is_string($value['$media'] ?? null)) {
+            return Support::media($value['$media']);
+        }
+
+        return array_map(self::resolveMedia(...), $value);
+    }
+
+    private static function attribute(mixed $actual, string $key): mixed
+    {
+        if (\is_array($actual)) {
+            return $actual[$key] ?? null;
+        }
+        if (\is_object($actual) && property_exists($actual, $key)) {
+            return $actual->{$key};
+        }
+
+        return null;
+    }
+
+    private function contains(mixed $actual, mixed $expected, string $path): void
+    {
+        if (\is_array($expected) && !array_is_list($expected)) {
+            if (($expected['$type'] ?? null) === 'integer') {
+                self::assertIsInt($actual, $path);
+
+                return;
+            }
+            self::assertNotNull($actual, $path);
+            foreach ($expected as $key => $value) {
+                $this->contains(self::attribute($actual, (string) $key), $value, "{$path}.{$key}");
+            }
+
+            return;
+        }
+        self::assertEquals($expected, $actual, $path);
+    }
+
+    private static function typeOf(Output|Images $output): string
+    {
+        return match (true) {
+            $output instanceof Images => 'images',
+            $output instanceof Image => 'image',
+            $output instanceof Audio => 'audio',
+            $output instanceof Video => 'video',
+            default => 'unknown',
+        };
+    }
+
+    private function checkFile(Output $file): void
+    {
+        $bytes = (string) file_get_contents($file->file());
+        self::assertSame($file->size, \strlen($bytes), "{$file->name}: size");
+        self::assertSame($file->sha256, hash('sha256', $bytes), "{$file->name}: sha256");
+    }
+
+    /**
+     * @param array<string, mixed> $expected
+     * @param list<LogRecord>      $logged
+     */
+    private function checkError(GGenException $error, array $expected, array $logged): void
+    {
+        self::assertSame($expected['code'], $error->errorCode, $error->getMessage());
+        if (\array_key_exists('field', $expected)) {
+            self::assertSame($expected['field'], $error->field);
+        }
+        if (\array_key_exists('message', $expected)) {
+            self::assertSame($expected['message'], $error->getMessage());
+        }
+        if (($expected['log'] ?? false) === true) {
+            self::assertNotEmpty($error->log ?? [], 'log');
+            self::assertEquals($error->log, $logged);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $expect
+     * @param list<Progress>       $progress
+     */
+    private function checkResult(Result $result, array $expect, array $progress): void
+    {
+        if (isset($expect['outputs'])) {
+            $expected = array_keys($expect['outputs']);
+            $actual = $result->names();
+            sort($expected);
+            sort($actual);
+            self::assertSame($expected, $actual);
+            foreach ($expect['outputs'] as $name => $metadata) {
+                $output = $result[$name];
+                self::assertSame($metadata['type'], self::typeOf($output), "{$name}: type");
+                unset($metadata['type']);
+                if ($metadata !== []) {
+                    $this->contains($output, $metadata, $name);
+                }
+                foreach ($output instanceof Images ? $output->items : [$output] as $file) {
+                    $this->checkFile($file);
+                }
+            }
+        }
+        if (isset($expect['request'])) {
+            $this->contains($result->request, $expect['request'], 'request');
+        }
+        if (isset($expect['progress'])) {
+            $matched = false;
+            foreach ($progress as $p) {
+                $all = true;
+                foreach ($expect['progress'] as $key => $value) {
+                    $all = $all && self::attribute($p, $key) === $value;
+                }
+                $matched = $matched || $all;
+            }
+            self::assertTrue($matched, 'no progress matches ' . json_encode($expect['progress']));
+        }
+    }
+}

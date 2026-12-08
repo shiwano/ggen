@@ -1,0 +1,24 @@
+{
+  "name": "shiwano/ggen",
+  "description": "Image, video, and audio generation on the local GPU",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://github.com/shiwano/ggen",
+  "keywords": [
+    "image generation",
+    "video generation",
+    "text to speech",
+    "gpu"
+  ],
+  "require": {
+    "php": ">=8.3",
+    "ext-json": "*",
+    "ext-openssl": "*",
+    "ext-zlib": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "GGen\\": "clients/php/src/"
+    }
+  }
+}

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.lib.clients import (check_client, check_release, cpp, csharp, go,
-                                 python, ruby, rust)
+                                 php, python, ruby, rust)
 
 
 class ClientsTest(unittest.TestCase):
@@ -120,6 +120,19 @@ class ClientsTest(unittest.TestCase):
         )
         package = cpp(self.root)
         self.assertEqual((package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3"))
+
+    def test_php_reads_the_version_file(self):
+        path = self.root / "clients/php/src/Version.php"
+        path.parent.mkdir(parents=True)
+        path.write_text("<?php\n\nnamespace GGen;\n\nfinal class Version\n{\n    public const SERVER = '0.1.3';\n}\n")
+        package = php(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("shiwano/ggen", "0.1.3", "0.1.3"))
+
+    def test_php_has_no_client_tag(self):
+        self.assertEqual(
+            check_client(self.root, "clients/php/v0.1.3", self.published()),
+            ["clients/php is released by the server tag v<version>, not clients/php/v0.1.3"],
+        )
 
 
 if __name__ == "__main__":

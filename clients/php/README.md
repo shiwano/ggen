@@ -1,0 +1,39 @@
+# shiwano/ggen
+
+Image, video, and audio generation for PHP. `GGen::open()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a generation downloads the weights it needs.
+
+```sh
+composer require shiwano/ggen
+```
+
+```php
+use GGen\GGen;
+
+$ggen = GGen::open();
+$result = $ggen->generate('krea2/image.generate',
+    inputs: ['prompt' => 'A white ceramic teapot on a blue linen cloth in afternoon light.', 'width' => 1280, 'height' => 720]);
+$result['image']->save('teapot.png');
+$ggen->close();
+```
+
+It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal), with PHP 8.3 or later and the `openssl` and `zlib` extensions.
+
+`generate` blocks until the job ends. A `GGen\Cancellation` passed as `cancellation` cancels the job when its `cancel()` is called, from `onProgress` or a signal handler, and the job throws `GGen\GGenException` with the `errorCode` `CANCELLED`.
+
+The process of `GGen::open()` ends with the object, so under PHP-FPM each request loads the model again. To keep the model loaded across requests, run one `ggen serve` beside PHP-FPM and pass its URL:
+
+```sh
+ggen serve --port 8080
+```
+
+```php
+$ggen = GGen::open(url: 'http://127.0.0.1:8080');
+```
+
+The server must be the version `GGen\Version::SERVER` names. The binary the package downloads is at `~/.cache/ggen/bin/<version>/<platform>-<backend>/bin/ggen`.
+
+The operations, progress, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
+
+## License
+
+[MIT](https://github.com/shiwano/ggen/blob/main/LICENSE)

@@ -77,6 +77,14 @@ def cpp(root: Path) -> Package:
     return Package("ggen", version[1], server[1])
 
 
+def php(root: Path) -> Package:
+    source = (root / "clients/php/src/Version.php").read_text(encoding="utf-8")
+    server = re.search(r"^\s*public const SERVER = '([^']+)';", source, re.M)
+    if server is None:
+        raise ValueError("clients/php/src/Version.php lacks SERVER")
+    return Package("shiwano/ggen", server[1], server[1])
+
+
 def unpublished(name: str) -> set[str]:
     """A package whose tag is its release has no registry."""
     return set()
@@ -156,7 +164,11 @@ CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] 
     "rust": (rust, crates_published),
     "csharp": (csharp, nuget_published),
     "cpp": (cpp, unpublished),
+    "php": (php, unpublished),
 }
+
+# Released by the server's tag v<version> alone.
+SERVER_TAGGED = {"php"}
 
 
 def languages(root: Path) -> list[str]:
@@ -191,6 +203,8 @@ def check_client(root: Path, tag: str, published=None, registry: bool = True) ->
     language, version = match.groups()
     if language not in CLIENTS:
         return [f"clients/{language} has no entry in scripts/lib/clients.py"]
+    if language in SERVER_TAGGED:
+        return [f"clients/{language} is released by the server tag v<version>, not {tag}"]
     read, published_in = CLIENTS[language]
     package = read(root)
     if package.version != version:

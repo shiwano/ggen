@@ -343,13 +343,13 @@ jobs:
         run: |
           set -euo pipefail
           for language in $(python3 scripts/clients.py list); do
+            # PHP has no workflow; Packagist takes the server tag.
+            [ -f ".github/workflows/release-$language.yml" ] || continue
             tag="clients/$language/$TAG"
             if sha=$(gh api "repos/$REPO/git/ref/tags/$tag" -q .object.sha 2>/dev/null); then
               [ "$sha" = "$GITHUB_SHA" ] || { echo "$tag points to $sha, not $GITHUB_SHA" >&2; exit 1; }
             else
               gh api "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
             fi
-            if [ -f ".github/workflows/release-$language.yml" ]; then
-              gh workflow run "release-$language.yml" --repo "$REPO" --ref "$tag"
-            fi
+            gh workflow run "release-$language.yml" --repo "$REPO" --ref "$tag"
           done

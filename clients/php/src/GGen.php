@@ -1,0 +1,284 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GGen;
+
+use GGen\Internal\Binary;
+use GGen\Internal\Job;
+use GGen\Internal\Json;
+use GGen\Internal\Moves;
+use GGen\Internal\Paths;
+use GGen\Internal\Session;
+
+/** Runs jobs in a `ggen session` child process. The process lives until `close`, or until the object is destroyed. */
+final class GGen
+{
+    /** The backend the session runs. */
+    public readonly ?string $backend;
+    private readonly Moves $moves;
+
+    private function __construct(private readonly Session $session)
+    {
+        $this->backend = $session->backend;
+        $this->moves = new Moves();
+    }
+
+    /**
+     * Starts a session. With `url`, jobs are relayed to that `ggen serve` through the CPU binary,
+     * Metal's on macOS arm64.
+     *
+     * @param string|list<string>|null                $modelDir   `--model-dir`; defaults to the binary's default
+     * @param string|null                             $binaryDir  defaults to `~/.cache/ggen/bin/<Version::SERVER>`
+     * @param string|null                             $backend    `auto`, the default, runs the first of cuda, rocm, vulkan
+     *                                                            and cpu that `GGen::devices()` lists; Metal on macOS arm64
+     * @param int|null                                $device     the `index` of a device of the backend; defaults to 0
+     * @param bool                                    $download   `false` downloads neither the binary nor weights; with
+     *                                                            `url`, only the binary
+     * @param string|null                             $engine     `fake` runs jobs without an engine or weights
+     * @param string|null                             $hfToken    passed to the process as `HF_TOKEN`
+     * @param string|null                             $url        the `ggen serve` to relay jobs to
+     * @param string|null                             $apiKey     the API key of `url`
+     * @param (callable(DownloadProgress): void)|null $onDownload called while the binary downloads
+     */
+    public static function open(
+        string|array|null $modelDir = null,
+        ?string $binaryDir = null,
+        ?string $backend = null,
+        ?int $device = null,
+        bool $download = true,
+        ?string $engine = null,
+        ?string $hfToken = null,
+        ?string $url = null,
+        ?string $apiKey = null,
+        ?callable $onDownload = null,
+    ): self {
+        $relay = $url !== null;
+        $misplaced = $relay
+            ? array_keys(array_filter(
+                ['modelDir' => $modelDir, 'backend' => $backend, 'device' => $device, 'hfToken' => $hfToken, 'engine' => $engine],
+                static fn(mixed $value): bool => $value !== null,
+            ))
+            : ($apiKey === null ? [] : ['apiKey']);
+        if ($misplaced !== []) {
+            throw new GGenException(
+                'INPUT_INVALID',
+                implode(', ', $misplaced) . ': only ' . ($relay ? 'without' : 'with') . ' url',
+                $misplaced[0],
+            );
+        }
+        $resolved = Binary::resolve($binaryDir, $relay ? Binary::relayBackend() : $backend, $download, $onDownload);
+        $args = [];
+        $env = [];
+        if ($url !== null) {
+            array_push($args, '--url', $url);
+            if ($apiKey !== null) {
+                array_push($args, '--api-key-env', 'GGEN_API_KEY');
+                $env['GGEN_API_KEY'] = $apiKey;
+            }
+        } else {
+            foreach ((array) $modelDir as $dir) {
+                array_push($args, '--model-dir', $dir);
+            }
+            array_push($args, '--backend', $resolved['backend']);
+            if ($device !== null) {
+                array_push($args, '--device', (string) $device);
+            }
+            if ($engine !== null) {
+                array_push($args, '--engine', $engine);
+            }
+            if (!$download) {
+                $args[] = '--offline';
+            }
+            if ($hfToken !== null) {
+                $env['HF_TOKEN'] = $hfToken;
+            }
+        }
+
+        return new self(Session::start($resolved['path'], $args, $env));
+    }
+
+    /**
+     * The devices of the backends this machine can run, as `ggen devices`.
+     *
+     * @param (callable(DownloadProgress): void)|null $onDownload
+     *
+     * @return list<Device>
+     */
+    public static function devices(?string $binaryDir = null, bool $download = true, ?callable $onDownload = null): array
+    {
+        return Binary::listDevices($binaryDir, $download, $onDownload);
+    }
+
+    /**
+     * Runs a job and waits for it. `inputs`, `params`, `formats` and `components` take the keys of
+     * the request JSON; a media input is a file path. `onProgress` receives each `Progress` and
+     * `onLog` each `LogRecord` while the job runs; an exception they throw cancels the job and is
+     * rethrown once it ends. `id` is the job ID, a random UUID by default.
+     *
+     * @param array<string, mixed>              $inputs
+     * @param array<string, mixed>              $params
+     * @param array<string, mixed>|null         $formats
+     * @param array<string, mixed>|null         $components
+     * @param (callable(Progress): void)|null   $onProgress
+     * @param (callable(LogRecord): void)|null  $onLog
+     *
+     * @throws GGenException `CANCELLED` once `cancellation` is cancelled
+     */
+    public function generate(
+        string $kind,
+        array $inputs,
+        array $params = [],
+        ?array $formats = null,
+        ?array $components = null,
+        ?string $id = null,
+        ?callable $onProgress = null,
+        ?callable $onLog = null,
+        ?Cancellation $cancellation = null,
+    ): Result {
+        $request = [
+            'kind' => $kind,
+            'inputs' => Json::object(self::mediaRefs($kind, $inputs)),
+            'params' => Json::object($params),
+        ];
+        if ($components !== null) {
+            $request['components'] = Json::object($components);
+        }
+        if ($formats !== null) {
+            $request['formats'] = Json::object($formats);
+        }
+        $done = $this->run($request, $id, $onProgress, $onLog, $cancellation);
+        $outputs = [];
+        foreach (\is_array($done['outputs'] ?? null) ? $done['outputs'] : [] as $output) {
+            if (\is_array($output)) {
+                $outputs[Json::string($output, 'name')] = $this->output($output);
+            }
+        }
+
+        return new Result($outputs, \is_array($done['request'] ?? null) ? $done['request'] : []);
+    }
+
+    /**
+     * Downloads the default weights of `family` without generating, and waits for it.
+     *
+     * @param array<string, mixed>|null        $components
+     * @param (callable(Progress): void)|null  $onProgress
+     * @param (callable(LogRecord): void)|null $onLog
+     */
+    public function fetch(
+        string $family,
+        ?array $components = null,
+        ?string $id = null,
+        ?callable $onProgress = null,
+        ?callable $onLog = null,
+        ?Cancellation $cancellation = null,
+    ): void {
+        $request = ['kind' => 'fetch', 'family' => $family];
+        if ($components !== null) {
+            $request['components'] = Json::object($components);
+        }
+        $this->run($request, $id, $onProgress, $onLog, $cancellation);
+    }
+
+    /**
+     * The backend, the device that runs jobs, the devices with their free memory, and the loaded model.
+     *
+     * @return array<mixed>
+     */
+    public function health(): array
+    {
+        return $this->session->health();
+    }
+
+    /** The process ID of `ggen session`. */
+    public function pid(): int
+    {
+        return $this->session->pid;
+    }
+
+    /** Ends the process; unsaved outputs are removed. */
+    public function close(): void
+    {
+        $this->session->close();
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->session->isClosed();
+    }
+
+    /**
+     * @param array<string, mixed>             $request
+     * @param (callable(Progress): void)|null  $onProgress
+     * @param (callable(LogRecord): void)|null $onLog
+     *
+     * @return array<mixed>
+     */
+    private function run(array $request, ?string $id, ?callable $onProgress, ?callable $onLog, ?Cancellation $cancellation): array
+    {
+        $id ??= Paths::uuid();
+        if (preg_match('//u', $id) !== 1) {
+            throw new GGenException('INPUT_INVALID', 'id: not UTF-8', 'id');
+        }
+        if ($cancellation?->isCancelled() ?? false) {
+            throw Job::cancelled($id);
+        }
+        $job = new Job($id, $onProgress, $onLog, $cancellation);
+        $this->session->submit($job, $request);
+
+        return $this->session->wait($job);
+    }
+
+    /** @param array<mixed> $output */
+    private function output(array $output): Output|Images
+    {
+        return match ($output['type'] ?? null) {
+            'image' => new Image($output, $this->moves),
+            'images' => new Images($output, $this->moves),
+            'audio' => new Audio($output, $this->moves),
+            'video' => new Video($output, $this->moves),
+            default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $inputs
+     *
+     * @return array<string, mixed>
+     */
+    private static function mediaRefs(string $kind, array $inputs): array
+    {
+        foreach (Kinds::MEDIA_INPUTS[$kind] ?? [] as $key) {
+            if (\array_key_exists($key, $inputs)) {
+                $inputs[$key] = self::mediaRef($inputs[$key]);
+            }
+        }
+
+        return $inputs;
+    }
+
+    private static function mediaRef(mixed $value): mixed
+    {
+        if (\is_string($value)) {
+            return ['path' => Paths::absolute($value)];
+        }
+        if ($value instanceof \SplFileInfo) {
+            return ['path' => Paths::absolute($value->getPathname())];
+        }
+        if (!\is_array($value)) {
+            return $value;
+        }
+        if (array_is_list($value)) {
+            return array_map(self::mediaRef(...), $value);
+        }
+        if (!\array_key_exists('frames', $value)) {
+            return $value;
+        }
+        $value['frames'] = self::mediaRef($value['frames']);
+        if (isset($value['audio'])) {
+            $value['audio'] = self::mediaRef($value['audio']);
+        }
+
+        return $value;
+    }
+}
