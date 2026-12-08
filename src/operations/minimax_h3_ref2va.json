@@ -1,5 +1,5 @@
 {
-  "family": "minimax_h3",
+  "family": "minimax_h3_ref2va",
   "operation": "image.generate",
   "components": {
     "diffusionModel": {

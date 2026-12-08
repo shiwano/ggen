@@ -224,7 +224,10 @@ fn fake_engine_fetch_succeeds_without_downloading() {
     let dir = tempfile::tempdir().unwrap();
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let created = jobs
-        .submit("fetch", json!({"kind": "fetch", "family": "minimax_h3"}))
+        .submit(
+            "fetch",
+            json!({"kind": "fetch", "family": "minimax_h3_ref2va"}),
+        )
         .unwrap();
     assert_eq!(created.job["status"], "succeeded");
     assert_eq!(

@@ -13,9 +13,9 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/audio.generate", "minimax_h3/image.generate", "minimax_h3/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_tts/audio.speech", "qwen3_tts_design/audio.speech", "qwen_image/image.edit", "qwen_image/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3_fl2va/video.generate", "minimax_h3_image/image.edit", "minimax_h3_ref2va/audio.generate", "minimax_h3_ref2va/image.generate", "minimax_h3_ref2va/video.generate", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_tts/audio.speech", "qwen3_tts_design/audio.speech", "qwen_image/image.edit", "qwen_image/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
-Family = Literal["ace_step", "anima", "fibo2", "fish_drama3", "flux3", "ideogram4", "irodori_tts", "kandinsky_imagesr", "krea2", "ltx2", "minimax_h3", "minimax_h3_image", "minimax_music3", "moss_image", "moss_soundeffect", "qwen3_tts", "qwen3_tts_design", "qwen_image", "relay_vsr", "seedvr2", "stable_audio", "voxcpm2", "yue2", "z_image", "zonos2", "zonos3"]
+Family = Literal["ace_step", "anima", "fibo2", "fish_drama3", "flux3", "ideogram4", "irodori_tts", "kandinsky_imagesr", "krea2", "ltx2", "minimax_h3_fl2va", "minimax_h3_image", "minimax_h3_ref2va", "minimax_music3", "moss_image", "moss_soundeffect", "qwen3_tts", "qwen3_tts_design", "qwen_image", "relay_vsr", "seedvr2", "stable_audio", "voxcpm2", "yue2", "z_image", "zonos2", "zonos3"]
 
 class PathRef(TypedDict):
     path: str
@@ -101,10 +101,11 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "kandinsky_imagesr/image.upscale": ("images",),
     "krea2/image.generate": (),
     "ltx2/video.generate": ("images",),
-    "minimax_h3/audio.generate": ("audios", "images",),
-    "minimax_h3/image.generate": ("images",),
-    "minimax_h3/video.generate": ("audios", "guideAudios", "guideImages", "images", "videos",),
+    "minimax_h3_fl2va/video.generate": ("images",),
     "minimax_h3_image/image.edit": ("images",),
+    "minimax_h3_ref2va/audio.generate": ("audios", "images",),
+    "minimax_h3_ref2va/image.generate": ("images",),
+    "minimax_h3_ref2va/video.generate": ("audios", "guideAudios", "guideImages", "images", "videos",),
     "minimax_music3/audio.generate": (),
     "moss_image/image.generate": (),
     "moss_soundeffect/audio.generate": (),
@@ -542,112 +543,29 @@ class Ltx2VideoGenerateFramesResult(Result):
         return cast(Images, self["frames"])
 
 
-class MinimaxH3AudioGenerateInputs(TypedDict):
-    """The inputs of "minimax_h3/audio.generate"."""
+class MinimaxH3Fl2vaVideoGenerateInputs(TypedDict):
+    """The inputs of "minimax_h3_fl2va/video.generate"."""
 
-    audios: NotRequired[list[Media]]
     height: int
     images: NotRequired[list[Media]]
     prompt: str
     width: int
 
 
-class MinimaxH3AudioGenerateParams(TypedDict, total=False):
-    """The params of "minimax_h3/audio.generate"; an absent key takes the default."""
-
-    cfgScale: float
-    length: int
-    refImageSize: Literal["match", "max"]
-    sampler: Literal["res_multistep"]
-    scheduler: Literal["beta"]
-    seed: int
-    steps: int
-
-
-class MinimaxH3AudioGenerateComponents(TypedDict, total=False):
-    """The components of "minimax_h3/audio.generate"; an absent key takes the default."""
-
-    audioVae: Component
-    diffusionModel: Component
-    llm: Component
-    vae: Component
-
-
-class MinimaxH3AudioGenerateResult(Result):
-    """The result of "minimax_h3/audio.generate"."""
-
-    @property
-    def audio(self) -> Audio:
-        return cast(Audio, self["audio"])
-
-
-class MinimaxH3ImageGenerateInputs(TypedDict):
-    """The inputs of "minimax_h3/image.generate"."""
-
-    height: int
-    images: list[Media]
-    prompt: str
-    width: int
-
-
-class MinimaxH3ImageGenerateParams(TypedDict, total=False):
-    """The params of "minimax_h3/image.generate"; an absent key takes the default."""
-
-    cfgScale: float
-    frameIndex: int
-    length: int
-    refImageSize: Literal["match", "max"]
-    sampler: Literal["res_multistep"]
-    scheduler: Literal["beta"]
-    seed: int
-    steps: int
-
-
-class MinimaxH3ImageGenerateComponents(TypedDict, total=False):
-    """The components of "minimax_h3/image.generate"; an absent key takes the default."""
-
-    audioVae: Component
-    diffusionModel: Component
-    llm: Component
-    vae: Component
-
-
-class MinimaxH3ImageGenerateResult(Result):
-    """The result of "minimax_h3/image.generate"."""
-
-    @property
-    def image(self) -> Image:
-        return cast(Image, self["image"])
-
-
-class MinimaxH3VideoGenerateInputs(TypedDict):
-    """The inputs of "minimax_h3/video.generate"."""
-
-    audios: NotRequired[list[Media]]
-    guideAudios: NotRequired[list[GuideMedia]]
-    guideImages: NotRequired[list[GuideMedia]]
-    height: int
-    images: NotRequired[list[Media]]
-    prompt: str
-    videos: NotRequired[list[IntegerFpsVideoInput]]
-    width: int
-
-
-class MinimaxH3VideoGenerateParams(TypedDict, total=False):
-    """The params of "minimax_h3/video.generate"; an absent key takes the default."""
+class MinimaxH3Fl2vaVideoGenerateParams(TypedDict, total=False):
+    """The params of "minimax_h3_fl2va/video.generate"; an absent key takes the default."""
 
     cfgScale: float
     fps: int
     length: int
-    refImageSize: Literal["match", "max"]
     sampler: Literal["res_multistep", "euler"]
     scheduler: Literal["beta", "simple"]
     seed: int
     steps: int
 
 
-class MinimaxH3VideoGenerateComponents(TypedDict, total=False):
-    """The components of "minimax_h3/video.generate"; an absent key takes the default."""
+class MinimaxH3Fl2vaVideoGenerateComponents(TypedDict, total=False):
+    """The components of "minimax_h3_fl2va/video.generate"; an absent key takes the default."""
 
     audioVae: Component
     diffusionModel: ComponentWithLoras
@@ -655,16 +573,16 @@ class MinimaxH3VideoGenerateComponents(TypedDict, total=False):
     vae: Component
 
 
-class MinimaxH3VideoGenerateResult(Result):
-    """The result of "minimax_h3/video.generate", with `formats.video` other than `png`."""
+class MinimaxH3Fl2vaVideoGenerateResult(Result):
+    """The result of "minimax_h3_fl2va/video.generate", with `formats.video` other than `png`."""
 
     @property
     def video(self) -> Video:
         return cast(Video, self["video"])
 
 
-class MinimaxH3VideoGenerateFramesResult(Result):
-    """The result of "minimax_h3/video.generate", with `formats.video` set to `png`."""
+class MinimaxH3Fl2vaVideoGenerateFramesResult(Result):
+    """The result of "minimax_h3_fl2va/video.generate", with `formats.video` set to `png`."""
 
     @property
     def audio(self) -> Audio:
@@ -708,6 +626,139 @@ class MinimaxH3ImageImageEditResult(Result):
     @property
     def image(self) -> Image:
         return cast(Image, self["image"])
+
+
+class MinimaxH3Ref2vaAudioGenerateInputs(TypedDict):
+    """The inputs of "minimax_h3_ref2va/audio.generate"."""
+
+    audios: NotRequired[list[Media]]
+    height: int
+    images: NotRequired[list[Media]]
+    prompt: str
+    width: int
+
+
+class MinimaxH3Ref2vaAudioGenerateParams(TypedDict, total=False):
+    """The params of "minimax_h3_ref2va/audio.generate"; an absent key takes the default."""
+
+    cfgScale: float
+    length: int
+    refImageSize: Literal["match", "max"]
+    sampler: Literal["res_multistep"]
+    scheduler: Literal["beta"]
+    seed: int
+    steps: int
+
+
+class MinimaxH3Ref2vaAudioGenerateComponents(TypedDict, total=False):
+    """The components of "minimax_h3_ref2va/audio.generate"; an absent key takes the default."""
+
+    audioVae: Component
+    diffusionModel: Component
+    llm: Component
+    vae: Component
+
+
+class MinimaxH3Ref2vaAudioGenerateResult(Result):
+    """The result of "minimax_h3_ref2va/audio.generate"."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+
+class MinimaxH3Ref2vaImageGenerateInputs(TypedDict):
+    """The inputs of "minimax_h3_ref2va/image.generate"."""
+
+    height: int
+    images: list[Media]
+    prompt: str
+    width: int
+
+
+class MinimaxH3Ref2vaImageGenerateParams(TypedDict, total=False):
+    """The params of "minimax_h3_ref2va/image.generate"; an absent key takes the default."""
+
+    cfgScale: float
+    frameIndex: int
+    length: int
+    refImageSize: Literal["match", "max"]
+    sampler: Literal["res_multistep"]
+    scheduler: Literal["beta"]
+    seed: int
+    steps: int
+
+
+class MinimaxH3Ref2vaImageGenerateComponents(TypedDict, total=False):
+    """The components of "minimax_h3_ref2va/image.generate"; an absent key takes the default."""
+
+    audioVae: Component
+    diffusionModel: Component
+    llm: Component
+    vae: Component
+
+
+class MinimaxH3Ref2vaImageGenerateResult(Result):
+    """The result of "minimax_h3_ref2va/image.generate"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
+class MinimaxH3Ref2vaVideoGenerateInputs(TypedDict):
+    """The inputs of "minimax_h3_ref2va/video.generate"."""
+
+    audios: NotRequired[list[Media]]
+    guideAudios: NotRequired[list[GuideMedia]]
+    guideImages: NotRequired[list[GuideMedia]]
+    height: int
+    images: NotRequired[list[Media]]
+    prompt: str
+    videos: NotRequired[list[IntegerFpsVideoInput]]
+    width: int
+
+
+class MinimaxH3Ref2vaVideoGenerateParams(TypedDict, total=False):
+    """The params of "minimax_h3_ref2va/video.generate"; an absent key takes the default."""
+
+    cfgScale: float
+    fps: int
+    length: int
+    refImageSize: Literal["match", "max"]
+    sampler: Literal["res_multistep", "euler"]
+    scheduler: Literal["beta", "simple"]
+    seed: int
+    steps: int
+
+
+class MinimaxH3Ref2vaVideoGenerateComponents(TypedDict, total=False):
+    """The components of "minimax_h3_ref2va/video.generate"; an absent key takes the default."""
+
+    audioVae: Component
+    diffusionModel: ComponentWithLoras
+    llm: ComponentWithLoras
+    vae: Component
+
+
+class MinimaxH3Ref2vaVideoGenerateResult(Result):
+    """The result of "minimax_h3_ref2va/video.generate", with `formats.video` other than `png`."""
+
+    @property
+    def video(self) -> Video:
+        return cast(Video, self["video"])
+
+
+class MinimaxH3Ref2vaVideoGenerateFramesResult(Result):
+    """The result of "minimax_h3_ref2va/video.generate", with `formats.video` set to `png`."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
 
 
 class MinimaxMusic3AudioGenerateInputs(TypedDict):
@@ -1239,10 +1290,11 @@ RESULTS: dict[str, tuple[type[Result], type[Result] | None]] = {
     "kandinsky_imagesr/image.upscale": (KandinskyImagesrImageUpscaleResult, None),
     "krea2/image.generate": (Krea2ImageGenerateResult, None),
     "ltx2/video.generate": (Ltx2VideoGenerateResult, Ltx2VideoGenerateFramesResult),
-    "minimax_h3/audio.generate": (MinimaxH3AudioGenerateResult, None),
-    "minimax_h3/image.generate": (MinimaxH3ImageGenerateResult, None),
-    "minimax_h3/video.generate": (MinimaxH3VideoGenerateResult, MinimaxH3VideoGenerateFramesResult),
+    "minimax_h3_fl2va/video.generate": (MinimaxH3Fl2vaVideoGenerateResult, MinimaxH3Fl2vaVideoGenerateFramesResult),
     "minimax_h3_image/image.edit": (MinimaxH3ImageImageEditResult, None),
+    "minimax_h3_ref2va/audio.generate": (MinimaxH3Ref2vaAudioGenerateResult, None),
+    "minimax_h3_ref2va/image.generate": (MinimaxH3Ref2vaImageGenerateResult, None),
+    "minimax_h3_ref2va/video.generate": (MinimaxH3Ref2vaVideoGenerateResult, MinimaxH3Ref2vaVideoGenerateFramesResult),
     "minimax_music3/audio.generate": (MinimaxMusic3AudioGenerateResult, None),
     "moss_image/image.generate": (MossImageImageGenerateResult, None),
     "moss_soundeffect/audio.generate": (MossSoundeffectAudioGenerateResult, None),
@@ -1306,22 +1358,31 @@ class SyncKinds:
     def generate(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult | Ltx2VideoGenerateFramesResult: ...
 
     @overload
-    def generate(self, kind: Literal["minimax_h3/audio.generate"], *, inputs: MinimaxH3AudioGenerateInputs, params: MinimaxH3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxH3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3AudioGenerateResult: ...
+    def generate(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Fl2vaVideoGenerateFramesResult: ...
 
     @overload
-    def generate(self, kind: Literal["minimax_h3/image.generate"], *, inputs: MinimaxH3ImageGenerateInputs, params: MinimaxH3ImageGenerateParams | None = None, components: MinimaxH3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3ImageGenerateResult: ...
+    def generate(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Fl2vaVideoGenerateResult: ...
 
     @overload
-    def generate(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateFramesResult: ...
-
-    @overload
-    def generate(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult: ...
-
-    @overload
-    def generate(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateFramesResult: ...
+    def generate(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Fl2vaVideoGenerateResult | MinimaxH3Fl2vaVideoGenerateFramesResult: ...
 
     @overload
     def generate(self, kind: Literal["minimax_h3_image/image.edit"], *, inputs: MinimaxH3ImageImageEditInputs, params: MinimaxH3ImageImageEditParams | None = None, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3ImageImageEditResult: ...
+
+    @overload
+    def generate(self, kind: Literal["minimax_h3_ref2va/audio.generate"], *, inputs: MinimaxH3Ref2vaAudioGenerateInputs, params: MinimaxH3Ref2vaAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxH3Ref2vaAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaAudioGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["minimax_h3_ref2va/image.generate"], *, inputs: MinimaxH3Ref2vaImageGenerateInputs, params: MinimaxH3Ref2vaImageGenerateParams | None = None, components: MinimaxH3Ref2vaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaImageGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateFramesResult: ...
+
+    @overload
+    def generate(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateFramesResult: ...
 
     @overload
     def generate(self, kind: Literal["minimax_music3/audio.generate"], *, inputs: MinimaxMusic3AudioGenerateInputs, params: MinimaxMusic3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxMusic3AudioGenerateResult: ...
@@ -1430,22 +1491,31 @@ class SyncKinds:
     def submit(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2VideoGenerateResult | Ltx2VideoGenerateFramesResult]: ...
 
     @overload
-    def submit(self, kind: Literal["minimax_h3/audio.generate"], *, inputs: MinimaxH3AudioGenerateInputs, params: MinimaxH3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxH3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3AudioGenerateResult]: ...
+    def submit(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Fl2vaVideoGenerateFramesResult]: ...
 
     @overload
-    def submit(self, kind: Literal["minimax_h3/image.generate"], *, inputs: MinimaxH3ImageGenerateInputs, params: MinimaxH3ImageGenerateParams | None = None, components: MinimaxH3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3ImageGenerateResult]: ...
+    def submit(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Fl2vaVideoGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateFramesResult]: ...
-
-    @overload
-    def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateResult]: ...
-
-    @overload
-    def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateFramesResult]: ...
+    def submit(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Fl2vaVideoGenerateResult | MinimaxH3Fl2vaVideoGenerateFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_h3_image/image.edit"], *, inputs: MinimaxH3ImageImageEditInputs, params: MinimaxH3ImageImageEditParams | None = None, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3ImageImageEditResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3_ref2va/audio.generate"], *, inputs: MinimaxH3Ref2vaAudioGenerateInputs, params: MinimaxH3Ref2vaAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxH3Ref2vaAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaAudioGenerateResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3_ref2va/image.generate"], *, inputs: MinimaxH3Ref2vaImageGenerateInputs, params: MinimaxH3Ref2vaImageGenerateParams | None = None, components: MinimaxH3Ref2vaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaImageGenerateResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateFramesResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_music3/audio.generate"], *, inputs: MinimaxMusic3AudioGenerateInputs, params: MinimaxMusic3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxMusic3AudioGenerateResult]: ...
@@ -1576,23 +1646,28 @@ __all__ = [
     "Ltx2VideoGenerateParams",
     "Ltx2VideoGenerateResult",
     "Media",
-    "MinimaxH3AudioGenerateComponents",
-    "MinimaxH3AudioGenerateInputs",
-    "MinimaxH3AudioGenerateParams",
-    "MinimaxH3AudioGenerateResult",
-    "MinimaxH3ImageGenerateComponents",
-    "MinimaxH3ImageGenerateInputs",
-    "MinimaxH3ImageGenerateParams",
-    "MinimaxH3ImageGenerateResult",
+    "MinimaxH3Fl2vaVideoGenerateComponents",
+    "MinimaxH3Fl2vaVideoGenerateFramesResult",
+    "MinimaxH3Fl2vaVideoGenerateInputs",
+    "MinimaxH3Fl2vaVideoGenerateParams",
+    "MinimaxH3Fl2vaVideoGenerateResult",
     "MinimaxH3ImageImageEditComponents",
     "MinimaxH3ImageImageEditInputs",
     "MinimaxH3ImageImageEditParams",
     "MinimaxH3ImageImageEditResult",
-    "MinimaxH3VideoGenerateComponents",
-    "MinimaxH3VideoGenerateFramesResult",
-    "MinimaxH3VideoGenerateInputs",
-    "MinimaxH3VideoGenerateParams",
-    "MinimaxH3VideoGenerateResult",
+    "MinimaxH3Ref2vaAudioGenerateComponents",
+    "MinimaxH3Ref2vaAudioGenerateInputs",
+    "MinimaxH3Ref2vaAudioGenerateParams",
+    "MinimaxH3Ref2vaAudioGenerateResult",
+    "MinimaxH3Ref2vaImageGenerateComponents",
+    "MinimaxH3Ref2vaImageGenerateInputs",
+    "MinimaxH3Ref2vaImageGenerateParams",
+    "MinimaxH3Ref2vaImageGenerateResult",
+    "MinimaxH3Ref2vaVideoGenerateComponents",
+    "MinimaxH3Ref2vaVideoGenerateFramesResult",
+    "MinimaxH3Ref2vaVideoGenerateInputs",
+    "MinimaxH3Ref2vaVideoGenerateParams",
+    "MinimaxH3Ref2vaVideoGenerateResult",
     "MinimaxMusic3AudioGenerateComponents",
     "MinimaxMusic3AudioGenerateInputs",
     "MinimaxMusic3AudioGenerateParams",
@@ -1708,22 +1783,31 @@ class AsyncKinds:
     async def generate(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult | Ltx2VideoGenerateFramesResult: ...
 
     @overload
-    async def generate(self, kind: Literal["minimax_h3/audio.generate"], *, inputs: MinimaxH3AudioGenerateInputs, params: MinimaxH3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxH3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3AudioGenerateResult: ...
+    async def generate(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Fl2vaVideoGenerateFramesResult: ...
 
     @overload
-    async def generate(self, kind: Literal["minimax_h3/image.generate"], *, inputs: MinimaxH3ImageGenerateInputs, params: MinimaxH3ImageGenerateParams | None = None, components: MinimaxH3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3ImageGenerateResult: ...
+    async def generate(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Fl2vaVideoGenerateResult: ...
 
     @overload
-    async def generate(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateFramesResult: ...
-
-    @overload
-    async def generate(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult: ...
-
-    @overload
-    async def generate(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateFramesResult: ...
+    async def generate(self, kind: Literal["minimax_h3_fl2va/video.generate"], *, inputs: MinimaxH3Fl2vaVideoGenerateInputs, params: MinimaxH3Fl2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3Fl2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Fl2vaVideoGenerateResult | MinimaxH3Fl2vaVideoGenerateFramesResult: ...
 
     @overload
     async def generate(self, kind: Literal["minimax_h3_image/image.edit"], *, inputs: MinimaxH3ImageImageEditInputs, params: MinimaxH3ImageImageEditParams | None = None, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3ImageImageEditResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["minimax_h3_ref2va/audio.generate"], *, inputs: MinimaxH3Ref2vaAudioGenerateInputs, params: MinimaxH3Ref2vaAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxH3Ref2vaAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaAudioGenerateResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["minimax_h3_ref2va/image.generate"], *, inputs: MinimaxH3Ref2vaImageGenerateInputs, params: MinimaxH3Ref2vaImageGenerateParams | None = None, components: MinimaxH3Ref2vaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaImageGenerateResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFrameFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateFramesResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["minimax_h3_ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFrameFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateFramesResult: ...
 
     @overload
     async def generate(self, kind: Literal["minimax_music3/audio.generate"], *, inputs: MinimaxMusic3AudioGenerateInputs, params: MinimaxMusic3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxMusic3AudioGenerateResult: ...

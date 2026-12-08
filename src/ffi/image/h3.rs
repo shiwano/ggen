@@ -178,6 +178,7 @@ struct References {
     visuals: Vec<String>,
     sounds: Vec<String>,
     blocks: Vec<String>,
+    keyframes: Vec<String>,
     media: Vec<String>,
     stills: Vec<(ReferenceKey, String)>,
     pending: Vec<(ReferenceKey, String)>,
@@ -203,6 +204,24 @@ impl References {
         self.tensors
             .push((CString::new(name.as_str()).unwrap(), tensor));
         name
+    }
+
+    fn guide_pixels(&mut self, path: &str, width: f64, height: f64) -> Result<String, Error> {
+        let tensor = frame_tensor(&[path])?;
+        let (sw, sh) = dimensions(&tensor);
+        let scale = (width / sw).max(height / sh);
+        let crop_w = (width / scale).round().clamp(1.0, sw) as i64;
+        let crop_h = (height / scale).round().clamp(1.0, sh) as i64;
+        let input = self.bind(tensor);
+        let pixels = format!("{input}_pixels");
+        writeln!(
+            self.code,
+            "{pixels} = guide_pixels({input}, width, height, [{}, {}], [{crop_w}, {crop_h}])",
+            (sw as i64 - crop_w) / 2,
+            (sh as i64 - crop_h) / 2
+        )
+        .unwrap();
+        Ok(pixels)
     }
 
     fn visual(&mut self, latent: &str) {
@@ -263,22 +282,13 @@ impl References {
             if request["params"]["fps"].as_i64().unwrap_or(24) != 24 {
                 return Err(Error::internal("MiniMax-H3 visual guides require 24 fps"));
             }
-            let tensor = frame_tensor(&[guide["file"].as_str().unwrap()])?;
-            let (sw, sh) = dimensions(&tensor);
-            let scale = (w / sw).max(h / sh);
-            let crop_w = (w / scale).round().clamp(1.0, sw) as i64;
-            let crop_h = (h / scale).round().clamp(1.0, sh) as i64;
-            let input = refs.bind(tensor);
+            let pixels = refs.guide_pixels(guide["file"].as_str().unwrap(), w, h)?;
             let index = guide["frame"].as_i64().unwrap();
             refs.blocks.push(format!(
                 "{{kind = \"video\", video = {}, frame_index = {index}}}",
                 refs.visuals.len()
             ));
-            refs.visual(&format!(
-                "visual_latent(vae, guide_pixels({input}, width, height, [{}, {}], [{crop_w}, {crop_h}]), rng)",
-                (sw as i64 - crop_w) / 2,
-                (sh as i64 - crop_h) / 2
-            ));
+            refs.visual(&format!("visual_latent(vae, {pixels}, rng)"));
         }
         for guide in items("guideAudios") {
             let index = guide["frame"].as_i64().unwrap();
@@ -291,7 +301,15 @@ impl References {
                 (frames * 5 + 1) / 3 - (5 * index + 2) / 3,
             )?;
         }
-        for image in items("images") {
+        let keyframes = request["family"] == "minimax_h3_fl2va";
+        for (index, image) in items("images").filter(|_| keyframes).enumerate() {
+            let pixels = refs.guide_pixels(image.as_str().unwrap(), w, h)?;
+            refs.visual(&format!("visual_latent(vae, {pixels}, rng)"));
+            refs.keyframes
+                .push(if index == 0 { "0" } else { "frames - 1" }.into());
+            refs.media.push(format!("{pixels}[:, :, 0]"));
+        }
+        for image in items("images").filter(|_| !keyframes) {
             let tensor = frame_tensor(&[image.as_str().unwrap()])?;
             let (sw, sh) = dimensions(&tensor);
             let (width, height) =
@@ -426,6 +444,7 @@ pub(super) fn generate(
         ("ref_latents", &refs.visuals),
         ("ref_audios", &refs.sounds),
         ("reference_blocks", &refs.blocks),
+        ("keyframe_indices", &refs.keyframes),
     ] {
         if !values.is_empty() || (name == "ref_latents" && !refs.blocks.is_empty()) {
             write!(conditioning, ", {name} = [{}]", values.join(", ")).unwrap();
@@ -679,6 +698,55 @@ fn audio_guide_graph_compiles_without_loading_weights() {
     ))
     .unwrap();
     check(unsafe { sd_dgl_check(source.as_ptr(), true) }).unwrap();
+}
+
+#[test]
+fn keyframes_are_cropped_to_the_output_size() {
+    let image = "tests/models/media/reference.png";
+    let request = serde_json::json!({
+        "family": "minimax_h3_fl2va",
+        "inputs": {"width": 32, "height": 1024, "images": [image, image]},
+        "params": {},
+    });
+    let refs = References::prepare(&request, 22, &mut ReferenceCache::default()).unwrap();
+    assert_eq!(refs.keyframes, ["0", "frames - 1"]);
+    assert!(refs.blocks.is_empty());
+    let source = CString::new(format!(
+        "{}{}\nfn visual_latent(vae, pixels, rng) {{ return pixels }}\nfn main(input_0, input_1) {{\nseed = 1\nwidth = 32\nheight = 1024\nrng = make_rng(\"cuda\", seed = seed)\nvae = 0\n{}return {{visual = visual_1, media = {}}}\n}}",
+        include_str!("../../../engines/stable-diffusion.cpp/src/api/templates/video_helpers.dgl"),
+        include_str!("h3.dgl").split("fn visual_latent").next().unwrap(),
+        refs.code,
+        refs.media[1],
+    ))
+    .unwrap();
+    let bindings: Vec<_> = refs
+        .tensors
+        .iter()
+        .map(|(name, tensor)| tensor.dgl_input(name))
+        .collect();
+    let ctx = NonNull::new(unsafe { sd_dgl_ctx_create() }).unwrap();
+    let mut result = DglOutput(ptr::null_mut());
+    unsafe {
+        check(sd_dgl_run(
+            ctx.as_ptr(),
+            source.as_ptr(),
+            bindings.as_ptr(),
+            bindings.len(),
+            &mut result.0,
+        ))
+        .unwrap();
+        let root = sd_dgl_result_root(result.0);
+        let shape = |name: &CStr| {
+            let tensor = sd_dgl_value_tensor(sd_dgl_value_field(root, name.as_ptr()));
+            (0..sd_tensor_rank(tensor))
+                .map(|axis| sd_tensor_dim(tensor, axis))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(shape(c"visual"), [32, 1024, 1, 3, 1]);
+        assert_eq!(shape(c"media"), [32, 1024, 3, 1]);
+    }
+    drop(result);
+    unsafe { sd_dgl_ctx_free(ctx.as_ptr()) };
 }
 
 #[test]

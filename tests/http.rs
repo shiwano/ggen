@@ -250,7 +250,7 @@ fn jobs_and_uploads_over_http() {
     assert_eq!(get("health").status(), 200);
     let mut h3 = support::with_default_components(
         serde_json::from_str(include_str!(
-            "../examples/requests/minimax-h3-image-generate.json"
+            "../examples/requests/minimax-h3-ref2va-image-generate.json"
         ))
         .unwrap(),
     );

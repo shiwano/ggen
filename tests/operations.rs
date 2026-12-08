@@ -175,9 +175,9 @@ fn ideogram4_prompt_is_a_json_caption() {
 #[test]
 fn h3_reference_size_defaults_to_match_and_accepts_max() {
     for example in [
-        include_str!("../examples/requests/minimax-h3-image-generate.json"),
-        include_str!("../examples/requests/minimax-h3-video-generate.json"),
-        include_str!("../examples/requests/minimax-h3-audio-generate.json"),
+        include_str!("../examples/requests/minimax-h3-ref2va-image-generate.json"),
+        include_str!("../examples/requests/minimax-h3-ref2va-video-generate.json"),
+        include_str!("../examples/requests/minimax-h3-ref2va-audio-generate.json"),
     ] {
         let mut request: Value = serde_json::from_str(example).unwrap();
         assert_eq!(
@@ -357,7 +357,7 @@ fn loras_nest_under_their_target_model() {
     fs::write(dir.path().join("turbo.safetensors"), b"").unwrap();
     let schema = support::validator("JobRequest", false);
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax-h3-video-generate.json"
+        "../examples/requests/minimax-h3-ref2va-video-generate.json"
     ))
     .unwrap();
     let defaults = validate(&example, &dirs).unwrap()["components"].clone();
@@ -443,7 +443,7 @@ fn loras_nest_under_their_target_model() {
 #[test]
 fn h3_rejects_unusable_references_before_loading() {
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax-h3-video-generate.json"
+        "../examples/requests/minimax-h3-ref2va-video-generate.json"
     ))
     .unwrap();
     let frames = |count: usize| vec![json!({"upload": "frame"}); count];
@@ -633,5 +633,5 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
             );
         }
     }
-    assert_eq!(checked, 16);
+    assert_eq!(checked, 17);
 }

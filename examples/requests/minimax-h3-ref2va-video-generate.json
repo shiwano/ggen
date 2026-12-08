@@ -1,5 +1,5 @@
 {
-  "kind": "minimax_h3/video.generate",
+  "kind": "minimax_h3_ref2va/video.generate",
   "inputs": {
     "prompt": "The white teapot rests on the table while a sustained musical tone plays.",
     "width": 320,

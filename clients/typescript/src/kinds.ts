@@ -65,18 +65,8 @@ export interface GGenKinds {
     outputs: { video: GGenVideo };
     frameOutputs: { audio: GGenAudio; frames: GGenImages };
   };
-  "minimax_h3/audio.generate": {
-    request: S["MinimaxH3AudioGenerateRequest"];
-    outputs: { audio: GGenAudio };
-    frameOutputs: never;
-  };
-  "minimax_h3/image.generate": {
-    request: S["MinimaxH3ImageGenerateRequest"];
-    outputs: { image: GGenImage };
-    frameOutputs: never;
-  };
-  "minimax_h3/video.generate": {
-    request: S["MinimaxH3VideoGenerateRequest"];
+  "minimax_h3_fl2va/video.generate": {
+    request: S["MinimaxH3Fl2vaVideoGenerateRequest"];
     outputs: { video: GGenVideo };
     frameOutputs: { audio: GGenAudio; frames: GGenImages };
   };
@@ -84,6 +74,21 @@ export interface GGenKinds {
     request: S["MinimaxH3ImageImageEditRequest"];
     outputs: { image: GGenImage };
     frameOutputs: never;
+  };
+  "minimax_h3_ref2va/audio.generate": {
+    request: S["MinimaxH3Ref2vaAudioGenerateRequest"];
+    outputs: { audio: GGenAudio };
+    frameOutputs: never;
+  };
+  "minimax_h3_ref2va/image.generate": {
+    request: S["MinimaxH3Ref2vaImageGenerateRequest"];
+    outputs: { image: GGenImage };
+    frameOutputs: never;
+  };
+  "minimax_h3_ref2va/video.generate": {
+    request: S["MinimaxH3Ref2vaVideoGenerateRequest"];
+    outputs: { video: GGenVideo };
+    frameOutputs: { audio: GGenAudio; frames: GGenImages };
   };
   "minimax_music3/audio.generate": {
     request: S["MinimaxMusic3AudioGenerateRequest"];
@@ -175,10 +180,11 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "kandinsky_imagesr/image.upscale": ["images"],
   "krea2/image.generate": [],
   "ltx2/video.generate": ["images"],
-  "minimax_h3/audio.generate": ["audios", "images"],
-  "minimax_h3/image.generate": ["images"],
-  "minimax_h3/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
+  "minimax_h3_fl2va/video.generate": ["images"],
   "minimax_h3_image/image.edit": ["images"],
+  "minimax_h3_ref2va/audio.generate": ["audios", "images"],
+  "minimax_h3_ref2va/image.generate": ["images"],
+  "minimax_h3_ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
   "minimax_music3/audio.generate": [],
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],

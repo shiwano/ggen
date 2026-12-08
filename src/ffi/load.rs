@@ -87,7 +87,7 @@ pub(crate) fn load(
             backend,
         )?));
     }
-    let h3 = family == "minimax_h3";
+    let h3 = matches!(family, "minimax_h3_ref2va" | "minimax_h3_fl2va");
     let mut files = Vec::new();
     let audio_vae = (!h3).then_some((c"audio_vae_path", "audioVae"));
     for (key, component) in [

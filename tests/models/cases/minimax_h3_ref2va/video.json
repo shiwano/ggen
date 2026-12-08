@@ -1,16 +1,5 @@
 {
-  "kind": "minimax_h3/video.generate",
-  "components": {
-    "diffusionModel": {
-      "loras": [
-        {
-          "file": "huggingface.co/Comfy-Org/MiniMax-H3/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
-          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
-          "sha256": "5b9ab5ade15d0775676d01a907268a69a1468dc6033b3b0d3ded5502f3ebb84c"
-        }
-      ]
-    }
-  },
+  "kind": "minimax_h3_ref2va/video.generate",
   "inputs": {
     "prompt": "The white teapot rests on the table while a sustained musical tone plays.",
     "width": 320,
@@ -32,12 +21,10 @@
   },
   "params": {
     "seed": 123,
-    "steps": 4,
+    "steps": 2,
     "length": 5,
     "refImageSize": "match",
-    "fps": 24,
-    "sampler": "euler",
-    "scheduler": "simple"
+    "fps": 24
   },
   "formats": {
     "video": "png"

@@ -1,0 +1,25 @@
+{
+  "kind": "minimax_h3_fl2va/video.generate",
+  "inputs": {
+    "prompt": "The camera moves from the white teapot on the table to the next scene while a sustained musical tone plays.",
+    "width": 320,
+    "height": 192,
+    "images": [
+      {
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      },
+      {
+        "upload": "sha256:28fbd6ecd6cf78a081d170171c6131356f3d916495c03874215755ce596b573d"
+      }
+    ]
+  },
+  "params": {
+    "seed": 123,
+    "steps": 2,
+    "length": 22,
+    "fps": 24
+  },
+  "formats": {
+    "video": "png"
+  }
+}

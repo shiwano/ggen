@@ -252,7 +252,7 @@ public class GGenTests
     [Fact]
     public void VideoInputsEncodeAFileOrFrames()
     {
-        var request = new MinimaxH3VideoGenerate
+        var request = new MinimaxH3Ref2vaVideoGenerate
         {
             Inputs = new()
             {
@@ -275,7 +275,7 @@ public class GGenTests
         Assert.Equal(
             $$$"""[{"path":"{{{root}}}clip.webm"},{"frames":[{"path":"{{{root}}}0.png"},{"path":"{{{root}}}1.png"}],"fps":24},{"frames":[{"path":"{{{root}}}0.png"}],"fps":29.97,"audio":{"path":"{{{root}}}voice.wav"}}]""",
             videos);
-        var decoded = MinimaxH3VideoGenerate.Read(System.Text.Json.JsonDocument.Parse(buffer.ToArray()).RootElement).Inputs.Videos;
+        var decoded = MinimaxH3Ref2vaVideoGenerate.Read(System.Text.Json.JsonDocument.Parse(buffer.ToArray()).RootElement).Inputs.Videos;
         Assert.Equal(Path.GetFullPath("/clip.webm"), decoded[0].File!.Path);
         Assert.Equal(29.97, decoded[2].Fps);
         Assert.Equal(Path.GetFullPath("/voice.wav"), decoded[2].Audio!.Path);

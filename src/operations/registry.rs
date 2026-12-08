@@ -8,9 +8,10 @@ use std::{
 static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
     [
         include_str!("krea2.json"),
-        include_str!("minimax_h3.json"),
-        include_str!("minimax_h3_audio.json"),
-        include_str!("minimax_h3_video.json"),
+        include_str!("minimax_h3_ref2va.json"),
+        include_str!("minimax_h3_ref2va_audio.json"),
+        include_str!("minimax_h3_ref2va_video.json"),
+        include_str!("minimax_h3_fl2va.json"),
         include_str!("minimax_h3_image.json"),
         include_str!("qwen_image_generate.json"),
         include_str!("qwen_image.json"),

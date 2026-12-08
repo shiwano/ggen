@@ -25,7 +25,7 @@ pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
 pub(super) fn check(family: &str, request: &Value) -> Result<(), Error> {
     match family {
         "seedvr2" => seedvr2(request),
-        "minimax_h3" => minimax_h3(request),
+        "minimax_h3_ref2va" => minimax_h3(request),
         "fibo2" => fibo2(request),
         "ideogram4" => ideogram4(request),
         "ltx2" => ltx2(request),
@@ -234,11 +234,11 @@ fn minimax_h3(request: &Value) -> Result<(), Error> {
             "visual guides require 24 fps",
         ));
     }
-    check_videos("minimax_h3", request)
+    check_videos("minimax_h3_ref2va", request)
 }
 
 pub(crate) fn check_videos(family: &str, request: &Value) -> Result<(), Error> {
-    if family != "minimax_h3" {
+    if family != "minimax_h3_ref2va" {
         return Ok(());
     }
     let videos = request["inputs"]["videos"].as_array().into_iter().flatten();

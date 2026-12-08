@@ -422,7 +422,7 @@ export interface components {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            family: "krea2" | "minimax_h3" | "minimax_h3_image" | "qwen_image" | "moss_image" | "flux3" | "z_image" | "ideogram4" | "fibo2" | "anima" | "ltx2" | "seedvr2" | "relay_vsr" | "kandinsky_imagesr" | "stable_audio" | "zonos2" | "fish_drama3" | "qwen3_tts" | "qwen3_tts_design" | "zonos3" | "voxcpm2" | "irodori_tts" | "ace_step" | "yue2" | "minimax_music3" | "moss_soundeffect";
+            family: "krea2" | "minimax_h3_ref2va" | "minimax_h3_fl2va" | "minimax_h3_image" | "qwen_image" | "moss_image" | "flux3" | "z_image" | "ideogram4" | "fibo2" | "anima" | "ltx2" | "seedvr2" | "relay_vsr" | "kandinsky_imagesr" | "stable_audio" | "zonos2" | "fish_drama3" | "qwen3_tts" | "qwen3_tts_design" | "zonos3" | "voxcpm2" | "irodori_tts" | "ace_step" | "yue2" | "minimax_music3" | "moss_soundeffect";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -915,7 +915,7 @@ export interface components {
             records: components["schemas"]["LogRecord"][];
         };
         JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3ImageGenerateRequest"] | components["schemas"]["MinimaxH3AudioGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImageImageGenerateRequest"] | components["schemas"]["QwenImageImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsDesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["FetchRequest"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaImageGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaAudioGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3Fl2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImageImageGenerateRequest"] | components["schemas"]["QwenImageImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsDesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -1147,7 +1147,7 @@ export interface components {
             /** @description File read by `ggen session` at submission. Relative to the session's current directory. Rejected over HTTP. */
             path: string;
         };
-        MinimaxH3AudioGenerateRequest: {
+        MinimaxH3Fl2vaVideoGenerateRequest: {
             components?: {
                 /**
                  * @default {
@@ -1159,12 +1159,12 @@ export interface components {
                 audioVae?: components["schemas"]["Component"];
                 /**
                  * @default {
-                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-                 *       "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
-                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+                 *       "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors"
                  *     }
                  */
-                diffusionModel?: components["schemas"]["Component"];
+                diffusionModel?: components["schemas"]["ComponentWithLoras"];
                 /**
                  * @default {
                  *       "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
@@ -1172,7 +1172,7 @@ export interface components {
                  *       "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
                  *     }
                  */
-                llm?: components["schemas"]["Component"];
+                llm?: components["schemas"]["ComponentWithLoras"];
                 /**
                  * @default {
                  *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
@@ -1182,19 +1182,28 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats. */
+            /** @description Output formats. `audio` requires `video` set to `png`. */
             formats?: {
+                /**
+                 * @default webm
+                 * @enum {string}
+                 */
+                video?: "webm" | "png";
+            } | {
                 /**
                  * @default wav
                  * @enum {string}
                  */
-                audio?: "wav" | "ogg";
+                audio: "wav" | "ogg";
+                /** @constant */
+                video: "png";
             };
             inputs: {
-                /** @default [] */
-                audios?: components["schemas"]["MediaRef"][];
                 height: number;
-                /** @default [] */
+                /**
+                 * @description The first frame, then optionally the last frame.
+                 * @default []
+                 */
                 images?: components["schemas"]["MediaRef"][];
                 prompt: string;
                 width: number;
@@ -1203,105 +1212,24 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "minimax_h3/audio.generate";
+            kind: "minimax_h3_fl2va/video.generate";
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @default 24 */
+                fps?: number;
                 /** @default 5 */
                 length?: number;
-                /**
-                 * @default match
-                 * @enum {string}
-                 */
-                refImageSize?: "match" | "max";
                 /**
                  * @default res_multistep
                  * @enum {string}
                  */
-                sampler?: "res_multistep";
+                sampler?: "res_multistep" | "euler";
                 /**
                  * @default beta
                  * @enum {string}
                  */
-                scheduler?: "beta";
-                /** Format: int64 */
-                seed?: number;
-                /** @default 20 */
-                steps?: number;
-            };
-        };
-        MinimaxH3ImageGenerateRequest: {
-            components?: {
-                /**
-                 * @default {
-                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
-                 *       "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
-                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
-                 *     }
-                 */
-                audioVae?: components["schemas"]["Component"];
-                /**
-                 * @default {
-                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-                 *       "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
-                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
-                 *     }
-                 */
-                diffusionModel?: components["schemas"]["Component"];
-                /**
-                 * @default {
-                 *       "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
-                 *       "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
-                 *       "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
-                 *     }
-                 */
-                llm?: components["schemas"]["Component"];
-                /**
-                 * @default {
-                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
-                 *       "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
-                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
-                 *     }
-                 */
-                vae?: components["schemas"]["Component"];
-            };
-            inputs: {
-                height: number;
-                images: components["schemas"]["MediaRef"][];
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "minimax_h3/image.generate";
-            params: {
-                /** @default 1 */
-                cfgScale?: number;
-                /**
-                 * Format: int64
-                 * @description Must be less than `length`.
-                 * @default 0
-                 */
-                frameIndex?: number;
-                /** @default 5 */
-                length?: number;
-                /**
-                 * @default match
-                 * @enum {string}
-                 */
-                refImageSize?: "match" | "max";
-                /**
-                 * @default res_multistep
-                 * @enum {string}
-                 */
-                sampler?: "res_multistep";
-                /**
-                 * @default beta
-                 * @enum {string}
-                 */
-                scheduler?: "beta";
+                scheduler?: "beta" | "simple";
                 /** Format: int64 */
                 seed?: number;
                 /** @default 20 */
@@ -1365,7 +1293,168 @@ export interface components {
                 steps?: number;
             };
         };
-        MinimaxH3VideoGenerateRequest: {
+        MinimaxH3Ref2vaAudioGenerateRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
+                 *       "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
+                 *     }
+                 */
+                audioVae?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+                 *       "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+                 *     }
+                 */
+                diffusionModel?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+                 *       "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
+                 *       "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+                 *     }
+                 */
+                llm?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+                 *       "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
+                 *     }
+                 */
+                vae?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio?: "wav" | "ogg";
+            };
+            inputs: {
+                /** @default [] */
+                audios?: components["schemas"]["MediaRef"][];
+                height: number;
+                /** @default [] */
+                images?: components["schemas"]["MediaRef"][];
+                prompt: string;
+                width: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3_ref2va/audio.generate";
+            params: {
+                /** @default 1 */
+                cfgScale?: number;
+                /** @default 5 */
+                length?: number;
+                /**
+                 * @default match
+                 * @enum {string}
+                 */
+                refImageSize?: "match" | "max";
+                /**
+                 * @default res_multistep
+                 * @enum {string}
+                 */
+                sampler?: "res_multistep";
+                /**
+                 * @default beta
+                 * @enum {string}
+                 */
+                scheduler?: "beta";
+                /** Format: int64 */
+                seed?: number;
+                /** @default 20 */
+                steps?: number;
+            };
+        };
+        MinimaxH3Ref2vaImageGenerateRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
+                 *       "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
+                 *     }
+                 */
+                audioVae?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+                 *       "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+                 *     }
+                 */
+                diffusionModel?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+                 *       "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
+                 *       "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+                 *     }
+                 */
+                llm?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+                 *       "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
+                 *     }
+                 */
+                vae?: components["schemas"]["Component"];
+            };
+            inputs: {
+                height: number;
+                images: components["schemas"]["MediaRef"][];
+                prompt: string;
+                width: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3_ref2va/image.generate";
+            params: {
+                /** @default 1 */
+                cfgScale?: number;
+                /**
+                 * Format: int64
+                 * @description Must be less than `length`.
+                 * @default 0
+                 */
+                frameIndex?: number;
+                /** @default 5 */
+                length?: number;
+                /**
+                 * @default match
+                 * @enum {string}
+                 */
+                refImageSize?: "match" | "max";
+                /**
+                 * @default res_multistep
+                 * @enum {string}
+                 */
+                sampler?: "res_multistep";
+                /**
+                 * @default beta
+                 * @enum {string}
+                 */
+                scheduler?: "beta";
+                /** Format: int64 */
+                seed?: number;
+                /** @default 20 */
+                steps?: number;
+            };
+        };
+        MinimaxH3Ref2vaVideoGenerateRequest: {
             components?: {
                 /**
                  * @default {
@@ -1439,7 +1528,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "minimax_h3/video.generate";
+            kind: "minimax_h3_ref2va/video.generate";
             params: {
                 /** @default 1 */
                 cfgScale?: number;

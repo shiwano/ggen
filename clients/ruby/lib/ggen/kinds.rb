@@ -16,10 +16,11 @@ class GGen
     "kandinsky_imagesr/image.upscale" => ["images"].freeze,
     "krea2/image.generate" => [].freeze,
     "ltx2/video.generate" => ["images"].freeze,
-    "minimax_h3/audio.generate" => ["audios","images"].freeze,
-    "minimax_h3/image.generate" => ["images"].freeze,
-    "minimax_h3/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
+    "minimax_h3_fl2va/video.generate" => ["images"].freeze,
     "minimax_h3_image/image.edit" => ["images"].freeze,
+    "minimax_h3_ref2va/audio.generate" => ["audios","images"].freeze,
+    "minimax_h3_ref2va/image.generate" => ["images"].freeze,
+    "minimax_h3_ref2va/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
     "minimax_music3/audio.generate" => [].freeze,
     "moss_image/image.generate" => [].freeze,
     "moss_soundeffect/audio.generate" => [].freeze,
@@ -52,11 +53,13 @@ class GGen
     class Krea2ImageGenerate < Result; end
     class Ltx2VideoGenerate < Result; end
     class Ltx2VideoGenerateFrames < Result; end
-    class MinimaxH3AudioGenerate < Result; end
-    class MinimaxH3ImageGenerate < Result; end
-    class MinimaxH3VideoGenerate < Result; end
-    class MinimaxH3VideoGenerateFrames < Result; end
+    class MinimaxH3Fl2vaVideoGenerate < Result; end
+    class MinimaxH3Fl2vaVideoGenerateFrames < Result; end
     class MinimaxH3ImageImageEdit < Result; end
+    class MinimaxH3Ref2vaAudioGenerate < Result; end
+    class MinimaxH3Ref2vaImageGenerate < Result; end
+    class MinimaxH3Ref2vaVideoGenerate < Result; end
+    class MinimaxH3Ref2vaVideoGenerateFrames < Result; end
     class MinimaxMusic3AudioGenerate < Result; end
     class MossImageImageGenerate < Result; end
     class MossSoundeffectAudioGenerate < Result; end
@@ -90,10 +93,11 @@ class GGen
     "kandinsky_imagesr/image.upscale" => [Kinds::KandinskyImagesrImageUpscale, nil].freeze,
     "krea2/image.generate" => [Kinds::Krea2ImageGenerate, nil].freeze,
     "ltx2/video.generate" => [Kinds::Ltx2VideoGenerate, Kinds::Ltx2VideoGenerateFrames].freeze,
-    "minimax_h3/audio.generate" => [Kinds::MinimaxH3AudioGenerate, nil].freeze,
-    "minimax_h3/image.generate" => [Kinds::MinimaxH3ImageGenerate, nil].freeze,
-    "minimax_h3/video.generate" => [Kinds::MinimaxH3VideoGenerate, Kinds::MinimaxH3VideoGenerateFrames].freeze,
+    "minimax_h3_fl2va/video.generate" => [Kinds::MinimaxH3Fl2vaVideoGenerate, Kinds::MinimaxH3Fl2vaVideoGenerateFrames].freeze,
     "minimax_h3_image/image.edit" => [Kinds::MinimaxH3ImageImageEdit, nil].freeze,
+    "minimax_h3_ref2va/audio.generate" => [Kinds::MinimaxH3Ref2vaAudioGenerate, nil].freeze,
+    "minimax_h3_ref2va/image.generate" => [Kinds::MinimaxH3Ref2vaImageGenerate, nil].freeze,
+    "minimax_h3_ref2va/video.generate" => [Kinds::MinimaxH3Ref2vaVideoGenerate, Kinds::MinimaxH3Ref2vaVideoGenerateFrames].freeze,
     "minimax_music3/audio.generate" => [Kinds::MinimaxMusic3AudioGenerate, nil].freeze,
     "moss_image/image.generate" => [Kinds::MossImageImageGenerate, nil].freeze,
     "moss_soundeffect/audio.generate" => [Kinds::MossSoundeffectAudioGenerate, nil].freeze,

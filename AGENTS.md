@@ -39,7 +39,7 @@ make licenses                                # regenerate licenses/crates.txt
 
 ### Operations
 
-A **family** is a model line (`krea2`, `minimax_h3`); an **operation** is what it does (`image.generate`, `audio.speech`). Each pair is one `src/operations/<name>.json`, registered in `src/operations/registry.rs`. `validate` checks the request, with the rules of one family in `src/operations/rules.rs`; `src/server/media.rs` checks the uploads it references.
+A **family** is a model line (`krea2`, `ltx2`); an **operation** is what it does (`image.generate`, `audio.speech`). Each pair is one `src/operations/<name>.json`, registered in `src/operations/registry.rs`. `validate` checks the request, with the rules of one family in `src/operations/rules.rs`; `src/server/media.rs` checks the uploads it references.
 
 Adding an operation takes the schema and its registration, the mapping to engine options in `src/ffi/`, a request in `examples/requests/`, and a real-model case in `tests/models/cases/<family>/`.
 

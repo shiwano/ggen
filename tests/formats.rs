@@ -179,7 +179,7 @@ fn webm_uploads_are_decoded_at_submission() {
     let invalid = upload(&uploads, b"not a webm");
 
     let h3 = |video: &str| {
-        json!({"kind": "minimax_h3/video.generate", "inputs": {"prompt": "a", "width": 64,
+        json!({"kind": "minimax_h3_ref2va/video.generate", "inputs": {"prompt": "a", "width": 64,
             "height": 64, "videos": [{"upload": video}]}, "params": {"seed": 1, "length": 9}})
     };
     let upscale = |video: &str| {

@@ -82,10 +82,11 @@ internal static class MediaInputs
         "irodori_tts/audio.speech" => ["audios"],
         "kandinsky_imagesr/image.upscale" => ["images"],
         "ltx2/video.generate" => ["images"],
-        "minimax_h3/audio.generate" => ["audios", "images"],
-        "minimax_h3/image.generate" => ["images"],
-        "minimax_h3/video.generate" => ["audios", "guideAudios", "guideImages", "images", "videos"],
+        "minimax_h3_fl2va/video.generate" => ["images"],
         "minimax_h3_image/image.edit" => ["images"],
+        "minimax_h3_ref2va/audio.generate" => ["audios", "images"],
+        "minimax_h3_ref2va/image.generate" => ["images"],
+        "minimax_h3_ref2va/video.generate" => ["audios", "guideAudios", "guideImages", "images", "videos"],
         "qwen3_tts/audio.speech" => ["audios"],
         "qwen_image/image.edit" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
@@ -2142,432 +2143,21 @@ public sealed class Ltx2VideoGenerateResult
     public Ltx2VideoGenerate Request { get; }
 }
 
-/// <summary>A request of <c>minimax_h3/audio.generate</c>.</summary>
-public sealed class MinimaxH3AudioGenerate : GGenRequest<MinimaxH3AudioGenerateResult>
+/// <summary>A request of <c>minimax_h3_fl2va/video.generate</c>.</summary>
+public sealed class MinimaxH3Fl2vaVideoGenerate : GGenRequest<MinimaxH3Fl2vaVideoGenerateResult>
 {
-    public MinimaxH3AudioGenerateInputs Inputs { get; set; } = new();
+    public MinimaxH3Fl2vaVideoGenerateInputs Inputs { get; set; } = new();
 
-    public MinimaxH3AudioGenerateParams Params { get; set; } = new();
-
-    public GGenAudioFormats Formats { get; set; } = new();
-
-    public MinimaxH3AudioGenerateComponents Components { get; set; } = new();
-
-    internal override void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("kind", "minimax_h3/audio.generate");
-        w.WritePropertyName("inputs");
-        Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
-        if (!Formats.IsDefault)
-        {
-            w.WritePropertyName("formats");
-            Formats.Write(w);
-        }
-        if (!Components.IsDefault)
-        {
-            w.WritePropertyName("components");
-            Components.Write(w);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3AudioGenerate Read(JsonElement e) => new()
-    {
-        Inputs = MinimaxH3AudioGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3AudioGenerateParams.Read(Json.Get(e, "params")),
-        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
-        Components = MinimaxH3AudioGenerateComponents.Read(Json.Get(e, "components")),
-    };
-
-    internal override MinimaxH3AudioGenerateResult Decode(GGenRawResult result) => new(
-        result.Take<GGenAudio>("audio"),
-        Read(result.RequestElement));
-}
-
-/// <summary>The inputs of <c>minimax_h3/audio.generate</c>.</summary>
-public sealed class MinimaxH3AudioGenerateInputs
-{
-    public List<GGenMedia> Audios { get; set; } = [];
-
-    public int Height { get; set; }
-
-    public List<GGenMedia> Images { get; set; } = [];
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
-        w.WriteNumber("height", Height);
-        if (Images.Count > 0)
-        {
-            Json.List(w, "images", Images, (w, x) => x.Write(w));
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3AudioGenerateInputs Read(JsonElement e) => new()
-    {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>minimax_h3/audio.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3AudioGenerateParams
-{
-    public double? CfgScale { get; set; }
-
-    public int? Length { get; set; }
-
-    public string? RefImageSize { get; set; }
-
-    public string? Sampler { get; set; }
-
-    public string? Scheduler { get; set; }
-
-    public long? Seed { get; set; }
-
-    public int? Steps { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (CfgScale != null)
-        {
-            w.WriteNumber("cfgScale", CfgScale.Value);
-        }
-        if (Length != null)
-        {
-            w.WriteNumber("length", Length.Value);
-        }
-        if (RefImageSize != null)
-        {
-            w.WriteString("refImageSize", RefImageSize);
-        }
-        if (Sampler != null)
-        {
-            w.WriteString("sampler", Sampler);
-        }
-        if (Scheduler != null)
-        {
-            w.WriteString("scheduler", Scheduler);
-        }
-        if (Seed != null)
-        {
-            w.WriteNumber("seed", Seed.Value);
-        }
-        if (Steps != null)
-        {
-            w.WriteNumber("steps", Steps.Value);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3AudioGenerateParams Read(JsonElement e) => new()
-    {
-        CfgScale = Json.OptDouble(e, "cfgScale"),
-        Length = Json.OptInt(e, "length"),
-        RefImageSize = Json.OptString(e, "refImageSize"),
-        Sampler = Json.OptString(e, "sampler"),
-        Scheduler = Json.OptString(e, "scheduler"),
-        Seed = Json.OptLong(e, "seed"),
-        Steps = Json.OptInt(e, "steps"),
-    };
-}
-
-/// <summary>The components of <c>minimax_h3/audio.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3AudioGenerateComponents
-{
-    public GGenComponent? AudioVae { get; set; }
-
-    public GGenComponent? DiffusionModel { get; set; }
-
-    public GGenComponent? Llm { get; set; }
-
-    public GGenComponent? Vae { get; set; }
-
-    internal bool IsDefault => AudioVae == null && DiffusionModel == null && Llm == null && Vae == null;
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (AudioVae != null)
-        {
-            w.WritePropertyName("audioVae");
-            AudioVae.Write(w);
-        }
-        if (DiffusionModel != null)
-        {
-            w.WritePropertyName("diffusionModel");
-            DiffusionModel.Write(w);
-        }
-        if (Llm != null)
-        {
-            w.WritePropertyName("llm");
-            Llm.Write(w);
-        }
-        if (Vae != null)
-        {
-            w.WritePropertyName("vae");
-            Vae.Write(w);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3AudioGenerateComponents Read(JsonElement e) => new()
-    {
-        AudioVae = Json.Object(e, "audioVae", GGenComponent.Read),
-        DiffusionModel = Json.Object(e, "diffusionModel", GGenComponent.Read),
-        Llm = Json.Object(e, "llm", GGenComponent.Read),
-        Vae = Json.Object(e, "vae", GGenComponent.Read),
-    };
-}
-
-/// <summary>The result of <c>minimax_h3/audio.generate</c>.</summary>
-public sealed class MinimaxH3AudioGenerateResult
-{
-    internal MinimaxH3AudioGenerateResult(GGenAudio audio, MinimaxH3AudioGenerate request)
-    {
-        Audio = audio;
-        Request = request;
-    }
-
-    public GGenAudio Audio { get; }
-
-    /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public MinimaxH3AudioGenerate Request { get; }
-}
-
-/// <summary>A request of <c>minimax_h3/image.generate</c>.</summary>
-public sealed class MinimaxH3ImageGenerate : GGenRequest<MinimaxH3ImageGenerateResult>
-{
-    public MinimaxH3ImageGenerateInputs Inputs { get; set; } = new();
-
-    public MinimaxH3ImageGenerateParams Params { get; set; } = new();
-
-    public MinimaxH3ImageGenerateComponents Components { get; set; } = new();
-
-    internal override void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("kind", "minimax_h3/image.generate");
-        w.WritePropertyName("inputs");
-        Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
-        if (!Components.IsDefault)
-        {
-            w.WritePropertyName("components");
-            Components.Write(w);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3ImageGenerate Read(JsonElement e) => new()
-    {
-        Inputs = MinimaxH3ImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3ImageGenerateParams.Read(Json.Get(e, "params")),
-        Components = MinimaxH3ImageGenerateComponents.Read(Json.Get(e, "components")),
-    };
-
-    internal override MinimaxH3ImageGenerateResult Decode(GGenRawResult result) => new(
-        result.Take<GGenImage>("image"),
-        Read(result.RequestElement));
-}
-
-/// <summary>The inputs of <c>minimax_h3/image.generate</c>.</summary>
-public sealed class MinimaxH3ImageGenerateInputs
-{
-    public int Height { get; set; }
-
-    public List<GGenMedia> Images { get; set; } = [];
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3ImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>minimax_h3/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3ImageGenerateParams
-{
-    public double? CfgScale { get; set; }
-
-    public long? FrameIndex { get; set; }
-
-    public int? Length { get; set; }
-
-    public string? RefImageSize { get; set; }
-
-    public string? Sampler { get; set; }
-
-    public string? Scheduler { get; set; }
-
-    public long? Seed { get; set; }
-
-    public int? Steps { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (CfgScale != null)
-        {
-            w.WriteNumber("cfgScale", CfgScale.Value);
-        }
-        if (FrameIndex != null)
-        {
-            w.WriteNumber("frameIndex", FrameIndex.Value);
-        }
-        if (Length != null)
-        {
-            w.WriteNumber("length", Length.Value);
-        }
-        if (RefImageSize != null)
-        {
-            w.WriteString("refImageSize", RefImageSize);
-        }
-        if (Sampler != null)
-        {
-            w.WriteString("sampler", Sampler);
-        }
-        if (Scheduler != null)
-        {
-            w.WriteString("scheduler", Scheduler);
-        }
-        if (Seed != null)
-        {
-            w.WriteNumber("seed", Seed.Value);
-        }
-        if (Steps != null)
-        {
-            w.WriteNumber("steps", Steps.Value);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3ImageGenerateParams Read(JsonElement e) => new()
-    {
-        CfgScale = Json.OptDouble(e, "cfgScale"),
-        FrameIndex = Json.OptLong(e, "frameIndex"),
-        Length = Json.OptInt(e, "length"),
-        RefImageSize = Json.OptString(e, "refImageSize"),
-        Sampler = Json.OptString(e, "sampler"),
-        Scheduler = Json.OptString(e, "scheduler"),
-        Seed = Json.OptLong(e, "seed"),
-        Steps = Json.OptInt(e, "steps"),
-    };
-}
-
-/// <summary>The components of <c>minimax_h3/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3ImageGenerateComponents
-{
-    public GGenComponent? AudioVae { get; set; }
-
-    public GGenComponent? DiffusionModel { get; set; }
-
-    public GGenComponent? Llm { get; set; }
-
-    public GGenComponent? Vae { get; set; }
-
-    internal bool IsDefault => AudioVae == null && DiffusionModel == null && Llm == null && Vae == null;
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (AudioVae != null)
-        {
-            w.WritePropertyName("audioVae");
-            AudioVae.Write(w);
-        }
-        if (DiffusionModel != null)
-        {
-            w.WritePropertyName("diffusionModel");
-            DiffusionModel.Write(w);
-        }
-        if (Llm != null)
-        {
-            w.WritePropertyName("llm");
-            Llm.Write(w);
-        }
-        if (Vae != null)
-        {
-            w.WritePropertyName("vae");
-            Vae.Write(w);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3ImageGenerateComponents Read(JsonElement e) => new()
-    {
-        AudioVae = Json.Object(e, "audioVae", GGenComponent.Read),
-        DiffusionModel = Json.Object(e, "diffusionModel", GGenComponent.Read),
-        Llm = Json.Object(e, "llm", GGenComponent.Read),
-        Vae = Json.Object(e, "vae", GGenComponent.Read),
-    };
-}
-
-/// <summary>The result of <c>minimax_h3/image.generate</c>.</summary>
-public sealed class MinimaxH3ImageGenerateResult
-{
-    internal MinimaxH3ImageGenerateResult(GGenImage image, MinimaxH3ImageGenerate request)
-    {
-        Image = image;
-        Request = request;
-    }
-
-    public GGenImage Image { get; }
-
-    /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public MinimaxH3ImageGenerate Request { get; }
-}
-
-/// <summary>A request of <c>minimax_h3/video.generate</c>.</summary>
-public sealed class MinimaxH3VideoGenerate : GGenRequest<MinimaxH3VideoGenerateResult>
-{
-    public MinimaxH3VideoGenerateInputs Inputs { get; set; } = new();
-
-    public MinimaxH3VideoGenerateParams Params { get; set; } = new();
+    public MinimaxH3Fl2vaVideoGenerateParams Params { get; set; } = new();
 
     public GGenVideoFormats Formats { get; set; } = new();
 
-    public MinimaxH3VideoGenerateComponents Components { get; set; } = new();
+    public MinimaxH3Fl2vaVideoGenerateComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "minimax_h3/video.generate");
+        w.WriteString("kind", "minimax_h3_fl2va/video.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -2585,92 +2175,62 @@ public sealed class MinimaxH3VideoGenerate : GGenRequest<MinimaxH3VideoGenerateR
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3VideoGenerate Read(JsonElement e) => new()
+    internal static MinimaxH3Fl2vaVideoGenerate Read(JsonElement e) => new()
     {
-        Inputs = MinimaxH3VideoGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3VideoGenerateParams.Read(Json.Get(e, "params")),
+        Inputs = MinimaxH3Fl2vaVideoGenerateInputs.Read(Json.Get(e, "inputs")),
+        Params = MinimaxH3Fl2vaVideoGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
-        Components = MinimaxH3VideoGenerateComponents.Read(Json.Get(e, "components")),
+        Components = MinimaxH3Fl2vaVideoGenerateComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override MinimaxH3VideoGenerateResult Decode(GGenRawResult result) => new(
+    internal override MinimaxH3Fl2vaVideoGenerateResult Decode(GGenRawResult result) => new(
         result.TakeOptional<GGenAudio>("audio"),
         result.TakeOptional<GGenImages>("frames"),
         result.TakeOptional<GGenVideo>("video"),
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>minimax_h3/video.generate</c>.</summary>
-public sealed class MinimaxH3VideoGenerateInputs
+/// <summary>The inputs of <c>minimax_h3_fl2va/video.generate</c>.</summary>
+public sealed class MinimaxH3Fl2vaVideoGenerateInputs
 {
-    public List<GGenMedia> Audios { get; set; } = [];
-
-    public List<GGenGuideMedia> GuideAudios { get; set; } = [];
-
-    public List<GGenGuideMedia> GuideImages { get; set; } = [];
-
     public int Height { get; set; }
 
     public List<GGenMedia> Images { get; set; } = [];
 
     public string Prompt { get; set; } = "";
 
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
     public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
-        if (GuideAudios.Count > 0)
-        {
-            Json.List(w, "guideAudios", GuideAudios, (w, x) => x.Write(w));
-        }
-        if (GuideImages.Count > 0)
-        {
-            Json.List(w, "guideImages", GuideImages, (w, x) => x.Write(w));
-        }
         w.WriteNumber("height", Height);
         if (Images.Count > 0)
         {
             Json.List(w, "images", Images, (w, x) => x.Write(w));
         }
         w.WriteString("prompt", Prompt);
-        if (Videos.Count > 0)
-        {
-            Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        }
         w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3VideoGenerateInputs Read(JsonElement e) => new()
+    internal static MinimaxH3Fl2vaVideoGenerateInputs Read(JsonElement e) => new()
     {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
-        GuideAudios = Json.List(e, "guideAudios", GGenGuideMedia.Read),
-        GuideImages = Json.List(e, "guideImages", GGenGuideMedia.Read),
         Height = Json.Int(e, "height"),
         Images = Json.List(e, "images", GGenMedia.Read),
         Prompt = Json.String(e, "prompt"),
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
         Width = Json.Int(e, "width"),
     };
 }
 
-/// <summary>The params of <c>minimax_h3/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3VideoGenerateParams
+/// <summary>The params of <c>minimax_h3_fl2va/video.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Fl2vaVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
     public int? Fps { get; set; }
 
     public int? Length { get; set; }
-
-    public string? RefImageSize { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -2695,10 +2255,6 @@ public sealed class MinimaxH3VideoGenerateParams
         {
             w.WriteNumber("length", Length.Value);
         }
-        if (RefImageSize != null)
-        {
-            w.WriteString("refImageSize", RefImageSize);
-        }
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -2718,12 +2274,11 @@ public sealed class MinimaxH3VideoGenerateParams
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3VideoGenerateParams Read(JsonElement e) => new()
+    internal static MinimaxH3Fl2vaVideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Fps = Json.OptInt(e, "fps"),
         Length = Json.OptInt(e, "length"),
-        RefImageSize = Json.OptString(e, "refImageSize"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -2731,8 +2286,8 @@ public sealed class MinimaxH3VideoGenerateParams
     };
 }
 
-/// <summary>The components of <c>minimax_h3/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3VideoGenerateComponents
+/// <summary>The components of <c>minimax_h3_fl2va/video.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Fl2vaVideoGenerateComponents
 {
     public GGenComponent? AudioVae { get; set; }
 
@@ -2770,7 +2325,7 @@ public sealed class MinimaxH3VideoGenerateComponents
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3VideoGenerateComponents Read(JsonElement e) => new()
+    internal static MinimaxH3Fl2vaVideoGenerateComponents Read(JsonElement e) => new()
     {
         AudioVae = Json.Object(e, "audioVae", GGenComponent.Read),
         DiffusionModel = Json.Object(e, "diffusionModel", GGenComponentWithLoras.Read),
@@ -2779,10 +2334,10 @@ public sealed class MinimaxH3VideoGenerateComponents
     };
 }
 
-/// <summary>The result of <c>minimax_h3/video.generate</c>. With <see cref="GGenVideoFormats.Video"/> PNG it has the frame outputs, else the others.</summary>
-public sealed class MinimaxH3VideoGenerateResult
+/// <summary>The result of <c>minimax_h3_fl2va/video.generate</c>. With <see cref="GGenVideoFormats.Video"/> PNG it has the frame outputs, else the others.</summary>
+public sealed class MinimaxH3Fl2vaVideoGenerateResult
 {
-    internal MinimaxH3VideoGenerateResult(GGenAudio? audio, GGenImages? frames, GGenVideo? video, MinimaxH3VideoGenerate request)
+    internal MinimaxH3Fl2vaVideoGenerateResult(GGenAudio? audio, GGenImages? frames, GGenVideo? video, MinimaxH3Fl2vaVideoGenerate request)
     {
         Audio = audio;
         Frames = frames;
@@ -2797,7 +2352,7 @@ public sealed class MinimaxH3VideoGenerateResult
     public GGenVideo? Video { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public MinimaxH3VideoGenerate Request { get; }
+    public MinimaxH3Fl2vaVideoGenerate Request { get; }
 }
 
 /// <summary>A request of <c>minimax_h3_image/image.edit</c>.</summary>
@@ -2969,6 +2524,664 @@ public sealed class MinimaxH3ImageImageEditResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public MinimaxH3ImageImageEdit Request { get; }
+}
+
+/// <summary>A request of <c>minimax_h3_ref2va/audio.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaAudioGenerate : GGenRequest<MinimaxH3Ref2vaAudioGenerateResult>
+{
+    public MinimaxH3Ref2vaAudioGenerateInputs Inputs { get; set; } = new();
+
+    public MinimaxH3Ref2vaAudioGenerateParams Params { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public MinimaxH3Ref2vaAudioGenerateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "minimax_h3_ref2va/audio.generate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaAudioGenerate Read(JsonElement e) => new()
+    {
+        Inputs = MinimaxH3Ref2vaAudioGenerateInputs.Read(Json.Get(e, "inputs")),
+        Params = MinimaxH3Ref2vaAudioGenerateParams.Read(Json.Get(e, "params")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = MinimaxH3Ref2vaAudioGenerateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override MinimaxH3Ref2vaAudioGenerateResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>minimax_h3_ref2va/audio.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaAudioGenerateInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    public int Height { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
+
+    public string Prompt { get; set; } = "";
+
+    public int Width { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Audios.Count > 0)
+        {
+            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        }
+        w.WriteNumber("height", Height);
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
+        }
+        w.WriteString("prompt", Prompt);
+        w.WriteNumber("width", Width);
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaAudioGenerateInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
+        Width = Json.Int(e, "width"),
+    };
+}
+
+/// <summary>The params of <c>minimax_h3_ref2va/audio.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Ref2vaAudioGenerateParams
+{
+    public double? CfgScale { get; set; }
+
+    public int? Length { get; set; }
+
+    public string? RefImageSize { get; set; }
+
+    public string? Sampler { get; set; }
+
+    public string? Scheduler { get; set; }
+
+    public long? Seed { get; set; }
+
+    public int? Steps { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (CfgScale != null)
+        {
+            w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Length != null)
+        {
+            w.WriteNumber("length", Length.Value);
+        }
+        if (RefImageSize != null)
+        {
+            w.WriteString("refImageSize", RefImageSize);
+        }
+        if (Sampler != null)
+        {
+            w.WriteString("sampler", Sampler);
+        }
+        if (Scheduler != null)
+        {
+            w.WriteString("scheduler", Scheduler);
+        }
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        if (Steps != null)
+        {
+            w.WriteNumber("steps", Steps.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaAudioGenerateParams Read(JsonElement e) => new()
+    {
+        CfgScale = Json.OptDouble(e, "cfgScale"),
+        Length = Json.OptInt(e, "length"),
+        RefImageSize = Json.OptString(e, "refImageSize"),
+        Sampler = Json.OptString(e, "sampler"),
+        Scheduler = Json.OptString(e, "scheduler"),
+        Seed = Json.OptLong(e, "seed"),
+        Steps = Json.OptInt(e, "steps"),
+    };
+}
+
+/// <summary>The components of <c>minimax_h3_ref2va/audio.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Ref2vaAudioGenerateComponents
+{
+    public GGenComponent? AudioVae { get; set; }
+
+    public GGenComponent? DiffusionModel { get; set; }
+
+    public GGenComponent? Llm { get; set; }
+
+    public GGenComponent? Vae { get; set; }
+
+    internal bool IsDefault => AudioVae == null && DiffusionModel == null && Llm == null && Vae == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (AudioVae != null)
+        {
+            w.WritePropertyName("audioVae");
+            AudioVae.Write(w);
+        }
+        if (DiffusionModel != null)
+        {
+            w.WritePropertyName("diffusionModel");
+            DiffusionModel.Write(w);
+        }
+        if (Llm != null)
+        {
+            w.WritePropertyName("llm");
+            Llm.Write(w);
+        }
+        if (Vae != null)
+        {
+            w.WritePropertyName("vae");
+            Vae.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaAudioGenerateComponents Read(JsonElement e) => new()
+    {
+        AudioVae = Json.Object(e, "audioVae", GGenComponent.Read),
+        DiffusionModel = Json.Object(e, "diffusionModel", GGenComponent.Read),
+        Llm = Json.Object(e, "llm", GGenComponent.Read),
+        Vae = Json.Object(e, "vae", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>minimax_h3_ref2va/audio.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaAudioGenerateResult
+{
+    internal MinimaxH3Ref2vaAudioGenerateResult(GGenAudio audio, MinimaxH3Ref2vaAudioGenerate request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public MinimaxH3Ref2vaAudioGenerate Request { get; }
+}
+
+/// <summary>A request of <c>minimax_h3_ref2va/image.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaImageGenerate : GGenRequest<MinimaxH3Ref2vaImageGenerateResult>
+{
+    public MinimaxH3Ref2vaImageGenerateInputs Inputs { get; set; } = new();
+
+    public MinimaxH3Ref2vaImageGenerateParams Params { get; set; } = new();
+
+    public MinimaxH3Ref2vaImageGenerateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "minimax_h3_ref2va/image.generate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaImageGenerate Read(JsonElement e) => new()
+    {
+        Inputs = MinimaxH3Ref2vaImageGenerateInputs.Read(Json.Get(e, "inputs")),
+        Params = MinimaxH3Ref2vaImageGenerateParams.Read(Json.Get(e, "params")),
+        Components = MinimaxH3Ref2vaImageGenerateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override MinimaxH3Ref2vaImageGenerateResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>minimax_h3_ref2va/image.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaImageGenerateInputs
+{
+    public int Height { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
+
+    public string Prompt { get; set; } = "";
+
+    public int Width { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteNumber("height", Height);
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteString("prompt", Prompt);
+        w.WriteNumber("width", Width);
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaImageGenerateInputs Read(JsonElement e) => new()
+    {
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
+        Width = Json.Int(e, "width"),
+    };
+}
+
+/// <summary>The params of <c>minimax_h3_ref2va/image.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Ref2vaImageGenerateParams
+{
+    public double? CfgScale { get; set; }
+
+    public long? FrameIndex { get; set; }
+
+    public int? Length { get; set; }
+
+    public string? RefImageSize { get; set; }
+
+    public string? Sampler { get; set; }
+
+    public string? Scheduler { get; set; }
+
+    public long? Seed { get; set; }
+
+    public int? Steps { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (CfgScale != null)
+        {
+            w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (FrameIndex != null)
+        {
+            w.WriteNumber("frameIndex", FrameIndex.Value);
+        }
+        if (Length != null)
+        {
+            w.WriteNumber("length", Length.Value);
+        }
+        if (RefImageSize != null)
+        {
+            w.WriteString("refImageSize", RefImageSize);
+        }
+        if (Sampler != null)
+        {
+            w.WriteString("sampler", Sampler);
+        }
+        if (Scheduler != null)
+        {
+            w.WriteString("scheduler", Scheduler);
+        }
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        if (Steps != null)
+        {
+            w.WriteNumber("steps", Steps.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaImageGenerateParams Read(JsonElement e) => new()
+    {
+        CfgScale = Json.OptDouble(e, "cfgScale"),
+        FrameIndex = Json.OptLong(e, "frameIndex"),
+        Length = Json.OptInt(e, "length"),
+        RefImageSize = Json.OptString(e, "refImageSize"),
+        Sampler = Json.OptString(e, "sampler"),
+        Scheduler = Json.OptString(e, "scheduler"),
+        Seed = Json.OptLong(e, "seed"),
+        Steps = Json.OptInt(e, "steps"),
+    };
+}
+
+/// <summary>The components of <c>minimax_h3_ref2va/image.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Ref2vaImageGenerateComponents
+{
+    public GGenComponent? AudioVae { get; set; }
+
+    public GGenComponent? DiffusionModel { get; set; }
+
+    public GGenComponent? Llm { get; set; }
+
+    public GGenComponent? Vae { get; set; }
+
+    internal bool IsDefault => AudioVae == null && DiffusionModel == null && Llm == null && Vae == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (AudioVae != null)
+        {
+            w.WritePropertyName("audioVae");
+            AudioVae.Write(w);
+        }
+        if (DiffusionModel != null)
+        {
+            w.WritePropertyName("diffusionModel");
+            DiffusionModel.Write(w);
+        }
+        if (Llm != null)
+        {
+            w.WritePropertyName("llm");
+            Llm.Write(w);
+        }
+        if (Vae != null)
+        {
+            w.WritePropertyName("vae");
+            Vae.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaImageGenerateComponents Read(JsonElement e) => new()
+    {
+        AudioVae = Json.Object(e, "audioVae", GGenComponent.Read),
+        DiffusionModel = Json.Object(e, "diffusionModel", GGenComponent.Read),
+        Llm = Json.Object(e, "llm", GGenComponent.Read),
+        Vae = Json.Object(e, "vae", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>minimax_h3_ref2va/image.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaImageGenerateResult
+{
+    internal MinimaxH3Ref2vaImageGenerateResult(GGenImage image, MinimaxH3Ref2vaImageGenerate request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public MinimaxH3Ref2vaImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>minimax_h3_ref2va/video.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaVideoGenerate : GGenRequest<MinimaxH3Ref2vaVideoGenerateResult>
+{
+    public MinimaxH3Ref2vaVideoGenerateInputs Inputs { get; set; } = new();
+
+    public MinimaxH3Ref2vaVideoGenerateParams Params { get; set; } = new();
+
+    public GGenVideoFormats Formats { get; set; } = new();
+
+    public MinimaxH3Ref2vaVideoGenerateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "minimax_h3_ref2va/video.generate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaVideoGenerate Read(JsonElement e) => new()
+    {
+        Inputs = MinimaxH3Ref2vaVideoGenerateInputs.Read(Json.Get(e, "inputs")),
+        Params = MinimaxH3Ref2vaVideoGenerateParams.Read(Json.Get(e, "params")),
+        Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
+        Components = MinimaxH3Ref2vaVideoGenerateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override MinimaxH3Ref2vaVideoGenerateResult Decode(GGenRawResult result) => new(
+        result.TakeOptional<GGenAudio>("audio"),
+        result.TakeOptional<GGenImages>("frames"),
+        result.TakeOptional<GGenVideo>("video"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>minimax_h3_ref2va/video.generate</c>.</summary>
+public sealed class MinimaxH3Ref2vaVideoGenerateInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    public List<GGenGuideMedia> GuideAudios { get; set; } = [];
+
+    public List<GGenGuideMedia> GuideImages { get; set; } = [];
+
+    public int Height { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
+
+    public string Prompt { get; set; } = "";
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    public int Width { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Audios.Count > 0)
+        {
+            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        }
+        if (GuideAudios.Count > 0)
+        {
+            Json.List(w, "guideAudios", GuideAudios, (w, x) => x.Write(w));
+        }
+        if (GuideImages.Count > 0)
+        {
+            Json.List(w, "guideImages", GuideImages, (w, x) => x.Write(w));
+        }
+        w.WriteNumber("height", Height);
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
+        }
+        w.WriteString("prompt", Prompt);
+        if (Videos.Count > 0)
+        {
+            Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        }
+        w.WriteNumber("width", Width);
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaVideoGenerateInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+        GuideAudios = Json.List(e, "guideAudios", GGenGuideMedia.Read),
+        GuideImages = Json.List(e, "guideImages", GGenGuideMedia.Read),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+        Width = Json.Int(e, "width"),
+    };
+}
+
+/// <summary>The params of <c>minimax_h3_ref2va/video.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Ref2vaVideoGenerateParams
+{
+    public double? CfgScale { get; set; }
+
+    public int? Fps { get; set; }
+
+    public int? Length { get; set; }
+
+    public string? RefImageSize { get; set; }
+
+    public string? Sampler { get; set; }
+
+    public string? Scheduler { get; set; }
+
+    public long? Seed { get; set; }
+
+    public int? Steps { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (CfgScale != null)
+        {
+            w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Fps != null)
+        {
+            w.WriteNumber("fps", Fps.Value);
+        }
+        if (Length != null)
+        {
+            w.WriteNumber("length", Length.Value);
+        }
+        if (RefImageSize != null)
+        {
+            w.WriteString("refImageSize", RefImageSize);
+        }
+        if (Sampler != null)
+        {
+            w.WriteString("sampler", Sampler);
+        }
+        if (Scheduler != null)
+        {
+            w.WriteString("scheduler", Scheduler);
+        }
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        if (Steps != null)
+        {
+            w.WriteNumber("steps", Steps.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaVideoGenerateParams Read(JsonElement e) => new()
+    {
+        CfgScale = Json.OptDouble(e, "cfgScale"),
+        Fps = Json.OptInt(e, "fps"),
+        Length = Json.OptInt(e, "length"),
+        RefImageSize = Json.OptString(e, "refImageSize"),
+        Sampler = Json.OptString(e, "sampler"),
+        Scheduler = Json.OptString(e, "scheduler"),
+        Seed = Json.OptLong(e, "seed"),
+        Steps = Json.OptInt(e, "steps"),
+    };
+}
+
+/// <summary>The components of <c>minimax_h3_ref2va/video.generate</c>; <c>null</c> takes the default.</summary>
+public sealed class MinimaxH3Ref2vaVideoGenerateComponents
+{
+    public GGenComponent? AudioVae { get; set; }
+
+    public GGenComponentWithLoras? DiffusionModel { get; set; }
+
+    public GGenComponentWithLoras? Llm { get; set; }
+
+    public GGenComponent? Vae { get; set; }
+
+    internal bool IsDefault => AudioVae == null && DiffusionModel == null && Llm == null && Vae == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (AudioVae != null)
+        {
+            w.WritePropertyName("audioVae");
+            AudioVae.Write(w);
+        }
+        if (DiffusionModel != null)
+        {
+            w.WritePropertyName("diffusionModel");
+            DiffusionModel.Write(w);
+        }
+        if (Llm != null)
+        {
+            w.WritePropertyName("llm");
+            Llm.Write(w);
+        }
+        if (Vae != null)
+        {
+            w.WritePropertyName("vae");
+            Vae.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MinimaxH3Ref2vaVideoGenerateComponents Read(JsonElement e) => new()
+    {
+        AudioVae = Json.Object(e, "audioVae", GGenComponent.Read),
+        DiffusionModel = Json.Object(e, "diffusionModel", GGenComponentWithLoras.Read),
+        Llm = Json.Object(e, "llm", GGenComponentWithLoras.Read),
+        Vae = Json.Object(e, "vae", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>minimax_h3_ref2va/video.generate</c>. With <see cref="GGenVideoFormats.Video"/> PNG it has the frame outputs, else the others.</summary>
+public sealed class MinimaxH3Ref2vaVideoGenerateResult
+{
+    internal MinimaxH3Ref2vaVideoGenerateResult(GGenAudio? audio, GGenImages? frames, GGenVideo? video, MinimaxH3Ref2vaVideoGenerate request)
+    {
+        Audio = audio;
+        Frames = frames;
+        Video = video;
+        Request = request;
+    }
+
+    public GGenAudio? Audio { get; }
+
+    public GGenImages? Frames { get; }
+
+    public GGenVideo? Video { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public MinimaxH3Ref2vaVideoGenerate Request { get; }
 }
 
 /// <summary>A request of <c>minimax_music3/audio.generate</c>.</summary>

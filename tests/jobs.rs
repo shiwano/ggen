@@ -137,7 +137,7 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     let dir = tempfile::tempdir().unwrap();
     let mut request = support::with_default_components(
         serde_json::from_str(include_str!(
-            "../examples/requests/minimax-h3-image-generate.json"
+            "../examples/requests/minimax-h3-ref2va-image-generate.json"
         ))
         .unwrap(),
     );
@@ -384,7 +384,7 @@ fn loras_are_resolved_and_change_the_session() {
     });
     let run = |id: &str, strength: f64| {
         let c = json!({"file":"weights"});
-        let request = json!({"kind":"minimax_h3/video.generate",
+        let request = json!({"kind":"minimax_h3_ref2va/video.generate",
             "components":{"diffusionModel":{"file":"weights","loras":[{"file":"turbo","strength":strength}]},
                 "llm":c,"vae":c,"audioVae":c},
             "inputs":{"prompt":"a","width":320,"height":192},"params":{"seed":1},
