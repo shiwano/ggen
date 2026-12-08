@@ -123,7 +123,12 @@ GGen.open do |ggen|
   result[:image].save("teapot.png")
 
   result = ggen.generate("ltx2/video.generate",
-    inputs: { prompt: "Steam rises from the spout of the teapot.", images: ["teapot.png"], width: 768, height: 448 })
+    inputs: {
+      prompt: "Steam rises from the spout of the teapot.",
+      images: ["teapot.png"],
+      width: 768,
+      height: 448,
+    })
   result[:video].save("teapot.webm")
 end
 ```
@@ -140,7 +145,12 @@ $teapot = $ggen->generate('krea2/image.generate',
 $teapot['image']->save('teapot.png');
 
 $steam = $ggen->generate('ltx2/video.generate',
-    inputs: ['prompt' => 'Steam rises from the spout of the teapot.', 'images' => ['teapot.png'], 'width' => 768, 'height' => 448]);
+    inputs: [
+        'prompt' => 'Steam rises from the spout of the teapot.',
+        'images' => ['teapot.png'],
+        'width' => 768,
+        'height' => 448,
+    ]);
 $steam['video']->save('teapot.webm');
 
 $ggen->close();
@@ -158,7 +168,11 @@ if err != nil {
 defer g.Close()
 
 teapot, err := g.Generate(ctx, ggen.Krea2ImageGenerate{
-	Inputs: ggen.Krea2ImageGenerateInputs{Prompt: "A white ceramic teapot.", Width: 1280, Height: 720},
+	Inputs: ggen.Krea2ImageGenerateInputs{
+		Prompt: "A white ceramic teapot.",
+		Width:  1280,
+		Height: 720,
+	},
 })
 if err != nil {
 	return err
@@ -267,7 +281,12 @@ await using var ggen = await GGenSession.OpenAsync();
 
 var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
 {
-    Inputs = new() { Prompt = "The gate is closed until dawn.", Audios = ["guard.wav"], ReferenceText = "Halt. Who goes there?" },
+    Inputs = new()
+    {
+        Prompt = "The gate is closed until dawn.",
+        Audios = ["guard.wav"],
+        ReferenceText = "Halt. Who goes there?",
+    },
 });
 audioSource.PlayOneShot(speech.Audio.ToAudioClip());
 ```
