@@ -1,7 +1,7 @@
 package ggen
 
 // Version is the version of this package.
-const Version = "0.1.4"
+const Version = "0.1.5"
 
 // ServerVersion is the version of the ggen server this package runs.
-const ServerVersion = "0.1.4"
+const ServerVersion = "0.1.5"
