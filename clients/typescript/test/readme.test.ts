@@ -16,10 +16,14 @@ declare global {
 }
 `;
 
-test("the README's TypeScript examples type-check", async () => {
-  const readme = await readFile(join(root, "README.md"), "utf8");
-  const blocks = [...readme.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map((m) => m[1]!);
-  assert.ok(blocks.length > 0);
+test("the TypeScript examples of the READMEs type-check", async () => {
+  const blocks: string[] = [];
+  for (const readme of ["README.md", "clients/typescript/README.md"]) {
+    const text = await readFile(join(root, readme), "utf8");
+    const found = [...text.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map((m) => m[1]!);
+    assert.ok(found.length > 0, readme);
+    blocks.push(...found);
+  }
   const dir = await temp("readme");
   try {
     const files = await Promise.all(
