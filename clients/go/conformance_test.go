@@ -67,6 +67,13 @@ func resolveMedia(value any) any {
 		if name, ok := v["$media"].(string); ok {
 			return filepath.Join(mediaDir, name)
 		}
+		if depth, ok := v["$nested"].(float64); ok {
+			nested := []any{}
+			for range int(depth) - 1 {
+				nested = []any{nested}
+			}
+			return nested
+		}
 		out := map[string]any{}
 		for key, item := range v {
 			out[key] = resolveMedia(item)

@@ -29,6 +29,11 @@ json resolve_media(const json& value) {
     if (value.contains("$media") && value["$media"].is_string()) {
       return ggen::detail::to_utf8(dir() / "media" / value["$media"].get<std::string>());
     }
+    if (value.contains("$nested") && value["$nested"].is_number_integer()) {
+      json nested = json::array();
+      for (int i = 1; i < value["$nested"].get<int>(); ++i) nested = json::array({nested});
+      return nested;
+    }
     json resolved = json::object();
     for (const auto& [key, v] : value.items()) resolved[key] = resolve_media(v);
     return resolved;

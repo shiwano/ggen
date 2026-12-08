@@ -316,19 +316,6 @@ final class GGenTest extends TestCase
         $ggen->close();
     }
 
-    public function testARequestTheSessionCannotParseFailsInsteadOfWaiting(): void
-    {
-        $ggen = $this->start();
-        $nested = [];
-        for ($i = 0; $i < 200; ++$i) {
-            $nested = [$nested];
-        }
-        $error = self::error(static fn() => $ggen->generate('krea2/image.generate', self::IMAGE, ['nested' => $nested]));
-        self::assertSame('INPUT_INVALID', $error->errorCode);
-        self::image($ggen);
-        $ggen->close();
-    }
-
     public function testEmptyParamsAndFormatsAreSentAsObjects(): void
     {
         $ggen = $this->start();

@@ -23,6 +23,7 @@ class ConformanceTest < Minitest::Test
     when Array then value.map { |v| resolve_media(v) }
     when Hash
       return File.join(DIR, "media", value["$media"]) if value["$media"].is_a?(String)
+      return (value["$nested"] - 1).times.reduce([]) { |inner, _| [inner] } if value["$nested"].is_a?(Integer)
 
       value.transform_values { |v| resolve_media(v) }
     else value
@@ -98,20 +99,22 @@ class ConformanceTest < Minitest::Test
       end
       on_log = ->(record) { logged << record }
       ggen = self.class.ggen
-      job = if c["fetch"]
-              ggen.submit_fetch(c["fetch"], on_log: on_log, &on_progress)
-            else
-              ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]), params: c["params"] || {},
-                                     formats: c["formats"], on_log: on_log, &on_progress)
-            end
+      start = lambda do
+        job = if c["fetch"]
+                ggen.submit_fetch(c["fetch"], on_log: on_log, &on_progress)
+              else
+                ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]), params: c["params"] || {},
+                                       formats: c["formats"], on_log: on_log, &on_progress)
+              end
+      end
       expect = c["expect"]
       if expect["error"] || expect["cancelled"]
-        error = assert_raises(GGen::Error) { job.result }
+        error = assert_raises(GGen::Error) { start.call.result }
         expected = expect["cancelled"] ? { "code" => "CANCELLED" } : expect["error"]
         check_error(error, expected, logged)
         return
       end
-      result = job.result
+      result = start.call.result
       check_result(result, expect, progress) unless c["fetch"]
     end
   end

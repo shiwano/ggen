@@ -477,26 +477,4 @@ public class GGenTests
         Assert.Throws<IOException>(() => a.Image.Path);
         Assert.Equal(target, b.Image.Path);
     }
-
-    [Theory]
-    [InlineData(127)]
-    [InlineData(128)]
-    public async Task ARequestNestedBeyondWhatTheSessionParsesFails(int depth)
-    {
-        using var dirs = new Dirs();
-        await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        JsonNode inner = 0;
-        for (var i = 0; i < depth - 3; i++)
-        {
-            inner = new JsonArray(inner);
-        }
-        var raw = new GGenRawRequest("krea2/image.generate")
-        {
-            Inputs = new() { ["prompt"] = "x", ["width"] = 256, ["height"] = 256, ["x"] = inner },
-        };
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        await Support.Code(ggen.GenerateAsync(raw, cancellationToken: timeout.Token), GGenErrorCode.InputInvalid);
-        await ggen.GenerateAsync(Image(1), cancellationToken: Token);
-    }
 }

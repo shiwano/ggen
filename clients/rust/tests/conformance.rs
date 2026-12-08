@@ -43,6 +43,10 @@ async fn conformance() {
 fn resolve_media(value: &Value) -> Value {
     match value {
         Value::Array(items) => items.iter().map(resolve_media).collect(),
+        Value::Object(object) if object.contains_key("$nested") => {
+            let depth = object["$nested"].as_u64().unwrap();
+            (1..depth).fold(json!([]), |inner, _| json!([inner]))
+        }
         Value::Object(object) => match object.get("$media").and_then(Value::as_str) {
             Some(name) => json!(support::media(name)),
             None => object

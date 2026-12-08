@@ -50,11 +50,18 @@ after(async () => {
   for (const d of dirs) await rm(d, { recursive: true, force: true });
 });
 
+function nest(depth: number): unknown[] {
+  let nested: unknown[] = [];
+  for (let i = 1; i < depth; i++) nested = [nested];
+  return nested;
+}
+
 function resolveMedia(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(resolveMedia);
   if (value !== null && typeof value === "object") {
     const object = value as Record<string, unknown>;
     if (typeof object.$media === "string") return join(dir, "media", object.$media);
+    if (typeof object.$nested === "number") return nest(object.$nested);
     return Object.fromEntries(Object.entries(object).map(([k, v]) => [k, resolveMedia(v)]));
   }
   return value;

@@ -4,7 +4,7 @@
 
 Each client runs `tests/conformance/cases.json` against `ggen session --engine fake` with an empty model dir, through its high-level API, with one `open` for all cases.
 
-A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the family). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `"cancel": "onProgress"` cancels the job at its first progress notification.
+A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the family). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `{"$nested": <n>}` is `<n>` arrays, each holding the next, the innermost empty. `"cancel": "onProgress"` cancels the job at its first progress notification.
 
 `expect` holds what must hold; each key is optional:
 

@@ -28,6 +28,7 @@ public class ConformanceTests
     {
         JsonValueKind.Array => new JsonArray([.. value.EnumerateArray().Select(ResolveMedia)]),
         JsonValueKind.Object when value.TryGetProperty("$media", out var name) => JsonValue.Create(Support.Media(name.GetString()!)),
+        JsonValueKind.Object when value.TryGetProperty("$nested", out var depth) => Enumerable.Range(1, depth.GetInt32() - 1).Aggregate(new JsonArray(), (inner, _) => new JsonArray(inner)),
         JsonValueKind.Object => new JsonObject(value.EnumerateObject().Select(p => KeyValuePair.Create(p.Name, ResolveMedia(p.Value)))),
         _ => JsonNode.Parse(value.GetRawText()),
     };

@@ -111,6 +111,14 @@ final class ConformanceTest extends TestCase
         if (\is_string($value['$media'] ?? null)) {
             return Support::media($value['$media']);
         }
+        if (\is_int($value['$nested'] ?? null)) {
+            $nested = [];
+            for ($i = 1; $i < $value['$nested']; ++$i) {
+                $nested = [$nested];
+            }
+
+            return $nested;
+        }
 
         return array_map(self::resolveMedia(...), $value);
     }

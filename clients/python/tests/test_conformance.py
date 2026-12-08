@@ -54,6 +54,11 @@ def resolve_media(value: Any) -> Any:
     if isinstance(value, dict):
         if isinstance(value.get("$media"), str):
             return os.path.join(DIR, "media", value["$media"])
+        if isinstance(value.get("$nested"), int):
+            nested: list[Any] = []
+            for _ in range(value["$nested"] - 1):
+                nested = [nested]
+            return nested
         return {k: resolve_media(v) for k, v in value.items()}
     return value
 
@@ -125,10 +130,10 @@ def test_sync(session: ggen.GGen, case: dict[str, Any]) -> None:
         if case.get("cancel") == "onProgress" and p.stage and job is not None:
             job.cancel()
 
-    if "fetch" in case:
-        job = session.submit_fetch(case["fetch"], on_progress=on_progress, on_log=logged.append)
-    else:
-        job = session.submit(
+    def start() -> Any:
+        if "fetch" in case:
+            return session.submit_fetch(case["fetch"], on_progress=on_progress, on_log=logged.append)
+        return session.submit(
             case["kind"],
             inputs=resolve_media(case["inputs"]),
             params=case.get("params"),
@@ -136,15 +141,18 @@ def test_sync(session: ggen.GGen, case: dict[str, Any]) -> None:
             on_progress=on_progress,
             on_log=logged.append,
         )
+
     expect = case["expect"]
+    if "error" in expect:
+        with pytest.raises(ggen.GGenError) as raised:
+            job = start()
+            job.result()
+        check_error(raised.value, expect["error"], logged)
+        return
+    job = start()
     if expect.get("cancelled"):
         with pytest.raises(concurrent.futures.CancelledError):
             job.result()
-        return
-    if "error" in expect:
-        with pytest.raises(ggen.GGenError) as raised:
-            job.result()
-        check_error(raised.value, expect["error"], logged)
         return
     result = job.result()
     if "fetch" not in case:
