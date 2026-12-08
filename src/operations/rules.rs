@@ -227,13 +227,6 @@ fn minimax_h3(request: &Value) -> Result<(), Error> {
             return Err(invalid(&format!("inputs.{key}")));
         }
     }
-    if items("guideImages").next().is_some() && params["fps"].as_i64().unwrap_or(24) != 24 {
-        return Err(error(
-            Code::InputInvalid,
-            "params.fps",
-            "visual guides require 24 fps",
-        ));
-    }
     check_videos("minimax_h3_ref2va", request)
 }
 

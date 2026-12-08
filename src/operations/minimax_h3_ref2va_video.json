@@ -122,8 +122,8 @@
     },
     "fps": {
       "type": "integer",
-      "min": 1,
-      "max": 240,
+      "min": 24,
+      "max": 24,
       "default": 24
     },
     "refImageSize": {

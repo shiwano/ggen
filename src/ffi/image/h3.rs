@@ -279,9 +279,6 @@ impl References {
         let h = inputs["height"].as_f64().unwrap();
         let mut refs = Self::default();
         for guide in items("guideImages") {
-            if request["params"]["fps"].as_i64().unwrap_or(24) != 24 {
-                return Err(Error::internal("MiniMax-H3 visual guides require 24 fps"));
-            }
             let pixels = refs.guide_pixels(guide["file"].as_str().unwrap(), w, h)?;
             let index = guide["frame"].as_i64().unwrap();
             refs.blocks.push(format!(

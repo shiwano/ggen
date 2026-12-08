@@ -3360,8 +3360,8 @@
               },
               "fps": {
                 "default": 24,
-                "maximum": 240,
-                "minimum": 1,
+                "maximum": 24,
+                "minimum": 24,
                 "type": "integer"
               },
               "length": {
