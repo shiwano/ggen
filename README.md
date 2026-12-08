@@ -429,20 +429,7 @@ await using ggen = await GGen.open({
 });
 ```
 
-## HTTP API
-
-`ggen serve` exposes the HTTP API. The OpenAPI 3.1 definition is in [openapi.json](openapi.json) and served at `GET /v1/openapi.json`.
-
-```sh
-ggen serve --port 8080 &
-api=http://127.0.0.1:8080/v1
-curl -fsS -X PUT -H 'Content-Type: application/json' \
-  --data-binary @examples/requests/krea2-image-generate.json "$api/jobs/teapot"
-curl -fsS "$api/jobs/teapot"
-curl -fsS "$api/jobs/teapot/outputs/image" -o teapot.png
-```
-
-The job ID is an idempotency key: resubmitting the same request with the same ID returns the existing job.
+`ggen serve` exposes an HTTP API, defined in [openapi.json](openapi.json) and served at `GET /v1/openapi.json`, for languages without a client.
 
 ## Engines
 
