@@ -39,7 +39,7 @@ make licenses                                # regenerate licenses/crates.txt
 
 ### Operations
 
-A **family** is a model line (`krea2`, `ltx2`); an **operation** is what it does (`image.generate`, `audio.speech`). Each pair is one `src/operations/<name>.json`, registered in `src/operations/registry.rs`. `validate` checks the request, with the rules of one family in `src/operations/rules.rs`; `src/server/media.rs` checks the uploads it references.
+A **family** is a model as its engine names it (`krea2`, `qwen_image_2_1`); an **operation** is what it does (`image.generate`, `audio.speech`); a **variant** is a version of an operation whose inputs differ from the family's default (`ref2va`). The kind is `<family>[:<variant>]/<operation>`. An incompatible new version of a model is a new family (`zonos2`, `zonos3`); a compatible one replaces the default weights. Each kind is one `src/operations/<name>.json`, registered in `src/operations/registry.rs`. `validate` checks the request, with the rules of one family in `src/operations/rules.rs`; `src/server/media.rs` checks the uploads it references.
 
 `openapi.json` is generated: the job request bodies from the registry, everything else from `src/openapi_base.json`. So is `docs/operations/`, one page per family from the registry. After changing the API or the registry, run `make openapi`.
 

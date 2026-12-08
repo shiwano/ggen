@@ -2,7 +2,7 @@
 
 # ltx2
 
-## video.generate
+## ltx2/video.generate
 
 Model: https://huggingface.co/Lightricks/LTX-2.5
 

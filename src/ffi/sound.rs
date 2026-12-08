@@ -121,11 +121,6 @@ impl AudioSession {
         package: tempfile::TempDir,
         backend: &str,
     ) -> Result<Self, Error> {
-        let family = if family == "qwen3_tts_design" {
-            "qwen3_tts"
-        } else {
-            family
-        };
         let model_spec = match family {
             "fish_drama3" => include_str!("../../engines/audio.cpp/model_specs/fish_drama3.json"),
             "qwen3_asr" => include_str!("../../engines/audio.cpp/model_specs/qwen3_asr.json"),

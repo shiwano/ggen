@@ -1,5 +1,5 @@
 {
-  "kind": "minimax_h3_ref2va/video.generate",
+  "kind": "minimax_h3:ref2va/video.generate",
   "components": {
     "diffusionModel": {
       "loras": [

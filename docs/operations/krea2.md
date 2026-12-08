@@ -2,7 +2,7 @@
 
 # krea2
 
-## image.generate
+## krea2/image.generate
 
 Model: https://huggingface.co/krea/Krea-2-Turbo
 

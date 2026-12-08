@@ -2,7 +2,7 @@
 
 # relay_vsr
 
-## video.upscale
+## relay_vsr/video.upscale
 
 Model: https://huggingface.co/lightx2v/RelayVSR_X2
 

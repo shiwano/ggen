@@ -2,7 +2,7 @@
 
 # yue2
 
-## audio.generate
+## yue2/audio.generate
 
 Model: https://huggingface.co/m-a-p/YuE2-3B
 

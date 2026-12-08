@@ -224,10 +224,7 @@ fn fake_engine_fetch_succeeds_without_downloading() {
     let dir = tempfile::tempdir().unwrap();
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let created = jobs
-        .submit(
-            "fetch",
-            json!({"kind": "fetch", "family": "minimax_h3_ref2va"}),
-        )
+        .submit("fetch", json!({"kind": "fetch", "family": "minimax_h3"}))
         .unwrap();
     assert_eq!(created.job["status"], "succeeded");
     assert_eq!(
@@ -236,7 +233,13 @@ fn fake_engine_fetch_succeeds_without_downloading() {
             .unwrap()
             .keys()
             .collect::<Vec<_>>(),
-        ["audioVae", "diffusionModel", "llm", "vae"]
+        [
+            "audioVae",
+            "diffusionModel",
+            "llm",
+            "ref2va:diffusionModel",
+            "vae"
+        ]
     );
     jobs.stop();
     worker.join().unwrap();

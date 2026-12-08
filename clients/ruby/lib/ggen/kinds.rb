@@ -16,16 +16,16 @@ class GGen
     "kandinsky_imagesr/image.upscale" => ["images"].freeze,
     "krea2/image.generate" => [].freeze,
     "ltx2/video.generate" => ["images"].freeze,
-    "minimax_h3_fl2va/video.generate" => ["images"].freeze,
+    "minimax_h3/video.generate" => ["images"].freeze,
+    "minimax_h3:ref2va/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
     "minimax_h3_image/image.edit" => ["images"].freeze,
-    "minimax_h3_ref2va/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
     "minimax_music3/audio.generate" => [].freeze,
     "moss_image/image.generate" => [].freeze,
     "moss_soundeffect/audio.generate" => [].freeze,
     "qwen3_tts/audio.speech" => ["audios"].freeze,
-    "qwen3_tts_design/audio.speech" => [].freeze,
-    "qwen_image/image.edit" => ["images"].freeze,
-    "qwen_image/image.generate" => [].freeze,
+    "qwen3_tts:voicedesign/audio.speech" => [].freeze,
+    "qwen_image_2_1/image.edit" => ["images"].freeze,
+    "qwen_image_2_1/image.generate" => [].freeze,
     "relay_vsr/video.upscale" => ["videos"].freeze,
     "seedvr2/video.upscale" => ["videos"].freeze,
     "stable_audio/audio.generate" => [].freeze,
@@ -53,22 +53,22 @@ class GGen
     class Ltx2VideoGenerateFrames < Result; end
     class Ltx2VideoGenerateFrame < Result; end
     class Ltx2VideoGenerateAudio < Result; end
-    class MinimaxH3Fl2vaVideoGenerate < Result; end
-    class MinimaxH3Fl2vaVideoGenerateFrames < Result; end
-    class MinimaxH3Fl2vaVideoGenerateFrame < Result; end
-    class MinimaxH3Fl2vaVideoGenerateAudio < Result; end
-    class MinimaxH3ImageImageEdit < Result; end
+    class MinimaxH3VideoGenerate < Result; end
+    class MinimaxH3VideoGenerateFrames < Result; end
+    class MinimaxH3VideoGenerateFrame < Result; end
+    class MinimaxH3VideoGenerateAudio < Result; end
     class MinimaxH3Ref2vaVideoGenerate < Result; end
     class MinimaxH3Ref2vaVideoGenerateFrames < Result; end
     class MinimaxH3Ref2vaVideoGenerateFrame < Result; end
     class MinimaxH3Ref2vaVideoGenerateAudio < Result; end
+    class MinimaxH3ImageImageEdit < Result; end
     class MinimaxMusic3AudioGenerate < Result; end
     class MossImageImageGenerate < Result; end
     class MossSoundeffectAudioGenerate < Result; end
     class Qwen3TtsAudioSpeech < Result; end
-    class Qwen3TtsDesignAudioSpeech < Result; end
-    class QwenImageImageEdit < Result; end
-    class QwenImageImageGenerate < Result; end
+    class Qwen3TtsVoicedesignAudioSpeech < Result; end
+    class QwenImage21ImageEdit < Result; end
+    class QwenImage21ImageGenerate < Result; end
     class RelayVsrVideoUpscale < Result; end
     class RelayVsrVideoUpscaleFrames < Result; end
     class RelayVsrVideoUpscaleFrame < Result; end
@@ -100,16 +100,16 @@ class GGen
     "kandinsky_imagesr/image.upscale" => { default: Kinds::KandinskyImagesrImageUpscale }.freeze,
     "krea2/image.generate" => { default: Kinds::Krea2ImageGenerate }.freeze,
     "ltx2/video.generate" => { default: Kinds::Ltx2VideoGenerate, frames: Kinds::Ltx2VideoGenerateFrames, frame: Kinds::Ltx2VideoGenerateFrame, audio: Kinds::Ltx2VideoGenerateAudio }.freeze,
-    "minimax_h3_fl2va/video.generate" => { default: Kinds::MinimaxH3Fl2vaVideoGenerate, frames: Kinds::MinimaxH3Fl2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Fl2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Fl2vaVideoGenerateAudio }.freeze,
+    "minimax_h3/video.generate" => { default: Kinds::MinimaxH3VideoGenerate, frames: Kinds::MinimaxH3VideoGenerateFrames, frame: Kinds::MinimaxH3VideoGenerateFrame, audio: Kinds::MinimaxH3VideoGenerateAudio }.freeze,
+    "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
     "minimax_h3_image/image.edit" => { default: Kinds::MinimaxH3ImageImageEdit }.freeze,
-    "minimax_h3_ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
     "minimax_music3/audio.generate" => { default: Kinds::MinimaxMusic3AudioGenerate }.freeze,
     "moss_image/image.generate" => { default: Kinds::MossImageImageGenerate }.freeze,
     "moss_soundeffect/audio.generate" => { default: Kinds::MossSoundeffectAudioGenerate }.freeze,
     "qwen3_tts/audio.speech" => { default: Kinds::Qwen3TtsAudioSpeech }.freeze,
-    "qwen3_tts_design/audio.speech" => { default: Kinds::Qwen3TtsDesignAudioSpeech }.freeze,
-    "qwen_image/image.edit" => { default: Kinds::QwenImageImageEdit }.freeze,
-    "qwen_image/image.generate" => { default: Kinds::QwenImageImageGenerate }.freeze,
+    "qwen3_tts:voicedesign/audio.speech" => { default: Kinds::Qwen3TtsVoicedesignAudioSpeech }.freeze,
+    "qwen_image_2_1/image.edit" => { default: Kinds::QwenImage21ImageEdit }.freeze,
+    "qwen_image_2_1/image.generate" => { default: Kinds::QwenImage21ImageGenerate }.freeze,
     "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
     "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,

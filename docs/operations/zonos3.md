@@ -2,7 +2,7 @@
 
 # zonos3
 
-## audio.speech
+## zonos3/audio.speech
 
 Model: https://huggingface.co/Zyphra/ZONOS3-Mini
 

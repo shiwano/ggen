@@ -1,5 +1,5 @@
 {
-  "kind": "qwen3_tts_design/audio.speech",
+  "kind": "qwen3_tts:voicedesign/audio.speech",
   "inputs": {
     "prompt": "Good morning.",
     "instruct": "A calm middle-aged man with a deep, warm voice."

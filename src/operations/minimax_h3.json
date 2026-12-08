@@ -1,5 +1,5 @@
 {
-  "family": "minimax_h3_fl2va",
+  "family": "minimax_h3",
   "operation": "video.generate",
   "homepage": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
   "components": {

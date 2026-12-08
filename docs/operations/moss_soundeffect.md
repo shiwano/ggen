@@ -2,7 +2,7 @@
 
 # moss_soundeffect
 
-## audio.generate
+## moss_soundeffect/audio.generate
 
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0
 

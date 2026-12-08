@@ -2,7 +2,7 @@
 
 # kandinsky_imagesr
 
-## image.upscale
+## kandinsky_imagesr/image.upscale
 
 Model: https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0
 

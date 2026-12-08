@@ -2,7 +2,7 @@
 
 # voxcpm2
 
-## audio.speech
+## voxcpm2/audio.speech
 
 Model: https://huggingface.co/openbmb/VoxCPM2
 

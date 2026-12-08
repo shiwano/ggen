@@ -8,11 +8,11 @@ use std::{
 static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
     [
         include_str!("krea2.json"),
+        include_str!("minimax_h3.json"),
         include_str!("minimax_h3_ref2va.json"),
-        include_str!("minimax_h3_fl2va.json"),
         include_str!("minimax_h3_image.json"),
-        include_str!("qwen_image_generate.json"),
-        include_str!("qwen_image.json"),
+        include_str!("qwen_image_2_1_generate.json"),
+        include_str!("qwen_image_2_1.json"),
         include_str!("moss_image.json"),
         include_str!("flux3.json"),
         include_str!("flux3_edit.json"),
@@ -29,7 +29,7 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("zonos2.json"),
         include_str!("fish_drama3.json"),
         include_str!("qwen3_tts.json"),
-        include_str!("qwen3_tts_design.json"),
+        include_str!("qwen3_tts_voicedesign.json"),
         include_str!("zonos3.json"),
         include_str!("voxcpm2.json"),
         include_str!("irodori_tts.json"),
@@ -41,15 +41,25 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
     .iter()
     .map(|source| {
         let mut operation: Value = serde_json::from_str(source).unwrap();
-        let kind = [&operation["family"], &operation["operation"]]
-            .map(|s| s.as_str().unwrap())
-            .join("/");
-        operation["kind"] = json!(kind);
+        operation["kind"] = json!(format!(
+            "{}/{}",
+            model(&operation),
+            operation["operation"].as_str().unwrap()
+        ));
         operation["requestSchema"] = json!(crate::openapi::request_name(&operation));
         operation
     })
     .collect()
 });
+
+/// `<family>[:<variant>]`, the kind without its operation.
+pub fn model(operation: &Value) -> String {
+    let family = operation["family"].as_str().unwrap();
+    match operation["variant"].as_str() {
+        Some(variant) => format!("{family}:{variant}"),
+        None => family.to_owned(),
+    }
+}
 
 pub fn operations() -> Value {
     json!({"operations": &*REGISTRY})
@@ -270,16 +280,27 @@ pub fn families() -> Vec<&'static str> {
     families
 }
 
+/// A component whose default differs from the default variant's is keyed `<variant>:<key>`.
 pub fn fetch_components(family: &str) -> serde_json::Map<String, Value> {
-    let mut components = serde_json::Map::new();
-    for operation in REGISTRY
+    let mut operations: Vec<_> = REGISTRY
         .iter()
         .filter(|operation| operation["family"] == family)
-    {
+        .collect();
+    operations.sort_by_key(|operation| operation["variant"].is_string());
+    let mut components = serde_json::Map::new();
+    for operation in operations {
         for (key, definition) in operation["components"].as_object().unwrap() {
-            if definition.get("default").is_some() && !components.contains_key(key) {
-                components.insert(key.clone(), definition.clone());
-            }
+            let Some(default) = definition.get("default") else {
+                continue;
+            };
+            let key = match (components.get(key), operation["variant"].as_str()) {
+                (None, _) => key.clone(),
+                (Some(first), Some(variant)) if first["default"] != *default => {
+                    format!("{variant}:{key}")
+                }
+                _ => continue,
+            };
+            components.entry(key).or_insert_with(|| definition.clone());
         }
     }
     components
@@ -461,12 +482,17 @@ pub fn validate_with(
             }
         }
     }
-    super::rules::check(family, &normalized)?;
+    super::rules::check(family, operation["variant"].as_str(), &normalized)?;
     normalized["formats"] = formats.into();
     Ok(normalized)
 }
 
 #[cfg(feature = "native")]
-pub fn package_files(family: &str) -> Option<&'static serde_json::Map<String, Value>> {
-    REGISTRY.iter().find(|s|s["family"]==family && s["components"]["model"]["packageFile"].is_string())?["components"].as_object()
+pub fn package_files(request: &Value) -> Option<&'static serde_json::Map<String, Value>> {
+    REGISTRY.iter().find(|s| {
+        s["family"] == request["family"]
+            && s["variant"] == request["variant"]
+            && s["components"]["model"]["packageFile"].is_string()
+    })?["components"]
+        .as_object()
 }

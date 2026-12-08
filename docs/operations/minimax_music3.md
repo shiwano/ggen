@@ -2,7 +2,7 @@
 
 # minimax_music3
 
-## audio.generate
+## minimax_music3/audio.generate
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-Music3
 

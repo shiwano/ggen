@@ -2,7 +2,7 @@
 
 # minimax_h3_image
 
-## image.edit
+## minimax_h3_image/image.edit
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image
 

@@ -2,7 +2,7 @@
 
 # z_image
 
-## image.generate
+## z_image/image.generate
 
 Model: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
 

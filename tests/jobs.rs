@@ -137,7 +137,7 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     let dir = tempfile::tempdir().unwrap();
     let mut request = support::with_default_components(
         serde_json::from_str(include_str!(
-            "../examples/requests/minimax_h3_ref2va-video-generate.json"
+            "../examples/requests/minimax_h3.ref2va-video-generate.json"
         ))
         .unwrap(),
     );
@@ -388,7 +388,7 @@ fn loras_are_resolved_and_change_the_session() {
     });
     let run = |id: &str, strength: f64| {
         let c = json!({"file":"weights"});
-        let request = json!({"kind":"minimax_h3_ref2va/video.generate",
+        let request = json!({"kind":"minimax_h3:ref2va/video.generate",
             "components":{"diffusionModel":{"file":"weights","loras":[{"file":"turbo","strength":strength}]},
                 "llm":c,"vae":c,"audioVae":c},
             "inputs":{"prompt":"a","width":320,"height":192},"params":{"seed":1},
@@ -415,6 +415,46 @@ fn loras_are_resolved_and_change_the_session() {
             "vae"
         ]
     );
+    jobs.stop();
+    thread.join().unwrap();
+}
+
+#[test]
+fn a_variant_loads_its_own_session_and_is_reported_as_loaded() {
+    static LOADS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("weights"), []).unwrap();
+    let (jobs, thread) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), |_, _, _| {
+        LOADS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Ok(Box::new(TestSession))
+    });
+    let run = |id: &str, kind: &str| {
+        let c = json!({"file":"weights"});
+        let request = json!({"kind":kind,
+            "components":{"diffusionModel":c,"llm":c,"vae":c,"audioVae":c},
+            "inputs":{"prompt":"a","width":320,"height":192},"params":{"seed":1},
+            "formats":{"images":"png"}});
+        jobs.submit(id, request).unwrap();
+        let mut job = jobs.get(id, None, 0).unwrap();
+        while job["status"] != "succeeded" {
+            assert_ne!(job["status"], "failed", "{job}");
+            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
+        }
+        let mut loaded = jobs.loaded();
+        assert_eq!(loaded["configId"], job["configId"]);
+        assert_response("LoadedSession", &loaded);
+        loaded.as_object_mut().unwrap().remove("configId");
+        loaded
+    };
+    assert_eq!(
+        run("ref2va", "minimax_h3:ref2va/video.generate"),
+        json!({"family": "minimax_h3", "variant": "ref2va"})
+    );
+    assert_eq!(
+        run("default", "minimax_h3/video.generate"),
+        json!({"family": "minimax_h3"})
+    );
+    assert_eq!(LOADS.load(std::sync::atomic::Ordering::Relaxed), 2);
     jobs.stop();
     thread.join().unwrap();
 }

@@ -77,29 +77,24 @@ class GGen
       def fetch: (:audio | "audio") -> Audio
     end
 
-    class MinimaxH3Fl2vaVideoGenerate < Result
+    class MinimaxH3VideoGenerate < Result
       def []: (:video | "video") -> Video
       def fetch: (:video | "video") -> Video
     end
 
-    class MinimaxH3Fl2vaVideoGenerateFrames < Result
+    class MinimaxH3VideoGenerateFrames < Result
       def []: (:frames | "frames") -> Images
       def fetch: (:frames | "frames") -> Images
     end
 
-    class MinimaxH3Fl2vaVideoGenerateFrame < Result
+    class MinimaxH3VideoGenerateFrame < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
     end
 
-    class MinimaxH3Fl2vaVideoGenerateAudio < Result
+    class MinimaxH3VideoGenerateAudio < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
-    end
-
-    class MinimaxH3ImageImageEdit < Result
-      def []: (:image | "image") -> Image
-      def fetch: (:image | "image") -> Image
     end
 
     class MinimaxH3Ref2vaVideoGenerate < Result
@@ -122,6 +117,11 @@ class GGen
       def fetch: (:audio | "audio") -> Audio
     end
 
+    class MinimaxH3ImageImageEdit < Result
+      def []: (:image | "image") -> Image
+      def fetch: (:image | "image") -> Image
+    end
+
     class MinimaxMusic3AudioGenerate < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
@@ -142,17 +142,17 @@ class GGen
       def fetch: (:audio | "audio") -> Audio
     end
 
-    class Qwen3TtsDesignAudioSpeech < Result
+    class Qwen3TtsVoicedesignAudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
     end
 
-    class QwenImageImageEdit < Result
+    class QwenImage21ImageEdit < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
     end
 
-    class QwenImageImageGenerate < Result
+    class QwenImage21ImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
     end
@@ -246,24 +246,24 @@ class GGen
              | ("ltx2/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ltx2VideoGenerateFrame
              | ("ltx2/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ltx2VideoGenerateAudio
              | ("ltx2/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::Ltx2VideoGenerate | Kinds::Ltx2VideoGenerateFrames | Kinds::Ltx2VideoGenerateFrame | Kinds::Ltx2VideoGenerateAudio)
-             | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Fl2vaVideoGenerate
-             | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Fl2vaVideoGenerateFrames
-             | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Fl2vaVideoGenerateFrame
-             | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Fl2vaVideoGenerateAudio
-             | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::MinimaxH3Fl2vaVideoGenerate | Kinds::MinimaxH3Fl2vaVideoGenerateFrames | Kinds::MinimaxH3Fl2vaVideoGenerateFrame | Kinds::MinimaxH3Fl2vaVideoGenerateAudio)
+             | ("minimax_h3/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3VideoGenerate
+             | ("minimax_h3/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3VideoGenerateFrames
+             | ("minimax_h3/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3VideoGenerateFrame
+             | ("minimax_h3/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3VideoGenerateAudio
+             | ("minimax_h3/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::MinimaxH3VideoGenerate | Kinds::MinimaxH3VideoGenerateFrames | Kinds::MinimaxH3VideoGenerateFrame | Kinds::MinimaxH3VideoGenerateAudio)
+             | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerate
+             | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerateFrames
+             | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerateFrame
+             | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerateAudio
+             | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::MinimaxH3Ref2vaVideoGenerate | Kinds::MinimaxH3Ref2vaVideoGenerateFrames | Kinds::MinimaxH3Ref2vaVideoGenerateFrame | Kinds::MinimaxH3Ref2vaVideoGenerateAudio)
              | ("minimax_h3_image/image.edit" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3ImageImageEdit
-             | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerate
-             | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerateFrames
-             | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerateFrame
-             | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3Ref2vaVideoGenerateAudio
-             | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::MinimaxH3Ref2vaVideoGenerate | Kinds::MinimaxH3Ref2vaVideoGenerateFrames | Kinds::MinimaxH3Ref2vaVideoGenerateFrame | Kinds::MinimaxH3Ref2vaVideoGenerateAudio)
              | ("minimax_music3/audio.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxMusic3AudioGenerate
              | ("moss_image/image.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MossImageImageGenerate
              | ("moss_soundeffect/audio.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MossSoundeffectAudioGenerate
              | ("qwen3_tts/audio.speech" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Qwen3TtsAudioSpeech
-             | ("qwen3_tts_design/audio.speech" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Qwen3TtsDesignAudioSpeech
-             | ("qwen_image/image.edit" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImageImageEdit
-             | ("qwen_image/image.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImageImageGenerate
+             | ("qwen3_tts:voicedesign/audio.speech" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Qwen3TtsVoicedesignAudioSpeech
+             | ("qwen_image_2_1/image.edit" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImage21ImageEdit
+             | ("qwen_image_2_1/image.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImage21ImageGenerate
              | ("relay_vsr/video.upscale" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscale
              | ("relay_vsr/video.upscale" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscaleFrames
              | ("relay_vsr/video.upscale" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscaleFrame
@@ -298,24 +298,24 @@ class GGen
            | ("ltx2/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ltx2VideoGenerateFrame]
            | ("ltx2/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ltx2VideoGenerateAudio]
            | ("ltx2/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::Ltx2VideoGenerate | Kinds::Ltx2VideoGenerateFrames | Kinds::Ltx2VideoGenerateFrame | Kinds::Ltx2VideoGenerateAudio)]
-           | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Fl2vaVideoGenerate]
-           | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Fl2vaVideoGenerateFrames]
-           | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Fl2vaVideoGenerateFrame]
-           | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Fl2vaVideoGenerateAudio]
-           | ("minimax_h3_fl2va/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::MinimaxH3Fl2vaVideoGenerate | Kinds::MinimaxH3Fl2vaVideoGenerateFrames | Kinds::MinimaxH3Fl2vaVideoGenerateFrame | Kinds::MinimaxH3Fl2vaVideoGenerateAudio)]
+           | ("minimax_h3/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3VideoGenerate]
+           | ("minimax_h3/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3VideoGenerateFrames]
+           | ("minimax_h3/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3VideoGenerateFrame]
+           | ("minimax_h3/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3VideoGenerateAudio]
+           | ("minimax_h3/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::MinimaxH3VideoGenerate | Kinds::MinimaxH3VideoGenerateFrames | Kinds::MinimaxH3VideoGenerateFrame | Kinds::MinimaxH3VideoGenerateAudio)]
+           | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerate]
+           | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerateFrames]
+           | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerateFrame]
+           | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerateAudio]
+           | ("minimax_h3:ref2va/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::MinimaxH3Ref2vaVideoGenerate | Kinds::MinimaxH3Ref2vaVideoGenerateFrames | Kinds::MinimaxH3Ref2vaVideoGenerateFrame | Kinds::MinimaxH3Ref2vaVideoGenerateAudio)]
            | ("minimax_h3_image/image.edit" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3ImageImageEdit]
-           | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerate]
-           | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerateFrames]
-           | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerateFrame]
-           | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, formats: { audio: "wav" | "ogg" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3Ref2vaVideoGenerateAudio]
-           | ("minimax_h3_ref2va/video.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::MinimaxH3Ref2vaVideoGenerate | Kinds::MinimaxH3Ref2vaVideoGenerateFrames | Kinds::MinimaxH3Ref2vaVideoGenerateFrame | Kinds::MinimaxH3Ref2vaVideoGenerateAudio)]
            | ("minimax_music3/audio.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxMusic3AudioGenerate]
            | ("moss_image/image.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MossImageImageGenerate]
            | ("moss_soundeffect/audio.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MossSoundeffectAudioGenerate]
            | ("qwen3_tts/audio.speech" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Qwen3TtsAudioSpeech]
-           | ("qwen3_tts_design/audio.speech" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Qwen3TtsDesignAudioSpeech]
-           | ("qwen_image/image.edit" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImageImageEdit]
-           | ("qwen_image/image.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImageImageGenerate]
+           | ("qwen3_tts:voicedesign/audio.speech" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Qwen3TtsVoicedesignAudioSpeech]
+           | ("qwen_image_2_1/image.edit" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImage21ImageEdit]
+           | ("qwen_image_2_1/image.generate" kind, inputs: json_object, ?formats: json_object?, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImage21ImageGenerate]
            | ("relay_vsr/video.upscale" kind, inputs: json_object, ?formats: { ?video: "webm" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscale]
            | ("relay_vsr/video.upscale" kind, inputs: json_object, formats: { images: "png" }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscaleFrames]
            | ("relay_vsr/video.upscale" kind, inputs: json_object, formats: { image: "png", frame: Integer }, ?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscaleFrame]

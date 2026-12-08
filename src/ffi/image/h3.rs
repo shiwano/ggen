@@ -298,7 +298,7 @@ impl References {
                 (frames * 5 + 1) / 3 - (5 * index + 2) / 3,
             )?;
         }
-        let keyframes = request["family"] == "minimax_h3_fl2va";
+        let keyframes = request["variant"].is_null();
         for (index, image) in items("images").filter(|_| keyframes).enumerate() {
             let pixels = refs.guide_pixels(image.as_str().unwrap(), w, h)?;
             refs.visual(&format!("visual_latent(vae, {pixels}, rng)"));
@@ -700,7 +700,7 @@ fn audio_guide_graph_compiles_without_loading_weights() {
 fn keyframes_are_cropped_to_the_output_size() {
     let image = "tests/models/media/reference.png";
     let request = serde_json::json!({
-        "family": "minimax_h3_fl2va",
+        "family": "minimax_h3",
         "inputs": {"width": 32, "height": 1024, "images": [image, image]},
         "params": {},
     });

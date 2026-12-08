@@ -22,10 +22,12 @@ pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
                 .is_empty())
 }
 
-pub(super) fn check(family: &str, request: &Value) -> Result<(), Error> {
+pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
+    if (family, variant) == ("minimax_h3", Some("ref2va")) {
+        return minimax_h3_ref2va(request);
+    }
     match family {
         "seedvr2" => seedvr2(request),
-        "minimax_h3_ref2va" => minimax_h3(request),
         "fibo2" => fibo2(request),
         "ideogram4" => ideogram4(request),
         "ltx2" => ltx2(request),
@@ -178,7 +180,7 @@ pub(crate) fn check_frame(request: &Value) -> Result<(), Error> {
     };
     let length = request["params"]["length"].as_i64();
     let count = match request["family"].as_str() {
-        Some("minimax_h3_ref2va" | "minimax_h3_fl2va") => length.map(h3_frame_count),
+        Some("minimax_h3") => length.map(h3_frame_count),
         _ => length,
     }
     .map(|count| count as u64)
@@ -240,7 +242,7 @@ fn ltx2(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-fn minimax_h3(request: &Value) -> Result<(), Error> {
+fn minimax_h3_ref2va(request: &Value) -> Result<(), Error> {
     let inputs = &request["inputs"];
     let params = &request["params"];
     let items = |key: &str| inputs[key].as_array().into_iter().flatten();
@@ -254,13 +256,10 @@ fn minimax_h3(request: &Value) -> Result<(), Error> {
             return Err(invalid(&format!("inputs.{key}")));
         }
     }
-    check_videos("minimax_h3_ref2va", request)
+    check_videos(request)
 }
 
-pub(crate) fn check_videos(family: &str, request: &Value) -> Result<(), Error> {
-    if family != "minimax_h3_ref2va" {
-        return Ok(());
-    }
+pub(crate) fn check_videos(request: &Value) -> Result<(), Error> {
     let videos = request["inputs"]["videos"].as_array().into_iter().flatten();
     for (i, video) in videos.enumerate() {
         let Some(frames) = video["frames"].as_array() else {

@@ -2,7 +2,7 @@
 
 # fibo2
 
-## image.generate
+## fibo2/image.generate
 
 Model: https://huggingface.co/briaai/Fibo-2.0-dev
 
@@ -33,7 +33,7 @@ Model: https://huggingface.co/briaai/Fibo-2.0-dev
 | `seed`      | `integer` |          |            | 0–9007199254740991 |             |
 | `steps`     | `integer` |          | `50`       | 1–10000            |             |
 
-## image.edit
+## fibo2/image.edit
 
 Model: https://huggingface.co/briaai/Fibo-2.0-dev
 

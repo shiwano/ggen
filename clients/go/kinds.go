@@ -22,36 +22,36 @@ const (
 
 // The input keys of each kind that hold files.
 var mediaInputs = map[string][]string{
-	"ace_step/audio.generate":          {},
-	"anima/image.generate":             {},
-	"fibo2/image.edit":                 {"images"},
-	"fibo2/image.generate":             {},
-	"fish_drama3/audio.speech":         {"audios"},
-	"flux3/image.edit":                 {"images"},
-	"flux3/image.generate":             {},
-	"ideogram4/image.generate":         {},
-	"irodori_tts/audio.speech":         {"audios"},
-	"kandinsky_imagesr/image.upscale":  {"images"},
-	"krea2/image.generate":             {},
-	"ltx2/video.generate":              {"images"},
-	"minimax_h3_fl2va/video.generate":  {"images"},
-	"minimax_h3_image/image.edit":      {"images"},
-	"minimax_h3_ref2va/video.generate": {"audios", "guideAudios", "guideImages", "images", "videos"},
-	"minimax_music3/audio.generate":    {},
-	"moss_image/image.generate":        {},
-	"moss_soundeffect/audio.generate":  {},
-	"qwen3_tts/audio.speech":           {"audios"},
-	"qwen3_tts_design/audio.speech":    {},
-	"qwen_image/image.edit":            {"images"},
-	"qwen_image/image.generate":        {},
-	"relay_vsr/video.upscale":          {"videos"},
-	"seedvr2/video.upscale":            {"videos"},
-	"stable_audio/audio.generate":      {},
-	"voxcpm2/audio.speech":             {"audios"},
-	"yue2/audio.generate":              {},
-	"z_image/image.generate":           {},
-	"zonos2/audio.speech":              {"audios"},
-	"zonos3/audio.speech":              {"audios"},
+	"ace_step/audio.generate":            {},
+	"anima/image.generate":               {},
+	"fibo2/image.edit":                   {"images"},
+	"fibo2/image.generate":               {},
+	"fish_drama3/audio.speech":           {"audios"},
+	"flux3/image.edit":                   {"images"},
+	"flux3/image.generate":               {},
+	"ideogram4/image.generate":           {},
+	"irodori_tts/audio.speech":           {"audios"},
+	"kandinsky_imagesr/image.upscale":    {"images"},
+	"krea2/image.generate":               {},
+	"ltx2/video.generate":                {"images"},
+	"minimax_h3/video.generate":          {"images"},
+	"minimax_h3:ref2va/video.generate":   {"audios", "guideAudios", "guideImages", "images", "videos"},
+	"minimax_h3_image/image.edit":        {"images"},
+	"minimax_music3/audio.generate":      {},
+	"moss_image/image.generate":          {},
+	"moss_soundeffect/audio.generate":    {},
+	"qwen3_tts/audio.speech":             {"audios"},
+	"qwen3_tts:voicedesign/audio.speech": {},
+	"qwen_image_2_1/image.edit":          {"images"},
+	"qwen_image_2_1/image.generate":      {},
+	"relay_vsr/video.upscale":            {"videos"},
+	"seedvr2/video.upscale":              {"videos"},
+	"stable_audio/audio.generate":        {},
+	"voxcpm2/audio.speech":               {"audios"},
+	"yue2/audio.generate":                {},
+	"z_image/image.generate":             {},
+	"zonos2/audio.speech":                {"audios"},
+	"zonos3/audio.speech":                {"audios"},
 }
 
 // AceStepAudioGenerate is a request of "ace_step/audio.generate".
@@ -674,24 +674,24 @@ func (Ltx2VideoGenerate) newResult(r *Result) (*Ltx2VideoGenerateResult, error) 
 	return result, nil
 }
 
-// MinimaxH3Fl2vaVideoGenerate is a request of "minimax_h3_fl2va/video.generate".
-type MinimaxH3Fl2vaVideoGenerate struct {
-	Inputs     MinimaxH3Fl2vaVideoGenerateInputs     `json:"inputs"`
-	Params     MinimaxH3Fl2vaVideoGenerateParams     `json:"params"`
-	Formats    VideoFormats                          `json:"formats,omitzero"`
-	Components MinimaxH3Fl2vaVideoGenerateComponents `json:"components,omitzero"`
+// MinimaxH3VideoGenerate is a request of "minimax_h3/video.generate".
+type MinimaxH3VideoGenerate struct {
+	Inputs     MinimaxH3VideoGenerateInputs     `json:"inputs"`
+	Params     MinimaxH3VideoGenerateParams     `json:"params"`
+	Formats    VideoFormats                     `json:"formats,omitzero"`
+	Components MinimaxH3VideoGenerateComponents `json:"components,omitzero"`
 }
 
-// MinimaxH3Fl2vaVideoGenerateInputs are the inputs of "minimax_h3_fl2va/video.generate".
-type MinimaxH3Fl2vaVideoGenerateInputs struct {
+// MinimaxH3VideoGenerateInputs are the inputs of "minimax_h3/video.generate".
+type MinimaxH3VideoGenerateInputs struct {
 	Height int     `json:"height"`
 	Images []Media `json:"images,omitempty"`
 	Prompt string  `json:"prompt"`
 	Width  int     `json:"width"`
 }
 
-// MinimaxH3Fl2vaVideoGenerateParams are the params of "minimax_h3_fl2va/video.generate"; nil takes the default.
-type MinimaxH3Fl2vaVideoGenerateParams struct {
+// MinimaxH3VideoGenerateParams are the params of "minimax_h3/video.generate"; nil takes the default.
+type MinimaxH3VideoGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	FPS       *int     `json:"fps,omitempty"`
 	Length    *int     `json:"length,omitempty"`
@@ -701,16 +701,16 @@ type MinimaxH3Fl2vaVideoGenerateParams struct {
 	Steps     *int     `json:"steps,omitempty"`
 }
 
-// MinimaxH3Fl2vaVideoGenerateComponents are the components of "minimax_h3_fl2va/video.generate"; nil takes the default.
-type MinimaxH3Fl2vaVideoGenerateComponents struct {
+// MinimaxH3VideoGenerateComponents are the components of "minimax_h3/video.generate"; nil takes the default.
+type MinimaxH3VideoGenerateComponents struct {
 	AudioVAE       *Component          `json:"audioVae,omitempty"`
 	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
 	LLM            *ComponentWithLoras `json:"llm,omitempty"`
 	VAE            *Component          `json:"vae,omitempty"`
 }
 
-// MinimaxH3Fl2vaVideoGenerateResult is the result of "minimax_h3_fl2va/video.generate". Only the outputs of its formats are set.
-type MinimaxH3Fl2vaVideoGenerateResult struct {
+// MinimaxH3VideoGenerateResult is the result of "minimax_h3/video.generate". Only the outputs of its formats are set.
+type MinimaxH3VideoGenerateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
 	// Frames is set with Formats.Images.
@@ -720,15 +720,85 @@ type MinimaxH3Fl2vaVideoGenerateResult struct {
 	// Video is set with Formats.Video, the default.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
-	Request MinimaxH3Fl2vaVideoGenerate
+	Request MinimaxH3VideoGenerate
 }
 
-func (MinimaxH3Fl2vaVideoGenerate) kind() string { return "minimax_h3_fl2va/video.generate" }
+func (MinimaxH3VideoGenerate) kind() string { return "minimax_h3/video.generate" }
 
-func (r MinimaxH3Fl2vaVideoGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r MinimaxH3VideoGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (MinimaxH3Fl2vaVideoGenerate) newResult(r *Result) (*MinimaxH3Fl2vaVideoGenerateResult, error) {
-	result := &MinimaxH3Fl2vaVideoGenerateResult{}
+func (MinimaxH3VideoGenerate) newResult(r *Result) (*MinimaxH3VideoGenerateResult, error) {
+	result := &MinimaxH3VideoGenerateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// MinimaxH3Ref2vaVideoGenerate is a request of "minimax_h3:ref2va/video.generate".
+type MinimaxH3Ref2vaVideoGenerate struct {
+	Inputs     MinimaxH3Ref2vaVideoGenerateInputs     `json:"inputs"`
+	Params     MinimaxH3Ref2vaVideoGenerateParams     `json:"params"`
+	Formats    VideoFormats                           `json:"formats,omitzero"`
+	Components MinimaxH3Ref2vaVideoGenerateComponents `json:"components,omitzero"`
+}
+
+// MinimaxH3Ref2vaVideoGenerateInputs are the inputs of "minimax_h3:ref2va/video.generate".
+type MinimaxH3Ref2vaVideoGenerateInputs struct {
+	Audios      []Media      `json:"audios,omitempty"`
+	GuideAudios []GuideMedia `json:"guideAudios,omitempty"`
+	GuideImages []GuideMedia `json:"guideImages,omitempty"`
+	Height      int          `json:"height"`
+	Images      []Media      `json:"images,omitempty"`
+	Prompt      string       `json:"prompt"`
+	Videos      []VideoInput `json:"videos,omitempty"`
+	Width       int          `json:"width"`
+}
+
+// MinimaxH3Ref2vaVideoGenerateParams are the params of "minimax_h3:ref2va/video.generate"; nil takes the default.
+type MinimaxH3Ref2vaVideoGenerateParams struct {
+	CFGScale     *float64 `json:"cfgScale,omitempty"`
+	FPS          *int     `json:"fps,omitempty"`
+	Length       *int     `json:"length,omitempty"`
+	RefImageSize *string  `json:"refImageSize,omitempty"`
+	Sampler      *string  `json:"sampler,omitempty"`
+	Scheduler    *string  `json:"scheduler,omitempty"`
+	Seed         *int64   `json:"seed,omitempty"`
+	Steps        *int     `json:"steps,omitempty"`
+}
+
+// MinimaxH3Ref2vaVideoGenerateComponents are the components of "minimax_h3:ref2va/video.generate"; nil takes the default.
+type MinimaxH3Ref2vaVideoGenerateComponents struct {
+	AudioVAE       *Component          `json:"audioVae,omitempty"`
+	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
+	LLM            *ComponentWithLoras `json:"llm,omitempty"`
+	VAE            *Component          `json:"vae,omitempty"`
+}
+
+// MinimaxH3Ref2vaVideoGenerateResult is the result of "minimax_h3:ref2va/video.generate". Only the outputs of its formats are set.
+type MinimaxH3Ref2vaVideoGenerateResult struct {
+	// Audio is set with Formats.Audio.
+	Audio *Audio
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request MinimaxH3Ref2vaVideoGenerate
+}
+
+func (MinimaxH3Ref2vaVideoGenerate) kind() string { return "minimax_h3:ref2va/video.generate" }
+
+func (r MinimaxH3Ref2vaVideoGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (MinimaxH3Ref2vaVideoGenerate) newResult(r *Result) (*MinimaxH3Ref2vaVideoGenerateResult, error) {
+	result := &MinimaxH3Ref2vaVideoGenerateResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
@@ -788,76 +858,6 @@ func (MinimaxH3ImageImageEdit) newResult(r *Result) (*MinimaxH3ImageImageEditRes
 		return nil, err
 	}
 	result.Image, _ = r.Outputs["image"].(*Image)
-	return result, nil
-}
-
-// MinimaxH3Ref2vaVideoGenerate is a request of "minimax_h3_ref2va/video.generate".
-type MinimaxH3Ref2vaVideoGenerate struct {
-	Inputs     MinimaxH3Ref2vaVideoGenerateInputs     `json:"inputs"`
-	Params     MinimaxH3Ref2vaVideoGenerateParams     `json:"params"`
-	Formats    VideoFormats                           `json:"formats,omitzero"`
-	Components MinimaxH3Ref2vaVideoGenerateComponents `json:"components,omitzero"`
-}
-
-// MinimaxH3Ref2vaVideoGenerateInputs are the inputs of "minimax_h3_ref2va/video.generate".
-type MinimaxH3Ref2vaVideoGenerateInputs struct {
-	Audios      []Media      `json:"audios,omitempty"`
-	GuideAudios []GuideMedia `json:"guideAudios,omitempty"`
-	GuideImages []GuideMedia `json:"guideImages,omitempty"`
-	Height      int          `json:"height"`
-	Images      []Media      `json:"images,omitempty"`
-	Prompt      string       `json:"prompt"`
-	Videos      []VideoInput `json:"videos,omitempty"`
-	Width       int          `json:"width"`
-}
-
-// MinimaxH3Ref2vaVideoGenerateParams are the params of "minimax_h3_ref2va/video.generate"; nil takes the default.
-type MinimaxH3Ref2vaVideoGenerateParams struct {
-	CFGScale     *float64 `json:"cfgScale,omitempty"`
-	FPS          *int     `json:"fps,omitempty"`
-	Length       *int     `json:"length,omitempty"`
-	RefImageSize *string  `json:"refImageSize,omitempty"`
-	Sampler      *string  `json:"sampler,omitempty"`
-	Scheduler    *string  `json:"scheduler,omitempty"`
-	Seed         *int64   `json:"seed,omitempty"`
-	Steps        *int     `json:"steps,omitempty"`
-}
-
-// MinimaxH3Ref2vaVideoGenerateComponents are the components of "minimax_h3_ref2va/video.generate"; nil takes the default.
-type MinimaxH3Ref2vaVideoGenerateComponents struct {
-	AudioVAE       *Component          `json:"audioVae,omitempty"`
-	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
-	LLM            *ComponentWithLoras `json:"llm,omitempty"`
-	VAE            *Component          `json:"vae,omitempty"`
-}
-
-// MinimaxH3Ref2vaVideoGenerateResult is the result of "minimax_h3_ref2va/video.generate". Only the outputs of its formats are set.
-type MinimaxH3Ref2vaVideoGenerateResult struct {
-	// Audio is set with Formats.Audio.
-	Audio *Audio
-	// Frames is set with Formats.Images.
-	Frames *Images
-	// Image is set with Formats.Image and Formats.Frame.
-	Image *Image
-	// Video is set with Formats.Video, the default.
-	Video *Video
-	// Request is the request as run, with defaults and the seed filled in.
-	Request MinimaxH3Ref2vaVideoGenerate
-}
-
-func (MinimaxH3Ref2vaVideoGenerate) kind() string { return "minimax_h3_ref2va/video.generate" }
-
-func (r MinimaxH3Ref2vaVideoGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
-
-func (MinimaxH3Ref2vaVideoGenerate) newResult(r *Result) (*MinimaxH3Ref2vaVideoGenerateResult, error) {
-	result := &MinimaxH3Ref2vaVideoGenerateResult{}
-	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
-		return nil, err
-	}
-	result.Audio, _ = r.Outputs["audio"].(*Audio)
-	result.Frames, _ = r.Outputs["frames"].(*Images)
-	result.Image, _ = r.Outputs["image"].(*Image)
-	result.Video, _ = r.Outputs["video"].(*Video)
 	return result, nil
 }
 
@@ -1067,45 +1067,47 @@ func (Qwen3TtsAudioSpeech) newResult(r *Result) (*Qwen3TtsAudioSpeechResult, err
 	return result, nil
 }
 
-// Qwen3TtsDesignAudioSpeech is a request of "qwen3_tts_design/audio.speech".
-type Qwen3TtsDesignAudioSpeech struct {
-	Inputs     Qwen3TtsDesignAudioSpeechInputs     `json:"inputs"`
-	Params     Qwen3TtsDesignAudioSpeechParams     `json:"params"`
-	Formats    AudioFormats                        `json:"formats,omitzero"`
-	Components Qwen3TtsDesignAudioSpeechComponents `json:"components,omitzero"`
+// Qwen3TtsVoicedesignAudioSpeech is a request of "qwen3_tts:voicedesign/audio.speech".
+type Qwen3TtsVoicedesignAudioSpeech struct {
+	Inputs     Qwen3TtsVoicedesignAudioSpeechInputs     `json:"inputs"`
+	Params     Qwen3TtsVoicedesignAudioSpeechParams     `json:"params"`
+	Formats    AudioFormats                             `json:"formats,omitzero"`
+	Components Qwen3TtsVoicedesignAudioSpeechComponents `json:"components,omitzero"`
 }
 
-// Qwen3TtsDesignAudioSpeechInputs are the inputs of "qwen3_tts_design/audio.speech".
-type Qwen3TtsDesignAudioSpeechInputs struct {
+// Qwen3TtsVoicedesignAudioSpeechInputs are the inputs of "qwen3_tts:voicedesign/audio.speech".
+type Qwen3TtsVoicedesignAudioSpeechInputs struct {
 	Instruct string `json:"instruct"`
 	Prompt   string `json:"prompt"`
 }
 
-// Qwen3TtsDesignAudioSpeechParams are the params of "qwen3_tts_design/audio.speech"; nil takes the default.
-type Qwen3TtsDesignAudioSpeechParams struct {
+// Qwen3TtsVoicedesignAudioSpeechParams are the params of "qwen3_tts:voicedesign/audio.speech"; nil takes the default.
+type Qwen3TtsVoicedesignAudioSpeechParams struct {
 	Language  *string `json:"language,omitempty"`
 	MaxTokens *int    `json:"maxTokens,omitempty"`
 	Seed      *int64  `json:"seed,omitempty"`
 }
 
-// Qwen3TtsDesignAudioSpeechComponents are the components of "qwen3_tts_design/audio.speech"; nil takes the default.
-type Qwen3TtsDesignAudioSpeechComponents struct {
+// Qwen3TtsVoicedesignAudioSpeechComponents are the components of "qwen3_tts:voicedesign/audio.speech"; nil takes the default.
+type Qwen3TtsVoicedesignAudioSpeechComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// Qwen3TtsDesignAudioSpeechResult is the result of "qwen3_tts_design/audio.speech".
-type Qwen3TtsDesignAudioSpeechResult struct {
+// Qwen3TtsVoicedesignAudioSpeechResult is the result of "qwen3_tts:voicedesign/audio.speech".
+type Qwen3TtsVoicedesignAudioSpeechResult struct {
 	Audio *Audio
 	// Request is the request as run, with defaults and the seed filled in.
-	Request Qwen3TtsDesignAudioSpeech
+	Request Qwen3TtsVoicedesignAudioSpeech
 }
 
-func (Qwen3TtsDesignAudioSpeech) kind() string { return "qwen3_tts_design/audio.speech" }
+func (Qwen3TtsVoicedesignAudioSpeech) kind() string { return "qwen3_tts:voicedesign/audio.speech" }
 
-func (r Qwen3TtsDesignAudioSpeech) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r Qwen3TtsVoicedesignAudioSpeech) encode() (json.RawMessage, error) {
+	return withKind(r.kind(), r)
+}
 
-func (Qwen3TtsDesignAudioSpeech) newResult(r *Result) (*Qwen3TtsDesignAudioSpeechResult, error) {
-	result := &Qwen3TtsDesignAudioSpeechResult{}
+func (Qwen3TtsVoicedesignAudioSpeech) newResult(r *Result) (*Qwen3TtsVoicedesignAudioSpeechResult, error) {
+	result := &Qwen3TtsVoicedesignAudioSpeechResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
@@ -1113,16 +1115,16 @@ func (Qwen3TtsDesignAudioSpeech) newResult(r *Result) (*Qwen3TtsDesignAudioSpeec
 	return result, nil
 }
 
-// QwenImageImageEdit is a request of "qwen_image/image.edit".
-type QwenImageImageEdit struct {
-	Inputs     QwenImageImageEditInputs     `json:"inputs"`
-	Params     QwenImageImageEditParams     `json:"params"`
-	Formats    ImageFormats                 `json:"formats,omitzero"`
-	Components QwenImageImageEditComponents `json:"components,omitzero"`
+// QwenImage21ImageEdit is a request of "qwen_image_2_1/image.edit".
+type QwenImage21ImageEdit struct {
+	Inputs     QwenImage21ImageEditInputs     `json:"inputs"`
+	Params     QwenImage21ImageEditParams     `json:"params"`
+	Formats    ImageFormats                   `json:"formats,omitzero"`
+	Components QwenImage21ImageEditComponents `json:"components,omitzero"`
 }
 
-// QwenImageImageEditInputs are the inputs of "qwen_image/image.edit".
-type QwenImageImageEditInputs struct {
+// QwenImage21ImageEditInputs are the inputs of "qwen_image_2_1/image.edit".
+type QwenImage21ImageEditInputs struct {
 	Height         int     `json:"height"`
 	Images         []Media `json:"images"`
 	NegativePrompt *string `json:"negativePrompt,omitempty"`
@@ -1130,8 +1132,8 @@ type QwenImageImageEditInputs struct {
 	Width          int     `json:"width"`
 }
 
-// QwenImageImageEditParams are the params of "qwen_image/image.edit"; nil takes the default.
-type QwenImageImageEditParams struct {
+// QwenImage21ImageEditParams are the params of "qwen_image_2_1/image.edit"; nil takes the default.
+type QwenImage21ImageEditParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
@@ -1139,26 +1141,26 @@ type QwenImageImageEditParams struct {
 	Steps     *int     `json:"steps,omitempty"`
 }
 
-// QwenImageImageEditComponents are the components of "qwen_image/image.edit"; nil takes the default.
-type QwenImageImageEditComponents struct {
+// QwenImage21ImageEditComponents are the components of "qwen_image_2_1/image.edit"; nil takes the default.
+type QwenImage21ImageEditComponents struct {
 	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
 	LLM            *Component          `json:"llm,omitempty"`
 	VAE            *Component          `json:"vae,omitempty"`
 }
 
-// QwenImageImageEditResult is the result of "qwen_image/image.edit".
-type QwenImageImageEditResult struct {
+// QwenImage21ImageEditResult is the result of "qwen_image_2_1/image.edit".
+type QwenImage21ImageEditResult struct {
 	Image *Image
 	// Request is the request as run, with defaults and the seed filled in.
-	Request QwenImageImageEdit
+	Request QwenImage21ImageEdit
 }
 
-func (QwenImageImageEdit) kind() string { return "qwen_image/image.edit" }
+func (QwenImage21ImageEdit) kind() string { return "qwen_image_2_1/image.edit" }
 
-func (r QwenImageImageEdit) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r QwenImage21ImageEdit) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (QwenImageImageEdit) newResult(r *Result) (*QwenImageImageEditResult, error) {
-	result := &QwenImageImageEditResult{}
+func (QwenImage21ImageEdit) newResult(r *Result) (*QwenImage21ImageEditResult, error) {
+	result := &QwenImage21ImageEditResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
@@ -1166,24 +1168,24 @@ func (QwenImageImageEdit) newResult(r *Result) (*QwenImageImageEditResult, error
 	return result, nil
 }
 
-// QwenImageImageGenerate is a request of "qwen_image/image.generate".
-type QwenImageImageGenerate struct {
-	Inputs     QwenImageImageGenerateInputs     `json:"inputs"`
-	Params     QwenImageImageGenerateParams     `json:"params"`
-	Formats    ImageFormats                     `json:"formats,omitzero"`
-	Components QwenImageImageGenerateComponents `json:"components,omitzero"`
+// QwenImage21ImageGenerate is a request of "qwen_image_2_1/image.generate".
+type QwenImage21ImageGenerate struct {
+	Inputs     QwenImage21ImageGenerateInputs     `json:"inputs"`
+	Params     QwenImage21ImageGenerateParams     `json:"params"`
+	Formats    ImageFormats                       `json:"formats,omitzero"`
+	Components QwenImage21ImageGenerateComponents `json:"components,omitzero"`
 }
 
-// QwenImageImageGenerateInputs are the inputs of "qwen_image/image.generate".
-type QwenImageImageGenerateInputs struct {
+// QwenImage21ImageGenerateInputs are the inputs of "qwen_image_2_1/image.generate".
+type QwenImage21ImageGenerateInputs struct {
 	Height         int     `json:"height"`
 	NegativePrompt *string `json:"negativePrompt,omitempty"`
 	Prompt         string  `json:"prompt"`
 	Width          int     `json:"width"`
 }
 
-// QwenImageImageGenerateParams are the params of "qwen_image/image.generate"; nil takes the default.
-type QwenImageImageGenerateParams struct {
+// QwenImage21ImageGenerateParams are the params of "qwen_image_2_1/image.generate"; nil takes the default.
+type QwenImage21ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
@@ -1191,26 +1193,26 @@ type QwenImageImageGenerateParams struct {
 	Steps     *int     `json:"steps,omitempty"`
 }
 
-// QwenImageImageGenerateComponents are the components of "qwen_image/image.generate"; nil takes the default.
-type QwenImageImageGenerateComponents struct {
+// QwenImage21ImageGenerateComponents are the components of "qwen_image_2_1/image.generate"; nil takes the default.
+type QwenImage21ImageGenerateComponents struct {
 	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
 	LLM            *Component          `json:"llm,omitempty"`
 	VAE            *Component          `json:"vae,omitempty"`
 }
 
-// QwenImageImageGenerateResult is the result of "qwen_image/image.generate".
-type QwenImageImageGenerateResult struct {
+// QwenImage21ImageGenerateResult is the result of "qwen_image_2_1/image.generate".
+type QwenImage21ImageGenerateResult struct {
 	Image *Image
 	// Request is the request as run, with defaults and the seed filled in.
-	Request QwenImageImageGenerate
+	Request QwenImage21ImageGenerate
 }
 
-func (QwenImageImageGenerate) kind() string { return "qwen_image/image.generate" }
+func (QwenImage21ImageGenerate) kind() string { return "qwen_image_2_1/image.generate" }
 
-func (r QwenImageImageGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r QwenImage21ImageGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (QwenImageImageGenerate) newResult(r *Result) (*QwenImageImageGenerateResult, error) {
-	result := &QwenImageImageGenerateResult{}
+func (QwenImage21ImageGenerate) newResult(r *Result) (*QwenImage21ImageGenerateResult, error) {
+	result := &QwenImage21ImageGenerateResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

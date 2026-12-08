@@ -2,7 +2,7 @@
 
 # flux3
 
-## image.generate
+## flux3/image.generate
 
 Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 
@@ -32,7 +32,7 @@ Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 | `seed`      | `integer` |          |            | 0–9007199254740991 |             |
 | `steps`     | `integer` |          | `16`       | 1–10000            |             |
 
-## image.edit
+## flux3/image.edit
 
 Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 

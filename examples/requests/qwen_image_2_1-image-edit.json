@@ -1,5 +1,5 @@
 {
-  "kind": "qwen_image/image.edit",
+  "kind": "qwen_image_2_1/image.edit",
   "inputs": {
     "width": 512,
     "height": 512,

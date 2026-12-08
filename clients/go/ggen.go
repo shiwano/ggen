@@ -331,7 +331,9 @@ type HealthDevice struct {
 
 // LoadedSession is the model configuration a session holds.
 type LoadedSession struct {
-	Family   string `json:"family"`
+	Family string `json:"family"`
+	// Variant is empty for the family's default variant.
+	Variant  string `json:"variant,omitempty"`
 	ConfigID string `json:"configId"`
 }
 

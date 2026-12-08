@@ -264,11 +264,11 @@ public sealed record GGenHealth(string Status, string Version, GGenBackend Backe
         Backends.Parse(Json.OptString(e, "backend")) ?? GGenBackend.Cpu,
         Json.Int(e, "device"),
         Json.List(e, "devices", d => new GGenHealthDevice(Json.Int(d, "index"), Json.String(d, "name"), Json.Long(d, "memoryFree"), Json.Long(d, "memoryTotal"))),
-        Json.Object(e, "loaded", l => new GGenLoadedSession(Json.String(l, "family"), Json.String(l, "configId"))));
+        Json.Object(e, "loaded", l => new GGenLoadedSession(Json.String(l, "family"), Json.OptString(l, "variant"), Json.String(l, "configId"))));
 }
 
 /// <summary>A device of the session's backend. Memory is in bytes.</summary>
 public sealed record GGenHealthDevice(int Index, string Name, long MemoryFree, long MemoryTotal);
 
-/// <summary>The model configuration a session holds.</summary>
-public sealed record GGenLoadedSession(string Family, string ConfigId);
+/// <summary>The model configuration a session holds. <c>Variant</c> is null for the family's default variant.</summary>
+public sealed record GGenLoadedSession(string Family, string? Variant, string ConfigId);

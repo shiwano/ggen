@@ -1,5 +1,5 @@
 {
-  "family": "qwen_image",
+  "family": "qwen_image_2_1",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/Qwen/Qwen-Image-2.1",
   "components": {

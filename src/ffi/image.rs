@@ -204,10 +204,7 @@ impl Session {
         request: &Value,
         notify: &mut Progress,
     ) -> Result<Vec<Artifact>, Error> {
-        if matches!(
-            request["family"].as_str(),
-            Some("minimax_h3_ref2va" | "minimax_h3_fl2va")
-        ) {
+        if request["family"] == "minimax_h3" {
             let loaders = self
                 .h3_loaders
                 .as_ref()

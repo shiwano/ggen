@@ -3,23 +3,31 @@ name: arch-operation-guide
 description: What an operation is made of and what adding or changing one touches — the schema in `src/operations/`, its homepage and default weights' licenses, validation, the engine mapping in `src/ffi/`, and the files generated from the registry. Use when adding a family or an operation, changing an operation's schema or default weights, or deciding the license of a default weight.
 ---
 
-An operation is one `src/operations/<name>.json` in the list of `src/operations/registry.rs`. `<name>` is the family, with a suffix such as `_edit` or `_generate` for its other operations. The list's order is the order of `GET /v1/operations`, `openapi.json` and the operations on a family's page.
+An operation is one `src/operations/<name>.json` in the list of `src/operations/registry.rs`. `<name>` is the family, with a suffix such as `_edit`, `_generate` or the variant for its other operations. The list's order is the order of `GET /v1/operations`, `openapi.json` and the operations on a family's page.
 
 ## Schema
 
-| key                   | holds                                                                                                                |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `family`, `operation` | the kind `<family>/<operation>`                                                                                      |
-| `homepage`            | the page of the model the default weights come from                                                                  |
-| `components.<key>`    | `default` (`file`, `url`, `sha256`), `license` (`name`, `url`), `loras`, `packageFile`, `required`                   |
-| `inputs`, `params`    | `type`, `required`, `default`, `min`, `max`, `multipleOf`, `minItems`, `maxItems`, `enum`, `nonBlank`, `description` |
-| `outputs`             | what the engine produces, by name and type; `format_choices` derives the `formats` from them                         |
+| key                              | holds                                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `family`, `variant`, `operation` | the kind `<family>[:<variant>]/<operation>`                                                                          |
+| `homepage`                       | the page of the model the default weights come from                                                                  |
+| `components.<key>`               | `default` (`file`, `url`, `sha256`), `license` (`name`, `url`), `loras`, `packageFile`, `required`                   |
+| `inputs`, `params`               | `type`, `required`, `default`, `min`, `max`, `multipleOf`, `minItems`, `maxItems`, `enum`, `nonBlank`, `description` |
+| `outputs`                        | what the engine produces, by name and type; `format_choices` derives the `formats` from them                         |
 
 - A default's `file` is its `url` without `https://` and `/resolve/main/`. Every default has `url` and `sha256`.
-- A component key in several operations of a family has the same default in each; `fetch` takes the first.
+- A component key in several operations of a variant has the same default in each.
 - A field without `default` is required unless `required: false`. `params.seed` has `required: false`, no default and `min` 0; `max` is 9007199254740991, or 4294967295 where the engine takes a 32-bit seed.
 - `description` says only what the name and constraints do not.
 - A field reuses an existing name where it means the same: `prompt`, `negativePrompt`, `width`, `height`, `images`, `audios`, `referenceText`, `seed`, `steps`, `cfgScale`, `sampler`, `scheduler`, `length`, `fps`, `duration`, `maxTokens`. `src/ffi/` reads these names; a new one needs mapping there.
+
+## Families and variants
+
+- The family is the engine's name for the model, with `.` as `_`: sd.cpp's `docs/models/<name>.md`, audio.cpp's `model_specs/<name>.json`.
+- The default variant has no `variant`: the one the engine uses for its basic mode. Another is named after its upstream checkpoint, lowercased (`ref2va`, `voicedesign`).
+- Weights the default's inputs fit, another size or quantization, are not a variant: callers pass them in `components`.
+- `fetch` downloads every variant's defaults; a component whose default differs from the default variant's is keyed `<variant>:<key>`.
+- The request reaching `src/ffi/` carries `family` and, for a variant, `variant`.
 
 ## Homepage and licenses
 
@@ -38,15 +46,15 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 
 ## Engine
 
-A session's configuration is the family, the component files with their LoRAs, and the upscale factor: operations of a family loading the same files share one session. `load` in `src/ffi/load.rs` picks the engine from the family alone; what differs between operations is handled when generating.
+A session's configuration is the family, the component files with their LoRAs, and the upscale factor: operations of a family loading the same files share one session. `load` in `src/ffi/load.rs` picks the engine from the family; what differs between operations is handled when generating.
 
 - sd.cpp: `diffusionModel`, `llm` and `vae`, with `uncondDiffusionModel`, `tokenizer`, `embeddingsConnectors` and `audioVae` optional; LoRAs on `diffusionModel` and `llm`. Generation reads `prompt`, `width`, `height`, `seed`, `steps`, `cfgScale`, `sampler` and `scheduler` (`src/ffi/image.rs`); seedvr2, the upscalers and MiniMax-H3 have their own paths under `src/ffi/image/`.
 - audio.cpp: a family whose `model` has `packageFile`. Each component with `packageFile` is linked under that name into a temporary package, opened at `model`'s file, or at the package for `yue2` and `minimax_music3`. A family needs its `model_spec` and `task` in `src/ffi/sound.rs` and its name in `-DAUDIOCPP_MODELS` in `build.rs`; options map to `audiocpp_request_set_option` keys in `generate`.
 
 ## Files with an operation
 
-- `examples/requests/<family>-<operation, . as ->.json`, without `components`; `tests/operations.rs` checks the name and requires one per kind.
-- `tests/models/cases/<family>/<case>.json`; an `upload` names a file of `tests/models/media/` by its sha256.
+- `examples/requests/<family>[.<variant>]-<operation, . as ->.json`, without `components`; `tests/operations.rs` checks the name and requires one per kind.
+- `tests/models/cases/<family>/<case>.json`, a variant's cases named `<variant>-<case>`; an `upload` names a file of `tests/models/media/` by its sha256.
 - `make openapi` regenerates `openapi.json`, `docs/operations/` and the clients' kinds.
 - The README's Operations table links the family to `docs/operations/<family>.md`.
 - `make ab CASES=<family>` gives the PR's report.

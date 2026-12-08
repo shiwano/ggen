@@ -17,7 +17,7 @@ def main():
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
-    request = json.loads((here.parent / "cases/minimax_h3_ref2va/image.json").read_text())
+    request = json.loads((here.parent / "cases/minimax_h3/ref2va-image.json").read_text())
     media = here.parent / "media"
     args.output_dir.mkdir(parents=True, exist_ok=True)
     marker = "reusing MiniMax-H3 reference image latent"

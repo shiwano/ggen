@@ -2,7 +2,7 @@
 
 # qwen3_tts
 
-## audio.speech
+## qwen3_tts/audio.speech
 
 Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
 
@@ -20,6 +20,31 @@ Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
 | `audios`        | `audio[]` | yes      |         | 1 items     |             |
 | `prompt`        | `string`  | yes      |         | not blank   |             |
 | `referenceText` | `string`  |          |         |             |             |
+
+### Params
+
+| Name        | Type      | Required | Default  | Constraints                                                                              | Description                                                                           |
+| ----------- | --------- | -------- | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `language`  | `string`  |          | `"auto"` | `"auto"`, `"zh"`, `"en"`, `"ja"`, `"ko"`, `"de"`, `"fr"`, `"ru"`, `"pt"`, `"es"`, `"it"` |                                                                                       |
+| `maxTokens` | `integer` |          |          | 1–8192                                                                                   | Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. |
+| `seed`      | `integer` |          |          | 0–4294967295                                                                             |                                                                                       |
+
+## qwen3_tts:voicedesign/audio.speech
+
+Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+
+### Components
+
+| Name    | LoRAs | Default weights                                                                                                                                                                          | License                                                 |
+| ------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `model` |       | [qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf](https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+
+### Inputs
+
+| Name       | Type     | Required | Default | Constraints | Description                                |
+| ---------- | -------- | -------- | ------- | ----------- | ------------------------------------------ |
+| `instruct` | `string` | yes      |         | not blank   | Natural-language description of the voice. |
+| `prompt`   | `string` | yes      |         | not blank   |                                            |
 
 ### Params
 

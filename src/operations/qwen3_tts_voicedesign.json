@@ -1,5 +1,6 @@
 {
-  "family": "qwen3_tts_design",
+  "family": "qwen3_tts",
+  "variant": "voicedesign",
   "operation": "audio.speech",
   "homepage": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
   "components": {

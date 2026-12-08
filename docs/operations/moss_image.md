@@ -2,7 +2,7 @@
 
 # moss_image
 
-## image.generate
+## moss_image/image.generate
 
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 

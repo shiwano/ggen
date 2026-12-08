@@ -2,7 +2,7 @@
 
 # ace_step
 
-## audio.generate
+## ace_step/audio.generate
 
 Model: https://huggingface.co/ACE-Music/acestep-v15-xl-turbo
 

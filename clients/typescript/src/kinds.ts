@@ -69,8 +69,17 @@ export interface GGenKinds {
       Audio: { audio: GGenAudio };
     };
   };
-  "minimax_h3_fl2va/video.generate": {
-    request: S["MinimaxH3Fl2vaVideoGenerateRequest"];
+  "minimax_h3/video.generate": {
+    request: S["MinimaxH3VideoGenerateRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+      Audio: { audio: GGenAudio };
+    };
+  };
+  "minimax_h3:ref2va/video.generate": {
+    request: S["MinimaxH3Ref2vaVideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
       Frames: { frames: GGenImages };
@@ -82,15 +91,6 @@ export interface GGenKinds {
     request: S["MinimaxH3ImageImageEditRequest"];
     outputs: { image: GGenImage };
     formatOutputs: {};
-  };
-  "minimax_h3_ref2va/video.generate": {
-    request: S["MinimaxH3Ref2vaVideoGenerateRequest"];
-    outputs: { video: GGenVideo };
-    formatOutputs: {
-      Frames: { frames: GGenImages };
-      Frame: { image: GGenImage };
-      Audio: { audio: GGenAudio };
-    };
   };
   "minimax_music3/audio.generate": {
     request: S["MinimaxMusic3AudioGenerateRequest"];
@@ -112,18 +112,18 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
-  "qwen3_tts_design/audio.speech": {
-    request: S["Qwen3TtsDesignAudioSpeechRequest"];
+  "qwen3_tts:voicedesign/audio.speech": {
+    request: S["Qwen3TtsVoicedesignAudioSpeechRequest"];
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
-  "qwen_image/image.edit": {
-    request: S["QwenImageImageEditRequest"];
+  "qwen_image_2_1/image.edit": {
+    request: S["QwenImage21ImageEditRequest"];
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
-  "qwen_image/image.generate": {
-    request: S["QwenImageImageGenerateRequest"];
+  "qwen_image_2_1/image.generate": {
+    request: S["QwenImage21ImageGenerateRequest"];
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
@@ -190,16 +190,16 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "kandinsky_imagesr/image.upscale": ["images"],
   "krea2/image.generate": [],
   "ltx2/video.generate": ["images"],
-  "minimax_h3_fl2va/video.generate": ["images"],
+  "minimax_h3/video.generate": ["images"],
+  "minimax_h3:ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
   "minimax_h3_image/image.edit": ["images"],
-  "minimax_h3_ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
   "minimax_music3/audio.generate": [],
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],
   "qwen3_tts/audio.speech": ["audios"],
-  "qwen3_tts_design/audio.speech": [],
-  "qwen_image/image.edit": ["images"],
-  "qwen_image/image.generate": [],
+  "qwen3_tts:voicedesign/audio.speech": [],
+  "qwen_image_2_1/image.edit": ["images"],
+  "qwen_image_2_1/image.generate": [],
   "relay_vsr/video.upscale": ["videos"],
   "seedvr2/video.upscale": ["videos"],
   "stable_audio/audio.generate": [],

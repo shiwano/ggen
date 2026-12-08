@@ -726,6 +726,9 @@
           "family": {
             "type": "string"
           },
+          "variant": {
+            "type": "string"
+          },
           "configId": {
             "type": "string"
           }
@@ -747,10 +750,14 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "`<family>/<operation>`."
+            "description": "`<family>[:<variant>]/<operation>`."
           },
           "family": {
             "type": "string"
+          },
+          "variant": {
+            "type": "string",
+            "description": "The incompatible version of the operation within its family; absent for the default."
           },
           "operation": {
             "type": "string"

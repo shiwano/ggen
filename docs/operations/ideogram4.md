@@ -2,7 +2,7 @@
 
 # ideogram4
 
-## image.generate
+## ideogram4/image.generate
 
 Model: https://huggingface.co/ideogram-ai/ideogram-4-fp8
 

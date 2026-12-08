@@ -2,7 +2,7 @@
 
 # irodori_tts
 
-## audio.speech
+## irodori_tts/audio.speech
 
 Model: https://huggingface.co/Aratako/Irodori-TTS-v4-Small
 

@@ -513,6 +513,8 @@ pub struct HealthDevice {
 #[serde(rename_all = "camelCase")]
 pub struct LoadedSession {
     pub family: String,
+    /// `None` for the family's default variant.
+    pub variant: Option<String>,
     pub config_id: String,
 }
 

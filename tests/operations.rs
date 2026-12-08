@@ -15,10 +15,14 @@ fn every_registered_operation_has_a_valid_example() {
         let body: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert!(body.get("components").is_none());
         let kind = validate(&body, &[]).unwrap()["kind"].clone();
-        let (family, operation) = kind.as_str().unwrap().split_once('/').unwrap();
+        let (model, operation) = kind.as_str().unwrap().split_once('/').unwrap();
         assert_eq!(
             path.file_name().unwrap().to_str().unwrap(),
-            format!("{family}-{}.json", operation.replace('.', "-"))
+            format!(
+                "{}-{}.json",
+                model.replace(':', "."),
+                operation.replace('.', "-")
+            )
         );
         examples.push(kind);
     }
@@ -181,7 +185,7 @@ fn ideogram4_prompt_is_a_json_caption() {
 #[test]
 fn h3_reference_size_defaults_to_match_and_accepts_max() {
     let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax_h3_ref2va-video-generate.json"
+        "../examples/requests/minimax_h3.ref2va-video-generate.json"
     ))
     .unwrap();
     assert_eq!(
@@ -365,7 +369,7 @@ fn loras_nest_under_their_target_model() {
     fs::write(dir.path().join("turbo.safetensors"), b"").unwrap();
     let schema = support::validator("JobRequest", false);
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax_h3_ref2va-video-generate.json"
+        "../examples/requests/minimax_h3.ref2va-video-generate.json"
     ))
     .unwrap();
     let defaults = validate(&example, &dirs).unwrap()["components"].clone();
@@ -451,7 +455,7 @@ fn loras_nest_under_their_target_model() {
 #[test]
 fn h3_rejects_unusable_references_before_loading() {
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax_h3_ref2va-video-generate.json"
+        "../examples/requests/minimax_h3.ref2va-video-generate.json"
     ))
     .unwrap();
     let frames = |count: usize| vec![json!({"upload": "frame"}); count];
@@ -569,10 +573,10 @@ fn download_hosts_restrict_every_url() {
 }
 
 #[test]
-fn qwen_image_requires_dimensions_in_multiples_of_32() {
+fn qwen_image_2_1_requires_dimensions_in_multiples_of_32() {
     for example in [
-        include_str!("../examples/requests/qwen_image-image-generate.json"),
-        include_str!("../examples/requests/qwen_image-image-edit.json"),
+        include_str!("../examples/requests/qwen_image_2_1-image-generate.json"),
+        include_str!("../examples/requests/qwen_image_2_1-image-edit.json"),
     ] {
         let mut body: Value = serde_json::from_str(example).unwrap();
         body["inputs"]["width"] = json!(272);

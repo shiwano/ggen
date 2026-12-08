@@ -2,7 +2,7 @@
 
 # seedvr2
 
-## video.upscale
+## seedvr2/video.upscale
 
 Model: https://huggingface.co/ByteDance-Seed/SeedVR2-3B
 

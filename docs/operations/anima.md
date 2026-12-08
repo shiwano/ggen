@@ -2,7 +2,7 @@
 
 # anima
 
-## image.generate
+## anima/image.generate
 
 Model: https://huggingface.co/circlestone-labs/Anima
 

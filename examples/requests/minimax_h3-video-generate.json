@@ -1,5 +1,5 @@
 {
-  "kind": "minimax_h3_fl2va/video.generate",
+  "kind": "minimax_h3/video.generate",
   "inputs": {
     "prompt": "The camera moves from the white teapot on the table to the next scene while a sustained musical tone plays.",
     "width": 320,

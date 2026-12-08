@@ -2,7 +2,7 @@
 
 # zonos2
 
-## audio.speech
+## zonos2/audio.speech
 
 Model: https://huggingface.co/Zyphra/ZONOS2
 

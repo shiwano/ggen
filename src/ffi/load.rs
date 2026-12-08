@@ -66,7 +66,7 @@ pub(crate) fn load(
     upscale_factor: i64,
 ) -> Result<Box<dyn Session>, Error> {
     let family = request["family"].as_str().unwrap();
-    if let Some(layout) = crate::operations::package_files(family) {
+    if let Some(layout) = crate::operations::package_files(request) {
         return Ok(Box::new(sound::AudioSession::from_components(
             family, paths, layout, backend,
         )?));
@@ -87,7 +87,7 @@ pub(crate) fn load(
             backend,
         )?));
     }
-    let h3 = matches!(family, "minimax_h3_ref2va" | "minimax_h3_fl2va");
+    let h3 = family == "minimax_h3";
     let mut files = Vec::new();
     let audio_vae = (!h3).then_some((c"audio_vae_path", "audioVae"));
     for (key, component) in [

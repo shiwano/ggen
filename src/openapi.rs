@@ -107,9 +107,15 @@ pub fn openapi() -> &'static Value {
 }
 
 pub fn request_name(operation: &Value) -> String {
-    let words = [&operation["family"], &operation["operation"]]
-        .map(|s| s.as_str().unwrap().to_owned())
-        .join("_");
+    let words = [
+        &operation["family"],
+        &operation["variant"],
+        &operation["operation"],
+    ]
+    .iter()
+    .filter_map(|s| s.as_str())
+    .collect::<Vec<_>>()
+    .join("_");
     words
         .split(['_', '.'])
         .map(|word| {

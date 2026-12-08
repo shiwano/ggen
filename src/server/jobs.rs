@@ -188,6 +188,7 @@ impl Job {
 struct Loaded {
     config: String,
     family: String,
+    variant: Option<String>,
 }
 
 #[derive(Default)]
@@ -461,20 +462,27 @@ impl Jobs {
         let kind = resolved["kind"].as_str().unwrap().to_owned();
         let fetch = kind == FETCH;
         let mut request = resolved.clone();
-        let (family, media, upscale_factor) = if fetch {
-            (resolved["family"].as_str().unwrap(), Default::default(), 0)
+        let (family, variant, media, upscale_factor) = if fetch {
+            let family = resolved["family"].as_str().unwrap();
+            (family, None, Default::default(), 0)
         } else {
             let operation = lookup(&kind).unwrap();
             let family = operation["family"].as_str().unwrap();
+            let variant = operation["variant"].as_str();
             request["family"] = operation["family"].clone();
+            if let Some(variant) = variant {
+                request["variant"] = variant.into();
+            }
             request["operation"] = operation["operation"].clone();
             let media = super::media::resolve(&mut request, &operation["inputs"], uploads)?;
-            rules::check_videos(family, &request)?;
+            if (family, variant) == ("minimax_h3", Some("ref2va")) {
+                rules::check_videos(&request)?;
+            }
             super::media::check_vorbis(&request)?;
             rules::check_frame(&request)?;
             let upscale_factor = rules::upscale_factor(family, &request, media.video_size)?;
             rules::check_output_size(family, &request, media.image_size, media.video_size)?;
-            (family, media, upscale_factor)
+            (family, variant, media, upscale_factor)
         };
         let prepares = |key: &String| rules::prepares_request(family, key);
         let components = request["components"].as_object().unwrap();
@@ -492,7 +500,7 @@ impl Jobs {
             .collect();
         let config = format!(
             "{:x}",
-            Sha256::digest(json!([family, files, upscale_factor]).to_string())
+            Sha256::digest(json!([family, variant, files, upscale_factor]).to_string())
         );
         let prepares = components.keys().any(prepares);
         let needs_download = self.weights
@@ -693,7 +701,13 @@ impl Jobs {
         let s = self.state.lock().unwrap();
         s.loaded
             .as_ref()
-            .map(|loaded| json!({"family": loaded.family, "configId": loaded.config}))
+            .map(|loaded| {
+                let mut value = json!({"family": loaded.family, "configId": loaded.config});
+                if let Some(variant) = &loaded.variant {
+                    value["variant"] = variant.as_str().into();
+                }
+                value
+            })
             .unwrap_or(Value::Null)
     }
     pub fn unload(&self) -> Result<(), Error> {
@@ -964,6 +978,7 @@ impl Jobs {
         state.loaded = Some(Loaded {
             config: task.config.clone(),
             family: task.request["family"].as_str().unwrap().to_owned(),
+            variant: task.request["variant"].as_str().map(str::to_owned),
         });
         state
             .proceed(id, seq)
@@ -1354,6 +1369,7 @@ fn drama_queue_prioritizes_only_jobs_that_can_reuse_the_speech_session() {
     state.loaded = Some(Loaded {
         config: state.jobs["transcribe"].config.clone(),
         family: "fish_drama3".into(),
+        variant: None,
     });
     assert_eq!(state.jobs["transcribe"].config, state.jobs["reuse"].config);
     assert_eq!(state.queue(), ["reuse", "older", "transcribe"]);

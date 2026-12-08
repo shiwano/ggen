@@ -125,7 +125,7 @@ fn family_page(family: &str, operations: &[&Value]) -> String {
     for operation in operations {
         out.push_str(&format!(
             "\n## {}\n\nModel: {}\n",
-            operation["operation"].as_str().unwrap(),
+            operation["kind"].as_str().unwrap(),
             operation["homepage"].as_str().unwrap(),
         ));
         components(&mut out, &operation["components"]);

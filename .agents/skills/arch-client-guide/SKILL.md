@@ -17,7 +17,7 @@ A behavior every client shares is a conformance case; a client's own tests cover
 
 ## Generated kinds
 
-A client generates its types from `openapi.json` and its kinds from these keys of each job request schema (`components.schemas.<Family><Operation>Request`). Generated files are never edited by hand.
+A client generates its types from `openapi.json` and its kinds from these keys of each job request schema (`components.schemas.<Family><Variant><Operation>Request`). Generated files are never edited by hand.
 
 | key                | value                                                                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |

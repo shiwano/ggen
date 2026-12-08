@@ -2,7 +2,7 @@
 
 # fish_drama3
 
-## audio.speech
+## fish_drama3/audio.speech
 
 Model: https://huggingface.co/fishaudio/drama-3
 

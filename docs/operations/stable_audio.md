@@ -2,7 +2,7 @@
 
 # stable_audio
 
-## audio.generate
+## stable_audio/audio.generate
 
 Model: https://huggingface.co/stabilityai/stable-audio-3-medium
 
