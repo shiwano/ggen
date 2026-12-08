@@ -107,6 +107,7 @@
             CCACHE_NOHASHDIR = "1";
             shellHook = ''
               export CCACHE_BASEDIR="$PWD"
+              unset GOROOT GOBIN
               if git rev-parse --git-dir >/dev/null 2>&1; then
                 git config --local core.hooksPath scripts/git-hooks
               fi
