@@ -134,10 +134,10 @@ void JobState::succeed(const json& message) {
   settled.notify_all();
 }
 
-void JobState::reject(std::exception_ptr failure) {
+void JobState::reject(std::exception_ptr thrown) {
   std::lock_guard guard(lock);
   if (done) return;
-  error = std::move(failure);
+  error = std::move(thrown);
   done = true;
   settled.notify_all();
 }

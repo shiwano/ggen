@@ -87,9 +87,9 @@ void http_get(const std::string& url, const std::function<void(std::string_view)
   if (status.success()) return;
   constexpr std::string_view marker = "returned error: ";
   if (auto at = errors.find(marker); at != std::string::npos) {
-    auto status = errors.substr(at + marker.size(), 3);
-    if (status.size() == 3 && std::all_of(status.begin(), status.end(), [](char c) { return c >= '0' && c <= '9'; })) {
-      throw HttpError("HTTP " + status);
+    auto code = errors.substr(at + marker.size(), 3);
+    if (code.size() == 3 && std::all_of(code.begin(), code.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+      throw HttpError("HTTP " + code);
     }
   }
   auto message = trim(errors);

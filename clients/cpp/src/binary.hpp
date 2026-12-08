@@ -30,7 +30,7 @@ struct ResolveOptions {
 std::string platform();
 // A relay runs no engine; the binary is the platform's lightest.
 std::string relay_backend();
-std::filesystem::path default_binary_dir(const std::string& version);
+std::filesystem::path default_binary_dir(const std::string& release);
 std::filesystem::path executable(const std::filesystem::path& binary_dir, const std::string& backend);
 
 // Returns the `ggen` executable of `backend`, empty or `auto` to choose one, downloading it
@@ -42,7 +42,7 @@ std::vector<Device> list_devices(const ResolveOptions& options);
 
 // `<binary_dir>/manifest.json`, unless it is absent or unreadable; one of another version is
 // refused.
-std::optional<json> saved_manifest(const std::filesystem::path& binary_dir, const std::string& version);
+std::optional<json> saved_manifest(const std::filesystem::path& binary_dir, const std::string& release);
 std::vector<Device> probe_devices(const std::filesystem::path& probe, std::stop_token stop = {});
 
 }  // namespace ggen::detail

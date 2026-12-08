@@ -134,18 +134,17 @@ void save(const fs::path& binary_dir, const std::string& text) {
   write_atomically(path, text);
 }
 
-// The manifest of the release of `version`, saved as `<binary_dir>/manifest.json` when none is
-// there.
-json release_manifest(const fs::path& binary_dir, const std::string& version, const std::string& releases,
+// The manifest of `release`, saved as `<binary_dir>/manifest.json` when none is there.
+json release_manifest(const fs::path& binary_dir, const std::string& release, const std::string& releases,
                       std::stop_token stop) {
-  auto url = releases + "/v" + version + "/" + MANIFEST;
+  auto url = releases + "/v" + release + "/" + MANIFEST;
   std::string text;
   json manifest;
   try {
     text = get_text(url, stop);
     manifest = parse_manifest(text, url);
-    if (manifest["version"] != version) {
-      throw ManifestError("version " + manifest["version"].get<std::string>() + ", expected " + version);
+    if (manifest["version"] != release) {
+      throw ManifestError("version " + manifest["version"].get<std::string>() + ", expected " + release);
     }
   } catch (const Stopped&) {
     throw;
@@ -153,7 +152,7 @@ json release_manifest(const fs::path& binary_dir, const std::string& version, co
     throw unavailable(url + ": " + e.what());
   }
   save(binary_dir, text);
-  saved_manifest(binary_dir, version);
+  saved_manifest(binary_dir, release);
   return manifest;
 }
 
@@ -175,12 +174,12 @@ std::string run(const fs::path& binary, const std::vector<std::string>& args, st
   return captured.out;
 }
 
-void check_version(const fs::path& binary, const std::string& version, std::stop_token stop) {
+void check_version(const fs::path& binary, const std::string& release, std::stop_token stop) {
   std::istringstream words(run(binary, {"--version"}, stop));
   std::string actual;
   for (std::string word; words >> word;) actual = word;
-  if (actual == version) return;
-  throw unavailable(to_utf8(binary) + " is ggen " + actual + ", not " + version + "; use another binary_dir");
+  if (actual == release) return;
+  throw unavailable(to_utf8(binary) + " is ggen " + actual + ", not " + release + "; use another binary_dir");
 }
 
 std::vector<Device> parse_devices(const std::string& text) {
@@ -512,7 +511,7 @@ class Resolver {
 };
 
 std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& binary_dir) {
-  std::string version = server_version;
+  std::string release = server_version;
   auto fallback = relay_backend();
   std::vector<std::string> installed;
   if (present(executable(binary_dir, fallback))) installed.push_back(fallback);
@@ -536,12 +535,12 @@ std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& 
   auto tried = installed;
   std::optional<json> source;
   try {
-    source = saved_manifest(binary_dir, version);
+    source = saved_manifest(binary_dir, release);
   } catch (const std::exception&) {
   }
   if (!source && options.download) {
     try {
-      source = release_manifest(binary_dir, version, options.releases, options.stop);
+      source = release_manifest(binary_dir, release, options.releases, options.stop);
     } catch (const Stopped&) {
       throw;
     } catch (const std::exception&) {
@@ -610,7 +609,7 @@ std::string platform() {
 
 std::string relay_backend() { return platform() == "darwin-arm64" ? "metal" : "cpu"; }
 
-fs::path default_binary_dir(const std::string& version) {
+fs::path default_binary_dir(const std::string& release) {
   fs::path cache;
   if (auto dir = env("GGEN_CACHE_DIR")) {
     cache = from_utf8(*dir);
@@ -625,21 +624,21 @@ fs::path default_binary_dir(const std::string& version) {
     }
     cache = base / "ggen";
   }
-  return cache / "bin" / version;
+  return cache / "bin" / release;
 }
 
 fs::path executable(const fs::path& binary_dir, const std::string& backend) {
   return binary_dir / (platform() + "-" + backend) / "bin" / (is_windows() ? "ggen.exe" : "ggen");
 }
 
-std::optional<json> saved_manifest(const fs::path& binary_dir, const std::string& version) {
+std::optional<json> saved_manifest(const fs::path& binary_dir, const std::string& release) {
   auto path = binary_dir / MANIFEST;
   auto text = read_text(path);
   if (!text || !readable(*text)) return std::nullopt;
   auto manifest = parse_manifest(*text, to_utf8(path));
-  if (manifest["version"] != version) {
+  if (manifest["version"] != release) {
     throw unavailable(to_utf8(binary_dir) + " holds the binaries of ggen " + manifest["version"].get<std::string>() +
-                      ", not " + version + "; use another binary_dir");
+                      ", not " + release + "; use another binary_dir");
   }
   return manifest;
 }

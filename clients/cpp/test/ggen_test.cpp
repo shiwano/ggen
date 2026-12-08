@@ -457,7 +457,7 @@ TEST("a save across file systems that fails keeps the output", "posix") {
   CHECK_EQ(entries, std::size_t{1});
 }
 
-TEST("a session replaced by move in its own callback ends", "posix") {
+TEST("a session replaced by move in its own callback ends", "server", "posix") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
   auto old_pid = static_cast<pid_t>(g.pid());
