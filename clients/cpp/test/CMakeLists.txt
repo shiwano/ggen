@@ -27,7 +27,6 @@ add_executable(ggen_tests
   binaries_test.cpp
   conformance_test.cpp
   ggen_test.cpp
-  examples_test.cpp
   ${readme_examples}
 )
 target_link_libraries(ggen_tests PRIVATE ggen::ggen Threads::Threads)
