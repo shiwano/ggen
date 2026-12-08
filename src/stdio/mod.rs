@@ -118,6 +118,37 @@ pub fn media_type(header: &[u8]) -> Option<&'static str> {
     }
 }
 
+/// The `id` of a line, read while the other fields are skipped without the
+/// depth limit and number range a full parse enforces.
+struct IdOnly(Option<String>);
+
+impl<'de> serde::Deserialize<'de> for IdOnly {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Fields;
+        impl<'de> serde::de::Visitor<'de> for Fields {
+            type Value = IdOnly;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("an object")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> Result<IdOnly, A::Error> {
+                let mut id = None;
+                while let Some(key) = map.next_key::<String>()? {
+                    if key == "id" {
+                        id = Some(map.next_value()?);
+                    } else {
+                        map.next_value::<serde::de::IgnoredAny>()?;
+                    }
+                }
+                Ok(IdOnly(id))
+            }
+        }
+        deserializer.deserialize_map(Fields)
+    }
+}
+
 fn at(error: Error, field: &str) -> Error {
     Error::new(error.code, format!("{field}: {}", error.message)).at(field)
 }
@@ -414,7 +445,12 @@ impl<B: Backend> Shared<B> {
         let message: Map<String, Value> = match serde_json::from_slice(line) {
             Ok(Value::Object(message)) => message,
             Ok(_) => return self.reject(None, &Error::invalid("expected a JSON object")),
-            Err(error) => return self.reject(None, &Error::invalid(error.to_string())),
+            Err(error) => {
+                let id = serde_json::from_slice::<IdOnly>(line)
+                    .ok()
+                    .and_then(|m| m.0);
+                return self.reject(id.as_deref(), &Error::invalid(error.to_string()));
+            }
         };
         let id = message.get("id").and_then(Value::as_str);
         let Some(id) = id else {

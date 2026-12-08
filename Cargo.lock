@@ -571,6 +571,7 @@ dependencies = [
  "ogg_next_sys",
  "percent-encoding",
  "png",
+ "serde",
  "serde_json",
  "sha2",
  "tempfile",

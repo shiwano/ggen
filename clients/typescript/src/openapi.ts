@@ -2101,7 +2101,7 @@ export interface components {
         /** @description A line was not accepted, or startup failed. */
         SessionError: {
             error: components["schemas"]["ErrorDetail"];
-            /** @description Present when the line could be parsed. */
+            /** @description Absent when the line holds no string `id`, is not valid JSON, or exceeds `--max-job-bytes`. */
             id?: string;
             /**
              * @description discriminator enum property added by openapi-typescript

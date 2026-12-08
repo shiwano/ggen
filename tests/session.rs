@@ -296,6 +296,30 @@ fn session_runs_jobs_and_relays_the_same_messages() {
 }
 
 #[test]
+fn a_line_that_fails_to_parse_is_rejected_with_its_id() {
+    let models = tempfile::tempdir().unwrap();
+    let mut session = Process::session(&[
+        "--engine",
+        "fake",
+        "--model-dir",
+        models.path().to_str().unwrap(),
+    ]);
+    let nested = format!("{}{}", "[".repeat(200), "]".repeat(200));
+    for (id, value) in [("nested", nested.as_str()), ("number", "1e400")] {
+        session.write(&format!(
+            r#"{{"type":"submit","request":{{"kind":"krea2/image.generate","inputs":{{"x":{value}}}}},"id":"{id}"}}"#
+        ));
+        let error = session.next();
+        assert_eq!(error["id"], id, "{error}");
+        assert_eq!(error["error"]["code"], "INPUT_INVALID", "{error}");
+    }
+    session.write(r#"{"type":"submit","id":"syntax","request":{"x":Infinity}}"#);
+    let error = session.next();
+    assert_eq!(error.get("id"), None, "{error}");
+    assert_eq!(error["error"]["code"], "INPUT_INVALID", "{error}");
+}
+
+#[test]
 fn cancel_and_end_of_input_stop_jobs() {
     let models = tempfile::tempdir().unwrap();
     let mut session = Process::session(&[

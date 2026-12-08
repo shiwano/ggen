@@ -19,6 +19,7 @@ workspace = true
 
 [dependencies]
 ggen-probe = { path = "probe" }
+serde = "1"
 serde_json = "1"
 url = "2"
 percent-encoding = "2"

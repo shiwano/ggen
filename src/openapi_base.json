@@ -1824,7 +1824,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Present when the line could be parsed."
+            "description": "Absent when the line holds no string `id`, is not valid JSON, or exceeds `--max-job-bytes`."
           },
           "error": {
             "$ref": "#/components/schemas/ErrorDetail"
