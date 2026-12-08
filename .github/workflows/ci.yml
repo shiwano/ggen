@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       server: ${{ steps.diff.outputs.server }}
+      markdown: ${{ steps.diff.outputs.markdown }}
       scripts: ${{ steps.diff.outputs.scripts }}
       clients: ${{ steps.diff.outputs.clients }}
       typescript: ${{ steps.diff.outputs.typescript }}
@@ -42,6 +43,10 @@ jobs:
           if [ "$all" = true ] || grep -qvE '^clients/|\.md$' <<<"$files"; then
             server=true
           fi
+          markdown=false
+          if [ "$all" = true ] || grep -qE '\.md$' <<<"$files"; then
+            markdown=true
+          fi
           clients=false
           client() {
             if [ "$server" = true ] || grep -qE "$2" <<<"$files"; then
@@ -61,6 +66,7 @@ jobs:
             client cpp '^clients/cpp/|^README\.md$'
             client php '^clients/php/|^README\.md$|^composer\.json$'
             echo "server=$server"
+            echo "markdown=$markdown"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
               echo "scripts=true"
             else
@@ -75,6 +81,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - run: python3 -m unittest discover -s scripts/__tests__
+  format:
+    needs: changes
+    if: needs.changes.outputs.server == 'true' || needs.changes.outputs.markdown == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clients/typescript/package-lock.json
+      - run: |
+          rustup component add rustfmt
+          make format CHECK=1
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.clients == 'true'
@@ -89,9 +109,7 @@ jobs:
         with:
           submodules: recursive
       - if: env.SERVER == 'true'
-        run: |
-          rustup component add rustfmt clippy
-          make format CHECK=1
+        run: rustup component add clippy
       - id: keys
         run: |
           {

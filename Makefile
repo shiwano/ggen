@@ -9,6 +9,8 @@ MODEL_DIR ?= $(CURDIR)/models
 AB_BASE = target/ab-base
 ENGINE_DIR = engines/$(if $(filter sd.cpp,$(ENGINE)),stable-diffusion.cpp,$(ENGINE))
 ENGINE_REPO = $(notdir $(patsubst %/,%,$(dir $(URL:.git=))))/$(notdir $(URL:.git=))
+MARKDOWN = $(shell git ls-files --cached --others --exclude-standard '*.md' ':!:licenses' ':!:clients/typescript')
+OXFMT = clients/typescript/node_modules/.bin/oxfmt -c clients/typescript/.oxfmtrc.json
 
 build:
 	$(CHECK_BACKEND)
@@ -16,6 +18,8 @@ build:
 
 format:
 	cargo fmt --all $(if $(CHECK),--check)
+	cd clients/typescript && { [ -d node_modules ] || npm ci; }
+	$(OXFMT) $(if $(CHECK),--check,--write) $(MARKDOWN)
 
 lint:
 	cargo clippy --locked --all-targets -- -D warnings
