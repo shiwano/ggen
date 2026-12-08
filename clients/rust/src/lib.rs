@@ -28,6 +28,7 @@ mod kinds;
 mod outputs;
 mod request;
 mod resolver;
+mod server;
 mod session;
 mod version;
 
@@ -51,6 +52,7 @@ pub use request::{
     AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, GuideMedia,
     ImageFormat, ImageFormats, Lora, Media, Raw, Request, VideoFormats, VideoInput,
 };
+pub use server::Server;
 pub use version::{SERVER_VERSION, VERSION};
 
 use binary::{place_binaries, platform, relay_backend};
@@ -65,7 +67,7 @@ pub struct GGen {
     moves: Arc<Moves>,
 }
 
-/// Options of [`GGen`], from [`GGen::builder`].
+/// Options of [`GGen`] and [`Server`], from [`GGen::builder`].
 #[derive(Clone)]
 pub struct Builder {
     model_dirs: Vec<PathBuf>,
@@ -77,6 +79,8 @@ pub struct Builder {
     hf_token: Option<String>,
     url: Option<String>,
     api_key: Option<String>,
+    host: Option<String>,
+    port: Option<u16>,
     on_download: Option<binary::OnDownload>,
     releases: Option<String>,
 }
@@ -93,6 +97,8 @@ impl Default for Builder {
             hf_token: None,
             url: None,
             api_key: None,
+            host: None,
+            port: None,
             on_download: None,
             releases: None,
         }
@@ -149,9 +155,22 @@ impl Builder {
         self
     }
 
-    /// The API key of the server of [`Builder::url`].
+    /// The API key of the server of [`Builder::url`], or the bearer token every request to
+    /// [`Builder::serve`] must carry.
     pub fn api_key(mut self, key: impl Into<String>) -> Self {
         self.api_key = Some(key.into());
+        self
+    }
+
+    /// The IP address [`Builder::serve`] listens on. The default is `127.0.0.1`.
+    pub fn host(mut self, host: impl Into<String>) -> Self {
+        self.host = Some(host.into());
+        self
+    }
+
+    /// The port [`Builder::serve`] listens on. The default is 0, a free port.
+    pub fn port(mut self, port: u16) -> Self {
+        self.port = Some(port);
         self
     }
 
@@ -179,6 +198,15 @@ impl Builder {
     /// Downloads the binary unless it is there and starts a session. Dropping the future stops
     /// the start.
     pub async fn open(self) -> Result<GGen> {
+        if let Some(field) = [("host", self.host.is_some()), ("port", self.port.is_some())]
+            .iter()
+            .find_map(|(name, set)| set.then_some(*name))
+        {
+            return Err(
+                Error::new(Code::InputInvalid, format!("{field}: only with serve"))
+                    .with_field(field),
+            );
+        }
         let relay = self.url.is_some();
         let set = [
             ("modelDir", !self.model_dirs.is_empty()),
@@ -208,37 +236,66 @@ impl Builder {
             self.backend
         };
         let resolved = resolve_binary(self.binary(), backend).await?;
-        let mut args: Vec<OsString> = Vec::new();
         let mut env = Vec::new();
-        if let Some(url) = self.url {
-            args.extend(["--url".into(), url.into()]);
+        let args = if let Some(url) = self.url {
+            let mut args: Vec<OsString> = vec!["--url".into(), url.into()];
             if let Some(key) = self.api_key {
                 args.extend(["--api-key-env".into(), "GGEN_API_KEY".into()]);
                 env.push(("GGEN_API_KEY", key));
             }
+            args
         } else {
-            for dir in self.model_dirs {
-                args.extend(["--model-dir".into(), dir.into()]);
-            }
-            args.extend(["--backend".into(), resolved.backend.as_str().into()]);
-            if let Some(device) = self.device {
-                args.extend(["--device".into(), device.to_string().into()]);
-            }
-            if let Some(engine) = self.engine {
-                args.extend(["--engine".into(), engine.into()]);
-            }
-            if !self.download {
-                args.push("--offline".into());
-            }
-            if let Some(token) = self.hf_token {
-                env.push(("HF_TOKEN", token));
-            }
-        }
+            self.local_args(resolved.backend, &mut env)
+        };
         let session = Session::start(&resolved.path, args, env).await?;
         Ok(GGen {
             session,
             moves: Arc::default(),
         })
+    }
+
+    /// Downloads the binary unless it is there and starts a `ggen serve` with the options of a
+    /// session without [`Builder::url`], which returns once it listens. Dropping the future stops
+    /// the start.
+    pub async fn serve(self) -> Result<Server> {
+        if self.url.is_some() {
+            return Err(Error::new(Code::InputInvalid, "url: only with open").with_field("url"));
+        }
+        let resolved = resolve_binary(self.binary(), self.backend).await?;
+        let mut env = Vec::new();
+        let mut args = self.local_args(resolved.backend, &mut env);
+        if let Some(host) = self.host {
+            args.extend(["--host".into(), host.into()]);
+        }
+        if let Some(port) = self.port {
+            args.extend(["--port".into(), port.to_string().into()]);
+        }
+        if let Some(key) = self.api_key {
+            args.extend(["--api-key-env".into(), "GGEN_API_KEY".into()]);
+            env.push(("GGEN_API_KEY", key));
+        }
+        Server::start(&resolved.path, resolved.backend, args, env).await
+    }
+
+    fn local_args(&self, backend: Backend, env: &mut Vec<(&'static str, String)>) -> Vec<OsString> {
+        let mut args: Vec<OsString> = Vec::new();
+        for dir in &self.model_dirs {
+            args.extend(["--model-dir".into(), dir.into()]);
+        }
+        args.extend(["--backend".into(), backend.as_str().into()]);
+        if let Some(device) = self.device {
+            args.extend(["--device".into(), device.to_string().into()]);
+        }
+        if let Some(engine) = &self.engine {
+            args.extend(["--engine".into(), engine.into()]);
+        }
+        if !self.download {
+            args.push("--offline".into());
+        }
+        if let Some(token) = &self.hf_token {
+            env.push(("HF_TOKEN", token.clone()));
+        }
+        args
     }
 
     /// Lists the devices of the backends this machine can run, as `ggen devices`. It takes
@@ -257,6 +314,11 @@ impl GGen {
     /// The options of a session.
     pub fn builder() -> Builder {
         Builder::default()
+    }
+
+    /// Starts a `ggen serve` with the default options.
+    pub async fn serve() -> Result<Server> {
+        Builder::default().serve().await
     }
 
     /// Lists the devices of the backends this machine can run, with the default options.
@@ -632,6 +694,8 @@ impl fmt::Debug for Builder {
             .field("hf_token", &redacted(&self.hf_token))
             .field("url", &self.url)
             .field("api_key", &redacted(&self.api_key))
+            .field("host", &self.host)
+            .field("port", &self.port)
             .finish_non_exhaustive()
     }
 }

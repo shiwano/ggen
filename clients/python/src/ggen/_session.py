@@ -128,6 +128,18 @@ def _check_values(value: Any, path: str, depth: int = 1) -> None:
             _check_values(item, f"{path}[{index}]", depth + 1)
 
 
+def exit_error(binary: str, code: int, stderr: str) -> GGenError:
+    """`PROCESS_EXITED` for a process that exited with `code`, a negative signal number on POSIX."""
+    if code < 0:
+        try:
+            how = signal.Signals(-code).name
+        except ValueError:
+            how = f"signal {-code}"
+    else:
+        how = str(code)
+    return GGenError("PROCESS_EXITED", f"{binary} exited with {how}", stderr=stderr)
+
+
 class Session:
     """One `ggen session` process and the JSON lines exchanged with it."""
 
@@ -366,14 +378,7 @@ class Session:
     def _exited(self) -> None:
         code = self._process.wait()
         self._stderr_reader.join(1)
-        if code < 0:
-            try:
-                how = f" with {signal.Signals(-code).name}"
-            except ValueError:
-                how = f" with signal {-code}"
-        else:
-            how = f" with {code}"
-        error = GGenError("PROCESS_EXITED", f"{self.binary} exited{how}", stderr=self.stderr)
+        error = exit_error(self.binary, code, self.stderr)
         with self._lock:
             self._exit_error = error
             jobs = list(self._pending.values())

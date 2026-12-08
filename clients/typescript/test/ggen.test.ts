@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { access, readFile, rm, stat, symlink } from "node:fs/promises";
+import { access, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { once } from "node:events";
 import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { platform, serverVersion } from "../src/binary.ts";
 import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
 import { binary, binaryDir, port, stop, temp } from "./support.ts";
 
@@ -390,6 +391,85 @@ test("url relays jobs to a server with the API key", async () => {
     await stop(server);
   }
 });
+
+test("serve starts a server that url relays to, and close ends it", async () => {
+  const server = await GGen.serve({
+    binaryDir: bin,
+    modelDir: models,
+    backend: "cpu",
+    engine: "fake",
+    host: "0.0.0.0",
+    apiKey: "secret",
+  });
+  try {
+    assert.equal(server.backend, "cpu");
+    assert.equal(server.host, "0.0.0.0");
+    assert.equal(server.url, `http://127.0.0.1:${server.port}`);
+    const ggen = await GGen.open({ binaryDir: bin, url: server.url, apiKey: "secret" });
+    try {
+      const { image: output } = await ggen.generate("krea2/image.generate", { inputs: image });
+      assert.equal(output.height, 256);
+    } finally {
+      await ggen.close();
+    }
+  } finally {
+    await server.close();
+  }
+  await server.exited;
+  assert.ok(server.pid !== undefined && !alive(server.pid));
+});
+
+test("a server that fails to start reports its error", async () => {
+  const error = await rejection(
+    GGen.serve({ binaryDir: bin, backend: "cpu", engine: "fake", host: "localhost" }),
+  );
+  assert.equal((error as GGenError).code, "PROCESS_EXITED");
+  assert.match((error as GGenError).stderr ?? "", /localhost/);
+});
+
+test(
+  "a server whose first line is not the listening event is PROCESS_EXITED",
+  {
+    skip: process.platform === "win32",
+  },
+  async () => {
+    const dir = await temp("null");
+    try {
+      const bin = join(dir, `${platform()}-cpu`, "bin");
+      await mkdir(bin, { recursive: true });
+      await writeFile(
+        join(bin, "ggen"),
+        `#!/bin/sh\n[ "$1" = --version ] && echo "ggen ${serverVersion()}" && exit\necho null\nexec sleep 60\n`,
+        { mode: 0o755 },
+      );
+      const error = await rejection(GGen.serve({ binaryDir: dir, backend: "cpu" }));
+      assert.equal((error as GGenError).code, "PROCESS_EXITED");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test("a server that exits on its own rejects exited", async () => {
+  const server = await GGen.serve({
+    binaryDir: bin,
+    modelDir: models,
+    backend: "cpu",
+    engine: "fake",
+  });
+  process.kill(server.pid!, "SIGKILL");
+  const error = await rejection(server.exited);
+  assert.equal((error as GGenError).code, "PROCESS_EXITED");
+});
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 test("an idle session does not keep the caller's process alive", async () => {
   const entry = new URL("../src/index.ts", import.meta.url).href;

@@ -22,6 +22,7 @@ using json = nlohmann::json;
 
 namespace detail {
 class Session;
+class Server;
 class Moves;
 struct JobState;
 }  // namespace detail
@@ -205,6 +206,24 @@ struct Options {
   std::stop_token stop_token{};
 };
 
+// Runs a `ggen serve` of this machine, with the options of a local `Options`. `host`, an IP
+// address, defaults to `127.0.0.1`; `port` defaults to 0, a free port. `api_key` is the bearer
+// token every request must carry.
+struct ServeOptions {
+  std::vector<std::filesystem::path> model_dirs{};
+  std::filesystem::path binary_dir{};
+  std::string backend{};
+  std::optional<int> device{};
+  bool download = true;
+  std::string engine{};
+  std::optional<std::string> hf_token{};
+  std::string host{};
+  std::optional<int> port{};
+  std::optional<std::string> api_key{};
+  std::function<void(const DownloadProgress&)> on_download{};
+  std::stop_token stop_token{};
+};
+
 struct DevicesOptions {
   std::filesystem::path binary_dir{};
   bool download = true;
@@ -238,11 +257,43 @@ struct BundleOptions {
   std::stop_token stop_token{};
 };
 
+// One `ggen serve` process, which lives until `close`, destruction or its own exit.
+class GGenServer {
+ public:
+  GGenServer(GGenServer&&) noexcept;
+  GGenServer& operator=(GGenServer&&) noexcept;
+  GGenServer(const GGenServer&) = delete;
+  GGenServer& operator=(const GGenServer&) = delete;
+  // Closes the server.
+  ~GGenServer();
+
+  const std::string& backend() const;
+  // The address it listens on.
+  const std::string& host() const;
+  int port() const;
+  // The URL to pass to `GGen::open`: the loopback address when it listens on every address.
+  const std::string& url() const;
+  std::int64_t pid() const;
+  // Waits for the process to exit. Returns after `close` or a clean exit; throws `PROCESS_EXITED`
+  // otherwise.
+  void wait();
+  // Cancels unfinished jobs and waits for the process to exit.
+  void close();
+
+ private:
+  friend class GGen;
+  explicit GGenServer(std::shared_ptr<detail::Server> server);
+
+  std::shared_ptr<detail::Server> server_;
+};
+
 // Runs jobs in a `ggen session` child process, which lives until `close` or destruction.
 class GGen {
  public:
   // Resolves the binary, starts `ggen session` and waits until it is ready.
   static GGen open(Options options = {});
+  // Resolves the binary as `open` does, starts `ggen serve` and waits until it listens.
+  static GGenServer serve(ServeOptions options = {});
   // The devices of the backends this machine can run, as `ggen devices`.
   static std::vector<Device> devices(DevicesOptions options = {});
   // Writes the binaries of `backends` to `binary_dir` and the weights of `models` to

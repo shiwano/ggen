@@ -627,3 +627,86 @@ func TestACancelReachesOnlyTheJobItWasFor(t *testing.T) {
 		t.Fatalf("outbox: %q", s.outbox)
 	}
 }
+
+func TestServeStartsAServerThatURLRelaysToAndCloseEndsIt(t *testing.T) {
+	ctx := context.Background()
+	bin := testBinaryDir(t)
+	server, err := Serve(ctx, WithBinaryDir(bin), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"), WithHost("0.0.0.0"), WithAPIKey("secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	if server.Backend() != "cpu" || server.Host() != "0.0.0.0" || server.URL() != fmt.Sprintf("http://127.0.0.1:%d", server.Port()) {
+		t.Fatalf("backend %s, host %s, url %s", server.Backend(), server.Host(), server.URL())
+	}
+	g, err := Open(ctx, WithBinaryDir(bin), WithURL(server.URL()), WithAPIKey("secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := g.Generate(ctx, image(1))
+	g.Close()
+	if err != nil || res.Image.Height != 256 {
+		t.Fatalf("got %+v, %v", res, err)
+	}
+	if err := server.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := server.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	process, _ := os.FindProcess(server.PID())
+	if err := process.Signal(syscall.Signal(0)); err == nil {
+		t.Fatalf("process %d still runs", server.PID())
+	}
+}
+
+func TestAServerThatFailsToStartReportsItsError(t *testing.T) {
+	_, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithBackend("cpu"), WithEngine("fake"), WithHost("localhost"))
+	if e := wantCode(t, err, CodeProcessExited); !strings.Contains(e.Stderr, "localhost") {
+		t.Fatalf("stderr: %s", e.Stderr)
+	}
+}
+
+func TestAServerWhoseFirstLineIsNotTheListeningEventIsProcessExited(t *testing.T) {
+	if isWindows() {
+		t.Skip("a shell script binary")
+	}
+	dir := t.TempDir()
+	p, _ := platform()
+	exe := executable(dir, p, "cpu")
+	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	script := fmt.Sprintf("#!/bin/sh\n[ \"$1\" = --version ] && { echo \"ggen %s\"; exit; }\necho null\nexec sleep 60\n", ServerVersion)
+	if err := os.WriteFile(exe, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Serve(context.Background(), WithBinaryDir(dir), WithBackend("cpu"))
+	wantCode(t, err, CodeProcessExited)
+}
+
+func TestAServerThatExitsOnItsOwnFailsWait(t *testing.T) {
+	server, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	process, _ := os.FindProcess(server.PID())
+	if err := process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	<-server.Done()
+	wantCode(t, server.Wait(), CodeProcessExited)
+}
+
+func TestURLIsRefusedByServeAndHostAndPortByOpen(t *testing.T) {
+	ctx := context.Background()
+	bin := testBinaryDir(t)
+	_, err := Serve(ctx, WithBinaryDir(bin), WithURL("http://127.0.0.1:1"))
+	if e := wantCode(t, err, CodeInputInvalid); e.Field != "url" {
+		t.Fatalf("got %+v", e)
+	}
+	_, err = Open(ctx, WithBinaryDir(bin), WithPort(8080))
+	if e := wantCode(t, err, CodeInputInvalid); e.Field != "port" || e.Message != "port: only with Serve" {
+		t.Fatalf("got %+v", e)
+	}
+}

@@ -416,11 +416,26 @@ await using ggen = await GGen.open({
 
 ## Run on a server
 
-Run one `ggen serve` and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time. The server must be the version the package pins.
+Run one server and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time. The server must be the version the package pins.
+
+`GGen.serve()` takes the options of `GGen.open()` and starts the server of the version the package pins. It runs until `close()` or until the process exits.
+
+```ts
+const server = await GGen.serve({
+  host: "0.0.0.0",
+  port: 8080,
+  apiKey: process.env.GGEN_API_KEY,
+});
+await server.exited;
+```
+
+The release binary does the same:
 
 ```sh
 GGEN_API_KEY=... ggen serve --host 0.0.0.0 --port 8080 --api-key-env GGEN_API_KEY
 ```
+
+From every process:
 
 ```ts
 await using ggen = await GGen.open({

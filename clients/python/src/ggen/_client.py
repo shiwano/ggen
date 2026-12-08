@@ -17,6 +17,7 @@ from ._binary import Device, DownloadProgress, Platform
 from ._errors import GGenError, LogRecord
 from ._kinds import MEDIA_INPUTS, RESULTS, AsyncKinds, Kind, Model, SyncKinds
 from ._outputs import Moves, Result, to_output
+from ._server import AsyncServer, Server
 from ._session import Cancelled, JobState, Progress, Session
 
 R = TypeVar("R")
@@ -99,7 +100,7 @@ class _Options:
             env["HF_TOKEN"] = self._hf_token
         return args, env
 
-    def start(self, stop: threading.Event | None = None) -> Session:
+    def resolve(self, stop: threading.Event | None = None) -> tuple[binary.Resolved, list[str], dict[str, str]]:
         def on_download(progress: DownloadProgress) -> None:
             if self.on_download is not None:
                 self.on_download(progress)
@@ -112,6 +113,10 @@ class _Options:
             stop=stop,
         )
         args, env = self.arguments(resolved.backend)
+        return resolved, args, env
+
+    def start(self, stop: threading.Event | None = None) -> Session:
+        resolved, args, env = self.resolve(stop)
         binary.check_stop(stop)
         return Session.start(resolved.path, args, env, stop)
 
@@ -578,6 +583,67 @@ def open(
     return GGen(options.start())
 
 
+def serve(
+    *,
+    model_dir: PathLike | Sequence[PathLike] | None = None,
+    binary_dir: PathLike | None = None,
+    backend: str | None = None,
+    device: int | None = None,
+    download: bool = True,
+    engine: str | None = None,
+    hf_token: str | None = None,
+    host: str | None = None,
+    port: int | None = None,
+    api_key: str | None = None,
+    on_download: Callable[[DownloadProgress], object] | None = None,
+) -> Server:
+    """Starts a `ggen serve` with the options of a local `open` and returns once it listens.
+    Use it in a `with` block, or call `close`.
+
+    - `host`: `--host`, an IP address. Defaults to `127.0.0.1`.
+    - `port`: `--port`. Defaults to 0, a free port.
+    - `api_key`: the bearer token every request must carry.
+    """
+    options = _ServeOptions(
+        _Options(
+            model_dir=model_dir,
+            binary_dir=binary_dir,
+            backend=backend,
+            device=device,
+            download=download,
+            engine=engine,
+            hf_token=hf_token,
+            url=None,
+            api_key=None,
+            on_download=on_download,
+        ),
+        host,
+        port,
+        api_key,
+    )
+    return options.start()
+
+
+class _ServeOptions:
+    def __init__(self, options: _Options, host: str | None, port: int | None, api_key: str | None) -> None:
+        self.options = options
+        self.host = host
+        self.port = port
+        self.api_key = api_key
+
+    def start(self, stop: threading.Event | None = None) -> Server:
+        resolved, args, env = self.options.resolve(stop)
+        binary.check_stop(stop)
+        if self.host is not None:
+            args += ["--host", self.host]
+        if self.port is not None:
+            args += ["--port", str(self.port)]
+        if self.api_key is not None:
+            args += ["--api-key-env", "GGEN_API_KEY"]
+            env["GGEN_API_KEY"] = self.api_key
+        return Server(resolved.path, resolved.backend, args, env)
+
+
 class _Opening:
     """The `AsyncGGen` being opened: awaited, or used in `async with`."""
 
@@ -599,27 +665,25 @@ class _Opening:
             await self._ggen.close()
 
     async def _open(self) -> AsyncGGen:
-        loop = asyncio.get_running_loop()
-        on_download = self._options.on_download
-        if on_download is not None:
-            self._options.on_download = lambda p: loop.call_soon_threadsafe(on_download, p)
-        stop = threading.Event()
-        started: asyncio.Future[Session] = loop.create_future()
-        threading.Thread(target=self._start, args=(stop, loop, started), name="ggen-open", daemon=True).start()
-        try:
-            session = await asyncio.shield(started)
-        except asyncio.CancelledError:
-            stop.set()
-            if started.done() and not started.cancelled() and started.exception() is None:
-                threading.Thread(target=_end, args=(started.result(),), daemon=True).start()
-            raise
+        session = await _start_on_thread(self._options, self._options.start, _end, "ggen-open")
         return AsyncGGen(session)
 
-    def _start(self, stop: threading.Event, loop: asyncio.AbstractEventLoop, started: asyncio.Future[Session]) -> None:
-        """Resolves the binary and starts the session on its own thread, which the loop does not wait for
-        at exit; a session started after the caller gave up on it is ended."""
+
+async def _start_on_thread(
+    options: _Options, start: Callable[[threading.Event], R], end: Callable[[R], None], name: str
+) -> R:
+    """Runs `start` on its own thread, which the loop does not wait for at exit; `on_download` runs on the
+    loop, and what `start` gives after the caller gave up on it is ended with `end`."""
+    loop = asyncio.get_running_loop()
+    on_download = options.on_download
+    if on_download is not None:
+        options.on_download = lambda p: loop.call_soon_threadsafe(on_download, p)
+    stop = threading.Event()
+    started: asyncio.Future[R] = loop.create_future()
+
+    def run() -> None:
         try:
-            session = self._options.start(stop)
+            value = start(stop)
         except BaseException as e:
             error = e
 
@@ -635,14 +699,23 @@ class _Opening:
 
         def resolve() -> None:
             if stop.is_set() or started.done():
-                threading.Thread(target=_end, args=(session,), daemon=True).start()
+                threading.Thread(target=end, args=(value,), daemon=True).start()
             else:
-                started.set_result(session)
+                started.set_result(value)
 
         try:
             loop.call_soon_threadsafe(resolve)
         except RuntimeError:
-            _end(session)
+            end(value)
+
+    threading.Thread(target=run, name=name, daemon=True).start()
+    try:
+        return await asyncio.shield(started)
+    except asyncio.CancelledError:
+        stop.set()
+        if started.done() and not started.cancelled() and started.exception() is None:
+            threading.Thread(target=end, args=(started.result(),), daemon=True).start()
+        raise
 
 
 def _end(session: Session) -> None:
@@ -678,6 +751,74 @@ def open_async(
             url=url,
             api_key=api_key,
             on_download=on_download,
+        )
+    )
+
+
+class _Serving:
+    """The `AsyncServer` being started: awaited, or used in `async with`."""
+
+    def __init__(self, options: _ServeOptions) -> None:
+        self._options = options
+        self._server: AsyncServer | None = None
+
+    def __await__(self) -> Generator[Any, None, AsyncServer]:
+        return self._serve().__await__()
+
+    async def __aenter__(self) -> AsyncServer:
+        self._server = await self._serve()
+        return self._server
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        if self._server is not None:
+            await self._server.close()
+
+    async def _serve(self) -> AsyncServer:
+        server = await _start_on_thread(self._options.options, self._options.start, _kill, "ggen-serve-start")
+        return AsyncServer(server)
+
+
+def _kill(server: Server) -> None:
+    server.kill()
+    server.close()
+
+
+def serve_async(
+    *,
+    model_dir: PathLike | Sequence[PathLike] | None = None,
+    binary_dir: PathLike | None = None,
+    backend: str | None = None,
+    device: int | None = None,
+    download: bool = True,
+    engine: str | None = None,
+    hf_token: str | None = None,
+    host: str | None = None,
+    port: int | None = None,
+    api_key: str | None = None,
+    on_download: Callable[[DownloadProgress], object] | None = None,
+) -> _Serving:
+    """Starts a `ggen serve` for asyncio: `await ggen.serve_async()`, or `async with ggen.serve_async() as s`.
+    Takes the options of `serve`; `on_download` runs on the event loop. Cancelling the task stops
+    the download and the start."""
+    return _Serving(
+        _ServeOptions(
+            _Options(
+                model_dir=model_dir,
+                binary_dir=binary_dir,
+                backend=backend,
+                device=device,
+                download=download,
+                engine=engine,
+                hf_token=hf_token,
+                url=None,
+                api_key=None,
+                on_download=on_download,
+            ),
+            host,
+            port,
+            api_key,
         )
     )
 

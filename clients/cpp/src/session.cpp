@@ -10,8 +10,6 @@ namespace ggen::detail {
 
 namespace {
 
-constexpr std::size_t STDERR_TAIL = 16 * 1024;
-
 std::exception_ptr error_of(const json& detail, std::vector<LogRecord> log = {}, std::string process_stderr = {}) {
   std::optional<std::string> field;
   if (detail.contains("field") && detail["field"].is_string()) field = detail["field"].get<std::string>();

@@ -69,34 +69,60 @@ final class GGen
             );
         }
         $resolved = Binary::resolve($binaryDir, $relay ? Binary::relayBackend() : $backend, $download, $onDownload);
-        $args = [];
         $env = [];
         if ($url !== null) {
-            array_push($args, '--url', $url);
+            $args = ['--url', $url];
             if ($apiKey !== null) {
                 array_push($args, '--api-key-env', 'GGEN_API_KEY');
                 $env['GGEN_API_KEY'] = $apiKey;
             }
         } else {
-            foreach ((array) $modelDir as $dir) {
-                array_push($args, '--model-dir', $dir);
-            }
-            array_push($args, '--backend', $resolved['backend']);
-            if ($device !== null) {
-                array_push($args, '--device', (string) $device);
-            }
-            if ($engine !== null) {
-                array_push($args, '--engine', $engine);
-            }
-            if (!$download) {
-                $args[] = '--offline';
-            }
-            if ($hfToken !== null) {
-                $env['HF_TOKEN'] = $hfToken;
-            }
+            $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $env);
         }
 
         return new self(Session::start($resolved['path'], $args, $env));
+    }
+
+    /**
+     * Starts a `ggen serve` with the binary and the options of a local `open`. The process lives
+     * until `close`, or until the object is destroyed.
+     *
+     * @param string|list<string>|null                $modelDir
+     * @param string|null                             $host       `--host`: an IP address; defaults to `127.0.0.1`
+     * @param int|null                                $port       `--port`; defaults to 0, a free port
+     * @param string|null                             $apiKey     the bearer token every request must carry
+     * @param (callable(DownloadProgress): void)|null $onDownload
+     *
+     * @throws GGenException `PROCESS_EXITED` with the process's stderr if it exits before it listens
+     */
+    public static function serve(
+        string|array|null $modelDir = null,
+        ?string $binaryDir = null,
+        ?string $backend = null,
+        ?int $device = null,
+        bool $download = true,
+        ?string $engine = null,
+        ?string $hfToken = null,
+        ?string $host = null,
+        ?int $port = null,
+        ?string $apiKey = null,
+        ?callable $onDownload = null,
+    ): GGenServer {
+        $resolved = Binary::resolve($binaryDir, $backend, $download, $onDownload);
+        $env = [];
+        $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $env);
+        if ($host !== null) {
+            array_push($args, '--host', $host);
+        }
+        if ($port !== null) {
+            array_push($args, '--port', (string) $port);
+        }
+        if ($apiKey !== null) {
+            array_push($args, '--api-key-env', 'GGEN_API_KEY');
+            $env['GGEN_API_KEY'] = $apiKey;
+        }
+
+        return GGenServer::start($resolved['path'], $resolved['backend'], $args, $env);
     }
 
     /**
@@ -257,6 +283,42 @@ final class GGen
         $this->session->submit($job, $request);
 
         return $this->session->wait($job);
+    }
+
+    /**
+     * @param string|list<string>|null $modelDir
+     * @param array<string, string>    $env
+     *
+     * @return list<string>
+     */
+    private static function localArgs(
+        string|array|null $modelDir,
+        string $backend,
+        ?int $device,
+        bool $download,
+        ?string $engine,
+        ?string $hfToken,
+        array &$env,
+    ): array {
+        $args = [];
+        foreach ((array) $modelDir as $dir) {
+            array_push($args, '--model-dir', $dir);
+        }
+        array_push($args, '--backend', $backend);
+        if ($device !== null) {
+            array_push($args, '--device', (string) $device);
+        }
+        if ($engine !== null) {
+            array_push($args, '--engine', $engine);
+        }
+        if (!$download) {
+            $args[] = '--offline';
+        }
+        if ($hfToken !== null) {
+            $env['HF_TOKEN'] = $hfToken;
+        }
+
+        return $args;
     }
 
     /** @param array<mixed> $output */

@@ -43,6 +43,18 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 
 `close` closes the child's stdin and waits for it to exit; running jobs are cancelled and unsaved outputs removed.
 
+## `serve`
+
+`serve`, static, runs `ggen serve --exit-on-stdin-eof` with the options of a local `open` and the binary they resolve, plus:
+
+| option   | default     | `ggen serve`                                        |
+| -------- | ----------- | --------------------------------------------------- |
+| `host`   | `127.0.0.1` | `--host`                                            |
+| `port`   | 0           | `--port`                                            |
+| `apiKey` |             | `--api-key-env GGEN_API_KEY` with that variable set |
+
+It returns once the child prints `{"event": "listening", "host", "port"}`, with `backend`, `host`, `port`, and `url`, whose host is `127.0.0.1` for `0.0.0.0` and `[::1]` for `::`. An exit before that is `PROCESS_EXITED` with the child's last stderr. `url` is refused as `INPUT_INVALID`. The child keeps the caller's process alive. `exited` settles when it exits: fulfilled after `close` or exit status 0, else `PROCESS_EXITED`. `close` closes the child's stdin and waits for it to exit.
+
 ## The binary
 
 The release of `<version>` holds `manifest.json`, which maps `<platform>-<backend>` to an archive and `<platform>` to `ggen-probe` (`probes`). The release's base URL is an internal option, defaulting to `https://github.com/shiwano/ggen/releases/download`. An archive extracts to `<binaryDir>/<platform>-<backend>/` with `bin/ggen` (`ggen.exe` on Windows) and `.archive-sha256`; `ggen-probe` goes to `<binaryDir>/<platform>-probe/<sha256>` (`<sha256>.exe` on Windows).

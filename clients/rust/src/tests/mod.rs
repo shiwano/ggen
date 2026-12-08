@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use crate::binary::{probe_devices, saved_manifest};
 use crate::resolver::{BinaryOptions, resolve_binary};
+use crate::server::{listening, url_host};
 use crate::{Backend, SERVER_VERSION, VERSION};
 
 #[cfg(unix)]
@@ -117,4 +118,28 @@ async fn resolve_the_released_binary() {
     };
     let resolved = resolve_binary(options, Some(Backend::Cpu)).await.unwrap();
     println!("GGEN_BIN={}", resolved.path.display());
+}
+
+#[test]
+fn the_url_host_is_the_loopback_address_for_every_address_and_brackets_ipv6() {
+    assert_eq!(url_host("0.0.0.0"), "127.0.0.1");
+    assert_eq!(url_host("::"), "[::1]");
+    assert_eq!(url_host("::1"), "[::1]");
+    assert_eq!(url_host("192.168.0.2"), "192.168.0.2");
+}
+
+#[test]
+fn only_the_listening_event_is_accepted() {
+    assert_eq!(
+        listening(br#"{"event":"listening","host":"127.0.0.1","port":8080}"#),
+        Some(("127.0.0.1".into(), 8080))
+    );
+    for line in [
+        &b"null"[..],
+        br#"{"event":"ready","host":"127.0.0.1","port":8080}"#,
+        br#"{"event":"listening","host":1,"port":8080}"#,
+        br#"{"event":"listening","host":"127.0.0.1","port":"8080"}"#,
+    ] {
+        assert_eq!(listening(line), None);
+    }
 }

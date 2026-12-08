@@ -19,7 +19,7 @@ type GGen struct {
 	moves   *moves
 }
 
-// Option configures Open and Devices.
+// Option configures Open, Serve and Devices.
 type Option func(*options)
 
 type options struct {
@@ -32,12 +32,25 @@ type options struct {
 	hfToken    *string
 	url        string
 	apiKey     *string
+	host       string
+	port       int
 	onDownload func(DownloadProgress)
 	releases   string
 	set        []string
 }
 
 func (o *options) mark(name string) { o.set = append(o.set, name) }
+
+// marked returns the names that options set, in the order of names.
+func (o *options) marked(names ...string) []string {
+	var set []string
+	for _, name := range names {
+		if slices.Contains(o.set, name) {
+			set = append(set, name)
+		}
+	}
+	return set
+}
 
 // WithModelDir passes each directory as --model-dir. The default is the binary's.
 func WithModelDir(dirs ...string) Option {
@@ -74,7 +87,7 @@ func WithHFToken(token string) Option {
 // WithURL relays jobs to the `ggen serve` at url through the CPU binary, Metal's on macOS arm64.
 func WithURL(url string) Option { return func(o *options) { o.url = url } }
 
-// WithAPIKey sets the API key of the server of WithURL.
+// WithAPIKey sets the API key of the server of WithURL, or the one Serve requires of every request.
 func WithAPIKey(key string) Option {
 	return func(o *options) { o.apiKey = &key; o.mark("apiKey") }
 }
@@ -82,6 +95,16 @@ func WithAPIKey(key string) Option {
 // WithDownloadProgress calls f while the binary downloads.
 func WithDownloadProgress(f func(DownloadProgress)) Option {
 	return func(o *options) { o.onDownload = f }
+}
+
+// WithHost sets the IP address Serve listens on, by default 127.0.0.1.
+func WithHost(host string) Option {
+	return func(o *options) { o.host = host; o.mark("host") }
+}
+
+// WithPort sets the port Serve listens on, by default 0, a free port.
+func WithPort(port int) Option {
+	return func(o *options) { o.port = port; o.mark("port") }
 }
 
 func withReleases(base string) Option { return func(o *options) { o.releases = base } }
@@ -101,6 +124,9 @@ func (o *options) binary() binaryOptions {
 // Open downloads the binary unless it is there and starts a session. Cancelling ctx stops the start.
 func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 	o := newOptions(opts)
+	if served := o.marked("host", "port"); len(served) > 0 {
+		return nil, &Error{Code: CodeInputInvalid, Message: strings.Join(served, ", ") + ": only with Serve", Field: served[0]}
+	}
 	relay := o.url != ""
 	var misplaced []string
 	for _, name := range []string{"modelDir", "backend", "device", "hfToken", "engine", "apiKey"} {
@@ -140,28 +166,34 @@ func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 			env = append(env, "GGEN_API_KEY="+*o.apiKey)
 		}
 	} else {
-		for _, dir := range o.modelDirs {
-			args = append(args, "--model-dir", dir)
-		}
-		args = append(args, "--backend", res.backend)
-		if o.device != nil {
-			args = append(args, "--device", strconv.Itoa(*o.device))
-		}
-		if o.engine != "" {
-			args = append(args, "--engine", o.engine)
-		}
-		if !o.download {
-			args = append(args, "--offline")
-		}
-		if o.hfToken != nil {
-			env = append(env, "HF_TOKEN="+*o.hfToken)
-		}
+		args, env = o.localArgs(res.backend)
 	}
 	s, err := startSession(ctx, res.path, args, env)
 	if err != nil {
 		return nil, err
 	}
 	return &GGen{session: s, moves: &moves{}}, nil
+}
+
+// localArgs are the arguments and environment of a local session or server on backend.
+func (o *options) localArgs(backend string) (args, env []string) {
+	for _, dir := range o.modelDirs {
+		args = append(args, "--model-dir", dir)
+	}
+	args = append(args, "--backend", backend)
+	if o.device != nil {
+		args = append(args, "--device", strconv.Itoa(*o.device))
+	}
+	if o.engine != "" {
+		args = append(args, "--engine", o.engine)
+	}
+	if !o.download {
+		args = append(args, "--offline")
+	}
+	if o.hfToken != nil {
+		env = append(env, "HF_TOKEN="+*o.hfToken)
+	}
+	return args, env
 }
 
 // Devices lists the devices of the backends this machine can run, as `ggen devices`. It takes

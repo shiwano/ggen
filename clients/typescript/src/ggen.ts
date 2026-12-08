@@ -15,6 +15,7 @@ import { type GGenKinds, mediaInputs } from "./kinds.ts";
 import type { Health } from "./client.ts";
 import type { components } from "./openapi.ts";
 import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
+import { GGenServer } from "./server.ts";
 import { Session } from "./session.ts";
 
 type S = components["schemas"];
@@ -127,6 +128,16 @@ export interface GGenRelayOptions extends GGenBaseOptions {
 
 export type GGenOptions = GGenLocalOptions | GGenRelayOptions;
 
+/** Runs a `ggen serve` of this machine. */
+export interface GGenServeOptions extends Omit<GGenLocalOptions, "url" | "apiKey"> {
+  /** `--host`: an IP address. Defaults to `127.0.0.1`. */
+  host?: string | undefined;
+  /** `--port`. Defaults to 0, a free port. */
+  port?: number | undefined;
+  /** The bearer token every request must carry. */
+  apiKey?: string | undefined;
+}
+
 export type GGenDevicesOptions = Pick<GGenOptions, "binaryDir" | "download" | "onDownload">;
 
 /** What to ship with an app: the binaries of a platform and the weights of models. */
@@ -177,6 +188,30 @@ export class GGen implements AsyncDisposable {
     return withBinary(binary, ({ path, backend }) => GGen.#start(path, backend, options));
   }
 
+  /** Starts a `ggen serve` that keeps the caller's process alive until it exits. */
+  static async serve(options: GGenServeOptions = {}): Promise<GGenServer> {
+    if ((options as GGenOptions).url !== undefined) {
+      throw new GGenError("INPUT_INVALID", "url: only with GGen.open", { field: "url" });
+    }
+    const binary = {
+      binaryDir: options.binaryDir,
+      backend: options.backend,
+      download: options.download,
+      onDownload: options.onDownload,
+    };
+    return withBinary(binary, ({ path, backend }) => {
+      const env: NodeJS.ProcessEnv = { ...process.env };
+      const args = localArgs(options, backend, env);
+      if (options.host !== undefined) args.push("--host", options.host);
+      if (options.port !== undefined) args.push("--port", String(options.port));
+      if (options.apiKey !== undefined) {
+        args.push("--api-key-env", "GGEN_API_KEY");
+        env.GGEN_API_KEY = options.apiKey;
+      }
+      return GGenServer.start(path, backend, args, env);
+    });
+  }
+
   /** The devices of the backends this machine can run, as `ggen devices`. */
   static devices(options: GGenDevicesOptions = {}): Promise<GGenDevice[]> {
     return listDevices(options);
@@ -191,22 +226,16 @@ export class GGen implements AsyncDisposable {
   }
 
   static async #start(binary: string, backend: GGenBackend, options: GGenOptions): Promise<GGen> {
-    const args: string[] = [];
     const env: NodeJS.ProcessEnv = { ...process.env };
+    let args: string[];
     if (options.url !== undefined) {
-      args.push("--url", options.url);
+      args = ["--url", options.url];
       if (options.apiKey !== undefined) {
         args.push("--api-key-env", "GGEN_API_KEY");
         env.GGEN_API_KEY = options.apiKey;
       }
     } else {
-      const dirs = options.modelDir === undefined ? [] : [options.modelDir].flat();
-      for (const dir of dirs) args.push("--model-dir", dir);
-      args.push("--backend", backend);
-      if (options.device !== undefined) args.push("--device", String(options.device));
-      if (options.engine !== undefined) args.push("--engine", options.engine);
-      if (options.download === false) args.push("--offline");
-      if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
+      args = localArgs(options, backend, env);
     }
     return new GGen(await Session.start(binary, args, env));
   }
@@ -340,6 +369,22 @@ export async function bundle(
 }
 
 /** A relay runs no engine; the binary is the platform's lightest. */
+function localArgs(
+  options: GGenLocalOptions | GGenServeOptions,
+  backend: GGenBackend,
+  env: NodeJS.ProcessEnv,
+): string[] {
+  const args: string[] = [];
+  const dirs = options.modelDir === undefined ? [] : [options.modelDir].flat();
+  for (const dir of dirs) args.push("--model-dir", dir);
+  args.push("--backend", backend);
+  if (options.device !== undefined) args.push("--device", String(options.device));
+  if (options.engine !== undefined) args.push("--engine", options.engine);
+  if (options.download === false) args.push("--offline");
+  if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
+  return args;
+}
+
 function relayBackend(): GGenBackend {
   return platform() === "darwin-arm64" ? "metal" : "cpu";
 }

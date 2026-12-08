@@ -37,3 +37,11 @@ GGen.bundle(models: ["krea2/image.generate", { kind: "qwen3_tts/audio.speech", c
             model_dir: "dist/models") do |kind, progress|
   puts kind, progress.completed
 end
+
+GGen.serve(engine: "fake", host: "0.0.0.0", port: 8080, api_key: "secret") do |server|
+  GGen.open(url: server.url, api_key: "secret") { |ggen| ggen.health[:backend] }
+  server.port.succ
+end
+server = GGen.serve(backend: "cpu")
+server.wait
+server.close

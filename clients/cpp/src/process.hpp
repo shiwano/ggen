@@ -13,6 +13,9 @@
 
 namespace ggen::detail {
 
+// The bytes of a child's stderr kept for an error.
+inline constexpr std::size_t STDERR_TAIL = 16 * 1024;
+
 // Variables set in the child on top of the caller's environment.
 using Env = std::vector<std::pair<std::string, std::string>>;
 

@@ -4,6 +4,7 @@
 
 #include "binary.hpp"
 #include "http.hpp"
+#include "server.hpp"
 #include "session.hpp"
 #include "util.hpp"
 
@@ -108,6 +109,38 @@ json media_refs(std::string_view kind, const json& inputs) {
   return converted;
 }
 
+template <typename O>
+detail::Resolved resolve_binary(const O& options, const std::string& backend) {
+  detail::ResolveOptions resolve;
+  resolve.binary_dir = options.binary_dir;
+  resolve.download = options.download;
+  resolve.on_download = options.on_download;
+  resolve.stop = options.stop_token;
+  try {
+    return detail::resolve(resolve, backend);
+  } catch (const detail::Stopped&) {
+    throw GGenError("CANCELLED", "the start was stopped");
+  }
+}
+
+template <typename O>
+std::vector<std::string> local_args(const O& options, const std::string& backend, detail::Env& env) {
+  std::vector<std::string> args;
+  for (const auto& dir : options.model_dirs) args.insert(args.end(), {"--model-dir", detail::to_utf8(dir)});
+  args.insert(args.end(), {"--backend", backend});
+  if (options.device) args.insert(args.end(), {"--device", std::to_string(*options.device)});
+  if (!options.engine.empty()) args.insert(args.end(), {"--engine", options.engine});
+  if (!options.download) args.push_back("--offline");
+  if (options.hf_token) env.emplace_back("HF_TOKEN", *options.hf_token);
+  return args;
+}
+
+void api_key_args(const std::optional<std::string>& api_key, std::vector<std::string>& args, detail::Env& env) {
+  if (!api_key) return;
+  args.insert(args.end(), {"--api-key-env", "GGEN_API_KEY"});
+  env.emplace_back("GGEN_API_KEY", *api_key);
+}
+
 }  // namespace
 
 GGen GGen::open(Options options) {
@@ -128,35 +161,26 @@ GGen GGen::open(Options options) {
     throw GGenError("INPUT_INVALID", names + ": only " + (relay ? "without" : "with") + " url", misplaced[0]);
   }
 
-  detail::ResolveOptions resolve;
-  resolve.binary_dir = options.binary_dir;
-  resolve.download = options.download;
-  resolve.on_download = options.on_download;
-  resolve.stop = options.stop_token;
-  detail::Resolved resolved;
-  try {
-    resolved = detail::resolve(resolve, relay ? detail::relay_backend() : options.backend);
-  } catch (const detail::Stopped&) {
-    throw GGenError("CANCELLED", "the start was stopped");
-  }
-
+  auto resolved = resolve_binary(options, relay ? detail::relay_backend() : options.backend);
   std::vector<std::string> args;
   detail::Env env;
   if (relay) {
     args.insert(args.end(), {"--url", *options.url});
-    if (options.api_key) {
-      args.insert(args.end(), {"--api-key-env", "GGEN_API_KEY"});
-      env.emplace_back("GGEN_API_KEY", *options.api_key);
-    }
+    api_key_args(options.api_key, args, env);
   } else {
-    for (const auto& dir : options.model_dirs) args.insert(args.end(), {"--model-dir", detail::to_utf8(dir)});
-    args.insert(args.end(), {"--backend", resolved.backend});
-    if (options.device) args.insert(args.end(), {"--device", std::to_string(*options.device)});
-    if (!options.engine.empty()) args.insert(args.end(), {"--engine", options.engine});
-    if (!options.download) args.push_back("--offline");
-    if (options.hf_token) env.emplace_back("HF_TOKEN", *options.hf_token);
+    args = local_args(options, resolved.backend, env);
   }
   return GGen(detail::Session::start(resolved.path, args, env, options.stop_token));
+}
+
+GGenServer GGen::serve(ServeOptions options) {
+  auto resolved = resolve_binary(options, options.backend);
+  detail::Env env;
+  auto args = local_args(options, resolved.backend, env);
+  if (!options.host.empty()) args.insert(args.end(), {"--host", options.host});
+  if (options.port) args.insert(args.end(), {"--port", std::to_string(*options.port)});
+  api_key_args(options.api_key, args, env);
+  return GGenServer(detail::Server::start(resolved.path, resolved.backend, args, env, options.stop_token));
 }
 
 std::vector<Device> GGen::devices(DevicesOptions options) {

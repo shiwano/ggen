@@ -440,6 +440,55 @@ def test_url_relays_jobs_to_a_server_with_the_api_key(dirs: dict[str, str]) -> N
             ggen.open(binary_dir=dirs["bin"], url=url, api_key="wrong")
 
 
+def test_serve_starts_a_server_that_url_relays_to_and_close_ends_it(dirs: dict[str, str]) -> None:
+    with ggen.serve(
+        binary_dir=dirs["bin"], model_dir=dirs["models"], backend="cpu", engine="fake", host="0.0.0.0", api_key="secret"
+    ) as server:
+        assert (server.backend, server.host, server.url) == ("cpu", "0.0.0.0", f"http://127.0.0.1:{server.port}")
+        with ggen.open(binary_dir=dirs["bin"], url=server.url, api_key="secret") as g:
+            assert g.generate("krea2/image.generate", inputs=IMAGE).image.height == 256
+    server.wait()
+    with pytest.raises(ProcessLookupError):
+        os.kill(server.pid, 0)
+
+
+def test_a_server_that_fails_to_start_reports_its_error(dirs: dict[str, str]) -> None:
+    with pytest.raises(ggen.GGenError) as raised:
+        ggen.serve(binary_dir=dirs["bin"], backend="cpu", engine="fake", host="localhost")
+    assert raised.value.code == "PROCESS_EXITED"
+    assert "localhost" in (raised.value.stderr or "")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a shell script binary")
+def test_a_server_whose_first_line_is_not_the_listening_event_is_process_exited() -> None:
+    directory = support.temp("null")
+    try:
+        bin_dir = os.path.join(directory, f"{_binary.platform()}-cpu", "bin")
+        os.makedirs(bin_dir)
+        with open(os.path.join(bin_dir, "ggen"), "w", encoding="utf-8") as f:
+            f.write(
+                "#!/bin/sh\n"
+                f'[ "$1" = --version ] && {{ echo "ggen {ggen.SERVER_VERSION}"; exit; }}\n'
+                "echo null\n"
+                "exec sleep 60\n"
+            )
+        os.chmod(os.path.join(bin_dir, "ggen"), 0o755)
+        with pytest.raises(ggen.GGenError) as raised:
+            ggen.serve(binary_dir=directory, backend="cpu")
+        assert raised.value.code == "PROCESS_EXITED"
+    finally:
+        support.remove(directory)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGKILL")
+def test_a_server_that_exits_on_its_own_fails_wait(dirs: dict[str, str]) -> None:
+    server = ggen.serve(binary_dir=dirs["bin"], model_dir=dirs["models"], backend="cpu", engine="fake")
+    os.kill(server.pid, signal.SIGKILL)
+    with pytest.raises(ggen.GGenError) as raised:
+        server.wait()
+    assert raised.value.code == "PROCESS_EXITED"
+
+
 def test_an_unknown_kind_is_rejected(g: ggen.GGen) -> None:
     with pytest.raises(ggen.GGenError) as raised:
         g.generate("constructor", inputs=IMAGE)  # type: ignore[call-overload]

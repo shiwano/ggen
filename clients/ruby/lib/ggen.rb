@@ -10,6 +10,7 @@ require_relative "ggen/outputs"
 require_relative "ggen/kinds"
 require_relative "ggen/job"
 require_relative "ggen/session"
+require_relative "ggen/server"
 
 # Runs jobs in a `ggen session` child process. The process lives until `close`.
 class GGen
@@ -55,8 +56,12 @@ class GGen
 
       resolved = Binary.resolve(binary_dir: binary_dir&.to_s, backend: relay ? Binary.relay_backend : backend,
                                 download: download, on_download: on_download)
-      args, env = arguments(resolved.backend, url: url, download: download, model_dir: model_dir, device: device,
-                                              engine: engine, hf_token: hf_token, api_key: api_key)
+      args, env = if relay
+                    api_key_arguments(["--url", url.to_s], {}, api_key)
+                  else
+                    local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
+                                                      engine: engine, hf_token: hf_token)
+                  end
       ggen = new(Session.start(resolved.path, args, env))
       return ggen unless block_given?
 
@@ -64,6 +69,31 @@ class GGen
         yield ggen
       ensure
         ggen.close
+      end
+    end
+
+    # Starts a `ggen serve` with the options of a local `open` and the binary they resolve.
+    # With a block, yields the server, closes it and returns the block's value.
+    #
+    # - `host`: `--host`, an IP address. Defaults to `127.0.0.1`.
+    # - `port`: `--port`. Defaults to 0, a free port.
+    # - `api_key`: the bearer token every request must carry.
+    def serve(model_dir: nil, binary_dir: nil, backend: nil, device: nil, download: true, engine: nil, hf_token: nil,
+              host: nil, port: nil, api_key: nil, on_download: nil)
+      resolved = Binary.resolve(binary_dir: binary_dir&.to_s, backend: backend, download: download,
+                                on_download: on_download)
+      args, env = local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
+                                                    engine: engine, hf_token: hf_token)
+      args.push("--host", host.to_s) unless host.nil?
+      args.push("--port", port.to_s) unless port.nil?
+      args, env = api_key_arguments(args, env, api_key)
+      server = Server.start(resolved.path, resolved.backend, args, env)
+      return server unless block_given?
+
+      begin
+        yield server
+      ensure
+        server.close
       end
     end
 
@@ -125,24 +155,22 @@ class GGen
       end
     end
 
-    def arguments(backend, url:, download:, model_dir:, device:, engine:, hf_token:, api_key:)
+    def local_arguments(backend, download:, model_dir:, device:, engine:, hf_token:)
       args = [] # : Array[String]
       env = {} # : Hash[String, String]
-      if url
-        args.push("--url", url.to_s)
-        if api_key
-          args.push("--api-key-env", "GGEN_API_KEY")
-          env["GGEN_API_KEY"] = api_key.to_s
-        end
-      else
-        [model_dir].flatten.compact.each { |dir| args.push("--model-dir", dir.to_s) }
-        args.push("--backend", backend)
-        args.push("--device", device.to_s) unless device.nil?
-        args.push("--engine", engine.to_s) unless engine.nil?
-        args.push("--offline") if download == false
-        env["HF_TOKEN"] = hf_token.to_s unless hf_token.nil?
-      end
+      [model_dir].flatten.compact.each { |dir| args.push("--model-dir", dir.to_s) }
+      args.push("--backend", backend)
+      args.push("--device", device.to_s) unless device.nil?
+      args.push("--engine", engine.to_s) unless engine.nil?
+      args.push("--offline") if download == false
+      env["HF_TOKEN"] = hf_token.to_s unless hf_token.nil?
       [args, env]
+    end
+
+    def api_key_arguments(args, env, api_key)
+      return [args, env] if api_key.nil?
+
+      [[*args, "--api-key-env", "GGEN_API_KEY"], env.merge("GGEN_API_KEY" => api_key.to_s)]
     end
   end
 

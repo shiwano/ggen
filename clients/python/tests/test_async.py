@@ -40,6 +40,34 @@ def test_open_async_is_awaited_or_entered(options: dict[str, Any]) -> None:
     asyncio.run(main())
 
 
+def test_serve_async_is_awaited_or_entered_and_relays(options: dict[str, Any]) -> None:
+    async def main() -> None:
+        server = await ggen.serve_async(**options, host="0.0.0.0", api_key="secret")
+        assert server.url == f"http://127.0.0.1:{server.port}"
+        relay = {"binary_dir": options["binary_dir"], "url": server.url, "api_key": "secret"}
+        async with ggen.open_async(**relay) as g:
+            assert (await g.generate("krea2/image.generate", inputs=IMAGE)).image.height == 256
+        await server.close()
+        await server.wait()
+        async with ggen.serve_async(**options) as entered:
+            assert entered.backend == "cpu"
+            pid = entered.pid
+        await entered.wait()
+        with pytest.raises(ProcessLookupError):
+            os.kill(pid, 0)
+
+    asyncio.run(main())
+
+
+def test_a_server_that_fails_to_start_raises_from_serve_async(options: dict[str, Any]) -> None:
+    async def main() -> None:
+        with pytest.raises(ggen.GGenError) as raised:
+            await ggen.serve_async(**options, host="localhost")
+        assert raised.value.code == "PROCESS_EXITED"
+
+    asyncio.run(main())
+
+
 def test_jobs_run_concurrently_and_callbacks_run_on_the_loop(options: dict[str, Any]) -> None:
     async def main() -> None:
         loop_thread = threading.current_thread()

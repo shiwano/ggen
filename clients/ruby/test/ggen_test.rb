@@ -350,6 +350,61 @@ class GGenTest < Minitest::Test
     end
   end
 
+  def test_serve_starts_a_server_that_url_relays_to_and_close_ends_it
+    server = GGen.serve(**options, host: "0.0.0.0", api_key: "secret")
+    begin
+      assert_equal ["cpu", "0.0.0.0", "http://127.0.0.1:#{server.port}"], [server.backend, server.host, server.url]
+      GGen.open(binary_dir: @bin, url: server.url, api_key: "secret") do |ggen|
+        assert_equal 256, ggen.generate("krea2/image.generate", inputs: IMAGE)[:image].height
+      end
+    ensure
+      server.close
+    end
+    assert_nil server.wait
+    assert_raises(Errno::ESRCH) { Process.kill(0, server.pid) }
+  end
+
+  def test_serve_with_a_block_returns_its_value_and_closes
+    server = nil
+    value = GGen.serve(**options) do |s|
+      server = s
+      :done
+    end
+    assert_equal :done, value
+    assert server.closed?
+  end
+
+  def test_a_server_that_fails_to_start_reports_its_error
+    error = assert_raises(GGen::Error) { GGen.serve(**options, host: "localhost") }
+    assert_equal "PROCESS_EXITED", error.code
+    assert_match(/localhost/, error.stderr)
+  end
+
+  def test_a_server_whose_first_line_is_not_the_listening_event_is_process_exited
+    skip "a shell script binary" if Gem.win_platform?
+    dir = Support.temp("null")
+    bin = File.join(dir, "#{GGen::Binary.platform}-cpu", "bin")
+    FileUtils.mkdir_p(bin)
+    File.write(File.join(bin, "ggen"), <<~SH)
+      #!/bin/sh
+      [ "$1" = --version ] && { echo "ggen #{GGen::SERVER_VERSION}"; exit; }
+      echo null
+      exec sleep 60
+    SH
+    File.chmod(0o755, File.join(bin, "ggen"))
+    error = assert_raises(GGen::Error) { Timeout.timeout(10) { GGen.serve(binary_dir: dir, backend: "cpu") } }
+    assert_equal "PROCESS_EXITED", error.code
+  ensure
+    FileUtils.rm_rf(dir)
+  end
+
+  def test_a_server_that_exits_on_its_own_fails_wait
+    server = GGen.serve(**options)
+    Process.kill("KILL", server.pid)
+    error = assert_raises(GGen::Error) { server.wait }
+    assert_equal "PROCESS_EXITED", error.code
+  end
+
   def test_open_with_a_block_returns_its_value_and_closes
     ggen = nil
     value = start do |g|

@@ -603,6 +603,107 @@ async fn url_relays_jobs_to_a_server_with_the_api_key() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn serve_starts_a_server_that_url_relays_to_and_close_ends_it() {
+    let mut dirs = Dirs::default();
+    let server = dirs
+        .fake()
+        .host("0.0.0.0")
+        .api_key("secret")
+        .serve()
+        .await
+        .unwrap();
+    assert_eq!(server.backend(), ggen_rs::Backend::Cpu);
+    assert_eq!(server.host(), "0.0.0.0");
+    assert_eq!(server.url(), format!("http://127.0.0.1:{}", server.port()));
+    let ggen = GGen::builder()
+        .binary_dir(dirs.binary_dir())
+        .url(server.url())
+        .api_key("secret")
+        .download(false)
+        .open()
+        .await
+        .unwrap();
+    assert_eq!(ggen.generate(image(1)).await.unwrap().image.height, 256);
+    ggen.close().await;
+    server.close().await;
+    server.wait().await.unwrap();
+    assert!(!alive(server.pid().unwrap()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_fails_to_start_reports_its_error() {
+    let mut dirs = Dirs::default();
+    let error = code(
+        dirs.fake().host("localhost").serve().await,
+        Code::ProcessExited,
+    );
+    assert!(
+        error
+            .stderr
+            .as_deref()
+            .unwrap_or_default()
+            .contains("localhost"),
+        "{error:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn url_is_refused_by_serve_and_host_and_port_by_open() {
+    let mut dirs = Dirs::default();
+    let serve = dirs.fake().url("http://127.0.0.1:1").serve().await;
+    assert_eq!(
+        code(serve, Code::InputInvalid).field.as_deref(),
+        Some("url")
+    );
+    let open = dirs.fake().port(8080).open().await;
+    assert_eq!(
+        code(open, Code::InputInvalid).field.as_deref(),
+        Some("port")
+    );
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_whose_first_line_is_not_the_listening_event_is_process_exited() {
+    let mut dirs = Dirs::default();
+    let dir = dirs.new_dir();
+    let exe = support::executable(&dir, "cpu");
+    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    let script = format!(
+        "#!/bin/sh\n[ \"$1\" = --version ] && {{ echo \"ggen {}\"; exit; }}\necho null\nexec sleep 60\n",
+        ggen_rs::SERVER_VERSION,
+    );
+    support::write_script(&exe, &script);
+    let serve = GGen::builder()
+        .binary_dir(&dir)
+        .backend(ggen_rs::Backend::Cpu)
+        .serve()
+        .await;
+    code(serve, Code::ProcessExited);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_killed_from_outside_fails_wait_with_process_exited() {
+    let mut dirs = Dirs::default();
+    let server = dirs.fake().serve().await.unwrap();
+    let killed = std::process::Command::new("kill")
+        .args(["-9", &server.pid().unwrap().to_string()])
+        .status()
+        .unwrap();
+    assert!(killed.success());
+    code(server.wait().await, Code::ProcessExited);
+}
+
+fn alive(pid: u32) -> bool {
+    std::process::Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap()
+        .success()
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_unknown_kind_is_rejected() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();

@@ -73,3 +73,42 @@ internal static class Processes
 
     public static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 }
+
+/// <summary>The last bytes a process wrote to stderr.</summary>
+internal sealed class StderrTail
+{
+    private const int Size = 16 * 1024;
+    private readonly List<byte> _tail = [];
+
+    public async Task Read(Stream stderr)
+    {
+        using var input = stderr;
+        var buffer = new byte[8192];
+        try
+        {
+            int n;
+            while ((n = await stderr.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
+            {
+                lock (_tail)
+                {
+                    _tail.AddRange(buffer.Take(n));
+                    if (_tail.Count > Size)
+                    {
+                        _tail.RemoveRange(0, _tail.Count - Size);
+                    }
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+        }
+    }
+
+    public string Text()
+    {
+        lock (_tail)
+        {
+            return Encoding.UTF8.GetString([.. _tail]);
+        }
+    }
+}

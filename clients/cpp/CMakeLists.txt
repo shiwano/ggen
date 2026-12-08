@@ -18,6 +18,7 @@ add_library(ggen STATIC
   src/http.cpp
   src/kinds.g.cpp
   src/process.cpp
+  src/server.cpp
   src/session.cpp
   src/sha256.cpp
   src/util.cpp

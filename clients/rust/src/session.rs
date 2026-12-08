@@ -85,14 +85,14 @@ pub(crate) struct Session {
     pub(crate) pid: Option<u32>,
 }
 
-type Tail = Arc<Mutex<Vec<u8>>>;
+pub(crate) type Tail = Arc<Mutex<Vec<u8>>>;
 
-fn tail_text(tail: &Tail) -> String {
+pub(crate) fn tail_text(tail: &Tail) -> String {
     String::from_utf8_lossy(&tail.lock().unwrap()).into_owned()
 }
 
 /// Kills the process when the start is abandoned.
-struct KillOnDrop(Option<Arc<Notify>>);
+pub(crate) struct KillOnDrop(pub(crate) Option<Arc<Notify>>);
 
 impl Drop for KillOnDrop {
     fn drop(&mut self) {
@@ -319,7 +319,7 @@ async fn write(mut stdin: ChildStdin, mut outbox: mpsc::UnboundedReceiver<Out>) 
     }
 }
 
-async fn read_stderr(mut stderr: ChildStderr, tail: Tail) {
+pub(crate) async fn read_stderr(mut stderr: ChildStderr, tail: Tail) {
     let mut buf = vec![0; 8192];
     while let Ok(n) = stderr.read(&mut buf).await {
         if n == 0 {

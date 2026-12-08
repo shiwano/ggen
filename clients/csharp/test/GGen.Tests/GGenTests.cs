@@ -472,6 +472,84 @@ public class GGenTests
     }
 
     [Fact]
+    public async Task ServeStartsAServerThatUrlRelaysToAndCloseEndsIt()
+    {
+        using var dirs = new Dirs();
+        var bin = dirs.BinaryDir();
+        var server = await GGenSession.ServeAsync(new GGenServeOptions
+        {
+            BinaryDir = bin,
+            ModelDirs = { dirs.NewDir() },
+            Backend = GGenBackend.Cpu,
+            Engine = "fake",
+            Host = "0.0.0.0",
+            ApiKey = "secret",
+        }, Token);
+        await using (server)
+        {
+            Assert.Equal(GGenBackend.Cpu, server.Backend);
+            Assert.Equal("0.0.0.0", server.Host);
+            Assert.Equal($"http://127.0.0.1:{server.Port}", server.Url);
+            await using var ggen = await GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = server.Url, ApiKey = "secret" }, Token);
+            Assert.Equal(256, (await ggen.GenerateAsync(Image(1), cancellationToken: Token)).Image.Height);
+        }
+        await server.Exited;
+        Assert.False(Alive(server.ProcessId));
+    }
+
+    [Fact]
+    public async Task AServerThatFailsToStartReportsItsError()
+    {
+        using var dirs = new Dirs();
+        var options = new GGenServeOptions { BinaryDir = dirs.BinaryDir(), Backend = GGenBackend.Cpu, Engine = "fake", Host = "localhost" };
+        var e = await Support.Code(GGenSession.ServeAsync(options, Token), GGenErrorCode.ProcessExited);
+        Assert.Contains("localhost", e.Stderr);
+    }
+
+    [Fact]
+    public async Task AServerWhoseFirstLineIsNotTheListeningEventIsProcessExited()
+    {
+        Assert.SkipWhen(Support.IsWindows, "the binary is a shell script");
+        using var dirs = new Dirs();
+        var dir = dirs.NewDir();
+        var exe = Support.Executable(dir, "cpu");
+        Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+        Support.WriteScript(exe, $"#!/bin/sh\n[ \"$1\" = --version ] && {{ echo \"ggen {GGenVersion.Server}\"; exit; }}\necho null\nexec sleep 60\n");
+        await Support.Code(GGenSession.ServeAsync(new GGenServeOptions { BinaryDir = dir, Backend = GGenBackend.Cpu }, Token), GGenErrorCode.ProcessExited);
+    }
+
+    [Fact]
+    public async Task AServerThatExitsOnItsOwnFailsExited()
+    {
+        using var dirs = new Dirs();
+        var server = await GGenSession.ServeAsync(new GGenServeOptions
+        {
+            BinaryDir = dirs.BinaryDir(),
+            ModelDirs = { dirs.NewDir() },
+            Backend = GGenBackend.Cpu,
+            Engine = "fake",
+        }, Token);
+        using (var process = Process.GetProcessById(server.ProcessId))
+        {
+            process.Kill();
+        }
+        await Support.Code(server.Exited, GGenErrorCode.ProcessExited);
+    }
+
+    private static bool Alive(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    [Fact]
     public async Task AnUnknownKindIsRejected()
     {
         using var dirs = new Dirs();

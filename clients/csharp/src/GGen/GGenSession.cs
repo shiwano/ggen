@@ -43,6 +43,58 @@ public sealed class GGenOptions
     internal BinaryOptions Binary() => new(BinaryDir, Download, DownloadProgress, Releases);
 }
 
+/// <summary>The options of <see cref="GGenSession.ServeAsync(GGenServeOptions, CancellationToken)"/>: those of a local session, and where to listen.</summary>
+public sealed class GGenServeOptions
+{
+    /// <summary>Each is passed as <c>--model-dir</c>. Empty takes the binary's default.</summary>
+    public IList<string> ModelDirs { get; set; } = new List<string>();
+
+    /// <summary>Where the binaries are, by default <c>~/.cache/ggen/bin/&lt;GGenVersion.Server&gt;</c>.</summary>
+    public string? BinaryDir { get; set; }
+
+    /// <summary>
+    /// The backend. <c>null</c> runs the first of CUDA, ROCm, Vulkan and CPU that
+    /// <see cref="GGenSession.ListDevicesAsync"/> lists, and Metal on macOS arm64.
+    /// </summary>
+    public GGenBackend? Backend { get; set; }
+
+    /// <summary>The index of a device of the backend. <c>null</c> is 0.</summary>
+    public int? Device { get; set; }
+
+    /// <summary><c>false</c> downloads neither the binary nor weights.</summary>
+    public bool Download { get; set; } = true;
+
+    /// <summary>The engine; <c>fake</c> runs jobs without an engine or weights.</summary>
+    public string? Engine { get; set; }
+
+    /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
+    public string? HfToken { get; set; }
+
+    /// <summary>Reports the download of the binary.</summary>
+    public IProgress<GGenDownloadProgress>? DownloadProgress { get; set; }
+
+    /// <summary><c>--host</c>: an IP address. <c>null</c> is <c>127.0.0.1</c>.</summary>
+    public string? Host { get; set; }
+
+    /// <summary><c>--port</c>. <c>null</c> is 0, a free port.</summary>
+    public int? Port { get; set; }
+
+    /// <summary>The bearer token every request must carry.</summary>
+    public string? ApiKey { get; set; }
+
+    internal GGenOptions Local() => new()
+    {
+        ModelDirs = ModelDirs,
+        BinaryDir = BinaryDir,
+        Backend = Backend,
+        Device = Device,
+        Download = Download,
+        Engine = Engine,
+        HfToken = HfToken,
+        DownloadProgress = DownloadProgress,
+    };
+}
+
 /// <summary>The options of <see cref="GGenSession.BundleAsync(GGenBundleOptions, CancellationToken)"/>: the binaries of a platform and the weights of models to ship with an app.</summary>
 public sealed class GGenBundleOptions
 {
@@ -141,11 +193,11 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
             ? Backends.Relay(Os.Platform() ?? throw Binary.Unavailable("unsupported platform"))
             : options.Backend;
         var resolved = await Resolver.Resolve(options.Binary(), backend, cancellationToken).ConfigureAwait(false);
-        var args = new List<string>();
         var env = new Dictionary<string, string>();
+        List<string> args;
         if (options.Url != null)
         {
-            args.AddRange(["--url", options.Url]);
+            args = ["--url", options.Url];
             if (options.ApiKey != null)
             {
                 args.AddRange(["--api-key-env", "GGEN_API_KEY"]);
@@ -154,30 +206,67 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         }
         else
         {
-            foreach (var dir in options.ModelDirs)
-            {
-                args.AddRange(["--model-dir", dir]);
-            }
-            args.AddRange(["--backend", Backends.Name(resolved.Backend)]);
-            if (options.Device is { } device)
-            {
-                args.AddRange(["--device", device.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
-            }
-            if (options.Engine != null)
-            {
-                args.AddRange(["--engine", options.Engine]);
-            }
-            if (!options.Download)
-            {
-                args.Add("--offline");
-            }
-            if (options.HfToken != null)
-            {
-                env["HF_TOKEN"] = options.HfToken;
-            }
+            args = LocalArgs(options, resolved.Backend, env);
         }
         var session = await Session.Start(resolved.Path, args, env, cancellationToken).ConfigureAwait(false);
         return new GGenSession(session);
+    }
+
+    /// <summary>Starts a <c>ggen serve</c> with the default options.</summary>
+    public static Task<GGenServer> ServeAsync(CancellationToken cancellationToken = default) =>
+        ServeAsync(new GGenServeOptions(), cancellationToken);
+
+    /// <summary>
+    /// Downloads the binary unless it is there and starts a <c>ggen serve</c>, returning once it listens.
+    /// Cancelling stops the download and the start.
+    /// </summary>
+    public static async Task<GGenServer> ServeAsync(GGenServeOptions options, CancellationToken cancellationToken = default)
+    {
+        var local = options.Local();
+        var resolved = await Resolver.Resolve(local.Binary(), local.Backend, cancellationToken).ConfigureAwait(false);
+        var env = new Dictionary<string, string>();
+        var args = LocalArgs(local, resolved.Backend, env);
+        if (options.Host != null)
+        {
+            args.AddRange(["--host", options.Host]);
+        }
+        if (options.Port is { } port)
+        {
+            args.AddRange(["--port", port.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        }
+        if (options.ApiKey != null)
+        {
+            args.AddRange(["--api-key-env", "GGEN_API_KEY"]);
+            env["GGEN_API_KEY"] = options.ApiKey;
+        }
+        return await GGenServer.Start(resolved.Path, resolved.Backend, args, env, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static List<string> LocalArgs(GGenOptions options, GGenBackend backend, Dictionary<string, string> env)
+    {
+        var args = new List<string>();
+        foreach (var dir in options.ModelDirs)
+        {
+            args.AddRange(["--model-dir", dir]);
+        }
+        args.AddRange(["--backend", Backends.Name(backend)]);
+        if (options.Device is { } device)
+        {
+            args.AddRange(["--device", device.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        }
+        if (options.Engine != null)
+        {
+            args.AddRange(["--engine", options.Engine]);
+        }
+        if (!options.Download)
+        {
+            args.Add("--offline");
+        }
+        if (options.HfToken != null)
+        {
+            env["HF_TOKEN"] = options.HfToken;
+        }
+        return args;
     }
 
     /// <summary>Lists the devices of the backends this machine can run, as <c>ggen devices</c>.</summary>

@@ -549,6 +549,72 @@ TEST("url relays jobs to a server with the API key", "server") {
   error_of([&] { ggen::GGen::open(wrong); });
 }
 
+TEST("serve starts a server that url relays to, and close ends it", "server") {
+  support::Fake fake;
+  ggen::ServeOptions options;
+  options.binary_dir = fake.bin();
+  options.model_dirs = {fake.models()};
+  options.backend = "cpu";
+  options.engine = "fake";
+  options.host = "0.0.0.0";
+  options.api_key = "secret";
+  auto server = ggen::GGen::serve(options);
+  CHECK_EQ(server.backend(), std::string("cpu"));
+  CHECK_EQ(server.host(), std::string("0.0.0.0"));
+  CHECK_EQ(server.url(), "http://127.0.0.1:" + std::to_string(server.port()));
+  {
+    ggen::Options relay;
+    relay.binary_dir = fake.bin();
+    relay.url = server.url();
+    relay.api_key = "secret";
+    relay.download = false;
+    auto g = ggen::GGen::open(relay);
+    CHECK_EQ(*g.generate("krea2/image.generate", image_options(1)).at("image").height, 256);
+  }
+  server.close();
+  server.wait();
+#ifndef _WIN32
+  CHECK(::kill(static_cast<pid_t>(server.pid()), 0) != 0);
+#endif
+}
+
+TEST("a server that fails to start reports its error", "server") {
+  support::Fake fake;
+  ggen::ServeOptions options;
+  options.binary_dir = fake.bin();
+  options.backend = "cpu";
+  options.engine = "fake";
+  options.host = "localhost";
+  auto error = error_of([&] { ggen::GGen::serve(options); });
+  CHECK_EQ(error.code(), std::string("PROCESS_EXITED"));
+  CHECK(error.process_stderr().find("localhost") != std::string::npos);
+}
+
+#ifndef _WIN32
+TEST("a server whose first line is not the listening event is PROCESS_EXITED", "posix") {
+  support::TempDir dir("null");
+  support::write_script(ggen::detail::executable(dir.path(), "cpu"),
+                        "#!/bin/sh\n[ \"$1\" = --version ] && { echo \"ggen " + std::string(ggen::server_version) +
+                            "\"; exit; }\necho null\nexec sleep 60\n");
+  ggen::ServeOptions options;
+  options.binary_dir = dir.path();
+  options.backend = "cpu";
+  CHECK_EQ(error_of([&] { ggen::GGen::serve(options); }).code(), std::string("PROCESS_EXITED"));
+}
+
+TEST("a server that exits on its own fails wait", "server", "posix") {
+  support::Fake fake;
+  ggen::ServeOptions options;
+  options.binary_dir = fake.bin();
+  options.model_dirs = {fake.models()};
+  options.backend = "cpu";
+  options.engine = "fake";
+  auto server = ggen::GGen::serve(options);
+  ::kill(static_cast<pid_t>(server.pid()), SIGKILL);
+  CHECK_EQ(error_of([&] { server.wait(); }).code(), std::string("PROCESS_EXITED"));
+}
+#endif
+
 TEST("an unknown kind is rejected", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());

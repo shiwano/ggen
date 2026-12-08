@@ -45,6 +45,15 @@ class GGen
 
       def forking(&) = @live_lock.synchronize(&)
 
+      def exit_message(binary, status)
+        signal = status&.termsig
+        how = if status.nil? then ""
+              elsif signal then " with SIG#{Signal.signame(signal)}"
+              else " with #{status.exitstatus}"
+              end
+        "#{binary} exited#{how}"
+      end
+
       def unregister(session)
         @live_lock.synchronize { @live.delete(session) }
       end
@@ -267,11 +276,7 @@ class GGen
     def exited
       status = @wait.value
       @stderr_reader.join(1)
-      how = if status.nil? then ""
-            elsif status.termsig then " with SIG#{Signal.signame(status.termsig)}"
-            else " with #{status.exitstatus}"
-            end
-      error = Error.new("PROCESS_EXITED", "#{@binary} exited#{how}", stderr: stderr)
+      error = Error.new("PROCESS_EXITED", self.class.exit_message(@binary, status), stderr: stderr)
       jobs = [] # : Array[Job[untyped]]
       queries = [] # : Array[Thread::Queue[answer]]
       closing = false

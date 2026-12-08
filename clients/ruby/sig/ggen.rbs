@@ -29,6 +29,14 @@ class GGen
                       ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
                       ?url: String?, ?api_key: String?, ?on_download: download_block?) { (GGen) -> T } -> T
 
+  def self.serve: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+                   ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                   ?host: String?, ?port: Integer?, ?api_key: String?, ?on_download: download_block?) -> Server
+                | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+                       ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                       ?host: String?, ?port: Integer?, ?api_key: String?, ?on_download: download_block?)
+                      { (Server) -> T } -> T
+
   def self.devices: (?binary_dir: path?, ?download: bool, ?on_download: download_block?) -> Array[Device]
 
   def self.bundle: (?models: Array[String | Symbol | model]?, ?platform: platform | Symbol?,
@@ -41,9 +49,11 @@ class GGen
 
   def self.kind_and_components: (String | Symbol | model model) -> [String | Symbol, json_object?]
 
-  def self.arguments: (String backend, url: String?, download: bool, model_dir: path | Array[path]?,
-                       device: Integer?, engine: String | Symbol?, hf_token: String?, api_key: String?)
-                      -> [Array[String], Hash[String, String]]
+  def self.local_arguments: (String backend, download: bool, model_dir: path | Array[path]?, device: Integer?,
+                             engine: String | Symbol?, hf_token: String?) -> [Array[String], Hash[String, String]]
+
+  def self.api_key_arguments: (Array[String] args, Hash[String, String] env, String? api_key)
+                              -> [Array[String], Hash[String, String]]
 
   def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video)
 
@@ -428,6 +438,8 @@ class GGen
 
     def self.after_fork: () -> void
 
+    def self.exit_message: (String binary, Process::Status? status) -> String
+
     attr_reader backend: String
     attr_reader pid: Integer
 
@@ -498,5 +510,48 @@ class GGen
     @stderr_reader: Thread
     @writer: Thread
     @reader: Thread
+  end
+
+  class Server
+    attr_reader backend: String
+    attr_reader host: String
+    attr_reader port: Integer
+    attr_reader url: String
+    attr_reader pid: Integer
+
+    def self.start: (String binary, String backend, Array[String] args, Hash[String, String] env) -> Server
+
+    def initialize: (String binary, String backend, Array[String] args, Hash[String, String] env) -> void
+
+    def listening: () -> void
+
+    def wait: () -> nil
+
+    def close: () -> nil
+
+    def closed?: () -> bool
+
+    def kill: () -> void
+
+    private
+
+    def stderr: () -> String
+
+    def read_stderr: () -> void
+
+    def exited: () -> Error?
+
+    def url_host: (String host) -> String
+
+    @binary: String
+    @lock: Thread::Mutex
+    @closing: bool
+    @stderr: String
+    @stdin: IO
+    @stdout: IO
+    @stderr_io: IO
+    @wait: Process::Waiter
+    @stderr_reader: Thread
+    @exited: Thread
   end
 end

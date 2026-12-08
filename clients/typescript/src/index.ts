@@ -15,7 +15,9 @@ export {
   type GGenRelayOptions,
   type GGenRequest,
   type GGenResult,
+  type GGenServeOptions,
 } from "./ggen.ts";
+export { GGenServer } from "./server.ts";
 export type { GGenKinds } from "./kinds.ts";
 export {
   GGenError,

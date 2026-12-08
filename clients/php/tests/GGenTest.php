@@ -11,6 +11,7 @@ use GGen\GGenException;
 use GGen\Image;
 use GGen\Images;
 use GGen\Internal\Binary;
+use GGen\Internal\Paths;
 use GGen\Progress;
 use GGen\Version;
 use PHPUnit\Framework\TestCase;
@@ -451,6 +452,59 @@ final class GGenTest extends TestCase
             $ggen->close();
             self::error(fn() => GGen::open(binaryDir: $this->bin, url: $url, apiKey: 'wrong'));
         });
+    }
+
+    public function testServeStartsAServerThatUrlRelaysToAndCloseEndsIt(): void
+    {
+        $server = GGen::serve(binaryDir: $this->bin, modelDir: $this->models, backend: 'cpu', engine: 'fake', host: '0.0.0.0', apiKey: 'secret');
+        try {
+            self::assertSame(['cpu', '0.0.0.0'], [$server->backend, $server->host]);
+            self::assertSame("http://127.0.0.1:{$server->port}", $server->url);
+            $ggen = GGen::open(binaryDir: $this->bin, url: $server->url, apiKey: 'secret');
+            self::assertSame(256, self::image($ggen)->height);
+            $ggen->close();
+        } finally {
+            $server->close();
+        }
+        $server->wait();
+        self::assertTrue($server->isClosed());
+        self::assertFalse(Support::alive($server->pid()));
+    }
+
+    public function testAServerThatFailsToStartReportsItsError(): void
+    {
+        $error = self::error(fn() => GGen::serve(binaryDir: $this->bin, backend: 'cpu', engine: 'fake', host: 'localhost'));
+        self::assertSame('PROCESS_EXITED', $error->errorCode);
+        self::assertStringContainsString('localhost', (string) $error->stderr);
+    }
+
+    public function testAServerWhoseFirstLineIsNotTheListeningEventIsProcessExited(): void
+    {
+        if (Paths::windows()) {
+            self::markTestSkipped('the fake binary is a shell script');
+        }
+        $dir = Support::temp('null');
+        try {
+            $bin = "{$dir}/" . Binary::platform() . '-cpu/bin';
+            mkdir($bin, 0o777, true);
+            file_put_contents("{$bin}/ggen", "#!/bin/sh\n[ \"\$1\" = --version ] && { echo \"ggen " . Version::SERVER . "\"; exit; }\necho null\nexec sleep 60\n");
+            chmod("{$bin}/ggen", 0o755);
+            self::assertSame('PROCESS_EXITED', self::error(static fn() => GGen::serve(binaryDir: $dir, backend: 'cpu'))->errorCode);
+        } finally {
+            Support::remove($dir);
+        }
+    }
+
+    public function testAServerThatExitsOnItsOwnFailsWait(): void
+    {
+        if (!\function_exists('posix_kill')) {
+            self::markTestSkipped('posix is not available');
+        }
+        $server = GGen::serve(binaryDir: $this->bin, modelDir: $this->models, backend: 'cpu', engine: 'fake');
+        posix_kill($server->pid(), SIGKILL);
+        $error = self::error(static fn() => $server->wait());
+        self::assertSame('PROCESS_EXITED', $error->errorCode);
+        self::assertStringContainsString('exited with signal 9', $error->getMessage());
     }
 
     public function testAnUnknownKindIsRejected(): void

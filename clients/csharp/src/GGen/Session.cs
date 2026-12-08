@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 
 namespace GGen;
@@ -38,7 +37,6 @@ internal sealed class Session
     public const int MaxLineBytes = 16 << 20;
     /// <summary>The deepest nesting of a line that <c>ggen session</c> parses.</summary>
     public const int MaxDepth = 127;
-    private const int StderrTail = 16 * 1024;
 
     private readonly Process _process;
     private readonly string _binary;
@@ -48,7 +46,7 @@ internal sealed class Session
     private readonly AsyncQueue<byte[]?> _out = new();
     private readonly TaskCompletionSource<GGenBackend> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly List<byte> _tail = [];
+    private readonly StderrTail _tail = new();
     private bool _closing;
     private GGenException? _exit;
     private long _serial;
@@ -91,7 +89,7 @@ internal sealed class Session
         }
         var session = new Session(process, binary);
         _ = session.Write(process.StandardInput.BaseStream);
-        _ = session.Read(process.StandardOutput, session.ReadStderr(process.StandardError.BaseStream));
+        _ = session.Read(process.StandardOutput, session._tail.Read(process.StandardError.BaseStream));
 
         try
         {
@@ -291,37 +289,7 @@ internal sealed class Session
         }
     }
 
-    private async Task ReadStderr(Stream stderr)
-    {
-        using var input = stderr;
-        var buffer = new byte[8192];
-        try
-        {
-            int n;
-            while ((n = await stderr.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
-            {
-                lock (_tail)
-                {
-                    _tail.AddRange(buffer.Take(n));
-                    if (_tail.Count > StderrTail)
-                    {
-                        _tail.RemoveRange(0, _tail.Count - StderrTail);
-                    }
-                }
-            }
-        }
-        catch (Exception e) when (e is IOException or ObjectDisposedException)
-        {
-        }
-    }
-
-    private string Tail()
-    {
-        lock (_tail)
-        {
-            return Encoding.UTF8.GetString([.. _tail]);
-        }
-    }
+    private string Tail() => _tail.Text();
 
     private async Task Read(StreamReader stdout, Task stderr)
     {

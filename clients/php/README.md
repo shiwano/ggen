@@ -26,6 +26,13 @@ The process of `GGen::open()` ends with the object, so under PHP-FPM each reques
 ggen serve --port 8080
 ```
 
+`GGen::serve()`, from a PHP CLI script, starts the same server with the options of `GGen::open()` and the binary they resolve; `wait()` blocks until it exits:
+
+```php
+$server = GGen::serve(port: 8080);
+$server->wait();
+```
+
 ```php
 $ggen = GGen::open(url: 'http://127.0.0.1:8080');
 ```

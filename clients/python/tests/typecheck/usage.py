@@ -102,3 +102,19 @@ def fetch(g: ggen.GGen) -> None:
     g.fetch("stable_audio/audio.generate", components={"model": {"file": "s.gguf"}})
     g.fetch("krea2/image.generate", components={"lora": {}})  # type: ignore[call-overload]
     assert_type(g.submit_fetch("krea2/image.generate"), ggen.Job[None])
+
+
+def serve() -> None:
+    with ggen.serve(backend="cpu", host="0.0.0.0", port=0, api_key="k") as server:
+        assert_type(server, ggen.Server)
+        assert_type(server.url, str)
+        assert_type(server.port, int)
+    server.wait(timeout=1)
+
+
+async def serve_async() -> None:
+    async with ggen.serve_async(backend="cpu", host="0.0.0.0", port=0, api_key="k") as server:
+        assert_type(server, ggen.AsyncServer)
+        assert_type(server.url, str)
+    assert_type(await ggen.serve_async(), ggen.AsyncServer)
+    await server.wait()
