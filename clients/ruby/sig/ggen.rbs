@@ -396,6 +396,7 @@ class GGen
 
     STDERR_TAIL: Integer
     MAX_LINE_BYTES: Integer
+    MAX_DEPTH: Integer
 
     self.@live: Hash[Session, true]
     self.@live_lock: Thread::Mutex

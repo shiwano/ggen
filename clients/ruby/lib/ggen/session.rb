@@ -11,6 +11,8 @@ class GGen
     STDERR_TAIL = 16 * 1024
     # The default `--max-job-bytes` of `ggen session`.
     MAX_LINE_BYTES = 16 << 20
+    # The deepest nesting of a line that `ggen session` parses.
+    MAX_DEPTH = 127
 
     @live = {} # : Hash[Session, true]
     @live_lock = Mutex.new
@@ -97,7 +99,11 @@ class GGen
     def submit(id, request, on_progress:, on_log:, &convert)
       id = utf8(id)
 
-      line = JSON.generate({ type: "submit", id: id, request: request })
+      begin
+        line = JSON.generate({ type: "submit", id: id, request: request }, max_nesting: MAX_DEPTH)
+      rescue JSON::NestingError
+        raise Error.new("INPUT_INVALID", "the request nests deeper than #{MAX_DEPTH} levels")
+      end
       if line.bytesize + 1 > MAX_LINE_BYTES
         raise Error.new("PAYLOAD_TOO_LARGE", "the request exceeds #{MAX_LINE_BYTES} bytes")
       end
