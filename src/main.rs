@@ -15,7 +15,7 @@ use http_body_util::{BodyExt, Full, combinators::BoxBody};
 use hyper::{
     Method, Request, Response, StatusCode,
     body::{Body as _, Frame, Incoming, SizeHint},
-    header::{AUTHORIZATION, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HeaderValue},
+    header::{AUTHORIZATION, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, HeaderValue},
     service::service_fn,
 };
 use hyper_util::rt::{TokioIo, TokioTimer};
@@ -25,7 +25,7 @@ use std::{
     convert::Infallible,
     env,
     io::{self, Read, Write},
-    net::{IpAddr, TcpListener},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, TcpListener},
     path::PathBuf,
     pin::Pin,
     sync::{
@@ -428,6 +428,7 @@ struct Context {
     backend: String,
     device: usize,
     key: Option<String>,
+    loopback: bool,
     max_job_bytes: u64,
 }
 
@@ -596,7 +597,22 @@ async fn upload_route(req: Request<Incoming>, context: Arc<Context>, id: String)
     }
 }
 
+/// A rebound DNS name reaches a loopback listener only with that name as Host.
+fn local_host(host: &str) -> bool {
+    if let Some(rest) = host.strip_prefix('[') {
+        return rest
+            .split_once(']')
+            .is_some_and(|(ip, port)| ip.parse::<Ipv6Addr>().is_ok() && !port.contains(']'));
+    }
+    let name = host.split_once(':').map_or(host, |(name, _)| name);
+    name.eq_ignore_ascii_case("localhost") || name.parse::<Ipv4Addr>().is_ok()
+}
+
 async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Body> {
+    if context.loopback && !local_host(header(&req, HOST)) {
+        let message = "Host must be localhost or an IP address";
+        return fail(&Error::new(Code::Unauthorized, message));
+    }
     if context
         .key
         .as_deref()
@@ -678,6 +694,7 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
         backend,
         device,
         key,
+        loopback: args.host.to_canonical().is_loopback(),
         max_job_bytes: args.max_job_bytes,
     });
     let runtime = tokio::runtime::Builder::new_multi_thread()

@@ -6381,7 +6381,7 @@
     }
   },
   "info": {
-    "description": "Local HTTP inference server for image, video, and audio generation.",
+    "description": "Local HTTP inference server for image, video, and audio generation. On a loopback address, a request whose Host is not `localhost` or an IP address is `UNAUTHORIZED`.",
     "title": "ggen",
     "version": "1"
   },
@@ -6816,7 +6816,7 @@
             "description": "The upload exists."
           },
           "401": {
-            "description": "Invalid bearer token."
+            "description": "Invalid bearer token, or a Host other than `localhost` or an IP address on a loopback address."
           },
           "404": {
             "description": "The upload does not exist."

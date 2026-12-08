@@ -239,7 +239,7 @@ fn jobs_and_uploads_over_http() {
             .unwrap();
     write!(
         raw,
-        "PUT /v1/uploads/sha256:{} HTTP/1.1\r\nHost: ggen\r\nAuthorization: {auth}\r\n\
+        "PUT /v1/uploads/sha256:{} HTTP/1.1\r\nHost: localhost\r\nAuthorization: {auth}\r\n\
          Content-Type: image/png\r\nContent-Length: 1099511627776\r\n\r\n",
         "0".repeat(64)
     )
@@ -320,6 +320,77 @@ fn jobs_and_uploads_over_http() {
         assert_response("Job", &job);
         assert!(job["startedAt"].is_null());
         assert!(read_json(get("health"))["loaded"].is_null());
+    }
+    drop(server.0.stdin.take());
+    assert!(server.0.wait().unwrap().success());
+}
+
+#[test]
+fn a_loopback_server_answers_only_local_hosts() {
+    answers_only_local_hosts("127.0.0.1");
+}
+
+#[cfg(not(windows))]
+#[test]
+fn an_ipv4_mapped_loopback_server_answers_only_local_hosts() {
+    answers_only_local_hosts("::ffff:127.0.0.1");
+}
+
+fn answers_only_local_hosts(address: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut server = Server(
+        Command::new(env!("CARGO_BIN_EXE_ggen"))
+            .args([
+                "serve",
+                "--exit-on-stdin-eof",
+                "--engine",
+                "fake",
+                "--host",
+                address,
+                "--model-dir",
+            ])
+            .arg(dir.path())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut line = String::new();
+    BufReader::new(server.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let port = serde_json::from_str::<Value>(&line).unwrap()["port"]
+        .as_u64()
+        .unwrap();
+    let status = |host: Option<&str>| {
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", port as u16)).unwrap();
+        let host = host.map_or(String::new(), |host| format!("Host: {host}\r\n"));
+        write!(
+            stream,
+            "GET /v1/health HTTP/1.1\r\n{host}Connection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut status = String::new();
+        BufReader::new(stream).read_line(&mut status).unwrap();
+        status.split(' ').nth(1).unwrap().to_owned()
+    };
+    for host in [
+        "localhost",
+        &format!("LocalHost:{port}"),
+        &format!("127.0.0.1:{port}"),
+        "[::1]",
+        &format!("[::1]:{port}"),
+    ] {
+        assert_eq!(status(Some(host)), "200", "{host}");
+    }
+    for host in [
+        Some("attacker.example"),
+        Some(&*format!("attacker.example:{port}")),
+        Some("localhost.attacker.example"),
+        Some("[attacker.example]"),
+        None,
+    ] {
+        assert_eq!(status(host), "401", "{host:?}");
     }
     drop(server.0.stdin.take());
     assert!(server.0.wait().unwrap().success());
