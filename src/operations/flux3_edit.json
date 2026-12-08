@@ -1,6 +1,7 @@
 {
   "family": "flux3",
   "operation": "image.edit",
+  "homepage": "https://huggingface.co/black-forest-labs/flux-3-image-klein",
   "components": {
     "diffusionModel": {
       "loras": true,
@@ -8,6 +9,10 @@
         "file": "huggingface.co/black-forest-labs/flux-3-image-klein-comfy/diffusion_models/flux3-image-klein-int8-convrot.safetensors",
         "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors",
         "sha256": "847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2"
+      },
+      "license": {
+        "name": "FLUX Kommunity License 1.0",
+        "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein/blob/main/LICENSE.md"
       }
     },
     "llm": {
@@ -15,6 +20,10 @@
         "file": "huggingface.co/black-forest-labs/flux-3-image-klein-comfy/text_encoders/qwen3vl_4b_int8_convrot.safetensors",
         "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors",
         "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c"
+      },
+      "license": {
+        "name": "FLUX Kommunity License 1.0",
+        "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein/blob/main/LICENSE.md"
       }
     },
     "vae": {
@@ -22,6 +31,10 @@
         "file": "huggingface.co/black-forest-labs/flux-3-image-klein-comfy/vae/flux2-vae.safetensors",
         "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/vae/flux2-vae.safetensors",
         "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+      },
+      "license": {
+        "name": "FLUX Kommunity License 1.0",
+        "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein/blob/main/LICENSE.md"
       }
     }
   },

@@ -1,6 +1,7 @@
 {
   "family": "fish_drama3",
   "operation": "audio.speech",
+  "homepage": "https://huggingface.co/fishaudio/drama-3",
   "components": {
     "model": {
       "packageFile": "drama-3-backbone-8bit-experts-Q2_K.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/Jmica/Drama-3-GGUF/drama-3-backbone-8bit-experts-Q2_K.gguf",
         "url": "https://huggingface.co/Jmica/Drama-3-GGUF/resolve/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
         "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826"
+      },
+      "license": {
+        "name": "Fish Audio Community License 1.0",
+        "url": "https://huggingface.co/fishaudio/drama-3/blob/main/LICENSE"
       }
     },
     "asr": {
@@ -16,6 +21,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
         "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },

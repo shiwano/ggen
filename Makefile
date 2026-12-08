@@ -26,7 +26,7 @@ test:
 	cargo test --locked $(CARGO_FEATURES)
 
 openapi:
-	UPDATE_OPENAPI=1 cargo test --locked --no-default-features --test openapi
+	UPDATE_OPENAPI=1 UPDATE_DOCS=1 cargo test --locked --no-default-features --test openapi --test docs
 	cd clients/typescript && { [ -d node_modules ] || npm ci; } && npm run generate
 	ruby clients/ruby/scripts/generate.rb
 	cd clients/go && go generate ./...

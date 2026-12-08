@@ -1,6 +1,7 @@
 {
   "family": "krea2",
   "operation": "image.generate",
+  "homepage": "https://huggingface.co/krea/Krea-2-Turbo",
   "components": {
     "diffusionModel": {
       "loras": true,
@@ -8,6 +9,10 @@
         "file": "huggingface.co/Comfy-Org/Krea-2/diffusion_models/krea2_turbo_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_int8_convrot.safetensors",
         "sha256": "8e4eeda70dd5037ab1ba2bef6b417f9f901e26093117cf397f741fc1fdaaf3f1"
+      },
+      "license": {
+        "name": "Krea 2 Community License",
+        "url": "https://huggingface.co/krea/Krea-2-Turbo/blob/main/LICENSE.pdf"
       }
     },
     "llm": {
@@ -15,6 +20,10 @@
         "file": "huggingface.co/Comfy-Org/Krea-2/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
         "sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094"
+      },
+      "license": {
+        "name": "Krea 2 Community License",
+        "url": "https://huggingface.co/krea/Krea-2-Turbo/blob/main/LICENSE.pdf"
       }
     },
     "vae": {
@@ -22,6 +31,10 @@
         "file": "huggingface.co/Comfy-Org/Krea-2/vae/qwen_image_vae.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors",
         "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+      },
+      "license": {
+        "name": "Krea 2 Community License",
+        "url": "https://huggingface.co/krea/Krea-2-Turbo/blob/main/LICENSE.pdf"
       }
     }
   },

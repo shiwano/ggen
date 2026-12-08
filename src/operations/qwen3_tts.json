@@ -1,6 +1,7 @@
 {
   "family": "qwen3_tts",
   "operation": "audio.speech",
+  "homepage": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
   "components": {
     "model": {
       "packageFile": "qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
         "sha256": "92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     },
     "asr": {
@@ -16,6 +21,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
         "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },

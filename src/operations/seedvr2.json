@@ -1,12 +1,17 @@
 {
   "family": "seedvr2",
   "operation": "video.upscale",
+  "homepage": "https://huggingface.co/ByteDance-Seed/SeedVR2-3B",
   "components": {
     "diffusionModel": {
       "default": {
         "file": "huggingface.co/Comfy-Org/SeedVR2/diffusion_models/seedvr2_3b_fp8_e4m3fn.safetensors",
         "url": "https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/diffusion_models/seedvr2_3b_fp8_e4m3fn.safetensors",
         "sha256": "a0226eaa2c3e6f47ae5ce83225120f16479da890ced1a3bc32b1a14619787914"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     },
     "vae": {
@@ -14,6 +19,10 @@
         "file": "huggingface.co/numz/SeedVR2_comfyUI/ema_vae_fp16.safetensors",
         "url": "https://huggingface.co/numz/SeedVR2_comfyUI/resolve/main/ema_vae_fp16.safetensors",
         "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },

@@ -1,6 +1,7 @@
 {
   "family": "ideogram4",
   "operation": "image.generate",
+  "homepage": "https://huggingface.co/ideogram-ai/ideogram-4-fp8",
   "components": {
     "diffusionModel": {
       "loras": true,
@@ -8,6 +9,10 @@
         "file": "huggingface.co/Comfy-Org/Ideogram-4/diffusion_models/ideogram4_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_int8_convrot.safetensors",
         "sha256": "a9164002943463b4c7b2abd88c82a488c088acc35762651e4d8604d6ce4a163d"
+      },
+      "license": {
+        "name": "Ideogram Non-Commercial Model Agreement",
+        "url": "https://huggingface.co/ideogram-ai/ideogram-4-fp8/blob/main/LICENSE.md"
       }
     },
     "uncondDiffusionModel": {
@@ -15,6 +20,10 @@
         "file": "huggingface.co/Comfy-Org/Ideogram-4/diffusion_models/ideogram4_unconditional_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_unconditional_int8_convrot.safetensors",
         "sha256": "cd03ed94f244c9cb705e7d30ca0f40b5f5b004bb20674117adff88d16416c23d"
+      },
+      "license": {
+        "name": "Ideogram Non-Commercial Model Agreement",
+        "url": "https://huggingface.co/ideogram-ai/ideogram-4-fp8/blob/main/LICENSE.md"
       }
     },
     "llm": {
@@ -22,6 +31,10 @@
         "file": "huggingface.co/Comfy-Org/Ideogram-4/text_encoders/qwen3vl_8b_fp8_scaled.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors",
         "sha256": "4ba424cf62e51392e4d1a39933e803706f4e823c1065f36aaf149c6453f66bcd"
+      },
+      "license": {
+        "name": "Ideogram Non-Commercial Model Agreement",
+        "url": "https://huggingface.co/ideogram-ai/ideogram-4-fp8/blob/main/LICENSE.md"
       }
     },
     "vae": {
@@ -29,6 +42,10 @@
         "file": "huggingface.co/Comfy-Org/Ideogram-4/vae/flux2-vae.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/vae/flux2-vae.safetensors",
         "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+      },
+      "license": {
+        "name": "Ideogram Non-Commercial Model Agreement",
+        "url": "https://huggingface.co/ideogram-ai/ideogram-4-fp8/blob/main/LICENSE.md"
       }
     }
   },

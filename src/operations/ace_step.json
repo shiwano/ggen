@@ -1,6 +1,7 @@
 {
   "family": "ace_step",
   "operation": "audio.generate",
+  "homepage": "https://huggingface.co/ACE-Music/acestep-v15-xl-turbo",
   "components": {
     "model": {
       "packageFile": "xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/CaptainArni/audio.cpp-gguf/ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
         "url": "https://huggingface.co/CaptainArni/audio.cpp-gguf/resolve/main/ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
         "sha256": "60ddf6d4ebec685c89fb451af8a7983aca65c58baa6aa6e5e25d168b4b7613f8"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
       }
     }
   },

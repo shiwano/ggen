@@ -1,6 +1,7 @@
 {
   "family": "stable_audio",
   "operation": "audio.generate",
+  "homepage": "https://huggingface.co/stabilityai/stable-audio-3-medium",
   "components": {
     "model": {
       "packageFile": "stable-audio-3-medium-q8_0.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf",
         "sha256": "d239eba564bd049b6fc0b103ee51cf179dc1a836ac7904c0d50088c6d45018a3"
+      },
+      "license": {
+        "name": "Stability AI Community License Agreement",
+        "url": "https://huggingface.co/stabilityai/stable-audio-3-medium/blob/main/LICENSE.md"
       }
     }
   },

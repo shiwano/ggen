@@ -3834,6 +3834,10 @@
           "family": {
             "type": "string"
           },
+          "homepage": {
+            "description": "Page of the model the default weights come from.",
+            "type": "string"
+          },
           "inputs": {
             "additionalProperties": {
               "type": "object"
@@ -3868,6 +3872,7 @@
           "kind",
           "family",
           "operation",
+          "homepage",
           "requestSchema",
           "components",
           "inputs",

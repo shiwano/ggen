@@ -1,6 +1,7 @@
 {
   "family": "qwen3_tts_design",
   "operation": "audio.speech",
+  "homepage": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
   "components": {
     "model": {
       "packageFile": "qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
         "sha256": "b86e03d1d2077bbaed157ab7a7fc646c3e309e69afa52c5e1c86b622b4715057"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },

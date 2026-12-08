@@ -1,6 +1,7 @@
 {
   "family": "voxcpm2",
   "operation": "audio.speech",
+  "homepage": "https://huggingface.co/openbmb/VoxCPM2",
   "components": {
     "model": {
       "packageFile": "voxcpm2-q8_0.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
         "sha256": "8df1faf274e1bdeedef1fd9ddd6aba6632536f66f2e080991d2352af35ceef72"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },

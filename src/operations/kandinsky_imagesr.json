@@ -1,12 +1,17 @@
 {
   "family": "kandinsky_imagesr",
   "operation": "image.upscale",
+  "homepage": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0",
   "components": {
     "diffusionModel": {
       "default": {
         "file": "huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/transformer/diffusion_pytorch_model.safetensors",
         "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/resolve/main/transformer/diffusion_pytorch_model.safetensors",
         "sha256": "ec04f8d456b197bb0281d0ea7bb263f096d4ba3899233fa5c2ff8aceea8796af"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
       }
     },
     "vae": {
@@ -14,6 +19,10 @@
         "file": "huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/vae/diffusion_pytorch_model.safetensors",
         "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/resolve/main/vae/diffusion_pytorch_model.safetensors",
         "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
       }
     }
   },

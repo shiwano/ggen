@@ -316,17 +316,17 @@ The same inputs, parameters, and seed reproduce the result.
 
 ## Operations
 
-| Operation        | Model families                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| `image.generate` | `krea2`, `moss_image`, `qwen_image`, `flux3`, `z_image`, `ideogram4`, `fibo2`, `anima`       |
-| `image.edit`     | `minimax_h3_image`, `qwen_image`, `flux3`, `fibo2`                                           |
-| `image.upscale`  | `kandinsky_imagesr`                                                                          |
-| `video.generate` | `minimax_h3_ref2va`, `minimax_h3_fl2va`, `ltx2`                                              |
-| `video.upscale`  | `seedvr2`, `relay_vsr`                                                                       |
-| `audio.generate` | `stable_audio`, `ace_step`, `yue2`, `minimax_music3`, `moss_soundeffect`                     |
-| `audio.speech`   | `zonos2`, `fish_drama3`, `qwen3_tts`, `qwen3_tts_design`, `zonos3`, `voxcpm2`, `irodori_tts` |
+| Operation        | Model families                                                                                                                                                                                                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image.generate` | [`krea2`](docs/operations/krea2.md), [`moss_image`](docs/operations/moss_image.md), [`qwen_image`](docs/operations/qwen_image.md), [`flux3`](docs/operations/flux3.md), [`z_image`](docs/operations/z_image.md), [`ideogram4`](docs/operations/ideogram4.md), [`fibo2`](docs/operations/fibo2.md), [`anima`](docs/operations/anima.md) |
+| `image.edit`     | [`minimax_h3_image`](docs/operations/minimax_h3_image.md), [`qwen_image`](docs/operations/qwen_image.md), [`flux3`](docs/operations/flux3.md), [`fibo2`](docs/operations/fibo2.md)                                                                                                                                                     |
+| `image.upscale`  | [`kandinsky_imagesr`](docs/operations/kandinsky_imagesr.md)                                                                                                                                                                                                                                                                            |
+| `video.generate` | [`minimax_h3_ref2va`](docs/operations/minimax_h3_ref2va.md), [`minimax_h3_fl2va`](docs/operations/minimax_h3_fl2va.md), [`ltx2`](docs/operations/ltx2.md)                                                                                                                                                                              |
+| `video.upscale`  | [`seedvr2`](docs/operations/seedvr2.md), [`relay_vsr`](docs/operations/relay_vsr.md)                                                                                                                                                                                                                                                   |
+| `audio.generate` | [`stable_audio`](docs/operations/stable_audio.md), [`ace_step`](docs/operations/ace_step.md), [`yue2`](docs/operations/yue2.md), [`minimax_music3`](docs/operations/minimax_music3.md), [`moss_soundeffect`](docs/operations/moss_soundeffect.md)                                                                                      |
+| `audio.speech`   | [`zonos2`](docs/operations/zonos2.md), [`fish_drama3`](docs/operations/fish_drama3.md), [`qwen3_tts`](docs/operations/qwen3_tts.md), [`qwen3_tts_design`](docs/operations/qwen3_tts_design.md), [`zonos3`](docs/operations/zonos3.md), [`voxcpm2`](docs/operations/voxcpm2.md), [`irodori_tts`](docs/operations/irodori_tts.md)        |
 
-`ggen operations` lists the inputs and parameters of each family, and whether it fits the memory of this machine. The [request examples](examples/requests/) cover every pair.
+Each family's page lists its inputs, parameters, default weights and their licenses. The [request examples](examples/requests/) cover every pair.
 
 ## Files
 

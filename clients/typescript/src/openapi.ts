@@ -1759,6 +1759,8 @@ export interface components {
                 [key: string]: Record<string, unknown>;
             };
             family: string;
+            /** @description Page of the model the default weights come from. */
+            homepage: string;
             inputs: {
                 [key: string]: Record<string, unknown>;
             };

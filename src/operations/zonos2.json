@@ -1,6 +1,7 @@
 {
   "family": "zonos2",
   "operation": "audio.speech",
+  "homepage": "https://huggingface.co/Zyphra/ZONOS2",
   "components": {
     "model": {
       "packageFile": "zonos2-q8_0.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/Zyphra/ZONOS2-GGUF/zonos2-q8_0.gguf",
         "url": "https://huggingface.co/Zyphra/ZONOS2-GGUF/resolve/main/zonos2-q8_0.gguf",
         "sha256": "42dbdc642936bee4c9b0ed3045eadd815aba2166038d41b9abd04d683e911fb4"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     },
     "dac": {
@@ -16,6 +21,10 @@
         "file": "huggingface.co/Zyphra/ZONOS2-GGUF/dac.gguf",
         "url": "https://huggingface.co/Zyphra/ZONOS2-GGUF/resolve/main/dac.gguf",
         "sha256": "b5330fc112cfac5e7bae511a5083915ce5028899de4d7a4193dcc5874063532c"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     },
     "speakerEncoder": {
@@ -24,6 +33,10 @@
         "file": "huggingface.co/Zyphra/ZONOS2-GGUF/spk-encoder.gguf",
         "url": "https://huggingface.co/Zyphra/ZONOS2-GGUF/resolve/main/spk-encoder.gguf",
         "sha256": "284849980047a811e2c2a13ce7527c8a6a286021df152e5325533d783240eb6d"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },

@@ -1,6 +1,7 @@
 {
   "family": "anima",
   "operation": "image.generate",
+  "homepage": "https://huggingface.co/circlestone-labs/Anima",
   "components": {
     "diffusionModel": {
       "loras": true,
@@ -8,6 +9,10 @@
         "file": "huggingface.co/circlestone-labs/Anima/split_files/diffusion_models/anima-turbo-v1.2.safetensors",
         "url": "https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/diffusion_models/anima-turbo-v1.2.safetensors",
         "sha256": "61399914175858db09b03f329a93193277a8e682077695b5ee006c12fb22be21"
+      },
+      "license": {
+        "name": "CircleStone Labs Non-Commercial License v1.2",
+        "url": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md"
       }
     },
     "llm": {
@@ -15,6 +20,10 @@
         "file": "huggingface.co/circlestone-labs/Anima/split_files/text_encoders/qwen_3_06b_base.safetensors",
         "url": "https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/text_encoders/qwen_3_06b_base.safetensors",
         "sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba"
+      },
+      "license": {
+        "name": "CircleStone Labs Non-Commercial License v1.2",
+        "url": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md"
       }
     },
     "vae": {
@@ -22,6 +31,10 @@
         "file": "huggingface.co/circlestone-labs/Anima/split_files/vae/qwen_image_vae.safetensors",
         "url": "https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/vae/qwen_image_vae.safetensors",
         "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+      },
+      "license": {
+        "name": "CircleStone Labs Non-Commercial License v1.2",
+        "url": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md"
       }
     }
   },

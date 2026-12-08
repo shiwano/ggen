@@ -1,6 +1,7 @@
 {
   "family": "z_image",
   "operation": "image.generate",
+  "homepage": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
   "components": {
     "diffusionModel": {
       "loras": true,
@@ -8,6 +9,10 @@
         "file": "huggingface.co/Comfy-Org/Z-Image-Turbo/split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/main/split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors",
         "sha256": "be517ebd47c912a5626a588e1aeea43e6be4a43c0cdcd2b48a2a780d9f358635"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     },
     "llm": {
@@ -15,6 +20,10 @@
         "file": "huggingface.co/Qwen/Qwen3-4B-GGUF/Qwen3-4B-Q8_0.gguf",
         "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q8_0.gguf",
         "sha256": "8c2f07f26af9747e41988551106f149b03eb9b5cb6df636027b6bf6278473300"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3-4B/blob/main/LICENSE"
       }
     },
     "vae": {
@@ -22,6 +31,10 @@
         "file": "huggingface.co/Comfy-Org/Z-Image-Turbo/split_files/vae/ae.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/main/split_files/vae/ae.safetensors",
         "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },

@@ -1,6 +1,7 @@
 {
   "family": "fibo2",
   "operation": "image.edit",
+  "homepage": "https://huggingface.co/briaai/Fibo-2.0-dev",
   "components": {
     "diffusionModel": {
       "loras": true,
@@ -8,6 +9,10 @@
         "file": "huggingface.co/Comfy-Org/Fibo-2.0/diffusion_models/fibo2_dev_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/diffusion_models/fibo2_dev_int8_convrot.safetensors",
         "sha256": "063dd397395809fd22234c6bd32932cfcb22619f4d2282bdbf1dc58c406fe325"
+      },
+      "license": {
+        "name": "CC-BY-NC-4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
       }
     },
     "llm": {
@@ -15,6 +20,10 @@
         "file": "huggingface.co/Comfy-Org/Fibo-2.0/text_encoders/qwen3vl_4b_bf16.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/text_encoders/qwen3vl_4b_bf16.safetensors",
         "sha256": "36f3ff447ef59201722e8f9ce6020c9819fdcfba6aa2608c4e09b1c0ce114e34"
+      },
+      "license": {
+        "name": "CC-BY-NC-4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
       }
     },
     "vae": {
@@ -22,6 +31,10 @@
         "file": "huggingface.co/Comfy-Org/Fibo-2.0/vae/flux2-vae.safetensors",
         "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/vae/flux2-vae.safetensors",
         "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+      },
+      "license": {
+        "name": "CC-BY-NC-4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
       }
     }
   },

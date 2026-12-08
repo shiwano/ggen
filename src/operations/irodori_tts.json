@@ -1,6 +1,7 @@
 {
   "family": "irodori_tts",
   "operation": "audio.speech",
+  "homepage": "https://huggingface.co/Aratako/Irodori-TTS-v4-Small",
   "components": {
     "model": {
       "packageFile": "irodori-tts-v4-small-q8_0.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-q8_0.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-q8_0.gguf",
         "sha256": "9be716e8ab66c887417acf446d198e5dc53f1669bb90136a410706232f1a0d38"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
       }
     }
   },

@@ -1,6 +1,7 @@
 {
   "family": "moss_soundeffect",
   "operation": "audio.generate",
+  "homepage": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0",
   "components": {
     "model": {
       "packageFile": "moss-soundeffect-v2-q8_0.gguf",
@@ -8,6 +9,10 @@
         "file": "huggingface.co/audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-q8_0.gguf",
         "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-q8_0.gguf",
         "sha256": "99feab80176e5fdd178aa005fa5e4079f8f6a8c45e576b8c4b48f26981ce63a1"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
       }
     }
   },
