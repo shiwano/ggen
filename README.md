@@ -35,19 +35,19 @@ await audio.save("speech.wav");
 
 ## Install
 
-| Language   | Install                                                                             |
-| ---------- | ----------------------------------------------------------------------------------- |
-| TypeScript | `npm install @shiwano/ggen`                                                         |
-| Python     | `pip install ggen-py`                                                               |
-| Ruby       | `gem install ggen`                                                                  |
-| PHP        | `composer require shiwano/ggen`                                                     |
-| Go         | `go get github.com/shiwano/ggen/clients/go`                                         |
-| Rust       | `cargo add ggen-rs`                                                                 |
-| C#         | `dotnet add package GGen`                                                           |
-| C++        | [CMake package](clients/cpp/)                                                       |
-| Unity      | Add `https://github.com/shiwano/ggen.git?path=clients/unity` in the Package Manager |
-| Unreal     | [Plugin](clients/unreal/)                                                           |
-| Shell      | [Download a release](https://github.com/shiwano/ggen/releases)                      |
+| Language                  | Install                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| [TypeScript](#typescript) | `npm install @shiwano/ggen`                                                         |
+| [Python](#python)         | `pip install ggen-py`                                                               |
+| [Ruby](#ruby)             | `gem install ggen`                                                                  |
+| [PHP](#php)               | `composer require shiwano/ggen`                                                     |
+| [Go](#go)                 | `go get github.com/shiwano/ggen/clients/go`                                         |
+| [Rust](#rust)             | `cargo add ggen-rs`                                                                 |
+| [C#](#csharp)             | `dotnet add package GGen`                                                           |
+| [C++](#cpp)               | [CMake package](clients/cpp/)                                                       |
+| [Unity](#unity)           | Add `https://github.com/shiwano/ggen.git?path=clients/unity` in the Package Manager |
+| [Unreal](#unreal)         | [Plugin](clients/unreal/)                                                           |
+| [Shell](#shell)           | [Download a release](https://github.com/shiwano/ggen/releases)                      |
 
 ## Requirements
 
@@ -229,6 +229,8 @@ if let Some(video) = steam.video {
 }
 ```
 
+<a id="csharp"></a>
+
 ### C#
 
 ```csharp
@@ -252,6 +254,8 @@ var steam = await ggen.GenerateAsync(new Ltx2VideoGenerate
 });
 await steam.Video!.SaveAsync("teapot.webm");
 ```
+
+<a id="cpp"></a>
 
 ### C++
 
@@ -335,15 +339,15 @@ The same inputs, parameters, and seed reproduce the result.
 
 ## Operations
 
-| Operation        | Model families                                                                                                                                                                                                                                                                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `image.generate` | [`krea2`](docs/operations/krea2.md), [`moss_image`](docs/operations/moss_image.md), [`qwen_image_2_1`](docs/operations/qwen_image_2_1.md), [`flux3`](docs/operations/flux3.md), [`z_image`](docs/operations/z_image.md), [`ideogram4`](docs/operations/ideogram4.md), [`fibo2`](docs/operations/fibo2.md), [`anima`](docs/operations/anima.md) |
-| `image.edit`     | [`minimax_h3_image`](docs/operations/minimax_h3_image.md), [`qwen_image_2_1`](docs/operations/qwen_image_2_1.md), [`flux3`](docs/operations/flux3.md), [`fibo2`](docs/operations/fibo2.md)                                                                                                                                                     |
-| `image.upscale`  | [`kandinsky_imagesr`](docs/operations/kandinsky_imagesr.md)                                                                                                                                                                                                                                                                                    |
-| `video.generate` | [`minimax_h3`](docs/operations/minimax_h3.md), [`ltx2`](docs/operations/ltx2.md)                                                                                                                                                                                                                                                               |
-| `video.upscale`  | [`seedvr2`](docs/operations/seedvr2.md), [`relay_vsr`](docs/operations/relay_vsr.md)                                                                                                                                                                                                                                                           |
-| `audio.generate` | [`stable_audio`](docs/operations/stable_audio.md), [`ace_step`](docs/operations/ace_step.md), [`yue2`](docs/operations/yue2.md), [`minimax_music3`](docs/operations/minimax_music3.md), [`moss_soundeffect`](docs/operations/moss_soundeffect.md)                                                                                              |
-| `audio.speech`   | [`zonos2`](docs/operations/zonos2.md), [`fish_drama3`](docs/operations/fish_drama3.md), [`qwen3_tts`](docs/operations/qwen3_tts.md), [`zonos3`](docs/operations/zonos3.md), [`voxcpm2`](docs/operations/voxcpm2.md), [`irodori_tts`](docs/operations/irodori_tts.md)                                                                           |
+| Operation        | Model families                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image.generate` | [`krea2`](docs/operations/krea2.md#krea2imagegenerate), [`moss_image`](docs/operations/moss_image.md#moss_imageimagegenerate), [`qwen_image_2_1`](docs/operations/qwen_image_2_1.md#qwen_image_2_1imagegenerate), [`flux3`](docs/operations/flux3.md#flux3imagegenerate), [`z_image`](docs/operations/z_image.md#z_imageimagegenerate), [`ideogram4`](docs/operations/ideogram4.md#ideogram4imagegenerate), [`fibo2`](docs/operations/fibo2.md#fibo2imagegenerate), [`anima`](docs/operations/anima.md#animaimagegenerate) |
+| `image.edit`     | [`minimax_h3_image`](docs/operations/minimax_h3_image.md#minimax_h3_imageimageedit), [`qwen_image_2_1`](docs/operations/qwen_image_2_1.md#qwen_image_2_1imageedit), [`flux3`](docs/operations/flux3.md#flux3imageedit), [`fibo2`](docs/operations/fibo2.md#fibo2imageedit)                                                                                                                                                                                                                                                 |
+| `image.upscale`  | [`kandinsky_imagesr`](docs/operations/kandinsky_imagesr.md#kandinsky_imagesrimageupscale)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `video.generate` | [`minimax_h3`](docs/operations/minimax_h3.md#minimax_h3videogenerate), [`ltx2`](docs/operations/ltx2.md#ltx2videogenerate)                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `video.upscale`  | [`seedvr2`](docs/operations/seedvr2.md#seedvr2videoupscale), [`relay_vsr`](docs/operations/relay_vsr.md#relay_vsrvideoupscale)                                                                                                                                                                                                                                                                                                                                                                                             |
+| `audio.generate` | [`stable_audio`](docs/operations/stable_audio.md#stable_audioaudiogenerate), [`ace_step`](docs/operations/ace_step.md#ace_stepaudiogenerate), [`yue2`](docs/operations/yue2.md#yue2audiogenerate), [`minimax_music3`](docs/operations/minimax_music3.md#minimax_music3audiogenerate), [`moss_soundeffect`](docs/operations/moss_soundeffect.md#moss_soundeffectaudiogenerate)                                                                                                                                              |
+| `audio.speech`   | [`zonos2`](docs/operations/zonos2.md#zonos2audiospeech), [`fish_drama3`](docs/operations/fish_drama3.md#fish_drama3audiospeech), [`qwen3_tts`](docs/operations/qwen3_tts.md#qwen3_ttsaudiospeech), [`zonos3`](docs/operations/zonos3.md#zonos3audiospeech), [`voxcpm2`](docs/operations/voxcpm2.md#voxcpm2audiospeech), [`irodori_tts`](docs/operations/irodori_tts.md#irodori_ttsaudiospeech)                                                                                                                             |
 
 Each family's page lists its inputs, parameters, default weights and their licenses. The [request examples](examples/requests/) cover every kind.
 
