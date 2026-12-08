@@ -1,7 +1,8 @@
 # Adapted from konte under the MIT License (see ../lib/konte-LICENSE).
 import unittest
 
-from scripts.lib.commit_message import check_commit_message, strip_git_comments
+from scripts.lib.commit_message import (check_commit_message, commit_scope,
+                                        strip_git_comments)
 
 SUBJECT = "ggen: Reuse the loaded model for queued jobs"
 BODY = "Jobs that use the loaded model run first.\nThe worker keeps the session between jobs."
@@ -68,17 +69,22 @@ class CommitMessageTest(unittest.TestCase):
     def test_scope_paths(self):
         sd = ["engines/stable-diffusion.cpp"]
         client = ["clients/typescript/src/client.ts"]
+        php = ["clients/php/src/Client.php"]
         for subject, paths in (
             ("engine: Update sd.cpp", sd),
             ("engine: Switch sd.cpp to a fork", [".gitmodules", *sd]),
             ("engine: Update both engines", [*sd, "engines/audio.cpp"]),
+            ("engine: Fetch libvpx from its mirror", [".gitmodules"]),
             ("typescript: Retry polling", client),
             ("typescript: Check the kinds in CI", [".github/workflows/ci.yml", *client]),
             ("typescript: Publish with provenance", [".github/workflows/release-typescript.yml"]),
+            ("php: Add the PHP client", [*php, "composer.json", "README.md", ".github/workflows/release.yml"]),
+            ("php: Autoload from the repository root", ["composer.json"]),
             ("ggen: Cache the CI build", [".github/workflows/ci.yml"]),
+            ("ggen: Tag only the released clients", [".github/workflows/release.yml"]),
             ("ggen: Regenerate the client types", ["src/openapi.rs", *client]),
+            ("ggen: Share a conformance case", [*client, *php]),
             ("ggen: Reuse the loaded model", ["src/server/jobs.rs"]),
-            ("ggen: Track the engine submodules", [".gitmodules"]),
             ('Revert "engine: Update sd.cpp"', sd),
             ("engine: Update sd.cpp", []),
         ):
@@ -89,16 +95,29 @@ class CommitMessageTest(unittest.TestCase):
         sd = ["engines/stable-diffusion.cpp"]
         for subject, paths in (
             ("engine: Update sd.cpp", [*sd, "src/ffi/image.rs"]),
+            ("engine: Update sd.cpp", [*sd, "README.md"]),
             ("engine: Update sd.cpp", ["clients/typescript/src/client.ts"]),
             ("ggen: Patch the diffusion engine", sd),
+            ("ggen: Track the engine submodules", [".gitmodules"]),
             ("ggen: Retry polling", ["clients/typescript/src/client.ts"]),
+            ("ggen: Add the PHP client", ["clients/php/src/Client.php", "README.md"]),
             ("ggen: Update the diffusion engine", [*sd, "src/ffi/image.rs"]),
             ("typescript: Regenerate the types", ["src/openapi.rs", "clients/typescript/src/openapi.ts"]),
             ("typescript: Publish the server", [".github/workflows/release.yml"]),
+            ("typescript: Check the kinds in CI", [".github/workflows/ci.yml"]),
+            ("php: Retry polling", ["clients/php/src/Client.php", "clients/ruby/lib/ggen.rb"]),
             ('Revert "ggen: Patch the diffusion engine"', sd),
         ):
             with self.subTest(subject=subject, paths=paths):
                 self.assertEqual(len(check_commit_message(subject, paths=paths)), 1)
+
+    def test_commit_scope(self):
+        self.assertEqual(commit_scope(["README.md", "flake.nix"]), "ggen")
+        self.assertEqual(commit_scope(["clients/go/client.go", "Makefile"]), "go")
+        self.assertEqual(commit_scope([".agents/skills/ggen-engine-update/SKILL.md", "clients/go/client.go"]), "go")
+        self.assertEqual(commit_scope(["Cargo.toml", "clients/rust/src/lib.rs"]), "ggen")
+        with self.assertRaises(ValueError):
+            commit_scope(["engines/audio.cpp", "Makefile"])
 
     def test_long_revert_subject(self):
         self.assertEqual(check_commit_message('Revert "ggen: ' + "A" * 72 + '"'), [])

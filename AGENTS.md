@@ -18,7 +18,7 @@
 
 The subject is `<scope>: ` followed by an imperative sentence. The body states what holds after the change, in the present tense, then what made it necessary when that is not evident; it never lists files or narrates the work. Its lines wrap at 80 characters.
 
-The scope is `engine` for `engines/`, the directory name for `clients/<language>`, and `ggen` for everything else.
+The scope is `engine` for `engines/`, the directory name for a change to one `clients/<language>`, and `ggen` for everything else.
 
 A PR's title and description become the squash commit's subject and body.
 

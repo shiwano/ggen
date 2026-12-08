@@ -11,17 +11,18 @@ PR_SUFFIX = re.compile(r" \(#[0-9]+\)$")
 TYPE_PREFIX = re.compile(r"[A-Za-z]+(?:\([^)]*\))?!?: ")
 SCOPE = re.compile(r"([a-z][a-z0-9./-]*): ")
 ENGINES = "engines/"
-CLIENTS = Path(__file__).resolve().parents[2] / "clients"
-SCOPES = {
-    "ggen": None,
-    "engine": (ENGINES, ".gitmodules"),
-    **{client.name: (f"clients/{client.name}/",) for client in sorted(CLIENTS.iterdir()) if client.is_dir()},
-}
-WORKFLOWS = {
-    name: (".github/workflows/ci.yml", f".github/workflows/release-{name}.yml")
-    for name, roots in SCOPES.items()
-    if roots and roots[0].startswith("clients/")
-}
+CLIENTS = sorted(path.name for path in (Path(__file__).resolve().parents[2] / "clients").iterdir() if path.is_dir())
+SCOPES = ("ggen", "engine", *CLIENTS)
+CLIENT_FILES = {"composer.json": "php"}
+SHARED = (
+    ".agents/",
+    ".github/",
+    "scripts/",
+    "Makefile",
+    "README.md",
+    "flake.lock",
+    "flake.nix",
+)
 ATTRIBUTION = re.compile(r"(?:co-authored-by:|generated[- ](?:by|with)\b)", re.I | re.ASCII)
 SCISSORS = re.compile(r"# -+ >8 -+")
 
@@ -77,24 +78,38 @@ def in_scope(path, roots):
     return any(path == root or (root.endswith("/") and path.startswith(root)) for root in roots)
 
 
+def path_scope(path):
+    if in_scope(path, (ENGINES, ".gitmodules")):
+        return "engine"
+    for name in CLIENTS:
+        if in_scope(path, (f"clients/{name}/", f".github/workflows/release-{name}.yml")):
+            return name
+    if path in CLIENT_FILES:
+        return CLIENT_FILES[path]
+    if in_scope(path, SHARED):
+        return None
+    return "ggen"
+
+
+def commit_scope(paths):
+    scopes = {path: path_scope(path) for path in paths}
+    engine = next((path for path, scope in scopes.items() if scope == "engine"), None)
+    other = next((path for path, scope in scopes.items() if scope != "engine"), None)
+    if engine and other:
+        raise ValueError(f'{engine} and {other} change together — commit engine changes alone under "engine: "')
+    owners = set(scopes.values()) - {None}
+    return owners.pop() if len(owners) == 1 else "ggen"
+
+
 def check_paths(scope, paths):
     if not scope or not paths:
         return []
-    roots = SCOPES[scope]
-    if roots is None:
-        engine = next((path for path in paths if path.startswith(ENGINES)), None)
-        if engine:
-            return [f"{scope}: does not change {engine} — commit engine changes alone under \"engine: \""]
-    else:
-        allowed = (*roots, *WORKFLOWS.get(scope, ()))
-        outside = next((path for path in paths if not in_scope(path, allowed)), None)
-        if outside:
-            return [f"{scope}: changes only {roots[0].rstrip('/')}, not {outside}"]
-    if all(path == ".gitmodules" for path in paths):
-        return []
-    for name, narrower in SCOPES.items():
-        if name != scope and narrower and all(in_scope(path, narrower) for path in paths):
-            return [f'every change is in {narrower[0].rstrip("/")} — use "{name}: "']
+    try:
+        expected = commit_scope(paths)
+    except ValueError as error:
+        return [str(error)]
+    if scope != expected:
+        return [f'the changes take "{expected}: ", not "{scope}: "']
     return []
 
 
@@ -158,9 +173,8 @@ def check_release(subject, body, version, previous_version, moves, paths):
         errors.append("a release commit has no body")
     client = CLIENT_RELEASE.fullmatch(subject)
     if client:
-        clients = [name for name, roots in SCOPES.items() if roots and name != "engine"]
-        if client[1] not in clients:
-            errors.append(f'"{client[1]}" is not a client — use one of {", ".join(clients)}')
+        if client[1] not in CLIENTS:
+            errors.append(f'"{client[1]}" is not a client — use one of {", ".join(CLIENTS)}')
         else:
             errors.extend(check_paths(client[1], paths))
         if moves:
