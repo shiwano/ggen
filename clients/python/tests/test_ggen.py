@@ -209,11 +209,22 @@ def test_a_job_id_that_is_not_a_utf8_str_is_refused_before_sending(g: ggen.GGen)
 def test_a_result_is_the_class_of_its_kind_and_formats(g: ggen.GGen) -> None:
     assert type(g.generate("krea2/image.generate", inputs=IMAGE)) is ggen.Krea2ImageGenerateResult
     video: ggen.Ltx2VideoGenerateInputs = {"prompt": "Steam.", "width": 64, "height": 64}
-    frames = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"video": "png"})
+    frames = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"images": "png"})
     assert type(frames) is ggen.Ltx2VideoGenerateFramesResult
-    assert sorted(frames) == ["audio", "frames"]
+    assert sorted(frames) == ["frames"]
     assert len(frames.frames) == 9
-    chosen: ggen.VideoFormats | ggen.VideoFrameFormats = {"video": "webm"}
+    frame = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"image": "png", "frame": 3})
+    assert type(frame) is ggen.Ltx2VideoGenerateFrameResult
+    assert sorted(frame) == ["image"]
+    assert frame.image.media_type == "image/png"
+    audio = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"audio": "wav"})
+    assert type(audio) is ggen.Ltx2VideoGenerateAudioResult
+    assert sorted(audio) == ["audio"]
+    assert audio.audio.media_type == "audio/wav"
+    omitted = g.generate("ltx2/video.generate", inputs=video, params={"length": 9})
+    assert type(omitted) is ggen.Ltx2VideoGenerateResult
+    assert sorted(omitted) == ["video"]
+    chosen: ggen.VideoFormats | ggen.VideoFramesFormats = {"video": "webm"}
     either = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats=chosen)
     assert isinstance(either, ggen.Ltx2VideoGenerateResult)
     assert either.video.count == 9
@@ -290,7 +301,7 @@ def test_media_inputs_take_paths_and_frames(g: ggen.GGen) -> None:
         "ltx2/video.generate",
         inputs={"prompt": "Steam.", "width": 64, "height": 64},
         params={"length": 9},
-        formats={"video": "png"},
+        formats={"images": "png"},
     )
     upscaled = g.generate(
         "seedvr2/video.upscale",

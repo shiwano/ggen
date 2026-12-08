@@ -40,6 +40,6 @@
     "scheduler": "simple"
   },
   "formats": {
-    "video": "png"
+    "images": "png"
   }
 }

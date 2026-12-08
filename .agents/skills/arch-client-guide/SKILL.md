@@ -19,11 +19,11 @@ A behavior every client shares is a conformance case; a client's own tests cover
 
 A client generates its types from `openapi.json` and its kinds from these keys of each job request schema (`components.schemas.<Family><Operation>Request`). Generated files are never edited by hand.
 
-| key               | value                                                                    |
-| ----------------- | ------------------------------------------------------------------------ |
-| `x-outputs`       | the outputs under the default `formats`                                  |
-| `x-frame-outputs` | for a `video.*` operation, the outputs with `formats.video` set to `png` |
-| `x-media-inputs`  | the input keys that hold files                                           |
+| key                | value                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `x-outputs`        | the outputs under the default `formats`                                                                                               |
+| `x-format-outputs` | for a `video.*` operation, the outputs under each other `formats`: `Frames` with `images`, `Frame` with `image`, `Audio` with `audio` |
+| `x-media-inputs`   | the input keys that hold files                                                                                                        |
 
 ## `open`
 

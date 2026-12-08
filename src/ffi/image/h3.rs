@@ -421,8 +421,7 @@ pub(super) fn generate(
 ) -> Result<Vec<Artifact>, Error> {
     let inputs = &request["inputs"];
     let params = &request["params"];
-    let length = params["length"].as_i64().unwrap().max(5);
-    let frames = 5 + (length - 5 + 16) / 17 * 17;
+    let frames = rules::h3_frame_count(params["length"].as_i64().unwrap());
     cache.refresh(loaders.vae.as_str().unwrap());
     let refs = References::prepare(request, frames, cache)?;
     let bindings: Vec<_> = refs

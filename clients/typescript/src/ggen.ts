@@ -35,17 +35,20 @@ export type GGenInputs<T> = T extends MediaRef
 export type GGenFormats<K extends GGenKind> =
   GGenRequest<K> extends { formats?: infer F } ? F : undefined;
 
-type GGenOutputs<K extends GGenKind, F> = F extends { video?: infer V }
-  ? unknown extends V
-    ? GGenKinds[K]["outputs"]
-    : F extends { video: "png" }
-      ? GGenKinds[K]["frameOutputs"]
-      : "png" extends V
-        ? GGenKinds[K]["frameOutputs"] | GGenKinds[K]["outputs"]
-        : GGenKinds[K]["outputs"]
-  : GGenKinds[K]["outputs"];
+type FormatOutputs<K extends GGenKind, Name extends string> =
+  GGenKinds[K]["formatOutputs"] extends Record<Name, infer O> ? O : GGenKinds[K]["outputs"];
 
-/** With a `formats.video` that may be `"png"` but is not known to be, either shape. */
+type FormatResult<K extends GGenKind, F> = F extends { images: string }
+  ? FormatOutputs<K, "Frames">
+  : F extends { image: string }
+    ? FormatOutputs<K, "Frame">
+    : F extends { audio: string }
+      ? FormatOutputs<K, "Audio">
+      : GGenKinds[K]["outputs"];
+
+type GGenOutputs<K extends GGenKind, F> = F extends unknown ? FormatResult<K, F> : never;
+
+/** With `formats` that may take more than one shape, the union of their outputs. */
 export type GGenResult<K extends GGenKind, F = undefined> = GGenOutputs<K, F> & {
   /** The request as run, with defaults and `seed` filled in. */
   request: GGenRequest<K>;

@@ -16,10 +16,15 @@ GGen.open(engine: "fake") do |ggen|
   video = ggen.generate("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 })
   video[:video].audio&.channels
 
-  frames = ggen.generate("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 },
-                                                formats: { video: "png", audio: "ogg" })
+  steam = { prompt: "Steam.", width: 768, height: 448 }
+  frames = ggen.generate("ltx2/video.generate", inputs: steam, formats: { images: "png" })
   frames[:frames].items.first&.save("frame.png")
-  frames[:audio].channels
+  frame = ggen.generate("ltx2/video.generate", inputs: steam, formats: { image: "png", frame: 3 })
+  frame[:image].save("frame.png")
+  audio = ggen.generate("ltx2/video.generate", inputs: steam, formats: { audio: "ogg" })
+  audio[:audio].channels
+  either = ggen.generate("ltx2/video.generate", inputs: steam, formats: ENV.key?("FRAMES") ? { images: "png" } : {})
+  either.fetch(:video) if either.is_a?(GGen::Kinds::Ltx2VideoGenerate)
 
   any = ggen.generate(ENV.fetch("KIND"), inputs: {})
   any[:image]

@@ -155,9 +155,21 @@ class GGenTest < Minitest::Test
     start do |ggen|
       assert_instance_of GGen::Kinds::Krea2ImageGenerate, ggen.generate("krea2/image.generate", inputs: IMAGE)
       video = { prompt: "Steam.", width: 64, height: 64 }
-      frames = ggen.generate("ltx2/video.generate", inputs: video, params: { length: 9 }, formats: { video: "png" })
+      params = { length: 9 }
+      frames = ggen.generate("ltx2/video.generate", inputs: video, params: params, formats: { images: "png" })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrames, frames
-      assert_equal %i[audio frames], frames.map(&:first).sort
+      assert_equal %i[frames], frames.map(&:first)
+      frame = ggen.generate("ltx2/video.generate", inputs: video, params: params, formats: { image: "png", frame: 3 })
+      assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrame, frame
+      assert_equal "image/png", frame[:image].media_type
+      assert_nil frame[:frames]
+      audio = ggen.generate("ltx2/video.generate", inputs: video, params: params, formats: { audio: "wav" })
+      assert_instance_of GGen::Kinds::Ltx2VideoGenerateAudio, audio
+      assert_equal "audio/wav", audio[:audio].media_type
+      assert_nil audio[:video]
+      omitted = ggen.generate("ltx2/video.generate", inputs: video, params: params)
+      assert_instance_of GGen::Kinds::Ltx2VideoGenerate, omitted
+      assert omitted[:video]
     end
   end
 

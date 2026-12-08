@@ -335,12 +335,12 @@ final class GGenTest extends TestCase
     public function testFramesAreImagesWithItems(): void
     {
         $ggen = $this->start();
-        $result = $ggen->generate('ltx2/video.generate', ['prompt' => 'Steam.', 'width' => 64, 'height' => 64], ['length' => 9], ['video' => 'png', 'audio' => 'ogg']);
-        $frames = $result['frames'];
+        $inputs = ['prompt' => 'Steam.', 'width' => 64, 'height' => 64];
+        $frames = $ggen->generate('ltx2/video.generate', $inputs, ['length' => 9], ['images' => 'png'])['frames'];
         self::assertInstanceOf(Images::class, $frames);
         self::assertCount(9, $frames);
         self::assertSame('frames/0', $frames->items[0]->name);
-        self::assertSame('audio/ogg', $result['audio']->mediaType);
+        self::assertSame('audio/ogg', $ggen->generate('ltx2/video.generate', $inputs, ['length' => 9], ['audio' => 'ogg'])['audio']->mediaType);
         $ggen->close();
     }
 

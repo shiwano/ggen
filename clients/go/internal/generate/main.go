@@ -24,7 +24,7 @@ type schema struct {
 	Items         *schema            `json:"items"`
 	OneOf         []*schema          `json:"oneOf"`
 	Outputs       map[string]output  `json:"x-outputs"`
-	FrameOutputs  map[string]output  `json:"x-frame-outputs"`
+	FormatOutputs []formatOutputs    `json:"x-format-outputs"`
 	MediaInputs   []string           `json:"x-media-inputs"`
 	Discriminator *struct {
 		Mapping map[string]string `json:"mapping"`
@@ -34,6 +34,18 @@ type schema struct {
 type output struct {
 	Type     string `json:"type"`
 	Required bool   `json:"required"`
+}
+
+type formatOutputs struct {
+	Name    string            `json:"name"`
+	Outputs map[string]output `json:"outputs"`
+}
+
+// formatConditions documents, by x-format-outputs name, the formats that give those outputs.
+var formatConditions = map[string]string{
+	"Frames": "Formats.Images",
+	"Frame":  "Formats.Image and Formats.Frame",
+	"Audio":  "Formats.Audio",
 }
 
 var initialisms = map[string]string{
@@ -133,18 +145,33 @@ func writeKind(b *bytes.Buffer, kind, name string, s *schema) {
 	b.WriteString("}\n")
 
 	outputs := map[string]string{}
+	conditions := map[string][]string{}
 	for key, o := range s.Outputs {
 		outputs[key] = outputTypes[o.Type]
+		conditions[key] = append(conditions[key], "Formats.Video, the default")
 	}
-	for key, o := range s.FrameOutputs {
-		outputs[key] = outputTypes[o.Type]
+	for _, f := range s.FormatOutputs {
+		condition, ok := formatConditions[f.Name]
+		if !ok {
+			log.Fatalf("%s: unsupported x-format-outputs %s", kind, f.Name)
+		}
+		for key, o := range f.Outputs {
+			if t, ok := outputs[key]; ok && t != outputTypes[o.Type] {
+				log.Fatalf("%s: output %s has more than one type", kind, key)
+			}
+			outputs[key] = outputTypes[o.Type]
+			conditions[key] = append(conditions[key], condition)
+		}
 	}
 	fmt.Fprintf(b, "\n// %sResult is the result of %q.", name, kind)
-	if s.FrameOutputs != nil {
-		b.WriteString(" With Formats.Video \"png\" it has the frame outputs, else the others.")
+	if s.FormatOutputs != nil {
+		b.WriteString(" Only the outputs of its formats are set.")
 	}
 	fmt.Fprintf(b, "\ntype %sResult struct {\n", name)
 	for _, key := range sortedKeys(outputs) {
+		if s.FormatOutputs != nil {
+			fmt.Fprintf(b, "\t// %s is set with %s.\n", goName(key, ""), strings.Join(conditions[key], ", or "))
+		}
 		fmt.Fprintf(b, "\t%s %s\n", goName(key, ""), outputs[key])
 	}
 	fmt.Fprintf(b, "\t// Request is the request as run, with defaults and the seed filled in.\n\tRequest %s\n}\n", name)
@@ -206,11 +233,14 @@ func fieldType(path string, s *schema) (string, bool) {
 }
 
 func formatsType(kind string, s *schema) string {
-	if len(s.OneOf) == 2 {
+	if len(s.OneOf) == 4 {
 		return "VideoFormats"
 	}
-	if keys := sortedKeys(s.Properties); slices.Equal(keys, []string{"audio"}) {
+	switch keys := sortedKeys(s.Properties); {
+	case slices.Equal(keys, []string{"audio"}):
 		return "AudioFormats"
+	case slices.Equal(keys, []string{"image"}):
+		return "ImageFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

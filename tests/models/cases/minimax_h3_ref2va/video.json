@@ -27,6 +27,6 @@
     "fps": 24
   },
   "formats": {
-    "video": "png"
+    "images": "png"
   }
 }

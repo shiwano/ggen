@@ -17,6 +17,6 @@
     "resolution": 288
   },
   "formats": {
-    "video": "png"
+    "images": "png"
   }
 }

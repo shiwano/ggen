@@ -1,5 +1,5 @@
 {
-  "kind": "minimax_h3_ref2va/image.generate",
+  "kind": "minimax_h3_ref2va/video.generate",
   "inputs": {
     "prompt": "Task: reference generation. [Picture 1] A white ceramic teapot on a blue cloth in afternoon sunlight.",
     "width": 320,
@@ -13,7 +13,10 @@
   "params": {
     "seed": 123,
     "steps": 10,
-    "length": 5,
-    "frameIndex": 0
+    "length": 5
+  },
+  "formats": {
+    "image": "png",
+    "frame": 0
   }
 }

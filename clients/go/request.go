@@ -119,11 +119,21 @@ type AudioFormats struct {
 	Audio string `json:"audio,omitempty"`
 }
 
-// VideoFormats are the output formats of a video operation. Video is "webm", the default, or "png"
-// for the frames; Audio, "wav" or "ogg", requires Video "png".
+// ImageFormats are the output formats of an image operation. Image is "png", the default.
+type ImageFormats struct {
+	Image string `json:"image,omitempty"`
+}
+
+// VideoFormats are the output formats of a video operation; set at most one of Video, Images,
+// Image and Audio. Video "webm", the default, gives the video with its audio inside. Images "png"
+// gives the frames. Image "png" with Frame gives only that 0-based frame. Audio, "wav" or "ogg",
+// gives the audio alone.
 type VideoFormats struct {
-	Video string `json:"video,omitempty"`
-	Audio string `json:"audio,omitempty"`
+	Video  string `json:"video,omitempty"`
+	Images string `json:"images,omitempty"`
+	Image  string `json:"image,omitempty"`
+	Frame  *int   `json:"frame,omitempty"`
+	Audio  string `json:"audio,omitempty"`
 }
 
 // Component is a model file. Leave File empty for the registered default.

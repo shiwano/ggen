@@ -99,7 +99,9 @@ static class Generator
         string? formats = null;
         if (props.TryGetProperty("formats", out var f))
         {
-            if (f.TryGetProperty("oneOf", out var oneOf) && oneOf.GetArrayLength() == 2)
+            if (f.TryGetProperty("oneOf", out var oneOf)
+                && oneOf.EnumerateArray().Select(v => string.Join(",", Sorted(v.GetProperty("properties")).Select(p => p.Name)))
+                    .SequenceEqual(["video", "images", "frame,image", "audio"]))
             {
                 formats = "GGenVideoFormats";
             }
@@ -107,24 +109,44 @@ static class Generator
             {
                 formats = "GGenAudioFormats";
             }
+            else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["image"]))
+            {
+                formats = "GGenImageFormats";
+            }
             else
             {
                 throw new InvalidOperationException($"{kind}: unsupported formats");
             }
         }
 
-        var frames = s.TryGetProperty("x-frame-outputs", out var fo) ? fo : (JsonElement?)null;
-        var outputs = new SortedDictionary<string, (string Type, bool Required)>(StringComparer.Ordinal);
-        foreach (var source in new[] { s.GetProperty("x-outputs"), frames }.OfType<JsonElement>())
+        var variants = s.TryGetProperty("x-format-outputs", out var fo) ? fo.EnumerateArray().ToList() : [];
+        if (variants.Count > 0 && formats != "GGenVideoFormats")
+        {
+            throw new InvalidOperationException($"{kind}: format outputs without video formats");
+        }
+        var outputs = new SortedDictionary<string, (string Type, bool Required, string? Doc)>(StringComparer.Ordinal);
+        void Add(JsonElement source, string? doc)
         {
             foreach (var o in source.EnumerateObject())
             {
                 var type = OutputTypes.TryGetValue(o.Value.GetProperty("type").GetString()!, out var t)
                     ? t
                     : throw new InvalidOperationException($"{kind}: output {o.Name} of unknown type");
-                var required = frames == null && o.Value.TryGetProperty("required", out var r) && r.GetBoolean();
-                outputs[o.Name] = (type, required);
+                var required = variants.Count == 0 && o.Value.TryGetProperty("required", out var r) && r.GetBoolean();
+                if (!outputs.TryAdd(o.Name, (type, required, doc)))
+                {
+                    throw new InvalidOperationException($"{kind}: output {o.Name} under more than one formats");
+                }
             }
+        }
+        var keys = variants.Select(v => Pascal(v.GetProperty("key").GetString()!, '_')).Distinct().ToList();
+        Add(s.GetProperty("x-outputs"), variants.Count == 0 ? null
+            : $"Without {string.Join(" or ", keys.Select(k => $"<see cref=\"GGenVideoFormats.{k}\"/>"))}.");
+        foreach (var v in variants)
+        {
+            var key = $"<see cref=\"GGenVideoFormats.{Pascal(v.GetProperty("key").GetString()!, '_')}\"/>";
+            var frame = v.GetProperty("key").GetString() == "image" ? " and <see cref=\"GGenVideoFormats.Frame\"/>" : "";
+            Add(v.GetProperty("outputs"), $"With {key}{frame}.");
         }
 
         b.Append($$"""
@@ -192,7 +214,7 @@ static class Generator
                 internal override {{name}}Result Decode(GGenRawResult result) => new(
 
             """);
-        foreach (var (key, (type, required)) in outputs)
+        foreach (var (key, (type, required, _)) in outputs)
         {
             b.Append($"        result.{(required ? "Take" : "TakeOptional")}<{type}>(\"{key}\"),\n");
         }
@@ -202,8 +224,8 @@ static class Generator
         WriteFields(b, $"{name}Params", $"The params of <c>{kind}</c>; <c>null</c> takes the default.", props.GetProperty("params"));
         WriteComponents(b, kind, name, props.GetProperty("components"));
 
-        var summary = frames != null
-            ? $"The result of <c>{kind}</c>. With <see cref=\"GGenVideoFormats.Video\"/> PNG it has the frame outputs, else the others."
+        var summary = variants.Count > 0
+            ? $"The result of <c>{kind}</c>; <see cref=\"{name}.Formats\"/> chooses which output it has."
             : $"The result of <c>{kind}</c>.";
         b.Append($$"""
 
@@ -219,8 +241,12 @@ static class Generator
             b.Append($"        {Pascal(key, '_')} = {Camel(key)};\n");
         }
         b.Append("        Request = request;\n    }\n");
-        foreach (var (key, (type, required)) in outputs)
+        foreach (var (key, (type, required, doc)) in outputs)
         {
+            if (doc != null)
+            {
+                b.Append($"\n    /// <summary>{doc}</summary>");
+            }
             b.Append($"\n    public {type}{(required ? "" : "?")} {Pascal(key, '_')} {{ get; }}\n");
         }
         b.Append($$"""

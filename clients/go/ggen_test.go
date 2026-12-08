@@ -283,19 +283,38 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if webm.Video == nil || webm.Frames != nil || webm.Audio != nil {
+	if webm.Video == nil || webm.Frames != nil || webm.Image != nil || webm.Audio != nil {
 		t.Fatalf("webm: %+v", webm)
 	}
-	video.Formats = VideoFormats{Video: "png", Audio: "ogg"}
+	video.Formats = VideoFormats{Images: "png"}
 	frames, err := g.Generate(ctx, video)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if frames.Video != nil || len(frames.Frames.Items) != 9 || frames.Audio.MediaType != "audio/ogg" {
+	if frames.Video != nil || len(frames.Frames.Items) != 9 || frames.Image != nil || frames.Audio != nil {
 		t.Fatalf("frames: %+v", frames)
 	}
-	if frames.Request.Formats.Video != "png" || frames.Request.Params.Seed == nil || *frames.Request.Params.Steps <= 0 {
+	if frames.Request.Formats.Images != "png" || frames.Request.Params.Seed == nil || *frames.Request.Params.Steps <= 0 {
 		t.Fatalf("request: %+v", frames.Request)
+	}
+	video.Formats = VideoFormats{Image: "png", Frame: Ptr(3)}
+	frame, err := g.Generate(ctx, video)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if frame.Frames != nil || frame.Image.MediaType != "image/png" || frame.Video != nil || frame.Audio != nil {
+		t.Fatalf("frame: %+v", frame)
+	}
+	if f := frame.Request.Formats.Frame; f == nil || *f != 3 {
+		t.Fatalf("request: %+v", frame.Request)
+	}
+	video.Formats = VideoFormats{Audio: "wav"}
+	audio, err := g.Generate(ctx, video)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if audio.Video != nil || audio.Frames != nil || audio.Image != nil || audio.Audio.MediaType != "audio/wav" {
+		t.Fatalf("audio: %+v", audio)
 	}
 }
 

@@ -9,7 +9,7 @@ from typing import assert_type
 import ggen
 
 
-def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFrameFormats) -> None:
+def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> None:
     image = g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 256, "height": 256})
     assert_type(image, ggen.Krea2ImageGenerateResult)
     assert_type(image.image, ggen.Image)
@@ -17,13 +17,33 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFrameFormats) -> No
 
     video = g.generate("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64})
     assert_type(video.video, ggen.Video)
+    assert_type(video, ggen.Ltx2VideoGenerateResult)
     frames = g.generate(
-        "ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats={"video": "png"}
+        "ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats={"images": "png"}
     )
     assert_type(frames, ggen.Ltx2VideoGenerateFramesResult)
     assert_type(frames.frames, ggen.Images)
+    frame = g.generate(
+        "ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats={"image": "png", "frame": 3}
+    )
+    assert_type(frame, ggen.Ltx2VideoGenerateFrameResult)
+    assert_type(frame.image, ggen.Image)
+    clip: ggen.Ltx2VideoGenerateInputs = {"prompt": "x", "width": 64, "height": 64}
+    audio = g.generate("ltx2/video.generate", inputs=clip, formats={"audio": "wav"})
+    assert_type(audio, ggen.Ltx2VideoGenerateAudioResult)
+    assert_type(audio.audio, ggen.Audio)
+    webm = g.generate("ltx2/video.generate", inputs=clip, formats={"video": "webm"})
+    assert_type(webm, ggen.Ltx2VideoGenerateResult)
     either = g.generate("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats=chosen)
-    assert_type(either, ggen.Ltx2VideoGenerateResult | ggen.Ltx2VideoGenerateFramesResult)
+    assert_type(
+        either,
+        ggen.Ltx2VideoGenerateResult
+        | ggen.Ltx2VideoGenerateFramesResult
+        | ggen.Ltx2VideoGenerateFrameResult
+        | ggen.Ltx2VideoGenerateAudioResult,
+    )
+    png = g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"image": "png"})
+    assert_type(png, ggen.Krea2ImageGenerateResult)
 
     job = g.submit("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
     assert_type(job, ggen.Job[ggen.Qwen3TtsAudioSpeechResult])
@@ -33,7 +53,16 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFrameFormats) -> No
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
-    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={})  # type: ignore[call-overload]
+    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"audio": "wav"})  # type: ignore[call-overload]
+    g.generate("ltx2/video.generate", inputs=clip, formats={"video": "png"})  # type: ignore[call-overload]
+    g.generate("ltx2/video.generate", inputs=clip, formats={"images": "png", "audio": "wav"})  # type: ignore[call-overload]
+    g.generate("ltx2/video.generate", inputs=clip, formats={"image": "png"})  # type: ignore[call-overload]
+    g.generate("ltx2/video.generate", inputs=clip, formats={"images": "png", "frame": 1})  # type: ignore[call-overload]
+    one: ggen.VideoFrameFormats = {"image": "png", "frame": 3}
+    every: ggen.VideoFramesFormats = one  # type: ignore[assignment]
+    g.generate("ltx2/video.generate", inputs=clip, formats={"video": "webm", "frame": 1})  # type: ignore[call-overload]
+    g.generate("minimax_h3_ref2va/image.generate", inputs={"prompt": "x", "width": 1, "height": 1})  # type: ignore[call-overload]
+    del every
     g.generate("no/such.kind", inputs={})  # type: ignore[call-overload]
 
 

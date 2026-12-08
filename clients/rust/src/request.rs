@@ -254,11 +254,10 @@ pub enum AudioFormat {
     Ogg,
 }
 
-/// A video output format: a WebM file, or PNG frames.
+/// An image output format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum VideoFormat {
-    Webm,
+pub enum ImageFormat {
     Png,
 }
 
@@ -269,14 +268,109 @@ pub struct AudioFormats {
     pub audio: Option<AudioFormat>,
 }
 
-/// The output formats of a video operation. `None` is WebM; `audio` requires
-/// [`VideoFormat::Png`].
+/// The output formats of an image operation. `None` is PNG.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct VideoFormats {
+pub struct ImageFormats {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub video: Option<VideoFormat>,
+    pub image: Option<ImageFormat>,
+}
+
+/// The output of a video operation.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(into = "VideoFormatsJson", try_from = "VideoFormatsJson")]
+pub enum VideoFormats {
+    /// `video`: a WebM file with any audio inside; `{"video": "webm"}`.
+    #[default]
+    Video,
+    /// `frames`: every frame as PNG, without audio; `{"images": "png"}`.
+    Frames,
+    /// `image`: the 0-based frame alone as PNG; `{"image": "png", "frame": n}`.
+    Frame(u32),
+    /// `audio`: the audio alone; `{"audio": ...}`.
+    Audio(AudioFormat),
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum VideoFormat {
+    Webm,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VideoFormatsJson {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub audio: Option<AudioFormat>,
+    video: Option<VideoFormat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    images: Option<ImageFormat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    image: Option<ImageFormat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    frame: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    audio: Option<AudioFormat>,
+}
+
+impl From<VideoFormats> for VideoFormatsJson {
+    fn from(formats: VideoFormats) -> Self {
+        match formats {
+            VideoFormats::Video => Self {
+                video: Some(VideoFormat::Webm),
+                ..Self::default()
+            },
+            VideoFormats::Frames => Self {
+                images: Some(ImageFormat::Png),
+                ..Self::default()
+            },
+            VideoFormats::Frame(frame) => Self {
+                image: Some(ImageFormat::Png),
+                frame: Some(frame),
+                ..Self::default()
+            },
+            VideoFormats::Audio(audio) => Self {
+                audio: Some(audio),
+                ..Self::default()
+            },
+        }
+    }
+}
+
+impl TryFrom<VideoFormatsJson> for VideoFormats {
+    type Error = String;
+
+    fn try_from(json: VideoFormatsJson) -> std::result::Result<Self, String> {
+        match json {
+            VideoFormatsJson {
+                images: None,
+                image: None,
+                frame: None,
+                audio: None,
+                ..
+            } => Ok(Self::Video),
+            VideoFormatsJson {
+                video: None,
+                images: Some(ImageFormat::Png),
+                image: None,
+                frame: None,
+                audio: None,
+            } => Ok(Self::Frames),
+            VideoFormatsJson {
+                video: None,
+                images: None,
+                image: Some(ImageFormat::Png),
+                frame: Some(frame),
+                audio: None,
+            } => Ok(Self::Frame(frame)),
+            VideoFormatsJson {
+                video: None,
+                images: None,
+                image: None,
+                frame: None,
+                audio: Some(audio),
+            } => Ok(Self::Audio(audio)),
+            _ => Err("formats takes one of video, images, image with a frame, or audio".into()),
+        }
+    }
 }
 
 /// A model file. Leave `file` empty for the registered default.

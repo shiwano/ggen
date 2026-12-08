@@ -20,8 +20,6 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"ltx2/video.generate", {"images"}},
     {"minimax_h3_fl2va/video.generate", {"images"}},
     {"minimax_h3_image/image.edit", {"images"}},
-    {"minimax_h3_ref2va/audio.generate", {"audios", "images"}},
-    {"minimax_h3_ref2va/image.generate", {"images"}},
     {"minimax_h3_ref2va/video.generate", {"audios", "guideAudios", "guideImages", "images", "videos"}},
     {"minimax_music3/audio.generate", {}},
     {"moss_image/image.generate", {}},

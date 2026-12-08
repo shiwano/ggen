@@ -223,24 +223,51 @@ test("a request over the session's line limit is refused before sending", async 
 
 test("a video format chosen at run time gives either shape", async () => {
   await using ggen = await open();
-  const video = ["webm", "png"][Number(process.env.GGEN_TEST_FRAMES ?? 1)] as "webm" | "png";
+  const choices = [{ video: "webm" }, { images: "png" }] as const;
+  const formats: { video: "webm" } | { images: "png" } =
+    choices[Number(process.env.GGEN_TEST_FRAMES ?? 1)]!;
   const result = await ggen.generate("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },
-    formats: { video },
+    formats,
   });
   // @ts-expect-error either shape may lack `video`
   void result.video;
   assert.ok("frames" in result && result.frames.items.length === 9);
-  const optional: { video?: "png" } = {};
-  const either = await ggen.generate("ltx2/video.generate", {
+  const frame = await ggen.generate("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },
-    formats: optional,
+    formats: { image: "png", frame: 3 },
   });
-  // @ts-expect-error an omitted `video` is webm
-  void either.frames;
-  assert.ok("video" in either);
+  // @ts-expect-error one frame has no `frames`
+  void frame.frames;
+  assert.equal(frame.image.mediaType, "image/png");
+  const one = { image: "png", frame: 3 } as const;
+  // @ts-expect-error one frame is not all frames
+  const all: { images: "png" } = one;
+  void all;
+  const unnamed = () =>
+    ggen.generate("ltx2/video.generate", {
+      inputs: { prompt: "Steam.", width: 64, height: 64 },
+      // @ts-expect-error one frame of a video names its frame
+      formats: { image: "png" },
+    });
+  void unnamed;
+  const audio = await ggen.generate("ltx2/video.generate", {
+    inputs: { prompt: "Steam.", width: 64, height: 64 },
+    params: { length: 9 },
+    formats: { audio: "wav" },
+  });
+  // @ts-expect-error the audio alone has no `video`
+  void audio.video;
+  assert.equal(audio.audio.mediaType, "audio/wav");
+  const omitted = await ggen.generate("ltx2/video.generate", {
+    inputs: { prompt: "Steam.", width: 64, height: 64 },
+    params: { length: 9 },
+  });
+  // @ts-expect-error omitted `formats` are webm
+  void omitted.frames;
+  assert.ok("video" in omitted);
 });
 
 test("download false fetches no weights", async () => {

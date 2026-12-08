@@ -9,8 +9,6 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
     [
         include_str!("krea2.json"),
         include_str!("minimax_h3_ref2va.json"),
-        include_str!("minimax_h3_ref2va_audio.json"),
-        include_str!("minimax_h3_ref2va_video.json"),
         include_str!("minimax_h3_fl2va.json"),
         include_str!("minimax_h3_image.json"),
         include_str!("qwen_image_generate.json"),
@@ -178,62 +176,85 @@ fn component(
 
 pub const FETCH: &str = "fetch";
 
-pub fn format_choices(operation: &Value) -> Vec<(&'static str, [&'static str; 2])> {
+pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'static str])> {
     let video = operation["operation"]
         .as_str()
         .unwrap()
         .starts_with("video.");
-    let audio = operation["outputs"]
-        .as_object()
-        .unwrap()
-        .values()
-        .any(|output| output["type"] == "audio");
-    let mut choices = Vec::new();
+    let outputs = |kind: &str| {
+        operation["outputs"]
+            .as_object()
+            .unwrap()
+            .values()
+            .any(|output| output["type"] == kind)
+    };
+    let mut choices: Vec<(&str, &[&str])> = Vec::new();
     if video {
-        choices.push(("video", ["webm", "png"]));
+        choices.push(("video", &["webm"]));
+        choices.push(("images", &["png"]));
     }
-    if audio {
-        choices.push(("audio", ["wav", "ogg"]));
+    if video || outputs("image") {
+        choices.push(("image", &["png"]));
+    }
+    if outputs("audio") {
+        choices.push(("audio", &["wav", "ogg"]));
     }
     choices
+}
+
+pub fn takes_frame(operation: &Value) -> bool {
+    operation["operation"]
+        .as_str()
+        .unwrap()
+        .starts_with("video.")
 }
 
 fn output_formats(
     operation: &Value,
     given: Option<Value>,
 ) -> Result<serde_json::Map<String, Value>, Error> {
-    let given = match given {
+    let mut given = match given {
         None => serde_json::Map::new(),
         Some(Value::Object(given)) => given,
         Some(_) => return Err(invalid("formats")),
     };
     let choices = format_choices(operation);
+    let frame = given.remove("frame");
     if let Some(key) = given
         .keys()
         .find(|key| !choices.iter().any(|(name, _)| name == key))
     {
         return Err(invalid(&format!("formats.{key}")));
     }
-    let mut formats = serde_json::Map::new();
-    for (key, values) in choices {
-        let value = match given.get(key) {
-            None => values[0],
-            Some(value) => value
-                .as_str()
-                .filter(|value| values.contains(value))
-                .ok_or_else(|| invalid(&format!("formats.{key}")))?,
-        };
-        formats.insert(key.into(), json!(value));
+    if given.len() > 1 {
+        return Err(error(
+            Code::InputInvalid,
+            "formats",
+            "takes one of its keys",
+        ));
     }
-    if formats.get("video").is_some_and(|video| video == "webm") {
-        if given.contains_key("audio") {
-            return Err(error(
-                Code::InputInvalid,
-                "formats.audio",
-                "not applicable with formats.video webm",
-            ));
+    let (key, values) = given
+        .keys()
+        .next()
+        .and_then(|key| choices.iter().find(|(name, _)| name == key))
+        .or(choices.first())
+        .unwrap();
+    let value = match given.get(*key) {
+        None => values[0],
+        Some(value) => value
+            .as_str()
+            .filter(|value| values.contains(value))
+            .ok_or_else(|| invalid(&format!("formats.{key}")))?,
+    };
+    let mut formats = serde_json::Map::new();
+    formats.insert((*key).into(), json!(value));
+    let takes_frame = *key == "image" && takes_frame(operation);
+    match frame {
+        Some(frame) if takes_frame && frame.as_i64().is_some_and(|n| n >= 0) => {
+            formats.insert("frame".into(), frame);
         }
-        formats.remove("audio");
+        None if !takes_frame => {}
+        _ => return Err(invalid("formats.frame")),
     }
     Ok(formats)
 }
@@ -441,9 +462,7 @@ pub fn validate_with(
         }
     }
     super::rules::check(family, &normalized)?;
-    if !formats.is_empty() {
-        normalized["formats"] = formats.into();
-    }
+    normalized["formats"] = formats.into();
     Ok(normalized)
 }
 

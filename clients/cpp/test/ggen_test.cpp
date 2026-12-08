@@ -269,18 +269,26 @@ TEST("a request nested beyond what the session parses fails", "server") {
   CHECK(g.generate("krea2/image.generate", image_options(1)).contains("image"));
 }
 
-TEST("a video format chosen at run time gives either shape", "server") {
+TEST("the formats of a video choose its outputs", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
   ggen::GenerateOptions options{.inputs = {{"prompt", "Steam."}, {"width", 64}, {"height", 64}},
                                 .params = {{"length", 9}},
-                                .formats = {{"video", "png"}, {"audio", "ogg"}}};
+                                .formats = {{"images", "png"}}};
   auto frames = g.generate("ltx2/video.generate", options);
+  CHECK(!frames.contains("video"));
   CHECK_EQ(frames.at("frames").items.size(), std::size_t{9});
   CHECK_EQ(frames.at("frames").items[0].name, std::string("frames/0"));
   CHECK(frames.at("frames").items[8].bytes().size() > 0);
-  CHECK_EQ(frames.at("audio").media_type, std::string("audio/ogg"));
   CHECK_THROWS(std::logic_error, no_file, frames.at("frames").file());
+  options.formats = {{"image", "png"}, {"frame", 3}};
+  auto frame = g.generate("ltx2/video.generate", options);
+  CHECK(!frame.contains("frames"));
+  CHECK_EQ(frame.at("image").media_type, std::string("image/png"));
+  options.formats = {{"audio", "wav"}};
+  auto audio = g.generate("ltx2/video.generate", options);
+  CHECK(!audio.contains("video"));
+  CHECK_EQ(audio.at("audio").media_type, std::string("audio/wav"));
   options.formats = nullptr;
   auto video = g.generate("ltx2/video.generate", options);
   CHECK_EQ(video.at("video").media_type, std::string("video/webm"));

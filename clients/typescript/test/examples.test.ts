@@ -11,19 +11,21 @@ test("the LIBRARY_API.md examples run", async () => {
   try {
     await copyFile(join(root, "tests/conformance/media/voice.wav"), join(dir, "voice.wav"));
     await examples({ binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake" }, dir);
-    const { frames, audio } = await (async () => {
-      await using ggen = await GGen.open({
-        binaryDir: bin,
-        modelDir: models,
-        backend: "cpu",
-        engine: "fake",
-      });
-      return await ggen.generate("ltx2/video.generate", {
-        inputs: { prompt: "Steam.", width: 64, height: 64 },
-        params: { length: 9 },
-        formats: { video: "png", audio: "ogg" },
-      });
-    })();
+    await using ggen = await GGen.open({
+      binaryDir: bin,
+      modelDir: models,
+      backend: "cpu",
+      engine: "fake",
+    });
+    const video = { inputs: { prompt: "Steam.", width: 64, height: 64 }, params: { length: 9 } };
+    const { frames } = await ggen.generate("ltx2/video.generate", {
+      ...video,
+      formats: { images: "png" },
+    });
+    const { audio } = await ggen.generate("ltx2/video.generate", {
+      ...video,
+      formats: { audio: "ogg" },
+    });
     assert.equal(frames.items.length, 9);
     assert.equal(audio.mediaType, "audio/ogg");
   } finally {

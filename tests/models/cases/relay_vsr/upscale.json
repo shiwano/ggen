@@ -22,6 +22,6 @@
     "seed": 123
   },
   "formats": {
-    "video": "png"
+    "images": "png"
   }
 }

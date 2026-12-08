@@ -6,8 +6,8 @@ use serde_json::Value;
 use crate::error::Result;
 use crate::outputs::{Audio, Image, Images, RawResult, Video, take, take_optional};
 use crate::request::{
-    AudioFormats, Component, ComponentWithLoras, GuideMedia, Media, Request, VideoFormats,
-    VideoInput, decode_request, encode, is_default, sealed,
+    AudioFormats, Component, ComponentWithLoras, GuideMedia, ImageFormats, Media, Request,
+    VideoFormats, VideoInput, decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -83,8 +83,6 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "ltx2/video.generate" => &["images"],
         "minimax_h3_fl2va/video.generate" => &["images"],
         "minimax_h3_image/image.edit" => &["images"],
-        "minimax_h3_ref2va/audio.generate" => &["audios", "images"],
-        "minimax_h3_ref2va/image.generate" => &["images"],
         "minimax_h3_ref2va/video.generate" => {
             &["audios", "guideAudios", "guideImages", "images", "videos"]
         }
@@ -179,6 +177,8 @@ pub struct AnimaImageGenerate {
     #[serde(default)]
     pub params: AnimaImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
     pub components: AnimaImageGenerateComponents,
 }
 
@@ -249,6 +249,8 @@ pub struct Fibo2ImageEdit {
     pub inputs: Fibo2ImageEditInputs,
     #[serde(default)]
     pub params: Fibo2ImageEditParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Fibo2ImageEditComponents,
 }
@@ -322,6 +324,8 @@ pub struct Fibo2ImageGenerate {
     pub inputs: Fibo2ImageGenerateInputs,
     #[serde(default)]
     pub params: Fibo2ImageGenerateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Fibo2ImageGenerateComponents,
 }
@@ -461,6 +465,8 @@ pub struct Flux3ImageEdit {
     #[serde(default)]
     pub params: Flux3ImageEditParams,
     #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
     pub components: Flux3ImageEditComponents,
 }
 
@@ -532,6 +538,8 @@ pub struct Flux3ImageGenerate {
     #[serde(default)]
     pub params: Flux3ImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
     pub components: Flux3ImageGenerateComponents,
 }
 
@@ -600,6 +608,8 @@ pub struct Ideogram4ImageGenerate {
     pub inputs: Ideogram4ImageGenerateInputs,
     #[serde(default)]
     pub params: Ideogram4ImageGenerateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Ideogram4ImageGenerateComponents,
 }
@@ -738,6 +748,8 @@ pub struct KandinskyImagesrImageUpscale {
     #[serde(default)]
     pub params: KandinskyImagesrImageUpscaleParams,
     #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
     pub components: KandinskyImagesrImageUpscaleComponents,
 }
 
@@ -795,6 +807,8 @@ pub struct Krea2ImageGenerate {
     pub inputs: Krea2ImageGenerateInputs,
     #[serde(default)]
     pub params: Krea2ImageGenerateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Krea2ImageGenerateComponents,
 }
@@ -921,11 +935,16 @@ pub struct Ltx2VideoGenerateComponents {
     pub vae: Option<Component>,
 }
 
-/// The result of `ltx2/video.generate`. With `formats.video` PNG it has the frame outputs, else the others.
+/// The result of `ltx2/video.generate`. It has the outputs of its [`VideoFormats`].
 #[derive(Clone, Debug)]
 pub struct Ltx2VideoGenerateResult {
+    /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
+    /// With [`VideoFormats::Frames`].
     pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Ltx2VideoGenerate,
@@ -944,6 +963,7 @@ impl Request for Ltx2VideoGenerate {
         Ok(Ltx2VideoGenerateResult {
             audio: take_optional(&mut result.outputs, "audio")?,
             frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
@@ -1004,11 +1024,16 @@ pub struct MinimaxH3Fl2vaVideoGenerateComponents {
     pub vae: Option<Component>,
 }
 
-/// The result of `minimax_h3_fl2va/video.generate`. With `formats.video` PNG it has the frame outputs, else the others.
+/// The result of `minimax_h3_fl2va/video.generate`. It has the outputs of its [`VideoFormats`].
 #[derive(Clone, Debug)]
 pub struct MinimaxH3Fl2vaVideoGenerateResult {
+    /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
+    /// With [`VideoFormats::Frames`].
     pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: MinimaxH3Fl2vaVideoGenerate,
@@ -1027,6 +1052,7 @@ impl Request for MinimaxH3Fl2vaVideoGenerate {
         Ok(MinimaxH3Fl2vaVideoGenerateResult {
             audio: take_optional(&mut result.outputs, "audio")?,
             frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
@@ -1039,6 +1065,8 @@ pub struct MinimaxH3ImageImageEdit {
     pub inputs: MinimaxH3ImageImageEditInputs,
     #[serde(default)]
     pub params: MinimaxH3ImageImageEditParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MinimaxH3ImageImageEditComponents,
 }
@@ -1098,166 +1126,6 @@ impl Request for MinimaxH3ImageImageEdit {
 
     fn decode(mut result: RawResult) -> Result<MinimaxH3ImageImageEditResult> {
         Ok(MinimaxH3ImageImageEditResult {
-            image: take(&mut result.outputs, "image")?,
-            request: decode_request(result.request)?,
-        })
-    }
-}
-
-/// A request of `minimax_h3_ref2va/audio.generate`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaAudioGenerate {
-    pub inputs: MinimaxH3Ref2vaAudioGenerateInputs,
-    #[serde(default)]
-    pub params: MinimaxH3Ref2vaAudioGenerateParams,
-    #[serde(default, skip_serializing_if = "is_default")]
-    pub formats: AudioFormats,
-    #[serde(default, skip_serializing_if = "is_default")]
-    pub components: MinimaxH3Ref2vaAudioGenerateComponents,
-}
-
-/// The inputs of `minimax_h3_ref2va/audio.generate`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaAudioGenerateInputs {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub audios: Vec<Media>,
-    pub height: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<Media>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `minimax_h3_ref2va/audio.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaAudioGenerateParams {
-    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
-    pub cfg_scale: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub length: Option<u32>,
-    #[serde(rename = "refImageSize", skip_serializing_if = "Option::is_none")]
-    pub ref_image_size: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub seed: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub steps: Option<u32>,
-}
-
-/// The components of `minimax_h3_ref2va/audio.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaAudioGenerateComponents {
-    #[serde(rename = "audioVae", skip_serializing_if = "Option::is_none")]
-    pub audio_vae: Option<Component>,
-    #[serde(rename = "diffusionModel", skip_serializing_if = "Option::is_none")]
-    pub diffusion_model: Option<Component>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub llm: Option<Component>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub vae: Option<Component>,
-}
-
-/// The result of `minimax_h3_ref2va/audio.generate`.
-#[derive(Clone, Debug)]
-pub struct MinimaxH3Ref2vaAudioGenerateResult {
-    pub audio: Audio,
-    /// The request as run, with defaults and the seed filled in.
-    pub request: MinimaxH3Ref2vaAudioGenerate,
-}
-
-impl sealed::Sealed for MinimaxH3Ref2vaAudioGenerate {}
-
-impl Request for MinimaxH3Ref2vaAudioGenerate {
-    type Result = MinimaxH3Ref2vaAudioGenerateResult;
-
-    fn encode(&self) -> Result<Value> {
-        encode("minimax_h3_ref2va/audio.generate", self)
-    }
-
-    fn decode(mut result: RawResult) -> Result<MinimaxH3Ref2vaAudioGenerateResult> {
-        Ok(MinimaxH3Ref2vaAudioGenerateResult {
-            audio: take(&mut result.outputs, "audio")?,
-            request: decode_request(result.request)?,
-        })
-    }
-}
-
-/// A request of `minimax_h3_ref2va/image.generate`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaImageGenerate {
-    pub inputs: MinimaxH3Ref2vaImageGenerateInputs,
-    #[serde(default)]
-    pub params: MinimaxH3Ref2vaImageGenerateParams,
-    #[serde(default, skip_serializing_if = "is_default")]
-    pub components: MinimaxH3Ref2vaImageGenerateComponents,
-}
-
-/// The inputs of `minimax_h3_ref2va/image.generate`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaImageGenerateInputs {
-    pub height: u32,
-    #[serde(default)]
-    pub images: Vec<Media>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `minimax_h3_ref2va/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaImageGenerateParams {
-    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
-    pub cfg_scale: Option<f64>,
-    #[serde(rename = "frameIndex", skip_serializing_if = "Option::is_none")]
-    pub frame_index: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub length: Option<u32>,
-    #[serde(rename = "refImageSize", skip_serializing_if = "Option::is_none")]
-    pub ref_image_size: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub seed: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub steps: Option<u32>,
-}
-
-/// The components of `minimax_h3_ref2va/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaImageGenerateComponents {
-    #[serde(rename = "audioVae", skip_serializing_if = "Option::is_none")]
-    pub audio_vae: Option<Component>,
-    #[serde(rename = "diffusionModel", skip_serializing_if = "Option::is_none")]
-    pub diffusion_model: Option<Component>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub llm: Option<Component>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub vae: Option<Component>,
-}
-
-/// The result of `minimax_h3_ref2va/image.generate`.
-#[derive(Clone, Debug)]
-pub struct MinimaxH3Ref2vaImageGenerateResult {
-    pub image: Image,
-    /// The request as run, with defaults and the seed filled in.
-    pub request: MinimaxH3Ref2vaImageGenerate,
-}
-
-impl sealed::Sealed for MinimaxH3Ref2vaImageGenerate {}
-
-impl Request for MinimaxH3Ref2vaImageGenerate {
-    type Result = MinimaxH3Ref2vaImageGenerateResult;
-
-    fn encode(&self) -> Result<Value> {
-        encode("minimax_h3_ref2va/image.generate", self)
-    }
-
-    fn decode(mut result: RawResult) -> Result<MinimaxH3Ref2vaImageGenerateResult> {
-        Ok(MinimaxH3Ref2vaImageGenerateResult {
             image: take(&mut result.outputs, "image")?,
             request: decode_request(result.request)?,
         })
@@ -1328,11 +1196,16 @@ pub struct MinimaxH3Ref2vaVideoGenerateComponents {
     pub vae: Option<Component>,
 }
 
-/// The result of `minimax_h3_ref2va/video.generate`. With `formats.video` PNG it has the frame outputs, else the others.
+/// The result of `minimax_h3_ref2va/video.generate`. It has the outputs of its [`VideoFormats`].
 #[derive(Clone, Debug)]
 pub struct MinimaxH3Ref2vaVideoGenerateResult {
+    /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
+    /// With [`VideoFormats::Frames`].
     pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: MinimaxH3Ref2vaVideoGenerate,
@@ -1351,6 +1224,7 @@ impl Request for MinimaxH3Ref2vaVideoGenerate {
         Ok(MinimaxH3Ref2vaVideoGenerateResult {
             audio: take_optional(&mut result.outputs, "audio")?,
             frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
@@ -1458,6 +1332,8 @@ pub struct MossImageImageGenerate {
     pub inputs: MossImageImageGenerateInputs,
     #[serde(default)]
     pub params: MossImageImageGenerateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MossImageImageGenerateComponents,
 }
@@ -1726,6 +1602,8 @@ pub struct QwenImageImageEdit {
     #[serde(default)]
     pub params: QwenImageImageEditParams,
     #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
     pub components: QwenImageImageEditComponents,
 }
 
@@ -1798,6 +1676,8 @@ pub struct QwenImageImageGenerate {
     pub inputs: QwenImageImageGenerateInputs,
     #[serde(default)]
     pub params: QwenImageImageGenerateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: QwenImageImageGenerateComponents,
 }
@@ -1902,11 +1782,16 @@ pub struct RelayVsrVideoUpscaleComponents {
     pub vae: Option<Component>,
 }
 
-/// The result of `relay_vsr/video.upscale`. With `formats.video` PNG it has the frame outputs, else the others.
+/// The result of `relay_vsr/video.upscale`. It has the outputs of its [`VideoFormats`].
 #[derive(Clone, Debug)]
 pub struct RelayVsrVideoUpscaleResult {
+    /// With [`VideoFormats::Audio`] if any.
     pub audio: Option<Audio>,
+    /// With [`VideoFormats::Frames`].
     pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: RelayVsrVideoUpscale,
@@ -1925,6 +1810,7 @@ impl Request for RelayVsrVideoUpscale {
         Ok(RelayVsrVideoUpscaleResult {
             audio: take_optional(&mut result.outputs, "audio")?,
             frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
@@ -1970,11 +1856,16 @@ pub struct Seedvr2VideoUpscaleComponents {
     pub vae: Option<Component>,
 }
 
-/// The result of `seedvr2/video.upscale`. With `formats.video` PNG it has the frame outputs, else the others.
+/// The result of `seedvr2/video.upscale`. It has the outputs of its [`VideoFormats`].
 #[derive(Clone, Debug)]
 pub struct Seedvr2VideoUpscaleResult {
+    /// With [`VideoFormats::Audio`] if any.
     pub audio: Option<Audio>,
+    /// With [`VideoFormats::Frames`].
     pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Seedvr2VideoUpscale,
@@ -1993,6 +1884,7 @@ impl Request for Seedvr2VideoUpscale {
         Ok(Seedvr2VideoUpscaleResult {
             audio: take_optional(&mut result.outputs, "audio")?,
             frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
@@ -2213,6 +2105,8 @@ pub struct ZImageImageGenerate {
     pub inputs: ZImageImageGenerateInputs,
     #[serde(default)]
     pub params: ZImageImageGenerateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: ZImageImageGenerateComponents,
 }

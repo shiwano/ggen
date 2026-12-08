@@ -58,7 +58,7 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::error::Result;\n\
          use crate::outputs::{Audio, Image, Images, RawResult, Video, take, take_optional};\n\
-         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, GuideMedia, Media, Request, VideoFormats, VideoInput,\n    decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, GuideMedia, ImageFormats, Media, Request, VideoFormats,\n    VideoInput,\n    decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -134,14 +134,15 @@ fn write_kind(b: &mut String, kind: &str, name: &str, s: &Value) {
     let props = &s["properties"];
     let formats = match &props["formats"] {
         Value::Null => None,
-        f if f["oneOf"].as_array().is_some_and(|o| o.len() == 2) => Some("VideoFormats"),
-        f if f["properties"]
+        f if f["oneOf"].is_array() => Some(video_formats(kind, f)),
+        f => match f["properties"]
             .as_object()
-            .is_some_and(|p| p.keys().eq(["audio"])) =>
+            .map(|p| p.keys().collect::<Vec<_>>())
         {
-            Some("AudioFormats")
-        }
-        _ => panic!("{kind}: unsupported formats"),
+            Some(keys) if keys == ["audio"] => Some("AudioFormats"),
+            Some(keys) if keys == ["image"] => Some("ImageFormats"),
+            _ => panic!("{kind}: unsupported formats"),
+        },
     };
     writeln!(
         b,
@@ -197,25 +198,46 @@ fn write_kind(b: &mut String, kind: &str, name: &str, s: &Value) {
     }
     b.push_str("}\n");
 
-    let frames = s["x-frame-outputs"].as_object();
-    let mut outputs: BTreeMap<&str, (&str, bool)> = BTreeMap::new();
-    for source in [s["x-outputs"].as_object(), frames].into_iter().flatten() {
+    let mut sources = vec![("Video", s["x-outputs"].as_object().unwrap())];
+    for f in s["x-format-outputs"].as_array().into_iter().flatten() {
+        let variant = f["name"].as_str().unwrap();
+        let expected = match variant {
+            "Frames" => "images",
+            "Frame" => "image",
+            "Audio" => "audio",
+            _ => panic!("{kind}: unknown format outputs {variant}"),
+        };
+        assert!(
+            f["key"].as_str() == Some(expected),
+            "{kind}: format outputs {variant}: unexpected key"
+        );
+        sources.push((variant, f["outputs"].as_object().unwrap()));
+    }
+    let by_format = sources.len() > 1;
+    let mut outputs: BTreeMap<&str, (&str, bool, Vec<String>)> = BTreeMap::new();
+    for (variant, source) in sources {
         for (key, o) in source {
             let t = OUTPUT_TYPES
                 .iter()
                 .find(|(t, _)| *t == o["type"])
                 .unwrap_or_else(|| panic!("{kind}: output {key} of unknown type"))
                 .1;
-            let required = frames.is_none() && o["required"] == true;
-            outputs.insert(key, (t, required));
+            let output = outputs.entry(key).or_insert((t, !by_format, vec![]));
+            assert!(output.0 == t, "{kind}: output {key} of two types");
+            output.1 &= o["required"] == true;
+            let when = if o["required"] == true { "" } else { " if any" };
+            output.2.push(format!("[`VideoFormats::{variant}`]{when}"));
         }
     }
     write!(b, "\n/// The result of `{kind}`.").unwrap();
-    if frames.is_some() {
-        b.push_str(" With `formats.video` PNG it has the frame outputs, else the others.");
+    if by_format {
+        b.push_str(" It has the outputs of its [`VideoFormats`].");
     }
     writeln!(b, "\n#[derive(Clone, Debug)]\npub struct {name}Result {{").unwrap();
-    for (key, (t, required)) in &outputs {
+    for (key, (t, required, variants)) in &outputs {
+        if by_format {
+            writeln!(b, "/// With {}.", variants.join(" or ")).unwrap();
+        }
         let t = if *required {
             t.to_string()
         } else {
@@ -232,11 +254,47 @@ fn write_kind(b: &mut String, kind: &str, name: &str, s: &Value) {
          fn decode(mut result: RawResult) -> Result<{name}Result> {{\nOk({name}Result {{"
     )
     .unwrap();
-    for (key, (_, required)) in &outputs {
+    for (key, (_, required, _)) in &outputs {
         let take = if *required { "take" } else { "take_optional" };
         writeln!(b, "{}: {take}(&mut result.outputs, {key:?})?,", snake(key)).unwrap();
     }
     b.push_str("request: decode_request(result.request)?,\n})\n}\n}\n");
+}
+
+/// `VideoFormats` after checking that the `oneOf` of `formats` is its JSON.
+fn video_formats(kind: &str, f: &Value) -> &'static str {
+    let shapes: Vec<(Vec<&str>, Vec<&str>)> = f["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| {
+            let props = v["properties"].as_object().unwrap();
+            let required = v["required"]
+                .as_array()
+                .map(|r| r.iter().map(|k| k.as_str().unwrap()).collect())
+                .unwrap_or_default();
+            (props.keys().map(String::as_str).collect(), required)
+        })
+        .collect();
+    let expected: [(Vec<&str>, Vec<&str>); 4] = [
+        (vec!["video"], vec![]),
+        (vec!["images"], vec!["images"]),
+        (vec!["frame", "image"], vec!["image", "frame"]),
+        (vec!["audio"], vec!["audio"]),
+    ];
+    assert!(
+        shapes == expected,
+        "{kind}: formats {shapes:?} differ from VideoFormats"
+    );
+    let values = |i: usize, key: &str| f["oneOf"][i]["properties"][key]["enum"].clone();
+    assert!(
+        values(0, "video") == serde_json::json!(["webm"])
+            && values(1, "images") == serde_json::json!(["png"])
+            && values(2, "image") == serde_json::json!(["png"])
+            && values(3, "audio") == serde_json::json!(["wav", "ogg"]),
+        "{kind}: formats values differ from VideoFormats"
+    );
+    "VideoFormats"
 }
 
 fn write_fields(b: &mut String, type_name: &str, doc: &str, s: &Value) {

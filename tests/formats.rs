@@ -104,55 +104,85 @@ fn outputs_are_the_same_after_session_reuse_and_on_a_fresh_server() {
 fn formats_are_validated_at_submission() {
     let dir = tempfile::tempdir().unwrap();
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
+    let h3 = || {
+        json!({"kind": "minimax_h3_ref2va/video.generate", "inputs": {"prompt": "a", "width": 64,
+            "height": 64}, "params": {"length": 6}})
+    };
+    let image = json!({"kind": "krea2/image.generate", "inputs": {"prompt": "a", "width": 256,
+        "height": 256}, "params": {}});
     let rejected = [
+        (image.clone(), json!({"audio": "ogg"}), "formats.audio"),
         (
-            json!({"kind": "krea2/image.generate", "inputs": {"prompt": "a", "width": 256,
-                "height": 256}, "params": {}, "formats": {"audio": "ogg"}}),
-            "formats.audio",
+            image.clone(),
+            json!({"image": "png", "frame": 0}),
+            "formats.frame",
         ),
-        (json!({"formats": {"video": "mp4"}}), "formats.video"),
-        (json!({"formats": {"audio": "ogg"}}), "formats.audio"),
+        (video(), json!({"video": "mp4"}), "formats.video"),
+        (video(), json!({"video": "png"}), "formats.video"),
+        (video(), json!({"video": "webm", "audio": "wav"}), "formats"),
+        (video(), json!({"frame": 0}), "formats.frame"),
         (
-            json!({"formats": {"video": "webm", "audio": "wav"}}),
-            "formats.audio",
+            video(),
+            json!({"image": "png", "frame": -1}),
+            "formats.frame",
         ),
-        (json!({"formats": "png"}), "formats"),
+        (
+            video(),
+            json!({"image": "png", "frame": 9}),
+            "formats.frame",
+        ),
+        (video(), json!("png"), "formats"),
+        (video(), json!({"image": "png"}), "formats.frame"),
+        (
+            video(),
+            json!({"images": "png", "frame": 0}),
+            "formats.frame",
+        ),
+        (h3(), json!({"image": "png", "frame": 22}), "formats.frame"),
     ];
-    for (i, (body, field)) in rejected.into_iter().enumerate() {
-        let mut request = video();
-        request
-            .as_object_mut()
-            .unwrap()
-            .extend(body.as_object().unwrap().clone());
+    for (i, (mut request, formats, field)) in rejected.into_iter().enumerate() {
+        request["formats"] = formats;
         let error = jobs.submit(&format!("bad-{i}"), request).unwrap_err();
         assert_eq!(
             (error.code, error.field.as_deref()),
-            (Code::InputInvalid, Some(field))
+            (Code::InputInvalid, Some(field)),
+            "{i}"
         );
     }
-    let mut png = video();
-    png["formats"] = json!({"video": "png", "audio": "ogg"});
-    let job = jobs.submit("png", png).unwrap().job;
+    let outputs = |id: &str, formats: Value| {
+        let mut request = video();
+        request["formats"] = formats.clone();
+        let job = jobs.submit(id, request).unwrap().job;
+        assert_eq!(job["request"]["formats"], formats);
+        finished(&jobs, id)["outputs"].as_array().unwrap().clone()
+    };
+    let frames = outputs("frames", json!({"images": "png"}));
     assert_eq!(
-        job["request"]["formats"],
-        json!({"video": "png", "audio": "ogg"})
+        (frames.len(), &frames[0]["name"], &frames[0]["count"]),
+        (1, &json!("frames"), &json!(9))
     );
-    let job = finished(&jobs, "png");
-    let names: Vec<_> = job["outputs"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|o| (o["name"].clone(), o["mediaType"].clone()))
-        .collect();
+    let frame = outputs("frame", json!({"image": "png", "frame": 3}));
+    let item = &frames[0]["items"][3];
     assert_eq!(
-        names,
+        frame,
         [
-            (json!("audio"), json!("audio/ogg")),
-            (json!("frames"), json!("image/png"))
+            json!({"name": "image", "type": "image", "mediaType": "image/png",
+            "path": "/v1/jobs/frame/outputs/image", "size": item["size"],
+            "sha256": item["sha256"], "width": 64, "height": 32})
         ]
     );
+    let audio = outputs("audio", json!({"audio": "ogg"}));
+    assert_eq!(
+        (audio.len(), &audio[0]["name"], &audio[0]["mediaType"]),
+        (1, &json!("audio"), &json!("audio/ogg"))
+    );
+    let mut rounded = h3();
+    rounded["formats"] = json!({"image": "png", "frame": 21});
+    jobs.submit("rounded", rounded).unwrap();
     let defaults = jobs.submit("defaults", video()).unwrap().job;
     assert_eq!(defaults["request"]["formats"], json!({"video": "webm"}));
+    let defaults = jobs.submit("image-defaults", image).unwrap().job;
+    assert_eq!(defaults["request"]["formats"], json!({"image": "png"}));
     jobs.stop();
     worker.join().unwrap();
 }
@@ -277,22 +307,18 @@ fn input_audio_that_vorbis_cannot_encode_is_rejected_at_submission() {
             "frames": [{"upload": frame}], "audio": {"upload": audio}}]},
             "params": {"seed": 1, "resolution": 64}, "formats": formats})
     };
-    for (i, formats) in [json!({}), json!({"video": "png", "audio": "ogg"})]
-        .into_iter()
-        .enumerate()
-    {
+    for (i, formats) in [json!({}), json!({"audio": "ogg"})].into_iter().enumerate() {
         let error = jobs
             .submit_with_uploads(&format!("rejected-{i}"), request(formats), Some(&uploads))
             .unwrap_err();
         assert_eq!(error.field.as_deref(), Some("inputs.videos[0].audio"));
     }
-    jobs.submit_with_uploads(
-        "wav",
-        request(json!({"video": "png", "audio": "wav"})),
-        Some(&uploads),
-    )
-    .unwrap();
-    finished(&jobs, "wav");
+    for formats in [json!({"audio": "wav"}), json!({"images": "png"})] {
+        let id = formats.as_object().unwrap().keys().next().unwrap().clone();
+        jobs.submit_with_uploads(&id, request(formats), Some(&uploads))
+            .unwrap();
+        finished(&jobs, &id);
+    }
     jobs.stop();
     worker.join().unwrap();
 }

@@ -17,12 +17,13 @@ class ExamplesTest < Minitest::Test
       Signal.trap("INT", previous)
     end
     %w[teapot.png speech.wav teapot.webm].each { |name| assert File.size?(File.join(dir, name)), name }
-    result = GGen.open(**options) do |ggen|
-      ggen.generate("ltx2/video.generate", inputs: { prompt: "Steam.", width: 64, height: 64 }, params: { length: 9 },
-                                           formats: { video: "png", audio: "ogg" })
+    frames, audio = GGen.open(**options) do |ggen|
+      video = { inputs: { prompt: "Steam.", width: 64, height: 64 }, params: { length: 9 } }
+      [ggen.generate("ltx2/video.generate", **video, formats: { images: "png" }),
+       ggen.generate("ltx2/video.generate", **video, formats: { audio: "ogg" })]
     end
-    assert_equal 9, result[:frames].items.size
-    assert_equal "audio/ogg", result[:audio].media_type
+    assert_equal 9, frames[:frames].items.size
+    assert_equal "audio/ogg", audio[:audio].media_type
   ensure
     [bin, models, dir].each { |d| FileUtils.rm_rf(d) }
   end

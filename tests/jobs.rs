@@ -137,10 +137,14 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     let dir = tempfile::tempdir().unwrap();
     let mut request = support::with_default_components(
         serde_json::from_str(include_str!(
-            "../examples/requests/minimax-h3-ref2va-image-generate.json"
+            "../examples/requests/minimax-h3-ref2va-video-generate.json"
         ))
         .unwrap(),
     );
+    request["inputs"]["images"] = json!([{"upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"}]);
+    request["inputs"]["guideImages"] = json!([]);
+    request["inputs"]["guideAudios"] = json!([]);
+    request["formats"] = json!({"images": "png"});
     for (slot, component) in request["components"].as_object_mut().unwrap() {
         *component = json!({"file": slot});
         std::fs::write(dir.path().join(slot), []).unwrap();
@@ -388,7 +392,7 @@ fn loras_are_resolved_and_change_the_session() {
             "components":{"diffusionModel":{"file":"weights","loras":[{"file":"turbo","strength":strength}]},
                 "llm":c,"vae":c,"audioVae":c},
             "inputs":{"prompt":"a","width":320,"height":192},"params":{"seed":1},
-            "formats":{"video":"png"}});
+            "formats":{"images":"png"}});
         jobs.submit(id, request).unwrap();
         let mut job = jobs.get(id, None, 0).unwrap();
         while job["status"] != "succeeded" {

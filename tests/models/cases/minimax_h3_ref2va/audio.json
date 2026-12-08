@@ -1,5 +1,5 @@
 {
-  "kind": "minimax_h3_ref2va/audio.generate",
+  "kind": "minimax_h3_ref2va/video.generate",
   "inputs": {
     "prompt": "A soft sustained musical tone similar to <Audio 1>.",
     "width": 320,
@@ -16,5 +16,8 @@
     "steps": 10,
     "length": 5,
     "refImageSize": "match"
+  },
+  "formats": {
+    "audio": "wav"
   }
 }

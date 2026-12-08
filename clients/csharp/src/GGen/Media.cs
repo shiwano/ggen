@@ -124,10 +124,15 @@ public enum GGenAudioFormat
     Ogg,
 }
 
-/// <summary>A video output format: a WebM file, or PNG frames.</summary>
+/// <summary>A video output format.</summary>
 public enum GGenVideoFormat
 {
     Webm,
+}
+
+/// <summary>An image output format.</summary>
+public enum GGenImageFormat
+{
     Png,
 }
 
@@ -135,7 +140,9 @@ internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
 
-    public static string Name(GGenVideoFormat format) => format == GGenVideoFormat.Png ? "png" : "webm";
+    public static string Name(GGenVideoFormat format) => "webm";
+
+    public static string Name(GGenImageFormat format) => "png";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -147,7 +154,12 @@ internal static class Formats
     public static GGenVideoFormat? Video(string? name) => name switch
     {
         "webm" => GGenVideoFormat.Webm,
-        "png" => GGenVideoFormat.Png,
+        _ => null,
+    };
+
+    public static GGenImageFormat? Image(string? name) => name switch
+    {
+        "png" => GGenImageFormat.Png,
         _ => null,
     };
 }
@@ -172,17 +184,48 @@ public sealed record GGenAudioFormats
     internal static GGenAudioFormats Read(JsonElement e) => new() { Audio = Formats.Audio(Json.OptString(e, "audio")) };
 }
 
+/// <summary>The output formats of an image operation. <c>null</c> is PNG.</summary>
+public sealed record GGenImageFormats
+{
+    public GGenImageFormat? Image { get; set; }
+
+    internal bool IsDefault => Image == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Image is { } image)
+        {
+            w.WriteString("image", Formats.Name(image));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenImageFormats Read(JsonElement e) => new() { Image = Formats.Image(Json.OptString(e, "image")) };
+}
+
 /// <summary>
-/// The output formats of a video operation. <c>null</c> is WebM; <see cref="Audio"/> requires
-/// <see cref="GGenVideoFormat.Png"/>.
+/// The output formats of a video operation: at most one of <see cref="Video"/>, <see cref="Images"/>,
+/// <see cref="Image"/> and <see cref="Audio"/>, which names the output; none is a WebM <c>video</c>.
 /// </summary>
 public sealed record GGenVideoFormats
 {
+    /// <summary>The video with its audio, as <c>video</c>.</summary>
     public GGenVideoFormat? Video { get; set; }
 
+    /// <summary>The frames, as <c>frames</c>.</summary>
+    public GGenImageFormat? Images { get; set; }
+
+    /// <summary>The frame <see cref="Frame"/> alone, as <c>image</c>.</summary>
+    public GGenImageFormat? Image { get; set; }
+
+    /// <summary>The 0-based frame to return with <see cref="Image"/>, which requires it.</summary>
+    public int? Frame { get; set; }
+
+    /// <summary>The audio alone, as <c>audio</c>.</summary>
     public GGenAudioFormat? Audio { get; set; }
 
-    internal bool IsDefault => Video == null && Audio == null;
+    internal bool IsDefault => Video == null && Images == null && Image == null && Frame == null && Audio == null;
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -191,6 +234,18 @@ public sealed record GGenVideoFormats
         {
             w.WriteString("video", Formats.Name(video));
         }
+        if (Images is { } images)
+        {
+            w.WriteString("images", Formats.Name(images));
+        }
+        if (Image is { } image)
+        {
+            w.WriteString("image", Formats.Name(image));
+        }
+        if (Frame is { } frame)
+        {
+            w.WriteNumber("frame", frame);
+        }
         if (Audio is { } audio)
         {
             w.WriteString("audio", Formats.Name(audio));
@@ -198,8 +253,14 @@ public sealed record GGenVideoFormats
         w.WriteEndObject();
     }
 
-    internal static GGenVideoFormats Read(JsonElement e) =>
-        new() { Video = Formats.Video(Json.OptString(e, "video")), Audio = Formats.Audio(Json.OptString(e, "audio")) };
+    internal static GGenVideoFormats Read(JsonElement e) => new()
+    {
+        Video = Formats.Video(Json.OptString(e, "video")),
+        Images = Formats.Image(Json.OptString(e, "images")),
+        Image = Formats.Image(Json.OptString(e, "image")),
+        Frame = Json.OptInt(e, "frame"),
+        Audio = Formats.Audio(Json.OptString(e, "audio")),
+    };
 }
 
 /// <summary>A model file. Leave <see cref="File"/> empty for the registered default.</summary>

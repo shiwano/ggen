@@ -250,10 +250,13 @@ fn jobs_and_uploads_over_http() {
     assert_eq!(get("health").status(), 200);
     let mut h3 = support::with_default_components(
         serde_json::from_str(include_str!(
-            "../examples/requests/minimax-h3-ref2va-image-generate.json"
+            "../examples/requests/minimax-h3-ref2va-video-generate.json"
         ))
         .unwrap(),
     );
+    h3["inputs"]["images"] = json!([{"upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"}]);
+    h3["inputs"]["guideImages"] = json!([]);
+    h3["inputs"]["guideAudios"] = json!([]);
     for (slot, component) in h3["components"].as_object_mut().unwrap() {
         *component = json!({"file": slot});
         std::fs::write(dir.path().join(slot), []).unwrap();

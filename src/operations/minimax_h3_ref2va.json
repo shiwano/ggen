@@ -1,8 +1,9 @@
 {
   "family": "minimax_h3_ref2va",
-  "operation": "image.generate",
+  "operation": "video.generate",
   "components": {
     "diffusionModel": {
+      "loras": true,
       "default": {
         "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
@@ -10,6 +11,7 @@
       }
     },
     "llm": {
+      "loras": true,
       "default": {
         "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
         "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
@@ -52,9 +54,29 @@
     },
     "images": {
       "type": "image[]",
-      "minItems": 1,
+      "minItems": 0,
       "maxItems": 9,
-      "required": true
+      "default": []
+    },
+    "audios": {
+      "type": "audio[]",
+      "minItems": 0,
+      "maxItems": 3,
+      "default": []
+    },
+    "videos": {
+      "type": "video[]",
+      "fps": "integer",
+      "maxItems": 3,
+      "default": []
+    },
+    "guideImages": {
+      "type": "guideImage[]",
+      "default": []
+    },
+    "guideAudios": {
+      "type": "guideAudio[]",
+      "default": []
     }
   },
   "params": {
@@ -79,14 +101,16 @@
     "sampler": {
       "type": "string",
       "enum": [
-        "res_multistep"
+        "res_multistep",
+        "euler"
       ],
       "default": "res_multistep"
     },
     "scheduler": {
       "type": "string",
       "enum": [
-        "beta"
+        "beta",
+        "simple"
       ],
       "default": "beta"
     },
@@ -96,11 +120,11 @@
       "max": 2147483647,
       "default": 5
     },
-    "frameIndex": {
+    "fps": {
       "type": "integer",
-      "min": 0,
-      "default": 0,
-      "description": "Must be less than `length`."
+      "min": 24,
+      "max": 24,
+      "default": 24
     },
     "refImageSize": {
       "type": "string",
@@ -112,8 +136,11 @@
     }
   },
   "outputs": {
-    "image": {
-      "type": "image"
+    "frames": {
+      "type": "image[]"
+    },
+    "audio": {
+      "type": "audio"
     }
   }
 }

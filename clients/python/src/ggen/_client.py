@@ -157,9 +157,10 @@ def _fetch_request(family: str, components: Mapping[str, Any] | None) -> dict[st
 def _converter(kind: str, moves: Moves) -> Callable[[Mapping[str, Any]], Result]:
     def convert(message: Mapping[str, Any]) -> Result:
         request = message["request"]
-        default, frames = RESULTS.get(kind, (Result, None))
-        video = request.get("formats", {}).get("video") if isinstance(request, dict) else None
-        cls = frames if video == "png" and frames is not None else default
+        default, by_format = RESULTS.get(kind, (Result, ()))
+        formats = request.get("formats") if isinstance(request, dict) else None
+        formats = formats if isinstance(formats, dict) else {}
+        cls = next((c for key, c in by_format if key in formats), default)
         outputs = {output["name"]: to_output(output, moves) for output in message["outputs"]}
         return cls(outputs, request)
 

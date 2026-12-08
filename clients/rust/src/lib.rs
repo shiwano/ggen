@@ -48,8 +48,8 @@ pub use error::{Code, Error, LogRecord, Result};
 pub use kinds::*;
 pub use outputs::{Audio, AudioTrack, File, Image, Images, Output, RawResult, Video};
 pub use request::{
-    AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, GuideMedia, Lora,
-    Media, Raw, Request, VideoFormat, VideoFormats, VideoInput,
+    AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, GuideMedia,
+    ImageFormat, ImageFormats, Lora, Media, Raw, Request, VideoFormats, VideoInput,
 };
 pub use version::{SERVER_VERSION, VERSION};
 

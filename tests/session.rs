@@ -128,7 +128,7 @@ fn image_request() -> Value {
 fn video_request(image: &Path) -> Value {
     json!({"kind": "ltx2/video.generate",
         "inputs": {"prompt": "steam", "width": 64, "height": 64, "images": [{"path": image}]},
-        "params": {"seed": 7, "length": 9, "steps": 2}, "formats": {"video": "png"}})
+        "params": {"seed": 7, "length": 9, "steps": 2}, "formats": {"images": "png"}})
 }
 
 fn decode_webm(path: &str) -> ggen::codec::webm::Decoded {
@@ -180,7 +180,14 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     for item in frames["items"].as_array().unwrap() {
         assert_eq!(decode_png(item["file"].as_str().unwrap()), (64, 64));
     }
-    let audio = output("audio")["file"].as_str().unwrap().to_owned();
+    let mut audio = video_request(image);
+    audio["formats"] = json!({"audio": "wav"});
+    session.send(submit("audio", audio));
+    let audio_done = session.until("audio", "succeeded").pop().unwrap();
+    let [output] = audio_done["outputs"].as_array().unwrap().as_slice() else {
+        panic!("{audio_done}");
+    };
+    let audio = output["file"].as_str().unwrap().to_owned();
     hound::WavReader::open(&audio).unwrap();
 
     let mut webm = video_request(image);

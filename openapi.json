@@ -249,6 +249,20 @@
             "required": [],
             "type": "object"
           },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "inputs": {
             "additionalProperties": false,
             "properties": {
@@ -613,6 +627,20 @@
             "required": [],
             "type": "object"
           },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "inputs": {
             "additionalProperties": false,
             "properties": {
@@ -746,6 +774,20 @@
               }
             },
             "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "inputs": {
@@ -983,6 +1025,20 @@
             "required": [],
             "type": "object"
           },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "inputs": {
             "additionalProperties": false,
             "properties": {
@@ -1112,6 +1168,20 @@
               }
             },
             "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "inputs": {
@@ -1324,6 +1394,20 @@
               }
             },
             "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "inputs": {
@@ -1812,8 +1896,6 @@
             "ltx2/video.generate": "#/components/schemas/Ltx2VideoGenerateRequest",
             "minimax_h3_fl2va/video.generate": "#/components/schemas/MinimaxH3Fl2vaVideoGenerateRequest",
             "minimax_h3_image/image.edit": "#/components/schemas/MinimaxH3ImageImageEditRequest",
-            "minimax_h3_ref2va/audio.generate": "#/components/schemas/MinimaxH3Ref2vaAudioGenerateRequest",
-            "minimax_h3_ref2va/image.generate": "#/components/schemas/MinimaxH3Ref2vaImageGenerateRequest",
             "minimax_h3_ref2va/video.generate": "#/components/schemas/MinimaxH3Ref2vaVideoGenerateRequest",
             "minimax_music3/audio.generate": "#/components/schemas/MinimaxMusic3AudioGenerateRequest",
             "moss_image/image.generate": "#/components/schemas/MossImageImageGenerateRequest",
@@ -1836,12 +1918,6 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Krea2ImageGenerateRequest"
-          },
-          {
-            "$ref": "#/components/schemas/MinimaxH3Ref2vaImageGenerateRequest"
-          },
-          {
-            "$ref": "#/components/schemas/MinimaxH3Ref2vaAudioGenerateRequest"
           },
           {
             "$ref": "#/components/schemas/MinimaxH3Ref2vaVideoGenerateRequest"
@@ -2005,6 +2081,20 @@
             "required": [],
             "type": "object"
           },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "inputs": {
             "additionalProperties": false,
             "properties": {
@@ -2091,6 +2181,20 @@
               }
             },
             "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "inputs": {
@@ -2289,7 +2393,7 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats. `audio` requires `video` set to `png`.",
+            "description": "Output formats: one key, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
@@ -2297,12 +2401,49 @@
                   "video": {
                     "default": "webm",
                     "enum": [
-                      "webm",
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
                       "png"
                     ],
                     "type": "string"
                   }
                 },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
                 "type": "object"
               },
               {
@@ -2315,14 +2456,9 @@
                       "ogg"
                     ],
                     "type": "string"
-                  },
-                  "video": {
-                    "const": "png",
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "video",
                   "audio"
                 ],
                 "type": "object"
@@ -2441,16 +2577,38 @@
           "params"
         ],
         "type": "object",
-        "x-frame-outputs": {
-          "audio": {
-            "required": true,
-            "type": "audio"
+        "x-format-outputs": [
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
           },
-          "frames": {
-            "required": true,
-            "type": "images"
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "audio",
+            "name": "Audio",
+            "outputs": {
+              "audio": {
+                "required": true,
+                "type": "audio"
+              }
+            }
           }
-        },
+        ],
         "x-media-inputs": [
           "images"
         ],
@@ -2531,7 +2689,7 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats. `audio` requires `video` set to `png`.",
+            "description": "Output formats: one key, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
@@ -2539,12 +2697,49 @@
                   "video": {
                     "default": "webm",
                     "enum": [
-                      "webm",
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
                       "png"
                     ],
                     "type": "string"
                   }
                 },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
                 "type": "object"
               },
               {
@@ -2557,14 +2752,9 @@
                       "ogg"
                     ],
                     "type": "string"
-                  },
-                  "video": {
-                    "const": "png",
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "video",
                   "audio"
                 ],
                 "type": "object"
@@ -2673,16 +2863,38 @@
           "params"
         ],
         "type": "object",
-        "x-frame-outputs": {
-          "audio": {
-            "required": true,
-            "type": "audio"
+        "x-format-outputs": [
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
           },
-          "frames": {
-            "required": true,
-            "type": "images"
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "audio",
+            "name": "Audio",
+            "outputs": {
+              "audio": {
+                "required": true,
+                "type": "audio"
+              }
+            }
           }
-        },
+        ],
         "x-media-inputs": [
           "images"
         ],
@@ -2725,6 +2937,20 @@
               }
             },
             "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "inputs": {
@@ -2824,344 +3050,6 @@
           }
         }
       },
-      "MinimaxH3Ref2vaAudioGenerateRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "components": {
-            "additionalProperties": false,
-            "properties": {
-              "audioVae": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
-                  "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
-                  "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
-                }
-              },
-              "diffusionModel": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-                  "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
-                  "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
-                }
-              },
-              "llm": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
-                  "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
-                  "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
-                }
-              },
-              "vae": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
-                  "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
-                  "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
-                }
-              }
-            },
-            "required": [],
-            "type": "object"
-          },
-          "formats": {
-            "additionalProperties": false,
-            "description": "Output formats.",
-            "properties": {
-              "audio": {
-                "default": "wav",
-                "enum": [
-                  "wav",
-                  "ogg"
-                ],
-                "type": "string"
-              }
-            },
-            "type": "object"
-          },
-          "inputs": {
-            "additionalProperties": false,
-            "properties": {
-              "audios": {
-                "default": [],
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 3,
-                "minItems": 0,
-                "type": "array"
-              },
-              "height": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              },
-              "images": {
-                "default": [],
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 9,
-                "minItems": 0,
-                "type": "array"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_h3_ref2va/audio.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 1,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "length": {
-                "default": 5,
-                "maximum": 2147483647,
-                "minimum": 1,
-                "type": "integer"
-              },
-              "refImageSize": {
-                "default": "match",
-                "enum": [
-                  "match",
-                  "max"
-                ],
-                "type": "string"
-              },
-              "sampler": {
-                "default": "res_multistep",
-                "enum": [
-                  "res_multistep"
-                ],
-                "type": "string"
-              },
-              "scheduler": {
-                "default": "beta",
-                "enum": [
-                  "beta"
-                ],
-                "type": "string"
-              },
-              "seed": {
-                "format": "int64",
-                "maximum": 9007199254740991,
-                "minimum": 0,
-                "type": "integer"
-              },
-              "steps": {
-                "default": 20,
-                "maximum": 10000,
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
-          }
-        },
-        "required": [
-          "kind",
-          "inputs",
-          "params"
-        ],
-        "type": "object",
-        "x-media-inputs": [
-          "audios",
-          "images"
-        ],
-        "x-outputs": {
-          "audio": {
-            "required": true,
-            "type": "audio"
-          }
-        }
-      },
-      "MinimaxH3Ref2vaImageGenerateRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "components": {
-            "additionalProperties": false,
-            "properties": {
-              "audioVae": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
-                  "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
-                  "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
-                }
-              },
-              "diffusionModel": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-                  "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
-                  "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
-                }
-              },
-              "llm": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
-                  "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
-                  "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
-                }
-              },
-              "vae": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
-                  "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
-                  "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
-                }
-              }
-            },
-            "required": [],
-            "type": "object"
-          },
-          "inputs": {
-            "additionalProperties": false,
-            "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              },
-              "images": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 9,
-                "minItems": 1,
-                "type": "array"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "images",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_h3_ref2va/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 1,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "frameIndex": {
-                "default": 0,
-                "description": "Must be less than `length`.",
-                "format": "int64",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "length": {
-                "default": 5,
-                "maximum": 2147483647,
-                "minimum": 1,
-                "type": "integer"
-              },
-              "refImageSize": {
-                "default": "match",
-                "enum": [
-                  "match",
-                  "max"
-                ],
-                "type": "string"
-              },
-              "sampler": {
-                "default": "res_multistep",
-                "enum": [
-                  "res_multistep"
-                ],
-                "type": "string"
-              },
-              "scheduler": {
-                "default": "beta",
-                "enum": [
-                  "beta"
-                ],
-                "type": "string"
-              },
-              "seed": {
-                "format": "int64",
-                "maximum": 9007199254740991,
-                "minimum": 0,
-                "type": "integer"
-              },
-              "steps": {
-                "default": 20,
-                "maximum": 10000,
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
-          }
-        },
-        "required": [
-          "kind",
-          "inputs",
-          "params"
-        ],
-        "type": "object",
-        "x-media-inputs": [
-          "images"
-        ],
-        "x-outputs": {
-          "image": {
-            "required": true,
-            "type": "image"
-          }
-        }
-      },
       "MinimaxH3Ref2vaVideoGenerateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3205,7 +3093,7 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats. `audio` requires `video` set to `png`.",
+            "description": "Output formats: one key, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
@@ -3213,12 +3101,49 @@
                   "video": {
                     "default": "webm",
                     "enum": [
-                      "webm",
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
                       "png"
                     ],
                     "type": "string"
                   }
                 },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
                 "type": "object"
               },
               {
@@ -3231,14 +3156,9 @@
                       "ogg"
                     ],
                     "type": "string"
-                  },
-                  "video": {
-                    "const": "png",
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "video",
                   "audio"
                 ],
                 "type": "object"
@@ -3417,16 +3337,38 @@
           "params"
         ],
         "type": "object",
-        "x-frame-outputs": {
-          "audio": {
-            "required": true,
-            "type": "audio"
+        "x-format-outputs": [
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
           },
-          "frames": {
-            "required": true,
-            "type": "images"
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "audio",
+            "name": "Audio",
+            "outputs": {
+              "audio": {
+                "required": true,
+                "type": "audio"
+              }
+            }
           }
-        },
+        ],
         "x-media-inputs": [
           "audios",
           "guideAudios",
@@ -3675,6 +3617,20 @@
               }
             },
             "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "inputs": {
@@ -4210,6 +4166,20 @@
             "required": [],
             "type": "object"
           },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "inputs": {
             "additionalProperties": false,
             "properties": {
@@ -4345,6 +4315,20 @@
             "required": [],
             "type": "object"
           },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "inputs": {
             "additionalProperties": false,
             "properties": {
@@ -4462,7 +4446,7 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats. `audio` requires `video` set to `png`.",
+            "description": "Output formats: one key, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
@@ -4470,12 +4454,49 @@
                   "video": {
                     "default": "webm",
                     "enum": [
-                      "webm",
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
                       "png"
                     ],
                     "type": "string"
                   }
                 },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
                 "type": "object"
               },
               {
@@ -4488,14 +4509,9 @@
                       "ogg"
                     ],
                     "type": "string"
-                  },
-                  "video": {
-                    "const": "png",
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "video",
                   "audio"
                 ],
                 "type": "object"
@@ -4590,16 +4606,38 @@
           "params"
         ],
         "type": "object",
-        "x-frame-outputs": {
-          "audio": {
-            "required": false,
-            "type": "audio"
+        "x-format-outputs": [
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
           },
-          "frames": {
-            "required": true,
-            "type": "images"
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "audio",
+            "name": "Audio",
+            "outputs": {
+              "audio": {
+                "required": false,
+                "type": "audio"
+              }
+            }
           }
-        },
+        ],
         "x-media-inputs": [
           "videos"
         ],
@@ -4637,7 +4675,7 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats. `audio` requires `video` set to `png`.",
+            "description": "Output formats: one key, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
@@ -4645,12 +4683,49 @@
                   "video": {
                     "default": "webm",
                     "enum": [
-                      "webm",
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
                       "png"
                     ],
                     "type": "string"
                   }
                 },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
                 "type": "object"
               },
               {
@@ -4663,14 +4738,9 @@
                       "ogg"
                     ],
                     "type": "string"
-                  },
-                  "video": {
-                    "const": "png",
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "video",
                   "audio"
                 ],
                 "type": "object"
@@ -4763,16 +4833,38 @@
           "params"
         ],
         "type": "object",
-        "x-frame-outputs": {
-          "audio": {
-            "required": false,
-            "type": "audio"
+        "x-format-outputs": [
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
           },
-          "frames": {
-            "required": true,
-            "type": "images"
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "audio",
+            "name": "Audio",
+            "outputs": {
+              "audio": {
+                "required": false,
+                "type": "audio"
+              }
+            }
           }
-        },
+        ],
         "x-media-inputs": [
           "videos"
         ],
@@ -5892,6 +5984,20 @@
               }
             },
             "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "inputs": {

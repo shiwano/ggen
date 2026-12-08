@@ -309,6 +309,23 @@ pub fn apply_formats(
             .ok_or_else(|| Error::internal("video output without fps"))?;
         return crate::codec::webm::encode(files, fps, progress).map(|video| vec![video]);
     }
+    if formats["image"].is_string() || formats["images"].is_string() {
+        let mut files: Vec<_> = files.into_iter().filter(|f| f.kind == "image").collect();
+        let Some(frame) = formats["frame"].as_u64() else {
+            return Ok(files);
+        };
+        let index = files
+            .iter()
+            .position(|f| f.index == Some(frame as usize))
+            .ok_or_else(|| {
+                Error::rejected_after_load("must be less than the frame count").at("formats.frame")
+            })?;
+        let mut image = files.swap_remove(index);
+        image.name = "image".into();
+        image.index = None;
+        return Ok(vec![image]);
+    }
+    let files: Vec<_> = files.into_iter().filter(|f| f.kind == "audio").collect();
     if formats["audio"] != "ogg" {
         return Ok(files);
     }

@@ -25,14 +25,11 @@ def test_the_library_api_examples_run() -> None:
         for name in ("teapot.png", "teapot.webm"):
             assert os.path.getsize(os.path.join(directory, name)), name
         with ggen.open(**options) as g:
-            result = g.generate(
-                "ltx2/video.generate",
-                inputs={"prompt": "Steam.", "width": 64, "height": 64},
-                params={"length": 9},
-                formats={"video": "png", "audio": "ogg"},
-            )
-        assert len(result.frames.items) == 9
-        assert result.audio.media_type == "audio/ogg"
+            inputs: ggen.Ltx2VideoGenerateInputs = {"prompt": "Steam.", "width": 64, "height": 64}
+            frames = g.generate("ltx2/video.generate", inputs=inputs, params={"length": 9}, formats={"images": "png"})
+            audio = g.generate("ltx2/video.generate", inputs=inputs, params={"length": 9}, formats={"audio": "ogg"})
+        assert len(frames.frames.items) == 9
+        assert audio.audio.media_type == "audio/ogg"
     finally:
         signal.signal(signal.SIGINT, previous)
         support.remove(bin_dir, models, directory)

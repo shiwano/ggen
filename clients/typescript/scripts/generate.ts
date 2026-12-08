@@ -4,7 +4,7 @@ type Outputs = Record<string, { type: keyof typeof classes; required: boolean }>
 
 interface Schema {
   "x-outputs"?: Outputs;
-  "x-frame-outputs"?: Outputs;
+  "x-format-outputs"?: { name: string; outputs: Outputs }[];
   "x-media-inputs"?: string[];
   discriminator?: { mapping: Record<string, string> };
 }
@@ -31,12 +31,16 @@ for (const [kind, ref] of Object.entries(schemas.JobRequest!.discriminator!.mapp
   if (kind === "fetch") continue;
   const name = ref.split("/").pop()!;
   const schema = schemas[name]!;
-  const frames = schema["x-frame-outputs"];
+  const variants = (schema["x-format-outputs"] ?? []).map(
+    ({ name, outputs }) => `      ${name}: { ${fields(outputs)} };`,
+  );
   kinds.push(
     `  ${JSON.stringify(kind)}: {`,
     `    request: S[${JSON.stringify(name)}];`,
     `    outputs: { ${fields(schema["x-outputs"]!)} };`,
-    `    frameOutputs: ${frames ? `{ ${fields(frames)} }` : "never"};`,
+    ...(variants.length
+      ? ["    formatOutputs: {", ...variants, "    };"]
+      : ["    formatOutputs: {};"]),
     `  };`,
   );
   const keys = schema["x-media-inputs"]!.map((key) => JSON.stringify(key));

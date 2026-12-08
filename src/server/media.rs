@@ -193,7 +193,7 @@ pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
             .spec();
         if !crate::codec::vorbis::supports(spec.channels, spec.sample_rate) {
             return Err(Error::invalid(format!(
-                "Vorbis cannot encode {} channels at {} Hz; set formats.video to png and formats.audio to wav",
+                "Vorbis cannot encode {} channels at {} Hz; set formats.images to png or formats.audio to wav",
                 spec.channels, spec.sample_rate
             ))
             .at(format!("inputs.videos[{i}].audio")));

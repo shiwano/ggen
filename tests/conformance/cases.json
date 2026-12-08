@@ -152,7 +152,7 @@
         "steps": 2
       },
       "formats": {
-        "video": "png"
+        "images": "png"
       },
       "expect": {
         "outputs": {
@@ -162,7 +162,54 @@
             "count": 9,
             "width": 64,
             "height": 64
-          },
+          }
+        }
+      }
+    },
+    {
+      "name": "one frame of a video",
+      "kind": "ltx2/video.generate",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "width": 64,
+        "height": 64
+      },
+      "params": {
+        "length": 9,
+        "steps": 2
+      },
+      "formats": {
+        "image": "png",
+        "frame": 3
+      },
+      "expect": {
+        "outputs": {
+          "image": {
+            "type": "image",
+            "mediaType": "image/png",
+            "width": 64,
+            "height": 64
+          }
+        }
+      }
+    },
+    {
+      "name": "the audio of a video",
+      "kind": "ltx2/video.generate",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "width": 64,
+        "height": 64
+      },
+      "params": {
+        "length": 9,
+        "steps": 2
+      },
+      "formats": {
+        "audio": "wav"
+      },
+      "expect": {
+        "outputs": {
           "audio": {
             "type": "audio",
             "mediaType": "audio/wav"

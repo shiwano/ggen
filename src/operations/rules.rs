@@ -167,6 +167,36 @@ pub(crate) fn upscale_factor(
     Ok(resolution.div_ceil(u64::from(width.min(height))) as i64)
 }
 
+pub(crate) fn h3_frame_count(length: i64) -> i64 {
+    let length = length.max(5);
+    5 + (length - 5 + 16) / 17 * 17
+}
+
+pub(crate) fn check_frame(request: &Value) -> Result<(), Error> {
+    let Some(frame) = request["formats"]["frame"].as_u64() else {
+        return Ok(());
+    };
+    let length = request["params"]["length"].as_i64();
+    let count = match request["family"].as_str() {
+        Some("minimax_h3_ref2va" | "minimax_h3_fl2va") => length.map(h3_frame_count),
+        _ => length,
+    }
+    .map(|count| count as u64)
+    .or_else(|| {
+        request["inputs"]["videos"][0]["frames"]
+            .as_array()
+            .map(|frames| frames.len() as u64)
+    });
+    if count.is_some_and(|count| frame >= count) {
+        return Err(error(
+            Code::InputInvalid,
+            "formats.frame",
+            "must be less than the frame count",
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn output_fps(request: &Value) -> Option<&Value> {
     [
         &request["params"]["fps"],
@@ -219,9 +249,6 @@ fn minimax_h3(request: &Value) -> Result<(), Error> {
             .as_i64()
             .is_some_and(|length| frame.as_i64().is_some_and(|frame| frame >= length))
     };
-    if beyond(&params["frameIndex"]) {
-        return Err(invalid("params.frameIndex"));
-    }
     for key in ["guideImages", "guideAudios"] {
         if items(key).any(|guide| beyond(&guide["frame"])) {
             return Err(invalid(&format!("inputs.{key}")));

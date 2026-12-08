@@ -316,15 +316,15 @@ The same inputs, parameters, and seed reproduce the result.
 
 ## Operations
 
-| Operation        | Model families                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `image.generate` | `krea2`, `minimax_h3_ref2va`, `moss_image`, `qwen_image`, `flux3`, `z_image`, `ideogram4`, `fibo2`, `anima` |
-| `image.edit`     | `minimax_h3_image`, `qwen_image`, `flux3`, `fibo2`                                                          |
-| `image.upscale`  | `kandinsky_imagesr`                                                                                         |
-| `video.generate` | `minimax_h3_ref2va`, `minimax_h3_fl2va`, `ltx2`                                                             |
-| `video.upscale`  | `seedvr2`, `relay_vsr`                                                                                      |
-| `audio.generate` | `minimax_h3_ref2va`, `stable_audio`, `ace_step`, `yue2`, `minimax_music3`, `moss_soundeffect`               |
-| `audio.speech`   | `zonos2`, `fish_drama3`, `qwen3_tts`, `qwen3_tts_design`, `zonos3`, `voxcpm2`, `irodori_tts`                |
+| Operation        | Model families                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `image.generate` | `krea2`, `moss_image`, `qwen_image`, `flux3`, `z_image`, `ideogram4`, `fibo2`, `anima`       |
+| `image.edit`     | `minimax_h3_image`, `qwen_image`, `flux3`, `fibo2`                                           |
+| `image.upscale`  | `kandinsky_imagesr`                                                                          |
+| `video.generate` | `minimax_h3_ref2va`, `minimax_h3_fl2va`, `ltx2`                                              |
+| `video.upscale`  | `seedvr2`, `relay_vsr`                                                                       |
+| `audio.generate` | `stable_audio`, `ace_step`, `yue2`, `minimax_music3`, `moss_soundeffect`                     |
+| `audio.speech`   | `zonos2`, `fish_drama3`, `qwen3_tts`, `qwen3_tts_design`, `zonos3`, `voxcpm2`, `irodori_tts` |
 
 `ggen operations` lists the inputs and parameters of each family, and whether it fits the memory of this machine. The [request examples](examples/requests/) cover every pair.
 

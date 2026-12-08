@@ -471,6 +471,7 @@ impl Jobs {
             let media = super::media::resolve(&mut request, &operation["inputs"], uploads)?;
             rules::check_videos(family, &request)?;
             super::media::check_vorbis(&request)?;
+            rules::check_frame(&request)?;
             let upscale_factor = rules::upscale_factor(family, &request, media.video_size)?;
             rules::check_output_size(family, &request, media.image_size, media.video_size)?;
             (family, media, upscale_factor)

@@ -8,7 +8,7 @@ use ggen_rs::{
     Krea2ImageGenerateParams, Ltx2VideoGenerate, Ltx2VideoGenerateInputs, Ltx2VideoGenerateParams,
     Media, Output, Progress, Qwen3TtsAudioSpeech, Qwen3TtsAudioSpeechInputs, Raw,
     StableAudioAudioGenerate, StableAudioAudioGenerateInputs, StableAudioAudioGenerateParams,
-    VideoFormat, VideoFormats, VideoInput,
+    VideoFormats, VideoInput,
 };
 use serde_json::json;
 use support::{Dirs, code};
@@ -246,17 +246,63 @@ async fn a_result_is_the_type_of_its_kind_and_formats() {
     };
     let webm = ggen.generate(&video).await.unwrap();
     assert!(webm.video.is_some() && webm.frames.is_none() && webm.audio.is_none());
-    video.formats = VideoFormats {
-        video: Some(VideoFormat::Png),
-        audio: Some(AudioFormat::Ogg),
-    };
+    assert_eq!(webm.request.formats, VideoFormats::Video);
+
+    video.formats = VideoFormats::Frames;
     let frames = ggen.generate(&video).await.unwrap();
-    assert!(frames.video.is_none());
+    assert!(frames.video.is_none() && frames.image.is_none() && frames.audio.is_none());
     assert_eq!(frames.frames.unwrap().items.len(), 9);
-    assert_eq!(frames.audio.unwrap().media_type, "audio/ogg");
-    assert_eq!(frames.request.formats.video, Some(VideoFormat::Png));
+    assert_eq!(frames.request.formats, VideoFormats::Frames);
     assert!(frames.request.params.seed.is_some());
     assert!(frames.request.params.steps.unwrap() > 0);
+
+    video.formats = VideoFormats::Frame(3);
+    let frame = ggen.generate(&video).await.unwrap();
+    assert!(frame.frames.is_none() && frame.video.is_none());
+    assert_eq!(frame.image.unwrap().media_type, "image/png");
+    assert_eq!(frame.request.formats, VideoFormats::Frame(3));
+
+    video.formats = VideoFormats::Audio(AudioFormat::Wav);
+    let audio = ggen.generate(&video).await.unwrap();
+    assert!(audio.video.is_none() && audio.frames.is_none());
+    assert_eq!(audio.audio.unwrap().media_type, "audio/wav");
+    assert_eq!(audio.request.formats, VideoFormats::Audio(AudioFormat::Wav));
+}
+
+#[test]
+fn video_formats_encode_one_output() {
+    for (formats, json) in [
+        (VideoFormats::Video, json!({"video": "webm"})),
+        (VideoFormats::Frames, json!({"images": "png"})),
+        (VideoFormats::Frame(3), json!({"image": "png", "frame": 3})),
+        (
+            VideoFormats::Audio(AudioFormat::Ogg),
+            json!({"audio": "ogg"}),
+        ),
+    ] {
+        assert_eq!(serde_json::to_value(formats).unwrap(), json);
+        assert_eq!(
+            serde_json::from_value::<VideoFormats>(json).unwrap(),
+            formats
+        );
+    }
+    assert_eq!(
+        serde_json::from_value::<VideoFormats>(json!({})).unwrap(),
+        VideoFormats::Video
+    );
+    for json in [
+        json!({"video": "png"}),
+        json!({"image": "png", "frame": 3, "audio": "wav"}),
+        json!({"image": "png"}),
+        json!({"images": "png", "frame": 3}),
+        json!({"images": "png", "image": "png", "frame": 3}),
+        json!({"frame": 3}),
+    ] {
+        assert!(
+            serde_json::from_value::<VideoFormats>(json.clone()).is_err(),
+            "{json}"
+        );
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

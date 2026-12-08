@@ -158,11 +158,14 @@ class GGen
   end
 
   def result_class(kind, request)
-    default, frames = RESULTS[kind]
-    return Result unless default
+    results = RESULTS[kind]
+    return Result unless results
 
-    video = request.is_a?(Hash) ? request.dig(:formats, :video) : nil
-    video == "png" && frames ? frames : default
+    formats = request.is_a?(Hash) ? request[:formats] : nil
+    variant = if formats.is_a?(Hash)
+                { images: :frames, image: :frame, audio: :audio }.find { |key, _| formats.key?(key) }&.last
+              end
+    results.fetch(variant || :default) { results.fetch(:default) }
   end
 
   def media_refs(kind, inputs)

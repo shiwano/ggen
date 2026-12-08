@@ -157,53 +157,79 @@ fn request(operation: &Value) -> Value {
             "properties": fields,
         });
     }
-    let mut formats = Map::new();
-    for (key, values) in crate::operations::format_choices(operation) {
-        formats.insert(
-            key.into(),
-            json!({"type": "string", "enum": values, "default": values[0]}),
-        );
-    }
-    if formats.contains_key("video") && formats.contains_key("audio") {
-        let video = formats["video"].clone();
-        let audio = formats["audio"].clone();
-        properties["formats"] = json!({
-            "description": "Output formats. `audio` requires `video` set to `png`.",
-            "oneOf": [
-                {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {"video": video},
-                },
-                {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["video", "audio"],
-                    "properties": {"video": {"type": "string", "const": "png"}, "audio": audio},
-                },
-            ],
+    let choices = crate::operations::format_choices(operation);
+    let takes_frame = crate::operations::takes_frame(operation);
+    let variant = |(key, values): &(&str, &[&str]), required: bool| {
+        let mut properties = json!({
+            *key: {"type": "string", "enum": values, "default": values[0]},
         });
-    } else if !formats.is_empty() {
-        properties["formats"] = json!({
+        let mut required: Vec<&str> = if required { vec![key] } else { Vec::new() };
+        if *key == "image" && takes_frame {
+            properties["frame"] = json!({
+                "type": "integer",
+                "minimum": 0,
+                "description": "The 0-based frame to return.",
+            });
+            required.push("frame");
+        }
+        let mut schema = json!({
             "type": "object",
-            "description": "Output formats.",
             "additionalProperties": false,
-            "properties": formats,
+            "properties": properties,
         });
-    }
-    let outputs: Map<String, Value> = operation["outputs"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(name, output)| {
-            let kind = match output["type"].as_str().unwrap() {
-                "image[]" => "images",
-                kind => kind,
-            };
-            let required = output["required"] != false;
-            (name.clone(), json!({"type": kind, "required": required}))
+        if !required.is_empty() {
+            schema["required"] = json!(required);
+        }
+        schema
+    };
+    properties["formats"] = if let [only] = &choices[..] {
+        let mut schema = variant(only, false);
+        schema["description"] = json!("Output formats.");
+        schema
+    } else {
+        json!({
+            "description": "Output formats: one key, the first by default.",
+            "oneOf": choices
+                .iter()
+                .enumerate()
+                .map(|(i, choice)| variant(choice, i > 0))
+                .collect::<Vec<_>>(),
         })
-        .collect();
+    };
+    let output = |name: &str, output: &Value| {
+        let kind = match output["type"].as_str().unwrap() {
+            "image[]" => "images",
+            kind => kind,
+        };
+        let required = output["required"] != false;
+        (name.to_owned(), json!({"type": kind, "required": required}))
+    };
+    let raw = operation["outputs"].as_object().unwrap();
+    let of_type = |kind: &str| -> Map<String, Value> {
+        raw.iter()
+            .filter(|(_, o)| o["type"] == kind)
+            .map(|(name, o)| output(name, o))
+            .collect()
+    };
+    let (outputs, format_outputs): (Map<String, Value>, Vec<Value>) = if takes_frame {
+        let mut variants = vec![
+            json!({"name": "Frames", "key": "images", "outputs": of_type("image[]")}),
+            json!({"name": "Frame", "key": "image",
+                "outputs": {"image": {"type": "image", "required": true}}}),
+        ];
+        if choices.iter().any(|(key, _)| *key == "audio") {
+            variants.push(json!({"name": "Audio", "key": "audio", "outputs": of_type("audio")}));
+        }
+        (
+            Map::from_iter([("video".into(), json!({"type": "video", "required": true}))]),
+            variants,
+        )
+    } else {
+        (
+            raw.iter().map(|(name, o)| output(name, o)).collect(),
+            Vec::new(),
+        )
+    };
     let media_inputs: Vec<&String> = operation["inputs"]
         .as_object()
         .unwrap()
@@ -224,9 +250,8 @@ fn request(operation: &Value) -> Value {
         "x-outputs": outputs,
         "x-media-inputs": media_inputs,
     });
-    if formats.contains_key("video") {
-        schema["x-frame-outputs"] = schema["x-outputs"].take();
-        schema["x-outputs"] = json!({"video": {"type": "video", "required": true}});
+    if !format_outputs.is_empty() {
+        schema["x-format-outputs"] = json!(format_outputs);
     }
     schema
 }

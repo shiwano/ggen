@@ -193,14 +193,28 @@ public class GGenTests
         Assert.NotNull(webm.Video);
         Assert.Null(webm.Frames);
         Assert.Null(webm.Audio);
-        video.Formats = new() { Video = GGenVideoFormat.Png, Audio = GGenAudioFormat.Ogg };
+        Assert.Null(webm.Image);
+        video.Formats = new() { Images = GGenImageFormat.Png };
         var frames = await ggen.GenerateAsync(video, cancellationToken: Token);
         Assert.Null(frames.Video);
+        Assert.Null(frames.Image);
+        Assert.Null(frames.Audio);
         Assert.Equal(9, frames.Frames!.Items.Count);
-        Assert.Equal("audio/ogg", frames.Audio!.MediaType);
-        Assert.Equal(GGenVideoFormat.Png, frames.Request.Formats.Video);
+        Assert.Equal(GGenImageFormat.Png, frames.Request.Formats.Images);
         Assert.NotNull(frames.Request.Params.Seed);
         Assert.True(frames.Request.Params.Steps > 0);
+        video.Formats = new() { Image = GGenImageFormat.Png, Frame = 3 };
+        var frame = await ggen.GenerateAsync(video, cancellationToken: Token);
+        Assert.Null(frame.Frames);
+        Assert.Equal("image/png", frame.Image!.MediaType);
+        Assert.Equal(3, frame.Request.Formats.Frame);
+        video.Formats = new() { Image = GGenImageFormat.Png };
+        var missing = await Assert.ThrowsAsync<GGenException>(() => ggen.GenerateAsync(video, cancellationToken: Token));
+        Assert.Equal("formats.frame", missing.Field);
+        video.Formats = new() { Audio = GGenAudioFormat.Ogg };
+        var audio = await ggen.GenerateAsync(video, cancellationToken: Token);
+        Assert.Null(audio.Video);
+        Assert.Equal("audio/ogg", audio.Audio!.MediaType);
     }
 
     [Fact]

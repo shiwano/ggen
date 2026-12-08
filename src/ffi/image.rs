@@ -376,12 +376,7 @@ fn artifacts(
     video: bool,
 ) -> Result<Vec<Artifact>, Error> {
     let inputs = &request["inputs"];
-    let params = &request["params"];
     let mut out = OutputWriter::new()?;
-    if request["operation"] == "audio.generate" {
-        let pcm = audio.ok_or_else(|| Error::internal("missing audio result"))?;
-        return Ok(vec![encode_wav(&mut out, pcm)?]);
-    }
     let width = inputs["width"]
         .as_u64()
         .and_then(|n| u32::try_from(n).ok())
@@ -390,7 +385,7 @@ fn artifacts(
         .as_u64()
         .and_then(|n| u32::try_from(n).ok())
         .unwrap_or(0);
-    let (pixels, frame_size, frames, channels) = unsafe {
+    let (pixels, frame_size, channels) = unsafe {
         let channels = if t.is_null() { 0 } else { sd_tensor_dim(t, 0) };
         if t.is_null()
             || sd_tensor_type(t) != 1
@@ -427,25 +422,40 @@ fn artifacts(
         (
             std::slice::from_raw_parts(data.cast::<u8>(), size),
             frame_size,
-            frames,
             channels,
         )
     };
     if request["operation"] == "video.generate" {
+        let formats = &request["formats"];
+        if formats["audio"].is_string() {
+            return audio
+                .map(|audio| encode_wav(&mut out, audio))
+                .into_iter()
+                .collect();
+        }
         let frames: Vec<&[u8]> = pixels.chunks_exact(frame_size).collect();
+        if let Some(index) = formats["frame"].as_u64() {
+            let Some(frame) = frames.get(index as usize) else {
+                return Err(
+                    Error::rejected_after_load("must be less than the frame count")
+                        .at("formats.frame"),
+                );
+            };
+            let mut bytes = Vec::new();
+            write_png(&mut bytes, width, height, frame)?;
+            return Ok(vec![out.image_item("frames", index as usize, |file| {
+                file.write_all(&bytes)
+            })?]);
+        }
         let mut files = encode_frames(&mut out, &frames, usize::MAX, |file, frame| {
             write_png(file, width, height, frame)
         })?;
-        if let Some(audio) = audio {
+        if let (false, Some(audio)) = (formats["images"].is_string(), audio) {
             files.push(encode_wav(&mut out, audio)?);
         }
         return Ok(files);
     }
-    let index = params["frameIndex"].as_u64().unwrap_or(0) as usize;
-    if index >= frames {
-        return Err(Error::internal("frameIndex outside result"));
-    }
-    let frame = &pixels[index * frame_size..(index + 1) * frame_size];
+    let frame = &pixels[..frame_size];
     let rgb: Vec<u8>;
     let frame = if channels == 4 {
         rgb = frame

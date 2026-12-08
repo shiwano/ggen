@@ -174,27 +174,24 @@ fn ideogram4_prompt_is_a_json_caption() {
 
 #[test]
 fn h3_reference_size_defaults_to_match_and_accepts_max() {
-    for example in [
-        include_str!("../examples/requests/minimax-h3-ref2va-image-generate.json"),
-        include_str!("../examples/requests/minimax-h3-ref2va-video-generate.json"),
-        include_str!("../examples/requests/minimax-h3-ref2va-audio-generate.json"),
-    ] {
-        let mut request: Value = serde_json::from_str(example).unwrap();
-        assert_eq!(
-            validate(&request, &[]).unwrap()["params"]["refImageSize"],
-            "match"
-        );
-        request["params"]["refImageSize"] = json!("max");
-        assert_eq!(
-            validate(&request, &[]).unwrap()["params"]["refImageSize"],
-            "max"
-        );
-        request["params"]["refImageSize"] = json!("invalid");
-        assert_eq!(
-            validate(&request, &[]).unwrap_err().field.unwrap(),
-            "params.refImageSize"
-        );
-    }
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/minimax-h3-ref2va-video-generate.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        validate(&request, &[]).unwrap()["params"]["refImageSize"],
+        "match"
+    );
+    request["params"]["refImageSize"] = json!("max");
+    assert_eq!(
+        validate(&request, &[]).unwrap()["params"]["refImageSize"],
+        "max"
+    );
+    request["params"]["refImageSize"] = json!("invalid");
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "params.refImageSize"
+    );
 }
 
 #[test]
@@ -293,7 +290,12 @@ fn request_schemas_agree_with_validation() {
         }
         for formats in [
             json!({"audio": "ogg"}),
-            json!({"video": "png", "audio": "ogg"}),
+            json!({"images": "png"}),
+            json!({"images": "png", "frame": 1}),
+            json!({"image": "png"}),
+            json!({"image": "png", "frame": 1}),
+            json!({"frame": 1}),
+            json!({"video": "png"}),
             json!({"video": "webm", "audio": "wav"}),
         ] {
             let mut body = example.clone();
@@ -633,5 +635,5 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
             );
         }
     }
-    assert_eq!(checked, 17);
+    assert_eq!(checked, 15);
 }

@@ -98,20 +98,31 @@ def result_class(name: str, kind: str, outputs: dict[str, Any], note: str) -> st
     return "\n".join(lines).rstrip() + "\n"
 
 
-def formats_variants(kind: str, schema: dict[str, Any] | None, name: str) -> list[tuple[str, str]]:
+FORMAT_TYPES = {"images": "VideoFramesFormats", "image": "VideoFrameFormats", "audio": "VideoAudioFormats"}
+VARIANT_KEYS = {"video": ("video",), "images": ("images",), "image": ("frame", "image"), "audio": ("audio",)}
+
+
+def formats_variants(
+    kind: str, schema: dict[str, Any] | None, name: str, variants: list[dict[str, Any]]
+) -> list[tuple[str, str]]:
     """The `formats` parameter and the result of each overload."""
     if schema is None:
         return [("", name + "Result")]
-    if len(schema.get("oneOf", [])) == 2:
-        frames = name + "FramesResult"
-        result = name + "Result"
-        return [
-            ("formats: VideoFrameFormats, ", frames),
-            ("formats: VideoFormats | None = None, ", result),
-            ("formats: VideoFormats | VideoFrameFormats, ", f"{result} | {frames}"),
-        ]
-    if sorted(schema.get("properties", {})) == ["audio"]:
+    if "oneOf" in schema:
+        types = [FORMAT_TYPES[v["key"]] for v in variants]
+        expected = sorted({VARIANT_KEYS[key] for key in ["video", *(v["key"] for v in variants)]})
+        if sorted(tuple(sorted(v.get("properties", {}))) for v in schema["oneOf"]) != expected:
+            raise SystemExit(f"{kind}: unsupported formats")
+        out = [(f"formats: {typ}, ", f"{name}{v['name']}Result") for v, typ in zip(variants, types, strict=True)]
+        default = ("formats: VideoFormats | None = None, ", name + "Result")
+        results = " | ".join([name + "Result"] + [f"{name}{v['name']}Result" for v in variants])
+        either = (f"formats: {' | '.join(['VideoFormats', *types])}, ", results)
+        return [*out, default, either]
+    keys = sorted(schema.get("properties", {}))
+    if keys == ["audio"]:
         return [("formats: AudioFormats | None = None, ", name + "Result")]
+    if keys == ["image"]:
+        return [("formats: ImageFormats | None = None, ", name + "Result")]
     raise SystemExit(f"{kind}: unsupported formats")
 
 
@@ -165,15 +176,17 @@ def main() -> None:
             )
         )
         types.append(components_dict(f"{name}Components", kind, props["components"]))
-        frames = schema.get("x-frame-outputs")
-        note = ", with `formats.video` other than `png`" if frames else ""
+        variants = schema.get("x-format-outputs", [])
+        note = ", with `formats.video` or no `formats`" if variants else ""
         types.append(result_class(f"{name}Result", kind, schema["x-outputs"], note))
-        if frames:
-            types.append(result_class(f"{name}FramesResult", kind, frames, ", with `formats.video` set to `png`"))
-            results.append(f"    {json.dumps(kind)}: ({name}Result, {name}FramesResult),")
-        else:
-            results.append(f"    {json.dumps(kind)}: ({name}Result, None),")
-        for method, lines in overloads(kind, name, formats_variants(kind, props.get("formats"), name)).items():
+        by_format = []
+        for variant in variants:
+            cls = f"{name}{variant['name']}Result"
+            types.append(result_class(cls, kind, variant["outputs"], f", with `formats.{variant['key']}`"))
+            by_format.append(f"({json.dumps(variant['key'])}, {cls})")
+        results.append(f"    {json.dumps(kind)}: ({name}Result, ({''.join(f + ', ' for f in by_format).rstrip(' ')})),")
+        formats = formats_variants(kind, props.get("formats"), name, variants)
+        for method, lines in overloads(kind, name, formats).items():
             methods[method].extend(lines)
 
     public = [
@@ -190,8 +203,11 @@ def main() -> None:
         "Media",
         "PathRef",
         "UploadRef",
+        "ImageFormats",
+        "VideoAudioFormats",
         "VideoFormats",
         "VideoFrameFormats",
+        "VideoFramesFormats",
         "VideoFrames",
         "VideoInput",
     ]
@@ -280,13 +296,33 @@ class AudioFormats(TypedDict, total=False):
     audio: Literal["wav", "ogg"]
 
 
+class ImageFormats(TypedDict, total=False):
+    image: Literal["png"]
+
+
 class VideoFormats(TypedDict, total=False):
+    """The video, with its audio."""
+
     video: Literal["webm"]
 
 
+class VideoFramesFormats(TypedDict):
+    """Every frame of the video."""
+
+    images: Literal["png"]
+
+
 class VideoFrameFormats(TypedDict):
-    video: Literal["png"]
-    audio: NotRequired[Literal["wav", "ogg"]]
+    """The 0-based `frame` of the video."""
+
+    image: Literal["png"]
+    frame: int
+
+
+class VideoAudioFormats(TypedDict):
+    """The audio of the video alone."""
+
+    audio: Literal["wav", "ogg"]
 
 
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {{
@@ -297,10 +333,10 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {{
 
 {(chr(10) * 2).join(types)}
 
-RESULTS: dict[str, tuple[type[Result], type[Result] | None]] = {{
+RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {{
 {chr(10).join(results)}
 }}
-"""The result class of each kind, and of its frames when `formats.video` is `png`."""
+"""The result class of each kind, and the `formats` key and the result class of each other `formats`."""
 
 
 class SyncKinds:
