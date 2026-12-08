@@ -349,16 +349,31 @@ Each family's page lists its inputs, parameters, default weights and their licen
 
 ## Files
 
-The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`. `ggen.fetch("krea2/image.generate")` or `ggen fetch krea2/image.generate` downloads the weights of a kind ahead of time.
+The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`.
+
+A generation downloads the weights it loads on first use. `fetch` downloads them ahead of time.
+
+```ts
+await ggen.fetch("krea2/image.generate");
+```
 
 Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set.
 
-To use other weights for a family, pass `components`. A `file` is relative to `modelDir`.
+## Other weights
+
+`components` replaces the default weights of a kind, keyed by the names on its [operation page](docs/operations/). A `file` is relative to `modelDir`; with `url`, a missing file is downloaded. `loras` adds LoRA adapters to a model. `fetch` and `bundle` take the same `components`.
 
 ```ts
 await ggen.generate("krea2/image.generate", {
   inputs: { prompt, width: 1280, height: 720 },
-  components: { vae: { file: "my/vae.safetensors" } },
+  components: {
+    vae: { file: "my/vae.safetensors" },
+    diffusionModel: {
+      loras: [
+        { file: "loras/watercolor.safetensors", url: "https://example.com/watercolor.safetensors" },
+      ],
+    },
+  },
 });
 ```
 
