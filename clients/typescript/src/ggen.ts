@@ -352,19 +352,23 @@ export async function bundle(
     typeof model === "string" ? ({ kind: model } as GGenModel) : model,
   );
   if (models.length === 0) return;
-  await using ggen = await GGen.open({
+  const ggen = await GGen.open({
     binaryDir: runner.binaryDir,
     backend: runner.backend,
     engine: runner.engine,
     modelDir: options.modelDir,
     hfToken: options.hfToken,
   });
-  for (const { kind, components } of models) {
-    await ggen.fetch(kind, {
-      components,
-      signal,
-      onProgress: (progress) => options.onProgress?.(kind, progress),
-    });
+  try {
+    for (const { kind, components } of models) {
+      await ggen.fetch(kind, {
+        components,
+        signal,
+        onProgress: (progress) => options.onProgress?.(kind, progress),
+      });
+    }
+  } finally {
+    await ggen.close();
   }
 }
 
