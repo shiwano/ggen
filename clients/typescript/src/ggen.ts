@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
+  type BinaryOptions,
   type GGenBackend,
   type GGenDevice,
   type GGenDownloadProgress,
+  type GGenPlatform,
   listDevices,
+  placeBinaries,
   platform,
   withBinary,
 } from "./binary.ts";
@@ -19,7 +22,6 @@ type MediaRef = S["MediaRef"];
 
 export type GGenKind = keyof GGenKinds;
 export type GGenRequest<K extends GGenKind> = GGenKinds[K]["request"];
-export type GGenFamily = S["FetchRequest"]["family"];
 
 /** Media are file paths, or `MediaRef` objects. */
 export type GGenInputs<T> = T extends MediaRef
@@ -78,9 +80,14 @@ export interface GGenGenerateOptions<K extends GGenKind, F> extends GGenJobOptio
   formats?: F;
 }
 
-export interface GGenFetchOptions extends GGenJobOptions {
-  components?: S["FetchRequest"]["components"];
+export interface GGenFetchOptions<K extends GGenKind> extends GGenJobOptions {
+  components?: GGenRequest<K>["components"];
 }
+
+/** A kind with the components that replace its defaults. */
+export type GGenModel = {
+  [K in GGenKind]: { kind: K; components?: GGenRequest<K>["components"] };
+}[GGenKind];
 
 interface GGenBaseOptions {
   /** Defaults to `~/.cache/ggen/bin/<version>`. */
@@ -122,6 +129,23 @@ export type GGenOptions = GGenLocalOptions | GGenRelayOptions;
 
 export type GGenDevicesOptions = Pick<GGenOptions, "binaryDir" | "download" | "onDownload">;
 
+/** What to ship with an app: the binaries of a platform and the weights of models. */
+export interface GGenBundleOptions {
+  /** The models whose weights go to `modelDir`. */
+  models?: readonly (GGenKind | GGenModel)[] | undefined;
+  /** The platform of the binaries. Defaults to this machine's. */
+  platform?: GGenPlatform | undefined;
+  /** The backends whose binaries go to `binaryDir`, given with it. */
+  backends?: readonly GGenBackend[] | undefined;
+  binaryDir?: string | undefined;
+  /** Defaults to the binary's default, `~/.cache/ggen/models`. */
+  modelDir?: string | readonly string[] | undefined;
+  /** Passed to the process as `HF_TOKEN`. */
+  hfToken?: string | undefined;
+  onProgress?: ((kind: GGenKind, progress: GGenProgress) => void) | undefined;
+  signal?: AbortSignal | undefined;
+}
+
 export class GGen implements AsyncDisposable {
   readonly #session: Session;
   readonly #moves: Moves = new Map();
@@ -156,6 +180,14 @@ export class GGen implements AsyncDisposable {
   /** The devices of the backends this machine can run, as `ggen devices`. */
   static devices(options: GGenDevicesOptions = {}): Promise<GGenDevice[]> {
     return listDevices(options);
+  }
+
+  /**
+   * Writes the binaries of `backends` for `platform` to `binaryDir` and the weights of
+   * `models` to `modelDir`, with the CPU binary of this machine, Metal on macOS arm64.
+   */
+  static bundle(options: GGenBundleOptions): Promise<void> {
+    return bundle(options, { backend: relayBackend() });
   }
 
   static async #start(binary: string, backend: GGenBackend, options: GGenOptions): Promise<GGen> {
@@ -196,11 +228,11 @@ export class GGen implements AsyncDisposable {
     return result as GGenResult<K, F>;
   }
 
-  /** Downloads the default weights of `family` without generating. */
-  async fetch(family: GGenFamily, options: GGenFetchOptions = {}): Promise<void> {
-    const request: Record<string, unknown> = { kind: "fetch", family };
-    if (options.components !== undefined) request.components = options.components;
-    await this.#run(request, options);
+  /** Downloads the weights `kind` loads, the defaults with `components` in their place, without generating. */
+  async fetch<K extends GGenKind>(kind: K, options: GGenFetchOptions<K> = {}): Promise<void> {
+    const model: Record<string, unknown> = { kind };
+    if (options.components !== undefined) model.components = options.components;
+    await this.#run({ kind: "fetch", model }, options);
   }
 
   /** The backend, the device that runs jobs, the devices with their free memory, and the loaded model. */
@@ -265,6 +297,45 @@ export class GGen implements AsyncDisposable {
     } finally {
       signal.removeEventListener("abort", abort);
     }
+  }
+}
+
+export async function bundle(
+  options: GGenBundleOptions,
+  runner: BinaryOptions & Pick<GGenLocalOptions, "engine">,
+): Promise<void> {
+  const backends = options.backends ?? [];
+  if ((options.binaryDir === undefined) !== (backends.length === 0)) {
+    const field = options.binaryDir === undefined ? "binaryDir" : "backends";
+    throw new GGenError("INPUT_INVALID", "binaryDir, backends: only together", { field });
+  }
+  const { signal } = options;
+  signal?.throwIfAborted();
+  if (options.binaryDir !== undefined) {
+    const target = {
+      platform: options.platform ?? platform(),
+      backends,
+      binaryDir: options.binaryDir,
+    };
+    await placeBinaries(runner, target, signal);
+  }
+  const models = (options.models ?? []).map((model): GGenModel =>
+    typeof model === "string" ? ({ kind: model } as GGenModel) : model,
+  );
+  if (models.length === 0) return;
+  await using ggen = await GGen.open({
+    binaryDir: runner.binaryDir,
+    backend: runner.backend,
+    engine: runner.engine,
+    modelDir: options.modelDir,
+    hfToken: options.hfToken,
+  });
+  for (const { kind, components } of models) {
+    await ggen.fetch(kind, {
+      components,
+      signal,
+      onProgress: (progress) => options.onProgress?.(kind, progress),
+    });
   }
 }
 

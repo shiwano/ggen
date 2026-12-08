@@ -335,6 +335,35 @@ internal static class Binary
         }
     }
 
+    /// <summary><c>ggen bundle</c> run by <paramref name="runner"/> with the release manifest of this version.</summary>
+    public static async Task PlaceBinaries(BinaryOptions runner, GGenBackend runnerBackend, string platform, IEnumerable<GGenBackend> backends, string binaryDir, CancellationToken ct)
+    {
+        var args = new List<string> { "bundle", "--binary-dir", binaryDir, "--platform", platform };
+        foreach (var backend in backends)
+        {
+            args.AddRange(["--backend", Backends.Name(backend)]);
+        }
+        args.AddRange(["--manifest", $"{runner.Releases ?? ReleasesUrl}/v{GGenVersion.Server}/{ManifestName}"]);
+        var resolved = await Resolver.Resolve(runner, runnerBackend, ct).ConfigureAwait(false);
+        try
+        {
+            await Run(resolved.Path, [.. args], ct).ConfigureAwait(false);
+        }
+        catch (GGenException e) when (e.Stderr is { } stderr)
+        {
+            var message = e.Message;
+            if (stderr.Trim().Length > 0)
+            {
+                message = stderr.Trim().Split('\n')[^1].Trim();
+                if (message.StartsWith("Error: ", StringComparison.Ordinal))
+                {
+                    message = message.Substring("Error: ".Length);
+                }
+            }
+            throw new GGenException(GGenErrorCode.BinaryUnavailable, message, stderr: stderr);
+        }
+    }
+
     private static async Task<byte[]> Run(string binary, string[] args, CancellationToken ct)
     {
         var command = string.Join(" ", [binary, .. args]);

@@ -124,12 +124,12 @@ public sealed class GGenRawRequest : GGenRequest<GGenRawResult>
     internal override GGenRawResult Decode(GGenRawResult result) => result;
 }
 
-/// <summary>Downloads the default components of <see cref="Family"/>, with any of <see cref="Components"/> in their place.</summary>
+/// <summary>Downloads the components <see cref="Kind"/> loads: the defaults, with any of <see cref="Components"/> in their place.</summary>
 public sealed class GGenFetchRequest : GGenRequest<GGenRawResult>
 {
-    public GGenFetchRequest(string family) => Family = family;
+    public GGenFetchRequest(string kind) => Kind = kind;
 
-    public string Family { get; set; }
+    public string Kind { get; set; }
 
     public Dictionary<string, GGenComponentWithLoras> Components { get; set; } = [];
 
@@ -137,7 +137,9 @@ public sealed class GGenFetchRequest : GGenRequest<GGenRawResult>
     {
         w.WriteStartObject();
         w.WriteString("kind", "fetch");
-        w.WriteString("family", Family);
+        w.WritePropertyName("model");
+        w.WriteStartObject();
+        w.WriteString("kind", Kind);
         if (Components.Count > 0)
         {
             w.WritePropertyName("components");
@@ -150,7 +152,10 @@ public sealed class GGenFetchRequest : GGenRequest<GGenRawResult>
             w.WriteEndObject();
         }
         w.WriteEndObject();
+        w.WriteEndObject();
     }
 
     internal override GGenRawResult Decode(GGenRawResult result) => result;
+
+    public static implicit operator GGenFetchRequest(string kind) => new(kind);
 }

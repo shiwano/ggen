@@ -463,8 +463,13 @@ impl Jobs {
         let fetch = kind == FETCH;
         let mut request = resolved.clone();
         let (family, variant, media, upscale_factor) = if fetch {
-            let family = resolved["family"].as_str().unwrap();
-            (family, None, Default::default(), 0)
+            let operation = lookup(resolved["model"]["kind"].as_str().unwrap()).unwrap();
+            request = json!({
+                "family": operation["family"],
+                "components": resolved["model"]["components"],
+            });
+            let family = operation["family"].as_str().unwrap();
+            (family, operation["variant"].as_str(), Default::default(), 0)
         } else {
             let operation = lookup(&kind).unwrap();
             let family = operation["family"].as_str().unwrap();

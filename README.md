@@ -349,7 +349,7 @@ Each family's page lists its inputs, parameters, default weights and their licen
 
 ## Files
 
-The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`. `ggen fetch krea2` downloads the weights of a family ahead of time.
+The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`. `ggen.fetch("krea2/image.generate")` or `ggen fetch krea2/image.generate` downloads the weights of a kind ahead of time.
 
 Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set.
 
@@ -362,9 +362,34 @@ await ggen.generate("krea2/image.generate", {
 });
 ```
 
-## Where it runs
+## Ship with an app
 
-**In a desktop app or a game.** Ship ggen and the weights with your build. `ggen bundle krea2 --platform windows-x86_64 --backend vulkan --backend cpu --binary-dir dist/ggen --model-dir dist/models` writes both directories; the library picks the backend that runs on the user's machine.
+Ship ggen and the weights with a desktop app or a game. `GGen.bundle` writes both directories at build time; the library picks the backend that runs on the user's machine.
+
+```ts
+await GGen.bundle({
+  models: [
+    "minimax_h3:ref2va/video.generate",
+    {
+      kind: "krea2/image.generate",
+      components: {
+        diffusionModel: {
+          loras: [
+            {
+              file: "loras/watercolor.safetensors",
+              url: "https://example.com/watercolor.safetensors",
+            },
+          ],
+        },
+      },
+    },
+  ],
+  platform: "windows-x86_64",
+  backends: ["vulkan", "cpu"],
+  binaryDir: "dist/ggen",
+  modelDir: "dist/models",
+});
+```
 
 ```ts
 await using ggen = await GGen.open({
@@ -374,7 +399,9 @@ await using ggen = await GGen.open({
 });
 ```
 
-**In a server, or on another machine.** Run one `ggen serve` and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time. The server must be the version the package pins.
+## Run on a server
+
+Run one `ggen serve` and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time. The server must be the version the package pins.
 
 ```sh
 GGEN_API_KEY=... ggen serve --host 0.0.0.0 --port 8080 --api-key-env GGEN_API_KEY

@@ -1,8 +1,9 @@
 """Image, video, and audio generation with ggen."""
 
 from . import _kinds
-from ._binary import Device, DownloadProgress
-from ._client import AsyncGGen, GGen, Job, LogCallback, ProgressCallback, devices, open, open_async
+from ._binary import Device, DownloadProgress, Platform
+from ._client import (AsyncGGen, GGen, Job, LogCallback, ProgressCallback,
+                      bundle, devices, open, open_async)
 from ._errors import GGenError, LogRecord
 from ._kinds import *  # noqa: F403
 from ._outputs import Audio, Image, Images, Output, Result, Track, Video
@@ -23,12 +24,14 @@ __all__ = [
     "LogCallback",
     "LogRecord",
     "Output",
+    "Platform",
     "Progress",
     "ProgressCallback",
     "Result",
     "Track",
     "Video",
     "__version__",
+    "bundle",
     "devices",
     "open",
     "open_async",

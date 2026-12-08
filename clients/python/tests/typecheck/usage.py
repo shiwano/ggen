@@ -80,3 +80,25 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)
+
+
+def bundle() -> None:
+    def on_progress(kind: ggen.Kind, progress: ggen.Progress) -> None:
+        pass
+
+    platform: ggen.Platform = "windows-x86_64"
+    ggen.bundle(
+        models=["krea2/image.generate", {"kind": "flux3/image.generate", "components": {"vae": {"file": "vae.gguf"}}}],
+        platform=platform,
+        backends=["vulkan", "cpu"],
+        binary_dir="dist/ggen",
+        model_dir="dist/models",
+        on_progress=on_progress,
+    )
+
+
+def fetch(g: ggen.GGen) -> None:
+    g.fetch("krea2/image.generate", components={"diffusionModel": {"file": "k.gguf", "loras": [{"file": "l.gguf"}]}})
+    g.fetch("stable_audio/audio.generate", components={"model": {"file": "s.gguf"}})
+    g.fetch("krea2/image.generate", components={"lora": {}})  # type: ignore[call-overload]
+    assert_type(g.submit_fetch("krea2/image.generate"), ggen.Job[None])

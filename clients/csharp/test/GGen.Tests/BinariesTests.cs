@@ -203,6 +203,8 @@ public class BinariesTests
         using var fixtures = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Support.Root, "tests/conformance/binaries.json")));
         var platform = Support.Platform;
         var files = FilesOf(fixtures.RootElement);
+        using var runnerDirs = new Dirs();
+        var runner = runnerDirs.BinaryDir();
         foreach (var c in fixtures.RootElement.GetProperty("cases").EnumerateArray())
         {
             var name = c.GetProperty("name").GetString();
@@ -221,14 +223,28 @@ public class BinariesTests
                     .Replace("{version}", GGenVersion.Server, StringComparison.Ordinal)
                     .Replace("{binaryDir}", JsonEncodedText.Encode(dir).ToString(), StringComparison.Ordinal);
                 using var step = JsonDocument.Parse(text);
-                var failure = await RunStep(release, step.RootElement, dir, platform);
+                var failure = await RunStep(release, step.RootElement, dir, platform, runner);
                 Assert.True(failure == null, $"{name}: step {i}: {failure}");
                 i++;
             }
         }
     }
 
-    private static async Task<string?> RunStep(Release release, JsonElement step, string dir, string platform)
+    private static GGenFetchRequest Model(JsonElement m)
+    {
+        if (m.ValueKind == JsonValueKind.String)
+        {
+            return m.GetString()!;
+        }
+        var model = new GGenFetchRequest(m.GetProperty("kind").GetString()!);
+        if (m.TryGetProperty("components", out var components))
+        {
+            model.Components = components.EnumerateObject().ToDictionary(p => p.Name, p => GGenComponentWithLoras.Read(p.Value));
+        }
+        return model;
+    }
+
+    private static async Task<string?> RunStep(Release release, JsonElement step, string dir, string platform, string runner)
     {
         if (step.TryGetProperty("release", out var spec))
         {
@@ -280,6 +296,25 @@ public class BinariesTests
             else if (step.TryGetProperty("listDevices", out var list))
             {
                 outcome = await Resolver.ListDevices(Options(list), CancellationToken.None);
+            }
+            else if (step.TryGetProperty("bundle", out var bundle))
+            {
+                using var modelDirs = new Dirs();
+                var options = new GGenBundleOptions
+                {
+                    Platform = bundle.TryGetProperty("platform", out var p) ? p.GetString() : null,
+                    ModelDirs = { modelDirs.NewDir() },
+                };
+                if (bundle.TryGetProperty("models", out var models))
+                {
+                    options.Models = models.EnumerateArray().Select(Model).ToList();
+                }
+                if (bundle.TryGetProperty("backends", out var backends))
+                {
+                    options.Backends = backends.EnumerateArray().Select(b => Backends.Parse(b.GetString())!.Value).ToList();
+                    options.BinaryDir = dir;
+                }
+                await GGenSession.BundleAsync(options, new BundleRunner(runner, GGenBackend.Cpu, release.Url, "fake"), CancellationToken.None);
             }
             else if (step.TryGetProperty("defaultBinaryDir", out var def))
             {

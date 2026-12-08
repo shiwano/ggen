@@ -15,8 +15,6 @@ ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FO
 
 Kind = Literal["ace_step/audio.generate", "anima/image.generate", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
-Family = Literal["ace_step", "anima", "fibo2", "fish_drama3", "flux3", "ideogram4", "irodori_tts", "kandinsky_imagesr", "krea2", "ltx2", "minimax_h3", "minimax_h3:ref2va", "minimax_h3_image", "minimax_music3", "moss_image", "moss_soundeffect", "qwen3_tts", "qwen3_tts:voicedesign", "qwen_image_2_1", "relay_vsr", "seedvr2", "stable_audio", "voxcpm2", "yue2", "z_image", "zonos2", "zonos3"]
-
 class PathRef(TypedDict):
     path: str
 
@@ -169,6 +167,13 @@ class AceStepAudioGenerateComponents(TypedDict, total=False):
     model: Component
 
 
+class AceStepAudioGenerateModel(TypedDict):
+    """The kind "ace_step/audio.generate", with the components that replace its defaults."""
+
+    kind: Literal["ace_step/audio.generate"]
+    components: NotRequired[AceStepAudioGenerateComponents]
+
+
 class AceStepAudioGenerateResult(Result):
     """The result of "ace_step/audio.generate"."""
 
@@ -202,6 +207,13 @@ class AnimaImageGenerateComponents(TypedDict, total=False):
     diffusionModel: ComponentWithLoras
     llm: Component
     vae: Component
+
+
+class AnimaImageGenerateModel(TypedDict):
+    """The kind "anima/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["anima/image.generate"]
+    components: NotRequired[AnimaImageGenerateComponents]
 
 
 class AnimaImageGenerateResult(Result):
@@ -240,6 +252,13 @@ class Fibo2ImageEditComponents(TypedDict, total=False):
     vae: Component
 
 
+class Fibo2ImageEditModel(TypedDict):
+    """The kind "fibo2/image.edit", with the components that replace its defaults."""
+
+    kind: Literal["fibo2/image.edit"]
+    components: NotRequired[Fibo2ImageEditComponents]
+
+
 class Fibo2ImageEditResult(Result):
     """The result of "fibo2/image.edit"."""
 
@@ -275,6 +294,13 @@ class Fibo2ImageGenerateComponents(TypedDict, total=False):
     vae: Component
 
 
+class Fibo2ImageGenerateModel(TypedDict):
+    """The kind "fibo2/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["fibo2/image.generate"]
+    components: NotRequired[Fibo2ImageGenerateComponents]
+
+
 class Fibo2ImageGenerateResult(Result):
     """The result of "fibo2/image.generate"."""
 
@@ -304,6 +330,13 @@ class FishDrama3AudioSpeechComponents(TypedDict, total=False):
 
     asr: Component
     model: Component
+
+
+class FishDrama3AudioSpeechModel(TypedDict):
+    """The kind "fish_drama3/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["fish_drama3/audio.speech"]
+    components: NotRequired[FishDrama3AudioSpeechComponents]
 
 
 class FishDrama3AudioSpeechResult(Result):
@@ -341,6 +374,13 @@ class Flux3ImageEditComponents(TypedDict, total=False):
     vae: Component
 
 
+class Flux3ImageEditModel(TypedDict):
+    """The kind "flux3/image.edit", with the components that replace its defaults."""
+
+    kind: Literal["flux3/image.edit"]
+    components: NotRequired[Flux3ImageEditComponents]
+
+
 class Flux3ImageEditResult(Result):
     """The result of "flux3/image.edit"."""
 
@@ -373,6 +413,13 @@ class Flux3ImageGenerateComponents(TypedDict, total=False):
     diffusionModel: ComponentWithLoras
     llm: Component
     vae: Component
+
+
+class Flux3ImageGenerateModel(TypedDict):
+    """The kind "flux3/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["flux3/image.generate"]
+    components: NotRequired[Flux3ImageGenerateComponents]
 
 
 class Flux3ImageGenerateResult(Result):
@@ -410,6 +457,13 @@ class Ideogram4ImageGenerateComponents(TypedDict, total=False):
     vae: Component
 
 
+class Ideogram4ImageGenerateModel(TypedDict):
+    """The kind "ideogram4/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["ideogram4/image.generate"]
+    components: NotRequired[Ideogram4ImageGenerateComponents]
+
+
 class Ideogram4ImageGenerateResult(Result):
     """The result of "ideogram4/image.generate"."""
 
@@ -439,6 +493,13 @@ class IrodoriTtsAudioSpeechComponents(TypedDict, total=False):
     model: Component
 
 
+class IrodoriTtsAudioSpeechModel(TypedDict):
+    """The kind "irodori_tts/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["irodori_tts/audio.speech"]
+    components: NotRequired[IrodoriTtsAudioSpeechComponents]
+
+
 class IrodoriTtsAudioSpeechResult(Result):
     """The result of "irodori_tts/audio.speech"."""
 
@@ -464,6 +525,13 @@ class KandinskyImagesrImageUpscaleComponents(TypedDict, total=False):
 
     diffusionModel: Component
     vae: Component
+
+
+class KandinskyImagesrImageUpscaleModel(TypedDict):
+    """The kind "kandinsky_imagesr/image.upscale", with the components that replace its defaults."""
+
+    kind: Literal["kandinsky_imagesr/image.upscale"]
+    components: NotRequired[KandinskyImagesrImageUpscaleComponents]
 
 
 class KandinskyImagesrImageUpscaleResult(Result):
@@ -498,6 +566,13 @@ class Krea2ImageGenerateComponents(TypedDict, total=False):
     diffusionModel: ComponentWithLoras
     llm: Component
     vae: Component
+
+
+class Krea2ImageGenerateModel(TypedDict):
+    """The kind "krea2/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["krea2/image.generate"]
+    components: NotRequired[Krea2ImageGenerateComponents]
 
 
 class Krea2ImageGenerateResult(Result):
@@ -539,6 +614,13 @@ class Ltx2VideoGenerateComponents(TypedDict, total=False):
     embeddingsConnectors: Component
     llm: Component
     vae: Component
+
+
+class Ltx2VideoGenerateModel(TypedDict):
+    """The kind "ltx2/video.generate", with the components that replace its defaults."""
+
+    kind: Literal["ltx2/video.generate"]
+    components: NotRequired[Ltx2VideoGenerateComponents]
 
 
 class Ltx2VideoGenerateResult(Result):
@@ -601,6 +683,13 @@ class MinimaxH3VideoGenerateComponents(TypedDict, total=False):
     diffusionModel: ComponentWithLoras
     llm: ComponentWithLoras
     vae: Component
+
+
+class MinimaxH3VideoGenerateModel(TypedDict):
+    """The kind "minimax_h3/video.generate", with the components that replace its defaults."""
+
+    kind: Literal["minimax_h3/video.generate"]
+    components: NotRequired[MinimaxH3VideoGenerateComponents]
 
 
 class MinimaxH3VideoGenerateResult(Result):
@@ -670,6 +759,13 @@ class MinimaxH3Ref2vaVideoGenerateComponents(TypedDict, total=False):
     vae: Component
 
 
+class MinimaxH3Ref2vaVideoGenerateModel(TypedDict):
+    """The kind "minimax_h3:ref2va/video.generate", with the components that replace its defaults."""
+
+    kind: Literal["minimax_h3:ref2va/video.generate"]
+    components: NotRequired[MinimaxH3Ref2vaVideoGenerateComponents]
+
+
 class MinimaxH3Ref2vaVideoGenerateResult(Result):
     """The result of "minimax_h3:ref2va/video.generate", with `formats.video` or no `formats`."""
 
@@ -729,6 +825,13 @@ class MinimaxH3ImageImageEditComponents(TypedDict, total=False):
     vae: Component
 
 
+class MinimaxH3ImageImageEditModel(TypedDict):
+    """The kind "minimax_h3_image/image.edit", with the components that replace its defaults."""
+
+    kind: Literal["minimax_h3_image/image.edit"]
+    components: NotRequired[MinimaxH3ImageImageEditComponents]
+
+
 class MinimaxH3ImageImageEditResult(Result):
     """The result of "minimax_h3_image/image.edit"."""
 
@@ -770,6 +873,13 @@ class MinimaxMusic3AudioGenerateComponents(TypedDict, total=False):
     vocoderConfig: Component
 
 
+class MinimaxMusic3AudioGenerateModel(TypedDict):
+    """The kind "minimax_music3/audio.generate", with the components that replace its defaults."""
+
+    kind: Literal["minimax_music3/audio.generate"]
+    components: NotRequired[MinimaxMusic3AudioGenerateComponents]
+
+
 class MinimaxMusic3AudioGenerateResult(Result):
     """The result of "minimax_music3/audio.generate"."""
 
@@ -806,6 +916,13 @@ class MossImageImageGenerateComponents(TypedDict, total=False):
     vae: Component
 
 
+class MossImageImageGenerateModel(TypedDict):
+    """The kind "moss_image/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["moss_image/image.generate"]
+    components: NotRequired[MossImageImageGenerateComponents]
+
+
 class MossImageImageGenerateResult(Result):
     """The result of "moss_image/image.generate"."""
 
@@ -834,6 +951,13 @@ class MossSoundeffectAudioGenerateComponents(TypedDict, total=False):
     """The components of "moss_soundeffect/audio.generate"; an absent key takes the default."""
 
     model: Component
+
+
+class MossSoundeffectAudioGenerateModel(TypedDict):
+    """The kind "moss_soundeffect/audio.generate", with the components that replace its defaults."""
+
+    kind: Literal["moss_soundeffect/audio.generate"]
+    components: NotRequired[MossSoundeffectAudioGenerateComponents]
 
 
 class MossSoundeffectAudioGenerateResult(Result):
@@ -867,6 +991,13 @@ class Qwen3TtsAudioSpeechComponents(TypedDict, total=False):
     model: Component
 
 
+class Qwen3TtsAudioSpeechModel(TypedDict):
+    """The kind "qwen3_tts/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["qwen3_tts/audio.speech"]
+    components: NotRequired[Qwen3TtsAudioSpeechComponents]
+
+
 class Qwen3TtsAudioSpeechResult(Result):
     """The result of "qwen3_tts/audio.speech"."""
 
@@ -894,6 +1025,13 @@ class Qwen3TtsVoicedesignAudioSpeechComponents(TypedDict, total=False):
     """The components of "qwen3_tts:voicedesign/audio.speech"; an absent key takes the default."""
 
     model: Component
+
+
+class Qwen3TtsVoicedesignAudioSpeechModel(TypedDict):
+    """The kind "qwen3_tts:voicedesign/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["qwen3_tts:voicedesign/audio.speech"]
+    components: NotRequired[Qwen3TtsVoicedesignAudioSpeechComponents]
 
 
 class Qwen3TtsVoicedesignAudioSpeechResult(Result):
@@ -932,6 +1070,13 @@ class QwenImage21ImageEditComponents(TypedDict, total=False):
     vae: Component
 
 
+class QwenImage21ImageEditModel(TypedDict):
+    """The kind "qwen_image_2_1/image.edit", with the components that replace its defaults."""
+
+    kind: Literal["qwen_image_2_1/image.edit"]
+    components: NotRequired[QwenImage21ImageEditComponents]
+
+
 class QwenImage21ImageEditResult(Result):
     """The result of "qwen_image_2_1/image.edit"."""
 
@@ -967,6 +1112,13 @@ class QwenImage21ImageGenerateComponents(TypedDict, total=False):
     vae: Component
 
 
+class QwenImage21ImageGenerateModel(TypedDict):
+    """The kind "qwen_image_2_1/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["qwen_image_2_1/image.generate"]
+    components: NotRequired[QwenImage21ImageGenerateComponents]
+
+
 class QwenImage21ImageGenerateResult(Result):
     """The result of "qwen_image_2_1/image.generate"."""
 
@@ -994,6 +1146,13 @@ class RelayVsrVideoUpscaleComponents(TypedDict, total=False):
 
     diffusionModel: Component
     vae: Component
+
+
+class RelayVsrVideoUpscaleModel(TypedDict):
+    """The kind "relay_vsr/video.upscale", with the components that replace its defaults."""
+
+    kind: Literal["relay_vsr/video.upscale"]
+    components: NotRequired[RelayVsrVideoUpscaleComponents]
 
 
 class RelayVsrVideoUpscaleResult(Result):
@@ -1047,6 +1206,13 @@ class Seedvr2VideoUpscaleComponents(TypedDict, total=False):
 
     diffusionModel: Component
     vae: Component
+
+
+class Seedvr2VideoUpscaleModel(TypedDict):
+    """The kind "seedvr2/video.upscale", with the components that replace its defaults."""
+
+    kind: Literal["seedvr2/video.upscale"]
+    components: NotRequired[Seedvr2VideoUpscaleComponents]
 
 
 class Seedvr2VideoUpscaleResult(Result):
@@ -1103,6 +1269,13 @@ class StableAudioAudioGenerateComponents(TypedDict, total=False):
     model: Component
 
 
+class StableAudioAudioGenerateModel(TypedDict):
+    """The kind "stable_audio/audio.generate", with the components that replace its defaults."""
+
+    kind: Literal["stable_audio/audio.generate"]
+    components: NotRequired[StableAudioAudioGenerateComponents]
+
+
 class StableAudioAudioGenerateResult(Result):
     """The result of "stable_audio/audio.generate"."""
 
@@ -1133,6 +1306,13 @@ class Voxcpm2AudioSpeechComponents(TypedDict, total=False):
     """The components of "voxcpm2/audio.speech"; an absent key takes the default."""
 
     model: Component
+
+
+class Voxcpm2AudioSpeechModel(TypedDict):
+    """The kind "voxcpm2/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["voxcpm2/audio.speech"]
+    components: NotRequired[Voxcpm2AudioSpeechComponents]
 
 
 class Voxcpm2AudioSpeechResult(Result):
@@ -1170,6 +1350,13 @@ class Yue2AudioGenerateComponents(TypedDict, total=False):
     vaeConfig: Component
 
 
+class Yue2AudioGenerateModel(TypedDict):
+    """The kind "yue2/audio.generate", with the components that replace its defaults."""
+
+    kind: Literal["yue2/audio.generate"]
+    components: NotRequired[Yue2AudioGenerateComponents]
+
+
 class Yue2AudioGenerateResult(Result):
     """The result of "yue2/audio.generate"."""
 
@@ -1202,6 +1389,13 @@ class ZImageImageGenerateComponents(TypedDict, total=False):
     diffusionModel: ComponentWithLoras
     llm: Component
     vae: Component
+
+
+class ZImageImageGenerateModel(TypedDict):
+    """The kind "z_image/image.generate", with the components that replace its defaults."""
+
+    kind: Literal["z_image/image.generate"]
+    components: NotRequired[ZImageImageGenerateComponents]
 
 
 class ZImageImageGenerateResult(Result):
@@ -1237,6 +1431,13 @@ class Zonos2AudioSpeechComponents(TypedDict, total=False):
     speakerEncoder: Component
 
 
+class Zonos2AudioSpeechModel(TypedDict):
+    """The kind "zonos2/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["zonos2/audio.speech"]
+    components: NotRequired[Zonos2AudioSpeechComponents]
+
+
 class Zonos2AudioSpeechResult(Result):
     """The result of "zonos2/audio.speech"."""
 
@@ -1269,6 +1470,13 @@ class Zonos3AudioSpeechComponents(TypedDict, total=False):
     speakerEncoder: Component
 
 
+class Zonos3AudioSpeechModel(TypedDict):
+    """The kind "zonos3/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["zonos3/audio.speech"]
+    components: NotRequired[Zonos3AudioSpeechComponents]
+
+
 class Zonos3AudioSpeechResult(Result):
     """The result of "zonos3/audio.speech"."""
 
@@ -1276,6 +1484,9 @@ class Zonos3AudioSpeechResult(Result):
     def audio(self) -> Audio:
         return cast(Audio, self["audio"])
 
+
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+"""A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
     "ace_step/audio.generate": (AceStepAudioGenerateResult, ()),
@@ -1624,50 +1835,252 @@ class SyncKinds:
         """Submits a job and returns its `Job` at once. Takes the arguments of `generate`."""
         return self._submit(kind, inputs=inputs, params=params, formats=formats, components=components, id=id, on_progress=on_progress, on_log=on_log)
 
+    @overload
+    def fetch(self, kind: Literal["ace_step/audio.generate"], *, components: AceStepAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["fibo2/image.generate"], *, components: Fibo2ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["fish_drama3/audio.speech"], *, components: FishDrama3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["flux3/image.edit"], *, components: Flux3ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["flux3/image.generate"], *, components: Flux3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["ideogram4/image.generate"], *, components: Ideogram4ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["irodori_tts/audio.speech"], *, components: IrodoriTtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["kandinsky_imagesr/image.upscale"], *, components: KandinskyImagesrImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["krea2/image.generate"], *, components: Krea2ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["ltx2/video.generate"], *, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["minimax_h3/video.generate"], *, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["minimax_h3_image/image.edit"], *, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["minimax_music3/audio.generate"], *, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["moss_image/image.generate"], *, components: MossImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["qwen3_tts/audio.speech"], *, components: Qwen3TtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["qwen_image_2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["qwen_image_2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["relay_vsr/video.upscale"], *, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["voxcpm2/audio.speech"], *, components: Voxcpm2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["yue2/audio.generate"], *, components: Yue2AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["z_image/image.generate"], *, components: ZImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["zonos2/audio.speech"], *, components: Zonos2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["zonos3/audio.speech"], *, components: Zonos3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    def fetch(self, kind: str, *, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None:
+        """Downloads the weights `kind` loads, the defaults with `components` in their place, without
+        generating, and waits for it. Takes the job options of `generate`."""
+        self._fetch(kind, components=components, id=id, on_progress=on_progress, on_log=on_log)
+
+    @overload
+    def submit_fetch(self, kind: Literal["ace_step/audio.generate"], *, components: AceStepAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["fibo2/image.generate"], *, components: Fibo2ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["fish_drama3/audio.speech"], *, components: FishDrama3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["flux3/image.edit"], *, components: Flux3ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["flux3/image.generate"], *, components: Flux3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["ideogram4/image.generate"], *, components: Ideogram4ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["irodori_tts/audio.speech"], *, components: IrodoriTtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["kandinsky_imagesr/image.upscale"], *, components: KandinskyImagesrImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["krea2/image.generate"], *, components: Krea2ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["ltx2/video.generate"], *, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["minimax_h3/video.generate"], *, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["minimax_h3_image/image.edit"], *, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["minimax_music3/audio.generate"], *, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["moss_image/image.generate"], *, components: MossImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["qwen3_tts/audio.speech"], *, components: Qwen3TtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["qwen_image_2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["qwen_image_2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["relay_vsr/video.upscale"], *, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["voxcpm2/audio.speech"], *, components: Voxcpm2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["yue2/audio.generate"], *, components: Yue2AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["z_image/image.generate"], *, components: ZImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["zonos2/audio.speech"], *, components: Zonos2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["zonos3/audio.speech"], *, components: Zonos3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    def submit_fetch(self, kind: str, *, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]:
+        """Submits the job of `fetch` and returns its `Job` at once."""
+        return self._submit_fetch(kind, components=components, id=id, on_progress=on_progress, on_log=on_log)
+
     def _generate(self, kind: str, *, inputs: Mapping[str, Any], params: Mapping[str, Any] | None = None, formats: Mapping[str, Any] | None = None, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Any:
         raise NotImplementedError
 
     def _submit(self, kind: str, *, inputs: Mapping[str, Any], params: Mapping[str, Any] | None = None, formats: Mapping[str, Any] | None = None, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Any:
         raise NotImplementedError
 
+    def _fetch(self, kind: str, *, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None:
+        raise NotImplementedError
+
+    def _submit_fetch(self, kind: str, *, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]:
+        raise NotImplementedError
+
 
 __all__ = [
     "AceStepAudioGenerateComponents",
     "AceStepAudioGenerateInputs",
+    "AceStepAudioGenerateModel",
     "AceStepAudioGenerateParams",
     "AceStepAudioGenerateResult",
     "AnimaImageGenerateComponents",
     "AnimaImageGenerateInputs",
+    "AnimaImageGenerateModel",
     "AnimaImageGenerateParams",
     "AnimaImageGenerateResult",
     "AudioFormats",
     "Component",
     "ComponentWithLoras",
     "ErrorCode",
-    "Family",
     "Fibo2ImageEditComponents",
     "Fibo2ImageEditInputs",
+    "Fibo2ImageEditModel",
     "Fibo2ImageEditParams",
     "Fibo2ImageEditResult",
     "Fibo2ImageGenerateComponents",
     "Fibo2ImageGenerateInputs",
+    "Fibo2ImageGenerateModel",
     "Fibo2ImageGenerateParams",
     "Fibo2ImageGenerateResult",
     "FishDrama3AudioSpeechComponents",
     "FishDrama3AudioSpeechInputs",
+    "FishDrama3AudioSpeechModel",
     "FishDrama3AudioSpeechParams",
     "FishDrama3AudioSpeechResult",
     "Flux3ImageEditComponents",
     "Flux3ImageEditInputs",
+    "Flux3ImageEditModel",
     "Flux3ImageEditParams",
     "Flux3ImageEditResult",
     "Flux3ImageGenerateComponents",
     "Flux3ImageGenerateInputs",
+    "Flux3ImageGenerateModel",
     "Flux3ImageGenerateParams",
     "Flux3ImageGenerateResult",
     "GuideMedia",
     "Ideogram4ImageGenerateComponents",
     "Ideogram4ImageGenerateInputs",
+    "Ideogram4ImageGenerateModel",
     "Ideogram4ImageGenerateParams",
     "Ideogram4ImageGenerateResult",
     "ImageFormats",
@@ -1675,15 +2088,18 @@ __all__ = [
     "IntegerFpsVideoInput",
     "IrodoriTtsAudioSpeechComponents",
     "IrodoriTtsAudioSpeechInputs",
+    "IrodoriTtsAudioSpeechModel",
     "IrodoriTtsAudioSpeechParams",
     "IrodoriTtsAudioSpeechResult",
     "KandinskyImagesrImageUpscaleComponents",
     "KandinskyImagesrImageUpscaleInputs",
+    "KandinskyImagesrImageUpscaleModel",
     "KandinskyImagesrImageUpscaleParams",
     "KandinskyImagesrImageUpscaleResult",
     "Kind",
     "Krea2ImageGenerateComponents",
     "Krea2ImageGenerateInputs",
+    "Krea2ImageGenerateModel",
     "Krea2ImageGenerateParams",
     "Krea2ImageGenerateResult",
     "Lora",
@@ -1692,11 +2108,13 @@ __all__ = [
     "Ltx2VideoGenerateFrameResult",
     "Ltx2VideoGenerateFramesResult",
     "Ltx2VideoGenerateInputs",
+    "Ltx2VideoGenerateModel",
     "Ltx2VideoGenerateParams",
     "Ltx2VideoGenerateResult",
     "Media",
     "MinimaxH3ImageImageEditComponents",
     "MinimaxH3ImageImageEditInputs",
+    "MinimaxH3ImageImageEditModel",
     "MinimaxH3ImageImageEditParams",
     "MinimaxH3ImageImageEditResult",
     "MinimaxH3Ref2vaVideoGenerateAudioResult",
@@ -1704,6 +2122,7 @@ __all__ = [
     "MinimaxH3Ref2vaVideoGenerateFrameResult",
     "MinimaxH3Ref2vaVideoGenerateFramesResult",
     "MinimaxH3Ref2vaVideoGenerateInputs",
+    "MinimaxH3Ref2vaVideoGenerateModel",
     "MinimaxH3Ref2vaVideoGenerateParams",
     "MinimaxH3Ref2vaVideoGenerateResult",
     "MinimaxH3VideoGenerateAudioResult",
@@ -1711,35 +2130,44 @@ __all__ = [
     "MinimaxH3VideoGenerateFrameResult",
     "MinimaxH3VideoGenerateFramesResult",
     "MinimaxH3VideoGenerateInputs",
+    "MinimaxH3VideoGenerateModel",
     "MinimaxH3VideoGenerateParams",
     "MinimaxH3VideoGenerateResult",
     "MinimaxMusic3AudioGenerateComponents",
     "MinimaxMusic3AudioGenerateInputs",
+    "MinimaxMusic3AudioGenerateModel",
     "MinimaxMusic3AudioGenerateParams",
     "MinimaxMusic3AudioGenerateResult",
+    "Model",
     "MossImageImageGenerateComponents",
     "MossImageImageGenerateInputs",
+    "MossImageImageGenerateModel",
     "MossImageImageGenerateParams",
     "MossImageImageGenerateResult",
     "MossSoundeffectAudioGenerateComponents",
     "MossSoundeffectAudioGenerateInputs",
+    "MossSoundeffectAudioGenerateModel",
     "MossSoundeffectAudioGenerateParams",
     "MossSoundeffectAudioGenerateResult",
     "PathRef",
     "Qwen3TtsAudioSpeechComponents",
     "Qwen3TtsAudioSpeechInputs",
+    "Qwen3TtsAudioSpeechModel",
     "Qwen3TtsAudioSpeechParams",
     "Qwen3TtsAudioSpeechResult",
     "Qwen3TtsVoicedesignAudioSpeechComponents",
     "Qwen3TtsVoicedesignAudioSpeechInputs",
+    "Qwen3TtsVoicedesignAudioSpeechModel",
     "Qwen3TtsVoicedesignAudioSpeechParams",
     "Qwen3TtsVoicedesignAudioSpeechResult",
     "QwenImage21ImageEditComponents",
     "QwenImage21ImageEditInputs",
+    "QwenImage21ImageEditModel",
     "QwenImage21ImageEditParams",
     "QwenImage21ImageEditResult",
     "QwenImage21ImageGenerateComponents",
     "QwenImage21ImageGenerateInputs",
+    "QwenImage21ImageGenerateModel",
     "QwenImage21ImageGenerateParams",
     "QwenImage21ImageGenerateResult",
     "RelayVsrVideoUpscaleAudioResult",
@@ -1747,6 +2175,7 @@ __all__ = [
     "RelayVsrVideoUpscaleFrameResult",
     "RelayVsrVideoUpscaleFramesResult",
     "RelayVsrVideoUpscaleInputs",
+    "RelayVsrVideoUpscaleModel",
     "RelayVsrVideoUpscaleParams",
     "RelayVsrVideoUpscaleResult",
     "Seedvr2VideoUpscaleAudioResult",
@@ -1754,10 +2183,12 @@ __all__ = [
     "Seedvr2VideoUpscaleFrameResult",
     "Seedvr2VideoUpscaleFramesResult",
     "Seedvr2VideoUpscaleInputs",
+    "Seedvr2VideoUpscaleModel",
     "Seedvr2VideoUpscaleParams",
     "Seedvr2VideoUpscaleResult",
     "StableAudioAudioGenerateComponents",
     "StableAudioAudioGenerateInputs",
+    "StableAudioAudioGenerateModel",
     "StableAudioAudioGenerateParams",
     "StableAudioAudioGenerateResult",
     "UploadRef",
@@ -1769,22 +2200,27 @@ __all__ = [
     "VideoInput",
     "Voxcpm2AudioSpeechComponents",
     "Voxcpm2AudioSpeechInputs",
+    "Voxcpm2AudioSpeechModel",
     "Voxcpm2AudioSpeechParams",
     "Voxcpm2AudioSpeechResult",
     "Yue2AudioGenerateComponents",
     "Yue2AudioGenerateInputs",
+    "Yue2AudioGenerateModel",
     "Yue2AudioGenerateParams",
     "Yue2AudioGenerateResult",
     "ZImageImageGenerateComponents",
     "ZImageImageGenerateInputs",
+    "ZImageImageGenerateModel",
     "ZImageImageGenerateParams",
     "ZImageImageGenerateResult",
     "Zonos2AudioSpeechComponents",
     "Zonos2AudioSpeechInputs",
+    "Zonos2AudioSpeechModel",
     "Zonos2AudioSpeechParams",
     "Zonos2AudioSpeechResult",
     "Zonos3AudioSpeechComponents",
     "Zonos3AudioSpeechInputs",
+    "Zonos3AudioSpeechModel",
     "Zonos3AudioSpeechParams",
     "Zonos3AudioSpeechResult",
 ]
@@ -1946,5 +2382,103 @@ class AsyncKinds:
         `on_log` run on the event loop. Cancelling the task cancels the job."""
         return await self._generate(kind, inputs=inputs, params=params, formats=formats, components=components, id=id, on_progress=on_progress, on_log=on_log)
 
+    @overload
+    async def fetch(self, kind: Literal["ace_step/audio.generate"], *, components: AceStepAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["fibo2/image.generate"], *, components: Fibo2ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["fish_drama3/audio.speech"], *, components: FishDrama3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["flux3/image.edit"], *, components: Flux3ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["flux3/image.generate"], *, components: Flux3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["ideogram4/image.generate"], *, components: Ideogram4ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["irodori_tts/audio.speech"], *, components: IrodoriTtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["kandinsky_imagesr/image.upscale"], *, components: KandinskyImagesrImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["krea2/image.generate"], *, components: Krea2ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["ltx2/video.generate"], *, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["minimax_h3/video.generate"], *, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["minimax_h3_image/image.edit"], *, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["minimax_music3/audio.generate"], *, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["moss_image/image.generate"], *, components: MossImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["qwen3_tts/audio.speech"], *, components: Qwen3TtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["qwen_image_2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["qwen_image_2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["relay_vsr/video.upscale"], *, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["voxcpm2/audio.speech"], *, components: Voxcpm2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["yue2/audio.generate"], *, components: Yue2AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["z_image/image.generate"], *, components: ZImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["zonos2/audio.speech"], *, components: Zonos2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["zonos3/audio.speech"], *, components: Zonos3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    async def fetch(self, kind: str, *, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None:
+        """Downloads the weights `kind` loads, the defaults with `components` in their place, without
+        generating, and waits for it. Takes the job options of `generate`."""
+        await self._fetch(kind, components=components, id=id, on_progress=on_progress, on_log=on_log)
+
     async def _generate(self, kind: str, *, inputs: Mapping[str, Any], params: Mapping[str, Any] | None = None, formats: Mapping[str, Any] | None = None, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Any:
+        raise NotImplementedError
+
+    async def _fetch(self, kind: str, *, components: Mapping[str, Any] | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None:
         raise NotImplementedError

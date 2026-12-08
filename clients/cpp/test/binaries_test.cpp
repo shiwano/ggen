@@ -235,6 +235,13 @@ Release& release() {
   return server;
 }
 
+// A `binary_dir` whose cpu backend links to the binary under test, to run `bundle`.
+const fs::path& runner_dir() {
+  static support::TempDir dir("runner");
+  static const fs::path& linked = support::link_binary_dir(dir.path());
+  return linked;
+}
+
 json entry(const json& spec, const std::string& path) {
   if (spec.is_object() && spec.contains("status")) {
     return {{"url", release().base() + "/status/" + std::to_string(spec["status"].get<int>())},
@@ -352,6 +359,25 @@ void run_step(const json& step, const fs::path& binary_dir) {
     } else if (step.contains("listDevices")) {
       options.download = step["listDevices"].value("download", true);
       value.devices = detail::list_devices(options);
+    } else if (step.contains("bundle")) {
+      const auto& b = step["bundle"];
+      support::TempDir models("models");
+      ggen::BundleOptions bundle;
+      for (const auto& model : b.value("models", json::array())) {
+        if (model.is_string()) {
+          bundle.models.emplace_back(model.get<std::string>());
+        } else {
+          bundle.models.emplace_back(model["kind"].get<std::string>(), model.value("components", json(nullptr)));
+        }
+      }
+      bundle.platform = b.value("platform", std::string());
+      if (b.contains("backends")) {
+        bundle.backends = b["backends"].get<std::vector<std::string> >();
+        bundle.binary_dir = binary_dir;
+      }
+      bundle.model_dirs = {models.path()};
+      detail::bundle(bundle,
+                     {.binary_dir = runner_dir(), .backend = "cpu", .releases = release().base(), .engine = "fake"});
     } else if (step.contains("defaultBinaryDir")) {
       EnvScope scope(step["defaultBinaryDir"]["env"]);
       value.path = detail::default_binary_dir(step["defaultBinaryDir"]["version"].get<std::string>());
@@ -428,7 +454,14 @@ void run_case(const json& c) {
 
 void register_binaries_cases() {
   for (const auto& c : fixtures()["cases"]) {
-    t::cases().push_back({"binaries: " + c["name"].get<std::string>(), {"posix"}, [c] { run_case(c); }});
+    std::vector<std::string> tags{"posix"};
+    for (const auto& step : c["steps"]) {
+      if (step.contains("bundle")) {
+        tags.push_back("server");
+        break;
+      }
+    }
+    t::cases().push_back({"binaries: " + c["name"].get<std::string>(), tags, [c] { run_case(c); }});
   }
 }
 

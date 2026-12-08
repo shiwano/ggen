@@ -56,6 +56,11 @@ type step struct {
 	ListDevices *struct {
 		Download *bool `json:"download"`
 	} `json:"listDevices"`
+	Bundle *struct {
+		Models   []bundleModel `json:"models"`
+		Platform string        `json:"platform"`
+		Backends []string      `json:"backends"`
+	} `json:"bundle"`
 	DefaultBinaryDir *struct {
 		Version string             `json:"version"`
 		Env     map[string]*string `json:"env"`
@@ -74,6 +79,16 @@ type step struct {
 		Entries    []string          `json:"entries"`
 		Saved      *manifestSpec     `json:"saved"`
 	} `json:"expect"`
+}
+
+// bundleModel is a kind, or {"kind"}, in a bundle step's models.
+type bundleModel FetchRequest
+
+func (m *bundleModel) UnmarshalJSON(data []byte) error {
+	if json.Unmarshal(data, &m.Kind) == nil {
+		return nil
+	}
+	return json.Unmarshal(data, (*FetchRequest)(m))
 }
 
 // release is the release server of the cases.
@@ -231,6 +246,7 @@ func TestBinaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := f.files(t)
+	runner := testBinaryDir(t)
 	for _, c := range f.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			if slices.ContainsFunc(c.Skip, func(prefix string) bool { return strings.HasPrefix(p, prefix) }) {
@@ -248,13 +264,13 @@ func TestBinaries(t *testing.T) {
 					t.Fatal(err)
 				}
 				t.Logf("step %d", i)
-				runStep(t, r, &s, dir, p)
+				runStep(t, r, &s, dir, p, runner)
 			}
 		})
 	}
 }
 
-func runStep(t *testing.T, r *release, s *step, dir, p string) {
+func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 	if s.Release != nil {
 		r.mu.Lock()
 		r.manifest = s.Release
@@ -304,6 +320,16 @@ func runStep(t *testing.T, r *release, s *step, dir, p string) {
 	case s.ListDevices != nil:
 		o.download = s.ListDevices.Download == nil || *s.ListDevices.Download
 		listed, err = listDevices(ctx, o)
+	case s.Bundle != nil:
+		var models []FetchRequest
+		for _, m := range s.Bundle.Models {
+			models = append(models, FetchRequest(m))
+		}
+		o := BundleOptions{Models: models, Platform: s.Bundle.Platform, Backends: s.Bundle.Backends, ModelDirs: []string{t.TempDir()}}
+		if s.Bundle.Backends != nil {
+			o.BinaryDir = dir
+		}
+		err = bundle(ctx, o, bundleRunner{binaryDir: runner, backend: "cpu", releases: r.URL, engine: "fake"})
 	case s.DefaultBinaryDir != nil:
 		for name, value := range s.DefaultBinaryDir.Env {
 			if value == nil {

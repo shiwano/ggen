@@ -317,8 +317,21 @@
     },
     {
       "name": "fetch",
-      "fetch": "krea2",
+      "fetch": "krea2/image.generate",
       "expect": {}
+    },
+    {
+      "name": "fetch checks the components of the kind",
+      "fetch": "krea2/image.generate",
+      "components": {
+        "lora": {}
+      },
+      "expect": {
+        "error": {
+          "code": "INPUT_INVALID",
+          "field": "model.components.lora"
+        }
+      }
     }
   ]
 }

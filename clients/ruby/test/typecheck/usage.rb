@@ -26,6 +26,14 @@ GGen.open(engine: "fake") do |ggen|
   either = ggen.generate("ltx2/video.generate", inputs: steam, formats: ENV.key?("FRAMES") ? { images: "png" } : {})
   either.fetch(:video) if either.is_a?(GGen::Kinds::Ltx2VideoGenerate)
 
+  ggen.fetch("krea2/image.generate", components: { lora: [] }) { |progress| progress.total&.succ }
+
   any = ggen.generate(ENV.fetch("KIND"), inputs: {})
   any[:image]
+end
+
+GGen.bundle(models: ["krea2/image.generate", { kind: "qwen3_tts/audio.speech", components: {} }],
+            platform: "windows-x86_64", backends: %w[vulkan cpu], binary_dir: "dist/ggen",
+            model_dir: "dist/models") do |kind, progress|
+  puts kind, progress.completed
 end

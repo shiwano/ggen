@@ -72,7 +72,58 @@ class GGen
       Binary.list_devices(binary_dir: binary_dir&.to_s, download: download, on_download: on_download)
     end
 
+    # Writes the binaries of `backends` for `platform` to `binary_dir` and the weights of `models` to
+    # `model_dir`, with the CPU binary of this machine, Metal's on macOS arm64.
+    # The block receives each kind with its `GGen::Progress`.
+    #
+    # - `models`: kinds, or `{ kind:, components: }` hashes, fetched in order as `fetch` does.
+    # - `platform`: `linux-x86_64`, `windows-x86_64` or `darwin-arm64`. Defaults to this machine's.
+    # - `backends`, `binary_dir`: given together.
+    # - `model_dir`: a path or an array of paths. Defaults to the binary's default.
+    # - `hf_token`: passed to the process as `HF_TOKEN`.
+    #
+    # An exception raised in the block, or in the calling thread, stops the bundle.
+    def bundle(models: nil, platform: nil, backends: nil, binary_dir: nil, model_dir: nil, hf_token: nil,
+               &on_progress)
+      bundle_with({ backend: Binary.relay_backend }, models: models, platform: platform, backends: backends,
+                                                     binary_dir: binary_dir, model_dir: model_dir,
+                                                     hf_token: hf_token, &on_progress)
+    end
+
+    # `bundle`, run by the binary `runner` resolves: its `binary_dir`, `backend`, `releases` and `engine`.
+    # @api private
+    def bundle_with(runner, models: nil, platform: nil, backends: nil, binary_dir: nil, model_dir: nil,
+                    hf_token: nil, &on_progress)
+      backends = (backends || []).map(&:to_s)
+      if binary_dir.nil? != backends.empty?
+        raise Error.new("INPUT_INVALID", "binary_dir, backends: only together",
+                        field: binary_dir.nil? ? "binary_dir" : "backends")
+      end
+
+      unless binary_dir.nil?
+        Binary.place_binaries(runner, platform: (platform || Binary.platform).to_s, backends: backends,
+                                      binary_dir: binary_dir.to_s)
+      end
+      models = (models || []).map { |model| kind_and_components(model) }
+      return nil if models.empty?
+
+      GGen.open(binary_dir: runner[:binary_dir], backend: runner[:backend], engine: runner[:engine],
+                model_dir: model_dir, hf_token: hf_token) do |ggen|
+        models.each do |kind, components|
+          ggen.fetch(kind, components: components) { |progress| on_progress&.call(kind, progress) }
+        end
+      end
+      nil
+    end
+
     private
+
+    def kind_and_components(model)
+      case model
+      when String, Symbol then [model, nil]
+      else [model[:kind], model[:components]]
+      end
+    end
 
     def arguments(backend, url:, download:, model_dir:, device:, engine:, hf_token:, api_key:)
       args = [] # : Array[String]
@@ -126,18 +177,19 @@ class GGen
     end
   end
 
-  # Downloads the default weights of `family` without generating, and waits for it.
-  def fetch(family, **, &)
+  # Downloads the weights `kind` loads, the defaults with `components` in their place, without generating,
+  # and waits for it.
+  def fetch(kind, **, &)
     @session.check_waiting
-    submit_fetch(family, **, &).result
+    submit_fetch(kind, **, &).result
     nil
   end
 
   # Submits the job of `fetch` and returns its `GGen::Job` at once.
-  def submit_fetch(family, components: nil, id: nil, on_log: nil, &on_progress)
-    request = { kind: "fetch", family: family.to_s } # : json_object
-    request[:components] = components unless components.nil?
-    run(request, id: id, on_progress: on_progress, on_log: on_log) { nil }
+  def submit_fetch(kind, components: nil, id: nil, on_log: nil, &on_progress)
+    model = { kind: kind.to_s } # : json_object
+    model[:components] = components unless components.nil?
+    run({ kind: "fetch", model: model }, id: id, on_progress: on_progress, on_log: on_log) { nil }
   end
 
   # The backend, the device that runs jobs, the devices with their free memory, and the loaded model.

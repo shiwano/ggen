@@ -14,14 +14,15 @@ import (
 )
 
 type conformanceCase struct {
-	Name    string         `json:"name"`
-	Kind    string         `json:"kind"`
-	Fetch   string         `json:"fetch"`
-	Inputs  map[string]any `json:"inputs"`
-	Params  map[string]any `json:"params"`
-	Formats map[string]any `json:"formats"`
-	Cancel  string         `json:"cancel"`
-	Expect  struct {
+	Name       string                        `json:"name"`
+	Kind       string                        `json:"kind"`
+	Fetch      string                        `json:"fetch"`
+	Components map[string]ComponentWithLoras `json:"components"`
+	Inputs     map[string]any                `json:"inputs"`
+	Params     map[string]any                `json:"params"`
+	Formats    map[string]any                `json:"formats"`
+	Cancel     string                        `json:"cancel"`
+	Expect     struct {
 		Outputs  map[string]map[string]any `json:"outputs"`
 		Request  map[string]any            `json:"request"`
 		Progress map[string]any            `json:"progress"`
@@ -100,7 +101,7 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 	var result *Result
 	var err error
 	if c.Fetch != "" {
-		err = g.Fetch(ctx, FetchRequest{Family: c.Fetch}, opts...)
+		err = g.Fetch(ctx, FetchRequest{Kind: c.Fetch, Components: c.Components}, opts...)
 	} else {
 		inputs := resolveMedia(c.Inputs).(map[string]any)
 		result, err = g.Generate(ctx, Raw{Kind: c.Kind, Inputs: inputs, Params: c.Params, Formats: c.Formats}, opts...)

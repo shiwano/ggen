@@ -21,6 +21,7 @@ import { GGenError } from "./errors.ts";
 import { extractZip } from "./zip.ts";
 
 export type GGenBackend = "cpu" | "cuda" | "rocm" | "vulkan" | "metal";
+export type GGenPlatform = "linux-x86_64" | "windows-x86_64" | "darwin-arm64";
 
 interface ManifestEntry {
   url: string;
@@ -461,10 +462,42 @@ async function checkVersion(binary: string, version: string): Promise<void> {
   }
 }
 
-async function run(binary: string, args: string[]): Promise<string> {
+/** `ggen bundle`, run by the binary `runner` resolves, with the release manifest of this version. */
+export async function placeBinaries(
+  runner: BinaryOptions,
+  target: { platform: string; backends: readonly GGenBackend[]; binaryDir: string },
+  signal?: AbortSignal,
+): Promise<void> {
+  const manifest = `${runner.releases ?? RELEASES}/v${serverVersion()}/${MANIFEST}`;
+  const args = ["bundle", "--binary-dir", target.binaryDir, "--platform", target.platform];
+  for (const backend of target.backends) args.push("--backend", backend);
+  args.push("--manifest", manifest);
+  await withBinary(runner, async ({ path }) => {
+    try {
+      await run(path, args, signal);
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason;
+      if (error instanceof GGenError && error.stderr !== undefined) {
+        const last = error.stderr
+          .trim()
+          .split("\n")
+          .at(-1)!
+          .replace(/^Error: /, "");
+        throw new GGenError("BINARY_UNAVAILABLE", last || error.message, {
+          stderr: error.stderr,
+          cause: error,
+        });
+      }
+      throw error;
+    }
+  });
+}
+
+async function run(binary: string, args: string[], signal?: AbortSignal): Promise<string> {
   const child = spawn(binary, args, {
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
+    signal,
   });
   let stdout = "";
   let stderr = "";

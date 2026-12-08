@@ -242,7 +242,10 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
         ),
         (&json!("error"), &json!("image"), &json!("JOB_CONFLICT"))
     );
-    session.send(submit("fetch", json!({"kind": "fetch", "family": "krea2"})));
+    session.send(submit(
+        "fetch",
+        json!({"kind": "fetch", "model": {"kind": "krea2/image.generate"}}),
+    ));
     let fetched = session.until("fetch", "succeeded").pop().unwrap();
     assert_eq!(fetched["outputs"], json!([]));
     vec![
@@ -619,7 +622,10 @@ fn offline_rejects_components_missing_from_the_model_dir() {
     let mut session =
         Process::session(&["--engine", "fake", "--offline", "--model-dir", model_dir]);
     session.send(submit("image", image_request()));
-    session.send(submit("fetch", json!({"kind": "fetch", "family": "krea2"})));
+    session.send(submit(
+        "fetch",
+        json!({"kind": "fetch", "model": {"kind": "krea2/image.generate"}}),
+    ));
     for id in ["image", "fetch"] {
         let error = session.until(id, "error").pop().unwrap();
         assert_eq!(error["error"]["code"], "MODEL_UNAVAILABLE", "{error}");

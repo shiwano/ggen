@@ -23,16 +23,31 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
     let fetch = json!({"$ref": "#/components/schemas/FetchRequest"});
     mapping.insert(crate::operations::FETCH.into(), fetch["$ref"].clone());
     requests.push(fetch);
+    let kinds: Vec<_> = mapping
+        .keys()
+        .filter(|k| *k != crate::operations::FETCH)
+        .collect();
     schemas.insert(
         "FetchRequest".into(),
         json!({
             "type": "object",
-            "description": "Downloads the default components of a family, with any given here in their place, without generating.",
+            "description": "Downloads the components a kind loads, the defaults with any given in `model` in their place, without generating.",
             "additionalProperties": false,
-            "required": ["kind", "family"],
+            "required": ["kind", "model"],
             "properties": {
                 "kind": {"type": "string", "enum": [crate::operations::FETCH]},
-                "family": {"type": "string", "enum": crate::operations::families()},
+                "model": {"$ref": "#/components/schemas/FetchModel"},
+            },
+        }),
+    );
+    schemas.insert(
+        "FetchModel".into(),
+        json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind"],
+            "properties": {
+                "kind": {"type": "string", "enum": kinds},
                 "components": {
                     "type": "object",
                     "additionalProperties": {"$ref": "#/components/schemas/ComponentWithLoras"},

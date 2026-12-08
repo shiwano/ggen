@@ -15,10 +15,10 @@ import urllib.error
 import urllib.request
 import uuid
 import zipfile
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from ._errors import GGenError
 from ._version import SERVER_VERSION
@@ -32,6 +32,7 @@ CHUNK = 1 << 16
 SHA256 = re.compile(r"\A[0-9a-fA-F]{64}\Z")
 
 Manifest = dict[str, Any]
+Platform = Literal["linux-x86_64", "windows-x86_64", "darwin-arm64"]
 
 
 @dataclass(frozen=True)
@@ -305,6 +306,32 @@ def check_version(binary: str, version: str) -> None:
     actual = parts[-1] if parts else ""
     if actual != version:
         raise GGenError("BINARY_UNAVAILABLE", f"{binary} is ggen {actual}, not {version}; use another binary_dir")
+
+
+def place_binaries(
+    *,
+    binary_dir: str,
+    platform: str,
+    backends: Sequence[str],
+    runner_dir: str | None,
+    runner_backend: str,
+    releases: str | None,
+) -> None:
+    """`ggen bundle`, run by the binary of `runner_backend` in `runner_dir`, with the release manifest of this
+    version."""
+    args = ["bundle", "--binary-dir", binary_dir, "--platform", platform]
+    for backend in backends:
+        args += ["--backend", backend]
+    args += ["--manifest", f"{releases or RELEASES}/v{SERVER_VERSION}/{MANIFEST}"]
+    runner = resolve(binary_dir=runner_dir, backend=runner_backend, releases=releases)
+    try:
+        run(runner.path, args)
+    except GGenError as e:
+        if e.stderr is None:
+            raise
+        lines = [line for line in e.stderr.splitlines() if line.strip()]
+        message = lines[-1].strip().removeprefix("Error: ") if lines else e.message
+        raise GGenError("BINARY_UNAVAILABLE", message, stderr=e.stderr) from e
 
 
 def run(binary: str, args: list[str]) -> str:

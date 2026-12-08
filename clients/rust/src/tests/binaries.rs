@@ -10,12 +10,30 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::binary::{DownloadProgress, default_binary_dir, hex, platform};
+use crate::binary::{DownloadProgress, default_binary_dir, executable, hex, platform};
 use crate::resolver::{BinaryOptions, Resolved, list_devices, resolve_binary};
-use crate::{Backend, Device, Error, SERVER_VERSION};
+use crate::{Backend, Device, Error, GGen, Platform, Runner, SERVER_VERSION};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// A binaryDir whose cpu backend links to the binary under test.
+fn runner_dir() -> tempfile::TempDir {
+    let binary = match std::env::var_os("GGEN_BIN") {
+        Some(bin) if !bin.is_empty() => PathBuf::from(bin),
+        _ => root()
+            .join("target/debug")
+            .join(if cfg!(windows) { "ggen.exe" } else { "ggen" }),
+    };
+    let dir = tempfile::TempDir::new().unwrap();
+    let exe = executable(dir.path(), platform().unwrap(), Backend::Cpu);
+    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&binary, &exe).unwrap();
+    #[cfg(windows)]
+    std::fs::copy(&binary, &exe).unwrap();
+    dir
 }
 
 #[derive(Default)]
@@ -174,6 +192,7 @@ async fn binaries() {
     .unwrap();
     let platform = platform().unwrap();
     let files = Arc::new(files(&fixtures));
+    let runner = runner_dir();
     for case in fixtures["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let skipped = case["skip"]
@@ -193,7 +212,7 @@ async fn binaries() {
                 .replace("{version}", SERVER_VERSION)
                 .replace("{binaryDir}", &dir.path().to_string_lossy());
             let step: Value = serde_json::from_str(&text).unwrap();
-            run_step(&release, &step, dir.path(), platform)
+            run_step(&release, &step, dir.path(), platform, runner.path())
                 .await
                 .unwrap_or_else(|failure| panic!("{name}: step {i}: {failure}"));
         }
@@ -211,6 +230,7 @@ async fn run_step(
     step: &Value,
     dir: &Path,
     platform: &str,
+    runner: &Path,
 ) -> Result<(), String> {
     if let Some(spec) = step.get("release") {
         let served = match spec["status"].as_u64() {
@@ -266,6 +286,45 @@ async fn run_step(
         list_devices(options(&list["download"]))
             .await
             .map(Outcome::Devices)
+    } else if let Some(spec) = step.get("bundle") {
+        let models = tempfile::TempDir::new().unwrap();
+        let mut bundle = GGen::bundle().model_dir(models.path());
+        for model in spec["models"].as_array().into_iter().flatten() {
+            let kind = model.as_str().or_else(|| model["kind"].as_str()).unwrap();
+            let components =
+                serde_json::from_value(model.get("components").cloned().unwrap_or(json!({})))
+                    .unwrap();
+            bundle = bundle.model(crate::FetchRequest {
+                kind: kind.into(),
+                components,
+            });
+        }
+        if let Some(name) = spec["platform"].as_str() {
+            let platform = [
+                Platform::LinuxX86_64,
+                Platform::WindowsX86_64,
+                Platform::DarwinArm64,
+            ]
+            .into_iter()
+            .find(|p| p.as_str() == name)
+            .unwrap();
+            bundle = bundle.platform(platform);
+        }
+        if let Some(backends) = spec["backends"].as_array() {
+            for backend in backends {
+                bundle = bundle.backend(backend.as_str().unwrap().parse().unwrap());
+            }
+            bundle = bundle.binary_dir(dir);
+        }
+        bundle
+            .run_with(Runner {
+                binary_dir: Some(runner.to_path_buf()),
+                backend: Some(Backend::Cpu),
+                releases: Some(release.url.clone()),
+                engine: Some("fake".into()),
+            })
+            .await
+            .map(|()| Outcome::Path(PathBuf::new()))
     } else if let Some(spec) = step.get("defaultBinaryDir") {
         let env = spec["env"].clone();
         default_binary_dir(spec["version"].as_str().unwrap(), |name| {

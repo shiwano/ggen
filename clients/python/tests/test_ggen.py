@@ -317,11 +317,11 @@ def test_download_false_fetches_no_weights(options: dict[str, Any]) -> None:
         assert raised.value.code == "MODEL_UNAVAILABLE"
 
 
-def test_fetch_downloads_the_weights_of_a_family(g: ggen.GGen) -> None:
-    g.fetch("krea2")
+def test_fetch_downloads_the_weights_of_a_kind(g: ggen.GGen) -> None:
+    g.fetch("krea2/image.generate")
     with pytest.raises(ggen.GGenError) as raised:
-        g.fetch("nope")
-    assert (raised.value.code, raised.value.field) == ("UNSUPPORTED", "family")
+        g.fetch("nope")  # type: ignore[call-overload]
+    assert (raised.value.code, raised.value.field) == ("UNSUPPORTED", "model.kind")
 
 
 def test_device_selects_the_index_of_a_device_of_the_backend(options: dict[str, Any]) -> None:
@@ -341,6 +341,21 @@ def test_options_of_a_local_session_are_refused_with_url_and_api_key_without_it(
     with pytest.raises(ggen.GGenError) as local:
         ggen.open(binary_dir=dirs["bin"], api_key="secret")
     assert (local.value.code, local.value.field) == ("INPUT_INVALID", "api_key")
+
+
+def test_bundle_takes_binary_dir_and_backends_together(dirs: dict[str, str]) -> None:
+    cases: list[tuple[dict[str, Any], str]] = [
+        ({"binary_dir": dirs["out"]}, "backends"),
+        ({"backends": ["cpu"]}, "binary_dir"),
+    ]
+    for options, field in cases:
+        with pytest.raises(ggen.GGenError) as raised:
+            ggen.bundle(**options)
+        assert (raised.value.code, raised.value.field, raised.value.message) == (
+            "INPUT_INVALID",
+            field,
+            "binary_dir, backends: only together",
+        )
 
 
 def test_an_unknown_backend_is_refused(options: dict[str, Any]) -> None:

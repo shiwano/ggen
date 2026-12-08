@@ -330,6 +330,23 @@ public class GGenTests
     }
 
     [Fact]
+    public async Task BundleTakesBinaryDirAndBackendsTogether()
+    {
+        using var dirs = new Dirs();
+        var cases = new (GGenBundleOptions Options, string Field)[]
+        {
+            (new GGenBundleOptions { BinaryDir = dirs.NewDir() }, "backends"),
+            (new GGenBundleOptions { Backends = { GGenBackend.Cpu } }, "binaryDir"),
+        };
+        foreach (var (options, field) in cases)
+        {
+            var e = await Support.Code(GGenSession.BundleAsync(options, Token), GGenErrorCode.InputInvalid);
+            Assert.Equal(field, e.Field);
+            Assert.Equal("binaryDir, backends: only together", e.Message);
+        }
+    }
+
+    [Fact]
     public async Task OptionsOfALocalSessionAreRefusedWithUrlAndApiKeyWithoutIt()
     {
         using var dirs = new Dirs();
@@ -365,13 +382,13 @@ public class GGenTests
     }
 
     [Fact]
-    public async Task FetchDownloadsTheWeightsOfAFamily()
+    public async Task FetchDownloadsTheWeightsOfAKind()
     {
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        await ggen.FetchAsync("krea2", cancellationToken: Token);
+        await ggen.FetchAsync("krea2/image.generate", cancellationToken: Token);
         var e = await Support.Code(ggen.FetchAsync("nope", cancellationToken: Token), GGenErrorCode.Unsupported);
-        Assert.Equal("family", e.Field);
+        Assert.Equal("model.kind", e.Field);
     }
 
     [Fact]

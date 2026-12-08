@@ -17,7 +17,8 @@ import {
   serverVersion,
   withBinary,
 } from "../src/binary.ts";
-import { root, temp } from "./support.ts";
+import { bundle } from "../src/ggen.ts";
+import { binaryDir as runnerDir, root, temp } from "./support.ts";
 
 type Binary = { devices?: string[]; version?: string; exit?: number; probe?: boolean };
 type Archive = Record<string, string | { text: string }>;
@@ -31,6 +32,14 @@ interface Step {
   remove?: string;
   resolve?: { backend?: "cpu" | "cuda" | "rocm" | "vulkan" | "metal" | "auto"; download?: boolean };
   listDevices?: { download?: boolean };
+  bundle?: {
+    models?: (
+      | "krea2/image.generate"
+      | { kind: "krea2/image.generate"; components?: Record<string, never> }
+    )[];
+    platform?: "linux-x86_64";
+    backends?: "cpu"[];
+  };
   defaultBinaryDir?: { version: string; env: Record<string, string | null> };
   expect?: {
     error?: { code: string; message?: string };
@@ -116,8 +125,10 @@ let server: Server;
 let base: string;
 let release: { body?: string; status: number } = { status: 404 };
 let requests: string[] = [];
+let runner: string;
 
 before(async () => {
+  runner = await runnerDir();
   server = createServer((req, res) => {
     const url = req.url!;
     requests.push(url);
@@ -134,7 +145,10 @@ before(async () => {
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 
-after(() => server.close());
+after(async () => {
+  server.close();
+  await rm(runner, { recursive: true, force: true });
+});
 
 function entry(spec: Entry, path: (name: string) => string): Manifest["archives"][string] {
   if (typeof spec === "object" && "status" in spec) {
@@ -217,6 +231,14 @@ async function run(step: Step, binaryDir: string): Promise<void> {
   let call: Promise<unknown> | undefined;
   if (step.resolve) call = resolveBinary({ ...options, ...step.resolve });
   if (step.listDevices) call = listDevices({ ...options, ...step.listDevices });
+  if (step.bundle) {
+    const models = await temp("models");
+    const target = step.bundle.backends ? { binaryDir } : {};
+    call = bundle(
+      { ...step.bundle, ...target, modelDir: models },
+      { binaryDir: runner, backend: "cpu", releases: base, engine: "fake" },
+    ).finally(() => rm(models, { recursive: true, force: true }));
+  }
   if (step.defaultBinaryDir) {
     const { version, env } = step.defaultBinaryDir;
     call = withEnv(env, () => ({ path: defaultBinaryDir(version) }));

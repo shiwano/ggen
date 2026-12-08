@@ -647,6 +647,31 @@ std::vector<Device> probe_devices(const fs::path& probe, std::stop_token stop) {
   return parse_devices(run(probe, {}, stop));
 }
 
+void place_binaries(const ResolveOptions& runner, const std::string& backend, const std::string& platform,
+                    const std::vector<std::string>& backends, const fs::path& binary_dir) {
+  std::vector<std::string> args{"bundle", "--binary-dir", to_utf8(binary_dir), "--platform", platform};
+  for (const auto& b : backends) args.insert(args.end(), {"--backend", b});
+  args.insert(args.end(), {"--manifest", runner.releases + "/v" + server_version + "/" + MANIFEST});
+  auto path = Resolver(runner).resolve(backend).path;
+  if (runner.stop.stop_requested()) throw Stopped();
+  Captured captured;
+  try {
+    captured = capture(path, args, runner.stop);
+  } catch (const std::system_error& e) {
+    throw GGenError("PROCESS_EXITED", to_utf8(path) + " bundle: " + e.what());
+  }
+  if (runner.stop.stop_requested()) throw Stopped();
+  if (captured.status.success()) return;
+  std::string last = to_utf8(path) + " bundle exited" + captured.status.describe();
+  std::istringstream lines(captured.err);
+  for (std::string line; std::getline(lines, line);) {
+    auto stripped = strip(line);
+    if (!stripped.empty()) last = stripped;
+  }
+  if (last.starts_with("Error: ")) last = last.substr(7);
+  throw GGenError("BINARY_UNAVAILABLE", last, std::nullopt, {}, captured.err);
+}
+
 Resolved resolve(const ResolveOptions& options, std::string backend) {
   return Resolver(options).resolve(std::move(backend));
 }

@@ -172,6 +172,54 @@ std::vector<Device> GGen::devices(DevicesOptions options) {
   }
 }
 
+void GGen::bundle(BundleOptions options) {
+  detail::BundleRunner runner;
+  runner.backend = detail::relay_backend();
+  detail::bundle(std::move(options), runner);
+}
+
+void detail::bundle(BundleOptions options, const BundleRunner& runner) {
+  if (options.binary_dir.empty() != options.backends.empty()) {
+    throw GGenError("INPUT_INVALID", "binary_dir, backends: only together",
+                    options.binary_dir.empty() ? "binary_dir" : "backends");
+  }
+  auto stop = options.stop_token;
+  if (stop.stop_requested()) throw GGenError("CANCELLED", "the bundle was stopped");
+  if (!options.binary_dir.empty()) {
+    ResolveOptions resolve;
+    resolve.binary_dir = runner.binary_dir;
+    resolve.releases = runner.releases;
+    resolve.stop = stop;
+    auto platform = options.platform.empty() ? detail::platform() : options.platform;
+    try {
+      place_binaries(resolve, runner.backend, platform, options.backends, options.binary_dir);
+    } catch (const Stopped&) {
+      throw GGenError("CANCELLED", "the bundle was stopped");
+    }
+  }
+  if (options.models.empty()) return;
+  Options open;
+  open.binary_dir = runner.binary_dir;
+  open.backend = runner.backend;
+  open.engine = runner.engine;
+  open.model_dirs = std::move(options.model_dirs);
+  open.hf_token = std::move(options.hf_token);
+  open.stop_token = stop;
+  auto ggen = GGen::open(std::move(open));
+  for (const auto& model : options.models) {
+    FetchOptions fetch;
+    fetch.components = model.components;
+    fetch.stop_token = stop;
+    if (options.on_progress) {
+      fetch.on_progress = [&on_progress = options.on_progress, &model](const Progress& p) {
+        on_progress(model.kind, p);
+      };
+    }
+    ggen.fetch(model.kind, std::move(fetch));
+  }
+  ggen.close();
+}
+
 GGen::GGen(std::shared_ptr<detail::Session> session) : session_(std::move(session)) {}
 
 GGen::GGen(GGen&&) noexcept = default;
@@ -211,14 +259,15 @@ Job GGen::submit(std::string_view kind, GenerateOptions options) {
              options.stop_token);
 }
 
-void GGen::fetch(std::string_view family, FetchOptions options) {
+void GGen::fetch(std::string_view kind, FetchOptions options) {
   session_->check_waiting();
-  submit_fetch(family, std::move(options)).result();
+  submit_fetch(kind, std::move(options)).result();
 }
 
-Job GGen::submit_fetch(std::string_view family, FetchOptions options) {
-  json request{{"kind", "fetch"}, {"family", family}};
-  if (!options.components.is_null()) request["components"] = options.components;
+Job GGen::submit_fetch(std::string_view kind, FetchOptions options) {
+  json model{{"kind", kind}};
+  if (!options.components.is_null()) model["components"] = options.components;
+  json request{{"kind", "fetch"}, {"model", std::move(model)}};
   return run(std::move(request), std::move(options.id), std::move(options.on_progress), std::move(options.on_log),
              options.stop_token);
 }

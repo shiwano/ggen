@@ -126,6 +126,24 @@ def formats_variants(
     raise SystemExit(f"{kind}: unsupported formats")
 
 
+def model_dict(name: str, kind: str) -> str:
+    return (
+        f"class {name}Model(TypedDict):\n"
+        f'    """The kind {json.dumps(kind)}, with the components that replace its defaults."""\n\n'
+        f"    kind: Literal[{json.dumps(kind)}]\n"
+        f"    components: NotRequired[{name}Components]\n"
+    )
+
+
+def fetch_overloads(kind: str, name: str) -> dict[str, list[str]]:
+    args = f"self, kind: Literal[{json.dumps(kind)}], *, components: {name}Components | None = None, {JOB_OPTIONS}"
+    return {
+        "fetch": [f"    @overload\n    def fetch({args}) -> None: ...\n"],
+        "submit_fetch": [f"    @overload\n    def submit_fetch({args}) -> Job[None]: ...\n"],
+        "async_fetch": [f"    @overload\n    async def fetch({args}) -> None: ...\n"],
+    }
+
+
 def overloads(kind: str, name: str, variants: list[tuple[str, str]]) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {"generate": [], "submit": [], "async_generate": []}
     for formats, result in variants:
@@ -143,6 +161,8 @@ IMPLEMENTATION_ARGS = (
     "self, kind: str, *, inputs: Mapping[str, Any], params: Mapping[str, Any] | None = None, "
     "formats: Mapping[str, Any] | None = None, components: Mapping[str, Any] | None = None, " + JOB_OPTIONS
 )
+FETCH_ARGS = "self, kind: str, *, components: Mapping[str, Any] | None = None, " + JOB_OPTIONS
+FETCH_FORWARD = "kind, components=components, id=id, on_progress=on_progress, on_log=on_log"
 FORWARD = (
     "kind, inputs=inputs, params=params, formats=formats, components=components, id=id, "
     "on_progress=on_progress, on_log=on_log"
@@ -157,7 +177,15 @@ def main() -> None:
     media = []
     types = []
     results = []
-    methods: dict[str, list[str]] = {"generate": [], "submit": [], "async_generate": []}
+    models = []
+    methods: dict[str, list[str]] = {
+        "generate": [],
+        "submit": [],
+        "async_generate": [],
+        "fetch": [],
+        "submit_fetch": [],
+        "async_fetch": [],
+    }
     for kind in kinds:
         schema_name = ref_name(mapping[kind])
         schema = schemas[schema_name]
@@ -176,6 +204,10 @@ def main() -> None:
             )
         )
         types.append(components_dict(f"{name}Components", kind, props["components"]))
+        types.append(model_dict(name, kind))
+        models.append(f"{name}Model")
+        for method, lines in fetch_overloads(kind, name).items():
+            methods[method].extend(lines)
         variants = schema.get("x-format-outputs", [])
         note = ", with `formats.video` or no `formats`" if variants else ""
         types.append(result_class(f"{name}Result", kind, schema["x-outputs"], note))
@@ -194,13 +226,13 @@ def main() -> None:
         "Component",
         "ComponentWithLoras",
         "ErrorCode",
-        "Family",
         "IntegerFpsVideoFrames",
         "IntegerFpsVideoInput",
         "GuideMedia",
         "Kind",
         "Lora",
         "Media",
+        "Model",
         "PathRef",
         "UploadRef",
         "ImageFormats",
@@ -214,7 +246,6 @@ def main() -> None:
     public += [line.split("(")[0].removeprefix("class ") for line in types]
     exports = "".join(f"    {json.dumps(name)},\n" for name in sorted(public))
     codes = schemas["ErrorCode"]["enum"]
-    families = sorted({k.split("/")[0] for k in kinds})
     source = f'''# Generated from openapi.json by scripts/generate.py. Do not edit.
 from __future__ import annotations
 
@@ -231,8 +262,6 @@ ErrorCode = {literal(codes)}
 """The server's error codes."""
 
 Kind = {literal(kinds)}
-
-Family = {literal(families)}
 
 class PathRef(TypedDict):
     path: str
@@ -333,6 +362,9 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {{
 
 {(chr(10) * 2).join(types)}
 
+Model = {" | ".join(models)}
+"""A kind, with the components that replace its defaults."""
+
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {{
 {chr(10).join(results)}
 }}
@@ -353,10 +385,27 @@ class SyncKinds:
         """Submits a job and returns its `Job` at once. Takes the arguments of `generate`."""
         return self._submit({FORWARD})
 
+{chr(10).join(methods["fetch"])}
+    def fetch({FETCH_ARGS}) -> None:
+        """Downloads the weights `kind` loads, the defaults with `components` in their place, without
+        generating, and waits for it. Takes the job options of `generate`."""
+        self._fetch({FETCH_FORWARD})
+
+{chr(10).join(methods["submit_fetch"])}
+    def submit_fetch({FETCH_ARGS}) -> Job[None]:
+        """Submits the job of `fetch` and returns its `Job` at once."""
+        return self._submit_fetch({FETCH_FORWARD})
+
     def _generate({IMPLEMENTATION_ARGS}) -> Any:
         raise NotImplementedError
 
     def _submit({IMPLEMENTATION_ARGS}) -> Any:
+        raise NotImplementedError
+
+    def _fetch({FETCH_ARGS}) -> None:
+        raise NotImplementedError
+
+    def _submit_fetch({FETCH_ARGS}) -> Job[None]:
         raise NotImplementedError
 
 
@@ -371,7 +420,16 @@ class AsyncKinds:
         `on_log` run on the event loop. Cancelling the task cancels the job."""
         return await self._generate({FORWARD})
 
+{chr(10).join(methods["async_fetch"])}
+    async def fetch({FETCH_ARGS}) -> None:
+        """Downloads the weights `kind` loads, the defaults with `components` in their place, without
+        generating, and waits for it. Takes the job options of `generate`."""
+        await self._fetch({FETCH_FORWARD})
+
     async def _generate({IMPLEMENTATION_ARGS}) -> Any:
+        raise NotImplementedError
+
+    async def _fetch({FETCH_ARGS}) -> None:
         raise NotImplementedError
 '''
     OUT.write_text(source, encoding="utf-8")

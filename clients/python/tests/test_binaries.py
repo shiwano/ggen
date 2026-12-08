@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 import ggen
-from ggen import _binary
+from ggen import _binary, _client
 from tests import support
 
 with open(os.path.join(support.ROOT, "tests/conformance/binaries.json"), encoding="utf-8") as f:
@@ -102,6 +102,13 @@ def release() -> Iterator[Release]:
     server.server.shutdown()
 
 
+@pytest.fixture(scope="module")
+def runner() -> Iterator[str]:
+    directory = support.binary_dir()
+    yield directory
+    support.remove(directory)
+
+
 def entry(release: Release, spec: Any, path: Callable[[str], str]) -> dict[str, Any]:
     if isinstance(spec, dict) and "status" in spec:
         return {"url": f"{release.base}/status/{spec['status']}", "sha256": "0" * 64, "size": 1}
@@ -170,13 +177,31 @@ def prepare(release: Release, step: dict[str, Any], binary_dir: str) -> None:
             os.remove(target)
 
 
-def call(release: Release, step: dict[str, Any], binary_dir: str, downloaded: list[ggen.DownloadProgress]) -> Any:
+def call(
+    release: Release, step: dict[str, Any], binary_dir: str, runner: str, downloaded: list[ggen.DownloadProgress]
+) -> Any:
     common: dict[str, Any] = {"binary_dir": binary_dir, "releases": release.base, "on_download": downloaded.append}
     if "resolve" in step:
         resolve = step["resolve"]
         return _binary.resolve(**common, backend=resolve.get("backend"), download=resolve.get("download", True))
     if "listDevices" in step:
         return _binary.list_devices(**common, download=step["listDevices"].get("download", True))
+    if "bundle" in step:
+        spec = step["bundle"]
+        models = support.temp("models")
+        try:
+            return _client._bundle(
+                models=spec.get("models"),
+                platform=spec.get("platform"),
+                backends=spec.get("backends"),
+                binary_dir=binary_dir if "backends" in spec else None,
+                model_dir=models,
+                hf_token=None,
+                on_progress=None,
+                runner=_client._Runner(backend="cpu", binary_dir=runner, releases=release.base, engine="fake"),
+            )
+        finally:
+            support.remove(models)
     if "defaultBinaryDir" in step:
         default = step["defaultBinaryDir"]
         with environment(default["env"]):
@@ -184,14 +209,14 @@ def call(release: Release, step: dict[str, Any], binary_dir: str, downloaded: li
     return None
 
 
-def run_step(release: Release, step: dict[str, Any], binary_dir: str) -> None:
+def run_step(release: Release, step: dict[str, Any], binary_dir: str, runner: str) -> None:
     prepare(release, step, binary_dir)
     release.requests.clear()
     downloaded: list[ggen.DownloadProgress] = []
     value: Any = None
     error: Exception | None = None
     try:
-        value = call(release, step, binary_dir, downloaded)
+        value = call(release, step, binary_dir, runner, downloaded)
     except Exception as e:
         error = e
     expect = step.get("expect", {})
@@ -230,14 +255,14 @@ CASES: list[dict[str, Any]] = FIXTURES["cases"]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_case(release: Release, case: dict[str, Any]) -> None:
+def test_case(release: Release, runner: str, case: dict[str, Any]) -> None:
     if any(PLATFORM.startswith(prefix) for prefix in case.get("skip", [])):
         pytest.skip(f"not on {PLATFORM}")
     directory = support.temp("binaries")
     release.manifest = {"status": 404}
     try:
         for step in case["steps"]:
-            run_step(release, substitute(step, directory), directory)
+            run_step(release, substitute(step, directory), directory, runner)
     finally:
         support.remove(directory)
 
@@ -303,3 +328,29 @@ def test_a_stop_ends_the_download_with_stopped() -> None:
     finally:
         server.shutdown()
         support.remove(directory)
+
+
+def test_a_bundle_that_fails_without_stderr_is_binary_unavailable() -> None:
+    runner = support.temp("silent")
+    out = support.temp("bundle")
+    try:
+        bin_dir = os.path.join(runner, f"{PLATFORM}-cpu", "bin")
+        os.makedirs(bin_dir)
+        path = os.path.join(bin_dir, "ggen")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(f'#!/bin/sh\n[ "$1" = --version ] && {{ echo "ggen {VERSION}"; exit; }}\nexit 1\n')
+        os.chmod(path, 0o755)
+        with pytest.raises(ggen.GGenError) as raised:
+            _binary.place_binaries(
+                binary_dir=out,
+                platform=PLATFORM,
+                backends=["cpu"],
+                runner_dir=runner,
+                runner_backend="cpu",
+                releases="http://127.0.0.1:1",
+            )
+        assert raised.value.code == "BINARY_UNAVAILABLE"
+        assert raised.value.message.endswith("exited with 1")
+        assert raised.value.stderr == ""
+    finally:
+        support.remove(runner, out)

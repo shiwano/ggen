@@ -20,7 +20,7 @@ pub struct Error {
     pub field: Option<String>,
     /// The log of a failed job.
     pub log: Vec<LogRecord>,
-    /// The end of the process's stderr, for [`Code::ProcessExited`].
+    /// The end of the process's stderr, for [`Code::ProcessExited`] and a failed `ggen bundle`.
     pub stderr: Option<String>,
 }
 

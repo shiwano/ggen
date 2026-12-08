@@ -424,18 +424,21 @@ export interface components {
             field?: string;
             message: string;
         };
-        /** @description Downloads the default components of a family, with any given here in their place, without generating. */
-        FetchRequest: {
+        FetchModel: {
             components?: {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            family: "krea2" | "minimax_h3" | "minimax_h3_image" | "qwen_image_2_1" | "moss_image" | "flux3" | "z_image" | "ideogram4" | "fibo2" | "anima" | "ltx2" | "seedvr2" | "relay_vsr" | "kandinsky_imagesr" | "stable_audio" | "zonos2" | "fish_drama3" | "qwen3_tts" | "zonos3" | "voxcpm2" | "irodori_tts" | "ace_step" | "yue2" | "minimax_music3" | "moss_soundeffect";
+            kind: "ace_step/audio.generate" | "anima/image.generate" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image_2_1/image.edit" | "qwen_image_2_1/image.generate" | "relay_vsr/video.upscale" | "seedvr2/video.upscale" | "stable_audio/audio.generate" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+        };
+        /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without generating. */
+        FetchRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "fetch";
+            model: components["schemas"]["FetchModel"];
         };
         Fibo2ImageEditRequest: {
             components?: {

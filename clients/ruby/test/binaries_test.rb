@@ -86,6 +86,8 @@ class BinariesTest < Minitest::Test
   end.freeze
 
   RELEASE = Release.new(FILES)
+  RUNNER = Support.binary_dir
+  Minitest.after_run { FileUtils.rm_rf(RUNNER) }
 
   def entry(spec, path)
     return { url: "#{RELEASE.base}/status/#{spec['status']}", sha256: "0" * 64, size: 1 } if spec.is_a?(Hash) &&
@@ -146,9 +148,22 @@ class BinariesTest < Minitest::Test
       GGen::Binary.resolve(**options, backend: resolve["backend"], download: resolve.fetch("download", true))
     elsif (list = step["listDevices"])
       GGen::Binary.list_devices(**options, download: list.fetch("download", true))
+    elsif (bundle = step["bundle"])
+      run_bundle(bundle, binary_dir)
     elsif (default = step["defaultBinaryDir"])
       with_env(default["env"]) { GGen::Binary::Resolved.new(path: GGen::Binary.default_binary_dir(default["version"]), backend: nil) }
     end
+  end
+
+  def run_bundle(bundle, binary_dir)
+    model_dir = Support.temp("models")
+    runner = { binary_dir: RUNNER, backend: "cpu", releases: RELEASE.base, engine: "fake" }
+    models = bundle["models"]&.map { |m| m.is_a?(Hash) ? m.transform_keys(&:to_sym) : m }
+    GGen.bundle_with(runner, models: models, platform: bundle["platform"],
+                             backends: bundle["backends"], binary_dir: bundle["backends"] && binary_dir,
+                             model_dir: model_dir)
+  ensure
+    FileUtils.rm_rf(model_dir)
   end
 
   def run_step(step, binary_dir)

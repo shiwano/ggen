@@ -101,7 +101,7 @@ class ConformanceTest < Minitest::Test
       ggen = self.class.ggen
       start = lambda do
         job = if c["fetch"]
-                ggen.submit_fetch(c["fetch"], on_log: on_log, &on_progress)
+                ggen.submit_fetch(c["fetch"], components: c["components"], on_log: on_log, &on_progress)
               else
                 ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]), params: c["params"] || {},
                                        formats: c["formats"], on_log: on_log, &on_progress)

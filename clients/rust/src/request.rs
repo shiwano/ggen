@@ -130,25 +130,47 @@ fn media_ref(value: Value) -> Value {
     }
 }
 
-/// Downloads the default components of `family`, with any of `components` in their place.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+/// Downloads the components `kind` loads, the defaults with any of `components` in their place.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct FetchRequest {
-    pub family: String,
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub kind: String,
     pub components: BTreeMap<String, ComponentWithLoras>,
 }
 
+impl FetchRequest {
+    /// Puts `component` in place of the default of `key`.
+    pub fn component(
+        mut self,
+        key: impl Into<String>,
+        component: impl Into<ComponentWithLoras>,
+    ) -> Self {
+        self.components.insert(key.into(), component.into());
+        self
+    }
+}
+
 impl From<&str> for FetchRequest {
-    fn from(family: &str) -> Self {
-        family.to_owned().into()
+    fn from(kind: &str) -> Self {
+        kind.to_owned().into()
     }
 }
 
 impl From<String> for FetchRequest {
-    fn from(family: String) -> Self {
+    fn from(kind: String) -> Self {
         Self {
-            family,
+            kind,
             components: BTreeMap::new(),
+        }
+    }
+}
+
+impl From<Component> for ComponentWithLoras {
+    fn from(c: Component) -> Self {
+        Self {
+            file: c.file,
+            sha256: c.sha256,
+            url: c.url,
+            loras: Vec::new(),
         }
     }
 }
@@ -159,7 +181,25 @@ impl Request for FetchRequest {
     type Result = ();
 
     fn encode(&self) -> Result<Value> {
-        encode("fetch", self)
+        #[derive(Serialize)]
+        struct Model<'a> {
+            kind: &'a str,
+            #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+            components: &'a BTreeMap<String, ComponentWithLoras>,
+        }
+        #[derive(Serialize)]
+        struct Fetch<'a> {
+            model: Model<'a>,
+        }
+        encode(
+            "fetch",
+            &Fetch {
+                model: Model {
+                    kind: &self.kind,
+                    components: &self.components,
+                },
+            },
+        )
     }
 
     fn decode(_: RawResult) -> Result<()> {

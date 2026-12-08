@@ -59,9 +59,14 @@ public class ConformanceTests
         Exception? error = null;
         try
         {
-            if (c.TryGetProperty("fetch", out var family))
+            if (c.TryGetProperty("fetch", out var kind))
             {
-                await ggen.FetchAsync(new GGenFetchRequest(family.GetString()!), options, cancel.Token);
+                var fetch = new GGenFetchRequest(kind.GetString()!);
+                if (c.TryGetProperty("components", out var components))
+                {
+                    fetch.Components = components.EnumerateObject().ToDictionary(p => p.Name, p => GGenComponentWithLoras.Read(p.Value));
+                }
+                await ggen.FetchAsync(fetch, options, cancel.Token);
             }
             else
             {

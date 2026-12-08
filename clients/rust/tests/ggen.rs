@@ -439,6 +439,20 @@ async fn options_of_a_local_session_are_refused_with_url_and_api_key_without_it(
     );
 }
 
+#[tokio::test]
+async fn bundle_takes_binary_dir_and_backends_together() {
+    let mut dirs = Dirs::default();
+    let cases = [
+        (GGen::bundle().binary_dir(dirs.new_dir()), "backends"),
+        (GGen::bundle().backend(ggen_rs::Backend::Cpu), "binaryDir"),
+    ];
+    for (bundle, field) in cases {
+        let e = code(bundle.await, Code::InputInvalid);
+        assert_eq!(e.field.as_deref(), Some(field));
+        assert_eq!(e.message, "binaryDir, backends: only together");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn health_reports_the_device_and_the_loaded_model_and_fails_once_closed() {
     let mut dirs = Dirs::default();
@@ -456,12 +470,21 @@ async fn health_reports_the_device_and_the_loaded_model_and_fails_once_closed() 
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn fetch_downloads_the_weights_of_a_family() {
+async fn fetch_downloads_the_weights_of_a_kind() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();
-    ggen.fetch("krea2").await.unwrap();
-    let e = code(ggen.fetch("nope").await, Code::Unsupported);
-    assert_eq!(e.field.as_deref(), Some("family"));
+    ggen.fetch("krea2/image.generate").await.unwrap();
+    let vae = ggen_rs::FetchRequest::from("krea2/image.generate").component(
+        "vae",
+        ggen_rs::Component {
+            file: Some("my/vae.safetensors".into()),
+            ..Default::default()
+        },
+    );
+    let e = code(ggen.fetch(vae).await, Code::ModelUnavailable);
+    assert_eq!(e.field.as_deref(), Some("model.components.vae"));
+    let e = code(ggen.fetch("nope/image.generate").await, Code::Unsupported);
+    assert_eq!(e.field.as_deref(), Some("model.kind"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

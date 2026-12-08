@@ -44,7 +44,7 @@ enum Cli {
     Serve(ServeArgs),
     /// Exchange JSON lines over stdin and stdout
     Session(SessionArgs),
-    /// Download the default weights of families
+    /// Download the default weights of kinds
     Fetch(FetchArgs),
     /// List the GPU backends this machine can run
     Devices,
@@ -56,7 +56,7 @@ enum Cli {
 
 #[derive(clap::Args)]
 struct BundleArgs {
-    families: Vec<String>,
+    kinds: Vec<String>,
     #[arg(long, requires = "backends")]
     binary_dir: Option<PathBuf>,
     #[arg(long, default_value_t = ggen::bundle::platform(),
@@ -76,7 +76,7 @@ struct BundleArgs {
 #[derive(clap::Args)]
 struct FetchArgs {
     #[arg(required = true)]
-    families: Vec<String>,
+    kinds: Vec<String>,
     #[arg(long)]
     model_dir: Vec<PathBuf>,
     #[arg(long = "allow-download-host")]
@@ -779,11 +779,7 @@ fn session(args: SessionArgs) -> i32 {
 
 fn fetch(args: FetchArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let dirs = model_dirs(args.model_dir)?;
-    exit_on_error(fetch_families(
-        dirs,
-        args.allow_download_hosts,
-        args.families,
-    ))
+    exit_on_error(fetch_kinds(dirs, args.allow_download_hosts, args.kinds))
 }
 
 fn exit_on_error(
@@ -796,17 +792,13 @@ fn exit_on_error(
     Ok(())
 }
 
-fn fetch_families(
-    dirs: Vec<PathBuf>,
-    hosts: Vec<String>,
-    families: Vec<String>,
-) -> Result<(), Error> {
+fn fetch_kinds(dirs: Vec<PathBuf>, hosts: Vec<String>, kinds: Vec<String>) -> Result<(), Error> {
     let (jobs, worker) = Jobs::start(dirs, "cpu".into(), hosts);
     watch_stop_signals();
     let mut result = Ok(());
-    for family in families {
-        let id = format!("fetch-{family}");
-        let body = json!({"kind": ggen::operations::FETCH, "family": family});
+    for (i, kind) in kinds.into_iter().enumerate() {
+        let id = format!("fetch-{i}");
+        let body = json!({"kind": ggen::operations::FETCH, "model": {"kind": kind}});
         let mut job = match jobs.submit(&id, body) {
             Ok(submission) => submission.job,
             Err(error) => {
@@ -825,7 +817,7 @@ fn fetch_families(
             let progress = &job["progress"];
             if !progress.is_null() && *progress != reported {
                 eprintln!(
-                    "{family}: {} {}/{}",
+                    "{kind}: {} {}/{}",
                     progress["stage"].as_str().unwrap_or_default(),
                     progress["completed"],
                     progress["total"]
@@ -838,7 +830,7 @@ fn fetch_families(
             result = Err(Error::from_detail(&job["error"]).unwrap_or_else(Error::cancelled));
             break;
         }
-        eprintln!("{family}: done");
+        eprintln!("{kind}: done");
     }
     jobs.stop();
     if worker.join().is_err() {
@@ -848,8 +840,8 @@ fn fetch_families(
 }
 
 fn bundle(args: BundleArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    if args.families.is_empty() && args.binary_dir.is_none() {
-        return Err("pass families, --binary-dir, or both".into());
+    if args.kinds.is_empty() && args.binary_dir.is_none() {
+        return Err("pass kinds, --binary-dir, or both".into());
     }
     if let Some(binary_dir) = &args.binary_dir {
         let manifest = ggen::bundle::read_manifest(&args.manifest)?;
@@ -870,15 +862,11 @@ fn bundle(args: BundleArgs) -> Result<(), Box<dyn std::error::Error + Send + Syn
             }
         }
     }
-    if args.families.is_empty() {
+    if args.kinds.is_empty() {
         return Ok(());
     }
     let dirs = model_dirs(args.model_dir)?;
-    exit_on_error(fetch_families(
-        dirs,
-        args.allow_download_hosts,
-        args.families,
-    ))
+    exit_on_error(fetch_kinds(dirs, args.allow_download_hosts, args.kinds))
 }
 
 fn main() -> std::process::ExitCode {

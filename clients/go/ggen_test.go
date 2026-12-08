@@ -20,14 +20,14 @@ import (
 func image(seed int64) Krea2ImageGenerate {
 	return Krea2ImageGenerate{
 		Inputs: Krea2ImageGenerateInputs{Prompt: "A white ceramic teapot.", Width: 256, Height: 256},
-		Params: Krea2ImageGenerateParams{Seed: Ptr(seed)},
+		Params: Krea2ImageGenerateParams{Seed: new(seed)},
 	}
 }
 
 func rain() StableAudioAudioGenerate {
 	return StableAudioAudioGenerate{
 		Inputs: StableAudioAudioGenerateInputs{Prompt: "Rain."},
-		Params: StableAudioAudioGenerateParams{Steps: Ptr(1000)},
+		Params: StableAudioAudioGenerateParams{Steps: new(1000)},
 	}
 }
 
@@ -131,7 +131,7 @@ func TestJobsRunConcurrentlyAndReportStatusAndProgress(t *testing.T) {
 		})
 	})
 	req := image(1)
-	req.Params.Steps = Ptr(3)
+	req.Params.Steps = new(3)
 	res, err := g.Generate(ctx, req, WithProgress(func(p Progress) { seen = append(seen, p) }))
 	wg.Wait()
 	if err != nil || speechErr != nil {
@@ -243,7 +243,7 @@ func TestAJobIDResubmittedWhileRunningIsAConflict(t *testing.T) {
 	g := openFake(t)
 	ctx := context.Background()
 	req := image(1)
-	req.Params.Steps = Ptr(10)
+	req.Params.Steps = new(10)
 	started := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
@@ -277,7 +277,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	ctx := context.Background()
 	video := Ltx2VideoGenerate{
 		Inputs: Ltx2VideoGenerateInputs{Prompt: "Steam.", Width: 64, Height: 64},
-		Params: Ltx2VideoGenerateParams{Length: Ptr(9)},
+		Params: Ltx2VideoGenerateParams{Length: new(9)},
 	}
 	webm, err := g.Generate(ctx, video)
 	if err != nil {
@@ -297,7 +297,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	if frames.Request.Formats.Images != "png" || frames.Request.Params.Seed == nil || *frames.Request.Params.Steps <= 0 {
 		t.Fatalf("request: %+v", frames.Request)
 	}
-	video.Formats = VideoFormats{Image: "png", Frame: Ptr(3)}
+	video.Formats = VideoFormats{Image: "png", Frame: new(3)}
 	frame, err := g.Generate(ctx, video)
 	if err != nil {
 		t.Fatal(err)
@@ -438,6 +438,21 @@ func TestTheRequestOfAResultHasTheUploadOfEachMediaInput(t *testing.T) {
 	}
 }
 
+func TestBundleTakesBinaryDirAndBackendsTogether(t *testing.T) {
+	for _, c := range []struct {
+		options BundleOptions
+		field   string
+	}{
+		{BundleOptions{BinaryDir: t.TempDir()}, "backends"},
+		{BundleOptions{Backends: []string{"cpu"}}, "binaryDir"},
+	} {
+		err := Bundle(context.Background(), c.options)
+		if e := wantCode(t, err, CodeInputInvalid); e.Field != c.field || e.Message != "binaryDir, backends: only together" {
+			t.Fatalf("got %+v", e)
+		}
+	}
+}
+
 func TestDownloadFalseFetchesNoWeights(t *testing.T) {
 	g := openFake(t, WithDownload(false))
 	_, err := g.Generate(context.Background(), image(1))
@@ -499,13 +514,13 @@ func TestHealthReportsTheDeviceAndTheLoadedModelAndFailsOnceClosed(t *testing.T)
 	}
 }
 
-func TestFetchDownloadsTheWeightsOfAFamily(t *testing.T) {
+func TestFetchDownloadsTheWeightsOfAKind(t *testing.T) {
 	g := openFake(t)
-	if err := g.Fetch(context.Background(), FetchRequest{Family: "krea2"}); err != nil {
+	if err := g.Fetch(context.Background(), FetchRequest{Kind: "krea2/image.generate"}); err != nil {
 		t.Fatal(err)
 	}
-	err := g.Fetch(context.Background(), FetchRequest{Family: "nope"})
-	if e := wantCode(t, err, CodeUnsupported); e.Field != "family" {
+	err := g.Fetch(context.Background(), FetchRequest{Kind: "nope"})
+	if e := wantCode(t, err, CodeUnsupported); e.Field != "model.kind" {
 		t.Fatalf("field: %s", e.Field)
 	}
 }

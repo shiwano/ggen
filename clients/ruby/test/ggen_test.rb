@@ -274,6 +274,14 @@ class GGenTest < Minitest::Test
     assert_equal %w[INPUT_INVALID api_key], [local.code, local.field]
   end
 
+  def test_bundle_takes_binary_dir_and_backends_together
+    [[{ binary_dir: @out }, "backends"], [{ backends: ["cpu"] }, "binary_dir"]].each do |options, field|
+      error = assert_raises(GGen::Error) { GGen.bundle(**options) }
+      assert_equal ["INPUT_INVALID", field, "binary_dir, backends: only together"],
+                   [error.code, error.field, error.message]
+    end
+  end
+
   def test_an_unknown_backend_is_refused
     error = assert_raises(GGen::Error) { start(backend: "opengl") }
     assert_equal %w[INPUT_INVALID backend], [error.code, error.field]

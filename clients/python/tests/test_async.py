@@ -169,7 +169,7 @@ def test_outputs_are_read_and_saved_without_blocking_the_loop(options: dict[str,
             assert len(data) == result.image.size
             saved = await result.image.save_async(os.path.join(out, "teapot.png"))
             assert result.image.file == saved
-            await g.fetch("krea2")
+            await g.fetch("krea2/image.generate")
             assert (await g.health())["loaded"]["family"] == "krea2"
 
     try:

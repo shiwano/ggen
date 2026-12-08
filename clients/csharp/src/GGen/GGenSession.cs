@@ -43,6 +43,37 @@ public sealed class GGenOptions
     internal BinaryOptions Binary() => new(BinaryDir, Download, DownloadProgress, Releases);
 }
 
+/// <summary>The options of <see cref="GGenSession.BundleAsync(GGenBundleOptions, CancellationToken)"/>: the binaries of a platform and the weights of models to ship with an app.</summary>
+public sealed class GGenBundleOptions
+{
+    /// <summary>The models whose weights go to <see cref="ModelDirs"/>, each a kind with any components in place of its defaults. A kind string converts to one.</summary>
+    public IList<GGenFetchRequest> Models { get; set; } = new List<GGenFetchRequest>();
+
+    /// <summary>The platform of the binaries: <c>linux-x86_64</c>, <c>windows-x86_64</c> or <c>darwin-arm64</c>. <c>null</c> is this machine's.</summary>
+    public string? Platform { get; set; }
+
+    /// <summary>The backends whose binaries go to <see cref="BinaryDir"/>, given with it.</summary>
+    public IList<GGenBackend> Backends { get; set; } = new List<GGenBackend>();
+
+    /// <summary>Where the binaries go, given with <see cref="Backends"/>.</summary>
+    public string? BinaryDir { get; set; }
+
+    /// <summary>Each is passed as <c>--model-dir</c>. Empty takes the binary's default, <c>~/.cache/ggen/models</c>.</summary>
+    public IList<string> ModelDirs { get; set; } = new List<string>();
+
+    /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
+    public string? HfToken { get; set; }
+
+    /// <summary>Reports each progress of fetching a model.</summary>
+    public IProgress<GGenBundleProgress>? Progress { get; set; }
+}
+
+/// <summary>The progress of fetching the weights of <see cref="Kind"/>.</summary>
+public sealed record GGenBundleProgress(string Kind, GGenProgress Progress);
+
+/// <summary>The binary that runs <see cref="GGenSession.BundleAsync(GGenBundleOptions, CancellationToken)"/>.</summary>
+internal sealed record BundleRunner(string? BinaryDir, GGenBackend Backend, string? Releases, string? Engine);
+
 /// <summary>The options of a job.</summary>
 public sealed class GGenJobOptions
 {
@@ -155,6 +186,64 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     public static async Task<IReadOnlyList<GGenDevice>> ListDevicesAsync(GGenOptions? options = null, CancellationToken cancellationToken = default) =>
         await Resolver.ListDevices((options ?? new GGenOptions()).Binary(), cancellationToken).ConfigureAwait(false);
 
+    /// <summary>
+    /// Writes the binaries of <see cref="GGenBundleOptions.Backends"/> for <see cref="GGenBundleOptions.Platform"/> to
+    /// <see cref="GGenBundleOptions.BinaryDir"/> and the weights of <see cref="GGenBundleOptions.Models"/> to
+    /// <see cref="GGenBundleOptions.ModelDirs"/>, with the CPU binary of this machine, Metal's on macOS arm64.
+    /// </summary>
+    /// <param name="options">What to bundle.</param>
+    /// <param name="cancellationToken">Stops the bundling.</param>
+    public static Task BundleAsync(GGenBundleOptions options, CancellationToken cancellationToken = default) =>
+        BundleAsync(options, new BundleRunner(null, Backends.Relay(Os.Platform() ?? throw Binary.Unavailable("unsupported platform")), null, null), cancellationToken);
+
+    internal static async Task BundleAsync(GGenBundleOptions options, BundleRunner runner, CancellationToken cancellationToken)
+    {
+        if ((options.BinaryDir == null) != (options.Backends.Count == 0))
+        {
+            var field = options.BinaryDir == null ? "binaryDir" : "backends";
+            throw new GGenException(GGenErrorCode.InputInvalid, "binaryDir, backends: only together", field);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (options.BinaryDir != null)
+        {
+            var platform = options.Platform ?? Os.Platform() ?? throw Binary.Unavailable("unsupported platform");
+            var binary = new BinaryOptions(runner.BinaryDir, true, null, runner.Releases);
+            await Binary.PlaceBinaries(binary, runner.Backend, platform, options.Backends, options.BinaryDir, cancellationToken).ConfigureAwait(false);
+        }
+        if (options.Models.Count == 0)
+        {
+            return;
+        }
+        var open = new GGenOptions
+        {
+            BinaryDir = runner.BinaryDir,
+            Backend = runner.Backend,
+            Engine = runner.Engine,
+            ModelDirs = options.ModelDirs.ToList(),
+            HfToken = options.HfToken,
+            Releases = runner.Releases,
+        };
+        var session = await OpenAsync(open, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            foreach (var model in options.Models)
+            {
+                var report = options.Progress;
+                var progress = report == null ? null : new BundleReporter(p => report.Report(new GGenBundleProgress(model.Kind, p)));
+                await session.FetchAsync(model, new GGenJobOptions { Progress = progress }, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            await session.CloseAsync().ConfigureAwait(false);
+        }
+    }
+
+    private sealed class BundleReporter(Action<GGenProgress> report) : IProgress<GGenProgress>
+    {
+        public void Report(GGenProgress value) => report(value);
+    }
+
     /// <summary>Runs a job of <paramref name="request"/>. Cancelling the token cancels the job. Several may run at once.</summary>
     public Task<TResult> GenerateAsync<TResult>(GGenRequest<TResult> request, IProgress<GGenProgress>? progress = null, CancellationToken cancellationToken = default) =>
         GenerateAsync(request, new GGenJobOptions { Progress = progress }, cancellationToken);
@@ -235,11 +324,11 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         }
     }
 
-    /// <summary>Downloads the default weights of <paramref name="family"/> without generating.</summary>
-    public Task FetchAsync(string family, IProgress<GGenProgress>? progress = null, CancellationToken cancellationToken = default) =>
-        GenerateAsync(new GGenFetchRequest(family), new GGenJobOptions { Progress = progress }, cancellationToken);
+    /// <summary>Downloads the default weights <paramref name="kind"/> loads without generating.</summary>
+    public Task FetchAsync(string kind, IProgress<GGenProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        GenerateAsync(new GGenFetchRequest(kind), new GGenJobOptions { Progress = progress }, cancellationToken);
 
-    /// <summary>Downloads the default weights of a family, with any components in their place, without generating.</summary>
+    /// <summary>Downloads the weights a kind loads, the defaults with any components in their place, without generating.</summary>
     public Task FetchAsync(GGenFetchRequest request, GGenJobOptions options, CancellationToken cancellationToken = default) =>
         GenerateAsync(request, options, cancellationToken);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GGen\Internal;
 
+use GGen\Cancellation;
 use GGen\Device;
 use GGen\DownloadProgress;
 use GGen\GGenException;
@@ -335,11 +336,39 @@ final class Binary
     }
 
     /**
-     * Runs `binary` with `args` and returns its stdout.
+     * `ggen bundle`, run by the binary `resolve` finds with `runner`, with the release manifest of this version.
+     *
+     * @param array{binaryDir?: string|null, backend: string, releases?: string|null} $runner
+     * @param list<string>                                                           $backends
+     */
+    public static function placeBinaries(array $runner, string $platform, array $backends, string $binaryDir, ?Cancellation $cancellation): void
+    {
+        $releases = $runner['releases'] ?? null;
+        $args = ['bundle', '--binary-dir', $binaryDir, '--platform', $platform];
+        foreach ($backends as $backend) {
+            array_push($args, '--backend', $backend);
+        }
+        array_push($args, '--manifest', ($releases ?? self::RELEASES) . '/v' . Version::SERVER . '/' . self::MANIFEST);
+        $resolved = self::resolve($runner['binaryDir'] ?? null, $runner['backend'], true, null, $releases);
+        try {
+            self::run($resolved['path'], $args, $cancellation);
+        } catch (GGenException $e) {
+            if ($e->errorCode !== 'PROCESS_EXITED' || $e->stderr === null) {
+                throw $e;
+            }
+            $lines = preg_split('/\r?\n/', trim($e->stderr)) ?: [];
+            $last = trim($e->stderr) === '' ? $e->getMessage() : (string) preg_replace('/^Error: /', '', (string) end($lines));
+            throw new GGenException('BINARY_UNAVAILABLE', $last, stderr: $e->stderr, previous: $e);
+        }
+    }
+
+    /**
+     * Runs `binary` with `args` and returns its stdout. Once `cancellation` is cancelled, the process
+     * is killed and `CANCELLED` is thrown.
      *
      * @param list<string> $args
      */
-    public static function run(string $binary, array $args): string
+    public static function run(string $binary, array $args, ?Cancellation $cancellation = null): string
     {
         $command = implode(' ', [$binary, ...$args]);
         $stdout = tempnam(sys_get_temp_dir(), 'ggen-out-');
@@ -360,7 +389,7 @@ final class Binary
                 throw new GGenException('PROCESS_EXITED', "{$command}: " . Paths::lastError('cannot start the process'));
             }
             fclose($pipes[0]);
-            $status = proc_close($process);
+            $status = $cancellation === null ? proc_close($process) : self::wait($process, $command, $cancellation);
             if ($status !== 0) {
                 $tail = substr((string) @file_get_contents($stderr), -8192);
                 throw new GGenException('PROCESS_EXITED', "{$command} exited with {$status}", stderr: $tail);
@@ -373,6 +402,25 @@ final class Binary
                     @unlink($file);
                 }
             }
+        }
+    }
+
+    /** @param resource $process */
+    private static function wait($process, string $command, Cancellation $cancellation): int
+    {
+        while (true) {
+            $state = proc_get_status($process);
+            if (!$state['running']) {
+                proc_close($process);
+
+                return $state['signaled'] ? 128 + $state['termsig'] : $state['exitcode'];
+            }
+            if ($cancellation->isCancelled()) {
+                proc_terminate($process, 9);
+                proc_close($process);
+                throw new GGenException('CANCELLED', "{$command} was cancelled");
+            }
+            usleep(20_000);
         }
     }
 

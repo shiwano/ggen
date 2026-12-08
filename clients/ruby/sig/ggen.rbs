@@ -1,11 +1,14 @@
 class GGen
   type backend = "cpu" | "cuda" | "rocm" | "vulkan" | "metal"
+  type platform = "linux-x86_64" | "windows-x86_64" | "darwin-arm64"
   type path = String | Pathname
   type json = untyped
   type json_object = Hash[Symbol | String, json]
   type progress_block = ^(Progress) -> void
   type log_block = ^(LogRecord) -> void
   type download_block = ^(DownloadProgress) -> void
+  type model = { kind: String | Symbol, ?components: json_object? }
+  type runner = { ?binary_dir: String?, backend: backend, ?releases: String?, ?engine: "native" | "fake" | nil }
 
   VERSION: String
   SERVER_VERSION: String
@@ -28,6 +31,16 @@ class GGen
 
   def self.devices: (?binary_dir: path?, ?download: bool, ?on_download: download_block?) -> Array[Device]
 
+  def self.bundle: (?models: Array[String | Symbol | model]?, ?platform: platform | Symbol?,
+                    ?backends: Array[backend | Symbol]?, ?binary_dir: path?, ?model_dir: path | Array[path]?,
+                    ?hf_token: String?) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
+
+  def self.bundle_with: (runner runner, ?models: Array[String | Symbol | model]?, ?platform: platform | Symbol?,
+                         ?backends: Array[backend | Symbol]?, ?binary_dir: path?, ?model_dir: path | Array[path]?,
+                         ?hf_token: String?) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
+
+  def self.kind_and_components: (String | Symbol | model model) -> [String | Symbol, json_object?]
+
   def self.arguments: (String backend, url: String?, download: bool, model_dir: path | Array[path]?,
                        device: Integer?, engine: String | Symbol?, hf_token: String?, api_key: String?)
                       -> [Array[String], Hash[String, String]]
@@ -46,10 +59,10 @@ class GGen
   def submit: (String | Symbol kind, inputs: json_object, ?params: json_object?, ?formats: json_object?,
                ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Result]
 
-  def fetch: (String | Symbol family, ?components: json_object?, ?id: String?, ?on_log: log_block?)
+  def fetch: (String | Symbol kind, ?components: json_object?, ?id: String?, ?on_log: log_block?)
              ?{ (Progress) -> void } -> nil
 
-  def submit_fetch: (String | Symbol family, ?components: json_object?, ?id: String?, ?on_log: log_block?)
+  def submit_fetch: (String | Symbol kind, ?components: json_object?, ?id: String?, ?on_log: log_block?)
                     ?{ (Progress) -> void } -> Job[nil]
 
   def health: () -> json_object
@@ -307,7 +320,7 @@ class GGen
 
     def self?.windows?: () -> bool
 
-    def self?.relay_backend: () -> String
+    def self?.relay_backend: () -> backend
 
     def self?.default_binary_dir: (String version) -> String
 
@@ -338,7 +351,11 @@ class GGen
 
     def self?.check_version: (String binary, String version) -> void
 
+    def self?.place_binaries: (runner runner, platform: String, backends: Array[String], binary_dir: String) -> nil
+
     def self?.run: (String binary, Array[String] args) -> String
+
+    def self?.capture: (String binary, Array[String] args) -> [String, String, Process::Status]
 
     def self?.devices: (String binary) -> Array[Device]
 

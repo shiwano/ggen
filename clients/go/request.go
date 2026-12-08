@@ -3,6 +3,7 @@ package ggen
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 )
 
 // Request is a job request whose result is R: a generated kind such as Krea2ImageGenerate, or Raw.
@@ -72,9 +73,7 @@ func mediaRef(value any) any {
 			return v
 		}
 		video := make(map[string]any, len(v))
-		for key, item := range v {
-			video[key] = item
-		}
+		maps.Copy(video, v)
 		video["frames"] = mediaRef(frames)
 		if audio, ok := v["audio"]; ok && audio != nil {
 			video["audio"] = mediaRef(audio)
@@ -84,9 +83,10 @@ func mediaRef(value any) any {
 	return value
 }
 
-// FetchRequest downloads the default components of Family, with any of Components in their place.
+// FetchRequest downloads the components Kind loads, the defaults with any of Components in their
+// place. It is sent as {"kind": "fetch", "model": {"kind", "components"}}.
 type FetchRequest struct {
-	Family     string                        `json:"family"`
+	Kind       string                        `json:"kind"`
 	Components map[string]ComponentWithLoras `json:"components,omitempty"`
 }
 
@@ -161,9 +161,6 @@ type Lora struct {
 	URL      string   `json:"url,omitempty"`
 	Strength *float64 `json:"strength,omitempty"`
 }
-
-// Ptr returns a pointer to v, for an optional field.
-func Ptr[T any](v T) *T { return &v }
 
 // withKind encodes v, a JSON object, with "kind" first.
 func withKind(kind string, v any) (json.RawMessage, error) {

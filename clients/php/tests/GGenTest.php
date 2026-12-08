@@ -344,6 +344,15 @@ final class GGenTest extends TestCase
         $ggen->close();
     }
 
+    public function testBundleTakesBinaryDirAndBackendsTogether(): void
+    {
+        foreach ([[['binaryDir' => $this->out], 'backends'], [['backends' => ['cpu']], 'binaryDir']] as [$options, $field]) {
+            $error = self::error(static fn() => GGen::bundle(...$options));
+            self::assertSame('INPUT_INVALID', $error->errorCode);
+            self::assertSame($field, $error->field);
+        }
+    }
+
     public function testDownloadFalseFetchesNoWeights(): void
     {
         $ggen = $this->start(download: false);

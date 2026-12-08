@@ -347,6 +347,20 @@ TEST("options of a local session are refused with url, and api_key without it", 
   CHECK_EQ(key.field().value_or(""), std::string("api_key"));
 }
 
+TEST("bundle takes binary_dir and backends together") {
+  support::TempDir dir("bundle");
+  ggen::BundleOptions only_dir;
+  only_dir.binary_dir = dir.path();
+  auto missing_backends = error_of([&] { ggen::GGen::bundle(only_dir); });
+  CHECK_EQ(missing_backends.code(), std::string("INPUT_INVALID"));
+  CHECK_EQ(missing_backends.field().value_or(""), std::string("backends"));
+  ggen::BundleOptions only_backends;
+  only_backends.backends = {"cpu"};
+  auto missing_dir = error_of([&] { ggen::GGen::bundle(only_backends); });
+  CHECK_EQ(missing_dir.code(), std::string("INPUT_INVALID"));
+  CHECK_EQ(missing_dir.field().value_or(""), std::string("binary_dir"));
+}
+
 TEST("an unknown backend is refused", "server") {
   support::Fake fake;
   auto options = fake.options();
@@ -370,13 +384,13 @@ TEST("health reports the device and the loaded model, and fails once closed", "s
   error_of([&] { g.health(); });
 }
 
-TEST("fetch downloads the weights of a family", "server") {
+TEST("fetch downloads the weights of a kind", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
-  g.fetch("krea2");
+  g.fetch("krea2/image.generate");
   auto error = error_of([&] { g.fetch("nope"); });
   CHECK_EQ(error.code(), std::string("UNSUPPORTED"));
-  CHECK_EQ(error.field().value_or(""), std::string("family"));
+  CHECK_EQ(error.field().value_or(""), std::string("model.kind"));
 }
 
 TEST("a missing binary with download false is BINARY_UNAVAILABLE", "server") {

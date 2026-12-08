@@ -8,6 +8,7 @@ use GGen\Device;
 use GGen\DownloadProgress;
 use GGen\GGenException;
 use GGen\Internal\Binary;
+use GGen\Internal\Bundle;
 use GGen\Internal\Paths;
 use GGen\Version;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,12 +22,14 @@ final class BinariesTest extends TestCase
     private static array $files = [];
     private static string $release = '';
     private static string $base = '';
+    private static string $runner = '';
     /** @var resource|null */
     private static $server = null;
 
     public static function setUpBeforeClass(): void
     {
         self::$fixtures = self::fixtures();
+        self::$runner = Support::binaryDir();
         self::$files = [];
         foreach (self::$fixtures['binaries'] as $name => $binary) {
             self::$files["/binaries/{$name}"] = self::script($binary);
@@ -77,7 +80,7 @@ final class BinariesTest extends TestCase
             proc_close(self::$server);
             self::$server = null;
         }
-        Support::remove(self::$release);
+        Support::remove(self::$release, self::$runner);
     }
 
     /** @return array<string, mixed> */
@@ -263,6 +266,24 @@ final class BinariesTest extends TestCase
         }
         if (isset($step['listDevices'])) {
             return Binary::listDevices($binaryDir, $step['listDevices']['download'] ?? true, $onDownload, self::$base);
+        }
+        if (isset($step['bundle'])) {
+            $bundle = $step['bundle'];
+            $models = Support::temp('models');
+            try {
+                Bundle::run(
+                    ['binaryDir' => self::$runner, 'backend' => 'cpu', 'releases' => self::$base, 'engine' => 'fake'],
+                    $bundle['models'] ?? [],
+                    $bundle['platform'] ?? null,
+                    $bundle['backends'] ?? [],
+                    isset($bundle['backends']) ? $binaryDir : null,
+                    $models,
+                );
+            } finally {
+                Support::remove($models);
+            }
+
+            return null;
         }
         if (isset($step['defaultBinaryDir'])) {
             $default = $step['defaultBinaryDir'];

@@ -225,10 +225,30 @@ class GGen
       raise Error.new("BINARY_UNAVAILABLE", "#{binary} is ggen #{actual}, not #{version}; use another binary_dir")
     end
 
+    # `ggen bundle`, run by the binary `runner` resolves, with the release manifest of this version.
+    def place_binaries(runner, platform:, backends:, binary_dir:)
+      manifest = "#{runner[:releases] || RELEASES}/v#{SERVER_VERSION}/#{MANIFEST}"
+      args = ["bundle", "--binary-dir", binary_dir, "--platform", platform]
+      backends.each { |backend| args.push("--backend", backend) }
+      args.push("--manifest", manifest)
+      resolved = resolve(binary_dir: runner[:binary_dir], backend: runner[:backend], releases: runner[:releases])
+      begin
+        run(resolved.path, args)
+      rescue Error => e
+        stderr = e.stderr
+        raise if stderr.nil?
+
+        last = stderr.lines.map(&:strip).reject(&:empty?).last
+        raise Error.new("BINARY_UNAVAILABLE", last ? last.delete_prefix("Error: ") : e.message, stderr: stderr)
+      end
+      nil
+    end
+
+    # Kills the process when the calling thread is interrupted.
     def run(binary, args)
       command = [binary, *args].join(" ")
       stdout, stderr, status = begin
-        Open3.capture3([binary, binary], *args, stdin_data: "") # steep:ignore
+        capture(binary, args)
       rescue SystemCallError => e
         raise Error.new("PROCESS_EXITED", "#{command}: #{e.message}")
       end
@@ -238,6 +258,30 @@ class GGen
       end
 
       stdout
+    end
+
+    def capture(binary, args)
+      Open3.popen3([binary, binary], *args) do |stdin, out, err, wait| # steep:ignore
+        stdin.close
+        readers = [out, err].map do |io|
+          Thread.new do
+            Thread.current.report_on_exception = false
+            io.read
+          end
+        end
+        begin
+          [*readers.map(&:value), wait.value]
+        ensure
+          unless wait.join(0)
+            begin
+              Process.kill("KILL", wait.pid)
+            rescue SystemCallError
+              nil
+            end
+            wait.join
+          end
+        end
+      end
     end
 
     def devices(binary) = parse_devices(run(binary, ["devices"]))

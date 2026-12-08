@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GGen;
 
 use GGen\Internal\Binary;
+use GGen\Internal\Bundle;
 use GGen\Internal\Job;
 use GGen\Internal\Json;
 use GGen\Internal\Moves;
@@ -111,6 +112,34 @@ final class GGen
     }
 
     /**
+     * Writes the binaries of `backends` for `platform` to `binaryDir` and the weights of `models`,
+     * each a kind or `['kind' => ..., 'components' => ...]`, to `modelDir`, with the CPU binary of this machine, Metal's on macOS arm64.
+     * `binaryDir` and `backends` are given together.
+     *
+     * @param list<string|array{kind: string, components?: array<string, mixed>|null}> $models
+     * @param string|null                             $platform   `linux-x86_64`, `windows-x86_64` or `darwin-arm64`;
+     *                                                            defaults to this machine's
+     * @param list<string>                            $backends
+     * @param string|list<string>|null                $modelDir   defaults to the binary's default, `~/.cache/ggen/models`
+     * @param string|null                             $hfToken    passed to the process as `HF_TOKEN`
+     * @param (callable(string, Progress): void)|null $onProgress receives the kind and each `Progress` of its fetch
+     *
+     * @throws GGenException `CANCELLED` once `cancellation` is cancelled
+     */
+    public static function bundle(
+        array $models = [],
+        ?string $platform = null,
+        array $backends = [],
+        ?string $binaryDir = null,
+        string|array|null $modelDir = null,
+        ?string $hfToken = null,
+        ?callable $onProgress = null,
+        ?Cancellation $cancellation = null,
+    ): void {
+        Bundle::run(['backend' => Binary::relayBackend()], $models, $platform, $backends, $binaryDir, $modelDir, $hfToken, $onProgress, $cancellation);
+    }
+
+    /**
      * Runs a job and waits for it. `inputs`, `params`, `formats` and `components` take the keys of
      * the request JSON; a media input is a file path. `onProgress` receives each `Progress` and
      * `onLog` each `LogRecord` while the job runs; an exception they throw cancels the job and is
@@ -159,25 +188,26 @@ final class GGen
     }
 
     /**
-     * Downloads the default weights of `family` without generating, and waits for it.
+     * Downloads the weights `kind` loads, the defaults with `components` in their place, without
+     * generating, and waits for it. `components` takes the keys of the request JSON.
      *
      * @param array<string, mixed>|null        $components
      * @param (callable(Progress): void)|null  $onProgress
      * @param (callable(LogRecord): void)|null $onLog
      */
     public function fetch(
-        string $family,
+        string $kind,
         ?array $components = null,
         ?string $id = null,
         ?callable $onProgress = null,
         ?callable $onLog = null,
         ?Cancellation $cancellation = null,
     ): void {
-        $request = ['kind' => 'fetch', 'family' => $family];
+        $model = ['kind' => $kind];
         if ($components !== null) {
-            $request['components'] = Json::object($components);
+            $model['components'] = Json::object($components);
         }
-        $this->run($request, $id, $onProgress, $onLog, $cancellation);
+        $this->run(['kind' => 'fetch', 'model' => $model], $id, $onProgress, $onLog, $cancellation);
     }
 
     /**

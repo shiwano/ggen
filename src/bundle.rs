@@ -168,6 +168,7 @@ pub fn install(
             manifest["version"].as_str().unwrap_or_default()
         ));
     };
+    remove_interrupted(binary_dir, &key)?;
     let placed = || -> Result<bool, String> {
         if !dest.join(&executable).is_file() {
             return Ok(false);
@@ -227,6 +228,21 @@ pub fn install(
         ));
     }
     Ok(dest)
+}
+
+/// Removes the temporary directories of `key` that an interrupted run left in `binary_dir`.
+fn remove_interrupted(binary_dir: &Path, key: &str) -> Result<(), String> {
+    let Ok(entries) = fs::read_dir(binary_dir) else {
+        return Ok(());
+    };
+    let prefix = format!(".{key}-");
+    for entry in entries.flatten() {
+        if entry.file_name().to_string_lossy().starts_with(&prefix) {
+            let path = entry.path();
+            fs::remove_dir_all(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
+    }
+    Ok(())
 }
 
 fn hex(bytes: &[u8]) -> String {

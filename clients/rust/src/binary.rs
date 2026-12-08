@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -71,6 +71,30 @@ impl FromStr for Backend {
                 )
                 .with_field("backend")
             })
+    }
+}
+
+/// A platform of the binaries [`GGen::bundle`](crate::GGen::bundle) writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Platform {
+    LinuxX86_64,
+    WindowsX86_64,
+    DarwinArm64,
+}
+
+impl Platform {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Platform::LinuxX86_64 => "linux-x86_64",
+            Platform::WindowsX86_64 => "windows-x86_64",
+            Platform::DarwinArm64 => "darwin-arm64",
+        }
+    }
+}
+
+impl fmt::Display for Platform {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
     }
 }
 
@@ -343,9 +367,12 @@ pub(crate) async fn check_version(binary: &Path, version: &str) -> Result<(), Fa
     Ok(())
 }
 
-async fn run(binary: &Path, args: &[&str]) -> Result<Vec<u8>, Fail> {
+async fn run(binary: &Path, args: &[impl AsRef<OsStr>]) -> Result<Vec<u8>, Fail> {
     let command = std::iter::once(binary.display().to_string())
-        .chain(args.iter().map(|a| a.to_string()))
+        .chain(
+            args.iter()
+                .map(|a| a.as_ref().to_string_lossy().into_owned()),
+        )
         .collect::<Vec<_>>()
         .join(" ");
     let output = tokio::process::Command::new(binary)
@@ -366,12 +393,51 @@ async fn run(binary: &Path, args: &[&str]) -> Result<Vec<u8>, Fail> {
     Ok(output.stdout)
 }
 
+/// Runs `ggen bundle` with `runner`, taking the archives from the release manifest at `releases`.
+pub(crate) async fn place_binaries(
+    runner: &Path,
+    binary_dir: &Path,
+    platform: &str,
+    backends: &[Backend],
+    releases: &str,
+) -> Result<(), Error> {
+    let mut args: Vec<OsString> = vec![
+        "bundle".into(),
+        "--binary-dir".into(),
+        binary_dir.into(),
+        "--platform".into(),
+        platform.into(),
+    ];
+    for backend in backends {
+        args.extend(["--backend".into(), backend.as_str().into()]);
+    }
+    args.extend([
+        "--manifest".into(),
+        format!("{releases}/v{}/{MANIFEST_NAME}", crate::SERVER_VERSION).into(),
+    ]);
+    match run(runner, &args).await {
+        Ok(_) => Ok(()),
+        Err(Fail::GGen(Error {
+            message,
+            stderr: Some(stderr),
+            ..
+        })) => {
+            let message = match stderr.trim().lines().last() {
+                Some(last) => last.strip_prefix("Error: ").unwrap_or(last).to_owned(),
+                None => message,
+            };
+            Err(Error::new(Code::BinaryUnavailable, message).with_stderr(stderr))
+        }
+        Err(fail) => Err(fail.unavailable(&runner.display().to_string())),
+    }
+}
+
 pub(crate) async fn devices(binary: &Path) -> Result<Vec<Device>, Fail> {
     parse_devices(&run(binary, &["devices"]).await?)
 }
 
 pub(crate) async fn probe_devices(probe: &Path) -> Result<Vec<Device>, Fail> {
-    parse_devices(&run(probe, &[]).await?)
+    parse_devices(&run(probe, &[] as &[&str]).await?)
 }
 
 fn parse_devices(text: &[u8]) -> Result<Vec<Device>, Fail> {

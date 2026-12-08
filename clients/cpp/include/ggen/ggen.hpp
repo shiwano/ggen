@@ -212,6 +212,32 @@ struct DevicesOptions {
   std::stop_token stop_token{};
 };
 
+// A kind with the components that replace its defaults.
+struct Model {
+  std::string kind;
+  json components = nullptr;
+
+  Model(std::string kind, json components = nullptr) : kind(std::move(kind)), components(std::move(components)) {}
+  Model(const char* kind) : kind(kind) {}
+};
+
+// What to ship with an app. `models` have their weights fetched to `model_dirs`, which default to
+// the binary's default. With `binary_dir`, the binaries of `backends` for `platform`,
+// `linux-x86_64`, `windows-x86_64` or `darwin-arm64`, defaulting to this machine's, go to
+// `binary_dir`; the two come together. `hf_token` is passed to the process as `HF_TOKEN`.
+// `on_progress` receives the progress of each fetch with its kind. A stop request on `stop_token`
+// stops the bundle.
+struct BundleOptions {
+  std::vector<Model> models{};
+  std::string platform{};
+  std::vector<std::string> backends{};
+  std::filesystem::path binary_dir{};
+  std::vector<std::filesystem::path> model_dirs{};
+  std::optional<std::string> hf_token{};
+  std::function<void(const std::string& kind, const Progress&)> on_progress{};
+  std::stop_token stop_token{};
+};
+
 // Runs jobs in a `ggen session` child process, which lives until `close` or destruction.
 class GGen {
  public:
@@ -219,6 +245,9 @@ class GGen {
   static GGen open(Options options = {});
   // The devices of the backends this machine can run, as `ggen devices`.
   static std::vector<Device> devices(DevicesOptions options = {});
+  // Writes the binaries of `backends` to `binary_dir` and the weights of `models` to
+  // `model_dirs`, with the CPU binary of this machine, Metal on macOS arm64.
+  static void bundle(BundleOptions options);
 
   GGen(GGen&&) noexcept;
   GGen& operator=(GGen&&) noexcept;
@@ -231,9 +260,10 @@ class GGen {
   Result generate(std::string_view kind, GenerateOptions options = {});
   // Submits a job and returns at once.
   Job submit(std::string_view kind, GenerateOptions options = {});
-  // Downloads the default weights of `family` without generating, and waits for it.
-  void fetch(std::string_view family, FetchOptions options = {});
-  Job submit_fetch(std::string_view family, FetchOptions options = {});
+  // Downloads the weights `kind` loads, the defaults with `components` in their place, without
+  // generating, and waits for it.
+  void fetch(std::string_view kind, FetchOptions options = {});
+  Job submit_fetch(std::string_view kind, FetchOptions options = {});
 
   // The backend, the device that runs jobs, the devices with their free memory, and the loaded
   // model.

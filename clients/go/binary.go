@@ -262,6 +262,38 @@ func checkVersion(ctx context.Context, binary, version string) error {
 	return nil
 }
 
+// placeBinaries runs `ggen bundle` with the binary runner resolves and the release manifest of
+// ServerVersion.
+func placeBinaries(ctx context.Context, runner bundleRunner, platform string, backends []string, binaryDir string) error {
+	releases := runner.releases
+	if releases == "" {
+		releases = releasesURL
+	}
+	res, err := resolveBinary(ctx, binaryOptions{binaryDir: runner.binaryDir, download: true, releases: runner.releases}, runner.backend)
+	if err != nil {
+		return err
+	}
+	args := []string{"bundle", "--binary-dir", binaryDir, "--platform", platform}
+	for _, backend := range backends {
+		args = append(args, "--backend", backend)
+	}
+	args = append(args, "--manifest", releases+"/v"+ServerVersion+"/"+manifestName)
+	_, err = runArgs(ctx, res.path, args)
+	if err = settled(ctx, err); err != nil {
+		var e *Error
+		if errors.As(err, &e) && e.exited {
+			message := e.Message
+			if tail := strings.TrimSpace(e.Stderr); tail != "" {
+				lines := strings.Split(tail, "\n")
+				message = strings.TrimPrefix(strings.TrimSpace(lines[len(lines)-1]), "Error: ")
+			}
+			return &Error{Code: CodeBinaryUnavailable, Message: message, Stderr: e.Stderr}
+		}
+		return err
+	}
+	return nil
+}
+
 func runArgs(ctx context.Context, binary string, args []string) ([]byte, error) {
 	command := strings.Join(append([]string{binary}, args...), " ")
 	cmd := exec.CommandContext(ctx, binary, args...)
@@ -279,6 +311,7 @@ func runArgs(ctx context.Context, binary string, args []string) ([]byte, error) 
 		}
 		e := errorf(CodeProcessExited, "%s exited with %d", command, exit.ExitCode())
 		e.Stderr = string(tail)
+		e.exited = true
 		return nil, e
 	}
 	return stdout.Bytes(), nil
@@ -401,8 +434,7 @@ func unavailable(e entry, err error) error {
 	if err == nil {
 		return nil
 	}
-	var ggenErr *Error
-	if errors.As(err, &ggenErr) {
+	if _, ok := errors.AsType[*Error](err); ok {
 		return err
 	}
 	return errorf(CodeBinaryUnavailable, "%s: %v", e.URL, err)

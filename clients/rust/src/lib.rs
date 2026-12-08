@@ -43,7 +43,7 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 
-pub use binary::{Backend, Device, DownloadProgress};
+pub use binary::{Backend, Device, DownloadProgress, Platform};
 pub use error::{Code, Error, LogRecord, Result};
 pub use kinds::*;
 pub use outputs::{Audio, AudioTrack, File, Image, Images, Output, RawResult, Video};
@@ -53,7 +53,7 @@ pub use request::{
 };
 pub use version::{SERVER_VERSION, VERSION};
 
-use binary::{platform, relay_backend};
+use binary::{place_binaries, platform, relay_backend};
 use outputs::Moves;
 use resolver::{BinaryOptions, list_devices, resolve_binary};
 use session::{JobEvent, Session};
@@ -264,6 +264,22 @@ impl GGen {
         Builder::default().devices().await
     }
 
+    /// Writes the binaries of [`Bundle::backend`] for [`Bundle::platform`] to
+    /// [`Bundle::binary_dir`] and the weights of [`Bundle::model`] to [`Bundle::model_dir`], with
+    /// the CPU binary of this machine, Metal on macOS arm64. Awaiting it runs; dropping the
+    /// future stops it.
+    pub fn bundle<'a>() -> Bundle<'a> {
+        Bundle {
+            models: Vec::new(),
+            platform: None,
+            backends: Vec::new(),
+            binary_dir: None,
+            model_dirs: Vec::new(),
+            hf_token: None,
+            on_progress: None,
+        }
+    }
+
     /// The backend the session runs.
     pub fn backend(&self) -> Backend {
         self.session.backend
@@ -286,7 +302,7 @@ impl GGen {
         }
     }
 
-    /// A job that downloads the default weights of a family without generating.
+    /// A job that downloads the weights a kind loads without generating.
     pub fn fetch(&self, request: impl Into<FetchRequest>) -> Job<'_, FetchRequest> {
         self.generate(request.into())
     }
@@ -303,6 +319,166 @@ impl GGen {
     }
 }
 
+/// What to ship with an app: the binaries of a platform and the weights of families, from
+/// [`GGen::bundle`].
+#[must_use = "a bundle is written when it is awaited"]
+pub struct Bundle<'a> {
+    models: Vec<FetchRequest>,
+    platform: Option<Platform>,
+    backends: Vec<Backend>,
+    binary_dir: Option<PathBuf>,
+    model_dirs: Vec<PathBuf>,
+    hf_token: Option<String>,
+    on_progress: Option<FamilyCallback<'a>>,
+}
+
+/// The binary that runs [`Bundle`].
+#[doc(hidden)]
+#[derive(Clone, Debug, Default)]
+pub struct Runner {
+    pub binary_dir: Option<PathBuf>,
+    pub backend: Option<Backend>,
+    pub releases: Option<String>,
+    pub engine: Option<String>,
+}
+
+impl<'a> Bundle<'a> {
+    /// A kind whose weights, with its components, go to the model dir, once per call.
+    pub fn model(mut self, model: impl Into<FetchRequest>) -> Self {
+        self.models.push(model.into());
+        self
+    }
+
+    /// The platform of the binaries. The default is this machine's.
+    pub fn platform(mut self, platform: Platform) -> Self {
+        self.platform = Some(platform);
+        self
+    }
+
+    /// A backend whose binary goes to [`Bundle::binary_dir`], once per call; given with it.
+    pub fn backend(mut self, backend: Backend) -> Self {
+        self.backends.push(backend);
+        self
+    }
+
+    /// Where the binaries go, given with [`Bundle::backend`].
+    pub fn binary_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.binary_dir = Some(dir.into());
+        self
+    }
+
+    /// Passes `dir` as `--model-dir`, once per call. The default is the binary's,
+    /// `~/.cache/ggen/models`.
+    pub fn model_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.model_dirs.push(dir.into());
+        self
+    }
+
+    /// Passes `token` to the process as `HF_TOKEN`.
+    pub fn hf_token(mut self, token: impl Into<String>) -> Self {
+        self.hf_token = Some(token.into());
+        self
+    }
+
+    /// Calls `f` with the kind and each progress of fetching its weights.
+    pub fn on_progress(mut self, f: impl FnMut(&str, &Progress) + Send + 'a) -> Self {
+        self.on_progress = Some(Box::new(f));
+        self
+    }
+
+    #[doc(hidden)]
+    pub async fn run_with(self, runner: Runner) -> Result<()> {
+        let Bundle {
+            models,
+            platform: target,
+            backends,
+            binary_dir,
+            model_dirs,
+            hf_token,
+            mut on_progress,
+        } = self;
+        if binary_dir.is_none() != backends.is_empty() {
+            let field = if binary_dir.is_none() {
+                "binaryDir"
+            } else {
+                "backends"
+            };
+            return Err(
+                Error::new(Code::InputInvalid, "binaryDir, backends: only together")
+                    .with_field(field),
+            );
+        }
+        let backend = match runner.backend {
+            Some(backend) => backend,
+            None => relay_backend(platform()?),
+        };
+        let binary = BinaryOptions {
+            binary_dir: runner.binary_dir.clone(),
+            download: true,
+            on_download: None,
+            releases: runner.releases.clone(),
+        };
+        if let Some(dir) = binary_dir {
+            let target = match target {
+                Some(target) => target.as_str(),
+                None => platform()?,
+            };
+            let resolved = resolve_binary(binary, Some(backend)).await?;
+            let releases = runner.releases.as_deref().unwrap_or(binary::RELEASES_URL);
+            place_binaries(&resolved.path, &dir, target, &backends, releases).await?;
+        }
+        if models.is_empty() {
+            return Ok(());
+        }
+        let ggen = Builder {
+            model_dirs,
+            binary_dir: runner.binary_dir,
+            backend: Some(backend),
+            engine: runner.engine,
+            hf_token,
+            releases: runner.releases,
+            ..Builder::default()
+        }
+        .open()
+        .await?;
+        let fetched = async {
+            for model in &models {
+                let mut job = ggen.fetch(model.clone());
+                if let Some(f) = &mut on_progress {
+                    job = job.on_progress(move |p| f(&model.kind, p));
+                }
+                job.await?;
+            }
+            Ok(())
+        }
+        .await;
+        ggen.close().await;
+        fetched
+    }
+}
+
+impl<'a> IntoFuture for Bundle<'a> {
+    type Output = Result<()>;
+    type IntoFuture = Pin<Box<dyn Future<Output = Self::Output> + Send + 'a>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(self.run_with(Runner::default()))
+    }
+}
+
+impl fmt::Debug for Bundle<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Bundle")
+            .field("models", &self.models)
+            .field("platform", &self.platform)
+            .field("backends", &self.backends)
+            .field("binary_dir", &self.binary_dir)
+            .field("model_dirs", &self.model_dirs)
+            .field("hf_token", &self.hf_token.as_ref().map(|_| "…"))
+            .finish_non_exhaustive()
+    }
+}
+
 /// A job's status and the progress of its stage. `queue_position` is set while queued; `stage`,
 /// `completed` and `total` while running.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -315,6 +491,7 @@ pub struct Progress {
 }
 
 type Callback<'a, T> = Box<dyn FnMut(&T) + Send + 'a>;
+type FamilyCallback<'a> = Box<dyn FnMut(&str, &Progress) + Send + 'a>;
 
 /// A job of [`GGen::generate`] or [`GGen::fetch`], run by awaiting it.
 #[must_use = "a job runs when it is awaited"]

@@ -269,43 +269,6 @@ fn output_formats(
     Ok(formats)
 }
 
-pub fn families() -> Vec<&'static str> {
-    let mut families = Vec::new();
-    for operation in REGISTRY.iter() {
-        let family = operation["family"].as_str().unwrap();
-        if !families.contains(&family) {
-            families.push(family);
-        }
-    }
-    families
-}
-
-/// A component whose default differs from the default variant's is keyed `<variant>:<key>`.
-pub fn fetch_components(family: &str) -> serde_json::Map<String, Value> {
-    let mut operations: Vec<_> = REGISTRY
-        .iter()
-        .filter(|operation| operation["family"] == family)
-        .collect();
-    operations.sort_by_key(|operation| operation["variant"].is_string());
-    let mut components = serde_json::Map::new();
-    for operation in operations {
-        for (key, definition) in operation["components"].as_object().unwrap() {
-            let Some(default) = definition.get("default") else {
-                continue;
-            };
-            let key = match (components.get(key), operation["variant"].as_str()) {
-                (None, _) => key.clone(),
-                (Some(first), Some(variant)) if first["default"] != *default => {
-                    format!("{variant}:{key}")
-                }
-                _ => continue,
-            };
-            components.entry(key).or_insert_with(|| definition.clone());
-        }
-    }
-    components
-}
-
 fn validate_fetch(
     body: &Value,
     model_dirs: &[PathBuf],
@@ -314,34 +277,45 @@ fn validate_fetch(
     let fields = body.as_object().ok_or_else(|| invalid("body"))?;
     if let Some(key) = fields
         .keys()
-        .find(|key| !matches!(key.as_str(), "kind" | "family" | "components"))
+        .find(|key| !matches!(key.as_str(), "kind" | "model"))
     {
         return Err(invalid(key));
     }
-    let family = body["family"].as_str().ok_or_else(|| invalid("family"))?;
-    if !families().contains(&family) {
-        return Err(error(Code::Unsupported, "family", "unregistered value"));
+    let model = body["model"].as_object().ok_or_else(|| invalid("model"))?;
+    if let Some(key) = model
+        .keys()
+        .find(|key| !matches!(key.as_str(), "kind" | "components"))
+    {
+        return Err(invalid(&format!("model.{key}")));
     }
-    let given = match body.get("components") {
+    let kind = model
+        .get("kind")
+        .and_then(Value::as_str)
+        .ok_or_else(|| invalid("model.kind"))?;
+    let operation =
+        lookup(kind).ok_or_else(|| error(Code::Unsupported, "model.kind", "unregistered value"))?;
+    let given = match model.get("components") {
         None => &serde_json::Map::new(),
         Some(components) => components
             .as_object()
-            .ok_or_else(|| invalid("components"))?,
+            .ok_or_else(|| invalid("model.components"))?,
     };
-    let definitions = fetch_components(family);
+    let definitions = operation["components"].as_object().unwrap();
     if let Some(key) = given.keys().find(|key| !definitions.contains_key(*key)) {
-        return Err(invalid(&format!("components.{key}")));
+        return Err(invalid(&format!("model.components.{key}")));
     }
     let mut components = serde_json::Map::new();
-    for (key, definition) in &definitions {
-        let field = format!("components.{key}");
-        let value = given.get(key).unwrap_or(&definition["default"]);
+    for (key, definition) in definitions {
+        let Some(value) = given.get(key).or_else(|| definition.get("default")) else {
+            continue;
+        };
+        let field = format!("model.components.{key}");
         components.insert(
             key.clone(),
             component(value, definition, &field, model_dirs, hosts)?,
         );
     }
-    Ok(json!({"kind": FETCH, "family": family, "components": components}))
+    Ok(json!({"kind": FETCH, "model": {"kind": kind, "components": components}}))
 }
 
 pub fn validate(body: &Value, model_dirs: &[PathBuf]) -> Result<Value, Error> {

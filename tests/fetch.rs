@@ -103,11 +103,11 @@ fn fetch_reports_progress_resumes_and_names_gated_repositories() {
         json!({"file": format!("weights/{name}"), "url": format!("{base}/owner/repo/{name}"),
             "sha256": sha256(bytes)})
     };
-    let body = json!({"kind": "fetch", "family": "krea2", "components": {
+    let body = json!({"kind": "fetch", "model": {"kind": "krea2/image.generate", "components": {
         "diffusionModel": component("model", MODEL),
         "llm": component("llm", LLM),
         "vae": component("vae", VAE),
-    }});
+    }}});
     let unavailable = "503 Service Unavailable\r\nContent-Length: 0";
     let gated = "401 Unauthorized\r\nX-Error-Code: GatedRepo\r\nContent-Length: 0";
     let resume = Some("range: bytes=4-\r\nif-range: \"model\"");
@@ -168,7 +168,10 @@ fn fetch_reports_progress_resumes_and_names_gated_repositories() {
     );
 
     let created = jobs.submit("fetched", body.clone()).unwrap();
-    assert_eq!(created.job["request"]["family"], "krea2");
+    assert_eq!(
+        created.job["request"]["model"]["kind"],
+        "krea2/image.generate"
+    );
     let (job, seen) = finish(&jobs, "fetched");
     assert_eq!(job["status"], "succeeded", "{job}");
     assert_eq!(job["outputs"], json!([]));
@@ -187,9 +190,9 @@ fn fetch_reports_progress_resumes_and_names_gated_repositories() {
     let present = jobs
         .submit(
             "present",
-            json!({"kind": "fetch", "family": "krea2", "components": {
+            json!({"kind": "fetch", "model": {"kind": "krea2/image.generate", "components": {
             "diffusionModel": {"file": "weights/model"}, "llm": {"file": "weights/llm"},
-            "vae": {"file": "weights/vae"}}}),
+            "vae": {"file": "weights/vae"}}}}),
         )
         .unwrap();
     assert_eq!(
@@ -200,19 +203,22 @@ fn fetch_reports_progress_resumes_and_names_gated_repositories() {
     );
 
     let error = jobs
-        .submit("unknown", json!({"kind": "fetch", "family": "missing"}))
+        .submit(
+            "unknown",
+            json!({"kind": "fetch", "model": {"kind": "missing/image.generate"}}),
+        )
         .unwrap_err();
     assert_eq!(
         (error.code, error.field.as_deref()),
-        (Code::Unsupported, Some("family"))
+        (Code::Unsupported, Some("model.kind"))
     );
     let error = jobs
         .submit(
             "extra",
-            json!({"kind": "fetch", "family": "krea2", "components": {"lora": {}}}),
+            json!({"kind": "fetch", "model": {"kind": "krea2/image.generate", "components": {"lora": {}}}}),
         )
         .unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("components.lora"));
+    assert_eq!(error.field.as_deref(), Some("model.components.lora"));
 
     jobs.stop();
     worker.join().unwrap();
@@ -224,23 +230,30 @@ fn fake_engine_fetch_succeeds_without_downloading() {
     let dir = tempfile::tempdir().unwrap();
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let created = jobs
-        .submit("fetch", json!({"kind": "fetch", "family": "minimax_h3"}))
+        .submit(
+            "fetch",
+            json!({"kind": "fetch", "model": {"kind": "minimax_h3/video.generate"}}),
+        )
         .unwrap();
     assert_eq!(created.job["status"], "succeeded");
     assert_eq!(
-        created.job["request"]["components"]
+        created.job["request"]["model"]["components"]
             .as_object()
             .unwrap()
             .keys()
             .collect::<Vec<_>>(),
-        [
-            "audioVae",
-            "diffusionModel",
-            "llm",
-            "ref2va:diffusionModel",
-            "vae"
-        ]
+        ["audioVae", "diffusionModel", "llm", "vae"]
     );
+    let variant = jobs
+        .submit(
+            "variant",
+            json!({"kind": "fetch", "model": {"kind": "minimax_h3:ref2va/video.generate"}}),
+        )
+        .unwrap();
+    let file = |job: &serde_json::Value| {
+        job["request"]["model"]["components"]["diffusionModel"]["file"].clone()
+    };
+    assert_ne!(file(&variant.job), file(&created.job));
     jobs.stop();
     worker.join().unwrap();
 }
@@ -259,9 +272,9 @@ fn waits_for_another_process_fetching_the_same_file() {
     let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
     jobs.submit(
         "waiting",
-        json!({"kind": "fetch", "family": "krea2", "components": {
+        json!({"kind": "fetch", "model": {"kind": "krea2/image.generate", "components": {
             "diffusionModel": component("model", MODEL), "llm": component("llm", LLM),
-            "vae": component("vae", VAE)}}),
+            "vae": component("vae", VAE)}}}),
     )
     .unwrap();
     std::thread::sleep(Duration::from_millis(500));
@@ -304,9 +317,9 @@ fn a_finished_download_keeps_a_file_placed_meanwhile() {
     let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
     jobs.submit(
         "placed",
-        json!({"kind": "fetch", "family": "krea2", "components": {
+        json!({"kind": "fetch", "model": {"kind": "krea2/image.generate", "components": {
             "diffusionModel": {"file": "weights/model", "url": url},
-            "llm": {"file": "weights/llm"}, "vae": {"file": "weights/vae"}}}),
+            "llm": {"file": "weights/llm"}, "vae": {"file": "weights/vae"}}}}),
     )
     .unwrap();
     let (job, _) = finish(&jobs, "placed");
@@ -326,21 +339,21 @@ fn the_fake_engine_checks_download_hosts() {
         vec!["example.com".into(), "huggingface.co".into()],
     );
     let body = |host: &str| {
-        json!({"kind": "fetch", "family": "krea2", "components": {"diffusionModel":
-            {"file": "weights/model", "url": format!("https://{host}/owner/repo/model")}}})
+        json!({"kind": "fetch", "model": {"kind": "krea2/image.generate", "components": {"diffusionModel":
+            {"file": "weights/model", "url": format!("https://{host}/owner/repo/model")}}}})
     };
     let error = jobs.submit("other", body("other.example")).unwrap_err();
     assert_eq!(
         error.field.as_deref(),
-        Some("components.diffusionModel.url")
+        Some("model.components.diffusionModel.url")
     );
     for file in ["weights/model.ggen-part", "weights/model.ggen-lock"] {
         let mut reserved = body("example.com");
-        reserved["components"]["diffusionModel"]["file"] = json!(file);
+        reserved["model"]["components"]["diffusionModel"]["file"] = json!(file);
         let error = jobs.submit("reserved", reserved).unwrap_err();
         assert_eq!(
             error.field.as_deref(),
-            Some("components.diffusionModel.file")
+            Some("model.components.diffusionModel.file")
         );
     }
     jobs.submit("allowed", body("example.com")).unwrap();

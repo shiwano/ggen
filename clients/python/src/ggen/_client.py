@@ -3,17 +3,19 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import contextlib
+import functools
 import os
 import threading
 import uuid
 from collections.abc import Callable, Generator, Mapping, Sequence
+from dataclasses import dataclass
 from types import TracebackType
 from typing import Any, Generic, TypeVar, cast
 
 from . import _binary as binary
-from ._binary import Device, DownloadProgress
+from ._binary import Device, DownloadProgress, Platform
 from ._errors import GGenError, LogRecord
-from ._kinds import MEDIA_INPUTS, RESULTS, AsyncKinds, SyncKinds
+from ._kinds import MEDIA_INPUTS, RESULTS, AsyncKinds, Kind, Model, SyncKinds
 from ._outputs import Moves, Result, to_output
 from ._session import Cancelled, JobState, Progress, Session
 
@@ -147,11 +149,11 @@ def _request(
     return request
 
 
-def _fetch_request(family: str, components: Mapping[str, Any] | None) -> dict[str, Any]:
-    request: dict[str, Any] = {"kind": "fetch", "family": family}
+def _fetch_request(kind: str, components: Mapping[str, Any] | None) -> dict[str, Any]:
+    model: dict[str, Any] = {"kind": str(kind)}
     if components is not None:
-        request["components"] = dict(components)
-    return request
+        model["components"] = dict(components)
+    return {"kind": "fetch", "model": model}
 
 
 def _converter(kind: str, moves: Moves) -> Callable[[Mapping[str, Any]], Result]:
@@ -320,31 +322,29 @@ class GGen(SyncKinds):
             )
         )
 
-    def fetch(
+    def _fetch(
         self,
-        family: str,
+        kind: str,
         *,
         components: Mapping[str, Any] | None = None,
         id: str | None = None,
         on_progress: ProgressCallback | None = None,
         on_log: LogCallback | None = None,
     ) -> None:
-        """Downloads the default weights of `family` without generating, and waits for it."""
         self._session.check_waiting()
-        _wait(self.submit_fetch(family, components=components, id=id, on_progress=on_progress, on_log=on_log))
+        _wait(self._submit_fetch(kind, components=components, id=id, on_progress=on_progress, on_log=on_log))
 
-    def submit_fetch(
+    def _submit_fetch(
         self,
-        family: str,
+        kind: str,
         *,
         components: Mapping[str, Any] | None = None,
         id: str | None = None,
         on_progress: ProgressCallback | None = None,
         on_log: LogCallback | None = None,
     ) -> Job[None]:
-        """Submits the job of `fetch` and returns its `Job` at once."""
         job: Job[None] = Job(_job_id(id), self._session, lambda _: None, on_progress, on_log)
-        self._session.submit(job, _fetch_request(family, components))
+        self._session.submit(job, _fetch_request(kind, components))
         return job
 
     def health(self) -> dict[str, Any]:
@@ -495,19 +495,18 @@ class AsyncGGen(AsyncKinds):
         result: Result = await self._run(state, request)
         return result
 
-    async def fetch(
+    async def _fetch(
         self,
-        family: str,
+        kind: str,
         *,
         components: Mapping[str, Any] | None = None,
         id: str | None = None,
         on_progress: ProgressCallback | None = None,
         on_log: LogCallback | None = None,
     ) -> None:
-        """Downloads the default weights of `family` without generating, and waits for it."""
         loop = asyncio.get_running_loop()
         state = _AsyncJob(_job_id(id), loop, lambda _: None, on_progress, on_log)
-        await self._run(state, _fetch_request(family, components))
+        await self._run(state, _fetch_request(kind, components))
 
     async def health(self) -> dict[str, Any]:
         """The backend, the device that runs jobs, the devices with their free memory, and the loaded model."""
@@ -695,3 +694,84 @@ def devices(
         download=download,
         on_download=on_download,
     )
+
+
+def bundle(
+    *,
+    models: Sequence[Kind | Model] | None = None,
+    platform: Platform | None = None,
+    backends: Sequence[str] | None = None,
+    binary_dir: PathLike | None = None,
+    model_dir: PathLike | Sequence[PathLike] | None = None,
+    hf_token: str | None = None,
+    on_progress: Callable[[Kind, Progress], object] | None = None,
+) -> None:
+    """Writes the binaries of `backends` for `platform` to `binary_dir` and the weights of `models`
+    to `model_dir`, with the CPU binary of this machine, Metal's on macOS arm64.
+
+    - `models`: kinds, or `{"kind", "components"}` dicts whose components replace the defaults.
+    - `platform`: `linux-x86_64`, `windows-x86_64` or `darwin-arm64`. Defaults to this machine's.
+    - `backends`, `binary_dir`: given together, or neither.
+    - `model_dir`: a path or a list of paths. Defaults to the binary's default, `~/.cache/ggen/models`.
+    - `hf_token`: passed to the process as `HF_TOKEN`.
+    - `on_progress`: called with the kind and its `Progress` while its weights download.
+    """
+    _bundle(
+        models=models,
+        platform=platform,
+        backends=backends,
+        binary_dir=binary_dir,
+        model_dir=model_dir,
+        hf_token=hf_token,
+        on_progress=on_progress,
+        runner=_Runner(backend=binary.relay_backend()),
+    )
+
+
+@dataclass(frozen=True)
+class _Runner:
+    """The binary that runs `bundle`."""
+
+    backend: str
+    binary_dir: str | None = None
+    releases: str | None = None
+    engine: str | None = None
+
+
+def _bundle(
+    *,
+    models: Sequence[Kind | Model] | None,
+    platform: str | None,
+    backends: Sequence[str] | None,
+    binary_dir: PathLike | None,
+    model_dir: PathLike | Sequence[PathLike] | None,
+    hf_token: str | None,
+    on_progress: Callable[[Kind, Progress], object] | None,
+    runner: _Runner,
+) -> None:
+    backends = list(backends or [])
+    if (binary_dir is None) != (not backends):
+        field = "binary_dir" if binary_dir is None else "backends"
+        raise GGenError("INPUT_INVALID", "binary_dir, backends: only together", field=field)
+    if binary_dir is not None:
+        binary.place_binaries(
+            binary_dir=os.fspath(binary_dir),
+            platform=platform or binary.platform(),
+            backends=backends,
+            runner_dir=runner.binary_dir,
+            runner_backend=runner.backend,
+            releases=runner.releases,
+        )
+    if not models:
+        return
+    with open(
+        binary_dir=runner.binary_dir,
+        backend=runner.backend,
+        engine=runner.engine,
+        model_dir=model_dir,
+        hf_token=hf_token,
+    ) as g:
+        for model in models:
+            kind, components = (model, None) if isinstance(model, str) else (model["kind"], model.get("components"))
+            callback = None if on_progress is None else functools.partial(on_progress, kind)
+            g._fetch(kind, components=cast("Mapping[str, Any] | None", components), on_progress=callback)

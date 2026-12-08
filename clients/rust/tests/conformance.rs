@@ -78,12 +78,18 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
     let on_log = move |r: &LogRecord| log.lock().unwrap().push(r.clone());
 
     let run = async {
-        if let Some(family) = case["fetch"].as_str() {
-            ggen.fetch(family)
-                .on_progress(on_progress)
-                .on_log(on_log)
-                .await
-                .map(|()| None)
+        if let Some(kind) = case["fetch"].as_str() {
+            let components =
+                serde_json::from_value(case.get("components").cloned().unwrap_or(json!({})))
+                    .unwrap();
+            ggen.fetch(ggen_rs::FetchRequest {
+                kind: kind.into(),
+                components,
+            })
+            .on_progress(on_progress)
+            .on_log(on_log)
+            .await
+            .map(|()| None)
         } else {
             let raw = Raw {
                 kind: case["kind"].as_str().unwrap().into(),

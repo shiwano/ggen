@@ -21,6 +21,7 @@ interface Case {
   name: string;
   kind?: string;
   fetch?: string;
+  components?: Record<string, unknown>;
   inputs?: Record<string, unknown>;
   params?: Record<string, unknown>;
   formats?: Record<string, unknown>;
@@ -113,7 +114,12 @@ for (const c of cases) {
         controller.abort(new Error("cancelled"));
     };
     const run = c.fetch
-      ? ggen.fetch(c.fetch as never, { onProgress, onLog, signal: controller.signal })
+      ? ggen.fetch(c.fetch as GGenKind, {
+          components: c.components as never,
+          onProgress,
+          onLog,
+          signal: controller.signal,
+        })
       : ggen.generate(c.kind as GGenKind, {
           inputs: resolveMedia(c.inputs) as never,
           params: c.params as never,

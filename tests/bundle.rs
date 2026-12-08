@@ -157,9 +157,16 @@ fn bundle_places_a_verified_archive_once() {
             .mode();
         assert_eq!(mode & 0o777, 0o755);
     }
+    let interrupted = Path::new(binary_dir).join(".linux-x86_64-cpu-interrupted");
+    std::fs::create_dir_all(&interrupted).unwrap();
+    std::fs::write(interrupted.join("archive.zip"), b"partial").unwrap();
     assert!(
         bundle(&manifest).status.success(),
         "the second run downloads nothing"
+    );
+    assert!(
+        !interrupted.exists(),
+        "an interrupted run's download is removed"
     );
     let saved: serde_json::Value = serde_json::from_slice(
         &std::fs::read(Path::new(binary_dir).join("manifest.json")).unwrap(),

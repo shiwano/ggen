@@ -26,8 +26,10 @@ type Error struct {
 	Field string
 	// Log is the log of a failed job.
 	Log []LogRecord
-	// Stderr is the end of the process's stderr, for CodeProcessExited.
+	// Stderr is the end of the process's stderr, for CodeProcessExited and a failed `ggen bundle`.
 	Stderr string
+	// exited is a process that ran and exited with a failure.
+	exited bool
 }
 
 func (e *Error) Error() string {

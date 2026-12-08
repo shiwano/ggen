@@ -170,6 +170,95 @@ func Devices(ctx context.Context, opts ...Option) ([]Device, error) {
 	return listDevices(ctx, newOptions(opts).binary())
 }
 
+// BundleOptions is what to ship with an app: the binaries of a platform and the weights of models.
+type BundleOptions struct {
+	// Models are the kinds, each with the components that replace its defaults, whose weights go to
+	// ModelDirs.
+	Models []FetchRequest
+	// Platform is the platform of the binaries: linux-x86_64, windows-x86_64 or darwin-arm64. The
+	// default is this machine's.
+	Platform string
+	// Backends are the backends whose binaries go to BinaryDir, given with it.
+	Backends  []string
+	BinaryDir string
+	// ModelDirs are passed as --model-dir. The default is the binary's, ~/.cache/ggen/models.
+	ModelDirs []string
+	// HFToken is passed to the process as HF_TOKEN.
+	HFToken    string
+	OnProgress func(kind string, progress Progress)
+}
+
+// Bundle writes the binaries of Backends for Platform to BinaryDir and the weights of Models to
+// ModelDirs, with the CPU binary of this machine, Metal on macOS arm64. Cancelling ctx stops it with
+// ctx's error.
+func Bundle(ctx context.Context, o BundleOptions) error {
+	p, err := platform()
+	if err != nil {
+		return err
+	}
+	return bundle(ctx, o, bundleRunner{backend: relayBackend(p)})
+}
+
+// bundleRunner is the binary that bundles, and the engine of its session.
+type bundleRunner struct {
+	binaryDir string
+	backend   string
+	releases  string
+	engine    string
+}
+
+func bundle(ctx context.Context, o BundleOptions, runner bundleRunner) (err error) {
+	if (o.BinaryDir == "") != (len(o.Backends) == 0) {
+		field := "backends"
+		if o.BinaryDir == "" {
+			field = "binaryDir"
+		}
+		return &Error{Code: CodeInputInvalid, Message: "binaryDir, backends: only together", Field: field}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if o.BinaryDir != "" {
+		target := o.Platform
+		if target == "" {
+			if target, err = platform(); err != nil {
+				return err
+			}
+		}
+		if err := placeBinaries(ctx, runner, target, o.Backends, o.BinaryDir); err != nil {
+			return err
+		}
+	}
+	if len(o.Models) == 0 {
+		return nil
+	}
+	opts := []Option{WithBinaryDir(runner.binaryDir), WithBackend(runner.backend), withReleases(runner.releases)}
+	if runner.engine != "" {
+		opts = append(opts, WithEngine(runner.engine))
+	}
+	if len(o.ModelDirs) > 0 {
+		opts = append(opts, WithModelDir(o.ModelDirs...))
+	}
+	if o.HFToken != "" {
+		opts = append(opts, WithHFToken(o.HFToken))
+	}
+	g, err := Open(ctx, opts...)
+	if err != nil {
+		return err
+	}
+	defer g.Close()
+	for _, model := range o.Models {
+		var jobOpts []JobOption
+		if o.OnProgress != nil {
+			jobOpts = append(jobOpts, WithProgress(func(p Progress) { o.OnProgress(model.Kind, p) }))
+		}
+		if err := g.Fetch(ctx, model, jobOpts...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Backend is the backend the session runs.
 func (g *GGen) Backend() string { return g.session.backend }
 
@@ -234,9 +323,11 @@ func (g *GGen) Generate[R any](ctx context.Context, req Request[R], opts ...JobO
 	return req.newResult(result)
 }
 
-// Fetch downloads the default weights of a family without generating, and waits for it.
+// Fetch downloads the weights req.Kind loads without generating, and waits for it.
 func (g *GGen) Fetch(ctx context.Context, req FetchRequest, opts ...JobOption) error {
-	request, err := withKind("fetch", req)
+	request, err := withKind("fetch", struct {
+		Model FetchRequest `json:"model"`
+	}{req})
 	if err != nil {
 		return err
 	}

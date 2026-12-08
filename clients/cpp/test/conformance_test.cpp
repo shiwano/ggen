@@ -106,8 +106,9 @@ void run_case(const json& c) {
   try {
     std::lock_guard guard(lock);
     if (c.contains("fetch")) {
-      job = std::make_shared<ggen::Job>(
-          g.submit_fetch(c["fetch"].get<std::string>(), {.on_progress = on_progress, .on_log = on_log}));
+      job = std::make_shared<ggen::Job>(g.submit_fetch(
+          c["fetch"].get<std::string>(),
+          {.components = c.value("components", json(nullptr)), .on_progress = on_progress, .on_log = on_log}));
     } else {
       job = std::make_shared<ggen::Job>(
           g.submit(c["kind"].get<std::string>(), {.inputs = resolve_media(c["inputs"]),

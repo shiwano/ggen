@@ -43,6 +43,21 @@ std::vector<Device> list_devices(const ResolveOptions& options);
 // `<binary_dir>/manifest.json`, unless it is absent or unreadable; one of another version is
 // refused.
 std::optional<json> saved_manifest(const std::filesystem::path& binary_dir, const std::string& release);
+// `ggen bundle`, run by the binary of `backend` that `runner` resolves, with the release manifest of
+// this version.
+void place_binaries(const ResolveOptions& runner, const std::string& backend, const std::string& platform,
+                    const std::vector<std::string>& backends, const std::filesystem::path& binary_dir);
+
+// The binary that runs `GGen::bundle`.
+struct BundleRunner {
+  std::filesystem::path binary_dir;
+  std::string backend;
+  std::string releases = RELEASES;
+  std::string engine;
+};
+
+void bundle(BundleOptions options, const BundleRunner& runner);
+
 std::vector<Device> probe_devices(const std::filesystem::path& probe, std::stop_token stop = {});
 
 }  // namespace ggen::detail

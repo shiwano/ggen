@@ -951,6 +951,150 @@
           }
         }
       ]
+    },
+    {
+      "name": "bundle places the binaries of a platform, which then run without a download",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu",
+              "vulkan": "vulkan-cpu"
+            }
+          }
+        },
+        {
+          "bundle": {
+            "platform": "{platform}",
+            "backends": [
+              "cpu"
+            ]
+          },
+          "expect": {
+            "requests": [
+              "/v{version}/manifest.json",
+              "/archives/cpu.zip"
+            ],
+            "entries": [
+              "manifest.json",
+              "{platform}-cpu"
+            ],
+            "saved": {
+              "archives": {
+                "cpu": "cpu",
+                "vulkan": "vulkan-cpu"
+              }
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu",
+            "download": false
+          },
+          "expect": {
+            "path": "{binaryDir}/{platform}-cpu/bin/ggen",
+            "requests": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "bundle places nothing when an archive fails verification",
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": {
+                "archive": "cpu",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            }
+          }
+        },
+        {
+          "bundle": {
+            "platform": "{platform}",
+            "backends": [
+              "cpu"
+            ]
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "SHA-256"
+            },
+            "entries": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "bundle reports an unreachable release",
+      "steps": [
+        {
+          "bundle": {
+            "platform": "{platform}",
+            "backends": [
+              "cpu"
+            ]
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "manifest\\.json"
+            },
+            "entries": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "bundle fetches the weights of models without binaries",
+      "steps": [
+        {
+          "bundle": {
+            "models": [
+              "krea2/image.generate",
+              {
+                "kind": "minimax_h3:ref2va/video.generate"
+              }
+            ]
+          },
+          "expect": {
+            "requests": [],
+            "entries": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "bundle fetches each model with its components",
+      "steps": [
+        {
+          "bundle": {
+            "models": [
+              {
+                "kind": "krea2/image.generate",
+                "components": {
+                  "lora": {}
+                }
+              }
+            ]
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID",
+              "message": "model\\.components\\.lora"
+            },
+            "requests": [],
+            "entries": []
+          }
+        }
+      ]
     }
   ]
 }

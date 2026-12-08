@@ -278,6 +278,17 @@ test("a video format chosen at run time gives either shape", async (t) => {
   assert.ok("video" in omitted);
 });
 
+test("bundle takes binaryDir and backends together", async () => {
+  for (const [options, field] of [
+    [{ binaryDir: out }, "backends"],
+    [{ backends: ["cpu"] }, "binaryDir"],
+  ] as const) {
+    const error = await rejection(GGen.bundle(options));
+    assert.equal((error as GGenError).code, "INPUT_INVALID");
+    assert.equal((error as GGenError).field, field);
+  }
+});
+
 test("download false fetches no weights", async (t) => {
   const ggen = await GGen.open({
     binaryDir: bin,
