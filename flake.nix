@@ -98,7 +98,7 @@
             };
         in builtins.mapAttrs (_: package: pkgs.mkShell ({
             inputsFrom = [ package ];
-            packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 pkgs.ruby_3_4 pkgs.uv pkgs.dotnet-sdk_10 nixpkgs-go.legacyPackages.${system}.go_1_27 gh-actions-lock ];
+            packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 pkgs.ruby_3_4 pkgs.uv pkgs.dotnet-sdk_10 pkgs.clang-tools nixpkgs-go.legacyPackages.${system}.go_1_27 gh-actions-lock ];
             GGEN_BACKEND = package.backend;
             CMAKE_C_COMPILER_LAUNCHER = "ccache";
             CMAKE_CXX_COMPILER_LAUNCHER = "ccache";

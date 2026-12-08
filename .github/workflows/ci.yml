@@ -22,6 +22,7 @@ jobs:
       python: ${{ steps.diff.outputs.python }}
       rust: ${{ steps.diff.outputs.rust }}
       csharp: ${{ steps.diff.outputs.csharp }}
+      cpp: ${{ steps.diff.outputs.cpp }}
     steps:
       - id: diff
         env:
@@ -56,6 +57,7 @@ jobs:
             client python '^clients/python/|^README\.md$'
             client rust '^clients/rust/|^README\.md$'
             client csharp '^clients/csharp/|^README\.md$'
+            client cpp '^clients/cpp/|^README\.md$'
             echo "server=$server"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
               echo "scripts=true"
@@ -334,3 +336,47 @@ jobs:
       - run: |
           chmod +x ../../target/debug/ggen
           dotnet test GGen.slnx --no-build
+  cpp:
+    needs: [changes, server]
+    if: needs.changes.outputs.cpp == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clients/cpp
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: |
+          pipx install clang-format==21.1.8
+          cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON
+          cmake --build build --target generate
+          git diff --exit-code src/kinds.g.cpp
+          cmake --build build --target format-check
+          cmake --build build -j "$(nproc)"
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - run: |
+          chmod +x ../../target/debug/ggen
+          ./build/test/ggen_tests
+  cpp-platforms:
+    needs: changes
+    if: needs.changes.outputs.cpp == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            skip: --skip-tag;server;--skip-tag;posix
+          - os: macos-15
+            skip: --skip-tag;server
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: clients/cpp
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: |
+          cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON "-DGGEN_TEST_ARGS=${{ matrix.skip }}"
+          cmake --build build --config Release -j 4
+          ctest --test-dir build -C Release --output-on-failure

@@ -1,0 +1,48 @@
+#pragma once
+
+#include <filesystem>
+#include <functional>
+#include <optional>
+#include <stop_token>
+#include <string>
+#include <vector>
+
+#include "ggen/ggen.hpp"
+
+namespace ggen::detail {
+
+inline constexpr const char* RELEASES = "https://github.com/shiwano/ggen/releases/download";
+
+struct Resolved {
+  std::filesystem::path path;
+  std::string backend;
+};
+
+struct ResolveOptions {
+  std::filesystem::path binary_dir;
+  bool download = true;
+  std::function<void(const DownloadProgress&)> on_download;
+  // The base URL of the releases.
+  std::string releases = RELEASES;
+  std::stop_token stop;
+};
+
+std::string platform();
+// A relay runs no engine; the binary is the platform's lightest.
+std::string relay_backend();
+std::filesystem::path default_binary_dir(const std::string& version);
+std::filesystem::path executable(const std::filesystem::path& binary_dir, const std::string& backend);
+
+// Returns the `ggen` executable of `backend`, empty or `auto` to choose one, downloading it
+// unless `download` is false.
+Resolved resolve(const ResolveOptions& options, std::string backend);
+// `ggen devices`, run by the first binary in `binary_dir` that runs, the fallback's first, else
+// by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+std::vector<Device> list_devices(const ResolveOptions& options);
+
+// `<binary_dir>/manifest.json`, unless it is absent or unreadable; one of another version is
+// refused.
+std::optional<json> saved_manifest(const std::filesystem::path& binary_dir, const std::string& version);
+std::vector<Device> probe_devices(const std::filesystem::path& probe, std::stop_token stop = {});
+
+}  // namespace ggen::detail

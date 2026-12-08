@@ -237,15 +237,22 @@ await steam.Video!.SaveAsync("teapot.webm");
 ### C++
 
 ```cpp
-ggen::GGen g = ggen::open();
+auto g = ggen::GGen::open();
 
-ggen::Request request{"krea2/image.generate"};
-request.inputs["prompt"] = "A white ceramic teapot.";
-request.inputs["width"] = 1280;
-request.inputs["height"] = 720;
+auto teapot = g.generate("krea2/image.generate", {
+    .inputs = {{"prompt", "A white ceramic teapot."}, {"width", 1280}, {"height", 720}},
+});
+teapot.at("image").save("teapot.png");
 
-ggen::Output image = g.generate(request);
-image.save("teapot.png");
+auto steam = g.generate("ltx2/video.generate", {
+    .inputs = {
+        {"prompt", "Steam rises from the spout of the teapot."},
+        {"images", {"teapot.png"}},
+        {"width", 768},
+        {"height", 448},
+    },
+});
+steam.at("video").save("teapot.webm");
 ```
 
 ### Unity

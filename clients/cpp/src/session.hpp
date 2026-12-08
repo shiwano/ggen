@@ -1,0 +1,141 @@
+#pragma once
+
+#include <condition_variable>
+#include <deque>
+#include <filesystem>
+#include <future>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <thread>
+#include <unordered_map>
+
+#include "ggen/ggen.hpp"
+#include "process.hpp"
+
+namespace ggen::detail {
+
+// The default `--max-job-bytes` of `ggen session`.
+inline constexpr std::size_t MAX_LINE_BYTES = 16 << 20;
+// The nesting `ggen session` parses.
+inline constexpr int MAX_DEPTH = 127;
+
+// Where `save` moved each session file, and which file each saved path holds, so a resubmitted
+// job's outputs point to it.
+class Moves {
+ public:
+  std::filesystem::path path_of(const std::string& origin, const std::string& name);
+  std::filesystem::path save(const std::string& origin, const std::string& name, const std::filesystem::path& path);
+
+ private:
+  struct Moved {
+    std::filesystem::path target;
+    std::pair<std::uint64_t, std::uint64_t> identity;
+  };
+
+  std::mutex gate_;
+  std::mutex saving_;
+  std::map<std::string, Moved> targets_;
+  std::map<std::string, std::string> owners_;
+};
+
+struct CancelOnStop {
+  std::weak_ptr<JobState> job;
+  void operator()() const noexcept;
+};
+
+struct JobState {
+  std::string id;
+  std::weak_ptr<Session> session;
+  std::function<void(const Progress&)> on_progress;
+  std::function<void(const LogRecord&)> on_log;
+  std::function<Result(const json&)> convert;
+  // Read and written on the thread that reads the session.
+  Progress progress{"queued", std::nullopt, std::nullopt, std::nullopt, std::nullopt};
+  std::exception_ptr failure;
+
+  std::mutex lock;
+  std::condition_variable settled;
+  bool done = false;
+  std::optional<Result> value;
+  std::exception_ptr error;
+  std::optional<std::stop_callback<CancelOnStop>> stop;
+
+  void succeed(const json& message);
+  void reject(std::exception_ptr error);
+};
+
+// One `ggen session` process and the JSON lines exchanged with it.
+class Session : public std::enable_shared_from_this<Session> {
+ public:
+  static std::shared_ptr<Session> start(const std::filesystem::path& binary, const std::vector<std::string>& args,
+                                        const Env& env, std::stop_token stop);
+  ~Session();
+
+  std::shared_ptr<JobState> submit(const std::string& id, const json& request,
+                                   std::function<void(const Progress&)> on_progress,
+                                   std::function<void(const LogRecord&)> on_log,
+                                   std::function<Result(const json&)> convert, std::stop_token stop);
+  void cancel(const std::string& id);
+  json health();
+  // Stops the jobs left and waits for the process to exit.
+  void close();
+  // Closes the process's stdin without waiting; for a destructor that runs where it cannot wait.
+  void abandon();
+  bool closed();
+  // Refuses to wait in a progress or log callback.
+  void check_waiting() const;
+  bool on_reader_thread() const;
+
+  const std::string& backend() const { return backend_; }
+  std::int64_t pid() const { return child_->pid(); }
+  Output to_output(const json& output) const;
+
+ private:
+  Session(std::filesystem::path binary, std::unique_ptr<Child> child);
+  void begin();
+  void send(std::optional<std::string> line);
+  std::string stderr_tail();
+  void check_open();
+  void read_events();
+  void read_stderr();
+  void write_lines();
+  void handle(const std::string& line);
+  void receive(const json& message);
+  void exited();
+  void settle(const std::string& id);
+
+  std::filesystem::path binary_;
+  std::unique_ptr<Child> child_;
+  std::shared_ptr<Moves> moves_;
+  std::string backend_;
+
+  std::mutex lock_;
+  std::mutex close_lock_;
+  std::unordered_map<std::string, std::shared_ptr<JobState>> pending_;
+  std::unordered_map<std::string, std::shared_ptr<std::promise<json>>> queries_;
+  bool closing_ = false;
+  bool closed_ = false;
+  std::exception_ptr exit_error_;
+  std::string stderr_;
+
+  bool ready_ = false;
+  std::promise<void> started_;
+  bool started_set_ = false;
+
+  std::mutex outbox_lock_;
+  std::condition_variable outbox_ready_;
+  std::deque<std::optional<std::string>> outbox_;
+
+  std::thread reader_;
+  std::thread writer_;
+  std::thread errors_;
+  std::thread::id reader_id_;
+};
+
+// The input keys of `kind` that hold files.
+const std::vector<std::string>* media_inputs(std::string_view kind);
+
+}  // namespace ggen::detail

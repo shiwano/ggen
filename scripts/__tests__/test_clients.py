@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.clients import (check_client, check_release, csharp, go,
+from scripts.lib.clients import (check_client, check_release, cpp, csharp, go,
                                  python, ruby, rust)
 
 
@@ -110,6 +110,16 @@ class ClientsTest(unittest.TestCase):
         (path.parent / "GGen.csproj").write_text("<Project>\n  <PropertyGroup>\n    <Version>0.1.4</Version>\n  </PropertyGroup>\n</Project>\n")
         package = csharp(self.root)
         self.assertEqual((package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3"))
+
+    def test_cpp_reads_the_version_header(self):
+        path = self.root / "clients/cpp/include/ggen/version.hpp"
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            'namespace ggen {\n\ninline constexpr const char* version = "0.1.4";\n'
+            'inline constexpr const char* server_version = "0.1.3";\n\n}  // namespace ggen\n'
+        )
+        package = cpp(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,35 @@
+name: release-cpp
+on:
+  push:
+    tags: ["clients/cpp/v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        working-directory: clients/cpp
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tag matches the package
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "tag $TAG is not on main" >&2
+            exit 1
+          }
+          python3 ../../scripts/clients.py check --no-registry "$TAG"
+      - run: |
+          cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON
+          cmake --build build -j "$(nproc)"
+      - name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            ./build/test/ggen_tests "resolve the released binary"
+      - run: ./build/test/ggen_tests

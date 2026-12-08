@@ -1,0 +1,167 @@
+#include <memory>
+#include <mutex>
+
+#include "sha256.hpp"
+#include "support.hpp"
+#include "test.hpp"
+
+using ggen::json;
+namespace fs = std::filesystem;
+
+namespace {
+
+fs::path dir() { return support::root() / "tests" / "conformance"; }
+
+// One session for all cases.
+ggen::GGen& session() {
+  static support::Fake fake;
+  static ggen::GGen g = ggen::GGen::open(fake.options());
+  return g;
+}
+
+json resolve_media(const json& value) {
+  if (value.is_array()) {
+    json resolved = json::array();
+    for (const auto& v : value) resolved.push_back(resolve_media(v));
+    return resolved;
+  }
+  if (value.is_object()) {
+    if (value.contains("$media") && value["$media"].is_string()) {
+      return ggen::detail::to_utf8(dir() / "media" / value["$media"].get<std::string>());
+    }
+    json resolved = json::object();
+    for (const auto& [key, v] : value.items()) resolved[key] = resolve_media(v);
+    return resolved;
+  }
+  return value;
+}
+
+void contains(const json& actual, const json& expected, const std::string& path) {
+  if (expected.is_object()) {
+    if (expected.value("$type", "") == "integer") {
+      if (!actual.is_number_integer()) throw t::Failure(path + ": " + actual.dump() + " is not an integer");
+      return;
+    }
+    if (!actual.is_object()) throw t::Failure(path + ": " + actual.dump() + " is not an object");
+    for (const auto& [key, value] : expected.items()) {
+      contains(actual.contains(key) ? actual[key] : json(nullptr), value, path + "." + key);
+    }
+    return;
+  }
+  if (actual != expected) throw t::Failure(path + ": " + actual.dump() + " != " + expected.dump());
+}
+
+json metadata(const ggen::Output& o) {
+  json m{{"type", o.type}, {"mediaType", o.media_type}};
+  if (o.width) m["width"] = *o.width;
+  if (o.height) m["height"] = *o.height;
+  if (o.fps) m["fps"] = *o.fps;
+  if (o.count) m["count"] = *o.count;
+  if (o.sample_rate) m["sampleRate"] = *o.sample_rate;
+  if (o.channels) m["channels"] = *o.channels;
+  if (o.audio) m["audio"] = {{"sampleRate", o.audio->sample_rate}, {"channels", o.audio->channels}};
+  return m;
+}
+
+json progress_json(const ggen::Progress& p) {
+  json j{{"status", p.status}};
+  if (p.queue_position) j["queuePosition"] = *p.queue_position;
+  if (p.stage) j["stage"] = *p.stage;
+  if (p.completed) j["completed"] = *p.completed;
+  if (p.total) j["total"] = *p.total;
+  return j;
+}
+
+void check_file(const ggen::Output& file) {
+  auto bytes = file.bytes();
+  CHECK_EQ(static_cast<std::int64_t>(bytes.size()), file.size);
+  ggen::detail::Sha256 digest;
+  digest.update(bytes.data(), bytes.size());
+  CHECK_EQ(digest.hex(), file.sha256);
+}
+
+void run_case(const json& c) {
+  std::mutex lock;
+  std::vector<ggen::Progress> progress;
+  std::vector<ggen::LogRecord> logged;
+  std::shared_ptr<ggen::Job> job;
+  bool cancel = c.value("cancel", "") == "onProgress";
+  auto on_progress = [&](const ggen::Progress& p) {
+    std::lock_guard guard(lock);
+    progress.push_back(p);
+    if (cancel && p.stage && job) job->cancel();
+  };
+  auto on_log = [&](const ggen::LogRecord& record) {
+    std::lock_guard guard(lock);
+    logged.push_back(record);
+  };
+  auto& g = session();
+  {
+    std::lock_guard guard(lock);
+    if (c.contains("fetch")) {
+      job = std::make_shared<ggen::Job>(
+          g.submit_fetch(c["fetch"].get<std::string>(), {.on_progress = on_progress, .on_log = on_log}));
+    } else {
+      job = std::make_shared<ggen::Job>(
+          g.submit(c["kind"].get<std::string>(), {.inputs = resolve_media(c["inputs"]),
+                                                  .params = c.value("params", json::object()),
+                                                  .formats = c.value("formats", json(nullptr)),
+                                                  .on_progress = on_progress,
+                                                  .on_log = on_log}));
+    }
+  }
+  const auto& expect = c["expect"];
+  if (expect.contains("error") || expect.contains("cancelled")) {
+    auto error = support::error_of([&] { job->result(); });
+    json expected = expect.contains("cancelled") ? json{{"code", "CANCELLED"}} : expect["error"];
+    CHECK_EQ(error.code(), expected["code"].get<std::string>());
+    if (expected.contains("field")) CHECK_EQ(error.field().value_or(""), expected["field"].get<std::string>());
+    if (expected.contains("message")) CHECK_EQ(std::string(error.what()), expected["message"].get<std::string>());
+    if (expected.value("log", false)) {
+      CHECK(!error.log().empty());
+      std::lock_guard guard(lock);
+      CHECK(error.log() == logged);
+    }
+    return;
+  }
+  auto result = job->result();
+  if (c.contains("fetch")) return;
+  if (expect.contains("outputs")) {
+    std::vector<std::string> names;
+    for (const auto& [name, output] : result.outputs()) names.push_back(name);
+    std::vector<std::string> expected_names;
+    for (const auto& [name, m] : expect["outputs"].items()) expected_names.push_back(name);
+    CHECK(names == expected_names);
+    for (const auto& [name, m] : expect["outputs"].items()) {
+      const auto& output = result.at(name);
+      contains(metadata(output), m, name);
+      if (output.type == "images") {
+        for (const auto& item : output.items) check_file(item);
+      } else {
+        check_file(output);
+      }
+    }
+  }
+  if (expect.contains("request")) contains(result.request(), expect["request"], "request");
+  if (expect.contains("progress")) {
+    std::lock_guard guard(lock);
+    bool matched = false;
+    for (const auto& p : progress) {
+      try {
+        contains(progress_json(p), expect["progress"], "progress");
+        matched = true;
+      } catch (const t::Failure&) {
+      }
+    }
+    if (!matched) throw t::Failure("no progress matches " + expect["progress"].dump());
+  }
+}
+
+}  // namespace
+
+void register_conformance_cases() {
+  auto cases = json::parse(support::read_file(dir() / "cases.json"));
+  for (const auto& c : cases["cases"]) {
+    t::cases().push_back({"conformance: " + c["name"].get<std::string>(), {"server"}, [c] { run_case(c); }});
+  }
+}

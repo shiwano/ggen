@@ -15,6 +15,8 @@ workflows:
         - 'ruby/setup-ruby@v1.348.0'
     '.github/workflows/pr-message.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/release-cpp.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/release-csharp.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-dotnet@v6.1.0'

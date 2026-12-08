@@ -1,0 +1,255 @@
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <memory>
+#include <nlohmann/json.hpp>
+#include <optional>
+#include <stdexcept>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "ggen/version.hpp"
+
+namespace ggen {
+
+using json = nlohmann::json;
+
+namespace detail {
+class Session;
+class Moves;
+struct JobState;
+}  // namespace detail
+
+// One line of a job log.
+struct LogRecord {
+  std::string level;
+  std::string message;
+
+  bool operator==(const LogRecord&) const = default;
+};
+
+// Every failure of this package. `code` is the server's `ErrorCode`, `BINARY_UNAVAILABLE`,
+// `PROCESS_EXITED` or `CANCELLED`.
+class GGenError : public std::runtime_error {
+ public:
+  GGenError(std::string code, const std::string& message, std::optional<std::string> field = std::nullopt,
+            std::vector<LogRecord> log = {}, std::string process_stderr = {});
+
+  const std::string& code() const noexcept { return code_; }
+  // The request key the error is about, such as `inputs.width`.
+  const std::optional<std::string>& field() const noexcept { return field_; }
+  // The log of a failed job.
+  const std::vector<LogRecord>& log() const noexcept { return log_; }
+  // The end of the child's stderr, for `PROCESS_EXITED` and a failed start.
+  const std::string& process_stderr() const noexcept { return stderr_; }
+
+ private:
+  std::string code_;
+  std::optional<std::string> field_;
+  std::vector<LogRecord> log_;
+  std::string stderr_;
+};
+
+// `status` and the `progress` of its stage joined. `queue_position` is set while queued;
+// `stage`, `completed` and `total` while running.
+struct Progress {
+  std::string status;
+  std::optional<std::int64_t> queue_position;
+  std::optional<std::string> stage;
+  std::optional<std::int64_t> completed;
+  std::optional<std::int64_t> total;
+};
+
+// A device of a backend, as `ggen devices` lists it. `memory_total` is in bytes.
+struct Device {
+  std::string backend;
+  int index = 0;
+  std::string name;
+  std::optional<std::int64_t> memory_total;
+
+  bool operator==(const Device&) const = default;
+};
+
+struct DownloadProgress {
+  std::string backend;
+  std::int64_t completed = 0;
+  std::int64_t total = 0;
+};
+
+// The audio track of a video.
+struct AudioTrack {
+  int sample_rate = 0;
+  int channels = 0;
+};
+
+// An output of a job. `image`, `audio` and `video` are files, removed at `close` unless saved;
+// `images` holds one `image` per frame in `items`.
+class Output {
+ public:
+  std::string name;
+  // `image`, `images`, `audio` or `video`.
+  std::string type;
+  std::string media_type;
+  std::int64_t size = 0;
+  std::string sha256;
+  std::optional<int> width;
+  std::optional<int> height;
+  std::optional<double> fps;
+  // The number of frames of `video` and `images`.
+  std::optional<int> count;
+  std::optional<int> sample_rate;
+  std::optional<int> channels;
+  // The audio track of `video`, if any.
+  std::optional<AudioTrack> audio;
+  std::vector<Output> items;
+
+  // The absolute path of the file. Throws `std::filesystem::filesystem_error` once another output
+  // was saved over it.
+  std::filesystem::path file() const;
+  std::vector<std::uint8_t> bytes() const;
+  std::ifstream open() const;
+  // Moves the file to `path`, copying it across file systems, and returns its absolute path.
+  // `file()` returns it afterwards, also in the result of a resubmitted job.
+  std::filesystem::path save(const std::filesystem::path& path) const;
+
+ private:
+  friend class detail::Session;
+  std::string origin_;
+  std::shared_ptr<detail::Moves> moves_;
+};
+
+// The outputs of a job by name, and `request`, the request as run, with defaults and `seed`
+// filled in.
+class Result {
+ public:
+  Result() = default;
+  Result(std::map<std::string, Output, std::less<>> outputs, json request);
+
+  // Throws `std::out_of_range` for a name the result lacks.
+  const Output& at(std::string_view name) const;
+  const Output* find(std::string_view name) const;
+  bool contains(std::string_view name) const { return find(name) != nullptr; }
+  const std::map<std::string, Output, std::less<>>& outputs() const { return outputs_; }
+  const json& request() const { return request_; }
+
+ private:
+  std::map<std::string, Output, std::less<>> outputs_;
+  json request_;
+};
+
+// The keys of `inputs`, `params`, `formats` and `components` are those of the request JSON. A
+// media input is a file path. `on_progress` and `on_log` run on the thread that reads the session;
+// one that throws cancels its job, which then fails with that exception. A stop request on
+// `stop_token` cancels the job. `id` is the job ID, a random UUID when empty.
+struct GenerateOptions {
+  json inputs = json::object();
+  json params = json::object();
+  json formats = nullptr;
+  json components = nullptr;
+  std::string id{};
+  std::function<void(const Progress&)> on_progress{};
+  std::function<void(const LogRecord&)> on_log{};
+  std::stop_token stop_token{};
+};
+
+struct FetchOptions {
+  json components = nullptr;
+  std::string id{};
+  std::function<void(const Progress&)> on_progress{};
+  std::function<void(const LogRecord&)> on_log{};
+  std::stop_token stop_token{};
+};
+
+// A submitted job.
+class Job {
+ public:
+  const std::string& id() const;
+  // Waits for the job to end; returns its result, or throws its `GGenError`. A cancelled job
+  // throws the code `CANCELLED`.
+  Result result() const;
+  bool done() const;
+  // Asks the session to cancel the job. Does nothing once the job ended.
+  void cancel() const;
+
+ private:
+  friend class GGen;
+  explicit Job(std::shared_ptr<detail::JobState> state) : state_(std::move(state)) {}
+  std::shared_ptr<detail::JobState> state_;
+};
+
+// `model_dirs` are `--model-dir`, defaulting to the binary's default. `binary_dir` defaults to
+// `<cache>/bin/<server_version>`. An empty `backend`, or `auto`, runs the first of cuda, rocm,
+// vulkan and cpu whose device `GGen::devices` lists; Metal on macOS arm64. `device` is the index
+// of a device of the backend. `download = false` downloads neither the binary nor weights; with
+// `url`, only the binary. `engine = "fake"` runs jobs without an engine or weights. `hf_token` is
+// passed to the process as `HF_TOKEN`. `url` and `api_key` name a `ggen serve` to relay jobs to.
+// `on_download` receives the progress of a binary download. A stop request on `stop_token` stops
+// the download and the start.
+struct Options {
+  std::vector<std::filesystem::path> model_dirs{};
+  std::filesystem::path binary_dir{};
+  std::string backend{};
+  std::optional<int> device{};
+  bool download = true;
+  std::string engine{};
+  std::optional<std::string> hf_token{};
+  std::optional<std::string> url{};
+  std::optional<std::string> api_key{};
+  std::function<void(const DownloadProgress&)> on_download{};
+  std::stop_token stop_token{};
+};
+
+struct DevicesOptions {
+  std::filesystem::path binary_dir{};
+  bool download = true;
+  std::function<void(const DownloadProgress&)> on_download{};
+  std::stop_token stop_token{};
+};
+
+// Runs jobs in a `ggen session` child process, which lives until `close` or destruction.
+class GGen {
+ public:
+  // Resolves the binary, starts `ggen session` and waits until it is ready.
+  static GGen open(Options options = {});
+  // The devices of the backends this machine can run, as `ggen devices`.
+  static std::vector<Device> devices(DevicesOptions options = {});
+
+  GGen(GGen&&) noexcept;
+  GGen& operator=(GGen&&) noexcept;
+  GGen(const GGen&) = delete;
+  GGen& operator=(const GGen&) = delete;
+  // Closes the session.
+  ~GGen();
+
+  // Runs a job and waits for it.
+  Result generate(std::string_view kind, GenerateOptions options = {});
+  // Submits a job and returns at once.
+  Job submit(std::string_view kind, GenerateOptions options = {});
+  // Downloads the default weights of `family` without generating, and waits for it.
+  void fetch(std::string_view family, FetchOptions options = {});
+  Job submit_fetch(std::string_view family, FetchOptions options = {});
+
+  // The backend, the device that runs jobs, the devices with their free memory, and the loaded
+  // model.
+  json health();
+  const std::string& backend() const;
+  std::int64_t pid() const;
+  // Cancels unfinished jobs, removes unsaved outputs and waits for the process to exit.
+  void close();
+  bool closed() const;
+
+ private:
+  explicit GGen(std::shared_ptr<detail::Session> session);
+  Job run(json request, std::string id, std::function<void(const Progress&)> on_progress,
+          std::function<void(const LogRecord&)> on_log, std::stop_token stop_token);
+
+  std::shared_ptr<detail::Session> session_;
+};
+
+}  // namespace ggen

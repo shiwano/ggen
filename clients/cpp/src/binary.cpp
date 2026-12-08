@@ -1,0 +1,660 @@
+#include "binary.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <sstream>
+
+#include "http.hpp"
+#include "process.hpp"
+#include "sha256.hpp"
+#include "util.hpp"
+#include "zip.hpp"
+
+namespace fs = std::filesystem;
+
+namespace ggen::detail {
+
+namespace {
+
+const std::vector<std::string> AUTO_ORDER{"cuda", "rocm", "vulkan", "cpu"};
+const std::vector<std::string> BACKENDS{"cpu", "cuda", "rocm", "vulkan", "metal"};
+constexpr const char* MANIFEST = "manifest.json";
+constexpr const char* ARCHIVE_DIGEST = ".archive-sha256";
+
+struct ManifestError : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
+
+GGenError unavailable(const std::string& message) { return GGenError("BINARY_UNAVAILABLE", message); }
+
+bool contains(const std::vector<std::string>& list, const std::string& value) {
+  return std::find(list.begin(), list.end(), value) != list.end();
+}
+
+bool present(const fs::path& path) {
+  std::error_code error;
+  return fs::exists(path, error);
+}
+
+std::string lower(std::string text) {
+  for (auto& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return text;
+}
+
+std::string strip(const std::string& text) {
+  auto begin = text.find_first_not_of(" \t\r\n");
+  if (begin == std::string::npos) return {};
+  return text.substr(begin, text.find_last_not_of(" \t\r\n") - begin + 1);
+}
+
+json parse_manifest(const std::string& text, const std::string& origin) {
+  json manifest = json::parse(text, nullptr, false);
+  if (manifest.is_discarded()) throw ManifestError(origin + ": not JSON");
+  auto is_map = [](const json& value) { return value.is_object(); };
+  if (!manifest.is_object() || !manifest.contains("version") || !manifest["version"].is_string() ||
+      !manifest.contains("archives") || !is_map(manifest["archives"]) ||
+      (manifest.contains("probes") && !manifest["probes"].is_null() && !is_map(manifest["probes"]))) {
+    throw ManifestError(origin + ": not a manifest");
+  }
+  auto is_digest = [](const std::string& text) {
+    return text.size() == 64 &&
+           std::all_of(text.begin(), text.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)); });
+  };
+  auto is_url = [](const std::string& text) { return text.starts_with("http://") || text.starts_with("https://"); };
+  auto check = [&](const json& entries) {
+    for (const auto& [key, entry] : entries.items()) {
+      bool valid = entry.is_object() && entry.contains("sha256") && entry["sha256"].is_string() &&
+                   entry.contains("url") && entry["url"].is_string() && entry.contains("size") &&
+                   entry["size"].is_number() && entry["size"].get<double>() > 0 &&
+                   is_digest(entry["sha256"].get<std::string>()) && is_url(entry["url"].get<std::string>());
+      if (!valid) throw ManifestError(origin + ": invalid entry " + key);
+    }
+  };
+  check(manifest["archives"]);
+  if (manifest.contains("probes") && manifest["probes"].is_object()) check(manifest["probes"]);
+  return manifest;
+}
+
+bool readable(const std::string& text) {
+  try {
+    parse_manifest(text, MANIFEST);
+    return true;
+  } catch (const ManifestError&) {
+    return false;
+  }
+}
+
+const json* entry_of(const json& manifest, const char* section, const std::string& key) {
+  if (!manifest.contains(section) || !manifest[section].is_object()) return nullptr;
+  auto& entries = manifest[section];
+  auto found = entries.find(key);
+  return found == entries.end() ? nullptr : &*found;
+}
+
+std::string url_of(const json& entry) { return entry["url"].get<std::string>(); }
+
+std::string sha256_of(const json& entry) { return lower(entry["sha256"].get<std::string>()); }
+
+// Turns a failure to read or write `binary_dir` into `BINARY_UNAVAILABLE`.
+template <typename F>
+auto io_unavailable(const fs::path& binary_dir, F&& body) {
+  try {
+    return body();
+  } catch (const std::system_error& e) {
+    throw unavailable(to_utf8(binary_dir) + ": " + e.what());
+  }
+}
+
+template <typename F>
+void entry_unavailable(const json& entry, F&& body) {
+  try {
+    body();
+  } catch (const GGenError&) {
+    throw;
+  } catch (const Stopped&) {
+    throw;
+  } catch (const std::exception& e) {
+    throw unavailable(url_of(entry) + ": " + e.what());
+  }
+}
+
+std::string get_text(const std::string& url, std::stop_token stop) {
+  std::string text;
+  http_get(url, [&](std::string_view chunk) { text.append(chunk); }, stop);
+  return text;
+}
+
+// Writes `text` as `<binary_dir>/manifest.json` unless a readable one is there.
+void save(const fs::path& binary_dir, const std::string& text) {
+  auto path = binary_dir / MANIFEST;
+  auto current = read_text(path);
+  if (current && readable(*current)) return;
+  fs::create_directories(binary_dir);
+  write_atomically(path, text);
+}
+
+// The manifest of the release of `version`, saved as `<binary_dir>/manifest.json` when none is
+// there.
+json release_manifest(const fs::path& binary_dir, const std::string& version, const std::string& releases,
+                      std::stop_token stop) {
+  auto url = releases + "/v" + version + "/" + MANIFEST;
+  std::string text;
+  json manifest;
+  try {
+    text = get_text(url, stop);
+    manifest = parse_manifest(text, url);
+    if (manifest["version"] != version) {
+      throw ManifestError("version " + manifest["version"].get<std::string>() + ", expected " + version);
+    }
+  } catch (const Stopped&) {
+    throw;
+  } catch (const std::exception& e) {
+    throw unavailable(url + ": " + e.what());
+  }
+  save(binary_dir, text);
+  saved_manifest(binary_dir, version);
+  return manifest;
+}
+
+std::string run(const fs::path& binary, const std::vector<std::string>& args, std::stop_token stop) {
+  if (stop.stop_requested()) throw Stopped();
+  auto command = to_utf8(binary);
+  for (const auto& a : args) command += " " + a;
+  Captured captured;
+  try {
+    captured = capture(binary, args, stop);
+  } catch (const std::system_error& e) {
+    throw GGenError("PROCESS_EXITED", command + ": " + e.what());
+  }
+  if (stop.stop_requested()) throw Stopped();
+  if (!captured.status.success()) {
+    auto tail = captured.err.size() > 8192 ? captured.err.substr(captured.err.size() - 8192) : captured.err;
+    throw GGenError("PROCESS_EXITED", command + " exited" + captured.status.describe(), std::nullopt, {}, tail);
+  }
+  return captured.out;
+}
+
+void check_version(const fs::path& binary, const std::string& version, std::stop_token stop) {
+  std::istringstream words(run(binary, {"--version"}, stop));
+  std::string actual;
+  for (std::string word; words >> word;) actual = word;
+  if (actual == version) return;
+  throw unavailable(to_utf8(binary) + " is ggen " + actual + ", not " + version + "; use another binary_dir");
+}
+
+std::vector<Device> parse_devices(const std::string& text) {
+  auto parsed = json::parse(text);
+  std::vector<Device> devices;
+  for (const auto& d : parsed.at("devices")) {
+    Device device;
+    device.backend = d.at("backend").get<std::string>();
+    device.index = d.at("index").get<int>();
+    device.name = d.at("name").get<std::string>();
+    if (d.contains("memoryTotal") && d["memoryTotal"].is_number()) {
+      device.memory_total = d["memoryTotal"].get<std::int64_t>();
+    }
+    devices.push_back(std::move(device));
+  }
+  return devices;
+}
+
+std::vector<Device> devices_of(const fs::path& binary, std::stop_token stop) {
+  return parse_devices(run(binary, {"devices"}, stop));
+}
+
+fs::path probe_path(const fs::path& binary_dir, const json& entry) {
+  return binary_dir / (platform() + "-probe") / (sha256_of(entry) + (is_windows() ? ".exe" : ""));
+}
+
+void make_executable(const fs::path& path) {
+  if (is_windows()) return;
+  using fs::perms;
+  fs::permissions(path,
+                  perms::owner_all | perms::group_read | perms::group_exec | perms::others_read | perms::others_exec,
+                  fs::perm_options::replace);
+}
+
+void fetch_archive(const json& entry, const fs::path& path, std::stop_token stop,
+                   const std::function<void(std::int64_t)>& progress) {
+  std::ofstream file(path, std::ios::binary | std::ios::trunc);
+  if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
+  Sha256 digest;
+  std::int64_t completed = 0;
+  http_get(
+      url_of(entry),
+      [&](std::string_view chunk) {
+        digest.update(chunk);
+        file.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+        if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
+        completed += static_cast<std::int64_t>(chunk.size());
+        if (progress) progress(completed);
+      },
+      stop);
+  file.close();
+  if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
+  auto actual = digest.hex();
+  if (actual == sha256_of(entry)) return;
+  throw unavailable(url_of(entry) + ": SHA-256 " + actual + " does not match " + entry["sha256"].get<std::string>());
+}
+
+fs::path ensure_probe(const fs::path& binary_dir, const json& entry, std::stop_token stop) {
+  auto path = probe_path(binary_dir, entry);
+  if (present(path)) return path;
+  auto dir = path.parent_path();
+  fs::create_directories(dir);
+  auto temp = dir / ("." + random_uuid());
+  try {
+    entry_unavailable(entry, [&] { fetch_archive(entry, temp, stop, nullptr); });
+    make_executable(temp);
+    std::error_code error;
+    fs::rename(temp, path, error);
+    if (error && !present(path)) throw fs::filesystem_error("rename", temp, path, error);
+  } catch (...) {
+    std::error_code ignored;
+    fs::remove(temp, ignored);
+    throw;
+  }
+  return path;
+}
+
+std::vector<Device> probe_with(const fs::path& binary_dir, const json& entry, std::stop_token stop) {
+  return probe_devices(ensure_probe(binary_dir, entry, stop), stop);
+}
+
+void place(const fs::path& extracted, const fs::path& dest, const fs::path& binary_dir, const std::string& backend,
+           const json& entry) {
+  std::error_code error;
+  fs::rename(extracted, dest, error);
+  if (!error) return;
+  if (!present(executable(binary_dir, backend))) {
+    throw unavailable(to_utf8(dest) + " exists without the ggen executable; remove it (" + error.message() + ")");
+  }
+  auto recorded = read_text(dest / ARCHIVE_DIGEST);
+  if (recorded && lower(strip(*recorded)) == sha256_of(entry)) return;
+  throw unavailable(to_utf8(dest) + " holds another archive than " + url_of(entry) + "; remove it");
+}
+
+void install(const json& source, const fs::path& binary_dir, const std::string& backend,
+             const std::function<void(const DownloadProgress&)>& on_download, std::stop_token stop) {
+  auto key = platform() + "-" + backend;
+  const json* entry = entry_of(source, "archives", key);
+  if (entry == nullptr) {
+    throw unavailable("no archive for " + key + " in the manifest of " + source["version"].get<std::string>());
+  }
+  auto dest = binary_dir / key;
+  fs::create_directories(binary_dir);
+  auto temp = binary_dir / ("." + key + "-" + random_uuid());
+  fs::create_directory(temp);
+  try {
+    auto archive = temp / "archive.zip";
+    auto total = (*entry)["size"].get<std::int64_t>();
+    entry_unavailable(*entry, [&] {
+      fetch_archive(*entry, archive, stop, [&](std::int64_t completed) {
+        if (on_download) on_download(DownloadProgress{backend, completed, total});
+      });
+      extract(archive, temp / key);
+    });
+    if (!present(executable(temp, backend))) {
+      throw unavailable(url_of(*entry) + ": no ggen executable in the archive");
+    }
+    make_executable(executable(temp, backend));
+    write_atomically(temp / key / ARCHIVE_DIGEST, sha256_of(*entry) + "\n");
+    place(temp / key, dest, binary_dir, backend, *entry);
+  } catch (...) {
+    std::error_code ignored;
+    fs::remove_all(temp, ignored);
+    throw;
+  }
+  std::error_code ignored;
+  fs::remove_all(temp, ignored);
+}
+
+std::string join(const std::vector<std::string>& parts, const std::string& separator) {
+  std::string joined;
+  for (std::size_t i = 0; i < parts.size(); ++i) joined += (i ? separator : "") + parts[i];
+  return joined;
+}
+
+// Chooses the backend and makes its binary ready, for one call.
+class Resolver {
+ public:
+  explicit Resolver(const ResolveOptions& options)
+      : version_(server_version),
+        binary_dir_(options.binary_dir.empty() ? default_binary_dir(version_) : options.binary_dir),
+        download_(options.download),
+        on_download_(options.on_download),
+        releases_(options.releases),
+        stop_(options.stop),
+        platform_(platform()) {}
+
+  Resolved resolve(std::string backend) {
+    return io_unavailable(binary_dir_, [&] { return choose(std::move(backend)); });
+  }
+
+  fs::path ensure_backend(const std::string& backend) {
+    auto path = executable(binary_dir_, backend);
+    auto key = platform_ + "-" + backend;
+    if (present(path)) {
+      auto local = known();
+      const json* entry = local ? entry_of(*local, "archives", key) : nullptr;
+      auto recorded = read_text(binary_dir_ / key / ARCHIVE_DIGEST);
+      if (entry == nullptr || !recorded) {
+        check_version(path, version_, stop_);
+      } else if (lower(strip(*recorded)) != sha256_of(*entry)) {
+        throw unavailable(to_utf8(binary_dir_ / key) + " holds another archive than the manifest of " + version_ +
+                          "; remove it");
+      }
+      return path;
+    }
+    if (!download_) throw unavailable(to_utf8(path) + " not found and download is false");
+    auto local = known();
+    const json& source = local && entry_of(*local, "archives", key) ? *local : merged();
+    install(source, binary_dir_, backend, on_download_, stop_);
+    return path;
+  }
+
+ private:
+  struct Chosen {
+    std::string backend;
+    bool missing = false;
+  };
+
+  Resolved choose(std::string backend) {
+    if (backend.empty() || backend == "auto") {
+      Chosen chosen;
+      try {
+        chosen = detect(false);
+      } catch (const Stopped&) {
+        throw;
+      } catch (const std::exception&) {
+        if (!download_) throw;
+        chosen = detect(true);
+      }
+      if (chosen.missing) {
+        merged();
+        chosen = detect(true);
+      }
+      backend = chosen.backend;
+    } else if (!contains(BACKENDS, backend)) {
+      throw GGenError("INPUT_INVALID", "backend: one of auto, " + join(BACKENDS, ", "), "backend");
+    }
+    return Resolved{ensure_backend(backend), backend};
+  }
+
+  std::optional<json> known() { return saved_manifest(binary_dir_, version_); }
+
+  const json& merged() {
+    if (!merged_) {
+      auto release = release_manifest(binary_dir_, version_, releases_, stop_);
+      auto saved = known();
+      json archives = release["archives"];
+      json probes = release.contains("probes") && release["probes"].is_object() ? release["probes"] : json::object();
+      if (saved) {
+        for (auto& [key, value] : (*saved)["archives"].items()) archives[key] = value;
+        if (saved->contains("probes") && (*saved)["probes"].is_object()) {
+          for (auto& [key, value] : (*saved)["probes"].items()) probes[key] = value;
+        }
+      }
+      merged_ = json{{"version", version_}, {"archives", archives}, {"probes", probes}};
+    }
+    return *merged_;
+  }
+
+  std::vector<std::string> installed() {
+    std::vector<std::string> found;
+    std::error_code error;
+    auto prefix = platform_ + "-";
+    for (fs::directory_iterator it(binary_dir_, error), end; !error && it != end; it.increment(error)) {
+      auto name = to_utf8(it->path().filename());
+      if (!name.starts_with(prefix)) continue;
+      auto backend = name.substr(prefix.size());
+      if (contains(BACKENDS, backend) && present(executable(binary_dir_, backend))) found.push_back(backend);
+    }
+    return found;
+  }
+
+  Chosen detect(bool remote) {
+    if (platform_ == "darwin-arm64") return {"metal"};
+    auto installed = this->installed();
+    std::optional<json> source;
+    std::string unreachable;
+    bool consulted = false;
+    if (download_) {
+      auto local = known();
+      bool any_installed = std::any_of(AUTO_ORDER.begin(), AUTO_ORDER.end(),
+                                       [&](const std::string& b) { return contains(installed, b); });
+      if (!remote && local) {
+        source = local;
+      } else if (remote || !any_installed) {
+        consulted = true;
+        try {
+          source = merged();
+        } catch (const Stopped&) {
+          throw;
+        } catch (const std::exception& e) {
+          unreachable = std::string(" (") + e.what() + ")";
+        }
+      }
+    }
+    auto has_archive = [&](const std::string& b) {
+      return source && entry_of(*source, "archives", platform_ + "-" + b) != nullptr;
+    };
+    std::vector<std::string> candidates;
+    for (const auto& b : AUTO_ORDER) {
+      if (contains(installed, b) || has_archive(b)) candidates.push_back(b);
+    }
+    if (candidates.empty()) {
+      auto where = download_ ? to_utf8(binary_dir_) + " or the manifest of " + version_ : to_utf8(binary_dir_);
+      throw unavailable("no ggen binary for " + platform_ + " in " + where + unreachable);
+    }
+    if ((consulted || !download_) && candidates == std::vector<std::string>{"cpu"}) return {"cpu"};
+
+    std::vector<std::string> order;
+    for (const auto& b : candidates) {
+      if (b == "cpu") order.push_back(b);
+    }
+    for (const auto& b : candidates) {
+      if (b != "cpu" && contains(installed, b)) order.push_back(b);
+    }
+    for (const auto& b : candidates) {
+      if (b != "cpu" && !contains(installed, b)) order.push_back(b);
+    }
+    std::vector<std::pair<std::string, std::function<std::vector<Device>()>>> listers;
+    for (const auto& b : order) listers.emplace_back(b, [this, b] { return devices_of(ensure_backend(b), stop_); });
+    const json* probe = source ? entry_of(*source, "probes", platform_) : nullptr;
+    auto first_download =
+        std::find_if(order.begin(), order.end(), [&](const std::string& b) { return !contains(installed, b); });
+    if (probe && first_download != order.end()) {
+      json entry = *probe;
+      listers.insert(listers.begin() + (first_download - order.begin()),
+                     {"ggen-probe", [this, entry] { return probe_with(binary_dir_, entry, stop_); }});
+    }
+    std::vector<std::string> failures;
+    for (auto& [name, list] : listers) {
+      std::vector<std::string> available;
+      try {
+        for (const auto& device : list()) available.push_back(device.backend);
+      } catch (const Stopped&) {
+        throw;
+      } catch (const std::exception& e) {
+        failures.push_back(name + ": " + e.what());
+        continue;
+      }
+      std::vector<std::string> usable;
+      for (const auto& b : candidates) {
+        if (contains(available, b)) usable.push_back(b);
+      }
+      if (!usable.empty()) {
+        auto rank = std::find(AUTO_ORDER.begin(), AUTO_ORDER.end(), usable[0]) - AUTO_ORDER.begin();
+        bool missing = false;
+        if (download_ && !consulted) {
+          for (auto it = AUTO_ORDER.begin(); it != AUTO_ORDER.begin() + rank; ++it) {
+            missing = missing || (contains(available, *it) && !contains(installed, *it) && !has_archive(*it));
+          }
+        }
+        return {usable[0], missing};
+      }
+      failures.push_back(name + ": none of " + join(candidates, ", ") + " has a device");
+      break;
+    }
+    throw unavailable("no ggen backend for " + platform_ + " runs here (" + join(failures, "; ") + ")");
+  }
+
+  std::string version_;
+  fs::path binary_dir_;
+  bool download_;
+  std::function<void(const DownloadProgress&)> on_download_;
+  std::string releases_;
+  std::stop_token stop_;
+  std::string platform_;
+  std::optional<json> merged_;
+};
+
+std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& binary_dir) {
+  std::string version = server_version;
+  auto fallback = relay_backend();
+  std::vector<std::string> installed;
+  if (present(executable(binary_dir, fallback))) installed.push_back(fallback);
+  for (const auto& b : BACKENDS) {
+    if (b != fallback && present(executable(binary_dir, b))) installed.push_back(b);
+  }
+  std::vector<std::exception_ptr> errors;
+  auto local = options;
+  local.binary_dir = binary_dir;
+  for (const auto& backend : installed) {
+    try {
+      auto offline = local;
+      offline.download = false;
+      return devices_of(Resolver(offline).resolve(backend).path, options.stop);
+    } catch (const Stopped&) {
+      throw;
+    } catch (const std::exception&) {
+      errors.push_back(std::current_exception());
+    }
+  }
+  auto tried = installed;
+  std::optional<json> source;
+  try {
+    source = saved_manifest(binary_dir, version);
+  } catch (const std::exception&) {
+  }
+  if (!source && options.download) {
+    try {
+      source = release_manifest(binary_dir, version, options.releases, options.stop);
+    } catch (const Stopped&) {
+      throw;
+    } catch (const std::exception&) {
+    }
+  }
+  const json* probe = source ? entry_of(*source, "probes", platform()) : nullptr;
+  if (probe && (options.download || present(probe_path(binary_dir, *probe)))) {
+    tried.push_back("ggen-probe");
+    try {
+      return probe_with(binary_dir, *probe, options.stop);
+    } catch (const Stopped&) {
+      throw;
+    } catch (const std::exception&) {
+      errors.push_back(std::current_exception());
+    }
+  }
+  if (options.download && !contains(installed, fallback)) {
+    tried.push_back(fallback);
+    try {
+      return devices_of(Resolver(local).resolve(fallback).path, options.stop);
+    } catch (const Stopped&) {
+      throw;
+    } catch (const std::exception&) {
+      errors.push_back(std::current_exception());
+    }
+  }
+  if (errors.size() == 1) std::rethrow_exception(errors[0]);
+  if (errors.empty()) {
+    throw unavailable("no ggen binary for " + platform() + " in " + to_utf8(binary_dir) + " and download is false");
+  }
+  std::vector<std::string> messages;
+  std::string code = "BINARY_UNAVAILABLE";
+  for (std::size_t i = 0; i < errors.size(); ++i) {
+    try {
+      std::rethrow_exception(errors[i]);
+    } catch (const GGenError& e) {
+      messages.push_back(tried[i] + ": " + e.what());
+      if (i + 1 == errors.size()) code = e.code();
+    } catch (const std::exception& e) {
+      messages.push_back(tried[i] + ": " + e.what());
+      if (i + 1 == errors.size()) code = "BINARY_UNAVAILABLE";
+    }
+  }
+  throw GGenError(code, join(messages, "; "));
+}
+
+}  // namespace
+
+std::string platform() {
+#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))
+  return "windows-x86_64";
+#elif defined(_WIN32) && (defined(_M_ARM64) || defined(__aarch64__))
+  return "windows-arm64";
+#elif defined(__APPLE__) && defined(__aarch64__)
+  return "darwin-arm64";
+#elif defined(__APPLE__) && defined(__x86_64__)
+  return "darwin-x86_64";
+#elif defined(__linux__) && defined(__x86_64__)
+  return "linux-x86_64";
+#elif defined(__linux__) && defined(__aarch64__)
+  return "linux-arm64";
+#else
+  throw unavailable("unsupported platform");
+#endif
+}
+
+std::string relay_backend() { return platform() == "darwin-arm64" ? "metal" : "cpu"; }
+
+fs::path default_binary_dir(const std::string& version) {
+  fs::path cache;
+  if (auto dir = env("GGEN_CACHE_DIR")) {
+    cache = from_utf8(*dir);
+  } else {
+    fs::path base;
+    if (auto xdg = env("XDG_CACHE_HOME")) {
+      base = from_utf8(*xdg);
+    } else if (auto home = env(is_windows() ? "USERPROFILE" : "HOME")) {
+      base = from_utf8(*home) / ".cache";
+    } else {
+      throw unavailable("no home directory for the default binary_dir");
+    }
+    cache = base / "ggen";
+  }
+  return cache / "bin" / version;
+}
+
+fs::path executable(const fs::path& binary_dir, const std::string& backend) {
+  return binary_dir / (platform() + "-" + backend) / "bin" / (is_windows() ? "ggen.exe" : "ggen");
+}
+
+std::optional<json> saved_manifest(const fs::path& binary_dir, const std::string& version) {
+  auto path = binary_dir / MANIFEST;
+  auto text = read_text(path);
+  if (!text || !readable(*text)) return std::nullopt;
+  auto manifest = parse_manifest(*text, to_utf8(path));
+  if (manifest["version"] != version) {
+    throw unavailable(to_utf8(binary_dir) + " holds the binaries of ggen " + manifest["version"].get<std::string>() +
+                      ", not " + version + "; use another binary_dir");
+  }
+  return manifest;
+}
+
+std::vector<Device> probe_devices(const fs::path& probe, std::stop_token stop) {
+  return parse_devices(run(probe, {}, stop));
+}
+
+Resolved resolve(const ResolveOptions& options, std::string backend) {
+  return Resolver(options).resolve(std::move(backend));
+}
+
+std::vector<Device> list_devices(const ResolveOptions& options) {
+  auto binary_dir = options.binary_dir.empty() ? default_binary_dir(server_version) : options.binary_dir;
+  return io_unavailable(binary_dir, [&] { return find_devices(options, binary_dir); });
+}
+
+}  // namespace ggen::detail

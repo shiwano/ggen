@@ -1,0 +1,10 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+if(NOT @GGEN_VENDORED_JSON@)
+  find_dependency(nlohmann_json 3.11)
+endif()
+
+include(${CMAKE_CURRENT_LIST_DIR}/ggenTargets.cmake)
+check_required_components(ggen)

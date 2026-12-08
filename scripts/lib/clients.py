@@ -68,6 +68,20 @@ def csharp(root: Path) -> Package:
     return Package("GGen", version[1], server[1])
 
 
+def cpp(root: Path) -> Package:
+    source = (root / "clients/cpp/include/ggen/version.hpp").read_text(encoding="utf-8")
+    version = re.search(r'^inline constexpr const char\* version = "([^"]+)";', source, re.M)
+    server = re.search(r'^inline constexpr const char\* server_version = "([^"]+)";', source, re.M)
+    if version is None or server is None:
+        raise ValueError("clients/cpp/include/ggen/version.hpp lacks version or server_version")
+    return Package("ggen", version[1], server[1])
+
+
+def unpublished(name: str) -> set[str]:
+    """A package whose tag is its release has no registry."""
+    return set()
+
+
 def npm_published(name: str) -> set[str]:
     url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
     try:
@@ -141,6 +155,7 @@ CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] 
     "python": (python, pypi_published),
     "rust": (rust, crates_published),
     "csharp": (csharp, nuget_published),
+    "cpp": (cpp, unpublished),
 }
 
 
