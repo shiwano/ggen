@@ -1,3 +1,4 @@
+#include <exception>
 #include <memory>
 #include <mutex>
 
@@ -101,7 +102,8 @@ void run_case(const json& c) {
     logged.push_back(record);
   };
   auto& g = session();
-  {
+  std::exception_ptr submit_error;
+  try {
     std::lock_guard guard(lock);
     if (c.contains("fetch")) {
       job = std::make_shared<ggen::Job>(
@@ -114,10 +116,15 @@ void run_case(const json& c) {
                                                   .on_progress = on_progress,
                                                   .on_log = on_log}));
     }
+  } catch (const ggen::GGenError&) {
+    submit_error = std::current_exception();
   }
   const auto& expect = c["expect"];
   if (expect.contains("error") || expect.contains("cancelled")) {
-    auto error = support::error_of([&] { job->result(); });
+    auto error = support::error_of([&] {
+      if (submit_error) std::rethrow_exception(submit_error);
+      job->result();
+    });
     json expected = expect.contains("cancelled") ? json{{"code", "CANCELLED"}} : expect["error"];
     CHECK_EQ(error.code(), expected["code"].get<std::string>());
     if (expected.contains("field")) CHECK_EQ(error.field().value_or(""), expected["field"].get<std::string>());
@@ -129,6 +136,7 @@ void run_case(const json& c) {
     }
     return;
   }
+  if (submit_error) std::rethrow_exception(submit_error);
   auto result = job->result();
   if (c.contains("fetch")) return;
   if (expect.contains("outputs")) {
