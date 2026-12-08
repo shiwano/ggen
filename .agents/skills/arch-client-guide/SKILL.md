@@ -64,5 +64,5 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 
 - `clients/<language>/` with a package manifest pinning the server version, and generate, typecheck, lint, format and test commands.
 - Runners for both conformance suites against `target/debug/ggen` (`cargo build` first). What `clients/typescript/test/ggen.test.ts` checks beyond them has a counterpart in the language's own tests.
-- In `.github/workflows/ci.yml`, a `client <language> '<paths>'` line in `changes` and a job that regenerates, checks the generated files are unchanged, lints and tests; `release-<language>.yml`, publishing on the tag `clients/<language>/v<version>` like `release-typescript.yml`; PHP has none, as Packagist takes the server tag `v<version>`.
+- In `.github/workflows/ci.yml`, a `client <language> '<paths>'` line in `changes` and a job that regenerates, checks the generated files are unchanged and lints on the oldest runtime version its upstream supports, the package's lower bound, and tests on that one and the latest; `release-<language>.yml`, publishing on the tag `clients/<language>/v<version>` like `release-typescript.yml`; PHP has none, as Packagist takes the server tag `v<version>`.
 - A README in the shape of `clients/typescript/README.md`, and the language's section under "Generate" in the top-level README.
