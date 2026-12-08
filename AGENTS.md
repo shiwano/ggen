@@ -41,8 +41,6 @@ make licenses                                # regenerate licenses/crates.txt
 
 A **family** is a model line (`krea2`, `ltx2`); an **operation** is what it does (`image.generate`, `audio.speech`). Each pair is one `src/operations/<name>.json`, registered in `src/operations/registry.rs`. `validate` checks the request, with the rules of one family in `src/operations/rules.rs`; `src/server/media.rs` checks the uploads it references.
 
-Adding an operation takes the schema, with the `homepage` of the model and the `license` of each default weight, and its registration, the mapping to engine options in `src/ffi/`, a request in `examples/requests/`, and a real-model case in `tests/models/cases/<family>/`.
-
 `openapi.json` is generated: the job request bodies from the registry, everything else from `src/openapi_base.json`. So is `docs/operations/`, one page per family from the registry. After changing the API or the registry, run `make openapi`.
 
 ### Errors
