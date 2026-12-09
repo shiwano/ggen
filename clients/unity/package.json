@@ -1,6 +1,6 @@
 {
   "name": "io.github.shiwano.ggen.unity",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "displayName": "ggen",
   "description": "Image, video, and audio generation on the local GPU with a ggen child process, as Texture2D and AudioClip",
   "unity": "6000.0",
