@@ -1,0 +1,29 @@
+{
+  "name": "io.github.shiwano.ggen.unity",
+  "version": "0.1.5",
+  "displayName": "ggen",
+  "description": "Image, video, and audio generation on the local GPU with a ggen child process, as Texture2D and AudioClip",
+  "unity": "6000.0",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/shiwano/ggen/tree/main/clients/unity#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shiwano/ggen.git",
+    "directory": "clients/unity"
+  },
+  "author": {
+    "name": "shiwano",
+    "url": "https://github.com/shiwano"
+  },
+  "keywords": [
+    "image-generation",
+    "text-to-speech",
+    "diffusion",
+    "gpu"
+  ],
+  "dependencies": {
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.unitywebrequestaudio": "1.0.0"
+  }
+}

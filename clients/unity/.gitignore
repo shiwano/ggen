@@ -1,0 +1,6 @@
+/Plugins/*.dll
+/Plugins/*.xml
+/LICENSE.md
+/Third Party Notices.md
+/Tests~/bin/
+/Tests~/obj/

@@ -35,19 +35,19 @@ await audio.save("speech.wav");
 
 ## Install
 
-| Language                  | Install                                                                             |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| [TypeScript](#typescript) | `npm install @shiwano/ggen`                                                         |
-| [Python](#python)         | `pip install ggen-py`                                                               |
-| [Ruby](#ruby)             | `gem install ggen`                                                                  |
-| [PHP](#php)               | `composer require shiwano/ggen`                                                     |
-| [Go](#go)                 | `go get github.com/shiwano/ggen/clients/go`                                         |
-| [Rust](#rust)             | `cargo add ggen-rs`                                                                 |
-| [C#](#csharp)             | `dotnet add package GGen`                                                           |
-| [C++](#cpp)               | [CMake package](clients/cpp/)                                                       |
-| [Unity](#unity)           | Add `https://github.com/shiwano/ggen.git?path=clients/unity` in the Package Manager |
-| [Unreal](#unreal)         | [Plugin](clients/unreal/)                                                           |
-| [Shell](#shell)           | [Download a release](https://github.com/shiwano/ggen/releases)                      |
+| Language                  | Install                                                        |
+| ------------------------- | -------------------------------------------------------------- |
+| [TypeScript](#typescript) | `npm install @shiwano/ggen`                                    |
+| [Python](#python)         | `pip install ggen-py`                                          |
+| [Ruby](#ruby)             | `gem install ggen`                                             |
+| [PHP](#php)               | `composer require shiwano/ggen`                                |
+| [Go](#go)                 | `go get github.com/shiwano/ggen/clients/go`                    |
+| [Rust](#rust)             | `cargo add ggen-rs`                                            |
+| [C#](#csharp)             | `dotnet add package GGen`                                      |
+| [C++](#cpp)               | [CMake package](clients/cpp/)                                  |
+| [Unity](#unity)           | [`io.github.shiwano.ggen.unity` from npm](clients/unity/)      |
+| [Unreal](#unreal)         | [Plugin](clients/unreal/)                                      |
+| [Shell](#shell)           | [Download a release](https://github.com/shiwano/ggen/releases) |
 
 ## Requirements
 
@@ -281,35 +281,39 @@ steam.at("video").save("teapot.webm");
 ### Unity
 
 ```csharp
-await using var ggen = await GGenSession.OpenAsync();
+await using var ggen = await GGenUnity.OpenAsync();
 
 var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
 {
     Inputs = new()
     {
         Prompt = "The gate is closed until dawn.",
-        Audios = ["guard.wav"],
+        Audios = { "guard.wav" },
         ReferenceText = "Halt. Who goes there?",
     },
 });
-audioSource.PlayOneShot(speech.Audio.ToAudioClip());
+audioSource.PlayOneShot(await speech.Audio.ToAudioClipAsync());
 ```
+
+`ToTexture2D` and `ToAudioClipAsync` convert images and audio; `VideoPlayer` plays a video from its `Path`. ggen runs until the session is disposed; one left open in play mode closes when play mode ends. The [package README](clients/unity/) shows how to ship ggen in `StreamingAssets`.
 
 ### Unreal
 
 ```cpp
-UGGenSubsystem* GGen = GetGameInstance()->GetSubsystem<UGGenSubsystem>();
-
-FGGenRequest Request(TEXT("moss_soundeffect/audio.generate"));
-Request.Inputs.Add(TEXT("prompt"), TEXT("A heavy wooden door creaks open."));
-
-GGen->GenerateSound(Request).Next([this](USoundWave* Sound)
+UGGenSession::Open().Next([this](UGGenSession* GGen)
 {
-    UGameplayStatics::PlaySound2D(this, Sound);
+    FGGenRequest Request(TEXT("moss_soundeffect/audio.generate"));
+    Request.Inputs.Add(TEXT("prompt"), TEXT("A heavy wooden door creaks open."));
+
+    GGen->GenerateSound(Request).Next([this, GGen](USoundWave* Sound)
+    {
+        UGameplayStatics::PlaySound2D(this, Sound);
+        GGen->Close();
+    });
 });
 ```
 
-ggen runs for as long as the game instance. The plugin also provides a Blueprint node for each output type.
+ggen runs from `Open` until `Close`. The plugin also provides a Blueprint node for each output type.
 
 ### Shell
 

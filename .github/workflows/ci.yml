@@ -25,6 +25,7 @@ jobs:
       csharp: ${{ steps.diff.outputs.csharp }}
       cpp: ${{ steps.diff.outputs.cpp }}
       php: ${{ steps.diff.outputs.php }}
+      unity: ${{ steps.diff.outputs.unity }}
     steps:
       - id: diff
         env:
@@ -65,6 +66,7 @@ jobs:
             client csharp '^clients/csharp/|^README\.md$'
             client cpp '^clients/cpp/|^README\.md$'
             client php '^clients/php/|^README\.md$|^composer\.json$'
+            client unity '^clients/unity/|^clients/csharp/|^README\.md$'
             echo "server=$server"
             echo "markdown=$markdown"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
@@ -404,6 +406,28 @@ jobs:
       - run: |
           chmod +x ../../target/debug/ggen
           dotnet test GGen.slnx --no-build
+  unity:
+    needs: changes
+    if: needs.changes.outputs.unity == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    defaults:
+      run:
+        working-directory: clients/unity
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: clients/csharp/global.json
+      - run: python3 'Scripts~/plugins.py'
+      - name: Runtime and Editor compile against the Unity API stubs
+        run: dotnet build 'Tests~'
+      - name: Every asset has a .meta
+        run: |
+          find . -name '*~' -prune -o ! -path . ! -name '.*' ! -name '*.meta' -print |
+            while read -r asset; do [ -f "$asset.meta" ] || { echo "$asset has no .meta" >&2; exit 1; }; done
   cpp:
     needs: [changes, server]
     if: needs.changes.outputs.cpp == 'true'

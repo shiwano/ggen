@@ -82,6 +82,11 @@ def cpp(root: Path) -> Package:
     return Package("ggen", version[1], server[1])
 
 
+def unity(root: Path) -> Package:
+    package = json.loads((root / "clients/unity/package.json").read_text(encoding="utf-8"))
+    return Package(package["name"], package["version"], csharp(root).server)
+
+
 def php(root: Path) -> Package:
     source = (root / "clients/php/src/Version.php").read_text(encoding="utf-8")
     server = re.search(r"^\s*public const SERVER = '([^']+)';", source, re.M)
@@ -180,6 +185,7 @@ CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] 
     "rust": (rust, crates_published),
     "csharp": (csharp, nuget_published),
     "cpp": (cpp, git_tags_published),
+    "unity": (unity, npm_published),
     "php": (php, unpublished),
 }
 

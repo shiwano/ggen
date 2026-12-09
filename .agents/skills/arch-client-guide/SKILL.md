@@ -3,7 +3,7 @@ name: arch-client-guide
 description: How the client packages under `clients/<language>` work and what every one implements — generated kinds, binary resolution, the session, jobs, errors — and the conformance cases they share in `tests/conformance/`. Use when changing a client, adding a client for another language, or adding or changing a conformance case.
 ---
 
-A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `binaryDir`. Each language is one package under `clients/<language>`; `clients/typescript` is the reference.
+A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `binaryDir`. Each language is one package under `clients/<language>`; `clients/typescript` is the reference. `clients/unity` is the C# package as a Unity package: `Scripts~/plugins.py` builds its `Plugins/`, which git ignores and the npm package holds; `Tests~/` compiles `Runtime/` and `Editor/` against stubs of the Unity API they use, and it has no conformance runner.
 
 ## Shared sources
 

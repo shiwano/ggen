@@ -1,0 +1,14 @@
+{
+  "name": "GGen.Unity.Editor",
+  "rootNamespace": "GGen",
+  "references": ["GGen.Unity"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

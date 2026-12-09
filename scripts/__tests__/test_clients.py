@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.lib.clients import (check_client, check_release, cpp, csharp, go,
-                                 php, python, ruby, rust)
+                                 php, python, ruby, rust, unity)
 
 
 class ClientsTest(unittest.TestCase):
@@ -132,6 +132,16 @@ class ClientsTest(unittest.TestCase):
         self.cpp_package("0.1.3")
         with self.assertRaisesRegex(ValueError, r"clients/cpp/README\.md does not fetch clients/cpp/v0\.1\.4"):
             cpp(self.root)
+
+    def test_unity_reads_the_package_and_the_csharp_server(self):
+        path = self.root / "clients/csharp/src/GGen/Version.cs"
+        path.parent.mkdir(parents=True)
+        path.write_text('public static class GGenVersion\n{\n    public const string Server = "0.1.3";\n}\n')
+        (path.parent / "GGen.csproj").write_text("<Project>\n  <PropertyGroup>\n    <Version>0.1.3</Version>\n  </PropertyGroup>\n</Project>\n")
+        (self.root / "clients/unity").mkdir(parents=True)
+        (self.root / "clients/unity/package.json").write_text('{"name": "io.github.shiwano.ggen.unity", "version": "0.1.4"}\n')
+        package = unity(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("io.github.shiwano.ggen.unity", "0.1.4", "0.1.3"))
 
     def test_php_reads_the_version_file(self):
         path = self.root / "clients/php/src/Version.php"
