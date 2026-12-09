@@ -70,7 +70,8 @@ def build(cache_only=False, skip_smoke=False):
         if cache_root and variable not in env:
             dest = Path(cache_root, engine, "bin")
             dest.mkdir(parents=True)
-            for library in lib.parent.glob(lib.name + "*"):
+            versioned = {*lib.parent.glob(lib.name + "*"), *lib.parent.glob(f"{prefix}{name}.*.{extension}")}
+            for library in versioned:
                 shutil.copy2(library, dest / library.name, follow_symlinks=False)
             if windows:
                 import_lib, = build_dir.rglob(f"{name}.lib")

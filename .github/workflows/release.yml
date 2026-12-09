@@ -45,7 +45,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2022]
         backend: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/main' && '["cuda","rocm"]' || '["cpu","cuda","rocm","vulkan"]') }}
-        include: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/main' && '[]' || '[{"os":"macos-15","backend":"metal"}]') }}
+        include:
+          - os: macos-15
+            backend: metal
     runs-on: ${{ matrix.os }}
     env:
       BACKEND: ${{ matrix.backend }}
@@ -148,9 +150,9 @@ jobs:
           rocm-sdk path --bin >> "$GITHUB_PATH"
       - if: matrix.backend == 'metal'
         run: |
-          brew install libomp
+          brew install libomp ccache
           echo "OpenMP_ROOT=$(brew --prefix libomp)" >> "$GITHUB_ENV"
-      - if: matrix.backend == 'cuda' || matrix.backend == 'rocm'
+      - if: matrix.backend == 'cuda' || matrix.backend == 'rocm' || matrix.backend == 'metal'
         id: engines
         shell: bash
         env:
@@ -159,12 +161,12 @@ jobs:
           {
             echo "GGEN_ENGINE_CACHE=$RUNNER_TEMP/ggen-engines"
             echo "GGEN_NVCC_THREADS=1"
-            echo "CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)"
+            echo "CMAKE_BUILD_PARALLEL_LEVEL=$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
             echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
             echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
             echo "CCACHE_COMPILERCHECK=content"
             echo "CCACHE_MAXSIZE=3G"
-            for language in C CXX CUDA HIP; do
+            for language in C CXX OBJC OBJCXX CUDA HIP; do
               echo "CMAKE_${language}_COMPILER_LAUNCHER=ccache"
             done
           } >> "$GITHUB_ENV"
@@ -192,7 +194,10 @@ jobs:
           path: ${{ runner.temp }}/ccache
           key: ccache-${{ matrix.os }}-${{ matrix.backend }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-${{ matrix.os }}-${{ matrix.backend }}-
-      - timeout-minutes: 330
+      - if: >-
+          !(github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.sd_cache.outputs.cache-hit == 'true' && steps.audio_cache.outputs.cache-hit == 'true')
+        timeout-minutes: 330
         run: python scripts/build_archive.py ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '--cache-only' || '--skip-smoke' }}
       - if: always() && steps.ccache.conclusion == 'success'
         run: ccache --show-stats

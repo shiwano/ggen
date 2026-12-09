@@ -24,6 +24,8 @@ jobs:
       rust: ${{ steps.diff.outputs.rust }}
       csharp: ${{ steps.diff.outputs.csharp }}
       cpp: ${{ steps.diff.outputs.cpp }}
+      cpp-platforms: ${{ steps.diff.outputs.cpp-platforms }}
+      probe: ${{ steps.diff.outputs.probe }}
       java: ${{ steps.diff.outputs.java }}
       php: ${{ steps.diff.outputs.php }}
       unity: ${{ steps.diff.outputs.unity }}
@@ -77,6 +79,16 @@ jobs:
               echo "scripts=true"
             else
               echo "scripts=false"
+            fi
+            if [ "$all" = true ] || grep -qE '^clients/cpp/|^README\.md$|^tests/conformance/binaries\.json$|^\.github/workflows/ci\.yml$' <<<"$files"; then
+              echo "cpp-platforms=true"
+            else
+              echo "cpp-platforms=false"
+            fi
+            if [ "$all" = true ] || grep -qE '^probe/|^Cargo\.(toml|lock)$|^\.github/workflows/ci\.yml$' <<<"$files"; then
+              echo "probe=true"
+            else
+              echo "probe=false"
             fi
             echo "clients=$clients"
           } >> "$GITHUB_OUTPUT"
@@ -187,7 +199,7 @@ jobs:
           key: ${{ steps.cargo.outputs.cache-primary-key }}
   probe:
     needs: changes
-    if: needs.changes.outputs.server == 'true'
+    if: needs.changes.outputs.probe == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -503,7 +515,7 @@ jobs:
           ./build/test/ggen_tests
   cpp-platforms:
     needs: changes
-    if: needs.changes.outputs.cpp == 'true'
+    if: needs.changes.outputs.cpp-platforms == 'true'
     strategy:
       fail-fast: false
       matrix:
