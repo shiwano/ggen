@@ -110,8 +110,6 @@ with ggen.open() as g:
     steam.video.save("teapot.webm")
 ```
 
-`ggen.open_async()` gives the same methods for asyncio.
-
 ### Ruby
 
 ```ruby
@@ -289,8 +287,6 @@ var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
 audioSource.PlayOneShot(await speech.Audio.ToAudioClipAsync());
 ```
 
-See the [package README](clients/unity/).
-
 ### Unreal
 
 ```cpp
@@ -301,19 +297,20 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
         return;
     }
     Session = Opened.GetValue();
-    FGGenRequest Request(TEXT("moss_soundeffect/audio.generate"), TEXT(R"({"prompt": "A heavy wooden door creaks open."})"));
+    FGGenRequest Request(
+        TEXT("moss_soundeffect/audio.generate"),
+        TEXT(R"({"prompt": "A heavy wooden door creaks open."})"));
     Session->Generate(Request, [this](UGGenSession::FGenerateResult&& Result)
     {
         FGGenError Error;
         if (Result.HasValue())
         {
-            UGameplayStatics::PlaySound2D(this, UGGenOutputs::ToSoundWave(*Result.GetValue().FindByType(TEXT("audio")), Error));
+            const FGGenOutput* Audio = Result.GetValue().FindByType(TEXT("audio"));
+            UGameplayStatics::PlaySound2D(this, UGGenOutputs::ToSoundWave(*Audio, Error));
         }
     });
 });
 ```
-
-See the [plugin README](clients/unreal/).
 
 ### Shell
 
