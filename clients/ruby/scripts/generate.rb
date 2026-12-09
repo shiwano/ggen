@@ -5,7 +5,51 @@ require "json"
 root = File.expand_path("../../..", __dir__)
 schemas = JSON.parse(File.read(File.join(root, "openapi.json")))["components"]["schemas"]
 CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video" => "Video" }.freeze
-JOB_OPTIONS = "?params: json_object?, ?components: json_object?, ?id: String?, ?on_log: log_block?"
+JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
+STRING_KEYS = "Hash[String, json]"
+REFS = {
+  "MediaRef" => "media", "GuideMedia" => "guide_media",
+  "Component" => "component", "ComponentWithLoras" => "component_with_loras"
+}.freeze
+
+def literal(value) = value.is_a?(String) ? value.to_json : value.to_s
+
+def ref_name(ref) = ref.split("/").last
+
+def field_type(path, schema)
+  return schema["enum"].map { |value| literal(value) }.join(" | ") if schema["enum"]
+  return REFS.fetch(ref_name(schema["$ref"])) { raise "#{path}: unsupported #{schema['$ref']}" } if schema["$ref"]
+
+  case schema["type"]
+  when "integer" then "Integer"
+  when "number" then "(Integer | Float)"
+  when "string" then "String"
+  when "boolean" then "bool"
+  when "array" then "Array[#{item_type(path, schema.fetch('items'))}]"
+  else raise "#{path}: unsupported schema #{schema.to_json}"
+  end
+end
+
+def item_type(path, items)
+  one_of = items.fetch("oneOf", [])
+  if one_of.size == 2 && one_of[1].dig("properties", "frames")
+    return { "number" => "video_input", "integer" => "integer_fps_video_input" }
+           .fetch(one_of[1].dig("properties", "fps", "type"))
+  end
+
+  field_type(path, items)
+end
+
+def record(path, schema, optional: false)
+  required = schema.fetch("required", [])
+  fields = schema.fetch("properties", {}).sort.map do |key, property|
+    raise "#{path}: #{key} cannot be a record key" unless key.match?(/\A[a-z_][A-Za-z0-9_]*\z/)
+
+    mark = !optional && required.include?(key) ? "" : "?"
+    "#{mark}#{key}: #{field_type("#{path}.#{key}", property)}"
+  end
+  fields.empty? ? "{ }" : "{ #{fields.join(', ')} }"
+end
 
 def result_class(name, outputs)
   lookup = ->(output, type) { "(:#{output} | #{output.to_json}) -> #{type}" }
@@ -21,26 +65,57 @@ def result_class(name, outputs)
   RBS
 end
 
-def overloads(kind, formats, result)
-  arguments = "(#{kind.to_json} kind, inputs: json_object, #{formats}, #{JOB_OPTIONS}) ?{ (Progress) -> void }"
+def kind_type(kind) = "#{kind.to_json} | :#{kind.to_json}"
+
+def typed(alias_name, part) = "(Kinds::#{alias_name}_#{part} | #{STRING_KEYS})"
+
+def overloads(kind, alias_name, formats, result)
+  arguments = "(#{kind_type(kind)} kind, inputs: #{typed(alias_name, 'inputs')}, #{formats}, " \
+              "?params: #{typed(alias_name, 'params')}?, ?components: #{typed(alias_name, 'components')}?, " \
+              "#{JOB_OPTIONS}) ?{ (Progress) -> void }"
   { generate: "#{arguments} -> #{result}", submit: "#{arguments} -> Job[#{result}]" }
+end
+
+def fetch_overloads(kind, alias_name)
+  components = alias_name && "?components: #{typed(alias_name, 'components')}?, "
+  arguments = "(#{kind} kind, #{components}#{JOB_OPTIONS}) ?{ (Progress) -> void }"
+  { fetch: "#{arguments} -> nil", submit_fetch: "#{arguments} -> Job[nil]" }
 end
 
 media = []
 results = []
 classes = []
 signatures = []
+aliases = []
+kinds = []
 methods = []
+fetches = []
 schemas.dig("JobRequest", "discriminator", "mapping").each do |kind, ref|
   next if kind == "fetch"
 
-  schema_name = ref.split("/").last
+  schema_name = ref_name(ref)
   schema = schemas.fetch(schema_name)
+  props = schema.fetch("properties")
   media << "    #{kind.to_json} => #{schema.fetch('x-media-inputs').to_json}.freeze,"
   name = schema_name.delete_suffix("Request")
+  alias_name = kind.gsub(/[^a-z0-9]+/, "_")
+  variants = schema.fetch("x-format-outputs", []).to_h { |variant| [variant.fetch("name"), variant] }
+  formats = props.fetch("formats")
+  formats_type = if formats["oneOf"]
+                   formats["oneOf"].map { |variant| record("#{kind}: formats", variant) }.join(" | ")
+                 else
+                   record("#{kind}: formats", formats, optional: true)
+                 end
+  aliases << "    type #{alias_name}_inputs = #{record("#{kind}: inputs", props.fetch('inputs'))}"
+  aliases << "    type #{alias_name}_params = #{record("#{kind}: params", props.fetch('params'), optional: true)}"
+  aliases << "    type #{alias_name}_formats = #{formats_type}"
+  aliases << "    type #{alias_name}_components = " \
+             "#{record("#{kind}: components", props.fetch('components'), optional: true)}"
+  kinds << kind_type(kind)
+  fetches << fetch_overloads(kind_type(kind), alias_name)
+
   classes << "    class #{name} < Result; end"
   signatures << result_class(name, schema.fetch("x-outputs"))
-  variants = schema.fetch("x-format-outputs", []).to_h { |variant| [variant.fetch("name"), variant] }
   variants.each_value do |variant|
     classes << "    class #{name}#{variant['name']} < Result; end"
     signatures << result_class("#{name}#{variant['name']}", variant.fetch("outputs"))
@@ -48,16 +123,26 @@ schemas.dig("JobRequest", "discriminator", "mapping").each do |kind, ref|
   table = { "default" => name }.merge(variants.keys.to_h { |variant| [variant.downcase, "#{name}#{variant}"] })
   results << "    #{kind.to_json} => { #{table.map { |key, value| "#{key}: Kinds::#{value}" }.join(', ')} }.freeze,"
   if variants.empty?
-    methods << overloads(kind, "?formats: json_object?", "Kinds::#{name}")
+    methods << overloads(kind, alias_name, "?formats: #{typed(alias_name, 'formats')}?", "Kinds::#{name}")
     next
   end
 
-  kinds = ->(*names) { "(#{names.map { |n| "Kinds::#{n}" }.join(' | ')})" }
-  methods << overloads(kind, '?formats: { ?video: "webm" }', "Kinds::#{name}")
-  methods << overloads(kind, 'formats: { images: "png" }', "Kinds::#{name}Frames") if variants["Frames"]
-  methods << overloads(kind, 'formats: { image: "png", frame: Integer }', "Kinds::#{name}Frame") if variants["Frame"]
-  methods << overloads(kind, 'formats: { audio: "wav" | "ogg" }', "Kinds::#{name}Audio") if variants["Audio"]
-  methods << overloads(kind, "?formats: json_object?", kinds.call(*table.values))
+  by_key = formats["oneOf"].to_h { |variant| [variant.fetch("properties").keys.sort.join(","), variant] }
+  variant_formats = lambda do |keys|
+    record("#{kind}: formats", by_key.fetch(keys))
+  end
+  union = ->(*names) { "(#{names.map { |n| "Kinds::#{n}" }.join(' | ')})" }
+  methods << overloads(kind, alias_name, "?formats: #{variant_formats.call('video')}", "Kinds::#{name}")
+  if variants["Frames"]
+    methods << overloads(kind, alias_name, "formats: #{variant_formats.call('images')}", "Kinds::#{name}Frames")
+  end
+  if variants["Frame"]
+    methods << overloads(kind, alias_name, "formats: #{variant_formats.call('frame,image')}", "Kinds::#{name}Frame")
+  end
+  if variants["Audio"]
+    methods << overloads(kind, alias_name, "formats: #{variant_formats.call('audio')}", "Kinds::#{name}Audio")
+  end
+  methods << overloads(kind, alias_name, "?formats: #{typed(alias_name, 'formats')}?", union.call(*table.values))
 end
 
 File.write(File.join(__dir__, "../lib/ggen/kinds.rb"), <<~RUBY)
@@ -83,23 +168,40 @@ File.write(File.join(__dir__, "../lib/ggen/kinds.rb"), <<~RUBY)
   end
 RUBY
 
-signature = lambda do |method|
-  lines = methods.map { |m| m.fetch(method.to_sym) }
+signature = lambda do |method, lines|
   indent = " " * (method.length + 5)
-  "  def #{method}: #{lines.join("\n#{indent}| ")}\n#{indent}| ..."
+  "  def #{method}: #{lines.map { |m| m.fetch(method.to_sym) }.join("\n#{indent}| ")}"
 end
 
 File.write(File.join(__dir__, "../sig/ggen/kinds.rbs"), <<~RBS)
   # Generated from openapi.json by scripts/generate.rb.
   class GGen
-    # The result of each kind, by its outputs.
+    # The result of each kind, by its outputs, and the request of each kind: `<kind>_inputs`,
+    # `<kind>_params`, `<kind>_formats` and `<kind>_components`, with each run of other characters
+    # in the kind replaced by `_`.
     module Kinds
+      type media = String | _ToPath | { path: String } | { upload: String }
+      type guide_media = { frame: Integer, path: String } | { frame: Integer, upload: String }
+      type video_input = media | { frames: Array[media], fps: Integer | Float, ?audio: media }
+      type integer_fps_video_input = media | { frames: Array[media], fps: Integer, ?audio: media }
+      type lora = { file: String, ?sha256: String, ?strength: Integer | Float, ?url: String }
+      type component = { } | { file: String, ?sha256: String, ?url: String }
+      type component_with_loras = { ?loras: Array[lora] } | { file: String, ?loras: Array[lora], ?sha256: String, ?url: String }
+
+  #{aliases.join("\n")}
+
+      type kind = #{kinds.join("\n              | ")}
+
   #{signatures.join("\n")}  end
 
     RESULTS: Hash[String, Hash[Symbol, singleton(Result)]]
 
-  #{signature.call('generate')}
+  #{signature.call('generate', methods)}
 
-  #{signature.call('submit')}
+  #{signature.call('submit', methods)}
+
+  #{signature.call('fetch', fetches + [fetch_overloads('Kinds::kind', nil)])}
+
+  #{signature.call('submit_fetch', fetches + [fetch_overloads('Kinds::kind', nil)])}
   end
 RBS

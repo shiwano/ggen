@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# Checked by Steep, not run: the generated signatures type each kind's outputs.
+# Checked by Steep, not run: the generated signatures type each kind's request and outputs.
 GGen.open(engine: "fake") do |ggen|
-  image = ggen.generate("krea2/image.generate", inputs: { prompt: "A teapot.", width: 1280, height: 720 })
+  image = ggen.generate("krea2/image.generate", inputs: { prompt: "A teapot.", width: 1280, height: 720 },
+                                                params: { steps: 4, cfgScale: 1.5 })
   image[:image].save("teapot.png")
   image.fetch("image").width
   image.each { |name, output| puts name, output.media_type } if image.key?(:image)
@@ -16,20 +17,27 @@ GGen.open(engine: "fake") do |ggen|
   video = ggen.generate("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 })
   video[:video].audio&.channels
 
-  steam = { prompt: "Steam.", width: 768, height: 448 }
+  steam = { prompt: "Steam.", width: 768, height: 448 } # : GGen::Kinds::ltx2_video_generate_inputs
   frames = ggen.generate("ltx2/video.generate", inputs: steam, formats: { images: "png" })
   frames[:frames].items.first&.save("frame.png")
   frame = ggen.generate("ltx2/video.generate", inputs: steam, formats: { image: "png", frame: 3 })
   frame[:image].save("frame.png")
   audio = ggen.generate("ltx2/video.generate", inputs: steam, formats: { audio: "ogg" })
   audio[:audio].channels
-  either = ggen.generate("ltx2/video.generate", inputs: steam, formats: ENV.key?("FRAMES") ? { images: "png" } : {})
+  formats = ENV.key?("FRAMES") ? { images: "png" } : {} # : GGen::Kinds::ltx2_video_generate_formats
+  either = ggen.generate("ltx2/video.generate", inputs: steam, formats: formats)
   either.fetch(:video) if either.is_a?(GGen::Kinds::Ltx2VideoGenerate)
 
-  ggen.fetch("krea2/image.generate", components: { lora: [] }) { |progress| progress.total&.succ }
+  ref = ggen.generate(:"minimax_h3:ref2va/video.generate",
+                      inputs: { prompt: "A dance.", width: 768, height: 448,
+                                videos: ["clip.webm", { frames: [Pathname("a.png"), "b.png"], fps: 24 }],
+                                guideImages: [{ frame: 0, path: "first.png" }] })
+  ref[:video].count
 
-  any = ggen.generate(ENV.fetch("KIND"), inputs: {})
-  any[:image]
+  ggen.fetch("krea2/image.generate",
+             components: { diffusionModel: { loras: [{ file: "style.safetensors", strength: 0.8 }] } }) do |progress|
+    progress.total&.succ
+  end
 end
 
 GGen.bundle(models: ["krea2/image.generate", { kind: "qwen3_tts/audio.speech", components: {} }],

@@ -139,8 +139,9 @@ class GGen
 
       GGen.open(binary_dir: runner[:binary_dir], backend: runner[:backend], engine: runner[:engine],
                 model_dir: model_dir, hf_token: hf_token) do |ggen|
+        any_kind = ggen # : untyped
         models.each do |kind, components|
-          ggen.fetch(kind, components: components) { |progress| on_progress&.call(kind, progress) }
+          any_kind.fetch(kind, components: components) { |progress| on_progress&.call(kind, progress) }
         end
       end
       nil
@@ -187,14 +188,18 @@ class GGen
   # Runs a job and waits for it; returns a `GGen::Result`. Takes the arguments of `submit`.
   def generate(kind, **, &)
     @session.check_waiting
-    submit(kind, **, &).result
+    submit_any(kind, **, &).result
   end
 
   # Submits a job and returns its `GGen::Job` at once. `inputs`, `params`, `formats` and `components`
   # take the keys of the request JSON; a media input is a file path. The block receives each
   # `GGen::Progress` and `on_log` each `GGen::LogRecord`, on the thread that reads the session.
   # `id` is the job ID, a random UUID by default.
-  def submit(kind, inputs:, params: {}, formats: nil, components: nil, id: nil, on_log: nil, &on_progress)
+  def submit(kind, **, &) = submit_any(kind, **, &)
+
+  # `submit` with any kind.
+  # @api private
+  def submit_any(kind, inputs:, params: {}, formats: nil, components: nil, id: nil, on_log: nil, &on_progress)
     kind = kind.to_s
     request = { kind: kind, inputs: media_refs(kind, inputs), params: params || {} } # : json_object
     request[:components] = components unless components.nil?
@@ -209,12 +214,16 @@ class GGen
   # and waits for it.
   def fetch(kind, **, &)
     @session.check_waiting
-    submit_fetch(kind, **, &).result
+    submit_fetch_any(kind, **, &).result
     nil
   end
 
   # Submits the job of `fetch` and returns its `GGen::Job` at once.
-  def submit_fetch(kind, components: nil, id: nil, on_log: nil, &on_progress)
+  def submit_fetch(kind, **, &) = submit_fetch_any(kind, **, &)
+
+  # `submit_fetch` with any kind.
+  # @api private
+  def submit_fetch_any(kind, components: nil, id: nil, on_log: nil, &on_progress)
     model = { kind: kind.to_s } # : json_object
     model[:components] = components unless components.nil?
     run({ kind: "fetch", model: model }, id: id, on_progress: on_progress, on_log: on_log) { nil }
