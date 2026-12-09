@@ -84,8 +84,18 @@ func mediaRef(value any) any {
 }
 
 // FetchRequest downloads the components Kind loads, the defaults with any of Components in their
-// place. It is sent as {"kind": "fetch", "model": {"kind", "components"}}.
+// place. It is sent as {"kind": "fetch", "model": {"kind", "components"}}, with "verify": true when
+// Verify is set.
 type FetchRequest struct {
+	Kind       string                        `json:"kind"`
+	Components map[string]ComponentWithLoras `json:"components,omitempty"`
+	// Verify computes the SHA-256 of each weight already in the model dirs instead of trusting its
+	// record.
+	Verify bool `json:"-"`
+}
+
+// Model is a kind with the components that replace its defaults.
+type Model struct {
 	Kind       string                        `json:"kind"`
 	Components map[string]ComponentWithLoras `json:"components,omitempty"`
 }

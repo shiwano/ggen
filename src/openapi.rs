@@ -37,6 +37,11 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
             "properties": {
                 "kind": {"type": "string", "enum": [crate::operations::FETCH]},
                 "model": {"$ref": "#/components/schemas/FetchModel"},
+                "verify": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Computes the SHA-256 of each component with a `sha256` already in the model dirs instead of trusting its record.",
+                },
             },
         }),
     );

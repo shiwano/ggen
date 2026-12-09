@@ -142,7 +142,11 @@ def test_sync(session: ggen.GGen, case: dict[str, Any]) -> None:
     def start() -> Any:
         if "fetch" in case:
             return session.submit_fetch(
-                case["fetch"], components=case.get("components"), on_progress=on_progress, on_log=logged.append
+                case["fetch"],
+                components=case.get("components"),
+                verify=case.get("verify", False),
+                on_progress=on_progress,
+                on_log=logged.append,
             )
         return session.submit(
             case["kind"],
@@ -190,7 +194,13 @@ async def _run_async(g: ggen.AsyncGGen, case: dict[str, Any]) -> None:
     task: asyncio.Future[Any]
     if "fetch" in case:
         task = asyncio.ensure_future(
-            g.fetch(case["fetch"], components=case.get("components"), on_progress=on_progress, on_log=logged.append)
+            g.fetch(
+                case["fetch"],
+                components=case.get("components"),
+                verify=case.get("verify", False),
+                on_progress=on_progress,
+                on_log=logged.append,
+            )
         )
     else:
         task = asyncio.ensure_future(

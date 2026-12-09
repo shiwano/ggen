@@ -1072,6 +1072,23 @@
       ]
     },
     {
+      "name": "bundle verifies the weights of models",
+      "steps": [
+        {
+          "bundle": {
+            "models": [
+              "krea2/image.generate"
+            ],
+            "verify": true
+          },
+          "expect": {
+            "requests": [],
+            "entries": []
+          }
+        }
+      ]
+    },
+    {
       "name": "bundle fetches each model with its components",
       "steps": [
         {

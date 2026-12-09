@@ -95,11 +95,23 @@ public sealed class GGenServeOptions
     };
 }
 
+/// <summary>A kind with the components that replace its defaults.</summary>
+public sealed class GGenModel
+{
+    public GGenModel(string kind) => Kind = kind;
+
+    public string Kind { get; set; }
+
+    public Dictionary<string, GGenComponentWithLoras> Components { get; set; } = [];
+
+    public static implicit operator GGenModel(string kind) => new(kind);
+}
+
 /// <summary>The options of <see cref="GGenSession.BundleAsync(GGenBundleOptions, CancellationToken)"/>: the binaries of a platform and the weights of models to ship with an app.</summary>
 public sealed class GGenBundleOptions
 {
-    /// <summary>The models whose weights go to <see cref="ModelDirs"/>, each a kind with any components in place of its defaults. A kind string converts to one.</summary>
-    public IList<GGenFetchRequest> Models { get; set; } = new List<GGenFetchRequest>();
+    /// <summary>The models whose weights go to <see cref="ModelDirs"/>. A kind string converts to one.</summary>
+    public IList<GGenModel> Models { get; set; } = new List<GGenModel>();
 
     /// <summary>The platform of the binaries: <c>linux-x86_64</c>, <c>windows-x86_64</c> or <c>darwin-arm64</c>. <c>null</c> is this machine's.</summary>
     public string? Platform { get; set; }
@@ -115,6 +127,9 @@ public sealed class GGenBundleOptions
 
     /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
     public string? HfToken { get; set; }
+
+    /// <summary>Computes the SHA-256 of each weight already in <see cref="ModelDirs"/> instead of trusting its record.</summary>
+    public bool Verify { get; set; }
 
     /// <summary>Reports each progress of fetching a model.</summary>
     public IProgress<GGenBundleProgress>? Progress { get; set; }
@@ -319,7 +334,8 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
             {
                 var report = options.Progress;
                 var progress = report == null ? null : new BundleReporter(p => report.Report(new GGenBundleProgress(model.Kind, p)));
-                await session.FetchAsync(model, new GGenJobOptions { Progress = progress }, cancellationToken).ConfigureAwait(false);
+                var fetch = new GGenFetchRequest(model.Kind) { Components = model.Components, Verify = options.Verify };
+                await session.FetchAsync(fetch, new GGenJobOptions { Progress = progress }, cancellationToken).ConfigureAwait(false);
             }
         }
         finally

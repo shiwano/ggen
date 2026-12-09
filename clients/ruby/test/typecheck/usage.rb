@@ -35,14 +35,15 @@ GGen.open(engine: "fake") do |ggen|
   ref[:video].count
 
   ggen.fetch("krea2/image.generate",
-             components: { diffusionModel: { loras: [{ file: "style.safetensors", strength: 0.8 }] } }) do |progress|
+             components: { diffusionModel: { loras: [{ file: "style.safetensors", strength: 0.8 }] } },
+             verify: true) do |progress|
     progress.status.upcase
   end
 end
 
 GGen.bundle(models: ["krea2/image.generate", { kind: "qwen3_tts/audio.speech", components: {} }],
             platform: "windows-x86_64", backends: %w[vulkan cpu], binary_dir: "dist/ggen",
-            model_dir: "dist/models") do |kind, progress|
+            model_dir: "dist/models", verify: true) do |kind, progress|
   puts kind, progress.fraction
 end
 

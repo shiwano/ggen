@@ -663,7 +663,21 @@ fn model_records_check_the_requested_sha256() {
     assert_eq!(job["status"], "succeeded", "{job}");
     assert_eq!(
         recorded(),
-        json!({"size":3,"mtimeNs":mtime,"sha256":digest})
+        json!({"size":3,"mtimeNs":mtime,"sample":digest,"sha256":digest})
+    );
+
+    std::fs::write(
+        &record,
+        json!({"size":3,"mtimeNs":0,"sample":digest,"sha256":wrong}).to_string(),
+    )
+    .unwrap();
+    let error = jobs
+        .submit("moved", request(json!({"file":"weights","sha256":digest})))
+        .unwrap_err();
+    assert_eq!(error.code, Code::ModelUnavailable);
+    assert_eq!(
+        recorded(),
+        json!({"size":3,"mtimeNs":mtime,"sample":digest,"sha256":wrong})
     );
 
     write_record(0, &digest);
@@ -700,7 +714,73 @@ fn model_records_check_the_requested_sha256() {
         serde_json::from_slice(&std::fs::read(dir.path().join("downloaded.ggen.json")).unwrap())
             .unwrap();
     assert_eq!(downloaded["sha256"], digest);
+    assert_eq!(downloaded["sample"], digest);
     assert_eq!(downloaded["size"], 3);
+
+    jobs.stop();
+    worker.join().unwrap();
+}
+
+#[test]
+fn verified_fetches_rehash_recorded_weights() {
+    use sha2::{Digest, Sha256};
+
+    let dir = tempfile::tempdir().unwrap();
+    let weights = dir.path().join("weights");
+    std::fs::write(&weights, b"abd").unwrap();
+    let mtime = weights.metadata().unwrap().modified().unwrap();
+    let digest = format!("{:x}", Sha256::digest(b"abc"));
+    let nanos = mtime
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos() as u64;
+    std::fs::write(
+        dir.path().join("weights.ggen.json"),
+        json!({"size":3,"mtimeNs":nanos,"sha256":digest}).to_string(),
+    )
+    .unwrap();
+    let (jobs, worker) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), load);
+    let finish = |id: &str, verify: bool| {
+        let c = json!({"file":"weights","sha256":digest});
+        let body = json!({"kind":"fetch","verify":verify,"model":{"kind":"krea2/image.generate",
+            "components":{"diffusionModel":c,"llm":c,"vae":c}}});
+        let mut job = jobs.submit(id, body).unwrap().job;
+        while !matches!(job["status"].as_str(), Some("succeeded" | "failed")) {
+            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
+        }
+        job
+    };
+
+    assert_eq!(finish("trusted", false)["status"], "succeeded");
+    let job = finish("verified", true);
+    assert_eq!(job["status"], "failed", "{job}");
+    assert_eq!(job["error"]["code"], "MODEL_UNAVAILABLE");
+
+    std::fs::write(&weights, b"abc").unwrap();
+    let nanos = weights
+        .metadata()
+        .unwrap()
+        .modified()
+        .unwrap()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos() as u64;
+    std::fs::write(
+        dir.path().join("weights.ggen.json"),
+        json!({"size":3,"mtimeNs":nanos,"sha256":"0".repeat(64)}).to_string(),
+    )
+    .unwrap();
+    let job = finish("rehashed", true);
+    assert_eq!(job["status"], "succeeded", "{job}");
+
+    let error = jobs
+        .submit(
+            "invalid",
+            json!({"kind":"fetch","verify":1,"model":{"kind":"krea2/image.generate"}}),
+        )
+        .unwrap_err();
+    assert_eq!(error.code, Code::InputInvalid);
+    assert_eq!(error.field.as_deref(), Some("verify"));
 
     jobs.stop();
     worker.join().unwrap();

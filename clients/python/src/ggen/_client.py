@@ -154,11 +154,14 @@ def _request(
     return request
 
 
-def _fetch_request(kind: str, components: Mapping[str, Any] | None) -> dict[str, Any]:
+def _fetch_request(kind: str, components: Mapping[str, Any] | None, verify: bool) -> dict[str, Any]:
     model: dict[str, Any] = {"kind": str(kind)}
     if components is not None:
         model["components"] = dict(components)
-    return {"kind": "fetch", "model": model}
+    request: dict[str, Any] = {"kind": "fetch", "model": model}
+    if verify:
+        request["verify"] = True
+    return request
 
 
 def _converter(kind: str, moves: Moves) -> Callable[[Mapping[str, Any]], Result]:
@@ -332,24 +335,30 @@ class GGen(SyncKinds):
         kind: str,
         *,
         components: Mapping[str, Any] | None = None,
+        verify: bool = False,
         id: str | None = None,
         on_progress: ProgressCallback | None = None,
         on_log: LogCallback | None = None,
     ) -> None:
         self._session.check_waiting()
-        _wait(self._submit_fetch(kind, components=components, id=id, on_progress=on_progress, on_log=on_log))
+        _wait(
+            self._submit_fetch(
+                kind, components=components, verify=verify, id=id, on_progress=on_progress, on_log=on_log
+            )
+        )
 
     def _submit_fetch(
         self,
         kind: str,
         *,
         components: Mapping[str, Any] | None = None,
+        verify: bool = False,
         id: str | None = None,
         on_progress: ProgressCallback | None = None,
         on_log: LogCallback | None = None,
     ) -> Job[None]:
         job: Job[None] = Job(_job_id(id), self._session, lambda _: None, on_progress, on_log)
-        self._session.submit(job, _fetch_request(kind, components))
+        self._session.submit(job, _fetch_request(kind, components, verify))
         return job
 
     def health(self) -> dict[str, Any]:
@@ -505,13 +514,14 @@ class AsyncGGen(AsyncKinds):
         kind: str,
         *,
         components: Mapping[str, Any] | None = None,
+        verify: bool = False,
         id: str | None = None,
         on_progress: ProgressCallback | None = None,
         on_log: LogCallback | None = None,
     ) -> None:
         loop = asyncio.get_running_loop()
         state = _AsyncJob(_job_id(id), loop, lambda _: None, on_progress, on_log)
-        await self._run(state, _fetch_request(kind, components))
+        await self._run(state, _fetch_request(kind, components, verify))
 
     async def health(self) -> dict[str, Any]:
         """The backend, the device that runs jobs, the devices with their free memory, and the loaded model."""
@@ -845,6 +855,7 @@ def bundle(
     binary_dir: PathLike | None = None,
     model_dir: PathLike | Sequence[PathLike] | None = None,
     hf_token: str | None = None,
+    verify: bool = False,
     on_progress: Callable[[Kind, Progress], object] | None = None,
 ) -> None:
     """Writes the binaries of `backends` for `platform` to `binary_dir` and the weights of `models`
@@ -855,6 +866,7 @@ def bundle(
     - `backends`, `binary_dir`: given together, or neither.
     - `model_dir`: a path or a list of paths. Defaults to the binary's default, `~/.cache/ggen/models`.
     - `hf_token`: passed to the process as `HF_TOKEN`.
+    - `verify`: computes the SHA-256 of each weight already in `model_dir` instead of trusting its record.
     - `on_progress`: called with the kind and its `Progress` while its weights download.
     """
     _bundle(
@@ -864,6 +876,7 @@ def bundle(
         binary_dir=binary_dir,
         model_dir=model_dir,
         hf_token=hf_token,
+        verify=verify,
         on_progress=on_progress,
         runner=_Runner(backend=binary.relay_backend()),
     )
@@ -887,6 +900,7 @@ def _bundle(
     binary_dir: PathLike | None,
     model_dir: PathLike | Sequence[PathLike] | None,
     hf_token: str | None,
+    verify: bool,
     on_progress: Callable[[Kind, Progress], object] | None,
     runner: _Runner,
 ) -> None:
@@ -915,4 +929,9 @@ def _bundle(
         for model in models:
             kind, components = (model, None) if isinstance(model, str) else (model["kind"], model.get("components"))
             callback = None if on_progress is None else functools.partial(on_progress, kind)
-            g._fetch(kind, components=cast("Mapping[str, Any] | None", components), on_progress=callback)
+            g._fetch(
+                kind,
+                components=cast("Mapping[str, Any] | None", components),
+                verify=verify,
+                on_progress=callback,
+            )

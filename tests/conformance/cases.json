@@ -338,6 +338,12 @@
       "expect": {}
     },
     {
+      "name": "fetch with verify",
+      "fetch": "krea2/image.generate",
+      "verify": true,
+      "expect": {}
+    },
+    {
       "name": "fetch checks the components of the kind",
       "fetch": "krea2/image.generate",
       "components": {

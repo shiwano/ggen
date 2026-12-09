@@ -600,6 +600,11 @@
           },
           "model": {
             "$ref": "#/components/schemas/FetchModel"
+          },
+          "verify": {
+            "default": false,
+            "description": "Computes the SHA-256 of each component with a `sha256` already in the model dirs instead of trusting its record.",
+            "type": "boolean"
           }
         },
         "required": [

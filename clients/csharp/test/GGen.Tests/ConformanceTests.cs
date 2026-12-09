@@ -61,7 +61,7 @@ public class ConformanceTests
         {
             if (c.TryGetProperty("fetch", out var kind))
             {
-                var fetch = new GGenFetchRequest(kind.GetString()!);
+                var fetch = new GGenFetchRequest(kind.GetString()!) { Verify = c.TryGetProperty("verify", out var verify) && verify.GetBoolean() };
                 if (c.TryGetProperty("components", out var components))
                 {
                     fetch.Components = components.EnumerateObject().ToDictionary(p => p.Name, p => GGenComponentWithLoras.Read(p.Value));

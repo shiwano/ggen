@@ -73,7 +73,7 @@ final class ConformanceTest extends TestCase
         $error = null;
         try {
             if (isset($case['fetch'])) {
-                $ggen->fetch($case['fetch'], $case['components'] ?? null, onProgress: $onProgress, onLog: $onLog, cancellation: $cancellation);
+                $ggen->fetch($case['fetch'], $case['components'] ?? null, onProgress: $onProgress, onLog: $onLog, cancellation: $cancellation, verify: $case['verify'] ?? false);
             } else {
                 $result = $ggen->generate(
                     $case['kind'],

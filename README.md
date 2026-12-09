@@ -421,6 +421,8 @@ await GGen.bundle({
 });
 ```
 
+With `verify: true`, `GGen.bundle` computes the SHA-256 of each weight already in `modelDir` instead of trusting its record.
+
 The app opens them at run time:
 
 ```ts

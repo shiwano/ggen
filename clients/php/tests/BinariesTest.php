@@ -278,6 +278,7 @@ final class BinariesTest extends TestCase
                     $bundle['backends'] ?? [],
                     isset($bundle['backends']) ? $binaryDir : null,
                     $models,
+                    verify: $bundle['verify'] ?? false,
                 );
             } finally {
                 Support::remove($models);

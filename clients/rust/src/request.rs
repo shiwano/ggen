@@ -130,11 +130,48 @@ fn media_ref(value: Value) -> Value {
     }
 }
 
+/// A kind with the components that replace its defaults.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Model {
+    pub kind: String,
+    pub components: BTreeMap<String, ComponentWithLoras>,
+}
+
+impl Model {
+    /// Puts `component` in place of the default of `key`.
+    pub fn component(
+        mut self,
+        key: impl Into<String>,
+        component: impl Into<ComponentWithLoras>,
+    ) -> Self {
+        self.components.insert(key.into(), component.into());
+        self
+    }
+}
+
+impl From<&str> for Model {
+    fn from(kind: &str) -> Self {
+        kind.to_owned().into()
+    }
+}
+
+impl From<String> for Model {
+    fn from(kind: String) -> Self {
+        Self {
+            kind,
+            components: BTreeMap::new(),
+        }
+    }
+}
+
 /// Downloads the components `kind` loads, the defaults with any of `components` in their place.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FetchRequest {
     pub kind: String,
     pub components: BTreeMap<String, ComponentWithLoras>,
+    /// Computes the SHA-256 of each weight already in the model dir instead of trusting its
+    /// record.
+    pub verify: bool,
 }
 
 impl FetchRequest {
@@ -145,6 +182,13 @@ impl FetchRequest {
         component: impl Into<ComponentWithLoras>,
     ) -> Self {
         self.components.insert(key.into(), component.into());
+        self
+    }
+
+    /// Computes the SHA-256 of each weight already in the model dir instead of trusting its
+    /// record.
+    pub fn verify(mut self, verify: bool) -> Self {
+        self.verify = verify;
         self
     }
 }
@@ -160,6 +204,7 @@ impl From<String> for FetchRequest {
         Self {
             kind,
             components: BTreeMap::new(),
+            verify: false,
         }
     }
 }
@@ -190,6 +235,8 @@ impl Request for FetchRequest {
         #[derive(Serialize)]
         struct Fetch<'a> {
             model: Model<'a>,
+            #[serde(skip_serializing_if = "std::ops::Not::not")]
+            verify: bool,
         }
         encode(
             "fetch",
@@ -198,6 +245,7 @@ impl Request for FetchRequest {
                     kind: &self.kind,
                     components: &self.components,
                 },
+                verify: self.verify,
             },
         )
     }

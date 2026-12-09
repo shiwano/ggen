@@ -93,6 +93,7 @@ def bundle() -> None:
         backends=["vulkan", "cpu"],
         binary_dir="dist/ggen",
         model_dir="dist/models",
+        verify=True,
         on_progress=on_progress,
     )
 
@@ -100,6 +101,7 @@ def bundle() -> None:
 def fetch(g: ggen.GGen) -> None:
     g.fetch("krea2/image.generate", components={"diffusionModel": {"file": "k.gguf", "loras": [{"file": "l.gguf"}]}})
     g.fetch("stable_audio/audio.generate", components={"model": {"file": "s.gguf"}})
+    g.fetch("krea2/image.generate", verify=True)
     g.fetch("krea2/image.generate", components={"lora": {}})  # type: ignore[call-overload]
     assert_type(g.submit_fetch("krea2/image.generate"), ggen.Job[None])
 

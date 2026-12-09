@@ -88,11 +88,13 @@ fn valid_relative(file: &str) -> bool {
             .all(|part| matches!(part, Component::Normal(_)))
 }
 
+/// `verify` skips the check against the file's record, which the job computes again.
 fn model_file(
     value: &Value,
     field: &str,
     dirs: &[PathBuf],
     hosts: Option<&[String]>,
+    verify: bool,
 ) -> Result<(), Error> {
     let file = value["file"]
         .as_str()
@@ -123,7 +125,7 @@ fn model_file(
     if local.is_none() && (value.get("url").is_none() || hosts.is_none()) {
         return Err(error(Code::ModelUnavailable, field, "model file not found"));
     }
-    if let (Some(path), Some(expected)) = (&local, value["sha256"].as_str())
+    if let (false, Some(path), Some(expected)) = (verify, &local, value["sha256"].as_str())
         && let Ok(crate::models::Record::Current(digest)) = crate::models::read_record(path)
         && !digest.eq_ignore_ascii_case(expected)
     {
@@ -138,6 +140,7 @@ fn component(
     field: &str,
     dirs: &[PathBuf],
     hosts: Option<&[String]>,
+    verify: bool,
 ) -> Result<Value, Error> {
     let fields = value.as_object().ok_or_else(|| invalid(field))?;
     let mut normalized = if fields.contains_key("file") {
@@ -155,7 +158,7 @@ fn component(
             .cloned()
             .ok_or_else(|| invalid(&format!("{field}.file")))?
     };
-    model_file(&normalized, field, dirs, hosts)?;
+    model_file(&normalized, field, dirs, hosts, verify)?;
     let Some(loras) = fields.get("loras") else {
         return Ok(normalized);
     };
@@ -169,7 +172,7 @@ fn component(
         if !lora.is_object() {
             return Err(invalid(&field));
         }
-        model_file(lora, &field, dirs, hosts)?;
+        model_file(lora, &field, dirs, hosts, verify)?;
         let strength = lora.get("strength").unwrap_or(&json!(1.0)).clone();
         if !strength.as_f64().is_some_and(|n| (n as f32).is_finite()) {
             return Err(invalid(&format!("{field}.strength")));
@@ -277,10 +280,14 @@ fn validate_fetch(
     let fields = body.as_object().ok_or_else(|| invalid("body"))?;
     if let Some(key) = fields
         .keys()
-        .find(|key| !matches!(key.as_str(), "kind" | "model"))
+        .find(|key| !matches!(key.as_str(), "kind" | "model" | "verify"))
     {
         return Err(invalid(key));
     }
+    let verify = match body.get("verify") {
+        None => false,
+        Some(verify) => verify.as_bool().ok_or_else(|| invalid("verify"))?,
+    };
     let model = body["model"].as_object().ok_or_else(|| invalid("model"))?;
     if let Some(key) = model
         .keys()
@@ -312,10 +319,10 @@ fn validate_fetch(
         let field = format!("model.components.{key}");
         components.insert(
             key.clone(),
-            component(value, definition, &field, model_dirs, hosts)?,
+            component(value, definition, &field, model_dirs, hosts, verify)?,
         );
     }
-    Ok(json!({"kind": FETCH, "model": {"kind": kind, "components": components}}))
+    Ok(json!({"kind": FETCH, "model": {"kind": kind, "components": components}, "verify": verify}))
 }
 
 pub fn validate(body: &Value, model_dirs: &[PathBuf]) -> Result<Value, Error> {
@@ -374,7 +381,7 @@ pub fn validate_with(
             let Some(value) = fields.get(key) else {
                 if let Some(default) = definition.get("default") {
                     if group == "components" {
-                        model_file(default, &field, model_dirs, download_hosts)?;
+                        model_file(default, &field, model_dirs, download_hosts, false)?;
                     }
                     normalized[group][key] = default.clone();
                     continue;
@@ -392,7 +399,7 @@ pub fn validate_with(
             };
             if group == "components" {
                 normalized[group][key] =
-                    component(value, definition, &field, model_dirs, download_hosts)?;
+                    component(value, definition, &field, model_dirs, download_hosts, false)?;
                 continue;
             }
             let valid = match definition["type"].as_str() {

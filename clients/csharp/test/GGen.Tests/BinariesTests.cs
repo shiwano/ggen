@@ -230,13 +230,13 @@ public class BinariesTests
         }
     }
 
-    private static GGenFetchRequest Model(JsonElement m)
+    private static GGenModel Model(JsonElement m)
     {
         if (m.ValueKind == JsonValueKind.String)
         {
             return m.GetString()!;
         }
-        var model = new GGenFetchRequest(m.GetProperty("kind").GetString()!);
+        var model = new GGenModel(m.GetProperty("kind").GetString()!);
         if (m.TryGetProperty("components", out var components))
         {
             model.Components = components.EnumerateObject().ToDictionary(p => p.Name, p => GGenComponentWithLoras.Read(p.Value));
@@ -304,6 +304,7 @@ public class BinariesTests
                 {
                     Platform = bundle.TryGetProperty("platform", out var p) ? p.GetString() : null,
                     ModelDirs = { modelDirs.NewDir() },
+                    Verify = bundle.TryGetProperty("verify", out var v) && v.GetBoolean(),
                 };
                 if (bundle.TryGetProperty("models", out var models))
                 {

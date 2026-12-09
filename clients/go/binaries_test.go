@@ -60,6 +60,7 @@ type step struct {
 		Models   []bundleModel `json:"models"`
 		Platform string        `json:"platform"`
 		Backends []string      `json:"backends"`
+		Verify   bool          `json:"verify"`
 	} `json:"bundle"`
 	DefaultBinaryDir *struct {
 		Version string             `json:"version"`
@@ -82,13 +83,13 @@ type step struct {
 }
 
 // bundleModel is a kind, or {"kind"}, in a bundle step's models.
-type bundleModel FetchRequest
+type bundleModel Model
 
 func (m *bundleModel) UnmarshalJSON(data []byte) error {
 	if json.Unmarshal(data, &m.Kind) == nil {
 		return nil
 	}
-	return json.Unmarshal(data, (*FetchRequest)(m))
+	return json.Unmarshal(data, (*Model)(m))
 }
 
 // release is the release server of the cases.
@@ -321,11 +322,11 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 		o.download = s.ListDevices.Download == nil || *s.ListDevices.Download
 		listed, err = listDevices(ctx, o)
 	case s.Bundle != nil:
-		var models []FetchRequest
+		var models []Model
 		for _, m := range s.Bundle.Models {
-			models = append(models, FetchRequest(m))
+			models = append(models, Model(m))
 		}
-		o := BundleOptions{Models: models, Platform: s.Bundle.Platform, Backends: s.Bundle.Backends, ModelDirs: []string{t.TempDir()}}
+		o := BundleOptions{Models: models, Platform: s.Bundle.Platform, Backends: s.Bundle.Backends, ModelDirs: []string{t.TempDir()}, Verify: s.Bundle.Verify}
 		if s.Bundle.Backends != nil {
 			o.BinaryDir = dir
 		}

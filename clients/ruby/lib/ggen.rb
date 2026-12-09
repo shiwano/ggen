@@ -111,19 +111,20 @@ class GGen
     # - `backends`, `binary_dir`: given together.
     # - `model_dir`: a path or an array of paths. Defaults to the binary's default.
     # - `hf_token`: passed to the process as `HF_TOKEN`.
+    # - `verify`: computes the SHA-256 of each weight already in `model_dir` instead of trusting its record.
     #
     # An exception raised in the block, or in the calling thread, stops the bundle.
     def bundle(models: nil, platform: nil, backends: nil, binary_dir: nil, model_dir: nil, hf_token: nil,
-               &on_progress)
+               verify: false, &on_progress)
       bundle_with({ backend: Binary.relay_backend }, models: models, platform: platform, backends: backends,
                                                      binary_dir: binary_dir, model_dir: model_dir,
-                                                     hf_token: hf_token, &on_progress)
+                                                     hf_token: hf_token, verify: verify, &on_progress)
     end
 
     # `bundle`, run by the binary `runner` resolves: its `binary_dir`, `backend`, `releases` and `engine`.
     # @api private
     def bundle_with(runner, models: nil, platform: nil, backends: nil, binary_dir: nil, model_dir: nil,
-                    hf_token: nil, &on_progress)
+                    hf_token: nil, verify: false, &on_progress)
       backends = (backends || []).map(&:to_s)
       if binary_dir.nil? != backends.empty?
         raise Error.new("INPUT_INVALID", "binary_dir, backends: only together",
@@ -141,7 +142,7 @@ class GGen
                 model_dir: model_dir, hf_token: hf_token) do |ggen|
         any_kind = ggen # : untyped
         models.each do |kind, components|
-          any_kind.fetch(kind, components: components) { |progress| on_progress&.call(kind, progress) }
+          any_kind.fetch(kind, components: components, verify: verify) { |progress| on_progress&.call(kind, progress) }
         end
       end
       nil
@@ -211,7 +212,8 @@ class GGen
   end
 
   # Downloads the weights `kind` loads, the defaults with `components` in their place, without generating,
-  # and waits for it.
+  # and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir` instead of trusting
+  # its record.
   def fetch(kind, **, &)
     @session.check_waiting
     submit_fetch_any(kind, **, &).result
@@ -223,10 +225,12 @@ class GGen
 
   # `submit_fetch` with any kind.
   # @api private
-  def submit_fetch_any(kind, components: nil, id: nil, on_log: nil, &on_progress)
+  def submit_fetch_any(kind, components: nil, verify: false, id: nil, on_log: nil, &on_progress)
     model = { kind: kind.to_s } # : json_object
     model[:components] = components unless components.nil?
-    run({ kind: "fetch", model: model }, id: id, on_progress: on_progress, on_log: on_log) { nil }
+    request = { kind: "fetch", model: model } # : json_object
+    request[:verify] = true if verify
+    run(request, id: id, on_progress: on_progress, on_log: on_log) { nil }
   end
 
   # The backend, the device that runs jobs, the devices with their free memory, and the loaded model.

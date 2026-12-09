@@ -21,6 +21,7 @@ interface Case {
   name: string;
   kind?: string;
   fetch?: string;
+  verify?: boolean;
   components?: Record<string, unknown>;
   inputs?: Record<string, unknown>;
   params?: Record<string, unknown>;
@@ -120,6 +121,7 @@ for (const c of cases) {
     const run = c.fetch
       ? ggen.fetch(c.fetch as GGenKind, {
           components: c.components as never,
+          verify: c.verify,
           onProgress,
           onLog,
           signal: controller.signal,

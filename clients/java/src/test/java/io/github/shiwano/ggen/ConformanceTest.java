@@ -104,7 +104,12 @@ class ConformanceTest {
               ? Json.MAPPER.convertValue(
                   c.get("components"), new TypeReference<Map<String, GGenComponentWithLoras>>() {})
               : null;
-      job = ggen.submit(new GGenFetchRequest(fetch).components(components), options);
+      job =
+          ggen.submit(
+              new GGenFetchRequest(fetch)
+                  .components(components)
+                  .verify(c.path("verify").asBoolean()),
+              options);
     } else {
       job =
           ggen.submit(

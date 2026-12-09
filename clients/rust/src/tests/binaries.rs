@@ -288,13 +288,15 @@ async fn run_step(
             .map(Outcome::Devices)
     } else if let Some(spec) = step.get("bundle") {
         let models = tempfile::TempDir::new().unwrap();
-        let mut bundle = GGen::bundle().model_dir(models.path());
+        let mut bundle = GGen::bundle()
+            .model_dir(models.path())
+            .verify(spec["verify"] == true);
         for model in spec["models"].as_array().into_iter().flatten() {
             let kind = model.as_str().or_else(|| model["kind"].as_str()).unwrap();
             let components =
                 serde_json::from_value(model.get("components").cloned().unwrap_or(json!({})))
                     .unwrap();
-            bundle = bundle.model(crate::FetchRequest {
+            bundle = bundle.model(crate::Model {
                 kind: kind.into(),
                 components,
             });

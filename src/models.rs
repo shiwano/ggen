@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
-    io::{self, Read, Write},
+    io::{self, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     time::UNIX_EPOCH,
 };
@@ -73,6 +73,31 @@ fn stamp(path: &Path) -> io::Result<Value> {
     Ok(json!({"size": metadata.len(), "mtimeNs": mtime}))
 }
 
+const SAMPLES: u64 = 16;
+const SAMPLE_BYTES: u64 = 1 << 20;
+
+/// The SHA-256 of `SAMPLES` evenly spaced spans of `SAMPLE_BYTES`, the first and last included.
+fn sample(path: &Path, size: u64) -> io::Result<String> {
+    let mut file = File::open(path)?;
+    let mut hash = Sha256::new();
+    let mut buf = vec![0; SAMPLE_BYTES as usize];
+    let offsets: Vec<u64> = if size <= SAMPLES * SAMPLE_BYTES {
+        (0..size.div_ceil(SAMPLE_BYTES))
+            .map(|i| i * SAMPLE_BYTES)
+            .collect()
+    } else {
+        let last = size - SAMPLE_BYTES;
+        (0..SAMPLES).map(|i| last * i / (SAMPLES - 1)).collect()
+    };
+    for offset in offsets {
+        file.seek(SeekFrom::Start(offset))?;
+        let len = SAMPLE_BYTES.min(size - offset) as usize;
+        file.read_exact(&mut buf[..len])?;
+        hash.update(&buf[..len]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+
 pub fn read_record(path: &Path) -> io::Result<Record> {
     let text = match std::fs::read_to_string(record_path(path)) {
         Ok(text) => text,
@@ -80,25 +105,39 @@ pub fn read_record(path: &Path) -> io::Result<Record> {
         Err(e) => return Err(e),
     };
     let record: Value = serde_json::from_str(&text).unwrap_or_default();
-    let stamp = stamp(path)?;
-    Ok(match record["sha256"].as_str() {
-        Some(digest)
-            if digest.len() == 64
-                && digest.bytes().all(|c| c.is_ascii_hexdigit())
-                && record["size"] == stamp["size"]
-                && record["mtimeNs"] == stamp["mtimeNs"] =>
-        {
-            Record::Current(digest.to_ascii_lowercase())
-        }
-        _ => Record::Stale,
-    })
+    let current = stamp(path)?;
+    let Some(digest) = record["sha256"]
+        .as_str()
+        .filter(|d| d.len() == 64 && d.bytes().all(|c| c.is_ascii_hexdigit()))
+        .map(str::to_ascii_lowercase)
+    else {
+        return Ok(Record::Stale);
+    };
+    if record["size"] != current["size"] {
+        return Ok(Record::Stale);
+    }
+    if record["mtimeNs"] == current["mtimeNs"] {
+        return Ok(Record::Current(digest));
+    }
+    let Some(recorded) = record["sample"].as_str() else {
+        return Ok(Record::Stale);
+    };
+    let size = current["size"].as_u64().unwrap();
+    if sample(path, size)? != recorded || stamp(path)? != current {
+        return Ok(Record::Stale);
+    }
+    let _ = write_stamped(path, current, recorded, &digest);
+    Ok(Record::Current(digest))
 }
 
 pub fn write_record(path: &Path, digest: &str) -> io::Result<()> {
-    write_stamped(path, stamp(path)?, digest)
+    let stamp = stamp(path)?;
+    let sample = sample(path, stamp["size"].as_u64().unwrap())?;
+    write_stamped(path, stamp, &sample, digest)
 }
 
-fn write_stamped(path: &Path, mut record: Value, digest: &str) -> io::Result<()> {
+fn write_stamped(path: &Path, mut record: Value, sample: &str, digest: &str) -> io::Result<()> {
+    record["sample"] = json!(sample);
     record["sha256"] = json!(digest.to_ascii_lowercase());
     let target = record_path(path);
     let mut temp = tempfile::NamedTempFile::new_in(target.parent().unwrap_or(Path::new(".")))?;
@@ -126,11 +165,12 @@ pub fn rehash(
         hash.update(&buf[..count]);
         completed += count as u64;
     }
+    let sample = sample(path, total).map_err(|e| e.to_string())?;
     if stamp(path).map_err(|e| e.to_string())? != before {
         return Err("changed while verifying".into());
     }
     let digest = format!("{:x}", hash.finalize());
-    let _ = write_stamped(path, before, &digest);
+    let _ = write_stamped(path, before, &sample, &digest);
     Ok(digest)
 }
 
@@ -216,6 +256,24 @@ mod tests {
     }
 
     #[test]
+    fn samples_span_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("weights");
+        let size = SAMPLES * SAMPLE_BYTES * 3 + 7;
+        let mut bytes = vec![0; size as usize];
+        let before = {
+            std::fs::write(&path, &bytes).unwrap();
+            sample(&path, size).unwrap()
+        };
+        for (offset, changed) in [(0, true), (size - 1, true), (SAMPLE_BYTES, false)] {
+            bytes[offset as usize] = 1;
+            std::fs::write(&path, &bytes).unwrap();
+            assert_eq!(sample(&path, size).unwrap() != before, changed);
+            bytes[offset as usize] = 0;
+        }
+    }
+
+    #[test]
     fn records_follow_the_file() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("weights");
@@ -226,11 +284,31 @@ mod tests {
         write_record(&path, &digest.to_ascii_uppercase()).unwrap();
         assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
 
-        let file = File::options().write(true).open(&path).unwrap();
-        file.set_modified(UNIX_EPOCH + std::time::Duration::from_secs(1))
-            .unwrap();
+        let touch = |secs| {
+            let file = File::options().write(true).open(&path).unwrap();
+            file.set_modified(UNIX_EPOCH + std::time::Duration::from_secs(secs))
+                .unwrap();
+        };
+        touch(1);
+        assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
+        let record: Value =
+            serde_json::from_str(&std::fs::read_to_string(record_path(&path)).unwrap()).unwrap();
+        assert_eq!(record["mtimeNs"], stamp(&path).unwrap()["mtimeNs"]);
+
+        std::fs::write(&path, b"abd").unwrap();
+        touch(2);
+        assert!(matches!(read_record(&path).unwrap(), Record::Stale));
+        std::fs::write(&path, b"abc").unwrap();
+
+        let mut record = record;
+        record.as_object_mut().unwrap().remove("sample");
+        std::fs::write(record_path(&path), record.to_string()).unwrap();
+        touch(3);
         assert!(matches!(read_record(&path).unwrap(), Record::Stale));
         assert_eq!(rehash(&path, |_, _| Ok(())).unwrap(), digest);
+        assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
+
+        touch(4);
         assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
 
         std::fs::write(record_path(&path), "{").unwrap();

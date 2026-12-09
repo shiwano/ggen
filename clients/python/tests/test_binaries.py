@@ -197,6 +197,7 @@ def call(
                 binary_dir=binary_dir if "backends" in spec else None,
                 model_dir=models,
                 hf_token=None,
+                verify=spec.get("verify", False),
                 on_progress=None,
                 runner=_client._Runner(backend="cpu", binary_dir=runner, releases=release.base, engine="fake"),
             )

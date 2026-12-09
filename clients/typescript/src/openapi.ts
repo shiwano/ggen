@@ -439,6 +439,11 @@ export interface components {
              */
             kind: "fetch";
             model: components["schemas"]["FetchModel"];
+            /**
+             * @description Computes the SHA-256 of each component with a `sha256` already in the model dirs instead of trusting its record.
+             * @default false
+             */
+            verify?: boolean;
         };
         Fibo2ImageEditRequest: {
             components?: {

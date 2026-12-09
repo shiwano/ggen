@@ -304,6 +304,7 @@ FGGenCancellation UGGenSession::Bundle(const FGGenBundleOptions& Options, TFunct
 	}
 	Arguments.model_dirs.push_back(ToPath(Options.ModelDir.IsEmpty() ? BundledModelDir() : Options.ModelDir));
 	Arguments.hf_token = Optional(Options.HfToken);
+	Arguments.verify = Options.bVerify;
 	Arguments.stop_token = Stop->Source.get_token();
 	if (OnProgress)
 	{

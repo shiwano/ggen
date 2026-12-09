@@ -4,7 +4,7 @@
 
 Each client runs `tests/conformance/cases.json` against `ggen session --engine fake` with an empty model dir, through its high-level API, with one `open` for all cases.
 
-A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the kind, and optionally `components`). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `{"$nested": <n>}` is `<n>` arrays, each holding the next, the innermost empty. `"cancel": "onProgress"` cancels the job at its first progress notification with a `fraction`.
+A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the kind, and optionally `components` and `verify`). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `{"$nested": <n>}` is `<n>` arrays, each holding the next, the innermost empty. `"cancel": "onProgress"` cancels the job at its first progress notification with a `fraction`.
 
 `expect` holds what must hold; each key is optional:
 
@@ -37,16 +37,16 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 
 `{platform}`, `{version}` and `{binaryDir}` in a case stand for the running platform, the client's server version and the case's `binaryDir`. A case is skipped on a platform that starts with one of `skip`. Steps run in order:
 
-| step               | does                                                                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `release`          | serves this manifest, or responds with `{"status"}`                                                                                                           |
-| `save`             | writes this manifest as `<binaryDir>/manifest.json`                                                                                                           |
-| `write`            | writes each text at its path under `binaryDir`                                                                                                                |
-| `remove`           | removes this path under `binaryDir`                                                                                                                           |
-| `resolve`          | resolves the binary with `backend` (`auto` when absent) and `download`                                                                                        |
-| `listDevices`      | lists the devices with `download`                                                                                                                             |
-| `bundle`           | bundles `models`, and with `backends` their binaries for `platform` into `binaryDir`, run by the binary under test with `--engine fake` and a fresh model dir |
-| `defaultBinaryDir` | gives the default `binaryDir` of `version` with `env` set; `null` unsets one                                                                                  |
+| step               | does                                                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release`          | serves this manifest, or responds with `{"status"}`                                                                                                                         |
+| `save`             | writes this manifest as `<binaryDir>/manifest.json`                                                                                                                         |
+| `write`            | writes each text at its path under `binaryDir`                                                                                                                              |
+| `remove`           | removes this path under `binaryDir`                                                                                                                                         |
+| `resolve`          | resolves the binary with `backend` (`auto` when absent) and `download`                                                                                                      |
+| `listDevices`      | lists the devices with `download`                                                                                                                                           |
+| `bundle`           | bundles `models` with `verify`, and with `backends` their binaries for `platform` into `binaryDir`, run by the binary under test with `--engine fake` and a fresh model dir |
+| `defaultBinaryDir` | gives the default `binaryDir` of `version` with `env` set; `null` unsets one                                                                                                |
 
 `expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds.
 

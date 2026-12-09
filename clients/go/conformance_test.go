@@ -18,6 +18,7 @@ type conformanceCase struct {
 	Name       string                        `json:"name"`
 	Kind       string                        `json:"kind"`
 	Fetch      string                        `json:"fetch"`
+	Verify     bool                          `json:"verify"`
 	Components map[string]ComponentWithLoras `json:"components"`
 	Inputs     map[string]any                `json:"inputs"`
 	Params     map[string]any                `json:"params"`
@@ -102,7 +103,7 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 	var result *Result
 	var err error
 	if c.Fetch != "" {
-		err = g.Fetch(ctx, FetchRequest{Kind: c.Fetch, Components: c.Components}, opts...)
+		err = g.Fetch(ctx, FetchRequest{Kind: c.Fetch, Components: c.Components, Verify: c.Verify}, opts...)
 	} else {
 		inputs := resolveMedia(c.Inputs).(map[string]any)
 		result, err = g.Generate(ctx, Raw{Kind: c.Kind, Inputs: inputs, Params: c.Params, Formats: c.Formats}, opts...)

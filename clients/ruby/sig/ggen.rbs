@@ -40,11 +40,11 @@ class GGen
 
   def self.bundle: (?models: Array[Kinds::kind | { kind: Kinds::kind, ?components: json_object? }]?,
                     ?platform: platform | Symbol?, ?backends: Array[backend | Symbol]?, ?binary_dir: path?,
-                    ?model_dir: path | Array[path]?, ?hf_token: String?) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
+                    ?model_dir: path | Array[path]?, ?hf_token: String?, ?verify: bool) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
 
   def self.bundle_with: (runner runner, ?models: Array[Kinds::kind | { kind: Kinds::kind, ?components: json_object? }]?,
                          ?platform: platform | Symbol?, ?backends: Array[backend | Symbol]?, ?binary_dir: path?,
-                         ?model_dir: path | Array[path]?, ?hf_token: String?) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
+                         ?model_dir: path | Array[path]?, ?hf_token: String?, ?verify: bool) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
 
   def self.kind_and_components: (String | Symbol | { kind: String | Symbol, ?components: json_object? } model)
                                 -> [String | Symbol, json_object?]
@@ -66,7 +66,7 @@ class GGen
   def submit_any: (String | Symbol kind, inputs: json_object, ?params: json_object?, ?formats: json_object?,
                    ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[untyped]
 
-  def submit_fetch_any: (String | Symbol kind, ?components: json_object?, ?id: String?, ?on_log: log_block?)
+  def submit_fetch_any: (String | Symbol kind, ?components: json_object?, ?verify: bool, ?id: String?, ?on_log: log_block?)
                         ?{ (Progress) -> void } -> Job[nil]
 
   def health: () -> json_object

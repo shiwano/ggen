@@ -39,6 +39,7 @@ interface Step {
     )[];
     platform?: "linux-x86_64";
     backends?: "cpu"[];
+    verify?: boolean;
   };
   defaultBinaryDir?: { version: string; env: Record<string, string | null> };
   expect?: {

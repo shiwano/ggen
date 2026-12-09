@@ -136,7 +136,10 @@ def model_dict(name: str, kind: str) -> str:
 
 
 def fetch_overloads(kind: str, name: str) -> dict[str, list[str]]:
-    args = f"self, kind: Literal[{json.dumps(kind)}], *, components: {name}Components | None = None, {JOB_OPTIONS}"
+    args = (
+        f"self, kind: Literal[{json.dumps(kind)}], *, components: {name}Components | None = None, "
+        f"verify: bool = False, {JOB_OPTIONS}"
+    )
     return {
         "fetch": [f"    @overload\n    def fetch({args}) -> None: ...\n"],
         "submit_fetch": [f"    @overload\n    def submit_fetch({args}) -> Job[None]: ...\n"],
@@ -161,8 +164,8 @@ IMPLEMENTATION_ARGS = (
     "self, kind: str, *, inputs: Mapping[str, Any], params: Mapping[str, Any] | None = None, "
     "formats: Mapping[str, Any] | None = None, components: Mapping[str, Any] | None = None, " + JOB_OPTIONS
 )
-FETCH_ARGS = "self, kind: str, *, components: Mapping[str, Any] | None = None, " + JOB_OPTIONS
-FETCH_FORWARD = "kind, components=components, id=id, on_progress=on_progress, on_log=on_log"
+FETCH_ARGS = "self, kind: str, *, components: Mapping[str, Any] | None = None, verify: bool = False, " + JOB_OPTIONS
+FETCH_FORWARD = "kind, components=components, verify=verify, id=id, on_progress=on_progress, on_log=on_log"
 FORWARD = (
     "kind, inputs=inputs, params=params, formats=formats, components=components, id=id, "
     "on_progress=on_progress, on_log=on_log"
@@ -388,7 +391,8 @@ class SyncKinds:
 {chr(10).join(methods["fetch"])}
     def fetch({FETCH_ARGS}) -> None:
         """Downloads the weights `kind` loads, the defaults with `components` in their place, without
-        generating, and waits for it. Takes the job options of `generate`."""
+        generating, and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir`
+        instead of trusting its record. Takes the job options of `generate`."""
         self._fetch({FETCH_FORWARD})
 
 {chr(10).join(methods["submit_fetch"])}
@@ -423,7 +427,8 @@ class AsyncKinds:
 {chr(10).join(methods["async_fetch"])}
     async def fetch({FETCH_ARGS}) -> None:
         """Downloads the weights `kind` loads, the defaults with `components` in their place, without
-        generating, and waits for it. Takes the job options of `generate`."""
+        generating, and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir`
+        instead of trusting its record. Takes the job options of `generate`."""
         await self._fetch({FETCH_FORWARD})
 
     async def _generate({IMPLEMENTATION_ARGS}) -> Any:

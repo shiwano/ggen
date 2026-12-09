@@ -133,10 +133,17 @@ public sealed class GGenFetchRequest : GGenRequest<GGenRawResult>
 
     public Dictionary<string, GGenComponentWithLoras> Components { get; set; } = [];
 
+    /// <summary>Computes the SHA-256 of each weight already in the model dirs instead of trusting its record.</summary>
+    public bool Verify { get; set; }
+
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
         w.WriteString("kind", "fetch");
+        if (Verify)
+        {
+            w.WriteBoolean("verify", true);
+        }
         w.WritePropertyName("model");
         w.WriteStartObject();
         w.WriteString("kind", Kind);

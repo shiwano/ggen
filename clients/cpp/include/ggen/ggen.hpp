@@ -163,6 +163,8 @@ struct FetchOptions {
   std::function<void(const Progress&)> on_progress{};
   std::function<void(const LogRecord&)> on_log{};
   std::stop_token stop_token{};
+  // Computes the SHA-256 of each weight already in the model dirs instead of trusting its record.
+  bool verify = false;
 };
 
 // A submitted job.
@@ -243,7 +245,8 @@ struct Model {
 // `linux-x86_64`, `windows-x86_64` or `darwin-arm64`, defaulting to this machine's, go to
 // `binary_dir`; the two come together. `hf_token` is passed to the process as `HF_TOKEN`.
 // `on_progress` receives the progress of each fetch with its kind. A stop request on `stop_token`
-// stops the bundle.
+// stops the bundle. `verify` computes the SHA-256 of each weight already in `model_dirs` instead
+// of trusting its record.
 struct BundleOptions {
   std::vector<Model> models{};
   std::string platform{};
@@ -253,6 +256,7 @@ struct BundleOptions {
   std::optional<std::string> hf_token{};
   std::function<void(const std::string& kind, const Progress&)> on_progress{};
   std::stop_token stop_token{};
+  bool verify = false;
 };
 
 // One `ggen serve` process, which lives until `close`, destruction or its own exit.

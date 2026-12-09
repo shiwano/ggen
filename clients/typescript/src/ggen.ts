@@ -82,6 +82,8 @@ export interface GGenGenerateOptions<K extends GGenKind, F> extends GGenJobOptio
 
 export interface GGenFetchOptions<K extends GGenKind> extends GGenJobOptions {
   components?: GGenRequest<K>["components"];
+  /** Computes the SHA-256 of each weight already in `modelDir` instead of trusting its record. */
+  verify?: boolean | undefined;
 }
 
 /** A kind with the components that replace its defaults. */
@@ -152,6 +154,8 @@ export interface GGenBundleOptions {
   modelDir?: string | readonly string[] | undefined;
   /** Passed to the process as `HF_TOKEN`. */
   hfToken?: string | undefined;
+  /** Computes the SHA-256 of each weight already in `modelDir` instead of trusting its record. */
+  verify?: boolean | undefined;
   onProgress?: ((kind: GGenKind, progress: GGenProgress) => void) | undefined;
   signal?: AbortSignal | undefined;
 }
@@ -260,7 +264,9 @@ export class GGen implements AsyncDisposable {
   async fetch<K extends GGenKind>(kind: K, options: GGenFetchOptions<K> = {}): Promise<void> {
     const model: Record<string, unknown> = { kind };
     if (options.components !== undefined) model.components = options.components;
-    await this.#run({ kind: "fetch", model }, options);
+    const request: Record<string, unknown> = { kind: "fetch", model };
+    if (options.verify) request.verify = true;
+    await this.#run(request, options);
   }
 
   /** The backend, the device that runs jobs, the devices with their free memory, and the loaded model. */
@@ -343,6 +349,7 @@ export async function bundle(
     for (const { kind, components } of models) {
       await ggen.fetch(kind, {
         components,
+        verify: options.verify,
         signal,
         onProgress: (progress) => options.onProgress?.(kind, progress),
       });

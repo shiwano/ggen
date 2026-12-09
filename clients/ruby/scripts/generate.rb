@@ -78,7 +78,7 @@ end
 
 def fetch_overloads(kind, alias_name)
   components = alias_name && "?components: #{typed(alias_name, 'components')}?, "
-  arguments = "(#{kind} kind, #{components}#{JOB_OPTIONS}) ?{ (Progress) -> void }"
+  arguments = "(#{kind} kind, #{components}?verify: bool, #{JOB_OPTIONS}) ?{ (Progress) -> void }"
   { fetch: "#{arguments} -> nil", submit_fetch: "#{arguments} -> Job[nil]" }
 end
 

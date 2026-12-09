@@ -161,7 +161,7 @@ class BinariesTest < Minitest::Test
     models = bundle["models"]&.map { |m| m.is_a?(Hash) ? m.transform_keys(&:to_sym) : m }
     GGen.bundle_with(runner, models: models, platform: bundle["platform"],
                              backends: bundle["backends"], binary_dir: bundle["backends"] && binary_dir,
-                             model_dir: model_dir)
+                             model_dir: model_dir, verify: bundle["verify"] || false)
   ensure
     FileUtils.rm_rf(model_dir)
   end

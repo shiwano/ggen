@@ -94,6 +94,7 @@ struct Meter<'a> {
     seq: u64,
     index: Option<usize>,
     sizes: Option<&'a mpsc::Receiver<(usize, u64)>>,
+    verify: bool,
 }
 
 enum Transfer {
@@ -501,6 +502,7 @@ impl Jobs {
             request = json!({
                 "family": operation["family"],
                 "components": resolved["model"]["components"],
+                "verify": resolved["verify"],
             });
             let family = operation["family"].as_str().unwrap();
             (family, operation["variant"].as_str(), Default::default(), 0)
@@ -848,7 +850,8 @@ impl Jobs {
             };
             drop(state);
             let files = model_files(&request["components"]);
-            let sizes = self.start_download(&id, seq, &files);
+            let verify = request["verify"] == true;
+            let sizes = self.start_download(&id, seq, &files, verify);
             let result = files
                 .iter()
                 .enumerate()
@@ -858,6 +861,7 @@ impl Jobs {
                         seq,
                         index: Some(index),
                         sizes: Some(&sizes.sizes),
+                        verify,
                     };
                     let path = self.resolve(&meter, name, c, true)?;
                     if let Some(size) = path.and_then(|p| std::fs::metadata(p).ok()) {
@@ -982,6 +986,7 @@ impl Jobs {
                     seq: task.seq,
                     index,
                     sizes: None,
+                    verify: false,
                 };
                 self.resolve(&meter, &name, component, false)
                     .map(|path| path.map(|path| (name, path)))
@@ -1008,7 +1013,13 @@ impl Jobs {
     }
 
     /// Tracks the bytes of a job's download, and asks for the size of each missing file.
-    fn start_download(&self, id: &str, seq: u64, files: &[(String, &Value)]) -> Sizes {
+    fn start_download(
+        &self,
+        id: &str,
+        seq: u64,
+        files: &[(String, &Value)],
+        verify: bool,
+    ) -> Sizes {
         let (send, sizes) = mpsc::channel();
         let mut missing = Vec::new();
         let counts = files
@@ -1029,7 +1040,8 @@ impl Jobs {
                     };
                 };
                 let size = std::fs::metadata(&path).ok().map(|m| m.len());
-                let stale = self.stale_size(component).is_some();
+                let stale = (verify && component["sha256"].is_string())
+                    || self.stale_size(component).is_some();
                 Count {
                     done: if stale { 0 } else { size.unwrap_or(0) },
                     total: size,
@@ -1209,7 +1221,7 @@ impl Jobs {
         let local = crate::models::find_model(&self.dirs, file).map_err(|e| e.to_string())?;
         if let Some(path) = local {
             if let Some(expected) = component["sha256"].as_str() {
-                self.verify(meter, file, &path, expected)?;
+                self.verify(meter, file, &path, expected, meter.verify)?;
             }
             return Ok(Some(path));
         }
@@ -1310,8 +1322,19 @@ impl Jobs {
         Ok(Some(path))
     }
 
-    fn verify(&self, meter: &Meter, file: &str, path: &Path, expected: &str) -> Result<(), String> {
-        let digest = match crate::models::read_record(path).map_err(|e| format!("{file}: {e}"))? {
+    fn verify(
+        &self,
+        meter: &Meter,
+        file: &str,
+        path: &Path,
+        expected: &str,
+        rehash: bool,
+    ) -> Result<(), String> {
+        let record = match rehash {
+            true => Record::Stale,
+            false => crate::models::read_record(path).map_err(|e| format!("{file}: {e}"))?,
+        };
+        let digest = match record {
             Record::Missing => return Ok(()),
             Record::Current(digest) => digest,
             Record::Stale => crate::models::rehash(path, |done, total| {
@@ -1469,6 +1492,7 @@ fn offline_locate_never_downloads() {
         seq: 0,
         index: None,
         sizes: None,
+        verify: false,
     };
     let error = jobs.locate(&meter, "model", &component, true).unwrap_err();
     assert!(error.contains("--offline"), "{error}");

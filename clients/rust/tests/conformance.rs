@@ -85,6 +85,7 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
             ggen.fetch(ggen_rs::FetchRequest {
                 kind: kind.into(),
                 components,
+                verify: case["verify"] == true,
             })
             .on_progress(on_progress)
             .on_log(on_log)

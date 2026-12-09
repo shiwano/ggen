@@ -206,7 +206,7 @@ func Devices(ctx context.Context, opts ...Option) ([]Device, error) {
 type BundleOptions struct {
 	// Models are the kinds, each with the components that replace its defaults, whose weights go to
 	// ModelDirs.
-	Models []FetchRequest
+	Models []Model
 	// Platform is the platform of the binaries: linux-x86_64, windows-x86_64 or darwin-arm64. The
 	// default is this machine's.
 	Platform string
@@ -216,7 +216,9 @@ type BundleOptions struct {
 	// ModelDirs are passed as --model-dir. The default is the binary's, ~/.cache/ggen/models.
 	ModelDirs []string
 	// HFToken is passed to the process as HF_TOKEN.
-	HFToken    string
+	HFToken string
+	// Verify computes the SHA-256 of each weight already in ModelDirs instead of trusting its record.
+	Verify     bool
 	OnProgress func(kind string, progress Progress)
 }
 
@@ -284,7 +286,7 @@ func bundle(ctx context.Context, o BundleOptions, runner bundleRunner) (err erro
 		if o.OnProgress != nil {
 			jobOpts = append(jobOpts, WithProgress(func(p Progress) { o.OnProgress(model.Kind, p) }))
 		}
-		if err := g.Fetch(ctx, model, jobOpts...); err != nil {
+		if err := g.Fetch(ctx, FetchRequest{Kind: model.Kind, Components: model.Components, Verify: o.Verify}, jobOpts...); err != nil {
 			return err
 		}
 	}
@@ -356,8 +358,9 @@ func (g *GGen) Generate[R any](ctx context.Context, req Request[R], opts ...JobO
 // Fetch downloads the weights req.Kind loads without generating, and waits for it.
 func (g *GGen) Fetch(ctx context.Context, req FetchRequest, opts ...JobOption) error {
 	request, err := withKind("fetch", struct {
-		Model FetchRequest `json:"model"`
-	}{req})
+		Model  FetchRequest `json:"model"`
+		Verify bool         `json:"verify,omitempty"`
+	}{req, req.Verify})
 	if err != nil {
 		return err
 	}

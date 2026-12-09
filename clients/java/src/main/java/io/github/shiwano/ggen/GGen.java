@@ -167,12 +167,14 @@ public final class GGen implements AutoCloseable {
       options.hfToken(o.hfToken);
     }
     try (GGen g = open(options)) {
-      for (GGenFetchRequest model : o.models) {
+      for (GGenModel model : o.models) {
         GGenJobOptions jobOptions = new GGenJobOptions();
         if (o.onProgress != null) {
           jobOptions.onProgress(p -> o.onProgress.accept(new GGenBundleProgress(model.kind(), p)));
         }
-        g.fetch(model, jobOptions);
+        g.fetch(
+            new GGenFetchRequest(model.kind()).components(model.components()).verify(o.verify),
+            jobOptions);
       }
     }
   }

@@ -7,12 +7,13 @@ import java.util.function.Consumer;
 
 /** What {@link GGen#bundle} ships with an app: the binaries of a platform and weights. */
 public final class GGenBundleOptions {
-  final List<GGenFetchRequest> models = new ArrayList<>();
+  final List<GGenModel> models = new ArrayList<>();
   String platform;
   List<GGenBackend> backends;
   Path binaryDir;
   List<Path> modelDirs;
   String hfToken;
+  boolean verify;
   Consumer<GGenBundleProgress> onProgress;
 
   /** Nothing to bundle. */
@@ -21,13 +22,13 @@ public final class GGenBundleOptions {
   /** Adds the kinds whose default weights go to the model dirs. */
   public GGenBundleOptions models(String... kinds) {
     for (String kind : kinds) {
-      models.add(new GGenFetchRequest(kind));
+      models.add(new GGenModel(kind));
     }
     return this;
   }
 
   /** Adds the kinds, each with the components that replace its defaults. */
-  public GGenBundleOptions models(GGenFetchRequest... models) {
+  public GGenBundleOptions models(GGenModel... models) {
     this.models.addAll(List.of(models));
     return this;
   }
@@ -65,6 +66,14 @@ public final class GGenBundleOptions {
   /** Passes {@code hfToken} to the process as {@code HF_TOKEN}. */
   public GGenBundleOptions hfToken(String hfToken) {
     this.hfToken = hfToken;
+    return this;
+  }
+
+  /**
+   * Computes the SHA-256 of each weight already in the model dirs instead of trusting its record.
+   */
+  public GGenBundleOptions verify(boolean verify) {
+    this.verify = verify;
     return this;
   }
 

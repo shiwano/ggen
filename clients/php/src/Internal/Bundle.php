@@ -35,6 +35,7 @@ final class Bundle
         ?string $hfToken = null,
         ?callable $onProgress = null,
         ?Cancellation $cancellation = null,
+        bool $verify = false,
     ): void {
         if (($binaryDir === null) !== ($backends === [])) {
             throw new GGenException('INPUT_INVALID', 'binaryDir, backends: only together', $binaryDir === null ? 'binaryDir' : 'backends');
@@ -61,6 +62,7 @@ final class Bundle
                 $ggen->fetch(
                     $kind,
                     \is_string($model) ? null : $model['components'] ?? null,
+                    verify: $verify,
                     onProgress: $onProgress === null ? null : static function (Progress $progress) use ($onProgress, $kind): void {
                         $onProgress($kind, $progress);
                     },

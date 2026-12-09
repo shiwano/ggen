@@ -302,9 +302,10 @@ class BinariesTest {
           if (model.isTextual()) {
             options.models(model.asText());
           } else {
-            options.models(Json.convert(model, FetchModel.class).request());
+            options.models(Json.convert(model, BundleModel.class).model());
           }
         }
+        options.verify(b.path("verify").asBoolean());
         if (b.has("platform")) {
           options.platform(b.get("platform").asText());
         }
@@ -394,9 +395,9 @@ class BinariesTest {
   }
 
   /** A model of a bundle step: a kind with components. */
-  record FetchModel(String kind, Map<String, GGenComponentWithLoras> components) {
-    GGenFetchRequest request() {
-      return new GGenFetchRequest(kind).components(components);
+  record BundleModel(String kind, Map<String, GGenComponentWithLoras> components) {
+    GGenModel model() {
+      return new GGenModel(kind).components(components);
     }
   }
 

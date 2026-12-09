@@ -233,6 +233,7 @@ void detail::bundle(BundleOptions options, const BundleRunner& runner) {
   for (const auto& model : options.models) {
     FetchOptions fetch;
     fetch.components = model.components;
+    fetch.verify = options.verify;
     fetch.stop_token = stop;
     if (options.on_progress) {
       fetch.on_progress = [&on_progress = options.on_progress, &model](const Progress& p) {
@@ -292,6 +293,7 @@ Job GGen::submit_fetch(std::string_view kind, FetchOptions options) {
   json model{{"kind", kind}};
   if (!options.components.is_null()) model["components"] = options.components;
   json request{{"kind", "fetch"}, {"model", std::move(model)}};
+  if (options.verify) request["verify"] = true;
   return run(std::move(request), std::move(options.id), std::move(options.on_progress), std::move(options.on_log),
              options.stop_token);
 }

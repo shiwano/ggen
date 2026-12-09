@@ -50,7 +50,7 @@ pub use kinds::*;
 pub use outputs::{Audio, AudioTrack, File, Image, Images, Output, RawResult, Video};
 pub use request::{
     AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, GuideMedia,
-    ImageFormat, ImageFormats, Lora, Media, Raw, Request, VideoFormats, VideoInput,
+    ImageFormat, ImageFormats, Lora, Media, Model, Raw, Request, VideoFormats, VideoInput,
 };
 pub use server::Server;
 pub use version::{SERVER_VERSION, VERSION};
@@ -338,6 +338,7 @@ impl GGen {
             binary_dir: None,
             model_dirs: Vec::new(),
             hf_token: None,
+            verify: false,
             on_progress: None,
         }
     }
@@ -385,12 +386,13 @@ impl GGen {
 /// [`GGen::bundle`].
 #[must_use = "a bundle is written when it is awaited"]
 pub struct Bundle<'a> {
-    models: Vec<FetchRequest>,
+    models: Vec<Model>,
     platform: Option<Platform>,
     backends: Vec<Backend>,
     binary_dir: Option<PathBuf>,
     model_dirs: Vec<PathBuf>,
     hf_token: Option<String>,
+    verify: bool,
     on_progress: Option<FamilyCallback<'a>>,
 }
 
@@ -406,7 +408,7 @@ pub struct Runner {
 
 impl<'a> Bundle<'a> {
     /// A kind whose weights, with its components, go to the model dir, once per call.
-    pub fn model(mut self, model: impl Into<FetchRequest>) -> Self {
+    pub fn model(mut self, model: impl Into<Model>) -> Self {
         self.models.push(model.into());
         self
     }
@@ -442,6 +444,13 @@ impl<'a> Bundle<'a> {
         self
     }
 
+    /// Computes the SHA-256 of each weight already in the model dir instead of trusting its
+    /// record.
+    pub fn verify(mut self, verify: bool) -> Self {
+        self.verify = verify;
+        self
+    }
+
     /// Calls `f` with the kind and each progress of fetching its weights.
     pub fn on_progress(mut self, f: impl FnMut(&str, &Progress) + Send + 'a) -> Self {
         self.on_progress = Some(Box::new(f));
@@ -457,6 +466,7 @@ impl<'a> Bundle<'a> {
             binary_dir,
             model_dirs,
             hf_token,
+            verify,
             mut on_progress,
         } = self;
         if binary_dir.is_none() != backends.is_empty() {
@@ -505,7 +515,11 @@ impl<'a> Bundle<'a> {
         .await?;
         let fetched = async {
             for model in &models {
-                let mut job = ggen.fetch(model.clone());
+                let mut job = ggen.fetch(FetchRequest {
+                    kind: model.kind.clone(),
+                    components: model.components.clone(),
+                    verify,
+                });
                 if let Some(f) = &mut on_progress {
                     job = job.on_progress(move |p| f(&model.kind, p));
                 }
@@ -537,6 +551,7 @@ impl fmt::Debug for Bundle<'_> {
             .field("binary_dir", &self.binary_dir)
             .field("model_dirs", &self.model_dirs)
             .field("hf_token", &self.hf_token.as_ref().map(|_| "…"))
+            .field("verify", &self.verify)
             .finish_non_exhaustive()
     }
 }

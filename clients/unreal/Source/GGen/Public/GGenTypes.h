@@ -224,6 +224,8 @@ struct GGEN_API FGGenResult
  * ModelDir; Platform is linux-x86_64, windows-x86_64 or darwin-arm64,
  * defaulting to this machine's; the binaries of Backends go to BinaryDir.
  * BinaryDir and ModelDir default to the project's GGen/bin and GGen/models.
+ * bVerify computes the SHA-256 of each weight already in ModelDir instead of
+ * trusting its record.
  */
 USTRUCT(BlueprintType)
 struct GGEN_API FGGenBundleOptions
@@ -247,6 +249,9 @@ struct GGEN_API FGGenBundleOptions
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString HfToken;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	bool bVerify = false;
 };
 
 /** Cancels the job or the open that returned it. Does nothing once it ended. */

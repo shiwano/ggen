@@ -154,6 +154,8 @@ final class GGen
      * @param string|list<string>|null                $modelDir   defaults to the binary's default, `~/.cache/ggen/models`
      * @param string|null                             $hfToken    passed to the process as `HF_TOKEN`
      * @param (callable(string, Progress): void)|null $onProgress receives the kind and each `Progress` of its fetch
+     * @param bool                                    $verify     computes the SHA-256 of each weight already in `modelDir`
+     *                                                            instead of trusting its record
      *
      * @throws GGenException `CANCELLED` once `cancellation` is cancelled
      */
@@ -166,8 +168,9 @@ final class GGen
         ?string $hfToken = null,
         ?callable $onProgress = null,
         ?Cancellation $cancellation = null,
+        bool $verify = false,
     ): void {
-        Bundle::run(['backend' => Binary::relayBackend()], $models, $platform, $backends, $binaryDir, $modelDir, $hfToken, $onProgress, $cancellation);
+        Bundle::run(['backend' => Binary::relayBackend()], $models, $platform, $backends, $binaryDir, $modelDir, $hfToken, $onProgress, $cancellation, $verify);
     }
 
     /**
@@ -238,6 +241,8 @@ final class GGen
      * @param (array<string, mixed>&KindMap[K]['components'])|null $components
      * @param (callable(Progress): void)|null                      $onProgress
      * @param (callable(LogRecord): void)|null                     $onLog
+     * @param bool                                                 $verify     computes the SHA-256 of each weight already in
+     *                                                                         `modelDir` instead of trusting its record
      */
     public function fetch(
         string $kind,
@@ -246,12 +251,17 @@ final class GGen
         ?callable $onProgress = null,
         ?callable $onLog = null,
         ?Cancellation $cancellation = null,
+        bool $verify = false,
     ): void {
         $model = ['kind' => $kind];
         if ($components !== null) {
             $model['components'] = Json::object($components);
         }
-        $this->run(['kind' => 'fetch', 'model' => $model], $id, $onProgress, $onLog, $cancellation);
+        $request = ['kind' => 'fetch', 'model' => $model];
+        if ($verify) {
+            $request['verify'] = true;
+        }
+        $this->run($request, $id, $onProgress, $onLog, $cancellation);
     }
 
     /**

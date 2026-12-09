@@ -376,6 +376,7 @@ void run_step(const json& step, const fs::path& binary_dir) {
         bundle.binary_dir = binary_dir;
       }
       bundle.model_dirs = {models.path()};
+      bundle.verify = b.value("verify", false);
       detail::bundle(bundle,
                      {.binary_dir = runner_dir(), .backend = "cpu", .releases = release().base(), .engine = "fake"});
     } else if (step.contains("defaultBinaryDir")) {

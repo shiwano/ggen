@@ -71,6 +71,9 @@ struct BundleArgs {
     model_dir: Vec<PathBuf>,
     #[arg(long = "allow-download-host")]
     allow_download_hosts: Vec<String>,
+    /// Compute the SHA-256 of every weight already in the model dirs
+    #[arg(long)]
+    verify: bool,
 }
 
 #[derive(clap::Args)]
@@ -81,6 +84,9 @@ struct FetchArgs {
     model_dir: Vec<PathBuf>,
     #[arg(long = "allow-download-host")]
     allow_download_hosts: Vec<String>,
+    /// Compute the SHA-256 of every weight already in the model dirs
+    #[arg(long)]
+    verify: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, clap::ValueEnum)]
@@ -796,7 +802,12 @@ fn session(args: SessionArgs) -> i32 {
 
 fn fetch(args: FetchArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let dirs = model_dirs(args.model_dir)?;
-    exit_on_error(fetch_kinds(dirs, args.allow_download_hosts, args.kinds))
+    exit_on_error(fetch_kinds(
+        dirs,
+        args.allow_download_hosts,
+        args.kinds,
+        args.verify,
+    ))
 }
 
 fn exit_on_error(
@@ -809,13 +820,19 @@ fn exit_on_error(
     Ok(())
 }
 
-fn fetch_kinds(dirs: Vec<PathBuf>, hosts: Vec<String>, kinds: Vec<String>) -> Result<(), Error> {
+fn fetch_kinds(
+    dirs: Vec<PathBuf>,
+    hosts: Vec<String>,
+    kinds: Vec<String>,
+    verify: bool,
+) -> Result<(), Error> {
     let (jobs, worker) = Jobs::start(dirs, "cpu".into(), hosts);
     watch_stop_signals();
     let mut result = Ok(());
     for (i, kind) in kinds.into_iter().enumerate() {
         let id = format!("fetch-{i}");
-        let body = json!({"kind": ggen::operations::FETCH, "model": {"kind": kind}});
+        let body =
+            json!({"kind": ggen::operations::FETCH, "model": {"kind": kind}, "verify": verify});
         let mut job = match jobs.submit(&id, body) {
             Ok(submission) => submission.job,
             Err(error) => {
@@ -880,7 +897,12 @@ fn bundle(args: BundleArgs) -> Result<(), Box<dyn std::error::Error + Send + Syn
         return Ok(());
     }
     let dirs = model_dirs(args.model_dir)?;
-    exit_on_error(fetch_kinds(dirs, args.allow_download_hosts, args.kinds))
+    exit_on_error(fetch_kinds(
+        dirs,
+        args.allow_download_hosts,
+        args.kinds,
+        args.verify,
+    ))
 }
 
 fn main() -> std::process::ExitCode {
