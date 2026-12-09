@@ -1,0 +1,44 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GGenTypes.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+#include "GGenOutputs.generated.h"
+
+class UFileMediaSource;
+class USoundWave;
+class UTexture2D;
+
+/** Converts outputs to engine assets. Call them on the game thread. */
+UCLASS()
+class GGEN_API UGGenOutputs : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	/** A new transient texture with the image, or null with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static UTexture2D* ToTexture2D(const FGGenOutput& Image, FGGenError& Error);
+
+	/** A new texture per frame of an images output, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static TArray<UTexture2D*> ToTexture2DArray(const FGGenOutput& Images, FGGenError& Error);
+
+	/** A new sound wave with the audio, a 16-bit PCM WAV, or null with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static USoundWave* ToSoundWave(const FGGenOutput& Audio, FGGenError& Error);
+
+	/**
+	 * A media source that plays the video, a WebM file, with a player that decodes VP8 and Vorbis, or null with Error
+	 * set.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static UFileMediaSource* ToMediaSource(const FGGenOutput& Video, FGGenError& Error);
+
+	/**
+	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
+	 * with Error set on a failure.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static bool Save(UPARAM(ref) FGGenOutput& Output, const FString& Path, FGGenError& Error);
+};

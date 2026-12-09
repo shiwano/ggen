@@ -1,0 +1,166 @@
+#include "GGenOutputs.h"
+
+#include "Audio.h"
+#include "Engine/Texture2D.h"
+#include "FileMediaSource.h"
+#include "GGenClient.h"
+#include "GGenSoundWave.h"
+#include "HAL/FileManager.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "UObject/Package.h"
+
+using namespace GGenDetail;
+
+namespace
+{
+/** The file of the output as it is now, after a save through any copy of it. */
+bool CurrentPath(const FGGenOutput& Output, int32 Item, FString& Path, FGGenError& Error)
+{
+	if (!Output.Handle)
+	{
+		Path = Item < 0 ? Output.Path : Output.Images[Item];
+		return true;
+	}
+	try
+	{
+		const ggen::Output& Source = Output.Handle->Output;
+		Path = FromPath(Item < 0 ? Source.file() : Source.items.at(static_cast<std::size_t>(Item)).file());
+		return true;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return false;
+	}
+}
+
+UTexture2D* LoadTexture(const FString& Path, FGGenError& Error)
+{
+	UTexture2D* Texture = FImageUtils::ImportFileAsTexture2D(Path);
+	if (!Texture)
+	{
+		Error = NewError(TEXT("INTERNAL"), Path + TEXT(": not an image the engine decodes"));
+	}
+	return Texture;
+}
+} // namespace
+
+UTexture2D* UGGenOutputs::ToTexture2D(const FGGenOutput& Image, FGGenError& Error)
+{
+	if (Image.Type != TEXT("image"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Image.Name + TEXT(" is not an image output"));
+		return nullptr;
+	}
+	FString Path;
+	return CurrentPath(Image, -1, Path, Error) ? LoadTexture(Path, Error) : nullptr;
+}
+
+TArray<UTexture2D*> UGGenOutputs::ToTexture2DArray(const FGGenOutput& Images, FGGenError& Error)
+{
+	TArray<UTexture2D*> Textures;
+	if (Images.Type != TEXT("images"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Images.Name + TEXT(" is not an images output"));
+		return Textures;
+	}
+	for (int32 Index = 0; Index < Images.Images.Num(); ++Index)
+	{
+		FString Path;
+		UTexture2D* Texture = CurrentPath(Images, Index, Path, Error) ? LoadTexture(Path, Error) : nullptr;
+		if (!Texture)
+		{
+			return TArray<UTexture2D*>();
+		}
+		Textures.Add(Texture);
+	}
+	return Textures;
+}
+
+USoundWave* UGGenOutputs::ToSoundWave(const FGGenOutput& Audio, FGGenError& Error)
+{
+	if (Audio.Type != TEXT("audio") || Audio.MediaType != TEXT("audio/wav"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Audio.Name + TEXT(" is not a WAV audio output"));
+		return nullptr;
+	}
+	FString Path;
+	TArray<uint8> Bytes;
+	if (!CurrentPath(Audio, -1, Path, Error))
+	{
+		return nullptr;
+	}
+	if (!FFileHelper::LoadFileToArray(Bytes, *Path))
+	{
+		Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+		return nullptr;
+	}
+	FWaveModInfo Wave;
+	FString Reason;
+	if (!Wave.ReadWaveInfo(Bytes.GetData(), Bytes.Num(), &Reason) || *Wave.pBitsPerSample != 16 || *Wave.pChannels == 0)
+	{
+		Error = NewError(TEXT("INTERNAL"), Path + TEXT(": not a 16-bit PCM WAV ") + Reason);
+		return nullptr;
+	}
+	const uint32 SampleRate = *Wave.pSamplesPerSec;
+	const int32 Channels = *Wave.pChannels;
+	const int32 Count = static_cast<int32>(Wave.SampleDataSize / 2);
+	TArray<float> Samples;
+	Samples.SetNumUninitialized(Count);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		int16 Sample;
+		FMemory::Memcpy(&Sample, Wave.SampleDataStart + Index * 2, 2);
+		Samples[Index] = static_cast<float>(Sample) / 32768.0f;
+	}
+	UGGenSoundWave* Sound = NewObject<UGGenSoundWave>(GetTransientPackage());
+	Sound->SetSampleRate(SampleRate);
+	Sound->NumChannels = Channels;
+	Sound->Duration = static_cast<float>(Count / Channels) / static_cast<float>(SampleRate);
+	Sound->SoundGroup = SOUNDGROUP_Default;
+	Sound->bLooping = false;
+	Sound->SetSamples(MoveTemp(Samples));
+	return Sound;
+}
+
+UFileMediaSource* UGGenOutputs::ToMediaSource(const FGGenOutput& Video, FGGenError& Error)
+{
+	FString Path;
+	if (Video.Type != TEXT("video"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Video.Name + TEXT(" is not a video output"));
+		return nullptr;
+	}
+	if (!CurrentPath(Video, -1, Path, Error))
+	{
+		return nullptr;
+	}
+	if (!IFileManager::Get().FileExists(*Path))
+	{
+		Error = NewError(TEXT("INTERNAL"), Path + TEXT(": the file does not exist"));
+		return nullptr;
+	}
+	UFileMediaSource* Source = NewObject<UFileMediaSource>(GetTransientPackage());
+	Source->SetFilePath(Path);
+	return Source;
+}
+
+bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
+{
+	if (!Output.Handle || Output.Type == TEXT("images"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Output.Name + TEXT(" has no file to save"));
+		return false;
+	}
+	try
+	{
+		Output.Path = FromPath(Output.Handle->Output.save(ToPath(Path)));
+		return true;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return false;
+	}
+}

@@ -1,0 +1,29 @@
+# Compiles the plugin's sources against Stubs/, the parts of the Unreal Engine API they use.
+cmake_minimum_required(VERSION 3.21)
+project(ggen_unreal_compile LANGUAGES CXX)
+
+set(PLUGIN ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(CLIENT ${PLUGIN}/Source/ThirdParty/ggen)
+if(NOT EXISTS ${CLIENT}/src)
+  message(FATAL_ERROR "Source/ThirdParty/ggen is missing: run Scripts/vendor.py")
+endif()
+
+file(GLOB HEADERS CONFIGURE_DEPENDS ${PLUGIN}/Source/GGen/Public/*.h ${PLUGIN}/Source/GGen/Private/*.h)
+foreach(header IN LISTS HEADERS)
+  get_filename_component(name ${header} NAME_WE)
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/${name}.generated.h "")
+endforeach()
+
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS ${PLUGIN}/Source/GGen/Private/*.cpp)
+add_library(ggen_unreal OBJECT ${SOURCES})
+target_compile_features(ggen_unreal PRIVATE cxx_std_20)
+target_include_directories(ggen_unreal SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Stubs)
+target_include_directories(ggen_unreal PRIVATE
+  ${CMAKE_CURRENT_BINARY_DIR}/generated
+  ${PLUGIN}/Source/GGen/Public
+  ${PLUGIN}/Source/GGen/Private
+  ${CLIENT}
+  ${CLIENT}/include
+  ${CLIENT}/third_party
+)
+target_compile_options(ggen_unreal PRIVATE -Wall -Wextra -Wshadow -Werror -Wno-unused-parameter)

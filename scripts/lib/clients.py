@@ -87,6 +87,11 @@ def unity(root: Path) -> Package:
     return Package(package["name"], package["version"], csharp(root).server)
 
 
+def unreal(root: Path) -> Package:
+    plugin = json.loads((root / "clients/unreal/GGen.uplugin").read_text(encoding="utf-8"))
+    return Package("GGen", plugin["VersionName"], cpp(root).server)
+
+
 def php(root: Path) -> Package:
     source = (root / "clients/php/src/Version.php").read_text(encoding="utf-8")
     server = re.search(r"^\s*public const SERVER = '([^']+)';", source, re.M)
@@ -109,6 +114,20 @@ def git_tags_published(name: str) -> set[str]:
         text=True,
     ).stdout
     return {line.split(prefix, 1)[1].removesuffix("^{}") for line in listed.splitlines() if prefix in line}
+
+
+def unreal_published(name: str) -> set[str]:
+    prefix = "clients/unreal/v"
+    versions = set()
+    page = 1
+    while True:
+        url = f"https://api.github.com/repos/shiwano/ggen/releases?per_page=100&page={page}"
+        with urllib.request.urlopen(url, timeout=30) as response:
+            releases = json.load(response)
+        if not releases:
+            return versions
+        versions |= {r["tag_name"].removeprefix(prefix) for r in releases if r["tag_name"].startswith(prefix)}
+        page += 1
 
 
 def npm_published(name: str) -> set[str]:
@@ -186,6 +205,7 @@ CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] 
     "csharp": (csharp, nuget_published),
     "cpp": (cpp, git_tags_published),
     "unity": (unity, npm_published),
+    "unreal": (unreal, unreal_published),
     "php": (php, unpublished),
 }
 

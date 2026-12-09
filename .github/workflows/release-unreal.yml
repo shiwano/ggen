@@ -1,0 +1,39 @@
+name: release-unreal
+on:
+  push:
+    tags: ["clients/unreal/v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/clients/unreal/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: clients/unreal
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tag matches the plugin
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "tag $TAG is not on main" >&2
+            exit 1
+          }
+          python3 ../../scripts/clients.py check "$TAG"
+      - run: python3 Scripts/vendor.py --zip "$RUNNER_TEMP/GGen-${TAG##*/v}.zip"
+      - name: Source compiles against the Unreal Engine API stubs
+        run: |
+          cmake -S Tests -B Tests/build
+          cmake --build Tests/build -j "$(nproc)"
+      - run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Unreal plugin ${TAG##*/}" \
+            --notes "Extract GGen/ into the project's Plugins/." --latest=false --verify-tag \
+            "$RUNNER_TEMP/GGen-${TAG##*/v}.zip"

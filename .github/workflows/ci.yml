@@ -26,6 +26,7 @@ jobs:
       cpp: ${{ steps.diff.outputs.cpp }}
       php: ${{ steps.diff.outputs.php }}
       unity: ${{ steps.diff.outputs.unity }}
+      unreal: ${{ steps.diff.outputs.unreal }}
     steps:
       - id: diff
         env:
@@ -67,6 +68,7 @@ jobs:
             client cpp '^clients/cpp/|^README\.md$'
             client php '^clients/php/|^README\.md$|^composer\.json$'
             client unity '^clients/unity/|^clients/csharp/|^README\.md$'
+            client unreal '^clients/unreal/|^clients/cpp/|^README\.md$'
             echo "server=$server"
             echo "markdown=$markdown"
             if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
@@ -428,6 +430,24 @@ jobs:
         run: |
           find . -name '*~' -prune -o ! -path . ! -name '.*' ! -name '*.meta' -print |
             while read -r asset; do [ -f "$asset.meta" ] || { echo "$asset has no .meta" >&2; exit 1; }; done
+  unreal:
+    needs: changes
+    if: needs.changes.outputs.unreal == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clients/unreal
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: |
+          pipx install clang-format==21.1.8
+          find Source/GGen Tests/Stubs \( -name '*.h' -o -name '*.cpp' -o -name '*.inl' \) -print0 |
+            xargs -0 clang-format --dry-run --Werror
+      - run: python3 Scripts/vendor.py
+      - name: Source compiles against the Unreal Engine API stubs
+        run: |
+          cmake -S Tests -B Tests/build
+          cmake --build Tests/build -j "$(nproc)"
   cpp:
     needs: [changes, server]
     if: needs.changes.outputs.cpp == 'true'

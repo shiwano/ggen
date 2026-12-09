@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.lib.clients import (check_client, check_release, cpp, csharp, go,
-                                 php, python, ruby, rust, unity)
+                                 php, python, ruby, rust, unity, unreal)
 
 
 class ClientsTest(unittest.TestCase):
@@ -142,6 +142,13 @@ class ClientsTest(unittest.TestCase):
         (self.root / "clients/unity/package.json").write_text('{"name": "io.github.shiwano.ggen.unity", "version": "0.1.4"}\n')
         package = unity(self.root)
         self.assertEqual((package.name, package.version, package.server), ("io.github.shiwano.ggen.unity", "0.1.4", "0.1.3"))
+
+    def test_unreal_reads_the_plugin_and_the_cpp_server(self):
+        self.cpp_package("0.1.4")
+        (self.root / "clients/unreal").mkdir(parents=True)
+        (self.root / "clients/unreal/GGen.uplugin").write_text('{"VersionName": "0.1.4"}\n')
+        package = unreal(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3"))
 
     def test_php_reads_the_version_file(self):
         path = self.root / "clients/php/src/Version.php"

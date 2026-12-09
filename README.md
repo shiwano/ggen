@@ -46,7 +46,7 @@ await audio.save("speech.wav");
 | [C#](#csharp)             | `dotnet add package GGen`                                      |
 | [C++](#cpp)               | [CMake package](clients/cpp/)                                  |
 | [Unity](#unity)           | [`io.github.shiwano.ggen.unity` from npm](clients/unity/)      |
-| [Unreal](#unreal)         | [Plugin](clients/unreal/)                                      |
+| [Unreal](#unreal)         | [`GGen` plugin from the releases](clients/unreal/)             |
 | [Shell](#shell)           | [Download a release](https://github.com/shiwano/ggen/releases) |
 
 ## Requirements
@@ -300,20 +300,26 @@ audioSource.PlayOneShot(await speech.Audio.ToAudioClipAsync());
 ### Unreal
 
 ```cpp
-UGGenSession::Open().Next([this](UGGenSession* GGen)
+UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
 {
-    FGGenRequest Request(TEXT("moss_soundeffect/audio.generate"));
-    Request.Inputs.Add(TEXT("prompt"), TEXT("A heavy wooden door creaks open."));
-
-    GGen->GenerateSound(Request).Next([this, GGen](USoundWave* Sound)
+    if (Opened.HasError())
     {
-        UGameplayStatics::PlaySound2D(this, Sound);
-        GGen->Close();
+        return;
+    }
+    Session = Opened.GetValue();
+    FGGenRequest Request(TEXT("moss_soundeffect/audio.generate"), TEXT(R"({"prompt": "A heavy wooden door creaks open."})"));
+    Session->Generate(Request, [this](UGGenSession::FGenerateResult&& Result)
+    {
+        FGGenError Error;
+        if (Result.HasValue())
+        {
+            UGameplayStatics::PlaySound2D(this, UGGenOutputs::ToSoundWave(*Result.GetValue().FindByType(TEXT("audio")), Error));
+        }
     });
 });
 ```
 
-ggen runs from `Open` until `Close`. The plugin also provides a Blueprint node for each output type.
+`UGGenOutputs` converts images to `UTexture2D`, audio to `USoundWave` and video to `UFileMediaSource`, and a Blueprint node runs a job for each output type. ggen runs until `Close` or until the session is garbage collected; one left open in play closes when play ends. The [plugin README](clients/unreal/) shows how to ship ggen with a packaged game.
 
 ### Shell
 

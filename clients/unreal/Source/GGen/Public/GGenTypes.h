@@ -1,0 +1,255 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GGenTypes.generated.h"
+
+struct FGGenOutputHandle;
+struct FGGenStop;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogGGen, Log, All);
+
+/** Every failure of the plugin. Code is the server's ErrorCode,
+ * BINARY_UNAVAILABLE, PROCESS_EXITED or CANCELLED. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenError
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Code;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Message;
+
+	/** The request key the error is about, such as inputs.width. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Field;
+
+	/** The log of a failed job, one "<level>: <message>" per record. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FString> Log;
+
+	/** The end of the child's stderr, for PROCESS_EXITED and a failed start. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Stderr;
+};
+
+/**
+ * The status of a job and the progress of its stage. QueuePosition is set while
+ * queued; Stage, Completed and Total while running, else -1. While a session
+ * opens, Status is "downloading", Stage the backend and Completed and Total the
+ * bytes of the binary.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenProgress
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Status;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 QueuePosition = -1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Stage;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int64 Completed = -1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int64 Total = -1;
+};
+
+/**
+ * How a session runs ggen. ModelDirs default to the binary's default and
+ * BinaryDir to the cache. An empty Backend, or auto, runs the first of cuda,
+ * rocm, vulkan and cpu with a device; Metal on macOS. Device -1 is the
+ * backend's default. Without bDownload, neither the binary nor weights are
+ * downloaded. Engine "fake" runs jobs without an engine or weights. HfToken is
+ * passed to ggen as HF_TOKEN. Url and ApiKey name a ggen serve to relay jobs
+ * to.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenOptions
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	TArray<FString> ModelDirs;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString BinaryDir;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Backend;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	int32 Device = -1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	bool bDownload = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Engine;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString HfToken;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Url;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString ApiKey;
+};
+
+/**
+ * A job. Inputs, Params, Formats and Components are JSON objects with the keys
+ * of the request JSON, empty for none. A media input is a file path. Id is the
+ * job ID, a random UUID when empty.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenRequest
+{
+	GENERATED_BODY()
+
+	FGGenRequest() = default;
+	explicit FGGenRequest(FString InKind, FString InInputs = FString(), FString InParams = FString())
+	    : Kind(MoveTemp(InKind)), Inputs(MoveTemp(InInputs)), Params(MoveTemp(InParams))
+	{
+	}
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Kind;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Inputs;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Params;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Formats;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Components;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Id;
+};
+
+/**
+ * An output of a job. Path is its file, removed when the session closes unless
+ * saved. Images holds the frames of an images output. Fields an output lacks
+ * are 0.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenOutput
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Name;
+
+	/** image, images, audio or video. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Type;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString MediaType;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Path;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int64 Size = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Sha256;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Width = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Height = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Fps = 0;
+
+	/** The number of frames of a video or images output. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Count = 0;
+
+	/** Of an audio output, or of a video's audio track; 0 for a video without one. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 SampleRate = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Channels = 0;
+
+	/** The files of the frames of an images output. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FString> Images;
+
+	TSharedPtr<FGGenOutputHandle> Handle;
+};
+
+/** The outputs of a job by name, and Request, the request as run as JSON, with
+ * defaults and seed filled in. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenResult
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TMap<FString, FGGenOutput> Outputs;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Request;
+
+	/** The first output of the type, or null. */
+	const FGGenOutput* FindByType(const FString& Type) const;
+};
+
+/**
+ * What to ship with a game. Models are kinds whose default weights go to
+ * ModelDir; Platform is linux-x86_64, windows-x86_64 or darwin-arm64,
+ * defaulting to this machine's; the binaries of Backends go to BinaryDir.
+ * BinaryDir and ModelDir default to the project's GGen/bin and GGen/models.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenBundleOptions
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	TArray<FString> Models;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString Platform;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	TArray<FString> Backends;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString BinaryDir;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString ModelDir;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString HfToken;
+};
+
+/** Cancels the job or the open that returned it. Does nothing once it ended. */
+class GGEN_API FGGenCancellation
+{
+public:
+	FGGenCancellation() = default;
+	explicit FGGenCancellation(TSharedPtr<FGGenStop> InStop) : Stop(MoveTemp(InStop)) {}
+
+	void Cancel() const;
+
+private:
+	TSharedPtr<FGGenStop> Stop;
+};
