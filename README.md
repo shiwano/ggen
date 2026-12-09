@@ -29,27 +29,27 @@ await audio.save("speech.wav");
 `GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a generation downloads the weights it needs. ggen runs, and keeps the model loaded, for as long as the object lives.
 
 - **Nothing to set up.** No Python environment, and no second app to keep running.
-- **No platform lock-in.** No account, no API key, no per-call billing, no vendor agent, skill, or MCP server.
+- **No platform lock-in.** No account, no API key, no per-call billing, no vendor app, agent, skill, or MCP server.
 - **No workflow graphs.** One request is one generation. Chaining, prompts, and editing belong to your app.
 - **Nothing drifts.** The same library version gives the same results.
 
 ## Install
 
-| Language                  | Install                                                        |
-| ------------------------- | -------------------------------------------------------------- |
-| [TypeScript](#typescript) | `npm install @shiwano/ggen`                                    |
-| [Python](#python)         | `pip install ggen-py`                                          |
-| [Ruby](#ruby)             | `gem install ggen`                                             |
-| [PHP](#php)               | `composer require shiwano/ggen`                                |
-| [Go](#go)                 | `go get github.com/shiwano/ggen/clients/go`                    |
-| [Rust](#rust)             | `cargo add ggen-rs`                                            |
-| [C#](#csharp)             | `dotnet add package GGen`                                      |
-| [C++](#cpp)               | [CMake package](clients/cpp/)                                  |
-| [Unity](#unity)           | [`io.github.shiwano.ggen.unity` from npm](clients/unity/)      |
-| [Unreal](#unreal)         | [`GGen` plugin from the releases](clients/unreal/)             |
-| [Shell](#shell)           | [Download a release](https://github.com/shiwano/ggen/releases) |
+| Language                          | Install                                                               | Requires                     |
+| --------------------------------- | --------------------------------------------------------------------- | ---------------------------- |
+| [TypeScript](clients/typescript/) | `npm install @shiwano/ggen`                                           | Node.js 22+                  |
+| [Python](clients/python/)         | `pip install ggen-py`                                                 | Python 3.11+                 |
+| [Ruby](clients/ruby/)             | `gem install ggen`                                                    | Ruby 3.3+                    |
+| [PHP](clients/php/)               | `composer require shiwano/ggen`                                       | PHP 8.3+                     |
+| [Go](clients/go/)                 | `go get github.com/shiwano/ggen/clients/go`                           | Go 1.27+                     |
+| [Rust](clients/rust/)             | `cargo add ggen-rs`                                                   | Rust 1.89+                   |
+| [C#](clients/csharp/)             | `dotnet add package GGen`                                             | .NET 8+ or .NET Standard 2.1 |
+| [C++](clients/cpp/)               | CMake `FetchContent`                                                  | C++20, CMake 3.21+           |
+| [Unity](clients/unity/)           | `io.github.shiwano.ggen.unity` from a scoped registry                 | Unity 6000.0+                |
+| [Unreal](clients/unreal/)         | `GGen` plugin from the releases                                       | Unreal Engine 5.5+           |
+| Shell                             | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
 
-## Requirements
+## Hardware
 
 | Backend | GPU                                                         | Driver                                                                                            |
 | ------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ await audio.save("speech.wav");
 | Metal   | Apple silicon                                               | —                                                                                                 |
 | CPU     | —                                                           | —                                                                                                 |
 
-ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal), and lists the devices the machine can run.
+ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal). It picks the first of CUDA, ROCm, Vulkan and CPU that the machine can run; `backend` and `device` pick another from those `GGen.devices()` lists.
 
 ## Generate
 
@@ -83,7 +83,7 @@ const { video } = await ggen.generate("ltx2/video.generate", {
     height: 448,
   },
 });
-await video.save("teapot.mp4");
+await video.save("teapot.webm");
 ```
 
 ### Python
@@ -156,8 +156,6 @@ $steam['video']->save('teapot.webm');
 $ggen->close();
 ```
 
-ggen runs until `close`, or until the object is destroyed at the end of a PHP-FPM request; pass `url` to keep the model loaded across requests.
-
 ### Go
 
 ```go
@@ -229,8 +227,6 @@ if let Some(video) = steam.video {
 }
 ```
 
-<a id="csharp"></a>
-
 ### C#
 
 ```csharp
@@ -254,8 +250,6 @@ var steam = await ggen.GenerateAsync(new Ltx2VideoGenerate
 });
 await steam.Video!.SaveAsync("teapot.webm");
 ```
-
-<a id="cpp"></a>
 
 ### C++
 
@@ -295,7 +289,7 @@ var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
 audioSource.PlayOneShot(await speech.Audio.ToAudioClipAsync());
 ```
 
-`ToTexture2D` and `ToAudioClipAsync` convert images and audio; `VideoPlayer` plays a video from its `Path`. ggen runs until the session is disposed; one left open in play mode closes when play mode ends. The [package README](clients/unity/) shows how to ship ggen in `StreamingAssets`.
+See the [package README](clients/unity/).
 
 ### Unreal
 
@@ -319,7 +313,7 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
 });
 ```
 
-`UGGenOutputs` converts images to `UTexture2D`, audio to `USoundWave` and video to `UFileMediaSource`, and a Blueprint node runs a job for each output type. ggen runs until `Close` or until the session is garbage collected; one left open in play closes when play ends. The [plugin README](clients/unreal/) shows how to ship ggen with a packaged game.
+See the [plugin README](clients/unreal/).
 
 ### Shell
 
@@ -329,8 +323,6 @@ ggen run krea2/image.generate \
 ```
 
 ## Progress, logs, cancellation, and seeds
-
-These work the same way in every language:
 
 ```ts
 const controller = new AbortController();
@@ -344,8 +336,6 @@ const { image, request } = await ggen.generate("krea2/image.generate", {
 });
 console.log(request.params.seed);
 ```
-
-The same inputs, parameters, and seed reproduce the result.
 
 ## Operations
 
@@ -365,7 +355,7 @@ Each family's page lists its inputs, parameters, default weights and their licen
 
 The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`.
 
-A generation downloads the weights it loads on first use. `fetch` downloads them ahead of time.
+`fetch` downloads the weights ahead of time.
 
 ```ts
 await ggen.fetch("krea2/image.generate");
@@ -397,28 +387,15 @@ Ship ggen and the weights with a desktop app or a game. `GGen.bundle` writes bot
 
 ```ts
 await GGen.bundle({
-  models: [
-    "minimax_h3:ref2va/video.generate",
-    {
-      kind: "krea2/image.generate",
-      components: {
-        diffusionModel: {
-          loras: [
-            {
-              file: "loras/watercolor.safetensors",
-              url: "https://example.com/watercolor.safetensors",
-            },
-          ],
-        },
-      },
-    },
-  ],
+  models: ["minimax_h3:ref2va/video.generate", "krea2/image.generate"],
   platform: "windows-x86_64",
   backends: ["vulkan", "cpu"],
   binaryDir: "dist/ggen",
   modelDir: "dist/models",
 });
 ```
+
+The app opens them at run time:
 
 ```ts
 await using ggen = await GGen.open({
@@ -432,7 +409,7 @@ await using ggen = await GGen.open({
 
 Run one server and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time. The server must be the version the package pins.
 
-`GGen.serve()` takes the options of `GGen.open()` and starts the server of the version the package pins. It runs until `close()` or until the process exits.
+`GGen.serve()` takes the options of `GGen.open()`.
 
 ```ts
 const server = await GGen.serve({
@@ -462,7 +439,7 @@ await using ggen = await GGen.open({
 
 ## Engines
 
-ggen runs [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [audio.cpp](https://github.com/0xShug0/audio.cpp) behind one job queue. To run a model before ggen has a family for it, use the engines directly.
+ggen runs [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [audio.cpp](https://github.com/0xShug0/audio.cpp) behind one job queue.
 
 ## Development
 

@@ -197,3 +197,98 @@ fn committed_operation_docs_match_registry() {
         "docs/operations is stale; run `make openapi`"
     );
 }
+
+fn declared(path: &str, start: &str, end: &str) -> String {
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
+    let rest = &text[text
+        .find(start)
+        .unwrap_or_else(|| panic!("{path}: {start}"))
+        + start.len()..];
+    rest[..rest.find(end).unwrap()].trim().to_owned()
+}
+
+#[test]
+fn readme_requirements_match_client_manifests() {
+    let frameworks = declared(
+        "clients/csharp/src/GGen/GGen.csproj",
+        "<TargetFrameworks>",
+        "</TargetFrameworks>",
+    );
+    assert_eq!(frameworks, "netstandard2.1;net8.0");
+    let cpp = "clients/cpp/CMakeLists.txt";
+    let expected = [
+        (
+            "TypeScript",
+            format!(
+                "Node.js {}+",
+                declared("clients/typescript/package.json", "\"node\": \">=", "\"")
+            ),
+        ),
+        (
+            "Python",
+            format!(
+                "Python {}+",
+                declared(
+                    "clients/python/pyproject.toml",
+                    "requires-python = \">=",
+                    "\""
+                )
+            ),
+        ),
+        (
+            "Ruby",
+            format!(
+                "Ruby {}+",
+                declared(
+                    "clients/ruby/ggen.gemspec",
+                    "required_ruby_version = \">=",
+                    "\""
+                )
+            ),
+        ),
+        (
+            "PHP",
+            format!(
+                "PHP {}+",
+                declared("clients/php/composer.json", "\"php\": \">=", "\"")
+            ),
+        ),
+        (
+            "Go",
+            format!("Go {}+", declared("clients/go/go.mod", "\ngo ", "\n")),
+        ),
+        (
+            "Rust",
+            format!(
+                "Rust {}+",
+                declared("clients/rust/Cargo.toml", "rust-version = \"", "\"")
+            ),
+        ),
+        ("C#", ".NET 8+ or .NET Standard 2.1".to_owned()),
+        (
+            "C++",
+            format!(
+                "C++{}, CMake {}+",
+                declared(cpp, "PUBLIC cxx_std_", ")"),
+                declared(cpp, "cmake_minimum_required(VERSION ", ")")
+            ),
+        ),
+        (
+            "Unity",
+            format!(
+                "Unity {}+",
+                declared("clients/unity/package.json", "\"unity\": \"", "\"")
+            ),
+        ),
+    ];
+    let readme =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
+    for (language, requires) in expected {
+        let row = readme
+            .lines()
+            .find(|line| line.starts_with(&format!("| [{language}](clients/")))
+            .unwrap_or_else(|| panic!("README.md: no Install row for {language}"));
+        let cell = row.trim_end_matches('|').rsplit('|').next().unwrap().trim();
+        assert_eq!(cell, requires, "README.md: Requires of {language}");
+    }
+}
