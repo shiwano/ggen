@@ -111,15 +111,27 @@ class ClientsTest(unittest.TestCase):
         package = csharp(self.root)
         self.assertEqual((package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3"))
 
-    def test_cpp_reads_the_version_header(self):
+    def cpp_package(self, readme_version):
         path = self.root / "clients/cpp/include/ggen/version.hpp"
         path.parent.mkdir(parents=True)
         path.write_text(
             'namespace ggen {\n\ninline constexpr const char* version = "0.1.4";\n'
             'inline constexpr const char* server_version = "0.1.3";\n\n}  // namespace ggen\n'
         )
+        (self.root / "clients/cpp/README.md").write_text(
+            "FetchContent_Declare(ggen\n"
+            f"  URL https://github.com/shiwano/ggen/archive/refs/tags/clients/cpp/v{readme_version}.tar.gz\n"
+        )
+
+    def test_cpp_reads_the_version_header(self):
+        self.cpp_package("0.1.4")
         package = cpp(self.root)
         self.assertEqual((package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3"))
+
+    def test_cpp_readme_fetches_the_version(self):
+        self.cpp_package("0.1.3")
+        with self.assertRaisesRegex(ValueError, r"clients/cpp/README\.md does not fetch clients/cpp/v0\.1\.4"):
+            cpp(self.root)
 
     def test_php_reads_the_version_file(self):
         path = self.root / "clients/php/src/Version.php"

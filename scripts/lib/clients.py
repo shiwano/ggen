@@ -74,6 +74,10 @@ def cpp(root: Path) -> Package:
     server = re.search(r'^inline constexpr const char\* server_version = "([^"]+)";', source, re.M)
     if version is None or server is None:
         raise ValueError("clients/cpp/include/ggen/version.hpp lacks version or server_version")
+    readme = (root / "clients/cpp/README.md").read_text(encoding="utf-8")
+    fetched = re.search(r"/tags/clients/cpp/v([^/]+)\.tar\.gz", readme)
+    if fetched is None or fetched[1] != version[1]:
+        raise ValueError(f"clients/cpp/README.md does not fetch clients/cpp/v{version[1]}")
     return Package("ggen", version[1], server[1])
 
 
