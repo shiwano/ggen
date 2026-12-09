@@ -9,13 +9,17 @@ use GGen\GGen;
 use GGen\GGenException;
 use GGen\Progress;
 
-/** @internal */
+/**
+ * @internal
+ *
+ * @phpstan-import-type Model from \GGen\Kinds
+ */
 final class Bundle
 {
     /**
      * `GGen::bundle` with the binary that runs it given by `runner`.
      *
-     * @param list<string|array{kind: string, components?: array<string, mixed>|null}>                 $models
+     * @param list<Model>                                                                             $models
      * @param list<string>                                                                            $backends
      * @param string|list<string>|null                                                                $modelDir
      * @param (callable(string, Progress): void)|null                                                 $onProgress

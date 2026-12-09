@@ -7,23 +7,33 @@ namespace GGen;
 /**
  * The outputs of a job by name, and `request`, the request as run, with defaults and `seed` filled in.
  *
- * @implements \ArrayAccess<string, Output|Images>
- * @implements \IteratorAggregate<string, Output|Images>
+ * @template T of array<string, Output|Images> = array<string, Output|Images>
+ *
+ * @implements \ArrayAccess<key-of<T>, value-of<T>>
+ * @implements \IteratorAggregate<key-of<T>, value-of<T>>
  */
 final class Result implements \ArrayAccess, \IteratorAggregate, \Countable
 {
     /**
      * @internal
      *
-     * @param array<string, Output|Images> $outputs
-     * @param array<mixed>                 $request
+     * @param T            $outputs
+     * @param array<mixed> $request
      */
     public function __construct(
         private readonly array $outputs,
         public readonly array $request,
     ) {}
 
-    /** The output `name`; throws `OutOfBoundsException` when the job has none of that name. */
+    /**
+     * The output `name`; throws `OutOfBoundsException` when the job has none of that name.
+     *
+     * @template N of string
+     *
+     * @param N $name
+     *
+     * @return (N is key-of<T> ? T[N] : never)
+     */
     public function get(string $name): Output|Images
     {
         if (!isset($this->outputs[$name])) {
@@ -38,13 +48,13 @@ final class Result implements \ArrayAccess, \IteratorAggregate, \Countable
         return isset($this->outputs[$name]);
     }
 
-    /** @return list<string> */
+    /** @return list<key-of<T>> */
     public function names(): array
     {
         return array_keys($this->outputs);
     }
 
-    /** @return array<string, Output|Images> */
+    /** @return T */
     public function toArray(): array
     {
         return $this->outputs;
@@ -55,6 +65,13 @@ final class Result implements \ArrayAccess, \IteratorAggregate, \Countable
         return $this->has($offset);
     }
 
+    /**
+     * @template N of key-of<T>
+     *
+     * @param N $offset
+     *
+     * @return T[N]
+     */
     public function offsetGet(mixed $offset): Output|Images
     {
         return $this->get((string) $offset);
@@ -70,7 +87,7 @@ final class Result implements \ArrayAccess, \IteratorAggregate, \Countable
         throw new \LogicException('a Result is read-only');
     }
 
-    /** @return \ArrayIterator<string, Output|Images> */
+    /** @return \ArrayIterator<key-of<T>, value-of<T>> */
     public function getIterator(): \ArrayIterator
     {
         return new \ArrayIterator($this->outputs);

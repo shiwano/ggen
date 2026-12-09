@@ -12,7 +12,12 @@ use GGen\Internal\Moves;
 use GGen\Internal\Paths;
 use GGen\Internal\Session;
 
-/** Runs jobs in a `ggen session` child process. The process lives until `close`, or until the object is destroyed. */
+/**
+ * Runs jobs in a `ggen session` child process. The process lives until `close`, or until the object is destroyed.
+ *
+ * @phpstan-import-type KindMap from Kinds
+ * @phpstan-import-type Model from Kinds
+ */
 final class GGen
 {
     /** The backend the session runs. */
@@ -142,7 +147,7 @@ final class GGen
      * each a kind or `['kind' => ..., 'components' => ...]`, to `modelDir`, with the CPU binary of this machine, Metal's on macOS arm64.
      * `binaryDir` and `backends` are given together.
      *
-     * @param list<string|array{kind: string, components?: array<string, mixed>|null}> $models
+     * @param list<Model>                             $models
      * @param string|null                             $platform   `linux-x86_64`, `windows-x86_64` or `darwin-arm64`;
      *                                                            defaults to this machine's
      * @param list<string>                            $backends
@@ -171,12 +176,22 @@ final class GGen
      * `onLog` each `LogRecord` while the job runs; an exception they throw cancels the job and is
      * rethrown once it ends. `id` is the job ID, a random UUID by default.
      *
-     * @param array<string, mixed>              $inputs
-     * @param array<string, mixed>              $params
-     * @param array<string, mixed>|null         $formats
-     * @param array<string, mixed>|null         $components
-     * @param (callable(Progress): void)|null   $onProgress
-     * @param (callable(LogRecord): void)|null  $onLog
+     * @template K of key-of<KindMap>
+     *
+     * @param K                                                   $kind
+     * @param array<string, mixed>&KindMap[K]['inputs']             $inputs
+     * @param array<string, mixed>&KindMap[K]['params']             $params
+     * @param (array<string, mixed>&KindMap[K]['formats'])|null     $formats
+     * @param (array<string, mixed>&KindMap[K]['components'])|null  $components
+     * @param (callable(Progress): void)|null                       $onProgress
+     * @param (callable(LogRecord): void)|null                      $onLog
+     *
+     * @return (
+     *     $formats is array{images: string} ? Result&KindMap[K]['imagesResult']
+     *     : ($formats is array{image: string} ? Result&KindMap[K]['imageResult']
+     *     : ($formats is array{audio: string} ? Result&KindMap[K]['audioResult']
+     *     : Result&KindMap[K]['result']))
+     * )
      *
      * @throws GGenException `CANCELLED` once `cancellation` is cancelled
      */
@@ -217,9 +232,12 @@ final class GGen
      * Downloads the weights `kind` loads, the defaults with `components` in their place, without
      * generating, and waits for it. `components` takes the keys of the request JSON.
      *
-     * @param array<string, mixed>|null        $components
-     * @param (callable(Progress): void)|null  $onProgress
-     * @param (callable(LogRecord): void)|null $onLog
+     * @template K of key-of<KindMap>
+     *
+     * @param K                                                  $kind
+     * @param (array<string, mixed>&KindMap[K]['components'])|null $components
+     * @param (callable(Progress): void)|null                      $onProgress
+     * @param (callable(LogRecord): void)|null                     $onLog
      */
     public function fetch(
         string $kind,

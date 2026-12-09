@@ -2,3 +2,23 @@ parameters:
     level: max
     paths:
         - src
+        - tests/typecheck
+    ignoreErrors:
+        # The server returns the outputs of the kind and formats.
+        -
+            identifier: return.type
+            message: '#^Method GGen\\GGen::generate\(\) should return#'
+            path: src/GGen.php
+        -
+            identifier: return.unusedType
+            message: '#^Method GGen\\GGen::generate\(\) never returns#'
+            path: src/GGen.php
+        # PHPStan generalizes a union of more than 16 array shapes, such as the params or the components of every kind.
+        -
+            identifier: parameter.defaultValue
+            message: '#^Default value of the parameter \#3 \$params \(array\{\}\) of method GGen\\GGen::generate\(\)#'
+            path: src/GGen.php
+        -
+            identifier: argument.type
+            message: '#^Parameter \#2 \$components of method GGen\\GGen::fetch\(\)#'
+            path: src/Internal/Bundle.php

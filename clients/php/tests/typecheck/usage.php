@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+// Checked by PHPStan, not run: the generated types type each kind's request and outputs.
+
+use GGen\GGen;
+use GGen\Kinds;
+
+/** @phpstan-import-type Krea2ImageGenerateParams from Kinds */
+final class Usage
+{
+    /** @param Krea2ImageGenerateParams $params */
+    public static function run(GGen $ggen, array $params): int
+    {
+        $image = $ggen->generate('krea2/image.generate', ['prompt' => 'A teapot.', 'width' => 1280, 'height' => 720], $params);
+        $image['image']->save('teapot.png');
+        $width = $image->get('image')->width;
+        foreach ($image as $output) {
+            echo $output->name;
+        }
+
+        $speech = $ggen->generate(
+            'qwen3_tts/audio.speech',
+            inputs: ['prompt' => 'Hello.', 'audios' => ['voice.wav', new SplFileInfo('voice2.wav')]],
+            formats: ['audio' => 'ogg'],
+        );
+        $rate = $speech['audio']->sampleRate;
+
+        $steam = ['prompt' => 'Steam.', 'width' => 768, 'height' => 448];
+        $video = $ggen->generate('ltx2/video.generate', inputs: $steam, params: ['length' => 49]);
+        $channels = $video['video']->audio?->channels;
+        $frames = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: ['images' => 'png']);
+        $frames['frames']->items[0]->save('frame.png');
+        $frame = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: ['image' => 'png', 'frame' => 3]);
+        $frame['image']->save('frame.png');
+        $audio = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: ['audio' => 'ogg']);
+        $rate += $audio['audio']->sampleRate;
+        $either = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: getenv('FRAMES') !== false ? ['images' => 'png'] : ['video' => 'webm']);
+        if ($either->has('frames')) {
+            $count = $either->get('frames')->count;
+        }
+        if (isset($either['video'])) {
+            $count = $either['video']->count;
+        }
+
+        $ref = $ggen->generate('minimax_h3:ref2va/video.generate', inputs: [
+            'prompt' => 'A dance.',
+            'width' => 768,
+            'height' => 448,
+            'videos' => ['clip.webm', ['frames' => ['a.png', 'b.png'], 'fps' => 24, 'audio' => 'a.wav']],
+            'guideImages' => [['frame' => 0, 'path' => 'first.png']],
+        ]);
+        $count = ($count ?? 0) + $ref['video']->count;
+
+        $ggen->fetch('krea2/image.generate', components: ['diffusionModel' => ['loras' => [['file' => 'style.safetensors', 'strength' => 0.8]]]]);
+
+        return $width + $rate + ($channels ?? 0) + $count;
+    }
+
+    public static function bundle(): void
+    {
+        GGen::bundle(
+            models: ['krea2/image.generate', ['kind' => 'qwen3_tts/audio.speech', 'components' => []]],
+            platform: 'windows-x86_64',
+            backends: ['vulkan', 'cpu'],
+            binaryDir: 'dist/ggen',
+            modelDir: 'dist/models',
+        );
+    }
+}
