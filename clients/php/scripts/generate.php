@@ -168,8 +168,8 @@ namespace GGen;
  * @phpstan-type VideoInput Media|array{frames: list<Media>, fps: float|int, audio?: Media}
  * @phpstan-type IntegerFpsVideoInput Media|array{frames: list<Media>, fps: int, audio?: Media}
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
- * @phpstan-type Component array{file?: string, sha256?: string, url?: string}
- * @phpstan-type ComponentWithLoras array{file?: string, loras?: list<Lora>, sha256?: string, url?: string}
+ * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
+ * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}
 {$aliasLines}
  * @phpstan-type KindMap array{
 {$entryLines}
