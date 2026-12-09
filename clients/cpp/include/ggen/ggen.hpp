@@ -57,14 +57,12 @@ class GGenError : public std::runtime_error {
   std::string stderr_;
 };
 
-// `status` and the `progress` of its stage joined. `queue_position` is set while queued;
-// `stage`, `completed` and `total` while running.
+// A job's `status`. `queue_position` is set while queued; `fraction` is the progress of `status`
+// from 0 to 1, unset while unknown.
 struct Progress {
   std::string status;
   std::optional<std::int64_t> queue_position;
-  std::optional<std::string> stage;
-  std::optional<std::int64_t> completed;
-  std::optional<std::int64_t> total;
+  std::optional<double> fraction;
 };
 
 // A device of a backend, as `ggen devices` lists it. `memory_total` is in bytes.

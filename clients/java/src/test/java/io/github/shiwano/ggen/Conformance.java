@@ -36,6 +36,9 @@ final class Conformance {
             ? null
             : path + ": want an integer, got " + actual;
       }
+      if ("number".equals(expected.path("$type").asText(null))) {
+        return actual != null && actual.isNumber() ? null : path + ": want a number, got " + actual;
+      }
       if (actual == null || !actual.isObject()) {
         return path + ": want an object, got " + actual;
       }

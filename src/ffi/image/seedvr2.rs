@@ -5,10 +5,28 @@ const RESIZE_THREADS: usize = 4;
 struct UpscaleProgress<'a> {
     ctx: *mut sd_dgl_ctx_t,
     notify: &'a mut Progress<'a>,
-    stage: &'static str,
+    decoding: bool,
     completed: i64,
     chunk: i64,
     frames: i64,
+}
+
+impl UpscaleProgress<'_> {
+    /// Counts a window's frames once its decode ends, when the next window
+    /// starts encoding.
+    fn notify(&mut self, stage: &[u8]) -> bool {
+        match stage {
+            b"vae_encode" => {
+                if self.decoding {
+                    self.completed = (self.completed + self.chunk).min(self.frames);
+                }
+                self.decoding = false;
+            }
+            b"vae_decode" => self.decoding = true,
+            _ => {}
+        }
+        (self.notify)("upscale", self.completed, self.frames)
+    }
 }
 
 unsafe extern "C" fn upscale_progress(
@@ -17,20 +35,12 @@ unsafe extern "C" fn upscale_progress(
 ) {
     let state = unsafe { &mut *data.cast::<UpscaleProgress>() };
     let event = unsafe { &*event };
-    if !event.stage.is_null() {
-        match unsafe { CStr::from_ptr(event.stage) }.to_bytes() {
-            b"vae_encode" => {
-                if state.stage == "decode" {
-                    state.completed += state.chunk;
-                }
-                state.stage = "encode";
-            }
-            b"sampling" => state.stage = "sample",
-            b"vae_decode" => state.stage = "decode",
-            _ => {}
-        }
-    }
-    if !(state.notify)(state.stage, state.completed, state.frames) {
+    let stage = if event.stage.is_null() {
+        &[][..]
+    } else {
+        unsafe { CStr::from_ptr(event.stage) }.to_bytes()
+    };
+    if !state.notify(stage) {
         unsafe {
             sd_dgl_ctx_cancel(state.ctx);
         }
@@ -128,7 +138,7 @@ impl VideoUpscaler {
             let mut events = UpscaleProgress {
                 ctx,
                 notify: &mut *notify,
-                stage: "encode",
+                decoding: false,
                 completed: 0,
                 chunk,
                 frames: frames.len() as i64,
@@ -144,7 +154,13 @@ impl VideoUpscaler {
                 outcome
             };
             match outcome {
-                Ok(()) => break,
+                Ok(()) => {
+                    let total = frames.len() as i64;
+                    if !notify("upscale", total, total) {
+                        return Err(Error::cancelled());
+                    }
+                    break;
+                }
                 Err(error) => {
                     tile_size = smaller_tile_size(tile_size, &error).ok_or(error)?;
                     result = DglOutput(ptr::null_mut());
@@ -214,11 +230,53 @@ impl crate::session::Session for VideoUpscaler {
         request: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        if !notify("encode", 0, 1) {
+        if !notify("upscale", 0, 0) {
             return Err(Error::cancelled());
         }
         self.run(request, notify)
     }
+}
+
+#[test]
+fn frames_count_when_the_next_window_starts() {
+    let mut updates = Vec::new();
+    let mut notify = |_: &str, completed, total| {
+        updates.push((completed, total));
+        true
+    };
+    let mut progress = UpscaleProgress {
+        ctx: ptr::null_mut(),
+        notify: &mut notify,
+        decoding: false,
+        completed: 0,
+        chunk: 5,
+        frames: 12,
+    };
+    for stage in [
+        &b"vae_encode"[..],
+        b"sampling",
+        b"vae_decode",
+        b"loading",
+        b"vae_encode",
+        b"vae_decode",
+        b"vae_encode",
+        b"vae_decode",
+    ] {
+        progress.notify(stage);
+    }
+    assert_eq!(
+        updates,
+        [
+            (0, 12),
+            (0, 12),
+            (0, 12),
+            (0, 12),
+            (5, 12),
+            (5, 12),
+            (10, 12),
+            (10, 12)
+        ]
+    );
 }
 
 #[test]

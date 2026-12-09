@@ -316,6 +316,14 @@ fn fails_a_client_error_without_retrying() {
 }
 
 #[test]
+fn redacts_credentials_from_urls() {
+    assert_eq!(
+        redacted("https://user:secret@example.com/repo/model.gguf?token=abc#part"),
+        "https://example.com/repo/model.gguf"
+    );
+}
+
+#[test]
 fn names_the_gated_hugging_face_repository() {
     let url = "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/vae/flux2-vae.safetensors";
     let mut headers = ureq::http::HeaderMap::new();

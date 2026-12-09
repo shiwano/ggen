@@ -541,15 +541,13 @@ impl fmt::Debug for Bundle<'_> {
     }
 }
 
-/// A job's status and the progress of its stage. `queue_position` is set while queued; `stage`,
-/// `completed` and `total` while running.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// A job's status. `queue_position` is set while queued.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Progress {
     pub status: String,
     pub queue_position: Option<u32>,
-    pub stage: Option<String>,
-    pub completed: u64,
-    pub total: u64,
+    /// Progress of `status` from 0 to 1, or `None` while unknown.
+    pub fraction: Option<f64>,
 }
 
 type Callback<'a, T> = Box<dyn FnMut(&T) + Send + 'a>;
@@ -604,10 +602,6 @@ impl<'a, R: Request + 'a> Job<'a, R> {
             serial,
             armed: true,
         };
-        let mut progress = Progress {
-            status: "queued".into(),
-            ..Progress::default()
-        };
         loop {
             let Some(event) = events.recv().await else {
                 pending.armed = false;
@@ -616,20 +610,12 @@ impl<'a, R: Request + 'a> Job<'a, R> {
             match event {
                 JobEvent::Update(e) => {
                     if let Some(status) = e.status {
-                        progress = Progress {
-                            status,
-                            queue_position: e.queue_position,
-                            ..Progress::default()
-                        };
                         if let Some(f) = &mut on_progress {
-                            f(&progress);
-                        }
-                    } else if let Some(stage) = e.progress {
-                        progress.stage = Some(stage.stage);
-                        progress.completed = stage.completed;
-                        progress.total = stage.total;
-                        if let Some(f) = &mut on_progress {
-                            f(&progress);
+                            f(&Progress {
+                                status,
+                                queue_position: e.queue_position,
+                                fraction: e.fraction,
+                            });
                         }
                     } else if let (Some(record), Some(f)) = (e.record, &mut on_log) {
                         f(&record);

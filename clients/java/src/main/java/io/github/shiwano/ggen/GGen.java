@@ -323,7 +323,6 @@ public final class GGen implements AutoCloseable {
       Session.Job submitted, GGenJob<R> job, GGenRequest<R> request, GGenJobOptions options) {
     Consumer<GGenProgress> onProgress = options.onProgress();
     Consumer<GGenLogRecord> onLog = options.onLog();
-    GGenProgress progress = new GGenProgress("queued", null, null, 0, 0);
     Throwable failure = null;
     while (true) {
       Session.Item item;
@@ -339,31 +338,14 @@ public final class GGen implements AutoCloseable {
         try {
           switch (String.valueOf(Json.text(e, "type"))) {
             case "status" -> {
-              JsonNode position = e.get("queuePosition");
-              progress =
-                  new GGenProgress(
-                      Json.text(e, "status"),
-                      position != null && position.isInt() ? position.asInt() : null,
-                      null,
-                      0,
-                      0);
               if (onProgress != null) {
-                onProgress.accept(progress);
-              }
-            }
-            case "progress" -> {
-              JsonNode p = e.get("progress");
-              if (p != null && p.isObject()) {
-                progress =
+                JsonNode position = e.get("queuePosition");
+                JsonNode fraction = e.get("fraction");
+                onProgress.accept(
                     new GGenProgress(
-                        progress.status(),
-                        progress.queuePosition(),
-                        Json.text(p, "stage"),
-                        p.path("completed").asLong(),
-                        p.path("total").asLong());
-              }
-              if (onProgress != null) {
-                onProgress.accept(progress);
+                        Json.text(e, "status"),
+                        position != null && position.isInt() ? position.asInt() : null,
+                        fraction != null && fraction.isNumber() ? fraction.asDouble() : null));
               }
             }
             case "log" -> {

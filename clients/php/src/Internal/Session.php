@@ -431,7 +431,6 @@ final class Session
         }
         switch ($type) {
             case 'status':
-            case 'progress':
             case 'log':
                 if ($job->failure === null) {
                     $this->notify($job, $message);

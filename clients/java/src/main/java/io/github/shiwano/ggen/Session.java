@@ -259,7 +259,7 @@ final class Session {
       return;
     }
     switch (type) {
-      case "status", "progress", "log" -> job.notify(e);
+      case "status", "log" -> job.notify(e);
       case "succeeded" -> {
         settle(id);
         job.finish(new End(e, null, false));

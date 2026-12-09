@@ -75,6 +75,10 @@ function contains(actual: unknown, expected: unknown, path: string): void {
       assert.ok(Number.isInteger(actual), `${path}: ${String(actual)} is not an integer`);
       return;
     }
+    if (object.$type === "number") {
+      assert.ok(typeof actual === "number", `${path}: ${String(actual)} is not a number`);
+      return;
+    }
     assert.ok(actual !== null && typeof actual === "object", `${path}: not an object`);
     for (const [key, value] of Object.entries(object)) {
       contains((actual as Record<string, unknown>)[key], value, `${path}.${key}`);
@@ -110,7 +114,7 @@ for (const c of cases) {
     const controller = new AbortController();
     const onProgress = (p: GGenProgress) => {
       progress.push(p);
-      if (c.cancel === "onProgress" && p.stage !== undefined)
+      if (c.cancel === "onProgress" && p.fraction !== null)
         controller.abort(new Error("cancelled"));
     };
     const run = c.fetch
@@ -165,9 +169,14 @@ for (const c of cases) {
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {
       assert.ok(
-        progress.some((p) =>
-          Object.entries(expect.progress!).every(([k, v]) => p[k as keyof GGenProgress] === v),
-        ),
+        progress.some((p) => {
+          try {
+            contains(p, expect.progress, "progress");
+            return true;
+          } catch {
+            return false;
+          }
+        }),
         `no progress matches ${JSON.stringify(expect.progress)}`,
       );
     }

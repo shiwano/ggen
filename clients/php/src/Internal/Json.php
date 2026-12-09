@@ -26,6 +26,14 @@ final class Json
     }
 
     /** @param array<mixed> $object */
+    public static function float(array $object, string $key): ?float
+    {
+        $value = $object[$key] ?? null;
+
+        return \is_int($value) || \is_float($value) ? (float) $value : null;
+    }
+
+    /** @param array<mixed> $object */
     public static function number(array $object, string $key): int|float
     {
         $value = $object[$key] ?? null;

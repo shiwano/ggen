@@ -71,7 +71,7 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
     let (seen, log, signal) = (progress.clone(), logged.clone(), cancel.clone());
     let on_progress = move |p: &Progress| {
         seen.lock().unwrap().push(p.clone());
-        if on_cancel && p.stage.is_some() {
+        if on_cancel && p.fraction.is_some() {
             signal.notify_one();
         }
     };
@@ -181,10 +181,11 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
         let seen = progress.lock().unwrap();
         let matched = seen.iter().any(|p| {
             let view = json!({
-                "status": p.status, "queuePosition": p.queue_position, "stage": p.stage,
-                "completed": p.completed, "total": p.total,
+                "status": p.status, "queuePosition": p.queue_position, "fraction": p.fraction,
             });
-            want.iter().all(|(k, v)| same(&view[k], v))
+            let mut mismatches = Vec::new();
+            contains(&mut mismatches, "progress", &view, &expect["progress"]);
+            mismatches.is_empty()
         });
         if !matched {
             failures.push(format!("no progress matches {want:?} in {seen:?}"));
@@ -261,7 +262,8 @@ fn same(actual: &Value, expected: &Value) -> bool {
     }
 }
 
-/// Checks that `actual` holds the expected values; `{"$type": "integer"}` matches any integer.
+/// Checks that `actual` holds the expected values; `{"$type": "integer"}` matches any integer and
+/// `{"$type": "number"}` any number.
 fn contains(failures: &mut Vec<String>, path: &str, actual: &Value, expected: &Value) {
     let Some(want) = expected.as_object() else {
         if !same(actual, expected) {
@@ -272,6 +274,12 @@ fn contains(failures: &mut Vec<String>, path: &str, actual: &Value, expected: &V
     if want.get("$type") == Some(&json!("integer")) {
         if !actual.is_u64() && !actual.is_i64() {
             failures.push(format!("{path}: want an integer, got {actual}"));
+        }
+        return;
+    }
+    if want.get("$type") == Some(&json!("number")) {
+        if !actual.is_number() {
+            failures.push(format!("{path}: want a number, got {actual}"));
         }
         return;
     }

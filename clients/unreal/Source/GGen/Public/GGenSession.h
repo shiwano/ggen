@@ -29,7 +29,7 @@ public:
 	 * OnProgress receives the download of the binary.
 	 */
 	static FGGenCancellation Open(const FGGenOptions& Options, TFunction<void(FOpenResult&&)> OnDone,
-	                              TFunction<void(const FGGenProgress&)> OnProgress = nullptr);
+	                              TFunction<void(const FGGenDownloadProgress&)> OnProgress = nullptr);
 
 	/** Writes the binaries and weights of Options. */
 	static FGGenCancellation Bundle(const FGGenBundleOptions& Options, TFunction<void(FBundleResult&&)> OnDone,

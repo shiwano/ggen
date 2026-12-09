@@ -1,3 +1,4 @@
+use super::progress::{Bytes, Count, Segments};
 use crate::error::{Code, Error, string_enum};
 use crate::joblog::{JobLog, Level};
 use crate::models::Record;
@@ -13,6 +14,7 @@ use std::{
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc,
     },
     time::{Duration, Instant},
 };
@@ -56,29 +58,48 @@ impl Status {
     fn terminal(self) -> bool {
         matches!(self, Self::Succeeded | Self::Failed | Self::Cancelled)
     }
-    fn initial_progress(self) -> Option<Progress> {
+}
+
+const BATCH: Duration = Duration::from_millis(250);
+
+enum Tracker {
+    Idle,
+    Bytes(Bytes),
+    Segments(Segments),
+}
+impl Tracker {
+    fn fraction(&self) -> Option<f64> {
         match self {
-            Self::Loading => Some(Progress::new("load", 0, 1)),
-            Self::Downloading => Some(Progress::new("download", 0, 0)),
-            _ => None,
+            Self::Idle => None,
+            Self::Bytes(bytes) => bytes.fraction(),
+            Self::Segments(segments) => segments.fraction(),
         }
     }
 }
 
-#[derive(PartialEq)]
-struct Progress {
-    stage: String,
-    completed: i64,
-    total: i64,
+/// The sizes of a download's files as they arrive; dropping it stops asking for more.
+struct Sizes {
+    sizes: mpsc::Receiver<(usize, u64)>,
+    done: Arc<AtomicBool>,
 }
-impl Progress {
-    fn new(stage: &str, completed: i64, total: i64) -> Self {
-        Self {
-            stage: stage.into(),
-            completed,
-            total,
-        }
+impl Drop for Sizes {
+    fn drop(&mut self) {
+        self.done.store(true, Ordering::Relaxed);
     }
+}
+
+/// Where a file's bytes count in the job's fraction.
+struct Meter<'a> {
+    id: &'a str,
+    seq: u64,
+    index: Option<usize>,
+    sizes: Option<&'a mpsc::Receiver<(usize, u64)>>,
+}
+
+enum Transfer {
+    Check,
+    Wait,
+    Count(u64, Option<u64>),
 }
 
 struct Job {
@@ -89,8 +110,12 @@ struct Job {
     request: Value,
     status: Status,
     revision: u64,
+    bumped: Instant,
+    pending: bool,
+    /// The fraction and the log count as of the last revision.
+    published: (Option<f64>, usize),
     queue_position: Option<usize>,
-    progress: Option<Progress>,
+    tracker: Tracker,
     created_at: String,
     started_at: Option<String>,
     finished_at: Option<String>,
@@ -111,13 +136,32 @@ struct Job {
 impl Job {
     fn bump(&mut self) {
         self.revision += 1;
+        self.bumped = Instant::now();
+        self.pending = false;
+        self.published = (self.tracker.fraction(), self.log.len());
         self.waiters.notify_waiters();
+    }
+    /// Bumps the revision for a change of the fraction or the log, at most once per `BATCH`.
+    /// Returns whether to notify, for a bump or for the flush to wake.
+    fn touch(&mut self) -> bool {
+        if self.bumped.elapsed() >= BATCH {
+            self.bump();
+            return true;
+        }
+        !std::mem::replace(&mut self.pending, true)
+    }
+    fn flush_at(&self) -> Option<Instant> {
+        self.pending.then(|| self.bumped + BATCH)
     }
     fn change(&mut self, status: Status) {
         self.status = status;
-        self.bump();
         self.queue_position = None;
-        self.progress = status.initial_progress();
+        self.tracker = if status == Status::Running {
+            Tracker::Segments(Segments::default())
+        } else {
+            Tracker::Idle
+        };
+        self.bump();
         if status == Status::Running && self.started_at.is_none() {
             self.started_at = Some(now());
         }
@@ -136,14 +180,6 @@ impl Job {
     fn fail(&mut self, error: Error) {
         self.error = Some(error);
         self.change(Status::Failed);
-    }
-    fn set_progress(&mut self, progress: Progress) -> bool {
-        if self.progress.as_ref() == Some(&progress) {
-            return false;
-        }
-        self.progress = Some(progress);
-        self.bump();
-        true
     }
     fn set_queue_position(&mut self, position: usize) {
         if self.queue_position != Some(position) {
@@ -168,11 +204,9 @@ impl Job {
             "configId": self.config,
             "status": self.status.as_str(),
             "revision": self.revision,
-            "logCount": self.log.len(),
+            "logCount": self.published.1,
             "queuePosition": self.queue_position,
-            "progress": self.progress.as_ref().map(|p| {
-                json!({"stage": p.stage, "completed": p.completed, "total": p.total})
-            }),
+            "fraction": self.published.0,
             "createdAt": self.created_at,
             "startedAt": self.started_at,
             "finishedAt": self.finished_at,
@@ -536,9 +570,12 @@ impl Jobs {
             request,
             status: Status::Queued,
             revision: 1,
+            bumped: Instant::now(),
+            pending: false,
+            published: (None, 0),
             waiters: Arc::default(),
             queue_position: None,
-            progress: None,
+            tracker: Tracker::Idle,
             created_at: now(),
             started_at: None,
             finished_at: None,
@@ -557,7 +594,6 @@ impl Jobs {
         };
         if needs_download {
             job.status = Status::Downloading;
-            job.progress = Some(Progress::new("download", 0, 0));
         } else if fetch {
             job.change(Status::Succeeded);
         }
@@ -697,8 +733,8 @@ impl Jobs {
         let mut state = self.state.lock().unwrap();
         if let Some(j) = state.unfinished(id, seq)
             && j.log.write(level, text)
+            && j.touch()
         {
-            j.bump();
             self.notify_changed();
         }
     }
@@ -756,10 +792,21 @@ impl Jobs {
                 .filter_map(|id| state.jobs.remove(id))
                 .collect();
             removed.iter().for_each(|job| job.waiters.notify_waiters());
+            let mut flushed = false;
+            for job in state.jobs.values_mut() {
+                if job.flush_at().is_some_and(|at| at <= now) {
+                    job.bump();
+                    flushed = true;
+                }
+            }
+            if flushed {
+                self.notify_changed();
+            }
             let next = state
                 .jobs
                 .values()
                 .filter_map(|job| job.expires.as_ref().map(|(at, _)| *at))
+                .chain(state.jobs.values().filter_map(Job::flush_at))
                 .min();
             let timeout = next.map_or(DEFAULT_TTL, |at| at.saturating_duration_since(now));
             if !removed.is_empty() {
@@ -800,9 +847,24 @@ impl Jobs {
                 continue;
             };
             drop(state);
-            let result = model_files(&request["components"])
+            let files = model_files(&request["components"]);
+            let sizes = self.start_download(&id, seq, &files);
+            let result = files
                 .iter()
-                .try_for_each(|(_, c)| self.resolve(&id, seq, c, true).map(|_| ()))
+                .enumerate()
+                .try_for_each(|(index, (name, c))| {
+                    let meter = Meter {
+                        id: &id,
+                        seq,
+                        index: Some(index),
+                        sizes: Some(&sizes.sizes),
+                    };
+                    let path = self.resolve(&meter, name, c, true)?;
+                    if let Some(size) = path.and_then(|p| std::fs::metadata(p).ok()) {
+                        let _ = self.report(&meter, Transfer::Count(size.len(), Some(size.len())));
+                    }
+                    Ok::<_, Error>(())
+                })
                 .map_err(|e| {
                     let family = request["family"].as_str().unwrap_or_default();
                     Error::new(e.code, format!("{family}: {}", e.message))
@@ -894,13 +956,94 @@ impl Jobs {
         if !self.weights {
             return Ok(Some(Paths::new()));
         }
-        model_files(&task.request["components"])
+        let files = model_files(&task.request["components"]);
+        let mut counts = Vec::new();
+        let indices: Vec<_> = files
+            .iter()
+            .map(|(_, component)| {
+                self.stale_size(component).map(|size| {
+                    counts.push(Count {
+                        done: 0,
+                        total: Some(size),
+                    });
+                    counts.len() - 1
+                })
+            })
+            .collect();
+        if !counts.is_empty() {
+            self.track(&task.id, task.seq, Bytes::new(counts));
+        }
+        files
             .into_iter()
-            .map(|(name, component)| {
-                self.resolve(&task.id, task.seq, component, false)
+            .zip(indices)
+            .map(|((name, component), index)| {
+                let meter = Meter {
+                    id: &task.id,
+                    seq: task.seq,
+                    index,
+                    sizes: None,
+                };
+                self.resolve(&meter, &name, component, false)
                     .map(|path| path.map(|path| (name, path)))
             })
             .collect()
+    }
+
+    /// The size of the local file of `component` when its sha256 must be computed again.
+    fn stale_size(&self, component: &Value) -> Option<u64> {
+        component["sha256"].as_str()?;
+        let path = crate::models::find_model(&self.dirs, component["file"].as_str()?).ok()??;
+        matches!(crate::models::read_record(&path), Ok(Record::Stale))
+            .then(|| std::fs::metadata(&path).ok().map(|m| m.len()))?
+    }
+
+    fn track(&self, id: &str, seq: u64, bytes: Bytes) {
+        let mut state = self.state.lock().unwrap();
+        if let Some(j) = state.proceed(id, seq) {
+            j.tracker = Tracker::Bytes(bytes);
+            if j.touch() {
+                self.notify_changed();
+            }
+        }
+    }
+
+    /// Tracks the bytes of a job's download, and asks for the size of each missing file.
+    fn start_download(&self, id: &str, seq: u64, files: &[(String, &Value)]) -> Sizes {
+        let (send, sizes) = mpsc::channel();
+        let mut missing = Vec::new();
+        let counts = files
+            .iter()
+            .enumerate()
+            .map(|(index, (_, component))| {
+                let file = component["file"].as_str().unwrap();
+                let local = crate::models::find_model(&self.dirs, file).ok().flatten();
+                let Some(path) = local else {
+                    if let Some(url) = component["url"].as_str()
+                        && !self.offline.load(Ordering::Relaxed)
+                    {
+                        missing.push((index, url.to_owned()));
+                    }
+                    return Count {
+                        done: 0,
+                        total: None,
+                    };
+                };
+                let size = std::fs::metadata(&path).ok().map(|m| m.len());
+                let stale = self.stale_size(component).is_some();
+                Count {
+                    done: if stale { 0 } else { size.unwrap_or(0) },
+                    total: size,
+                }
+            })
+            .collect();
+        self.track(id, seq, Bytes::new(counts));
+        let done = Arc::new(AtomicBool::new(false));
+        if !missing.is_empty() {
+            let done = done.clone();
+            let _ = std::thread::Builder::new()
+                .spawn(move || super::downloads::sizes(missing, send, done));
+        }
+        Sizes { sizes, done }
     }
 
     fn run(
@@ -997,7 +1140,12 @@ impl Jobs {
             let Some(j) = state.proceed(id, seq) else {
                 return false;
             };
-            if j.set_progress(Progress::new(stage, completed, total)) {
+            let Tracker::Segments(segments) = &mut j.tracker else {
+                return true;
+            };
+            let (changed, segment) = segments.update(stage, completed, total);
+            let logged = segment.is_some_and(|line| j.log.write(Some(Level::Debug), &line));
+            if (changed || logged) && j.touch() {
                 self.notify_changed();
             }
             true
@@ -1041,19 +1189,19 @@ impl Jobs {
 
     fn resolve(
         &self,
-        id: &str,
-        seq: u64,
+        meter: &Meter,
+        name: &str,
         component: &Value,
         download: bool,
     ) -> Result<Option<PathBuf>, Error> {
-        self.locate(id, seq, component, download)
+        self.locate(meter, name, component, download)
             .map_err(|message| Error::new(Code::ModelUnavailable, message))
     }
 
     fn locate(
         &self,
-        id: &str,
-        seq: u64,
+        meter: &Meter,
+        name: &str,
         component: &Value,
         download: bool,
     ) -> Result<Option<PathBuf>, String> {
@@ -1061,7 +1209,7 @@ impl Jobs {
         let local = crate::models::find_model(&self.dirs, file).map_err(|e| e.to_string())?;
         if let Some(path) = local {
             if let Some(expected) = component["sha256"].as_str() {
-                self.verify(id, seq, file, &path, expected)?;
+                self.verify(meter, file, &path, expected)?;
             }
             return Ok(Some(path));
         }
@@ -1085,12 +1233,11 @@ impl Jobs {
             .write(true)
             .open(&lock_path)
             .map_err(|e| e.to_string())?;
-        let mut last_update: Option<Instant> = None;
         loop {
             match lock.try_lock() {
                 Ok(()) => break,
                 Err(std::fs::TryLockError::WouldBlock) => {
-                    self.report(id, seq, "download", None, &mut last_update)?;
+                    self.report(meter, Transfer::Wait)?;
                     std::thread::sleep(Duration::from_millis(200));
                 }
                 Err(std::fs::TryLockError::Error(error)) => return Err(error.to_string()),
@@ -1098,7 +1245,7 @@ impl Jobs {
         }
         if path.is_file() {
             drop(lock);
-            return self.locate(id, seq, component, download);
+            return self.locate(meter, name, component, download);
         }
         let part = crate::models::partial_path(&path);
         let (etag, source) = crate::models::partial_record(&part, url);
@@ -1114,13 +1261,31 @@ impl Jobs {
             source: source.as_deref(),
             save: &mut |etag, source| crate::models::write_partial_record(&part, url, etag, source),
         };
+        let info = |text: String| self.write_log(meter.id, meter.seq, Some(Level::Info), &text);
+        info(format!(
+            "Downloading {name} from {}\n",
+            super::downloads::redacted(url)
+        ));
         super::downloads::fetch(
             url,
             &mut temp,
             component["sha256"].as_str(),
             partial,
-            |progress| self.report(id, seq, "download", progress, &mut last_update),
+            |event| match event {
+                super::downloads::Event::Check => self.report(meter, Transfer::Check),
+                super::downloads::Event::Hashed(done) => {
+                    self.report(meter, Transfer::Count(done, None))
+                }
+                super::downloads::Event::Received(done, total) => {
+                    self.report(meter, Transfer::Count(done, total))
+                }
+                super::downloads::Event::Resumed(from) => {
+                    info(format!("Resuming {name} at {from} bytes\n"));
+                    Ok(())
+                }
+            },
         )?;
+        let size = temp.metadata().map(|m| m.len()).unwrap_or_default();
         drop(temp);
         crate::models::remove_partial_record(&part);
         let temp = tempfile::TempPath::try_from_path(&part).map_err(|e| e.to_string())?;
@@ -1129,7 +1294,7 @@ impl Jobs {
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists && path.is_file() => {
                 drop(e.path);
                 drop(lock);
-                return self.locate(id, seq, component, download);
+                return self.locate(meter, name, component, download);
             }
             Err(e) => {
                 let _ = e.path.keep();
@@ -1141,40 +1306,18 @@ impl Jobs {
         }
         let _ = std::fs::remove_file(&lock_path);
         drop(lock);
+        info(format!("Downloaded {name} ({size} bytes)\n"));
         Ok(Some(path))
     }
 
-    fn verify(
-        &self,
-        id: &str,
-        seq: u64,
-        file: &str,
-        path: &Path,
-        expected: &str,
-    ) -> Result<(), String> {
+    fn verify(&self, meter: &Meter, file: &str, path: &Path, expected: &str) -> Result<(), String> {
         let digest = match crate::models::read_record(path).map_err(|e| format!("{file}: {e}"))? {
             Record::Missing => return Ok(()),
             Record::Current(digest) => digest,
-            Record::Stale => {
-                let mut last_update = None;
-                let digest = crate::models::rehash(path, |completed, total| {
-                    self.report(
-                        id,
-                        seq,
-                        "verify",
-                        Some((completed, total)),
-                        &mut last_update,
-                    )
-                });
-                let mut state = self.state.lock().unwrap();
-                if let Some(j) = state.proceed(id, seq)
-                    && let Some(progress) = j.status.initial_progress()
-                    && j.set_progress(progress)
-                {
-                    self.notify_changed();
-                }
-                digest.map_err(|e| format!("{file}: {e}"))?
-            }
+            Record::Stale => crate::models::rehash(path, |done, total| {
+                self.report(meter, Transfer::Count(done, Some(total)))
+            })
+            .map_err(|e| format!("{file}: {e}"))?,
         };
         if !digest.eq_ignore_ascii_case(expected) {
             return Err(format!("{file}: SHA-256 mismatch"));
@@ -1182,23 +1325,26 @@ impl Jobs {
         Ok(())
     }
 
-    fn report(
-        &self,
-        id: &str,
-        seq: u64,
-        stage: &str,
-        progress: Option<(u64, u64)>,
-        last_update: &mut Option<Instant>,
-    ) -> Result<(), String> {
+    fn report(&self, meter: &Meter, transfer: Transfer) -> Result<(), String> {
         let mut state = self.state.lock().unwrap();
-        let Some(j) = state.proceed(id, seq) else {
+        let Some(j) = state.proceed(meter.id, meter.seq) else {
             return Err("cancelled".into());
         };
-        if let Some((completed, total)) = progress
-            && last_update.is_none_or(|time| time.elapsed() >= Duration::from_millis(250))
-            && j.set_progress(Progress::new(stage, completed as i64, total as i64))
-        {
-            *last_update = Some(Instant::now());
+        let Tracker::Bytes(bytes) = &mut j.tracker else {
+            return Ok(());
+        };
+        let mut changed = false;
+        for (index, size) in meter.sizes.into_iter().flat_map(mpsc::Receiver::try_iter) {
+            changed |= bytes.size(index, size);
+        }
+        if let Some(index) = meter.index {
+            changed |= match transfer {
+                Transfer::Check => false,
+                Transfer::Wait => bytes.wait(),
+                Transfer::Count(done, total) => bytes.count(index, done, total),
+            };
+        }
+        if changed && j.touch() {
             self.notify_changed();
         }
         Ok(())
@@ -1318,7 +1464,13 @@ fn offline_locate_never_downloads() {
         ttl: AtomicU64::new(0),
     };
     let component = json!({"file": "127.0.0.1/model.gguf", "url": "http://127.0.0.1:9/model.gguf"});
-    let error = jobs.locate("job", 0, &component, true).unwrap_err();
+    let meter = Meter {
+        id: "job",
+        seq: 0,
+        index: None,
+        sizes: None,
+    };
+    let error = jobs.locate(&meter, "model", &component, true).unwrap_err();
     assert!(error.contains("--offline"), "{error}");
     assert!(!dir.path().join("127.0.0.1").exists());
 }

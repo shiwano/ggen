@@ -14,7 +14,6 @@ const MAX_LINE_BYTES = 16 << 20;
 
 export interface JobHandlers {
   onStatus?: ((message: S["SessionStatus"]) => unknown) | undefined;
-  onProgress?: ((message: S["SessionProgress"]) => unknown) | undefined;
   onLog?: ((message: S["SessionLog"]) => unknown) | undefined;
 }
 
@@ -182,7 +181,7 @@ export class Session {
     const job = this.#pending.get(message.id);
     if (!job) return;
     if (job.failure) {
-      if (message.type === "status" || message.type === "progress" || message.type === "log") {
+      if (message.type === "status" || message.type === "log") {
         return;
       }
       this.#settle(message.id);
@@ -191,8 +190,6 @@ export class Session {
     switch (message.type) {
       case "status":
         return this.#notify(message.id, job, () => job.onStatus?.(message));
-      case "progress":
-        return this.#notify(message.id, job, () => job.onProgress?.(message));
       case "log":
         return this.#notify(message.id, job, () => job.onLog?.(message));
       case "succeeded": {

@@ -68,9 +68,7 @@ FGGenProgress ConvertProgress(const ggen::Progress& Source)
 	FGGenProgress Progress;
 	Progress.Status = FromUtf8(Source.status);
 	Progress.QueuePosition = Source.queue_position ? static_cast<int32>(*Source.queue_position) : -1;
-	Progress.Stage = Source.stage ? FromUtf8(*Source.stage) : FString();
-	Progress.Completed = Source.completed.value_or(-1);
-	Progress.Total = Source.total.value_or(-1);
+	Progress.Fraction = Source.fraction.value_or(-1);
 	return Progress;
 }
 

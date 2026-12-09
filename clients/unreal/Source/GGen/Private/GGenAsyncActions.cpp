@@ -74,7 +74,7 @@ void UGGenOpenSessionAction::Activate()
 		    Action->OnOpened.Broadcast(Result.GetValue());
 		    Action->Finish();
 	    },
-	    [Self](const FGGenProgress& Progress)
+	    [Self](const FGGenDownloadProgress& Progress)
 	    {
 		    if (UGGenOpenSessionAction* Action = Self.Get(); Action && Action->bActive)
 		    {

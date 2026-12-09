@@ -35,10 +35,8 @@ struct GGEN_API FGGenError
 };
 
 /**
- * The status of a job and the progress of its stage. QueuePosition is set while
- * queued; Stage, Completed and Total while running, else -1. While a session
- * opens, Status is "downloading", Stage the backend and Completed and Total the
- * bytes of the binary.
+ * The status of a job. QueuePosition is set while queued, else -1. Fraction is
+ * the progress of Status from 0 to 1, or -1 while unknown.
  */
 USTRUCT(BlueprintType)
 struct GGEN_API FGGenProgress
@@ -52,13 +50,23 @@ struct GGEN_API FGGenProgress
 	int32 QueuePosition = -1;
 
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
-	FString Stage;
+	double Fraction = -1;
+};
+
+/** The download of the binary of Backend while a session opens, in bytes. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenDownloadProgress
+{
+	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
-	int64 Completed = -1;
+	FString Backend;
 
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
-	int64 Total = -1;
+	int64 Completed = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int64 Total = 0;
 };
 
 /**

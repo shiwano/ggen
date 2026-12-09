@@ -76,7 +76,21 @@ impl Upscaler {
         let mut events = Events {
             cancel: CancelContext::Dgl(ctx),
             progress: notify,
-            last_progress: ("encode", 0, 0),
+            counting: if self.video {
+                Counting::Frames(Frames::new(count))
+            } else {
+                let (width, height) = unsafe {
+                    (
+                        sd_tensor_dim(input.0.as_ptr(), 1),
+                        sd_tensor_dim(input.0.as_ptr(), 2),
+                    )
+                };
+                let scale = request["params"]["scale"].as_i64().unwrap();
+                Counting::Passes {
+                    total: tiles(width, height, scale),
+                    done: 0,
+                }
+            },
         };
         let mut result = DglOutput(ptr::null_mut());
         unsafe {
@@ -105,6 +119,14 @@ impl Upscaler {
         }
         Ok(files)
     }
+}
+
+/// The tiles `kandinsky_imagesr.dgl` samples one by one.
+fn tiles(width: i64, height: i64, scale: i64) -> i64 {
+    let side = 1024 / scale;
+    let stride = 3 * side / 4;
+    let span = |length: i64| 1 + (length.max(side) - side + stride - 1) / stride;
+    span(width) * span(height)
 }
 
 fn source(loaders: &str, program: &str, video: bool, params: &Value) -> Result<CString, Error> {
@@ -164,6 +186,14 @@ impl crate::session::Session for Upscaler {
         }
         self.run(request, notify)
     }
+}
+
+#[test]
+fn tiles_cover_the_padded_image() {
+    assert_eq!(tiles(256, 256, 2), 1);
+    assert_eq!(tiles(512, 512, 2), 1);
+    assert_eq!(tiles(513, 512, 2), 2);
+    assert_eq!(tiles(1024, 768, 4), 5 * 4);
 }
 
 #[test]

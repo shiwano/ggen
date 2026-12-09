@@ -431,7 +431,7 @@ void Session::receive(const json& message) {
     if (found == pending_.end()) return;
     job = found->second;
   }
-  bool event = type == "status" || type == "progress" || type == "log";
+  bool event = type == "status" || type == "log";
   if (job->failure) {
     if (event) return;
     settle(id);
@@ -441,16 +441,11 @@ void Session::receive(const json& message) {
   if (event) {
     try {
       if (type == "status") {
-        job->progress =
-            Progress{message.value("status", std::string()), optional_of<std::int64_t>(message, "queuePosition"),
-                     std::nullopt, std::nullopt, std::nullopt};
-        if (job->on_progress) job->on_progress(job->progress);
-      } else if (type == "progress") {
-        const auto& progress = message.at("progress");
-        job->progress.stage = optional_of<std::string>(progress, "stage");
-        job->progress.completed = optional_of<std::int64_t>(progress, "completed");
-        job->progress.total = optional_of<std::int64_t>(progress, "total");
-        if (job->on_progress) job->on_progress(job->progress);
+        if (job->on_progress) {
+          job->on_progress(Progress{message.value("status", std::string()),
+                                    optional_of<std::int64_t>(message, "queuePosition"),
+                                    optional_of<double>(message, "fraction")});
+        }
       } else if (job->on_log) {
         job->on_log(log_record(message.value("record", json::object())));
       }

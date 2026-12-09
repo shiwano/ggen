@@ -95,15 +95,11 @@ class GGen
   class Progress < Data
     attr_reader status: String
     attr_reader queue_position: Integer?
-    attr_reader stage: String?
-    attr_reader completed: Integer?
-    attr_reader total: Integer?
+    attr_reader fraction: Numeric?
 
-    def self.new: (status: String, queue_position: Integer?, stage: String?, completed: Integer?,
-                   total: Integer?) -> instance
+    def self.new: (status: String, queue_position: Integer?, fraction: Numeric?) -> instance
 
-    def with: (?status: String, ?queue_position: Integer?, ?stage: String?, ?completed: Integer?,
-               ?total: Integer?) -> Progress
+    def with: (?status: String, ?queue_position: Integer?, ?fraction: Numeric?) -> Progress
   end
 
   class LogRecord < Data
@@ -169,7 +165,6 @@ class GGen
     @on_progress: progress_block?
     @on_log: log_block?
     @convert: ^(json_object) -> T
-    @progress: Progress
     @lock: Thread::Mutex
     @settled: Thread::ConditionVariable
     @done: bool

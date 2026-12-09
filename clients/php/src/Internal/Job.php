@@ -42,20 +42,7 @@ final class Job
                 $this->progress = new Progress(
                     Json::string($message, 'status'),
                     Json::int($message, 'queuePosition'),
-                );
-                if ($this->onProgress !== null) {
-                    ($this->onProgress)($this->progress);
-                }
-                break;
-            case 'progress':
-                $progress = \is_array($message['progress'] ?? null) ? $message['progress'] : [];
-                $stage = $progress['stage'] ?? null;
-                $this->progress = new Progress(
-                    $this->progress->status,
-                    $this->progress->queuePosition,
-                    \is_string($stage) ? $stage : null,
-                    Json::int($progress, 'completed'),
-                    Json::int($progress, 'total'),
+                    Json::float($message, 'fraction'),
                 );
                 if ($this->onProgress !== null) {
                     ($this->onProgress)($this->progress);

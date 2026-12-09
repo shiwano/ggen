@@ -74,11 +74,22 @@ def contains(actual: Any, expected: Any, path: str) -> None:
         if expected.get("$type") == "integer":
             assert isinstance(actual, int), path
             return
+        if expected.get("$type") == "number":
+            assert isinstance(actual, int | float) and not isinstance(actual, bool), path
+            return
         assert actual is not None, path
         for key, value in expected.items():
             contains(attribute(actual, key), value, f"{path}.{key}")
         return
     assert actual == expected, path
+
+
+def matches(actual: Any, expected: Any) -> bool:
+    try:
+        contains(actual, expected, "progress")
+    except AssertionError:
+        return False
+    return True
 
 
 TYPES = {ggen.Images: "images", ggen.Image: "image", ggen.Audio: "audio", ggen.Video: "video"}
@@ -114,9 +125,7 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
     if "request" in expect:
         contains(result.request, expect["request"], "request")
     if "progress" in expect:
-        assert any(all(attribute(p, k) == v for k, v in expect["progress"].items()) for p in progress), (
-            f"no progress matches {expect['progress']}"
-        )
+        assert any(matches(p, expect["progress"]) for p in progress), f"no progress matches {expect['progress']}"
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
@@ -127,7 +136,7 @@ def test_sync(session: ggen.GGen, case: dict[str, Any]) -> None:
 
     def on_progress(p: ggen.Progress) -> None:
         progress.append(p)
-        if case.get("cancel") == "onProgress" and p.stage and job is not None:
+        if case.get("cancel") == "onProgress" and p.fraction is not None and job is not None:
             job.cancel()
 
     def start() -> Any:
@@ -174,7 +183,7 @@ async def _run_async(g: ggen.AsyncGGen, case: dict[str, Any]) -> None:
 
     def on_progress(p: ggen.Progress) -> None:
         progress.append(p)
-        if case.get("cancel") == "onProgress" and p.stage:
+        if case.get("cancel") == "onProgress" and p.fraction is not None:
             for task in running:
                 task.cancel()
 

@@ -78,13 +78,22 @@ impl Process {
     }
 
     fn until(&self, id: &str, kind: &str) -> Vec<Value> {
+        self.until_message(id, |message| message["type"] == kind)
+    }
+
+    /// Waits for a status with a fraction, which only a running job has under the fake engine.
+    fn until_fraction(&self, id: &str) -> Vec<Value> {
+        self.until_message(id, |message| message["fraction"].is_number())
+    }
+
+    fn until_message(&self, id: &str, done: impl Fn(&Value) -> bool) -> Vec<Value> {
         let mut messages = Vec::new();
         loop {
             let message = self.next();
             if message["id"] != id {
                 continue;
             }
-            let done = message["type"] == kind;
+            let done = done(&message);
             messages.push(message);
             if done {
                 return messages;
@@ -155,7 +164,6 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     let image_messages = session.until("image", "succeeded");
     let video_messages = session.until("video", "succeeded");
     assert_eq!(image_messages[0]["type"], "status");
-    assert!(image_messages.iter().any(|m| m["type"] == "progress"));
     let image_done = image_messages.last().unwrap().clone();
     let video_done = video_messages.last().unwrap().clone();
     let mut random = image_request();
@@ -350,7 +358,7 @@ fn cancel_and_end_of_input_stop_jobs() {
     assert_eq!(session.next()["error"]["code"], "PAYLOAD_TOO_LARGE");
 
     session.send(submit("first", long_request()));
-    session.until("first", "progress");
+    session.until_fraction("first");
     session.send(json!({"type": "cancel", "id": "first"}));
     session.until("first", "cancelled");
     session.send(json!({"type": "cancel", "id": "first"}));
@@ -362,21 +370,18 @@ fn cancel_and_end_of_input_stop_jobs() {
     let failed = seen.pop().unwrap();
     assert_eq!(failed["error"]["message"], "broken");
     let record = json!({"level": "error", "message": "broken"});
-    assert_eq!(failed["log"], json!([record]));
+    assert_eq!(failed["log"].as_array().unwrap().last(), Some(&record));
     assert_eq!(
         seen.pop().unwrap(),
         json!({"type": "log", "id": "failing", "record": record})
     );
 
     session.send(submit("second", long_request()));
-    let mut seen = session.until("second", "progress");
-    while !seen.iter().any(|m| m["status"] == "running") {
-        seen = session.until("second", "status");
-    }
+    session.until_fraction("second");
     let rest = session.close();
     assert_eq!(
         rest.iter()
-            .filter(|m| m["type"] != "progress")
+            .filter(|m| m["type"] != "status")
             .collect::<Vec<_>>(),
         [&json!({"type": "cancelled", "id": "second"})]
     );
@@ -514,7 +519,7 @@ fn relay_cancels_jobs_while_health_hangs() {
     let (url, _, hang) = flaky_proxy(format!("127.0.0.1:{}", listening["port"]));
     let mut relay = Process::session(&["--url", &url]);
     relay.send(submit("long", long_request()));
-    relay.until("long", "progress");
+    relay.until_fraction("long");
     hang.store(true, std::sync::atomic::Ordering::SeqCst);
     relay.send(json!({"type": "health", "id": "health"}));
     relay.send(json!({"type": "cancel", "id": "long"}));

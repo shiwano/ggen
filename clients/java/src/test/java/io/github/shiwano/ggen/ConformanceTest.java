@@ -91,7 +91,7 @@ class ConformanceTest {
         new GGenJobOptions()
             .onProgress(p -> {
               progress.add(p);
-              if (cancel && p.stage() != null) {
+              if (cancel && p.fraction() != null) {
                 submitted.join().cancel(true);
               }
             })
@@ -175,12 +175,8 @@ class ConformanceTest {
                     Json.MAPPER
                         .createObjectNode()
                         .put("status", p.status())
-                        .put("stage", p.stage())
-                        .put("completed", p.completed())
-                        .put("total", p.total());
-                if (p.queuePosition() != null) {
-                  view.put("queuePosition", p.queuePosition());
-                }
+                        .put("queuePosition", p.queuePosition())
+                        .put("fraction", p.fraction());
                 return Conformance.matches(view, want);
               });
       assertTrue(matched, "no progress matches " + want + " in " + progress);

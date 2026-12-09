@@ -131,7 +131,7 @@ func TestJobsRunConcurrentlyAndReportStatusAndProgress(t *testing.T) {
 		})
 	})
 	req := image(1)
-	req.Params.Steps = new(3)
+	req.Params.Steps = new(40)
 	res, err := g.Generate(ctx, req, WithProgress(func(p Progress) { seen = append(seen, p) }))
 	wg.Wait()
 	if err != nil || speechErr != nil {
@@ -145,10 +145,10 @@ func TestJobsRunConcurrentlyAndReportStatusAndProgress(t *testing.T) {
 	}
 	found := false
 	for _, p := range seen {
-		found = found || p.Status == "running" && p.Stage == "sample" && p.Total == 3
+		found = found || p.Status == "running" && p.Fraction != nil
 	}
 	if !found {
-		t.Fatalf("no sampling progress in %+v", seen)
+		t.Fatalf("no running fraction in %+v", seen)
 	}
 }
 
@@ -175,7 +175,7 @@ func TestACancelledContextCancelsTheJob(t *testing.T) {
 	g := openFake(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	_, err := g.Generate(ctx, rain(), WithProgress(func(p Progress) {
-		if p.Stage != "" {
+		if p.Fraction != nil {
 			cancel()
 		}
 	}))
@@ -346,7 +346,7 @@ func TestAProgressCallbackThatPanicsCancelsOnlyItsOwnJob(t *testing.T) {
 			}
 		}()
 		_, _ = g.Generate(ctx, rain(), WithJobID("panicked"), WithProgress(func(p Progress) {
-			if p.Stage != "" {
+			if p.Fraction != nil {
 				panic("callback")
 			}
 		}))

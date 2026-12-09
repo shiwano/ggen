@@ -932,6 +932,8 @@ export interface components {
             expiresAt: string | null;
             /** Format: date-time */
             finishedAt: string | null;
+            /** @description Progress of the current status, from 0 to 1; null while unknown. Never decreases until the status changes. */
+            fraction: number | null;
             id: string;
             kind: string;
             /**
@@ -940,7 +942,6 @@ export interface components {
              */
             logCount: number;
             outputs: components["schemas"]["JobOutput"][];
-            progress: null | components["schemas"]["Progress"];
             queuePosition: number | null;
             /** @description The validated request with defaults filled in. */
             request: components["schemas"]["JobRequest"];
@@ -1782,14 +1783,6 @@ export interface components {
             /** @description The incompatible version of the operation within its family; absent for the default. */
             variant?: string;
         };
-        Progress: {
-            /** Format: int64 */
-            completed: number;
-            /** @description Such as `download`, `load`, or an engine stage. */
-            stage: string;
-            /** Format: int64 */
-            total: number;
-        };
         Qwen3TtsAudioSpeechRequest: {
             components?: {
                 /**
@@ -2201,7 +2194,7 @@ export interface components {
              */
             type: "error";
         };
-        SessionEvent: components["schemas"]["SessionReady"] | components["schemas"]["SessionHealth"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionProgress"] | components["schemas"]["SessionLog"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
+        SessionEvent: components["schemas"]["SessionReady"] | components["schemas"]["SessionHealth"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionLog"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
         /** @description The job failed. */
         SessionFailed: {
             error: components["schemas"]["JobError"];
@@ -2289,17 +2282,6 @@ export interface components {
             type: "log";
         };
         SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionVideoOutput"];
-        /** @description Progress changed. */
-        SessionProgress: {
-            /** @description Job ID. */
-            id: string;
-            progress: components["schemas"]["Progress"];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "progress";
-        };
         /** @description First line after startup. */
         SessionReady: {
             health: components["schemas"]["Health"];
@@ -2309,8 +2291,10 @@ export interface components {
              */
             type: "ready";
         };
-        /** @description The status before completion changed. */
+        /** @description The status before completion, its queue position or its fraction changed. */
         SessionStatus: {
+            /** @description Progress of the current status, from 0 to 1; null while unknown. Never decreases until the status changes. */
+            fraction: number | null;
             /** @description Job ID. */
             id: string;
             queuePosition: number | null;

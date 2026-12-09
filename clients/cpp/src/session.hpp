@@ -53,7 +53,6 @@ struct JobState {
   std::function<void(const LogRecord&)> on_log;
   std::function<Result(const json&)> convert;
   // Read and written on the thread that reads the session.
-  Progress progress{"queued", std::nullopt, std::nullopt, std::nullopt, std::nullopt};
   std::exception_ptr failure;
 
   std::mutex lock;

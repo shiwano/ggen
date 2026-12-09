@@ -102,16 +102,14 @@ class GGenTest {
                           .audios(Support.MEDIA.resolve("voice.wav").toString())));
       var res =
           g.generate(
-              image(1).params(new Krea2ImageGenerate.Params().seed(1).steps(3)),
+              image(1).params(new Krea2ImageGenerate.Params().seed(1).steps(40)),
               new GGenJobOptions().onProgress(seen::add));
       assertEquals(256, res.image().width());
       assertEquals(1, speech.get().audio().channels());
       assertEquals("queued", seen.get(0).status());
       assertTrue(
-          seen.stream()
-              .anyMatch(p ->
-                  p.status().equals("running") && "sample".equals(p.stage()) && p.total() == 3),
-          "no sampling progress in " + seen);
+          seen.stream().anyMatch(p -> p.status().equals("running") && p.fraction() != null),
+          "no running fraction in " + seen);
     }
   }
 
@@ -160,7 +158,7 @@ class GGenTest {
                   new GGenJobOptions()
                       .id(id)
                       .onProgress(p -> {
-                        if (p.stage() != null) {
+                        if (p.fraction() != null) {
                           caller.interrupt();
                         }
                       })));
@@ -182,7 +180,7 @@ class GGenTest {
               rain(),
               new GGenJobOptions()
                   .onProgress(p -> {
-                    if (p.stage() != null) {
+                    if (p.fraction() != null) {
                       submitted.join().cancel(true);
                     }
                   }));
@@ -220,7 +218,7 @@ class GGenTest {
             rain(),
             new GGenJobOptions()
                 .onProgress(p -> {
-                  if (p.stage() != null) {
+                  if (p.fraction() != null) {
                     running.countDown();
                   }
                 }));
@@ -240,7 +238,7 @@ class GGenTest {
               rain(),
               new GGenJobOptions()
                   .onProgress(p -> {
-                    if (p.stage() != null) {
+                    if (p.fraction() != null) {
                       running.countDown();
                     }
                   }));
@@ -346,7 +344,7 @@ class GGenTest {
                       new GGenJobOptions()
                           .id("threw")
                           .onProgress(p -> {
-                            if (p.stage() != null) {
+                            if (p.fraction() != null) {
                               throw thrown;
                             }
                           })));

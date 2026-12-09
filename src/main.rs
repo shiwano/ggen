@@ -831,15 +831,12 @@ fn fetch_kinds(dirs: Vec<PathBuf>, hosts: Vec<String>, kinds: Vec<String>) -> Re
             if STOP.load(Ordering::Acquire) {
                 jobs.cancel(&id)?;
             }
-            let progress = &job["progress"];
-            if !progress.is_null() && *progress != reported {
-                eprintln!(
-                    "{kind}: {} {}/{}",
-                    progress["stage"].as_str().unwrap_or_default(),
-                    progress["completed"],
-                    progress["total"]
-                );
-                reported = progress.clone();
+            if let Some(fraction) = job["fraction"].as_f64() {
+                let percent = json!((fraction * 100.0).floor() as u64);
+                if percent != reported {
+                    eprintln!("{kind}: {percent}%");
+                    reported = percent;
+                }
             }
             job = jobs.get(&id, job["revision"].as_u64(), 200)?;
         }

@@ -11,7 +11,7 @@ import zlib
 from datetime import datetime
 from pathlib import Path
 
-from client import (MEDIA_TYPES, MODEL_DIR, cuda_gpu_id, memory,
+from client import (MEDIA_TYPES, MODEL_DIR, TERMINAL, cuda_gpu_id, memory,
                     reserve_cuda_memory, server, upload_id)
 from compare import compare_sessions, mismatches
 
@@ -51,6 +51,41 @@ def select(names):
     return chosen
 
 
+def audio_kinds():
+    kinds = set()
+    for path in (ROOT.parents[1] / "src" / "operations").glob("*.json"):
+        operation = json.loads(path.read_text())
+        if isinstance(operation["components"].get("model", {}).get("packageFile"), str):
+            variant = f":{operation['variant']}" if operation.get("variant") else ""
+            kinds.add(f"{operation['family']}{variant}/{operation['operation']}")
+    return kinds
+
+
+def fraction_problems(timeline, audio):
+    """What breaks the fraction's rules in a job's (seconds, status, fraction) timeline."""
+    problems = []
+    previous, highest = None, None
+    for _, status, fraction in timeline:
+        if status != previous:
+            previous, highest = status, None
+        if fraction is None:
+            continue
+        if highest is not None and fraction < highest and f"{status} decreases" not in problems:
+            problems.append(f"{status} decreases")
+        highest = max(fraction, highest or 0)
+    running = [(at, fraction) for at, status, fraction in timeline if status == "running"]
+    if not running:
+        return problems
+    start = running[0][0]
+    end = next((at for at, status, _ in timeline if status in TERMINAL), running[-1][0])
+    if not audio and all(fraction is None for _, fraction in running):
+        problems.append("running stays null")
+    early = next((at for at, fraction in running if fraction is not None and fraction > 0.95), None)
+    if early is not None and end > start and (early - start) / (end - start) < 0.5:
+        problems.append(f"running passes 0.95 at {(early - start) / (end - start):.0%} of its time")
+    return problems
+
+
 def seconds(job, start, end):
     if job.get(start) is None or job.get(end) is None:
         return None
@@ -61,8 +96,9 @@ def seconds(job, start, end):
 def submit(client, request, media, out):
     for upload in sorted(set(uploads(request["inputs"]))):
         client.upload(media[upload])
+    timeline = []
     try:
-        job = client.wait(client.submit("ab", request))
+        job = client.wait(client.submit("ab", request), timeline=timeline)
     except urllib.error.HTTPError as error:
         return {"error": json.loads(error.read())["error"]}
     if job["status"] != "succeeded":
@@ -77,7 +113,7 @@ def submit(client, request, media, out):
             file = out / (name + EXTENSIONS[output["mediaType"]])
         file.write_bytes(data)
         outputs.setdefault(name, []).append(file)
-    return {"outputs": outputs, "seconds": seconds(job, "createdAt", "finishedAt")}
+    return {"outputs": outputs, "seconds": seconds(job, "createdAt", "finishedAt"), "timeline": timeline}
 
 
 def execute(binary, args, request, media, out):
@@ -246,8 +282,9 @@ def main():
 
 def run_cases(args, cases):
     media = media_files()
+    audio = audio_kinds()
     rows, failed = [], False
-    sections = []
+    sections, fractions = [], []
     binaries = [("base", args.base), ("head", args.head)]
     for name in cases:
         if name == CROSS_ENGINE:
@@ -273,6 +310,9 @@ def run_cases(args, cases):
                     (args.out / name / f"{label}.log").write_text(run["log"])
             continue
         base, head = runs["base"], runs["head"]
+        problems = fraction_problems(head["timeline"], request["kind"] in audio)
+        if problems:
+            fractions.append(f"| {name} | {'; '.join(problems)} |")
         if new:
             rows.append(f"| {name} | {', '.join(head['outputs'])} | new in {args.head_label} "
                         f"| {amount(head['seconds'], 's')} | {amount(head['peak'], ' GiB')} |")
@@ -289,6 +329,8 @@ def run_cases(args, cases):
     if rows:
         report.extend(["", f"| case | output | {args.base_label} → {args.head_label} | time | {label} |",
                        "|---|---|---|---|---|", *rows])
+    if fractions:
+        report.extend(["", f"Fraction of {args.head_label}:", "", "| case | problem |", "|---|---|", *fractions])
     report.extend(sections)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "report.md").write_text("\n".join(report) + "\n")

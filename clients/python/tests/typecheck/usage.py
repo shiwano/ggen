@@ -84,7 +84,7 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
 
 def bundle() -> None:
     def on_progress(kind: ggen.Kind, progress: ggen.Progress) -> None:
-        pass
+        assert_type(progress.fraction, float | None)
 
     platform: ggen.Platform = "windows-x86_64"
     ggen.bundle(

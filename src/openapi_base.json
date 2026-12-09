@@ -807,7 +807,7 @@
           "revision",
           "logCount",
           "queuePosition",
-          "progress",
+          "fraction",
           "createdAt",
           "startedAt",
           "finishedAt",
@@ -849,15 +849,14 @@
               "null"
             ]
           },
-          "progress": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Progress"
-              }
-            ]
+          "fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Progress of the current status, from 0 to 1; null while unknown. Never decreases until the status changes."
           },
           "createdAt": {
             "type": "string",
@@ -986,28 +985,6 @@
               "null"
             ],
             "format": "date-time"
-          }
-        }
-      },
-      "Progress": {
-        "type": "object",
-        "required": [
-          "stage",
-          "completed",
-          "total"
-        ],
-        "properties": {
-          "stage": {
-            "type": "string",
-            "description": "Such as `download`, `load`, or an engine stage."
-          },
-          "completed": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "total": {
-            "type": "integer",
-            "format": "int64"
           }
         }
       },
@@ -1581,9 +1558,6 @@
             "$ref": "#/components/schemas/SessionStatus"
           },
           {
-            "$ref": "#/components/schemas/SessionProgress"
-          },
-          {
             "$ref": "#/components/schemas/SessionLog"
           },
           {
@@ -1605,7 +1579,6 @@
             "ready": "#/components/schemas/SessionReady",
             "health": "#/components/schemas/SessionHealth",
             "status": "#/components/schemas/SessionStatus",
-            "progress": "#/components/schemas/SessionProgress",
             "log": "#/components/schemas/SessionLog",
             "succeeded": "#/components/schemas/SessionSucceeded",
             "failed": "#/components/schemas/SessionFailed",
@@ -1659,12 +1632,13 @@
       },
       "SessionStatus": {
         "type": "object",
-        "description": "The status before completion changed.",
+        "description": "The status before completion, its queue position or its fraction changed.",
         "required": [
           "type",
           "id",
           "status",
-          "queuePosition"
+          "queuePosition",
+          "fraction"
         ],
         "properties": {
           "type": {
@@ -1685,30 +1659,15 @@
               "integer",
               "null"
             ]
-          }
-        }
-      },
-      "SessionProgress": {
-        "type": "object",
-        "description": "Progress changed.",
-        "required": [
-          "type",
-          "id",
-          "progress"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "progress"
-            ]
           },
-          "id": {
-            "type": "string",
-            "description": "Job ID."
-          },
-          "progress": {
-            "$ref": "#/components/schemas/Progress"
+          "fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Progress of the current status, from 0 to 1; null while unknown. Never decreases until the status changes."
           }
         }
       },

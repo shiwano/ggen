@@ -61,13 +61,13 @@ class GGenTest < Minitest::Test
   def test_jobs_run_concurrently_and_report_status_and_progress
     start do |ggen|
       seen = []
-      image = ggen.submit("krea2/image.generate", inputs: IMAGE, params: { steps: 3 }) { |p| seen << p }
+      image = ggen.submit("krea2/image.generate", inputs: IMAGE, params: { steps: 40 }) { |p| seen << p }
       speech = ggen.submit("qwen3_tts/audio.speech",
                            inputs: { prompt: "Hello.", audios: [File.join(Support::MEDIA, "voice.wav")] })
       assert_equal 256, image.result[:image].width
       assert_equal 1, speech.result[:audio].channels
       assert_equal "queued", seen[0].status
-      assert(seen.any? { |p| p.status == "running" && p.stage == "sample" && p.total == 3 })
+      assert(seen.any? { |p| p.status == "running" && p.fraction.is_a?(Numeric) })
     end
   end
 
@@ -85,7 +85,7 @@ class GGenTest < Minitest::Test
     start do |ggen|
       job = nil
       job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }) do |p|
-        job&.cancel if p.stage
+        job&.cancel if p.fraction
       end
       assert_equal "CANCELLED", assert_raises(GGen::Error) { job.result }.code
       job.cancel
@@ -219,7 +219,7 @@ class GGenTest < Minitest::Test
     start do |ggen|
       raised = Class.new(StandardError)
       job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }) do |p|
-        raise raised, "block" if p.stage
+        raise raised, "block" if p.fraction
       end
       assert_raises(raised) { job.result }
       waiting = ggen.submit("krea2/image.generate", inputs: IMAGE) do |p|

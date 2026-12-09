@@ -33,20 +33,43 @@ fn reply(
     }
 }
 
-fn serve(listener: TcpListener, replies: Vec<Reply>) -> std::thread::JoinHandle<()> {
+/// Reads a request's head, lowercased, answering HEAD requests with the size in `sizes`
+/// until another request arrives.
+fn accept(listener: &TcpListener, sizes: &[(&str, usize)]) -> (std::net::TcpStream, String) {
+    loop {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(&mut stream);
+        let mut headers = String::new();
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            if line == "\r\n" {
+                break;
+            }
+            headers.push_str(&line.to_ascii_lowercase());
+        }
+        let Some(target) = headers.strip_prefix("head ") else {
+            return (stream, headers);
+        };
+        let head = match sizes
+            .iter()
+            .find(|(path, _)| target.starts_with(&format!("{path} ")))
+        {
+            Some((_, size)) => format!("200 OK\r\nContent-Length: {size}"),
+            None => "404 Not Found\r\nContent-Length: 0".into(),
+        };
+        write!(stream, "HTTP/1.1 {head}\r\nConnection: close\r\n\r\n").unwrap();
+    }
+}
+
+fn serve(
+    listener: TcpListener,
+    sizes: Vec<(&'static str, usize)>,
+    replies: Vec<Reply>,
+) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         for reply in replies {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut reader = BufReader::new(&mut stream);
-            let mut headers = String::new();
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).unwrap();
-                if line == "\r\n" {
-                    break;
-                }
-                headers.push_str(&line.to_ascii_lowercase());
-            }
+            let (mut stream, headers) = accept(&listener, &sizes);
             assert!(
                 headers.starts_with(&format!("get {} ", reply.path.to_ascii_lowercase())),
                 "{headers}"
@@ -76,7 +99,7 @@ fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-fn finish(jobs: &Jobs, id: &str) -> (Value, Vec<Value>) {
+fn finish(jobs: &Jobs, id: &str) -> (Value, Vec<(Value, Value)>) {
     let mut seen = Vec::new();
     let mut job = jobs.get(id, None, 0).unwrap();
     while !matches!(
@@ -84,7 +107,7 @@ fn finish(jobs: &Jobs, id: &str) -> (Value, Vec<Value>) {
         Some("succeeded" | "failed" | "cancelled")
     ) {
         assert_response("Job", &job);
-        seen.push(job["progress"].clone());
+        seen.push((job["status"].clone(), job["fraction"].clone()));
         job = jobs.get(id, job["revision"].as_u64(), 100).unwrap();
     }
     assert_response("Job", &job);
@@ -96,7 +119,7 @@ const LLM: &[u8] = b"llm-bytes";
 const VAE: &[u8] = b"vae-bytes!!";
 
 #[test]
-fn fetch_reports_progress_resumes_and_names_gated_repositories() {
+fn fetch_reports_its_fraction_resumes_and_names_gated_repositories() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let component = |name: &str, bytes: &[u8]| {
@@ -113,6 +136,11 @@ fn fetch_reports_progress_resumes_and_names_gated_repositories() {
     let resume = Some("range: bytes=4-\r\nif-range: \"model\"");
     let server = serve(
         listener,
+        vec![
+            ("/owner/repo/model", MODEL.len()),
+            ("/owner/repo/llm", LLM.len()),
+            ("/owner/repo/vae", VAE.len()),
+        ],
         vec![
             reply(
                 "/owner/repo/model",
@@ -175,11 +203,13 @@ fn fetch_reports_progress_resumes_and_names_gated_repositories() {
     let (job, seen) = finish(&jobs, "fetched");
     assert_eq!(job["status"], "succeeded", "{job}");
     assert_eq!(job["outputs"], json!([]));
-    assert!(
-        seen.iter()
-            .any(|progress| progress["stage"] == "download" && progress["total"] == 11),
-        "{seen:?}"
-    );
+    let fractions: Vec<_> = seen
+        .iter()
+        .filter(|(status, _)| status == "downloading")
+        .filter_map(|(_, fraction)| fraction.as_f64())
+        .collect();
+    assert!(fractions.is_sorted(), "{seen:?}");
+    assert!(fractions.iter().any(|&f| f > 0.5 && f < 1.0), "{seen:?}");
     for (name, bytes) in [("model", MODEL), ("llm", LLM), ("vae", VAE)] {
         assert_eq!(
             std::fs::read(dir.path().join("weights").join(name)).unwrap(),
@@ -302,13 +332,7 @@ fn a_finished_download_keeps_a_file_placed_meanwhile() {
     let url = format!("http://{}/owner/repo/model", listener.local_addr().unwrap());
     let placed = weights.join("model");
     let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut reader = BufReader::new(&mut stream);
-        let mut line = String::new();
-        while line != "\r\n" {
-            line.clear();
-            reader.read_line(&mut line).unwrap();
-        }
+        let (mut stream, _) = accept(&listener, &[]);
         std::fs::write(&placed, MODEL).unwrap();
         stream
             .write_all(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\nother")

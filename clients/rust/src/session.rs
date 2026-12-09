@@ -29,20 +29,13 @@ pub(crate) struct Event {
     error: Option<ErrorDetail>,
     pub(crate) status: Option<String>,
     pub(crate) queue_position: Option<u32>,
-    pub(crate) progress: Option<StageProgress>,
+    pub(crate) fraction: Option<f64>,
     pub(crate) record: Option<LogRecord>,
     log: Option<Vec<LogRecord>>,
     #[serde(default)]
     pub(crate) outputs: Vec<SessionOutput>,
     #[serde(default)]
     pub(crate) request: Value,
-}
-
-#[derive(Deserialize)]
-pub(crate) struct StageProgress {
-    pub(crate) stage: String,
-    pub(crate) completed: u64,
-    pub(crate) total: u64,
 }
 
 /// What a job hears from the session: updates, then one end.
@@ -292,7 +285,7 @@ impl Inner {
             return;
         };
         let message = match event.kind.as_str() {
-            "status" | "progress" | "log" => JobEvent::Update(event),
+            "status" | "log" => JobEvent::Update(event),
             "succeeded" => JobEvent::Succeeded(event),
             "failed" => {
                 let mut failure = ErrorDetail::into_error(event.error);

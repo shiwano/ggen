@@ -60,9 +60,8 @@ export type GGenResult<K extends GGenKind, F = undefined> = GGenOutputs<K, F> & 
 export interface GGenProgress {
   status: S["JobStatus"];
   queuePosition: number | null;
-  stage: string | undefined;
-  completed: number | undefined;
-  total: number | undefined;
+  /** Progress of `status` from 0 to 1, or null while unknown. */
+  fraction: number | null;
 }
 
 export interface GGenJobOptions {
@@ -287,28 +286,9 @@ export class GGen implements AsyncDisposable {
     const { signal, onProgress, onLog } = options;
     signal?.throwIfAborted();
     const id = options.id ?? randomUUID();
-    const progress: GGenProgress = {
-      status: "queued",
-      queuePosition: null,
-      stage: undefined,
-      completed: undefined,
-      total: undefined,
-    };
     const job = this.#session.submit(id, request, {
-      onStatus: (message) => {
-        Object.assign(progress, {
-          status: message.status,
-          queuePosition: message.queuePosition,
-          stage: undefined,
-          completed: undefined,
-          total: undefined,
-        });
-        return onProgress?.({ ...progress });
-      },
-      onProgress: (message) => {
-        Object.assign(progress, message.progress);
-        return onProgress?.({ ...progress });
-      },
+      onStatus: ({ status, queuePosition, fraction }) =>
+        onProgress?.({ status, queuePosition, fraction }),
       onLog: (message) => onLog?.(message.record),
     });
     if (!signal) return job.done;

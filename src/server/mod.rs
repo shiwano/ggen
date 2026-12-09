@@ -1,6 +1,7 @@
 mod downloads;
 pub mod jobs;
 mod media;
+mod progress;
 pub mod uploads;
 
 pub fn health(backend: &str, device: usize, jobs: &jobs::Jobs) -> serde_json::Value {

@@ -26,10 +26,27 @@
             "seed": 1234567,
             "steps": 3
           }
-        },
+        }
+      }
+    },
+    {
+      "name": "fraction",
+      "kind": "krea2/image.generate",
+      "inputs": {
+        "prompt": "A white ceramic teapot.",
+        "width": 256,
+        "height": 256
+      },
+      "params": {
+        "seed": 1,
+        "steps": 40
+      },
+      "expect": {
         "progress": {
-          "stage": "sample",
-          "total": 3
+          "status": "running",
+          "fraction": {
+            "$type": "number"
+          }
         }
       }
     },

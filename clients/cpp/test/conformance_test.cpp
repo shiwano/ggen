@@ -48,6 +48,10 @@ void contains(const json& actual, const json& expected, const std::string& path)
       if (!actual.is_number_integer()) throw t::Failure(path + ": " + actual.dump() + " is not an integer");
       return;
     }
+    if (expected.value("$type", "") == "number") {
+      if (!actual.is_number()) throw t::Failure(path + ": " + actual.dump() + " is not a number");
+      return;
+    }
     if (!actual.is_object()) throw t::Failure(path + ": " + actual.dump() + " is not an object");
     for (const auto& [key, value] : expected.items()) {
       contains(actual.contains(key) ? actual[key] : json(nullptr), value, path + "." + key);
@@ -72,9 +76,7 @@ json metadata(const ggen::Output& o) {
 json progress_json(const ggen::Progress& p) {
   json j{{"status", p.status}};
   if (p.queue_position) j["queuePosition"] = *p.queue_position;
-  if (p.stage) j["stage"] = *p.stage;
-  if (p.completed) j["completed"] = *p.completed;
-  if (p.total) j["total"] = *p.total;
+  j["fraction"] = p.fraction ? json(*p.fraction) : json(nullptr);
   return j;
 }
 
@@ -95,7 +97,7 @@ void run_case(const json& c) {
   auto on_progress = [&](const ggen::Progress& p) {
     std::lock_guard guard(lock);
     progress.push_back(p);
-    if (cancel && p.stage && job) job->cancel();
+    if (cancel && p.fraction && job) job->cancel();
   };
   auto on_log = [&](const ggen::LogRecord& record) {
     std::lock_guard guard(lock);

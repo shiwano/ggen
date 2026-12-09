@@ -10,7 +10,7 @@ GGen.open(engine: "fake") do |ggen|
   image.map(&:first).first&.to_s
 
   speech = ggen.submit("qwen3_tts/audio.speech", inputs: { prompt: "Hello.", audios: ["voice.wav"] }) do |progress|
-    progress.stage&.upcase
+    progress.fraction&.floor
   end
   speech.result[:audio].sample_rate
 
@@ -36,14 +36,14 @@ GGen.open(engine: "fake") do |ggen|
 
   ggen.fetch("krea2/image.generate",
              components: { diffusionModel: { loras: [{ file: "style.safetensors", strength: 0.8 }] } }) do |progress|
-    progress.total&.succ
+    progress.status.upcase
   end
 end
 
 GGen.bundle(models: ["krea2/image.generate", { kind: "qwen3_tts/audio.speech", components: {} }],
             platform: "windows-x86_64", backends: %w[vulkan cpu], binary_dir: "dist/ggen",
             model_dir: "dist/models") do |kind, progress|
-  puts kind, progress.completed
+  puts kind, progress.fraction
 end
 
 GGen.serve(engine: "fake", host: "0.0.0.0", port: 8080, api_key: "secret") do |server|

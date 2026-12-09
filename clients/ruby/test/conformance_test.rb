@@ -42,6 +42,10 @@ class ConformanceTest < Minitest::Test
         assert_kind_of Integer, actual, path
         return
       end
+      if expected["$type"] == "number"
+        assert_kind_of Numeric, actual, path
+        return
+      end
       refute_nil actual, path
       expected.each { |key, value| contains(attribute(actual, key), value, "#{path}.#{key}") }
       return
@@ -84,7 +88,12 @@ class ConformanceTest < Minitest::Test
     contains(result.request, expect["request"], "request") if expect["request"]
     return unless expect["progress"]
 
-    matched = progress.any? { |p| expect["progress"].all? { |k, v| attribute(p, k) == v } }
+    matched = progress.any? do |p|
+      contains(p, expect["progress"], "progress")
+      true
+    rescue Minitest::Assertion
+      false
+    end
     assert matched, "no progress matches #{expect['progress']}"
   end
 
@@ -95,7 +104,7 @@ class ConformanceTest < Minitest::Test
       job = nil
       on_progress = lambda do |p|
         progress << p
-        job&.cancel if c["cancel"] == "onProgress" && p.stage
+        job&.cancel if c["cancel"] == "onProgress" && p.fraction
       end
       on_log = ->(record) { logged << record }
       ggen = self.class.ggen

@@ -15,6 +15,7 @@ use GGen\Output;
 use GGen\Progress;
 use GGen\Result;
 use GGen\Video;
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -59,7 +60,7 @@ final class ConformanceTest extends TestCase
         $cancellation = new Cancellation();
         $onProgress = static function (Progress $p) use (&$progress, $case, $cancellation): void {
             $progress[] = $p;
-            if (($case['cancel'] ?? null) === 'onProgress' && $p->stage !== null) {
+            if (($case['cancel'] ?? null) === 'onProgress' && $p->fraction !== null) {
                 $cancellation->cancel();
             }
         };
@@ -143,6 +144,11 @@ final class ConformanceTest extends TestCase
 
                 return;
             }
+            if (($expected['$type'] ?? null) === 'number') {
+                self::assertTrue(\is_int($actual) || \is_float($actual), "{$path}: not a number");
+
+                return;
+            }
             self::assertNotNull($actual, $path);
             foreach ($expected as $key => $value) {
                 $this->contains(self::attribute($actual, (string) $key), $value, "{$path}.{$key}");
@@ -220,11 +226,13 @@ final class ConformanceTest extends TestCase
         if (isset($expect['progress'])) {
             $matched = false;
             foreach ($progress as $p) {
-                $all = true;
-                foreach ($expect['progress'] as $key => $value) {
-                    $all = $all && self::attribute($p, $key) === $value;
+                try {
+                    $this->contains($p, $expect['progress'], 'progress');
+                    $matched = true;
+
+                    break;
+                } catch (AssertionFailedError) {
                 }
-                $matched = $matched || $all;
             }
             self::assertTrue($matched, 'no progress matches ' . json_encode($expect['progress']));
         }

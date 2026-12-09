@@ -11,6 +11,7 @@ class USoundWave;
 class UTexture2D;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FGGenProgressPin, const FGGenProgress&, Progress);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FGGenDownloadProgressPin, const FGGenDownloadProgress&, Progress);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FGGenFailedPin, const FGGenError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FGGenSessionPin, UGGenSession*, Session);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenImagePin, UTexture2D*, Texture, const FGGenOutput&, Output);
@@ -51,7 +52,7 @@ class GGEN_API UGGenOpenSessionAction : public UGGenAsyncAction
 
 public:
 	UPROPERTY(BlueprintAssignable)
-	FGGenProgressPin OnProgress;
+	FGGenDownloadProgressPin OnProgress;
 
 	UPROPERTY(BlueprintAssignable)
 	FGGenSessionPin OnOpened;

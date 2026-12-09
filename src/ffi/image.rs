@@ -106,10 +106,83 @@ enum CancelContext {
     Generation(*mut sd_ctx_t),
     Dgl(*mut sd_dgl_ctx_t),
 }
+
+/// How engine events become work counters.
+enum Counting {
+    /// Each stage of each sample pass is its own counter.
+    Stages,
+    /// The frames of every window of a video, as one counter.
+    Frames(Frames),
+    /// The sample passes that finished, out of a known number, as one counter.
+    Passes { total: i64, done: i64 },
+}
+struct Frames {
+    total: i64,
+    pass: i32,
+    base: i64,
+    window: i64,
+    done: i64,
+}
+impl Frames {
+    fn new(total: usize) -> Self {
+        Self {
+            total: total as i64,
+            pass: 0,
+            base: 0,
+            window: 0,
+            done: 0,
+        }
+    }
+}
+
 struct Events<'a> {
     cancel: CancelContext,
     progress: &'a mut Progress<'a>,
-    last_progress: (&'static str, i64, i64),
+    counting: Counting,
+}
+
+fn c_str<'a>(ptr: *const std::ffi::c_char) -> &'a str {
+    if ptr.is_null() {
+        return "";
+    }
+    unsafe { CStr::from_ptr(ptr) }.to_str().unwrap_or("")
+}
+
+impl Events<'_> {
+    fn notify(&mut self, event: &sd_generation_progress_t) -> bool {
+        let (stage, unit) = (c_str(event.stage), c_str(event.unit));
+        let counts = unit != "tensors" && event.total > 0;
+        match &mut self.counting {
+            Counting::Stages if counts => (self.progress)(
+                &format!("{stage}#{}", event.sample_pass),
+                event.completed,
+                event.total,
+            ),
+            Counting::Stages => (self.progress)(stage, 0, 0),
+            Counting::Frames(frames) => {
+                if counts && unit == "frames" {
+                    if event.sample_pass != frames.pass {
+                        if frames.window > 0 {
+                            frames.base += frames.window - 1;
+                        }
+                        frames.pass = event.sample_pass;
+                    }
+                    frames.window = event.total;
+                    frames.done = frames
+                        .done
+                        .max(frames.base + event.completed)
+                        .min(frames.total);
+                }
+                (self.progress)("upscale", frames.done, frames.total)
+            }
+            Counting::Passes { total, done } => {
+                if counts && unit == "steps" && event.completed >= event.total {
+                    *done = (*done).max(i64::from(event.sample_pass)).min(*total);
+                }
+                (self.progress)("upscale", *done, *total)
+            }
+        }
+    }
 }
 
 unsafe extern "C" fn progress(event: *const sd_generation_progress_t, data: *mut std::ffi::c_void) {
@@ -118,25 +191,7 @@ unsafe extern "C" fn progress(event: *const sd_generation_progress_t, data: *mut
     }) else {
         return;
     };
-    let stage = if event.stage.is_null() {
-        "sample"
-    } else {
-        unsafe { CStr::from_ptr(event.stage) }
-            .to_str()
-            .unwrap_or("sample")
-    };
-    let stage = match stage {
-        "loading" if events.last_progress.0 == "load" => Some("load"),
-        "loading" | "preparing" | "executing" => None,
-        "vae_decode" | "audio_decode" | "upscaling" => Some("decode"),
-        "conditioning" | "vae_encode" => Some("encode"),
-        _ => Some("sample"),
-    };
-    if let Some(stage) = stage {
-        events.last_progress = (stage, event.completed, event.total);
-    }
-    let (stage, completed, total) = events.last_progress;
-    if !(events.progress)(stage, completed, total) {
+    if !events.notify(event) {
         unsafe {
             match events.cancel {
                 CancelContext::Generation(ctx) => {
@@ -327,7 +382,7 @@ impl Session {
         let mut events = Events {
             cancel: CancelContext::Generation(ctx),
             progress: notify,
-            last_progress: ("load", 0, 0),
+            counting: Counting::Stages,
         };
         let status = unsafe {
             sd_cancel_generation(ctx, sd_cancel_mode_t_SD_CANCEL_RESET);
@@ -602,65 +657,95 @@ impl Drop for DglOutput {
     }
 }
 
-#[test]
-fn generation_progress_keeps_the_last_stage_during_loading_and_preparation() {
+#[cfg(test)]
+fn notified(
+    counting: Counting,
+    events: &[(&CStr, &CStr, i32, i64, i64)],
+) -> Vec<(String, i64, i64)> {
     let mut updates = Vec::new();
-    let mut events = Events {
-        cancel: CancelContext::Generation(ptr::null_mut()),
-        progress: &mut |stage, completed, total| {
-            updates.push((stage.to_owned(), completed, total));
-            true
-        },
-        last_progress: ("load", 0, 0),
+    let mut progress = |stage: &str, completed, total| {
+        updates.push((stage.to_owned(), completed, total));
+        true
     };
-    for (stage, completed, total) in [
-        (c"executing", 0, 0),
-        (c"loading", 3, 5),
-        (c"preparing", 0, 0),
-        (c"vae_encode", 0, 0),
-        (c"loading", 1, 6),
-        (c"sampling", 2, 4),
-        (c"loading", 3, 6),
-        (c"sampling", 4, 4),
-        (c"preparing", 0, 0),
-        (c"vae_decode", 1, 3),
-        (c"loading", 6, 6),
-        (c"preparing", 0, 0),
-        (c"audio_decode", 0, 0),
-        (c"loading", 2, 2),
-    ] {
-        let event = sd_generation_progress_t {
+    let mut state = Events {
+        cancel: CancelContext::Generation(ptr::null_mut()),
+        progress: &mut progress,
+        counting,
+    };
+    for &(stage, unit, sample_pass, completed, total) in events {
+        state.notify(&sd_generation_progress_t {
             stage: stage.as_ptr(),
             detail: ptr::null(),
-            unit: ptr::null(),
-            sample_pass: 0,
+            unit: unit.as_ptr(),
+            sample_pass,
             completed,
             total,
-        };
-        unsafe { progress(&event, ptr::from_mut(&mut events).cast()) };
+        });
     }
-    assert_eq!(
-        updates
-            .iter()
-            .map(|(stage, completed, total)| (stage.as_str(), *completed, *total))
-            .collect::<Vec<_>>(),
-        [
-            ("load", 0, 0),
-            ("load", 3, 5),
-            ("load", 3, 5),
-            ("encode", 0, 0),
-            ("encode", 0, 0),
-            ("sample", 2, 4),
-            ("sample", 2, 4),
-            ("sample", 4, 4),
-            ("sample", 4, 4),
-            ("decode", 1, 3),
-            ("decode", 1, 3),
-            ("decode", 1, 3),
-            ("decode", 0, 0),
-            ("decode", 0, 0),
+    updates
+}
+
+#[test]
+fn each_sample_pass_and_stage_is_a_counter_and_tensors_are_not() {
+    let updates = notified(
+        Counting::Stages,
+        &[
+            (c"loading", c"tensors", 0, 3, 5),
+            (c"sampling", c"steps", 1, 2, 4),
+            (c"vae_decode", c"", 1, 0, 0),
+            (c"sampling", c"steps", 2, 1, 4),
         ],
     );
+    let updates: Vec<_> = updates
+        .iter()
+        .map(|(stage, completed, total)| (stage.as_str(), *completed, *total))
+        .collect();
+    assert_eq!(
+        updates,
+        [
+            ("loading", 0, 0),
+            ("sampling#1", 2, 4),
+            ("vae_decode", 0, 0),
+            ("sampling#2", 1, 4)
+        ]
+    );
+}
+
+#[test]
+fn finished_sample_passes_count_out_of_the_total() {
+    let done: Vec<_> = notified(
+        Counting::Passes { total: 3, done: 0 },
+        &[
+            (c"sampling", c"steps", 1, 0, 1),
+            (c"sampling", c"steps", 1, 1, 1),
+            (c"vae_decode", c"", 1, 0, 0),
+            (c"sampling", c"steps", 2, 1, 1),
+            (c"sampling", c"steps", 3, 1, 1),
+        ],
+    )
+    .into_iter()
+    .map(|(_, completed, total)| (completed, total))
+    .collect();
+    assert_eq!(done, [(0, 3), (1, 3), (1, 3), (2, 3), (3, 3)]);
+}
+
+#[test]
+fn video_frames_add_up_across_overlapping_windows() {
+    let mut events = Vec::new();
+    for pass in 1..=3 {
+        events.push((c"sampling", c"steps", pass, 1, 1));
+        for frame in 1..=4 {
+            events.push((c"video_upscale", c"frames", pass, frame, 4));
+        }
+    }
+    let done: Vec<_> = notified(Counting::Frames(Frames::new(10)), &events)
+        .into_iter()
+        .map(|(stage, completed, total)| {
+            assert_eq!((stage.as_str(), total), ("upscale", 10));
+            completed
+        })
+        .collect();
+    assert_eq!(done, [0, 1, 2, 3, 4, 4, 4, 5, 6, 7, 7, 7, 8, 9, 10]);
 }
 
 #[test]

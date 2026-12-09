@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import threading
+import time
 import urllib.request
 import uuid
 from pathlib import Path
@@ -50,10 +51,15 @@ class Client:
             request = {key: value for key, value in request.items() if key != "formats"}
         return self.json("PUT", "/jobs/" + job_id, request)
 
-    def wait(self, job, until=TERMINAL):
-        while job["status"] not in until and job["status"] not in TERMINAL:
+    def wait(self, job, until=TERMINAL, timeline=None):
+        """Appends each state seen to `timeline` as (seconds, status, fraction)."""
+        start = time.monotonic()
+        while True:
+            if timeline is not None:
+                timeline.append((time.monotonic() - start, job["status"], job.get("fraction")))
+            if job["status"] in until or job["status"] in TERMINAL:
+                return job
             job = self.json("GET", f"/jobs/{job['id']}?since={job['revision']}&waitMs=30000")
-        return job
 
     def log(self, job_id):
         body = self.call("GET", f"/jobs/{job_id}/log")

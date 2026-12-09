@@ -244,7 +244,7 @@ internal sealed class Session
             JobEvent message;
             switch (type)
             {
-                case "status" or "progress" or "log" or "succeeded" or "cancelled":
+                case "status" or "log" or "succeeded" or "cancelled":
                     message = new JobEvent(type, e);
                     break;
                 case "failed":

@@ -80,7 +80,7 @@ def test_jobs_run_concurrently_and_callbacks_run_on_the_loop(options: dict[str, 
 
         async with ggen.open_async(**options) as g:
             image, speech = await asyncio.gather(
-                g.generate("krea2/image.generate", inputs=IMAGE, params={"steps": 3}, on_progress=on_progress),
+                g.generate("krea2/image.generate", inputs=IMAGE, params={"steps": 40}, on_progress=on_progress),
                 g.generate(
                     "qwen3_tts/audio.speech",
                     inputs={"prompt": "Hello.", "audios": [os.path.join(support.MEDIA, "voice.wav")]},
@@ -89,7 +89,7 @@ def test_jobs_run_concurrently_and_callbacks_run_on_the_loop(options: dict[str, 
         assert image.image.width == 256
         assert speech.audio.channels == 1
         assert threads == {loop_thread}
-        assert any(p.stage == "sample" and p.total == 3 for p in seen)
+        assert any(p.status == "running" and p.fraction is not None for p in seen)
 
     asyncio.run(main())
 
@@ -100,7 +100,7 @@ def test_a_cancelled_task_cancels_its_job(options: dict[str, Any]) -> None:
             running = asyncio.Event()
 
             def on_progress(p: ggen.Progress) -> None:
-                if p.stage:
+                if p.fraction is not None:
                     running.set()
 
             task = asyncio.create_task(
@@ -160,7 +160,7 @@ def test_a_callback_that_raises_fails_only_its_own_job(options: dict[str, Any]) 
         pass
 
     def on_progress(p: ggen.Progress) -> None:
-        if p.stage:
+        if p.fraction is not None:
             raise Raised("callback")
 
     async def main() -> None:

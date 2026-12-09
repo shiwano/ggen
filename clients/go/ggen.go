@@ -303,14 +303,12 @@ func (g *GGen) Close() error {
 	return nil
 }
 
-// Progress joins a job's status and the progress of its stage. QueuePosition is set while queued;
-// Stage, Completed and Total while running.
+// Progress is a job's status. QueuePosition is set while queued.
 type Progress struct {
 	Status        string
 	QueuePosition *int
-	Stage         string
-	Completed     int64
-	Total         int64
+	// Fraction is the progress of Status from 0 to 1, or nil while unknown.
+	Fraction *float64
 }
 
 // JobOption configures a job.
@@ -390,7 +388,6 @@ func (g *GGen) run(ctx context.Context, request json.RawMessage, opts []JobOptio
 			g.session.cancel(j)
 		}
 	}()
-	progress := Progress{Status: "queued"}
 	for {
 		select {
 		case <-j.wake:
@@ -401,16 +398,8 @@ func (g *GGen) run(ctx context.Context, request json.RawMessage, opts []JobOptio
 		for _, e := range events {
 			switch e.Type {
 			case "status":
-				progress = Progress{Status: e.Status, QueuePosition: e.QueuePosition}
 				if o.onProgress != nil {
-					o.onProgress(progress)
-				}
-			case "progress":
-				if e.Progress != nil {
-					progress.Stage, progress.Completed, progress.Total = e.Progress.Stage, e.Progress.Completed, e.Progress.Total
-				}
-				if o.onProgress != nil {
-					o.onProgress(progress)
+					o.onProgress(Progress{Status: e.Status, QueuePosition: e.QueuePosition, Fraction: e.Fraction})
 				}
 			case "log":
 				if o.onLog != nil && e.Record != nil {

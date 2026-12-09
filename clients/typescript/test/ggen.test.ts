@@ -84,7 +84,7 @@ test("jobs run concurrently and report status and progress", async (t) => {
   const [a, b] = await Promise.all([
     ggen.generate("krea2/image.generate", {
       inputs: image,
-      params: { steps: 3 },
+      params: { steps: 40 },
       onProgress: (p) => seen.push(p),
     }),
     ggen.generate("qwen3_tts/audio.speech", {
@@ -97,7 +97,7 @@ test("jobs run concurrently and report status and progress", async (t) => {
   assert.equal(a.image.width, 256);
   assert.equal(b.audio.channels, 1);
   assert.equal(seen[0]!.status, "queued");
-  assert.ok(seen.some((p) => p.status === "running" && p.stage === "sample" && p.total === 3));
+  assert.ok(seen.some((p) => p.status === "running" && typeof p.fraction === "number"));
 });
 
 test("an aborted job rejects with the signal's reason", async (t) => {
@@ -109,7 +109,7 @@ test("an aborted job rejects with the signal's reason", async (t) => {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
     signal: controller.signal,
-    onProgress: (p) => p.stage && controller.abort(reason),
+    onProgress: (p) => p.fraction !== null && controller.abort(reason),
   });
   assert.equal(await rejection(job), reason);
   const already = ggen.generate("krea2/image.generate", {
@@ -193,7 +193,7 @@ test("a progress handler that throws fails only its own job", async (t) => {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
     onProgress: (p) => {
-      if (p.stage) throw thrown;
+      if (p.fraction !== null) throw thrown;
     },
   });
   assert.equal(await rejection(job), thrown);
@@ -202,7 +202,7 @@ test("a progress handler that throws fails only its own job", async (t) => {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
     onProgress: async (p) => {
-      if (p.stage) throw rejected;
+      if (p.fraction !== null) throw rejected;
     },
   });
   assert.equal(await rejection(asynchronous), rejected);

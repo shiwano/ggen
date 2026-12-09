@@ -534,7 +534,7 @@ fn only_reused_generation_retries_out_of_memory() {
         let resume = load();
         let loading = jobs.get(id, None, 0).unwrap();
         assert_eq!(loading["status"], "loading");
-        assert_eq!(loading["progress"]["stage"], "load");
+        assert_eq!(loading["fraction"], Value::Null);
         assert_eq!(jobs.loaded(), Value::Null);
         resume.send(()).unwrap();
         let (retry, reply) = generate();
@@ -675,9 +675,17 @@ fn model_records_check_the_requested_sha256() {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/weights", listener.local_addr().unwrap());
     let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut request = [0; 1024];
-        let _ = stream.read(&mut request).unwrap();
+        let mut stream = loop {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0; 1024];
+            let _ = stream.read(&mut request).unwrap();
+            if !request.starts_with(b"HEAD ") {
+                break stream;
+            }
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\n")
+                .unwrap();
+        };
         stream
             .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc")
             .unwrap();

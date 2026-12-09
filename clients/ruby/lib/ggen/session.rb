@@ -313,13 +313,13 @@ class GGen
 
       failure = job.failure
       if failure
-        return if %w[status progress log].include?(type)
+        return if %w[status log].include?(type)
 
         settle(id)
         return job.reject(failure)
       end
       case type
-      when "status", "progress", "log"
+      when "status", "log"
         notify(job) { job.handle(message) }
       when "succeeded"
         settle(id)

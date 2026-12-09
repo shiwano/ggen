@@ -46,13 +46,13 @@ struct Entry {
     request: Value,
     body: Value,
     finished: Option<Value>,
+    /// The revision of the last `status` event sent.
+    revision: u64,
 }
 
 #[derive(Default)]
 struct Reported {
     status: Value,
-    queue_position: Value,
-    progress: Value,
     log: usize,
 }
 
@@ -70,6 +70,11 @@ fn terminal(info: &Value) -> bool {
         info["status"].as_str(),
         Some("succeeded" | "failed" | "cancelled")
     )
+}
+
+fn status_event(id: &str, info: &Value) -> Value {
+    json!({"type": "status", "id": id, "status": info["status"],
+        "queuePosition": info["queuePosition"], "fraction": info["fraction"]})
 }
 
 fn directory_name(id: &str) -> String {
@@ -201,17 +206,24 @@ impl<B: Backend> Shared<B> {
         if terminal(info) {
             return;
         }
-        if (&info["status"], &info["queuePosition"]) != (&reported.status, &reported.queue_position)
-        {
-            reported.status = info["status"].clone();
-            reported.queue_position = info["queuePosition"].clone();
-            self.emit(json!({"type": "status", "id": id, "status": info["status"],
-                "queuePosition": info["queuePosition"]}));
+        let status = status_event(id, info);
+        if status != reported.status {
+            self.emit_status(id, info);
+            reported.status = status;
         }
-        if !info["progress"].is_null() && info["progress"] != reported.progress {
-            self.emit(json!({"type": "progress", "id": id, "progress": info["progress"]}));
+    }
+
+    /// Sends `info` as a `status` event unless one of a later revision was sent.
+    fn emit_status(&self, id: &str, info: &Value) {
+        let revision = info["revision"].as_u64().unwrap_or(0);
+        let mut entries = self.entries.lock().unwrap();
+        if let Some(entry) = entries.get_mut(id) {
+            if revision < entry.revision {
+                return;
+            }
+            entry.revision = revision;
         }
-        reported.progress = info["progress"].clone();
+        self.emit(status_event(id, info));
     }
 
     fn upload_file(&self, path: &str, field: &str) -> Result<String, Error> {
@@ -364,26 +376,28 @@ impl<B: Backend> Shared<B> {
             );
         }
         let original = crate::server::jobs::integral_numbers(request.clone());
-        {
-            let entries = self.entries.lock().unwrap();
-            if let Some(entry) = entries.get(id) {
-                if entry.request != original {
-                    self.reject(Some(id), &Error::new(Code::JobConflict, "job conflict"));
-                } else if let Some(finished) = &entry.finished {
-                    self.emit(finished.clone());
-                } else {
-                    match self.backend.submit(id, &entry.body) {
-                        Ok(info) if !terminal(&info) => {
-                            self.emit(json!({"type": "status", "id": id, "status": info["status"],
-                                "queuePosition": info["queuePosition"]}));
+        let mut entries = self.entries.lock().unwrap();
+        if let Some(entry) = entries.get_mut(id) {
+            if entry.request != original {
+                self.reject(Some(id), &Error::new(Code::JobConflict, "job conflict"));
+            } else if let Some(finished) = &entry.finished {
+                self.emit(finished.clone());
+            } else {
+                match self.backend.submit(id, &entry.body) {
+                    Ok(info) if !terminal(&info) => {
+                        let revision = info["revision"].as_u64().unwrap_or(0);
+                        if revision >= entry.revision {
+                            entry.revision = revision;
+                            self.emit(status_event(id, &info));
                         }
-                        Ok(_) => {}
-                        Err(error) => self.reject(Some(id), &error),
                     }
+                    Ok(_) => {}
+                    Err(error) => self.reject(Some(id), &error),
                 }
-                return;
             }
+            return;
         }
+        drop(entries);
         let mut body = request.clone();
         let mut uploads = Vec::new();
         let resolved = match body.get_mut("inputs") {
@@ -408,6 +422,7 @@ impl<B: Backend> Shared<B> {
                 request: original,
                 body,
                 finished: None,
+                revision: 0,
             },
         );
         drop(entries);

@@ -103,7 +103,7 @@ TEST("jobs run concurrently and report status and progress", "server") {
   std::mutex lock;
   std::vector<ggen::Progress> seen;
   auto options = image_options(1);
-  options.params["steps"] = 3;
+  options.params["steps"] = 40;
   options.on_progress = [&](const ggen::Progress& p) {
     std::lock_guard guard(lock);
     seen.push_back(p);
@@ -114,9 +114,8 @@ TEST("jobs run concurrently and report status and progress", "server") {
   CHECK_EQ(*voice.result().at("audio").channels, 1);
   std::lock_guard guard(lock);
   CHECK_EQ(seen.at(0).status, std::string("queued"));
-  CHECK(std::any_of(seen.begin(), seen.end(), [](const ggen::Progress& p) {
-    return p.status == "running" && p.stage == "sample" && p.total == 3;
-  }));
+  CHECK(std::any_of(seen.begin(), seen.end(),
+                    [](const ggen::Progress& p) { return p.status == "running" && p.fraction.has_value(); }));
 }
 
 TEST("jobs run from several threads", "server") {
@@ -139,7 +138,7 @@ TEST("a stop request or cancel cancels the job", "server") {
   dropped.id = "dropped";
   dropped.stop_token = stop.get_token();
   dropped.on_progress = [&](const ggen::Progress& p) {
-    if (p.stage) stop.request_stop();
+    if (p.fraction) stop.request_stop();
   };
   auto error = error_of([&] { g.generate("stable_audio/audio.generate", dropped); });
   CHECK_EQ(error.code(), std::string("CANCELLED"));
@@ -220,7 +219,7 @@ TEST("a progress callback that throws fails only its own job", "server") {
   auto thrown = rain();
   thrown.id = "thrown";
   thrown.on_progress = [](const ggen::Progress& p) {
-    if (p.stage) throw std::invalid_argument("callback");
+    if (p.fraction) throw std::invalid_argument("callback");
   };
   auto job = g.submit("stable_audio/audio.generate", thrown);
   CHECK_THROWS(std::invalid_argument, raised, job.result());

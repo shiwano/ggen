@@ -181,7 +181,7 @@ ggen::Options Convert(const FGGenOptions& Options)
 } // namespace
 
 FGGenCancellation UGGenSession::Open(const FGGenOptions& InOptions, TFunction<void(FOpenResult&&)> OnDone,
-                                     TFunction<void(const FGGenProgress&)> OnProgress)
+                                     TFunction<void(const FGGenDownloadProgress&)> OnProgress)
 {
 	check(IsInGameThread());
 	TSharedPtr<FGGenStop> Stop = MakeShared<FGGenStop>();
@@ -209,7 +209,7 @@ FGGenCancellation UGGenSession::Open(const FGGenOptions& InOptions, TFunction<vo
 
 	ggen::Options Arguments = Convert(Options);
 	Arguments.stop_token = Stop->Source.get_token();
-	TSharedCallback<FGGenProgress> Progress = Share(MoveTemp(OnProgress));
+	TSharedCallback<FGGenDownloadProgress> Progress = Share(MoveTemp(OnProgress));
 	if (Progress)
 	{
 		Arguments.on_download = [Progress, LastPost = -1.0](const ggen::DownloadProgress& Download) mutable
@@ -220,9 +220,8 @@ FGGenCancellation UGGenSession::Open(const FGGenOptions& InOptions, TFunction<vo
 				return;
 			}
 			LastPost = Now;
-			FGGenProgress Downloading;
-			Downloading.Status = TEXT("downloading");
-			Downloading.Stage = FromUtf8(Download.backend);
+			FGGenDownloadProgress Downloading;
+			Downloading.Backend = FromUtf8(Download.backend);
 			Downloading.Completed = Download.completed;
 			Downloading.Total = Download.total;
 			Post(Progress, MoveTemp(Downloading));

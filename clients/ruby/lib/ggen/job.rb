@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 class GGen
-  # `status` and the `progress` of its stage joined. `queue_position` is set while queued;
-  # `stage`, `completed` and `total` while running.
-  Progress = Data.define(:status, :queue_position, :stage, :completed, :total)
+  # A job's `status`. `queue_position` is set while queued; `fraction` is the progress of `status`
+  # from 0 to 1, or nil while unknown.
+  Progress = Data.define(:status, :queue_position, :fraction)
 
   # A submitted job.
   class Job
@@ -19,7 +19,6 @@ class GGen
       @on_progress = on_progress
       @on_log = on_log
       @convert = convert
-      @progress = Progress.new(status: "queued", queue_position: nil, stage: nil, completed: nil, total: nil)
       @lock = Mutex.new
       @settled = ConditionVariable.new
       @done = false
@@ -49,13 +48,8 @@ class GGen
     def handle(message)
       case message[:type]
       when "status"
-        @progress = Progress.new(status: message[:status], queue_position: message[:queuePosition],
-                                 stage: nil, completed: nil, total: nil)
-        @on_progress&.call(@progress)
-      when "progress"
-        progress = message[:progress]
-        @progress = @progress.with(stage: progress[:stage], completed: progress[:completed], total: progress[:total])
-        @on_progress&.call(@progress)
+        @on_progress&.call(Progress.new(status: message[:status], queue_position: message[:queuePosition],
+                                        fraction: message[:fraction]))
       when "log"
         @on_log&.call(GGen.log_record(message[:record]))
       end

@@ -355,8 +355,9 @@ const controller = new AbortController();
 const { image, request } = await ggen.generate("krea2/image.generate", {
   inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
   params: { seed: 1234567, steps: 8 },
-  onProgress: ({ status, stage, completed, total }) => console.log(status, stage, completed, total),
-  onLog: ({ level, message }) => console.error(level, message),
+  onProgress: ({ status, fraction }) =>
+    console.log(status, fraction === null ? "…" : `${Math.floor(fraction * 100)}%`),
+  onLog: ({ level, message }) => level !== "debug" && console.error(level, message),
   signal: controller.signal,
 });
 console.log(request.params.seed);

@@ -4,7 +4,7 @@
 
 Each client runs `tests/conformance/cases.json` against `ggen session --engine fake` with an empty model dir, through its high-level API, with one `open` for all cases.
 
-A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the kind, and optionally `components`). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `{"$nested": <n>}` is `<n>` arrays, each holding the next, the innermost empty. `"cancel": "onProgress"` cancels the job at its first progress notification.
+A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the kind, and optionally `components`). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `{"$nested": <n>}` is `<n>` arrays, each holding the next, the innermost empty. `"cancel": "onProgress"` cancels the job at its first progress notification with a `fraction`.
 
 `expect` holds what must hold; each key is optional:
 
@@ -16,7 +16,7 @@ A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) o
 | `error`     | fails with the client's error of this `code`, and this `field` and `message` when given. `"log": true` requires a non-empty log, each of whose records was notified as it was added |
 | `cancelled` | fails the way the client reports a cancellation                                                                                                                                     |
 
-`{"$type": "integer"}` matches any integer. An object matches when it contains the expected keys.
+`{"$type": "integer"}` matches any integer, `{"$type": "number"}` any number. An object matches when it contains the expected keys.
 
 ## Binaries
 

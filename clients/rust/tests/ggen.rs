@@ -98,7 +98,7 @@ async fn jobs_run_concurrently_and_report_status_and_progress() {
     let ggen = dirs.fake().open().await.unwrap();
     let seen = Mutex::new(Vec::<Progress>::new());
     let mut req = image(1);
-    req.params.steps = Some(3);
+    req.params.steps = Some(40);
     let (res, voice) = tokio::join!(
         ggen.generate(req)
             .on_progress(|p| seen.lock().unwrap().push(p.clone()))
@@ -111,7 +111,7 @@ async fn jobs_run_concurrently_and_report_status_and_progress() {
     assert_eq!(seen[0].status, "queued");
     assert!(
         seen.iter()
-            .any(|p| p.status == "running" && p.stage.as_deref() == Some("sample") && p.total == 3),
+            .any(|p| p.status == "running" && p.fraction.is_some()),
         "{seen:?}"
     );
 }
@@ -139,7 +139,7 @@ async fn dropping_the_future_cancels_the_job() {
     let cancelled = tokio::select! {
         biased;
         _ = ggen.generate(rain()).id("dropped").on_progress(|p| {
-            if p.stage.is_some() {
+            if p.fraction.is_some() {
                 started.notify_one();
             }
         }).into_future() => false,
@@ -315,7 +315,7 @@ async fn a_progress_callback_that_panics_cancels_only_its_own_job() {
             ggen.generate(rain())
                 .id("panicked")
                 .on_progress(|p| {
-                    if p.stage.is_some() {
+                    if p.fraction.is_some() {
                         panic!("callback");
                     }
                 })

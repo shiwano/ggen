@@ -1761,6 +1761,15 @@
               "null"
             ]
           },
+          "fraction": {
+            "description": "Progress of the current status, from 0 to 1; null while unknown. Never decreases until the status changes.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -1777,16 +1786,6 @@
               "$ref": "#/components/schemas/JobOutput"
             },
             "type": "array"
-          },
-          "progress": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Progress"
-              }
-            ]
           },
           "queuePosition": {
             "type": [
@@ -1823,7 +1822,7 @@
           "revision",
           "logCount",
           "queuePosition",
-          "progress",
+          "fraction",
           "createdAt",
           "startedAt",
           "finishedAt",
@@ -3903,28 +3902,6 @@
         ],
         "type": "object"
       },
-      "Progress": {
-        "properties": {
-          "completed": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "stage": {
-            "description": "Such as `download`, `load`, or an engine stage.",
-            "type": "string"
-          },
-          "total": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "stage",
-          "completed",
-          "total"
-        ],
-        "type": "object"
-      },
       "Qwen3TtsAudioSpeechRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5042,7 +5019,6 @@
             "failed": "#/components/schemas/SessionFailed",
             "health": "#/components/schemas/SessionHealth",
             "log": "#/components/schemas/SessionLog",
-            "progress": "#/components/schemas/SessionProgress",
             "ready": "#/components/schemas/SessionReady",
             "status": "#/components/schemas/SessionStatus",
             "succeeded": "#/components/schemas/SessionSucceeded"
@@ -5058,9 +5034,6 @@
           },
           {
             "$ref": "#/components/schemas/SessionStatus"
-          },
-          {
-            "$ref": "#/components/schemas/SessionProgress"
           },
           {
             "$ref": "#/components/schemas/SessionLog"
@@ -5319,30 +5292,6 @@
           }
         ]
       },
-      "SessionProgress": {
-        "description": "Progress changed.",
-        "properties": {
-          "id": {
-            "description": "Job ID.",
-            "type": "string"
-          },
-          "progress": {
-            "$ref": "#/components/schemas/Progress"
-          },
-          "type": {
-            "enum": [
-              "progress"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "id",
-          "progress"
-        ],
-        "type": "object"
-      },
       "SessionReady": {
         "description": "First line after startup.",
         "properties": {
@@ -5363,8 +5312,17 @@
         "type": "object"
       },
       "SessionStatus": {
-        "description": "The status before completion changed.",
+        "description": "The status before completion, its queue position or its fraction changed.",
         "properties": {
+          "fraction": {
+            "description": "Progress of the current status, from 0 to 1; null while unknown. Never decreases until the status changes.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "id": {
             "description": "Job ID.",
             "type": "string"
@@ -5389,7 +5347,8 @@
           "type",
           "id",
           "status",
-          "queuePosition"
+          "queuePosition",
+          "fraction"
         ],
         "type": "object"
       },

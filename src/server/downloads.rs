@@ -18,20 +18,120 @@ pub(super) struct Partial<'a> {
     pub save: &'a mut dyn FnMut(Option<&str>, &str),
 }
 
+pub(super) enum Event {
+    Check,
+    Hashed(u64),
+    Received(u64, Option<u64>),
+    Resumed(u64),
+}
+
+fn agent() -> Agent {
+    Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .build()
+        .new_agent()
+}
+
+fn hub_token(url: &str) -> Option<String> {
+    url::Url::parse(url)
+        .ok()
+        .filter(|u| u.scheme() == "https" && u.host_str() == Some("huggingface.co"))
+        .and_then(|_| std::env::var("HF_TOKEN").ok())
+}
+
 pub(super) fn fetch(
     url: &str,
     temp: &mut File,
     expected: Option<&str>,
     partial: Partial,
-    check: impl FnMut(Option<(u64, u64)>) -> Result<(), String>,
+    check: impl FnMut(Event) -> Result<(), String>,
 ) -> Result<(), String> {
-    let client = Agent::config_builder()
-        .timeout_connect(Some(Duration::from_secs(15)))
-        .timeout_recv_response(Some(Duration::from_secs(30)))
-        .timeout_per_read(Some(Duration::from_secs(30)))
+    fetch_with_agent(&agent(), url, temp, expected, partial, check)
+}
+
+const SIZE_REQUESTS: usize = 4;
+static SIZE_SLOTS: (std::sync::Mutex<usize>, std::sync::Condvar) = (
+    std::sync::Mutex::new(SIZE_REQUESTS),
+    std::sync::Condvar::new(),
+);
+
+/// Sends the size of each file at its URL until `done` is set, with at most
+/// `SIZE_REQUESTS` requests in flight across the server.
+pub(super) fn sizes(
+    urls: Vec<(usize, String)>,
+    send: std::sync::mpsc::Sender<(usize, u64)>,
+    done: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) {
+    use std::sync::atomic::Ordering;
+    let (slots, freed) = &SIZE_SLOTS;
+    for (index, url) in urls {
+        let mut free = slots.lock().unwrap();
+        while *free == 0 && !done.load(Ordering::Relaxed) {
+            free = freed
+                .wait_timeout(free, Duration::from_millis(200))
+                .unwrap()
+                .0;
+        }
+        if done.load(Ordering::Relaxed) {
+            return;
+        }
+        *free -= 1;
+        drop(free);
+        let send = send.clone();
+        let spawned = std::thread::Builder::new().spawn(move || {
+            if let Some(size) = size(&url) {
+                let _ = send.send((index, size));
+            }
+            *SIZE_SLOTS.0.lock().unwrap() += 1;
+            SIZE_SLOTS.1.notify_one();
+        });
+        if spawned.is_err() {
+            *slots.lock().unwrap() += 1;
+            freed.notify_one();
+        }
+    }
+}
+
+/// `url` without its credentials, query and fragment.
+pub(super) fn redacted(url: &str) -> String {
+    let Ok(mut url) = url::Url::parse(url) else {
+        return String::new();
+    };
+    let _ = url.set_username("");
+    let _ = url.set_password(None);
+    url.set_query(None);
+    url.set_fragment(None);
+    url.to_string()
+}
+
+/// The size of the file at `url`, from a HEAD request.
+fn size(url: &str) -> Option<u64> {
+    let mut request = agent()
+        .head(url)
+        .config()
+        .http_status_as_error(false)
         .build()
-        .new_agent();
-    fetch_with_agent(&client, url, temp, expected, partial, check)
+        .header("Accept-Encoding", "identity");
+    if let Some(token) = hub_token(url) {
+        request = request.header("Authorization", format!("Bearer {token}"));
+    }
+    let response = request.call().ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let headers = response.headers();
+    if headers
+        .get("content-encoding")
+        .is_some_and(|encoding| encoding != "identity")
+    {
+        return None;
+    }
+    ["x-linked-size", "content-length"]
+        .into_iter()
+        .find_map(|name| headers.get(name)?.to_str().ok()?.parse().ok())
+        .filter(|&size| size > 0)
 }
 
 fn fetch_with_agent(
@@ -40,12 +140,9 @@ fn fetch_with_agent(
     temp: &mut File,
     expected: Option<&str>,
     partial: Partial,
-    mut check: impl FnMut(Option<(u64, u64)>) -> Result<(), String>,
+    mut check: impl FnMut(Event) -> Result<(), String>,
 ) -> Result<(), String> {
-    let hub = url::Url::parse(url)
-        .ok()
-        .filter(|u| u.scheme() == "https" && u.host_str() == Some("huggingface.co"));
-    let token = hub.as_ref().and_then(|_| std::env::var("HF_TOKEN").ok());
+    let token = hub_token(url);
     let mut completed = temp.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
     let mut total = None;
     let mut etag = partial
@@ -64,7 +161,7 @@ fn fetch_with_agent(
             temp.rewind().map_err(|e| e.to_string())?;
             let mut remaining = completed;
             while remaining > 0 {
-                check(None)?;
+                check(Event::Hashed(completed - remaining))?;
                 let size = remaining.min(buf.len() as u64) as usize;
                 temp.read_exact(&mut buf[..size])
                     .map_err(|e| e.to_string())?;
@@ -80,7 +177,7 @@ fn fetch_with_agent(
     let mut furthest = completed;
 
     loop {
-        check(None)?;
+        check(Event::Check)?;
         let resume = completed > 0
             && identity
             && (resumed || total.is_some_and(|length| completed < length))
@@ -168,6 +265,7 @@ fn fetch_with_agent(
                         attempt = retry(attempt, "invalid partial response")?;
                         continue;
                     }
+                    check(Event::Resumed(completed))?;
                 } else {
                     return Err(format!("unexpected HTTP status {status}"));
                 }
@@ -180,7 +278,7 @@ fn fetch_with_agent(
                     &mut raw
                 };
                 loop {
-                    check(Some((completed, total.unwrap_or(0))))?;
+                    check(Event::Received(completed, total))?;
                     match reader.read(&mut buf) {
                         Ok(0) if total.is_some_and(|size| completed != size) => {
                             break "incomplete download".into();
@@ -198,7 +296,7 @@ fn fetch_with_agent(
                                 }
                                 return Err("SHA-256 mismatch".into());
                             }
-                            return check(None);
+                            return check(Event::Check);
                         }
                         Ok(count) => {
                             if total.is_some_and(|size| count as u64 > size - completed) {

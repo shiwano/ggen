@@ -103,16 +103,16 @@ final class GGenTest extends TestCase
         self::assertFileDoesNotExist($unsaved);
     }
 
-    public function testProgressReportsStatusAndStages(): void
+    public function testProgressReportsStatusAndFraction(): void
     {
         $ggen = $this->start();
         $seen = [];
-        $result = $ggen->generate('krea2/image.generate', self::IMAGE, ['steps' => 3], onProgress: static function (Progress $p) use (&$seen): void {
+        $result = $ggen->generate('krea2/image.generate', self::IMAGE, ['steps' => 40], onProgress: static function (Progress $p) use (&$seen): void {
             $seen[] = $p;
         });
         self::assertSame(256, $result['image']->width ?? null);
         self::assertSame('queued', $seen[0]->status);
-        self::assertNotEmpty(array_filter($seen, static fn(Progress $p): bool => $p->status === 'running' && $p->stage === 'sample' && $p->total === 3));
+        self::assertNotEmpty(array_filter($seen, static fn(Progress $p): bool => $p->status === 'running' && \is_float($p->fraction)));
         $speech = $ggen->generate('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'audios' => [new \SplFileInfo(Support::media('voice.wav'))]]);
         self::assertInstanceOf(Audio::class, $speech['audio']);
         self::assertSame(1, $speech['audio']->channels);
@@ -125,7 +125,7 @@ final class GGenTest extends TestCase
         $ggen = $this->start();
         $cancellation = new Cancellation();
         $error = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p) use ($cancellation): void {
-            if ($p->stage !== null) {
+            if ($p->fraction !== null) {
                 $cancellation->cancel();
             }
         }, cancellation: $cancellation));
@@ -213,7 +213,7 @@ final class GGenTest extends TestCase
         $ggen = $this->start();
         try {
             $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p): void {
-                if ($p->stage !== null) {
+                if ($p->fraction !== null) {
                     throw new \DomainException('callback');
                 }
             });
@@ -277,7 +277,7 @@ final class GGenTest extends TestCase
         }
         $ggen = $this->start();
         $running = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p) use ($ggen): void {
-            if ($p->stage !== null) {
+            if ($p->fraction !== null) {
                 posix_kill($ggen->pid(), SIGKILL);
             }
         }));

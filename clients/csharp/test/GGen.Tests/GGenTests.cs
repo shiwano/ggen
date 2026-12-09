@@ -71,7 +71,7 @@ public class GGenTests
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var seen = new List<GGenProgress>();
         var request = Image(1);
-        request.Params.Steps = 3;
+        request.Params.Steps = 40;
         var image = ggen.GenerateAsync(request, new Reporter<GGenProgress>(p =>
         {
             lock (seen)
@@ -83,7 +83,7 @@ public class GGenTests
         Assert.Equal(256, (await image).Image.Width);
         Assert.Equal(1, (await voice).Audio.Channels);
         Assert.Equal("queued", seen[0].Status);
-        Assert.Contains(seen, p => p.Status == "running" && p.Stage == "sample" && p.Total == 3);
+        Assert.Contains(seen, p => p.Status == "running" && p.Fraction != null);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class GGenTests
             Id = "dropped",
             Progress = new Reporter<GGenProgress>(p =>
             {
-                if (p.Stage != null)
+                if (p.Fraction != null)
                 {
                     cancel.Cancel();
                 }
@@ -227,7 +227,7 @@ public class GGenTests
             Id = "thrown",
             Progress = new Reporter<GGenProgress>(p =>
             {
-                if (p.Stage != null)
+                if (p.Fraction != null)
                 {
                     throw new InvalidOperationException("callback");
                 }

@@ -140,10 +140,10 @@ public sealed class GGenJobOptions
 }
 
 /// <summary>
-/// A job's status and the progress of its stage. <see cref="QueuePosition"/> is set while queued;
-/// <see cref="Stage"/>, <see cref="Completed"/> and <see cref="Total"/> while running.
+/// A job's status. <see cref="QueuePosition"/> is set while queued; <see cref="Fraction"/> is the
+/// progress of <see cref="Status"/> from 0 to 1, or null while unknown.
 /// </summary>
-public sealed record GGenProgress(string Status, int? QueuePosition = null, string? Stage = null, long Completed = 0, long Total = 0);
+public sealed record GGenProgress(string Status, int? QueuePosition = null, double? Fraction = null);
 
 /// <summary>
 /// A <c>ggen session</c> process. It lives until <see cref="CloseAsync"/> or <see cref="DisposeAsync"/>;
@@ -363,7 +363,6 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         }
         var (serial, events) = _session.Submit(id, line);
         var ended = false;
-        var progress = new GGenProgress("queued");
         try
         {
             while (true)
@@ -374,17 +373,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
                 switch (message.Type)
                 {
                     case "status":
-                        progress = new GGenProgress(Json.String(e, "status"), Json.OptInt(e, "queuePosition"));
-                        options.Progress?.Report(progress);
-                        break;
-                    case "progress" when Json.TryGet(e, "progress", out var stage):
-                        progress = progress with
-                        {
-                            Stage = Json.String(stage, "stage"),
-                            Completed = Json.Long(stage, "completed"),
-                            Total = Json.Long(stage, "total"),
-                        };
-                        options.Progress?.Report(progress);
+                        options.Progress?.Report(new GGenProgress(Json.String(e, "status"), Json.OptInt(e, "queuePosition"), Json.OptDouble(e, "fraction")));
                         break;
                     case "log" when Json.TryGet(e, "record", out var record):
                         options.Log?.Report(Errors.ReadRecord(record));

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -92,7 +93,7 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 	opts := []JobOption{
 		WithProgress(func(p Progress) {
 			progress = append(progress, p)
-			if c.Cancel == "onProgress" && p.Stage != "" {
+			if c.Cancel == "onProgress" && p.Fraction != nil {
 				cancel()
 			}
 		}),
@@ -170,18 +171,12 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		contains(t, "request", request, normalize(expect.Request))
 	}
 	if expect.Progress != nil {
-		want := normalize(expect.Progress).(map[string]any)
+		want := normalize(expect.Progress)
 		matched := slices.ContainsFunc(progress, func(p Progress) bool {
 			view := normalize(map[string]any{
-				"status": p.Status, "queuePosition": p.QueuePosition, "stage": p.Stage,
-				"completed": p.Completed, "total": p.Total,
-			}).(map[string]any)
-			for key, value := range want {
-				if !reflect.DeepEqual(view[key], value) {
-					return false
-				}
-			}
-			return true
+				"status": p.Status, "queuePosition": p.QueuePosition, "fraction": p.Fraction,
+			})
+			return len(mismatches("progress", view, want)) == 0
 		})
 		if !matched {
 			t.Errorf("no progress matches %v in %v", want, progress)
@@ -258,25 +253,38 @@ func checkFile(t *testing.T, f *File) {
 // contains checks that actual holds the expected values; {"$type": "integer"} matches any integer.
 func contains(t *testing.T, path string, actual, expected any) {
 	t.Helper()
+	for _, m := range mismatches(path, actual, expected) {
+		t.Error(m)
+	}
+}
+
+func mismatches(path string, actual, expected any) []string {
 	if want, ok := expected.(map[string]any); ok {
 		if want["$type"] == "integer" {
 			n, ok := actual.(float64)
 			if !ok || n != float64(int64(n)) {
-				t.Errorf("%s: want an integer, got %v", path, actual)
+				return []string{fmt.Sprintf("%s: want an integer, got %v", path, actual)}
 			}
-			return
+			return nil
+		}
+		if want["$type"] == "number" {
+			if _, ok := actual.(float64); !ok {
+				return []string{fmt.Sprintf("%s: want a number, got %v", path, actual)}
+			}
+			return nil
 		}
 		got, ok := actual.(map[string]any)
 		if !ok {
-			t.Errorf("%s: want an object, got %v", path, actual)
-			return
+			return []string{fmt.Sprintf("%s: want an object, got %v", path, actual)}
 		}
+		var out []string
 		for key, value := range want {
-			contains(t, path+"."+key, got[key], value)
+			out = append(out, mismatches(path+"."+key, got[key], value)...)
 		}
-		return
+		return out
 	}
 	if !reflect.DeepEqual(actual, expected) {
-		t.Errorf("%s: want %v, got %v", path, expected, actual)
+		return []string{fmt.Sprintf("%s: want %v, got %v", path, expected, actual)}
 	}
+	return nil
 }

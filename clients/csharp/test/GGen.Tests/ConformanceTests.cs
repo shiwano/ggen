@@ -47,7 +47,7 @@ public class ConformanceTests
             Progress = new Reporter<GGenProgress>(p =>
             {
                 progress.Enqueue(p);
-                if (onCancel && p.Stage != null)
+                if (onCancel && p.Fraction != null)
                 {
                     cancel.Cancel();
                 }
@@ -167,11 +167,11 @@ public class ConformanceTests
                 {
                     ["status"] = p.Status,
                     ["queuePosition"] = p.QueuePosition,
-                    ["stage"] = p.Stage,
-                    ["completed"] = p.Completed,
-                    ["total"] = p.Total,
+                    ["fraction"] = p.Fraction,
                 };
-                return wantProgress.EnumerateObject().All(w => Same(view[w.Name], w.Value));
+                var mismatches = new List<string>();
+                Contains(mismatches, "progress", view, wantProgress);
+                return mismatches.Count == 0;
             });
             if (!matched)
             {
@@ -257,7 +257,7 @@ public class ConformanceTests
         return actual != null && JsonNode.DeepEquals(actual, JsonNode.Parse(expected.GetRawText()));
     }
 
-    /// <summary>Checks that <paramref name="actual"/> holds the expected values; <c>{"$type": "integer"}</c> matches any integer.</summary>
+    /// <summary>Checks that <paramref name="actual"/> holds the expected values; <c>{"$type": "integer"}</c> matches any integer, <c>{"$type": "number"}</c> any number.</summary>
     private static void Contains(List<string> failures, string path, JsonNode? actual, JsonElement expected)
     {
         if (expected.ValueKind != JsonValueKind.Object)
@@ -273,6 +273,14 @@ public class ConformanceTests
             if (Number(actual) is not { } n || n % 1 != 0)
             {
                 failures.Add($"{path}: want an integer, got {actual?.ToJsonString() ?? "null"}");
+            }
+            return;
+        }
+        if (expected.TryGetProperty("$type", out type) && type.GetString() == "number")
+        {
+            if (Number(actual) == null)
+            {
+                failures.Add($"{path}: want a number, got {actual?.ToJsonString() ?? "null"}");
             }
             return;
         }

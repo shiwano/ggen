@@ -9,7 +9,7 @@ import subprocess
 import threading
 import uuid
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import IO, Any
 
 from ._binary import Stopped, check_stop
@@ -47,14 +47,12 @@ if hasattr(os, "register_at_fork"):
 
 @dataclass(frozen=True)
 class Progress:
-    """`status` and the `progress` of its stage joined. `queue_position` is set while queued;
-    `stage`, `completed` and `total` while running."""
+    """A `status` event. `queue_position` is set while queued; `fraction` is the progress of
+    `status` from 0 to 1, or None while unknown."""
 
     status: str
     queue_position: int | None = None
-    stage: str | None = None
-    completed: int | None = None
-    total: int | None = None
+    fraction: float | None = None
 
 
 class Cancelled(Exception):
@@ -68,19 +66,17 @@ class JobState:
         self.id = job_id
         self.failure: BaseException | None = None
         self.session: Session | None = None
-        self._progress = Progress(status="queued")
 
     def handle(self, message: Mapping[str, Any]) -> None:
         kind = message.get("type")
         if kind == "status":
-            self._progress = Progress(status=message["status"], queue_position=message.get("queuePosition"))
-            self.notify_progress(self._progress)
-        elif kind == "progress":
-            p = message["progress"]
-            self._progress = replace(
-                self._progress, stage=p.get("stage"), completed=p.get("completed"), total=p.get("total")
+            self.notify_progress(
+                Progress(
+                    status=message["status"],
+                    queue_position=message.get("queuePosition"),
+                    fraction=message.get("fraction"),
+                )
             )
-            self.notify_progress(self._progress)
         elif kind == "log":
             self.notify_log(log_record(message["record"]))
 
@@ -408,7 +404,7 @@ class Session:
             job = self._pending.get(job_id)
         if job is None:
             return
-        if kind in ("status", "progress", "log"):
+        if kind in ("status", "log"):
             if job.failure is None:
                 job.handle(message)
             return

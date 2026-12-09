@@ -84,14 +84,14 @@ def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close(
 
 def test_jobs_run_concurrently_and_report_status_and_progress(g: ggen.GGen) -> None:
     seen: list[ggen.Progress] = []
-    image = g.submit("krea2/image.generate", inputs=IMAGE, params={"steps": 3}, on_progress=seen.append)
+    image = g.submit("krea2/image.generate", inputs=IMAGE, params={"steps": 40}, on_progress=seen.append)
     speech = g.submit(
         "qwen3_tts/audio.speech", inputs={"prompt": "Hello.", "audios": [os.path.join(support.MEDIA, "voice.wav")]}
     )
     assert image.result().image.width == 256
     assert speech.result().audio.channels == 1
     assert seen[0].status == "queued"
-    assert any(p.status == "running" and p.stage == "sample" and p.total == 3 for p in seen)
+    assert any(p.status == "running" and p.fraction is not None for p in seen)
 
 
 def test_generate_from_threads(g: ggen.GGen) -> None:
@@ -106,7 +106,7 @@ def test_a_cancelled_job_raises_cancelled_error(g: ggen.GGen) -> None:
     job: Any = None
 
     def on_progress(p: ggen.Progress) -> None:
-        if p.stage:
+        if p.fraction is not None:
             job.cancel()
 
     job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, on_progress=on_progress)
@@ -133,7 +133,7 @@ def test_an_interrupt_while_generating_cancels_the_job(g: ggen.GGen) -> None:
     running = threading.Event()
 
     def on_progress(p: ggen.Progress) -> None:
-        if p.stage:
+        if p.fraction is not None:
             running.set()
 
     def interrupt() -> None:
@@ -255,7 +255,7 @@ def test_a_progress_callback_that_raises_fails_only_its_own_job(g: ggen.GGen) ->
         pass
 
     def on_progress(p: ggen.Progress) -> None:
-        if p.stage:
+        if p.fraction is not None:
             raise Raised("callback")
 
     job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, on_progress=on_progress)

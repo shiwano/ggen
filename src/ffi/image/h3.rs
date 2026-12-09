@@ -511,7 +511,7 @@ pub(super) fn generate(
     let mut events = Events {
         cancel: CancelContext::Dgl(ctx),
         progress: notify,
-        last_progress: ("load", 0, 0),
+        counting: Counting::Stages,
     };
     let mut result = DglOutput(ptr::null_mut());
     unsafe {

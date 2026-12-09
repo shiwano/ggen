@@ -47,21 +47,17 @@ type answer struct {
 }
 
 type event struct {
-	Type          string       `json:"type"`
-	ID            string       `json:"id"`
-	Health        *Health      `json:"health"`
-	Error         *errorDetail `json:"error"`
-	Status        string       `json:"status"`
-	QueuePosition *int         `json:"queuePosition"`
-	Progress      *struct {
-		Stage     string `json:"stage"`
-		Completed int64  `json:"completed"`
-		Total     int64  `json:"total"`
-	} `json:"progress"`
-	Record  *LogRecord      `json:"record"`
-	Log     []LogRecord     `json:"log"`
-	Outputs []sessionOutput `json:"outputs"`
-	Request json.RawMessage `json:"request"`
+	Type          string          `json:"type"`
+	ID            string          `json:"id"`
+	Health        *Health         `json:"health"`
+	Error         *errorDetail    `json:"error"`
+	Status        string          `json:"status"`
+	QueuePosition *int            `json:"queuePosition"`
+	Fraction      *float64        `json:"fraction"`
+	Record        *LogRecord      `json:"record"`
+	Log           []LogRecord     `json:"log"`
+	Outputs       []sessionOutput `json:"outputs"`
+	Request       json.RawMessage `json:"request"`
 }
 
 // tail keeps the end of what is written to it.
@@ -265,7 +261,7 @@ func (s *session) receive(e *event) {
 		return
 	}
 	switch e.Type {
-	case "status", "progress", "log":
+	case "status", "log":
 		j.notify(e)
 	case "succeeded":
 		s.settle(e.ID)
@@ -372,15 +368,6 @@ func (s *session) close() {
 	s.mu.Unlock()
 	s.endInput()
 	<-s.done
-}
-
-func (s *session) closed() bool {
-	select {
-	case <-s.done:
-		return true
-	default:
-		return false
-	}
 }
 
 // job is a submitted job. Its events wait in a queue for the goroutine that submitted it.
