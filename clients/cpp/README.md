@@ -7,7 +7,7 @@ It is a CMake package for C++20 and CMake 3.21 or later:
 ```cmake
 include(FetchContent)
 FetchContent_Declare(ggen
-  URL https://github.com/shiwano/ggen/archive/refs/tags/clients/cpp/v0.1.4.tar.gz
+  URL https://github.com/shiwano/ggen/archive/refs/tags/clients/cpp/v0.1.5.tar.gz
   SOURCE_SUBDIR clients/cpp)
 FetchContent_MakeAvailable(ggen)
 
