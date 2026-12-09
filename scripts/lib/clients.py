@@ -1,5 +1,6 @@
 import json
 import re
+import subprocess
 import tomllib
 import urllib.error
 import urllib.request
@@ -90,8 +91,19 @@ def php(root: Path) -> Package:
 
 
 def unpublished(name: str) -> set[str]:
-    """A package whose tag is its release has no registry."""
     return set()
+
+
+def git_tags_published(name: str) -> set[str]:
+    prefix = "refs/tags/clients/cpp/v"
+    listed = subprocess.run(
+        ["git", "ls-remote", "--tags", "origin", prefix + "*"],
+        cwd=Path(__file__).resolve().parents[2],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return {line.split(prefix, 1)[1].removesuffix("^{}") for line in listed.splitlines() if prefix in line}
 
 
 def npm_published(name: str) -> set[str]:
@@ -167,7 +179,7 @@ CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] 
     "python": (python, pypi_published),
     "rust": (rust, crates_published),
     "csharp": (csharp, nuget_published),
-    "cpp": (cpp, unpublished),
+    "cpp": (cpp, git_tags_published),
     "php": (php, unpublished),
 }
 
