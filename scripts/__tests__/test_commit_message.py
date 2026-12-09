@@ -115,6 +115,7 @@ class CommitMessageTest(unittest.TestCase):
         self.assertEqual(commit_scope(["README.md", "flake.nix"]), "ggen")
         self.assertEqual(commit_scope(["clients/go/client.go", "Makefile"]), "go")
         self.assertEqual(commit_scope([".agents/skills/ggen-engine-update/SKILL.md", "clients/go/client.go"]), "go")
+        self.assertEqual(commit_scope(["tests/docs.rs", "clients/java/build.gradle.kts"]), "java")
         self.assertEqual(commit_scope(["Cargo.toml", "clients/rust/src/lib.rs"]), "ggen")
         with self.assertRaises(ValueError):
             commit_scope(["engines/audio.cpp", "Makefile"])

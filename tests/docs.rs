@@ -274,6 +274,13 @@ fn readme_requirements_match_client_manifests() {
             ),
         ),
         (
+            "Java",
+            format!(
+                "Java {}+",
+                declared("clients/java/build.gradle.kts", "options.release = ", "\n")
+            ),
+        ),
+        (
             "Unity",
             format!(
                 "Unity {}+",

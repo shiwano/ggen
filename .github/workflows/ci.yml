@@ -24,6 +24,7 @@ jobs:
       rust: ${{ steps.diff.outputs.rust }}
       csharp: ${{ steps.diff.outputs.csharp }}
       cpp: ${{ steps.diff.outputs.cpp }}
+      java: ${{ steps.diff.outputs.java }}
       php: ${{ steps.diff.outputs.php }}
       unity: ${{ steps.diff.outputs.unity }}
       unreal: ${{ steps.diff.outputs.unreal }}
@@ -66,6 +67,7 @@ jobs:
             client rust '^clients/rust/|^README\.md$'
             client csharp '^clients/csharp/|^README\.md$'
             client cpp '^clients/cpp/|^README\.md$'
+            client java '^clients/java/|^README\.md$'
             client php '^clients/php/|^README\.md$|^composer\.json$'
             client unity '^clients/unity/|^clients/csharp/|^README\.md$'
             client unreal '^clients/unreal/|^clients/cpp/|^README\.md$'
@@ -408,6 +410,34 @@ jobs:
       - run: |
           chmod +x ../../target/debug/ggen
           dotnet test GGen.slnx --no-build
+  java:
+    needs: [changes, server]
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        java: ["21", "27"]
+    defaults:
+      run:
+        working-directory: clients/java
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - if: matrix.java == '21'
+        run: |
+          ./gradlew --no-daemon generate
+          git diff --exit-code src/generated
+          ./gradlew --no-daemon lint
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - run: |
+          chmod +x ../../target/debug/ggen
+          ./gradlew --no-daemon test
   unity:
     needs: changes
     if: needs.changes.outputs.unity == 'true'

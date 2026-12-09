@@ -1,0 +1,185 @@
+// Generated from openapi.json by `./gradlew generate`. Do not edit.
+
+package io.github.shiwano.ggen;
+
+/** A request of {@code qwen3_tts:voicedesign/audio.speech}. */
+public final class Qwen3TtsVoicedesignAudioSpeech
+    extends GGenRequest<Qwen3TtsVoicedesignAudioSpeech.Result> {
+  private Inputs inputs = new Inputs();
+  private Params params = new Params();
+  private GGenAudioFormats formats;
+  private Components components;
+
+  /** An empty request. */
+  public Qwen3TtsVoicedesignAudioSpeech() {}
+
+  /** The inputs. */
+  public Inputs inputs() {
+    return inputs;
+  }
+
+  /** Sets the inputs. */
+  public Qwen3TtsVoicedesignAudioSpeech inputs(Inputs inputs) {
+    this.inputs = inputs;
+    return this;
+  }
+
+  /** The params. */
+  public Params params() {
+    return params;
+  }
+
+  /** Sets the params. */
+  public Qwen3TtsVoicedesignAudioSpeech params(Params params) {
+    this.params = params;
+    return this;
+  }
+
+  /** The output formats, or null for the default. */
+  public GGenAudioFormats formats() {
+    return formats;
+  }
+
+  /** Sets the output formats. */
+  public Qwen3TtsVoicedesignAudioSpeech formats(GGenAudioFormats formats) {
+    this.formats = formats;
+    return this;
+  }
+
+  /** The components that replace the defaults, or null. */
+  public Components components() {
+    return components;
+  }
+
+  /** Sets the components that replace the defaults. */
+  public Qwen3TtsVoicedesignAudioSpeech components(Components components) {
+    this.components = components;
+    return this;
+  }
+
+  @Override
+  com.fasterxml.jackson.databind.node.ObjectNode encode() {
+    return withKind("qwen3_tts:voicedesign/audio.speech", Json.MAPPER.valueToTree(this));
+  }
+
+  @Override
+  Result decode(GGenResult result) {
+    return new Result(
+        result.take(GGenAudio.class, "audio"),
+        Json.convert(result.request(), Qwen3TtsVoicedesignAudioSpeech.class));
+  }
+
+  /** The inputs of {@code qwen3_tts:voicedesign/audio.speech}. */
+  public static final class Inputs {
+    private String instruct;
+    private String prompt;
+
+    /** No values. */
+    public Inputs() {}
+
+    /** The value of {@code instruct}, or null. */
+    public String instruct() {
+      return instruct;
+    }
+
+    /** Sets {@code instruct}. */
+    public Inputs instruct(String instruct) {
+      this.instruct = instruct;
+      return this;
+    }
+
+    /** The value of {@code prompt}, or null. */
+    public String prompt() {
+      return prompt;
+    }
+
+    /** Sets {@code prompt}. */
+    public Inputs prompt(String prompt) {
+      this.prompt = prompt;
+      return this;
+    }
+  }
+
+  /** The params of {@code qwen3_tts:voicedesign/audio.speech}; null takes the default. */
+  public static final class Params {
+    private String language;
+    private Integer maxTokens;
+    private Long seed;
+
+    /** No values. */
+    public Params() {}
+
+    /** The value of {@code language}, or null. */
+    public String language() {
+      return language;
+    }
+
+    /** Sets {@code language}. */
+    public Params language(String language) {
+      this.language = language;
+      return this;
+    }
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Params maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
+      return this;
+    }
+
+    /** The value of {@code seed}, or null. */
+    public Long seed() {
+      return seed;
+    }
+
+    /** Sets {@code seed}. */
+    public Params seed(long seed) {
+      this.seed = seed;
+      return this;
+    }
+  }
+
+  /** The components of {@code qwen3_tts:voicedesign/audio.speech}; null takes the default. */
+  public static final class Components {
+    private GGenComponent model;
+
+    /** No components. */
+    public Components() {}
+
+    /** The value of {@code model}, or null. */
+    public GGenComponent model() {
+      return model;
+    }
+
+    /** Sets {@code model}. */
+    public Components model(GGenComponent model) {
+      this.model = model;
+      return this;
+    }
+  }
+
+  /** The result of {@code qwen3_tts:voicedesign/audio.speech}. */
+  public static final class Result {
+    private final GGenAudio audio;
+    private final Qwen3TtsVoicedesignAudioSpeech request;
+
+    Result(GGenAudio audio, Qwen3TtsVoicedesignAudioSpeech request) {
+      this.audio = audio;
+      this.request = request;
+    }
+
+    /** The output {@code audio}. */
+    public GGenAudio audio() {
+      return audio;
+    }
+
+    /** The request as run, with defaults and the seed filled in. */
+    public Qwen3TtsVoicedesignAudioSpeech request() {
+      return request;
+    }
+  }
+}

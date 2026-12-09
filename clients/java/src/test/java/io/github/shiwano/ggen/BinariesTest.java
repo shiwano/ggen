@@ -1,0 +1,515 @@
+package io.github.shiwano.ggen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.io.TempDir;
+
+class BinariesTest {
+  @TempDir Path temp;
+
+  /** The release server of the cases. */
+  static final class Release implements AutoCloseable {
+    final HttpServer server;
+    final Map<String, byte[]> files;
+    final List<String> requests = new ArrayList<>();
+    int status;
+    byte[] body;
+    boolean served;
+
+    Release(Map<String, byte[]> files) throws IOException {
+      this.files = files;
+      server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+      server.createContext(
+          "/",
+          exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            int code = 404;
+            byte[] content = new byte[0];
+            synchronized (this) {
+              requests.add(path);
+              if (path.equals("/v" + GGenVersion.SERVER + "/manifest.json")) {
+                if (served) {
+                  code = status;
+                  content = body;
+                }
+              } else if (path.startsWith("/status/")) {
+                code = Integer.parseInt(path.substring("/status/".length()));
+              } else if (files.containsKey(path)) {
+                code = 200;
+                content = files.get(path);
+              }
+            }
+            exchange.sendResponseHeaders(code, content.length == 0 ? -1 : content.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+              out.write(content);
+            }
+          });
+      server.start();
+    }
+
+    String url() {
+      return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    ObjectNode entry(JsonNode spec, Function<String, String> path) {
+      String name;
+      String digest = null;
+      if (spec.isTextual()) {
+        name = spec.asText();
+      } else {
+        if (spec.has("status")) {
+          return Json.MAPPER
+              .createObjectNode()
+              .put("url", url() + "/status/" + spec.get("status").asInt())
+              .put("sha256", "0".repeat(64))
+              .put("size", 1);
+        }
+        name = spec.get("archive").asText();
+        digest = spec.path("sha256").asText(null);
+      }
+      byte[] content = files.get(path.apply(name));
+      return Json.MAPPER
+          .createObjectNode()
+          .put("url", url() + path.apply(name))
+          .put("sha256", digest != null ? digest : sha256(content))
+          .put("size", content.length);
+    }
+
+    ObjectNode manifestOf(JsonNode spec, String platform) {
+      ObjectNode archives = Json.MAPPER.createObjectNode();
+      spec.path("archives")
+          .properties()
+          .forEach(e ->
+              archives.set(
+                  platform + "-" + e.getKey(),
+                  entry(e.getValue(), name -> "/archives/" + name + ".zip")));
+      ObjectNode manifest =
+          Json.MAPPER
+              .createObjectNode()
+              .put("version", spec.path("version").asText(GGenVersion.SERVER));
+      manifest.set("archives", archives);
+      if (spec.has("probe")) {
+        ObjectNode probes = Json.MAPPER.createObjectNode();
+        probes.set(platform, entry(spec.get("probe"), name -> "/binaries/" + name));
+        manifest.set("probes", probes);
+      }
+      return manifest;
+    }
+
+    @Override
+    public void close() {
+      server.stop(0);
+    }
+  }
+
+  static String sha256(byte[] content) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  static byte[] script(JsonNode binary) {
+    List<String> lines = new ArrayList<>(List.of("#!/bin/sh"));
+    if (binary.path("probe").asBoolean()) {
+      lines.add("[ $# -eq 0 ] || exit 2");
+    }
+    if (binary.has("exit")) {
+      lines.add("exit " + binary.get("exit").asInt());
+    }
+    ArrayNode devices = Json.MAPPER.createArrayNode();
+    for (JsonNode b : binary.path("devices")) {
+      devices
+          .addObject()
+          .put("backend", b.asText())
+          .put("index", 0)
+          .put("name", b.asText())
+          .put("memoryTotal", 1);
+    }
+    ObjectNode listed = Json.MAPPER.createObjectNode();
+    listed.set("devices", devices);
+    lines.add(
+        "[ \"$1\" = --version ] && { echo \"ggen "
+            + binary.path("version").asText(GGenVersion.SERVER)
+            + "\"; exit; }");
+    lines.add("echo '" + listed + "'");
+    return (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8);
+  }
+
+  Map<String, byte[]> files(JsonNode fixtures) throws IOException {
+    Map<String, byte[]> files = new HashMap<>();
+    JsonNode binaries = fixtures.get("binaries");
+    binaries.properties().forEach(e -> files.put("/binaries/" + e.getKey(), script(e.getValue())));
+    for (var archive : fixtures.get("archives").properties()) {
+      Path zip = Files.createTempDirectory(temp, "zip").resolve("archive.zip");
+      try (FileSystem fs =
+          FileSystems.newFileSystem(
+              zip, Map.of("create", "true", "enablePosixFileAttributes", "true"))) {
+        for (var entry : new TreeMap<>(toMap(archive.getValue())).entrySet()) {
+          Path target = fs.getPath(entry.getKey());
+          if (target.getParent() != null) {
+            Files.createDirectories(target.getParent());
+          }
+          JsonNode spec = entry.getValue();
+          if (spec.isTextual()) {
+            Files.write(target, script(binaries.get(spec.asText())));
+            Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rwxr-xr-x"));
+          } else {
+            Files.writeString(target, spec.get("text").asText());
+            Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rw-r--r--"));
+          }
+        }
+      }
+      files.put("/archives/" + archive.getKey() + ".zip", Files.readAllBytes(zip));
+    }
+    return files;
+  }
+
+  private static Map<String, JsonNode> toMap(JsonNode node) {
+    Map<String, JsonNode> map = new HashMap<>();
+    node.properties().forEach(e -> map.put(e.getKey(), e.getValue()));
+    return map;
+  }
+
+  @TestFactory
+  Stream<DynamicTest> binaries() throws IOException {
+    JsonNode fixtures =
+        Json.MAPPER.readTree(Support.ROOT.resolve("tests/conformance/binaries.json").toFile());
+    String platform = Binaries.platform();
+    Map<String, byte[]> files = files(fixtures);
+    Path runner = Support.testBinaryDir(temp.resolve("runner"));
+    List<DynamicTest> tests = new ArrayList<>();
+    int index = 0;
+    for (JsonNode c : fixtures.get("cases")) {
+      Path dir = temp.resolve("case" + index++);
+      tests.add(
+          DynamicTest.dynamicTest(
+              c.get("name").asText(),
+              () -> {
+                for (JsonNode prefix : c.path("skip")) {
+                  Assumptions.assumeFalse(
+                      platform.startsWith(prefix.asText()), "not on " + platform);
+                }
+                try (Release release = new Release(files)) {
+                  for (JsonNode raw : c.get("steps")) {
+                    String text =
+                        raw.toString()
+                            .replace("{platform}", platform)
+                            .replace("{version}", GGenVersion.SERVER)
+                            .replace("{binaryDir}", dir.toString().replace('\\', '/'));
+                    step(release, Json.MAPPER.readTree(text), dir, platform, runner);
+                  }
+                }
+              }));
+    }
+    return tests.stream();
+  }
+
+  private void step(Release release, JsonNode s, Path dir, String platform, Path runner)
+      throws Exception {
+    if (s.has("release")) {
+      JsonNode spec = s.get("release");
+      synchronized (release) {
+        release.served = true;
+        if (spec.has("status")) {
+          release.status = spec.get("status").asInt();
+          release.body = new byte[0];
+        } else {
+          release.status = 200;
+          release.body = Json.MAPPER.writeValueAsBytes(release.manifestOf(spec, platform));
+        }
+      }
+    }
+    if (s.has("save")) {
+      Files.createDirectories(dir);
+      Files.write(
+          dir.resolve("manifest.json"),
+          Json.MAPPER.writeValueAsBytes(release.manifestOf(s.get("save"), platform)));
+    }
+    for (var write : s.path("write").properties()) {
+      Files.writeString(dir.resolve(write.getKey()), write.getValue().asText());
+    }
+    if (s.has("remove")) {
+      Binaries.deleteRecursively(dir.resolve(s.get("remove").asText()));
+    }
+    synchronized (release) {
+      release.requests.clear();
+    }
+
+    AtomicReference<GGenDownloadProgress> downloaded = new AtomicReference<>();
+    Resolver.Resolved resolved = null;
+    List<GGenDevice> listed = null;
+    Path path = null;
+    GGenException error = null;
+    try {
+      if (s.has("resolve")) {
+        JsonNode r = s.get("resolve");
+        String backend = r.path("backend").asText("auto");
+        resolved =
+            Resolver.resolve(
+                new BinaryOptions(
+                    dir, r.path("download").asBoolean(true), downloaded::set, release.url()),
+                backend.equals("auto") ? null : GGenBackend.of(backend));
+        path = resolved.path();
+      } else if (s.has("listDevices")) {
+        listed =
+            Resolver.listDevices(
+                new BinaryOptions(
+                    dir,
+                    s.get("listDevices").path("download").asBoolean(true),
+                    downloaded::set,
+                    release.url()));
+      } else if (s.has("bundle")) {
+        JsonNode b = s.get("bundle");
+        GGenBundleOptions options =
+            new GGenBundleOptions().modelDir(Files.createTempDirectory(temp, "models"));
+        for (JsonNode model : b.path("models")) {
+          if (model.isTextual()) {
+            options.models(model.asText());
+          } else {
+            options.models(Json.convert(model, FetchModel.class).request());
+          }
+        }
+        if (b.has("platform")) {
+          options.platform(b.get("platform").asText());
+        }
+        if (b.has("backends")) {
+          List<GGenBackend> backends = new ArrayList<>();
+          b.get("backends").forEach(name -> backends.add(GGenBackend.of(name.asText())));
+          options.backends(backends.toArray(GGenBackend[]::new)).binaryDir(dir);
+        }
+        GGen.bundle(options, runner, GGenBackend.CPU, release.url(), "fake");
+      } else if (s.has("defaultBinaryDir")) {
+        JsonNode d = s.get("defaultBinaryDir");
+        JsonNode env = d.path("env");
+        path =
+            Binaries.defaultBinaryDir(
+                d.get("version").asText(),
+                name ->
+                    env.has(name)
+                        ? (env.get(name).isNull() ? null : env.get(name).asText())
+                        : System.getenv(name));
+      }
+    } catch (GGenException e) {
+      error = e;
+    }
+
+    JsonNode e = s.path("expect");
+    if (e.has("error")) {
+      JsonNode want = e.get("error");
+      assertInstanceOf(GGenException.class, error, "want " + want);
+      assertEquals(
+          GGenErrorCode.valueOf(want.get("code").asText()), error.code(), error.getMessage());
+      if (want.has("message")) {
+        assertTrue(
+            Pattern.compile(want.get("message").asText()).matcher(error.getMessage()).find(),
+            error.getMessage() + " does not match " + want.get("message"));
+      }
+    } else if (error != null) {
+      throw error;
+    }
+    if (e.has("backend")) {
+      assertEquals(e.get("backend").asText(), resolved.backend().value());
+    }
+    if (e.has("path")) {
+      assertEquals(Path.of(e.get("path").asText()).normalize(), path.normalize());
+      if (s.has("resolve") && !Binaries.isWindows()) {
+        assertTrue(Files.isExecutable(path), path + " is not executable");
+      }
+    }
+    if (e.has("devices")) {
+      List<GGenDevice> want = new ArrayList<>();
+      e.get("devices")
+          .forEach(b -> want.add(new GGenDevice(GGenBackend.of(b.asText()), 0, b.asText(), 1)));
+      assertEquals(want, listed);
+    }
+    for (var file : e.path("files").properties()) {
+      assertEquals(
+          file.getValue().asText(), Files.readString(dir.resolve(file.getKey())), file.getKey());
+    }
+    if (e.has("downloaded")) {
+      long size = release.files.get("/archives/" + e.get("downloaded").asText() + ".zip").length;
+      GGenDownloadProgress last = downloaded.get();
+      assertTrue(
+          last != null && last.completed() == size && last.total() == size, "downloaded: " + last);
+    }
+    if (e.has("requests")) {
+      List<String> want = new ArrayList<>();
+      e.get("requests").forEach(r -> want.add(r.asText()));
+      synchronized (release) {
+        assertEquals(want, release.requests);
+      }
+    }
+    if (e.has("entries")) {
+      TreeSet<String> want = new TreeSet<>();
+      e.get("entries").forEach(n -> want.add(n.asText()));
+      TreeSet<String> got = new TreeSet<>();
+      if (Files.isDirectory(dir)) {
+        try (Stream<Path> names = Files.list(dir)) {
+          names.forEach(p -> got.add(p.getFileName().toString()));
+        }
+      }
+      assertEquals(want, got);
+    }
+    if (e.has("saved")) {
+      assertEquals(
+          release.manifestOf(e.get("saved"), platform),
+          Json.MAPPER.readTree(dir.resolve("manifest.json").toFile()));
+    }
+  }
+
+  /** A model of a bundle step: a kind with components. */
+  record FetchModel(String kind, Map<String, GGenComponentWithLoras> components) {
+    GGenFetchRequest request() {
+      return new GGenFetchRequest(kind).components(components);
+    }
+  }
+
+  @Test
+  void aProbeWithASpaceInItsPathRunsWithoutArguments() throws Exception {
+    Assumptions.assumeFalse(Binaries.isWindows(), "a shell script binary");
+    Path dir = Files.createDirectories(temp.resolve("with space"));
+    Path probe = dir.resolve("a probe");
+    Files.writeString(
+        probe,
+        "#!/bin/sh\n[ $# -eq 0 ] || exit 2\n"
+            + "echo '{\"devices\":[{\"backend\":\"cpu\",\"index\":0,\"name\":\"cpu\",\"memoryTotal\":1}]}'\n");
+    Files.setPosixFilePermissions(probe, PosixFilePermissions.fromString("rwxr-xr-x"));
+    assertEquals(
+        List.of(new GGenDevice(GGenBackend.CPU, 0, "cpu", 1)), Binaries.probeDevices(probe));
+  }
+
+  @Test
+  void aSavedManifestWithInvalidUtf8IsUnreadable() throws Exception {
+    byte[] text =
+        ("{\"version\":\""
+                + GGenVersion.SERVER
+                + "\",\"archives\":{\"x\":{\"url\":\"http://a/\u0000\",\"sha256\":\""
+                + "0".repeat(64)
+                + "\",\"size\":1}}}")
+            .getBytes(StandardCharsets.UTF_8);
+    int at = new String(text, StandardCharsets.UTF_8).indexOf('\u0000');
+    text[at] = (byte) 0xff;
+    Files.write(temp.resolve("manifest.json"), text);
+    assertNull(Binaries.savedManifest(temp, GGenVersion.SERVER));
+  }
+
+  @Test
+  void aSavedManifestWithAUrlWithoutAHostIsUnreadable() throws Exception {
+    for (String url : List.of("https://", "https:///x", "http://a b/")) {
+      Files.writeString(
+          temp.resolve("manifest.json"),
+          "{\"version\":\""
+              + GGenVersion.SERVER
+              + "\",\"archives\":{\"x\":{\"url\":\""
+              + url
+              + "\",\"sha256\":\""
+              + "0".repeat(64)
+              + "\",\"size\":1}}}");
+      assertNull(Binaries.savedManifest(temp, GGenVersion.SERVER), url);
+    }
+  }
+
+  @Test
+  void thePackageRunsTheServerOfThisTreeAndSharesItsMajorAndMinor() throws Exception {
+    String cargo = Files.readString(Support.ROOT.resolve("Cargo.toml"));
+    var match =
+        Pattern.compile("(?ms)^\\[package\\][^\\[]*?^version = \"([^\"]+)\"").matcher(cargo);
+    assertTrue(match.find());
+    assertEquals(match.group(1), GGenVersion.SERVER);
+    String[] client = GGenVersion.VERSION.split("\\.");
+    String[] server = GGenVersion.SERVER.split("\\.");
+    assertTrue(
+        client[0].equals(server[0])
+            && client[1].equals(server[1])
+            && Integer.parseInt(client[2]) >= Integer.parseInt(server[2]),
+        "VERSION "
+            + GGenVersion.VERSION
+            + " must keep the major and minor of SERVER and a patch not below it");
+  }
+
+  @Test
+  void anInterruptStopsTheDownload() throws Exception {
+    CountDownLatch requested = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    HttpServer stalled =
+        HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    stalled.createContext(
+        "/",
+        exchange -> {
+          requested.countDown();
+          try {
+            release.await();
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+          exchange.close();
+        });
+    stalled.start();
+    try {
+      AtomicReference<Throwable> outcome = new AtomicReference<>();
+      Thread thread =
+          Thread.ofPlatform()
+              .start(() -> {
+                try {
+                  Resolver.resolve(
+                      new BinaryOptions(
+                          temp, true, null, "http://127.0.0.1:" + stalled.getAddress().getPort()),
+                      GGenBackend.CPU);
+                  outcome.set(new AssertionError("resolved"));
+                } catch (Throwable t) {
+                  outcome.set(t);
+                }
+              });
+      requested.await();
+      thread.interrupt();
+      thread.join();
+      assertInstanceOf(InterruptedException.class, outcome.get(), String.valueOf(outcome.get()));
+    } finally {
+      release.countDown();
+      stalled.stop(0);
+    }
+  }
+
+  @Test
+  void theDefaultBinaryDirWithoutAHomeVariableIsUnderUserHome() {
+    assertEquals(
+        Path.of(System.getProperty("user.home"), ".cache", "ggen", "bin", "1.2.3"),
+        Binaries.defaultBinaryDir("1.2.3", name -> null));
+  }
+}

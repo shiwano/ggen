@@ -22,6 +22,7 @@ SHARED = (
     "README.md",
     "flake.lock",
     "flake.nix",
+    "tests/docs.rs",
 )
 ATTRIBUTION = re.compile(r"(?:co-authored-by:|generated[- ](?:by|with)\b)", re.I | re.ASCII)
 SCISSORS = re.compile(r"# -+ >8 -+")

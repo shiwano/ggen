@@ -1,0 +1,46 @@
+// Generated from openapi.json by `./gradlew generate`. Do not edit.
+
+package io.github.shiwano.ggen;
+
+import java.util.List;
+import java.util.Map;
+
+final class Kinds {
+  /** The input keys of each kind that hold files. */
+  static final Map<String, List<String>> MEDIA_INPUTS =
+      Map.ofEntries(
+          Map.entry("ace_step/audio.generate", List.of()),
+          Map.entry("anima/image.generate", List.of()),
+          Map.entry("fibo2/image.edit", List.of("images")),
+          Map.entry("fibo2/image.generate", List.of()),
+          Map.entry("fish_drama3/audio.speech", List.of("audios")),
+          Map.entry("flux3/image.edit", List.of("images")),
+          Map.entry("flux3/image.generate", List.of()),
+          Map.entry("ideogram4/image.generate", List.of()),
+          Map.entry("irodori_tts/audio.speech", List.of("audios")),
+          Map.entry("kandinsky_imagesr/image.upscale", List.of("images")),
+          Map.entry("krea2/image.generate", List.of()),
+          Map.entry("ltx2/video.generate", List.of("images")),
+          Map.entry("minimax_h3/video.generate", List.of("images")),
+          Map.entry(
+              "minimax_h3:ref2va/video.generate",
+              List.of("audios", "guideAudios", "guideImages", "images", "videos")),
+          Map.entry("minimax_h3_image/image.edit", List.of("images")),
+          Map.entry("minimax_music3/audio.generate", List.of()),
+          Map.entry("moss_image/image.generate", List.of()),
+          Map.entry("moss_soundeffect/audio.generate", List.of()),
+          Map.entry("qwen3_tts/audio.speech", List.of("audios")),
+          Map.entry("qwen3_tts:voicedesign/audio.speech", List.of()),
+          Map.entry("qwen_image_2_1/image.edit", List.of("images")),
+          Map.entry("qwen_image_2_1/image.generate", List.of()),
+          Map.entry("relay_vsr/video.upscale", List.of("videos")),
+          Map.entry("seedvr2/video.upscale", List.of("videos")),
+          Map.entry("stable_audio/audio.generate", List.of()),
+          Map.entry("voxcpm2/audio.speech", List.of("audios")),
+          Map.entry("yue2/audio.generate", List.of()),
+          Map.entry("z_image/image.generate", List.of()),
+          Map.entry("zonos2/audio.speech", List.of("audios")),
+          Map.entry("zonos3/audio.speech", List.of("audios")));
+
+  private Kinds() {}
+}

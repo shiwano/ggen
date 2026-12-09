@@ -1,0 +1,110 @@
+package io.github.shiwano.ggen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.Map;
+
+/** Matching of the expectations of the conformance cases. */
+final class Conformance {
+  private Conformance() {}
+
+  /** Checks that {@code actual} holds the expected values; {"$type": "integer"} matches any. */
+  static void contains(String path, JsonNode actual, JsonNode expected) {
+    String mismatch = mismatch(path, actual, expected);
+    if (mismatch != null) {
+      fail(mismatch);
+    }
+  }
+
+  static boolean matches(JsonNode actual, JsonNode expected) {
+    return mismatch("", actual, expected) == null;
+  }
+
+  private static String mismatch(String path, JsonNode actual, JsonNode expected) {
+    if (expected.isObject()) {
+      if ("integer".equals(expected.path("$type").asText(null))) {
+        return actual != null && actual.isNumber() && isIntegral(actual.decimalValue())
+            ? null
+            : path + ": want an integer, got " + actual;
+      }
+      if (actual == null || !actual.isObject()) {
+        return path + ": want an object, got " + actual;
+      }
+      for (Map.Entry<String, JsonNode> field : expected.properties()) {
+        String m =
+            mismatch(path + "." + field.getKey(), actual.get(field.getKey()), field.getValue());
+        if (m != null) {
+          return m;
+        }
+      }
+      return null;
+    }
+    if (expected.isNumber() && actual != null && actual.isNumber()) {
+      return expected.decimalValue().compareTo(actual.decimalValue()) == 0
+          ? null
+          : path + ": want " + expected + ", got " + actual;
+    }
+    return expected.equals(actual) ? null : path + ": want " + expected + ", got " + actual;
+  }
+
+  private static boolean isIntegral(BigDecimal value) {
+    return value.stripTrailingZeros().scale() <= 0;
+  }
+
+  static ObjectNode view(GGenOutput output) {
+    ObjectNode view = Json.MAPPER.createObjectNode().put("mediaType", output.mediaType());
+    switch (output) {
+      case GGenImage o ->
+          view.put("type", "image").put("width", o.width()).put("height", o.height());
+      case GGenAudio o ->
+          view.put("type", "audio").put("sampleRate", o.sampleRate()).put("channels", o.channels());
+      case GGenVideo o -> {
+        view.put("type", "video")
+            .put("width", o.width())
+            .put("height", o.height())
+            .put("fps", o.fps())
+            .put("count", o.count());
+        view.set("audio", Json.MAPPER.valueToTree(o.audio()));
+      }
+      case GGenImages o ->
+          view.put("type", "images")
+              .put("count", o.count())
+              .put("width", o.width())
+              .put("height", o.height())
+              .put("fps", o.fps());
+    }
+    return view;
+  }
+
+  static void checkFile(GGenFile file) throws IOException {
+    byte[] data = file.bytes();
+    assertEquals(file.size(), data.length, file.name() + ": size");
+    MessageDigest digest;
+    try {
+      digest = MessageDigest.getInstance("SHA-256");
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+    assertEquals(file.sha256(), HexFormat.of().formatHex(digest.digest(data)), file.name());
+  }
+
+  static void checkFiles(GGenOutput output) throws IOException {
+    if (output instanceof GGenFile file) {
+      checkFile(file);
+    } else if (output instanceof GGenImages images) {
+      assertTrue(!images.items().isEmpty(), images.name() + ": no items");
+      for (GGenImage item : images.items()) {
+        checkFile(item);
+      }
+    }
+  }
+}

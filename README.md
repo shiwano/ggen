@@ -45,7 +45,8 @@ await audio.save("speech.wav");
 | [Rust](clients/rust/)             | `cargo add ggen-rs`                                                   | Rust 1.89+                   |
 | [C#](clients/csharp/)             | `dotnet add package GGen`                                             | .NET 8+ or .NET Standard 2.1 |
 | [C++](clients/cpp/)               | CMake `FetchContent`                                                  | C++20, CMake 3.21+           |
-| [Unity](clients/unity/)           | `io.github.shiwano.ggen.unity` from a scoped registry                 | Unity 6000.0+                |
+| [Java](clients/java/)             | `io.github.shiwano:ggen` from Maven Central                           | Java 21+                     |
+| [Unity](clients/unity/)           | `io.github.shiwano.ggen.unity` from npm                               | Unity 6000.0+                |
 | [Unreal](clients/unreal/)         | `GGen` plugin from the releases                                       | Unreal Engine 5.5+           |
 | Shell                             | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
 
@@ -268,6 +269,33 @@ auto steam = g.generate("ltx2/video.generate", {
     },
 });
 steam.at("video").save("teapot.webm");
+```
+
+### Java
+
+```java
+try (var ggen = GGen.open()) {
+  var teapot =
+      ggen.generate(
+          new Krea2ImageGenerate()
+              .inputs(
+                  new Krea2ImageGenerate.Inputs()
+                      .prompt("A white ceramic teapot.")
+                      .width(1280)
+                      .height(720)));
+  teapot.image().save("teapot.png");
+
+  var steam =
+      ggen.generate(
+          new Ltx2VideoGenerate()
+              .inputs(
+                  new Ltx2VideoGenerate.Inputs()
+                      .prompt("Steam rises from the spout of the teapot.")
+                      .images("teapot.png")
+                      .width(768)
+                      .height(448)));
+  steam.video().save("teapot.webm");
+}
 ```
 
 ### Unity

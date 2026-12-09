@@ -1,0 +1,189 @@
+package io.github.shiwano.ggen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.io.TempDir;
+
+class ConformanceTest {
+  @TempDir static Path temp;
+  private static GGen ggen;
+
+  @BeforeAll
+  static void open() throws Exception {
+    ggen = Support.openFake(temp);
+  }
+
+  @AfterAll
+  static void close() {
+    ggen.close();
+  }
+
+  @TestFactory
+  Stream<DynamicTest> cases() throws Exception {
+    JsonNode file =
+        Json.MAPPER.readTree(Support.ROOT.resolve("tests/conformance/cases.json").toFile());
+    List<DynamicTest> tests = new ArrayList<>();
+    for (JsonNode c : file.get("cases")) {
+      tests.add(DynamicTest.dynamicTest(c.get("name").asText(), () -> run(c)));
+    }
+    return tests.stream();
+  }
+
+  private static Object resolveMedia(JsonNode value) {
+    if (value.isArray()) {
+      List<Object> out = new ArrayList<>();
+      value.forEach(item -> out.add(resolveMedia(item)));
+      return out;
+    }
+    if (value.isObject()) {
+      if (value.has("$media")) {
+        return Support.MEDIA.resolve(value.get("$media").asText()).toString();
+      }
+      if (value.has("$nested")) {
+        Object nested = List.of();
+        for (int i = 1; i < value.get("$nested").asInt(); i++) {
+          nested = List.of(nested);
+        }
+        return nested;
+      }
+      Map<String, Object> out = new LinkedHashMap<>();
+      value.properties().forEach(e -> out.put(e.getKey(), resolveMedia(e.getValue())));
+      return out;
+    }
+    return Json.MAPPER.convertValue(value, Object.class);
+  }
+
+  private static Map<String, Object> map(JsonNode node) {
+    return node == null
+        ? null
+        : Json.MAPPER.convertValue(node, new TypeReference<Map<String, Object>>() {});
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void run(JsonNode c) throws Exception {
+    List<GGenProgress> progress = Collections.synchronizedList(new ArrayList<>());
+    List<GGenLogRecord> logged = Collections.synchronizedList(new ArrayList<>());
+    CompletableFuture<GGenJob<?>> submitted = new CompletableFuture<>();
+    boolean cancel = "onProgress".equals(c.path("cancel").asText(null));
+    GGenJobOptions options =
+        new GGenJobOptions()
+            .onProgress(p -> {
+              progress.add(p);
+              if (cancel && p.stage() != null) {
+                submitted.join().cancel(true);
+              }
+            })
+            .onLog(logged::add);
+    String fetch = c.path("fetch").asText(null);
+    GGenJob<?> job;
+    if (fetch != null) {
+      Map<String, GGenComponentWithLoras> components =
+          c.has("components")
+              ? Json.MAPPER.convertValue(
+                  c.get("components"), new TypeReference<Map<String, GGenComponentWithLoras>>() {})
+              : null;
+      job = ggen.submit(new GGenFetchRequest(fetch).components(components), options);
+    } else {
+      job =
+          ggen.submit(
+              new GGenRawRequest(c.get("kind").asText())
+                  .inputs((Map<String, Object>) resolveMedia(c.get("inputs")))
+                  .params(map(c.get("params")))
+                  .formats(map(c.get("formats"))),
+              options);
+    }
+    submitted.complete(job);
+    Object result = null;
+    Throwable error = null;
+    try {
+      result = job.get();
+    } catch (ExecutionException e) {
+      error = e.getCause();
+    } catch (CancellationException e) {
+      error = e;
+    }
+
+    JsonNode expect = c.get("expect");
+    if (expect.path("cancelled").asBoolean()) {
+      assertInstanceOf(CancellationException.class, error, String.valueOf(error));
+      return;
+    }
+    if (expect.has("error")) {
+      JsonNode want = expect.get("error");
+      GGenException e = Support.expectCode(GGenErrorCode.valueOf(want.get("code").asText()), error);
+      if (want.has("field")) {
+        assertEquals(want.get("field").asText(), e.field());
+      }
+      if (want.has("message")) {
+        assertEquals(want.get("message").asText(), e.getMessage());
+      }
+      if (want.path("log").asBoolean()) {
+        assertFalse(e.log().isEmpty(), "log: empty");
+        assertEquals(e.log(), logged);
+      }
+      return;
+    }
+    if (error != null) {
+      fail(error);
+    }
+    if (fetch != null) {
+      return;
+    }
+    GGenResult r = (GGenResult) result;
+    if (expect.has("outputs")) {
+      JsonNode outputs = expect.get("outputs");
+      TreeSet<String> want = new TreeSet<>();
+      outputs.properties().forEach(e -> want.add(e.getKey()));
+      assertEquals(want, new TreeSet<>(r.outputs().keySet()));
+      for (String name : want) {
+        GGenOutput output = r.get(name);
+        Conformance.contains(name, Conformance.view(output), outputs.get(name));
+        Conformance.checkFiles(output);
+      }
+    }
+    if (expect.has("request")) {
+      Conformance.contains("request", r.request(), expect.get("request"));
+    }
+    if (expect.has("progress")) {
+      JsonNode want = expect.get("progress");
+      boolean matched =
+          progress.stream()
+              .anyMatch(p -> {
+                ObjectNode view =
+                    Json.MAPPER
+                        .createObjectNode()
+                        .put("status", p.status())
+                        .put("stage", p.stage())
+                        .put("completed", p.completed())
+                        .put("total", p.total());
+                if (p.queuePosition() != null) {
+                  view.put("queuePosition", p.queuePosition());
+                }
+                return Conformance.matches(view, want);
+              });
+      assertTrue(matched, "no progress matches " + want + " in " + progress);
+    }
+  }
+}

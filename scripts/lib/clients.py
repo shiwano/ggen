@@ -82,6 +82,20 @@ def cpp(root: Path) -> Package:
     return Package("ggen", version[1], server[1])
 
 
+def java(root: Path) -> Package:
+    path = "clients/java/src/main/java/io/github/shiwano/ggen/GGenVersion.java"
+    source = (root / path).read_text(encoding="utf-8")
+    version = re.search(r'^\s*public static final String VERSION = "([^"]+)";', source, re.M)
+    server = re.search(r'^\s*public static final String SERVER = "([^"]+)";', source, re.M)
+    if version is None or server is None:
+        raise ValueError(f"{path} lacks VERSION or SERVER")
+    readme = (root / "clients/java/README.md").read_text(encoding="utf-8")
+    dependency = re.search(r'"io\.github\.shiwano:ggen:([^"]+)"', readme)
+    if dependency is None or dependency[1] != version[1]:
+        raise ValueError(f"clients/java/README.md does not depend on io.github.shiwano:ggen:{version[1]}")
+    return Package("io.github.shiwano:ggen", version[1], server[1])
+
+
 def unity(root: Path) -> Package:
     package = json.loads((root / "clients/unity/package.json").read_text(encoding="utf-8"))
     return Package(package["name"], package["version"], csharp(root).server)
@@ -196,6 +210,18 @@ def nuget_published(name: str) -> set[str]:
         raise
 
 
+def maven_published(name: str) -> set[str]:
+    group, artifact = name.split(":")
+    url = f"https://repo1.maven.org/maven2/{group.replace('.', '/')}/{artifact}/maven-metadata.xml"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return set(re.findall(r"<version>([^<]+)</version>", response.read().decode()))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return set()
+        raise
+
+
 CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] = {
     "typescript": (typescript, npm_published),
     "ruby": (ruby, rubygems_published),
@@ -204,6 +230,7 @@ CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] 
     "rust": (rust, crates_published),
     "csharp": (csharp, nuget_published),
     "cpp": (cpp, git_tags_published),
+    "java": (java, maven_published),
     "unity": (unity, npm_published),
     "unreal": (unreal, unreal_published),
     "php": (php, unpublished),

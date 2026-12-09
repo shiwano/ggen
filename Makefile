@@ -38,6 +38,7 @@ openapi:
 	cd clients/rust && UPDATE_KINDS=1 cargo test --locked --test kinds
 	cd clients/csharp && dotnet run scripts/Generate.cs
 	cmake -S clients/cpp -B clients/cpp/build && cmake --build clients/cpp/build --target generate
+	cd clients/java && ./gradlew --no-daemon generate
 	php clients/php/scripts/generate.php
 
 licenses:

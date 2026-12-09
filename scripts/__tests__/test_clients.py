@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.lib.clients import (check_client, check_release, cpp, csharp, go,
-                                 php, python, ruby, rust, unity, unreal)
+                                 java, php, python, ruby, rust, unity, unreal)
 
 
 class ClientsTest(unittest.TestCase):
@@ -132,6 +132,25 @@ class ClientsTest(unittest.TestCase):
         self.cpp_package("0.1.3")
         with self.assertRaisesRegex(ValueError, r"clients/cpp/README\.md does not fetch clients/cpp/v0\.1\.4"):
             cpp(self.root)
+
+    def java_package(self, readme_version):
+        path = self.root / "clients/java/src/main/java/io/github/shiwano/ggen/GGenVersion.java"
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            'public final class GGenVersion {\n  public static final String VERSION = "0.1.4";\n\n'
+            '  public static final String SERVER = "0.1.3";\n}\n'
+        )
+        (self.root / "clients/java/README.md").write_text(f'implementation("io.github.shiwano:ggen:{readme_version}")\n')
+
+    def test_java_reads_the_version_class(self):
+        self.java_package("0.1.4")
+        package = java(self.root)
+        self.assertEqual((package.name, package.version, package.server), ("io.github.shiwano:ggen", "0.1.4", "0.1.3"))
+
+    def test_java_readme_depends_on_the_version(self):
+        self.java_package("0.1.3")
+        with self.assertRaisesRegex(ValueError, r"clients/java/README\.md does not depend on io\.github\.shiwano:ggen:0\.1\.4"):
+            java(self.root)
 
     def test_unity_reads_the_package_and_the_csharp_server(self):
         path = self.root / "clients/csharp/src/GGen/Version.cs"
