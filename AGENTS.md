@@ -2,17 +2,13 @@
 
 ## Design Policy
 
-**A request stands alone.** It carries resolved inputs and never names another job; dependencies between jobs and retries are the caller's.
-
-**A reused session leaves no trace.** A job on a session another job loaded produces the bytes a fresh server produces.
-
-**Engines are upstream's.** Sources under `engines/` are never edited here; what a C API lacks is added upstream and pulled in.
-
-**Defaults are compiled in.** An operation's schema, its defaults and the sha256 of its default weights ship in the binary.
-
 **The binary is the whole install.** No feature needs an interpreter, a helper process or an install step.
 
-**The network only fetches.** Outbound requests download the binary and weights.
+**One request is one generation.** A request carries resolved inputs and never names another job; chaining and retries are the caller's.
+
+**Nothing drifts.** An operation's schema, its defaults and the sha256 of its default weights ship in the binary, and a job gives the same bytes on a reused session as on a fresh server.
+
+**Engines are upstream's.** Sources under `engines/` are never edited here; what a C API lacks is added upstream and pulled in.
 
 ## Commits
 

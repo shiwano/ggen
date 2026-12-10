@@ -39,7 +39,7 @@ await audio.save("speech.wav");
 `GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a generation downloads the weights it needs. ggen runs, and keeps the model loaded, for as long as the object lives.
 
 - **Nothing to set up.** No Python environment, and no second app to keep running.
-- **No platform lock-in.** No account, no API key, no per-call billing, no vendor app, agent, skill, or MCP server.
+- **No platform lock-in.** No generation API to sign up for, no per-call billing, no vendor app, agent, skill, or MCP server.
 - **No workflow graphs.** One request is one generation. Chaining, prompts, and editing belong to your app.
 - **Nothing drifts.** The same library version gives the same results.
 
