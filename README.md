@@ -1,4 +1,4 @@
-# ggen (WIP)
+# ggen
 
 Image, video, and audio generation as a library. Your app installs it, starts it, and calls it on the GPU of the machine it runs on. Nobody sets up anything.
 
