@@ -36,7 +36,7 @@ const { audio } = await ggen.generate("qwen3_tts/audio.speech", {
 await audio.save("speech.wav");
 ```
 
-`GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a generation downloads the weights it needs. ggen runs, and keeps the model loaded, for as long as the object lives.
+`GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a generation downloads the weights it needs. ggen runs for as long as the object lives and keeps the last model loaded; a request for another model unloads it first.
 
 - **Nothing to set up.** No Python environment, and no second app to keep running.
 - **No platform lock-in.** No API to sign up for, no per-call billing, no vendor app, agent, skill, or MCP server.
@@ -271,6 +271,10 @@ ggen run krea2/image.generate \
 ## Progress, logs, cancellation, and seeds
 
 ```ts
+await using ggen = await GGen.open({
+  onDownload: ({ completed, total }) => console.log(`${Math.floor((completed / total) * 100)}%`),
+});
+
 const controller = new AbortController();
 
 const { image, request } = await ggen.generate("krea2/image.generate", {
@@ -291,7 +295,9 @@ The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cac
 `fetch` downloads the weights ahead of time.
 
 ```ts
-await ggen.fetch("krea2/image.generate");
+await ggen.fetch("krea2/image.generate", {
+  onProgress: ({ fraction }) => console.log(fraction),
+});
 ```
 
 Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set.
