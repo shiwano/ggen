@@ -16,6 +16,16 @@ const { image } = await ggen.generate("krea2/image.generate", {
 });
 await image.save("teapot.png");
 
+const { video } = await ggen.generate("ltx2/video.generate", {
+  inputs: {
+    prompt: "Steam rises from the spout of the teapot.",
+    images: ["teapot.png"],
+    width: 768,
+    height: 448,
+  },
+});
+await video.save("teapot.webm");
+
 const { audio } = await ggen.generate("qwen3_tts/audio.speech", {
   inputs: {
     prompt: "How are you today?",
@@ -78,7 +88,7 @@ Each family's page lists its inputs, parameters, default weights and their licen
 
 ## Generate
 
-The same method takes every operation. Inputs that reference media take a file path.
+The same method takes every operation.
 
 ### TypeScript
 
@@ -89,16 +99,6 @@ const { image } = await ggen.generate("krea2/image.generate", {
   inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
 });
 await image.save("teapot.png");
-
-const { video } = await ggen.generate("ltx2/video.generate", {
-  inputs: {
-    prompt: "Steam rises from the spout of the teapot.",
-    images: ["teapot.png"],
-    width: 768,
-    height: 448,
-  },
-});
-await video.save("teapot.webm");
 ```
 
 ### Python
@@ -112,17 +112,6 @@ with ggen.open() as g:
         inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720},
     )
     teapot.image.save("teapot.png")
-
-    steam = g.generate(
-        "ltx2/video.generate",
-        inputs={
-            "prompt": "Steam rises from the spout of the teapot.",
-            "images": ["teapot.png"],
-            "width": 768,
-            "height": 448,
-        },
-    )
-    steam.video.save("teapot.webm")
 ```
 
 ### Ruby
@@ -134,15 +123,6 @@ GGen.open do |ggen|
   result = ggen.generate("krea2/image.generate",
     inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
   result[:image].save("teapot.png")
-
-  result = ggen.generate("ltx2/video.generate",
-    inputs: {
-      prompt: "Steam rises from the spout of the teapot.",
-      images: ["teapot.png"],
-      width: 768,
-      height: 448,
-    })
-  result[:video].save("teapot.webm")
 end
 ```
 
@@ -156,15 +136,6 @@ $ggen = GGen::open();
 $teapot = $ggen->generate('krea2/image.generate',
     inputs: ['prompt' => 'A white ceramic teapot.', 'width' => 1280, 'height' => 720]);
 $teapot['image']->save('teapot.png');
-
-$steam = $ggen->generate('ltx2/video.generate',
-    inputs: [
-        'prompt' => 'Steam rises from the spout of the teapot.',
-        'images' => ['teapot.png'],
-        'width' => 768,
-        'height' => 448,
-    ]);
-$steam['video']->save('teapot.webm');
 
 $ggen->close();
 ```
@@ -188,22 +159,7 @@ teapot, err := g.Generate(ctx, ggen.Krea2ImageGenerate{
 if err != nil {
 	return err
 }
-if err := teapot.Image.Save("teapot.png"); err != nil {
-	return err
-}
-
-steam, err := g.Generate(ctx, ggen.Ltx2VideoGenerate{
-	Inputs: ggen.Ltx2VideoGenerateInputs{
-		Prompt: "Steam rises from the spout of the teapot.",
-		Images: []ggen.Media{{Path: "teapot.png"}},
-		Width:  768,
-		Height: 448,
-	},
-})
-if err != nil {
-	return err
-}
-return steam.Video.Save("teapot.webm")
+return teapot.Image.Save("teapot.png")
 ```
 
 ### Rust
@@ -222,22 +178,6 @@ let teapot = ggen
     })
     .await?;
 teapot.image.save("teapot.png").await?;
-
-let steam = ggen
-    .generate(Ltx2VideoGenerate {
-        inputs: Ltx2VideoGenerateInputs {
-            prompt: "Steam rises from the spout of the teapot.".into(),
-            images: vec!["teapot.png".into()],
-            width: 768,
-            height: 448,
-            ..Default::default()
-        },
-        ..Default::default()
-    })
-    .await?;
-if let Some(video) = steam.video {
-    video.save("teapot.webm").await?;
-}
 ```
 
 ### C#
@@ -250,18 +190,6 @@ var teapot = await ggen.GenerateAsync(new Krea2ImageGenerate
     Inputs = new() { Prompt = "A white ceramic teapot.", Width = 1280, Height = 720 },
 });
 await teapot.Image.SaveAsync("teapot.png");
-
-var steam = await ggen.GenerateAsync(new Ltx2VideoGenerate
-{
-    Inputs = new()
-    {
-        Prompt = "Steam rises from the spout of the teapot.",
-        Images = ["teapot.png"],
-        Width = 768,
-        Height = 448,
-    },
-});
-await steam.Video!.SaveAsync("teapot.webm");
 ```
 
 ### C++
@@ -273,16 +201,6 @@ auto teapot = g.generate("krea2/image.generate", {
     .inputs = {{"prompt", "A white ceramic teapot."}, {"width", 1280}, {"height", 720}},
 });
 teapot.at("image").save("teapot.png");
-
-auto steam = g.generate("ltx2/video.generate", {
-    .inputs = {
-        {"prompt", "Steam rises from the spout of the teapot."},
-        {"images", {"teapot.png"}},
-        {"width", 768},
-        {"height", 448},
-    },
-});
-steam.at("video").save("teapot.webm");
 ```
 
 ### Java
@@ -298,17 +216,6 @@ try (var ggen = GGen.open()) {
                       .width(1280)
                       .height(720)));
   teapot.image().save("teapot.png");
-
-  var steam =
-      ggen.generate(
-          new Ltx2VideoGenerate()
-              .inputs(
-                  new Ltx2VideoGenerate.Inputs()
-                      .prompt("Steam rises from the spout of the teapot.")
-                      .images("teapot.png")
-                      .width(768)
-                      .height(448)));
-  steam.video().save("teapot.webm");
 }
 ```
 
