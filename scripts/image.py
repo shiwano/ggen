@@ -1,0 +1,214 @@
+import argparse
+import hashlib
+import io
+import json
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import tomllib
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+
+# ubuntu:24.04, linux/amd64
+BASE = "index.docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486"
+REPOSITORY = "ghcr.io/shiwano/ggen"
+PREFIX = "opt/ggen"
+PATH = "/opt/ggen/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ENTRYPOINT = ["/opt/ggen/bin/ggen", "serve", "--host", "0.0.0.0", "--port", "8080", "--model-dir", "/models"]
+GPU = {"docker": ["--gpus", "all"], "podman": ["--device", "nvidia.com/gpu=all"]}
+BACKEND_ENV = {
+    "cpu": {},
+    "cuda": {"NVIDIA_VISIBLE_DEVICES": "all", "NVIDIA_DRIVER_CAPABILITIES": "compute,utility"},
+}
+
+
+def version():
+    with open("Cargo.toml", "rb") as file:
+        return tomllib.load(file)["package"]["version"]
+
+
+def archive_path(backend):
+    return Path("dist") / f"ggen-linux-x86_64-{backend}.zip"
+
+
+def image_path(backend):
+    return Path("dist") / f"ggen-linux-x86_64-{backend}.image.tar"
+
+
+def image_ref(backend):
+    return f"{REPOSITORY}:{version()}-{backend}"
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).strip()
+
+
+def fetch(backend):
+    archive = archive_path(backend)
+    tag = f"v{version()}"
+    head = git("rev-parse", "HEAD")
+    tagged = subprocess.run(["git", "rev-parse", "-q", "--verify", f"{tag}^{{commit}}"],
+                            capture_output=True, text=True).stdout.strip()
+    if tagged == head:
+        subprocess.run(["gh", "release", "download", tag, "--pattern", f"{archive.name}*",
+                        "--dir", str(archive.parent)], check=True)
+    else:
+        runs = json.loads(subprocess.check_output(
+            ["gh", "run", "list", "--workflow", "release.yml", "--event", "workflow_dispatch",
+             "--commit", head, "--status", "completed", "--limit", "1", "--json", "databaseId"]))
+        if not runs:
+            raise SystemExit(f"{archive} is missing and no completed workflow_dispatch run of "
+                             f"release.yml is on {head}: run one, or put the archive in dist/")
+        subprocess.run(["gh", "run", "download", str(runs[0]["databaseId"]),
+                        "--name", f"ggen-ubuntu-24.04-{backend}", "--dir", str(archive.parent)], check=True)
+    expected = archive.with_suffix(".zip.sha256").read_text().split()[0]
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+            archive.unlink()
+            raise SystemExit(f"{archive}: sha256 mismatch")
+
+
+def tar_info(name, mode, size=0, directory=False):
+    info = tarfile.TarInfo(name)
+    info.type = tarfile.DIRTYPE if directory else tarfile.REGTYPE
+    info.mode = mode
+    info.size = size
+    return info
+
+
+def layer(archive, licenses, license_file, out):
+    files = {}
+    with zipfile.ZipFile(archive) as packed:
+        for entry in packed.infolist():
+            mode = 0o755 if entry.external_attr >> 16 & 0o111 else 0o644
+            files[f"{PREFIX}/{entry.filename}"] = (mode, packed.read(entry))
+    for file in licenses.rglob("*"):
+        if file.is_file():
+            files[f"{PREFIX}/licenses/{file.relative_to(licenses).as_posix()}"] = (0o644, file.read_bytes())
+    files[f"{PREFIX}/LICENSE"] = (0o644, license_file.read_bytes())
+    directories = {"models"}
+    for name in files:
+        parts = name.split("/")[:-1]
+        directories.update("/".join(parts[:i]) for i in range(1, len(parts) + 1))
+    with tarfile.open(out, "w", format=tarfile.PAX_FORMAT) as tar:
+        for name in sorted(directories | files.keys()):
+            if name in files:
+                mode, data = files[name]
+                tar.addfile(tar_info(name, mode, len(data)), io.BytesIO(data))
+            else:
+                tar.addfile(tar_info(name, 0o755, directory=True))
+
+
+def build(backend):
+    ref = image_ref(backend)
+    out = image_path(backend)
+    if not archive_path(backend).exists():
+        fetch(backend)
+    with tempfile.TemporaryDirectory() as temp:
+        layer_tar = Path(temp) / "layer.tar"
+        layer(archive_path(backend), Path("licenses"), Path("LICENSE"), layer_tar)
+        env = {"PATH": PATH, **BACKEND_ENV[backend]}
+        command = ["crane", "mutate", BASE, "--append", str(layer_tar),
+                   "--entrypoint", ",".join(ENTRYPOINT), "--exposed-ports", "8080/tcp",
+                   "--label", "org.opencontainers.image.source=https://github.com/shiwano/ggen",
+                   "--label", f"org.opencontainers.image.version={version()}",
+                   "--tag", ref, "--output", str(out)]
+        for key, value in env.items():
+            command += ["--env", f"{key}={value}"]
+        subprocess.run(command, check=True)
+
+
+def load(container, backend):
+    subprocess.run([container, "load", "-i", str(image_path(backend))], check=True)
+
+
+def requirements(container, backend):
+    lines = []
+    if Path(container).name == "podman":
+        lines += ["rootless podman needs newuidmap and newgidmap (the distro's uidmap package),",
+                  "ranges for the user in /etc/subuid and /etc/subgid, and a signature policy in",
+                  "~/.config/containers/policy.json or /etc/containers/policy.json."]
+    if backend == "cuda":
+        lines.append("The cuda image needs the NVIDIA Container Toolkit,")
+        lines.append("and a CDI spec that lists nvidia.com/gpu (nvidia-ctk cdi generate) in a directory"
+                     " of cdi_spec_dirs." if Path(container).name == "podman" else "set up for docker's --gpus.")
+    return lines
+
+
+def health(port, key):
+    request = urllib.request.Request(f"http://127.0.0.1:{port}/v1/health")
+    if key:
+        request.add_header("Authorization", f"Bearer {key}")
+    with urllib.request.urlopen(request, timeout=5) as res:
+        return json.load(res)
+
+
+def check(container, backend):
+    key = "image-check"
+    gpu = GPU[Path(container).name] if backend == "cuda" else []
+    name = subprocess.check_output([container, "run", "-d", "-p", "127.0.0.1::8080", *gpu,
+                                    "-e", f"GGEN_API_KEY={key}", image_ref(backend)], text=True).strip()
+    try:
+        mapped = subprocess.check_output([container, "port", name, "8080"], text=True)
+        port = mapped.splitlines()[0].rsplit(":", 1)[1]
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                health(port, None)
+                raise RuntimeError("the server answered without the API key")
+            except urllib.error.HTTPError as error:
+                if error.code != 401:
+                    raise
+                break
+            except (urllib.error.URLError, ConnectionError):
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(1)
+        body = health(port, key)
+        if body["status"] != "ready" or body["version"] != version() or body["backend"] != backend:
+            raise RuntimeError(f"unexpected health: {body}")
+        subprocess.run([container, "stop", "-t", "30", name], check=True)
+        code = subprocess.check_output([container, "inspect", "-f", "{{.State.ExitCode}}", name], text=True)
+        if int(code) != 0:
+            raise RuntimeError(f"server exited with {code.strip()} on SIGTERM")
+    finally:
+        subprocess.run([container, "logs", name])
+        subprocess.run([container, "rm", "-f", name], stdout=subprocess.DEVNULL)
+
+
+def clean(container):
+    for backend in BACKEND_ENV:
+        image_path(backend).unlink(missing_ok=True)
+        ref = image_ref(backend)
+        loaded = subprocess.run([container, "image", "inspect", ref],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        if loaded:
+            subprocess.run([container, "rmi", ref], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=["build", "load", "check", "clean"])
+    parser.add_argument("--backend", choices=sorted(BACKEND_ENV))
+    parser.add_argument("--container", default="docker")
+    args = parser.parse_args()
+    if args.command == "clean":
+        clean(args.container)
+    elif args.backend is None:
+        parser.error("--backend is required")
+    elif args.command == "build":
+        build(args.backend)
+    else:
+        try:
+            (load if args.command == "load" else check)(args.container, args.backend)
+        except (subprocess.CalledProcessError, FileNotFoundError) as error:
+            print("\n".join([str(error), *requirements(args.container, args.backend)]), file=sys.stderr)
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

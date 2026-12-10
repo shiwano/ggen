@@ -27,9 +27,12 @@ make lint                                    # clippy; a warning fails
 make build BACKEND=<backend>                 # target/release/ggen
 make openapi                                 # regenerate openapi.json and the clients' generated files
 make licenses                                # regenerate licenses/crates.txt
+make image BACKEND=<backend>                 # container image from dist/'s archive, loaded into $CONTAINER
+make image-check BACKEND=<backend>           # make image, then start it and check auth, health and SIGTERM
+make image-clean                             # remove this version's image tars and loaded images
 ```
 
-`BACKEND` is `cpu`, `cuda`, `rocm`, `vulkan` or `metal`, defaulting to the direnv dev shell's backend; `make build`, `make test` and `make ab` fail on another backend. In `clients/typescript/`, `npm test` starts `target/debug/ggen`, so run `cargo build` first.
+`BACKEND` is `cpu`, `cuda`, `rocm`, `vulkan` or `metal`, defaulting to the direnv dev shell's backend; `make build`, `make test` and `make ab` fail on another backend. `make image` takes `cpu` or `cuda` and the release build's archive in `dist/`, which the dev shell cannot build; without one, it downloads HEAD's from its release or from a completed `workflow_dispatch` run of `release.yml`; `CONTAINER` is `docker`, or `podman` when there is no `docker`. In `clients/typescript/`, `npm test` starts `target/debug/ggen`, so run `cargo build` first.
 
 ## Architecture Notes
 

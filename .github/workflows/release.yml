@@ -269,6 +269,45 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP/vulkanrt.zip" $env:RUNNER_TEMP
           "$env:RUNNER_TEMP\$name\x64" >> $env:GITHUB_PATH
       - run: python scripts/build_archive.py --smoke
+  image:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    needs: smoke
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-ubuntu-24.04-cpu
+          path: dist
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-ubuntu-24.04-cuda
+          path: dist
+      - run: |
+          archive="$RUNNER_TEMP/crane.tar.gz"
+          curl -fsSL https://github.com/google/go-containerregistry/releases/download/v0.21.6/go-containerregistry_Linux_x86_64.tar.gz -o "$archive"
+          echo "7ebbdcd05b652345c1f5105f8475e518534b90d66f3bdb50017be63f426ea435  $archive" | sha256sum -c
+          tar -xzf "$archive" -C "$RUNNER_TEMP" crane
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: |
+          for backend in cpu cuda; do
+            python3 scripts/image.py build --backend "$backend"
+          done
+      - run: |
+          docker load -i dist/ggen-linux-x86_64-cpu.image.tar
+          python3 scripts/image.py check --backend cpu
+      - if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | crane auth login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for backend in cpu cuda; do
+            crane push "dist/ggen-linux-x86_64-$backend.image.tar" "ghcr.io/shiwano/ggen:${GITHUB_REF_NAME#v}-$backend"
+          done
   probe:
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     needs: check
@@ -286,7 +325,7 @@ jobs:
           path: dist/*
   publish:
     if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
-    needs: [smoke, probe]
+    needs: [smoke, image, probe]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

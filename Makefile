@@ -1,4 +1,4 @@
-.PHONY: build format lint test openapi licenses package ab engine clean gc
+.PHONY: build format lint test openapi licenses package image image-check image-clean ab engine clean gc
 
 BACKEND ?= $(or $(GGEN_BACKEND),$(if $(filter Darwin,$(shell uname -s)),metal,cpu))
 CARGO_FEATURES = $(if $(filter-out cpu,$(BACKEND)),--features "$(BACKEND)")
@@ -10,6 +10,7 @@ AB_BASE = target/ab-base
 ENGINE_DIR = engines/$(if $(filter sd.cpp,$(ENGINE)),stable-diffusion.cpp,$(ENGINE))
 ENGINE_REPO = $(notdir $(patsubst %/,%,$(dir $(URL:.git=))))/$(notdir $(URL:.git=))
 MARKDOWN = $(shell git ls-files --cached --others --exclude-standard '*.md' ':!:licenses' ':!:clients/typescript')
+CONTAINER ?= $(if $(shell command -v docker),docker,podman)
 OXFMT = clients/typescript/node_modules/.bin/oxfmt -c clients/typescript/.oxfmtrc.json
 
 build:
@@ -82,3 +83,13 @@ gc:
 export BACKEND
 package:
 	python3 scripts/build_archive.py
+
+image:
+	python3 scripts/image.py build --backend $(BACKEND)
+	python3 scripts/image.py load --backend $(BACKEND) --container $(CONTAINER)
+
+image-check: image
+	python3 scripts/image.py check --backend $(BACKEND) --container $(CONTAINER)
+
+image-clean:
+	python3 scripts/image.py clean --container $(CONTAINER)
