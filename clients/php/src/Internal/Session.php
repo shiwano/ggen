@@ -86,7 +86,7 @@ final class Session
         } else {
             $stderr = ['pipe', 'w'];
         }
-        $environment = $env === [] ? null : [...getenv(), ...$env];
+        $environment = [...array_filter(getenv(), static fn(string $name): bool => strtoupper($name) !== 'GGEN_API_KEY', ARRAY_FILTER_USE_KEY), ...$env];
         $process = @proc_open(
             [$binary, 'session', ...$args],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $stderr],

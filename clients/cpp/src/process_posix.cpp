@@ -126,7 +126,7 @@ std::unique_ptr<Child> Child::spawn(const std::filesystem::path& program, const 
   for (char** e = environ; e && *e; ++e) {
     std::string_view entry(*e);
     auto name = entry.substr(0, entry.find('='));
-    bool replaced = false;
+    bool replaced = name == "GGEN_API_KEY";
     for (const auto& [key, value] : env) replaced = replaced || key == name;
     if (!replaced) variables.emplace_back(entry);
   }

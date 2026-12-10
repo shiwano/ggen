@@ -37,9 +37,9 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 | `engine`    | `native`                | `--engine`                                           |
 | `hfToken`   |                         | the `HF_TOKEN` environment variable                  |
 | `url`       |                         | `--url`; the binary is cpu's, metal's on macOS arm64 |
-| `apiKey`    |                         | `--api-key-env GGEN_API_KEY` with that variable set  |
+| `apiKey`    |                         | the `GGEN_API_KEY` environment variable              |
 
-`<cache>` is `$GGEN_CACHE_DIR`, else `$XDG_CACHE_HOME/ggen`, else `~/.cache/ggen`. `<version>` is the server version the package pins (`ggen.server` in TypeScript's `package.json`). The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`.
+`<cache>` is `$GGEN_CACHE_DIR`, else `$XDG_CACHE_HOME/ggen`, else `~/.cache/ggen`. `<version>` is the server version the package pins (`ggen.server` in TypeScript's `package.json`). The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`. The child of `open` or `serve` has `GGEN_API_KEY` only from `apiKey`, never from the caller's environment.
 
 `close` closes the child's stdin and waits for it to exit; running jobs are cancelled and unsaved outputs removed.
 
@@ -47,11 +47,11 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 
 `serve`, static, runs `ggen serve --exit-on-stdin-eof` with the options of a local `open` and the binary they resolve, plus:
 
-| option   | default     | `ggen serve`                                        |
-| -------- | ----------- | --------------------------------------------------- |
-| `host`   | `127.0.0.1` | `--host`                                            |
-| `port`   | 0           | `--port`                                            |
-| `apiKey` |             | `--api-key-env GGEN_API_KEY` with that variable set |
+| option   | default     | `ggen serve`                            |
+| -------- | ----------- | --------------------------------------- |
+| `host`   | `127.0.0.1` | `--host`                                |
+| `port`   | 0           | `--port`                                |
+| `apiKey` |             | the `GGEN_API_KEY` environment variable |
 
 It returns once the child prints `{"event": "listening", "host", "port"}`, with `backend`, `host`, `port`, and `url`, whose host is `127.0.0.1` for `0.0.0.0` and `[::1]` for `::`. An exit before that is `PROCESS_EXITED` with the child's last stderr. `url` is refused as `INPUT_INVALID`. The child keeps the caller's process alive. `exited` settles when it exits: fulfilled after `close` or exit status 0, else `PROCESS_EXITED`. `close` closes the child's stdin and waits for it to exit.
 

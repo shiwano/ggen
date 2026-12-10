@@ -74,8 +74,6 @@ public final class GGen implements AutoCloseable {
       args.add("--url");
       args.add(options.url);
       if (options.apiKey != null) {
-        args.add("--api-key-env");
-        args.add("GGEN_API_KEY");
         env.put("GGEN_API_KEY", options.apiKey);
       }
     } else {
@@ -105,8 +103,6 @@ public final class GGen implements AutoCloseable {
       args.add(options.port.toString());
     }
     if (options.apiKey != null) {
-      args.add("--api-key-env");
-      args.add("GGEN_API_KEY");
       env.put("GGEN_API_KEY", options.apiKey);
     }
     return GGenServer.start(resolved.path(), resolved.backend(), args, env);

@@ -73,12 +73,14 @@ final class GGen
                 $misplaced[0],
             );
         }
+        if ($apiKey === '') {
+            throw new GGenException('INPUT_INVALID', 'apiKey: empty', 'apiKey');
+        }
         $resolved = Binary::resolve($binaryDir, $relay ? Binary::relayBackend() : $backend, $download, $onDownload);
         $env = [];
         if ($url !== null) {
             $args = ['--url', $url];
             if ($apiKey !== null) {
-                array_push($args, '--api-key-env', 'GGEN_API_KEY');
                 $env['GGEN_API_KEY'] = $apiKey;
             }
         } else {
@@ -113,6 +115,9 @@ final class GGen
         ?string $apiKey = null,
         ?callable $onDownload = null,
     ): GGenServer {
+        if ($apiKey === '') {
+            throw new GGenException('INPUT_INVALID', 'apiKey: empty', 'apiKey');
+        }
         $resolved = Binary::resolve($binaryDir, $backend, $download, $onDownload);
         $env = [];
         $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $env);
@@ -123,7 +128,6 @@ final class GGen
             array_push($args, '--port', (string) $port);
         }
         if ($apiKey !== null) {
-            array_push($args, '--api-key-env', 'GGEN_API_KEY');
             $env['GGEN_API_KEY'] = $apiKey;
         }
 

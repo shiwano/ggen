@@ -427,6 +427,8 @@ class GGen
 
     def self.after_fork: () -> void
 
+    def self.popen3: (Hash[String, String] env, *String command) -> [IO, IO, IO, Process::Waiter]
+
     def self.exit_message: (String binary, Process::Status? status) -> String
 
     attr_reader backend: String

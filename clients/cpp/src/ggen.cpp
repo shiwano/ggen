@@ -135,9 +135,8 @@ std::vector<std::string> local_args(const O& options, const std::string& backend
   return args;
 }
 
-void api_key_args(const std::optional<std::string>& api_key, std::vector<std::string>& args, detail::Env& env) {
+void api_key_env(const std::optional<std::string>& api_key, detail::Env& env) {
   if (!api_key) return;
-  args.insert(args.end(), {"--api-key-env", "GGEN_API_KEY"});
   env.emplace_back("GGEN_API_KEY", *api_key);
 }
 
@@ -166,7 +165,7 @@ GGen GGen::open(Options options) {
   detail::Env env;
   if (relay) {
     args.insert(args.end(), {"--url", *options.url});
-    api_key_args(options.api_key, args, env);
+    api_key_env(options.api_key, env);
   } else {
     args = local_args(options, resolved.backend, env);
   }
@@ -179,7 +178,7 @@ GGenServer GGen::serve(ServeOptions options) {
   auto args = local_args(options, resolved.backend, env);
   if (!options.host.empty()) args.insert(args.end(), {"--host", options.host});
   if (options.port) args.insert(args.end(), {"--port", std::to_string(*options.port)});
-  api_key_args(options.api_key, args, env);
+  api_key_env(options.api_key, env);
   return GGenServer(detail::Server::start(resolved.path, resolved.backend, args, env, options.stop_token));
 }
 

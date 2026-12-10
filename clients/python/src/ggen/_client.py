@@ -77,7 +77,6 @@ class _Options:
         if self._url is not None:
             args += ["--url", self._url]
             if self._api_key is not None:
-                args += ["--api-key-env", "GGEN_API_KEY"]
                 env["GGEN_API_KEY"] = self._api_key
             return args, env
         dirs = (
@@ -649,7 +648,6 @@ class _ServeOptions:
         if self.port is not None:
             args += ["--port", str(self.port)]
         if self.api_key is not None:
-            args += ["--api-key-env", "GGEN_API_KEY"]
             env["GGEN_API_KEY"] = self.api_key
         return Server(resolved.path, resolved.backend, args, env)
 

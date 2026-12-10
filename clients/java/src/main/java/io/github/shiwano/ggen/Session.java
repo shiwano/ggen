@@ -88,6 +88,7 @@ final class Session {
     command.add("session");
     command.addAll(args);
     ProcessBuilder builder = new ProcessBuilder(command);
+    builder.environment().remove("GGEN_API_KEY");
     builder.environment().putAll(env);
     Process process;
     try {

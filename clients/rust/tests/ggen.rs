@@ -572,12 +572,10 @@ async fn url_relays_jobs_to_a_server_with_the_api_key() {
         &[
             "--engine",
             "fake",
-            "--api-key-env",
-            "KEY",
             "--model-dir",
             model_dir.to_str().unwrap(),
         ],
-        &[("KEY", "secret")],
+        &[("GGEN_API_KEY", "secret")],
     );
     let url = format!("http://127.0.0.1:{}", server.port);
     let bin = dirs.binary_dir();
@@ -628,6 +626,12 @@ async fn serve_starts_a_server_that_url_relays_to_and_close_ends_it() {
     server.close().await;
     server.wait().await.unwrap();
     assert!(!alive(server.pid().unwrap()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_empty_api_key_starts_no_server() {
+    let mut dirs = Dirs::default();
+    assert!(dirs.fake().api_key("").serve().await.is_err());
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -45,6 +45,11 @@ class GGen
 
       def forking(&) = @live_lock.synchronize(&)
 
+      def popen3(env, *command)
+        inherited = ENV.to_h.reject { |name, _| name.casecmp?("GGEN_API_KEY") }
+        Open3.popen3(inherited.merge(env), *command, unsetenv_others: true)
+      end
+
       def exit_message(binary, status)
         signal = status&.termsig
         how = if status.nil? then ""
@@ -84,7 +89,7 @@ class GGen
       @started = Queue.new
       @outbox = Queue.new
       begin
-        self.class.register(self) { @stdin, @stdout, @stderr_io, @wait = Open3.popen3(env, binary, "session", *args) }
+        self.class.register(self) { @stdin, @stdout, @stderr_io, @wait = Session.popen3(env, binary, "session", *args) }
       rescue SystemCallError => e
         raise Error.new("PROCESS_EXITED", "#{binary}: #{e.message}")
       end

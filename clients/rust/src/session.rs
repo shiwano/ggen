@@ -105,6 +105,7 @@ impl Session {
         command
             .arg("session")
             .args(args)
+            .env_remove("GGEN_API_KEY")
             .envs(env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

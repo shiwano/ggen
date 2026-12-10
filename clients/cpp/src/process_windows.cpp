@@ -70,7 +70,7 @@ bool same_name(std::wstring_view a, std::wstring_view b) {
 }
 
 std::wstring environment_block(const Env& env) {
-  std::vector<std::wstring> overrides;
+  std::vector<std::wstring> overrides{L"GGEN_API_KEY"};
   for (const auto& [key, value] : env) overrides.push_back(widen(key));
   std::wstring block;
   wchar_t* strings = ::GetEnvironmentStringsW();

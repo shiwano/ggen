@@ -47,6 +47,7 @@ public final class GGenServer implements AutoCloseable {
     command.addAll(args);
     command.add("--exit-on-stdin-eof");
     ProcessBuilder builder = new ProcessBuilder(command);
+    builder.environment().remove("GGEN_API_KEY");
     builder.environment().putAll(env);
     Process process;
     try {

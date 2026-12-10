@@ -430,8 +430,8 @@ def test_a_session_that_fails_to_start_reports_its_error(dirs: dict[str, str]) -
 
 
 def test_url_relays_jobs_to_a_server_with_the_api_key(dirs: dict[str, str]) -> None:
-    args = ["--engine", "fake", "--api-key-env", "KEY", "--model-dir", dirs["models"]]
-    with support.serve(args, {"KEY": "secret"}) as port:
+    args = ["--engine", "fake", "--model-dir", dirs["models"]]
+    with support.serve(args, {"GGEN_API_KEY": "secret"}) as port:
         url = f"http://127.0.0.1:{port}"
         with ggen.open(binary_dir=dirs["bin"], url=url, api_key="secret", download=False) as g:
             assert g.generate("krea2/image.generate", inputs=IMAGE).image.height == 256
@@ -450,6 +450,26 @@ def test_serve_starts_a_server_that_url_relays_to_and_close_ends_it(dirs: dict[s
     server.wait()
     with pytest.raises(ProcessLookupError):
         os.kill(server.pid, 0)
+
+
+def test_the_callers_api_key_is_not_passed_on(dirs: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GGEN_API_KEY", "secret")
+    options: dict[str, Any] = {
+        "binary_dir": dirs["bin"],
+        "model_dir": dirs["models"],
+        "backend": "cpu",
+        "engine": "fake",
+    }
+    with ggen.serve(**options) as server, ggen.open(binary_dir=dirs["bin"], url=server.url):
+        pass
+    with ggen.serve(**options, api_key="secret") as server, pytest.raises(ggen.GGenError) as raised:
+        ggen.open(binary_dir=dirs["bin"], url=server.url)
+    assert raised.value.code == "UNAUTHORIZED"
+
+
+def test_an_empty_api_key_starts_no_server(dirs: dict[str, str]) -> None:
+    with pytest.raises(ggen.GGenError):
+        ggen.serve(binary_dir=dirs["bin"], model_dir=dirs["models"], backend="cpu", engine="fake", api_key="")
 
 
 def test_a_server_that_fails_to_start_reports_its_error(dirs: dict[str, str]) -> None:

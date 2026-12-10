@@ -215,7 +215,6 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
             args = ["--url", options.Url];
             if (options.ApiKey != null)
             {
-                args.AddRange(["--api-key-env", "GGEN_API_KEY"]);
                 env["GGEN_API_KEY"] = options.ApiKey;
             }
         }
@@ -251,7 +250,6 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         }
         if (options.ApiKey != null)
         {
-            args.AddRange(["--api-key-env", "GGEN_API_KEY"]);
             env["GGEN_API_KEY"] = options.ApiKey;
         }
         return await GGenServer.Start(resolved.Path, resolved.Backend, args, env, cancellationToken).ConfigureAwait(false);

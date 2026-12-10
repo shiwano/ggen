@@ -6338,7 +6338,7 @@
     },
     "securitySchemes": {
       "bearerAuth": {
-        "description": "Required when the server starts with `--api-key-env`.",
+        "description": "Required when the server starts with `GGEN_API_KEY` set.",
         "scheme": "bearer",
         "type": "http"
       }

@@ -47,6 +47,7 @@ impl Server {
             .arg("serve")
             .args(args)
             .arg("--exit-on-stdin-eof")
+            .env_remove("GGEN_API_KEY")
             .envs(env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

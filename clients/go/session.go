@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 )
@@ -82,9 +83,22 @@ func (t *tail) String() string {
 	return string(t.buf)
 }
 
+const apiKeyEnv = "GGEN_API_KEY"
+
+func childEnv(env []string) []string {
+	out := []string{}
+	for _, e := range os.Environ() {
+		name, _, _ := strings.Cut(e, "=")
+		if !strings.EqualFold(name, apiKeyEnv) {
+			out = append(out, e)
+		}
+	}
+	return append(out, env...)
+}
+
 func startSession(ctx context.Context, binary string, args, env []string) (*session, error) {
 	cmd := exec.Command(binary, append([]string{"session"}, args...)...)
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = childEnv(env)
 	cmd.WaitDelay = time.Second
 	s := &session{
 		binary:  binary,

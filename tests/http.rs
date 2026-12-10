@@ -25,8 +25,6 @@ fn jobs_and_uploads_over_http() {
                 "--exit-on-stdin-eof",
                 "--backend",
                 "cpu",
-                "--api-key-env",
-                "GGEN_TEST_TOKEN",
                 "--max-upload-bytes",
                 "100000",
                 "--max-job-bytes",
@@ -34,7 +32,7 @@ fn jobs_and_uploads_over_http() {
                 "--model-dir",
             ])
             .arg(dir.path())
-            .env("GGEN_TEST_TOKEN", "fixture")
+            .env("GGEN_API_KEY", "fixture")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()

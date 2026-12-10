@@ -4,7 +4,6 @@ import asyncio
 import contextlib
 import ipaddress
 import json
-import os
 import subprocess
 import threading
 from collections.abc import Mapping
@@ -12,7 +11,7 @@ from types import TracebackType
 from typing import IO, Any
 
 from ._errors import GGenError
-from ._session import STDERR_TAIL, exit_error
+from ._session import STDERR_TAIL, child_environ, exit_error
 
 
 class Server:
@@ -31,7 +30,7 @@ class Server:
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                env={**os.environ, **env},
+                env={**child_environ(), **env},
             )
         except OSError as e:
             raise GGenError("PROCESS_EXITED", f"{binary}: {e}") from e

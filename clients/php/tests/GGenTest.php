@@ -379,6 +379,14 @@ final class GGenTest extends TestCase
         self::assertSame(['INPUT_INVALID', 'apiKey'], [$local->errorCode, $local->field]);
     }
 
+    public function testAnEmptyApiKeyIsRefused(): void
+    {
+        $open = self::error(fn() => GGen::open(binaryDir: $this->bin, url: 'http://127.0.0.1:1', apiKey: ''));
+        self::assertSame(['INPUT_INVALID', 'apiKey'], [$open->errorCode, $open->field]);
+        $serve = self::error(fn() => GGen::serve(binaryDir: $this->bin, engine: 'fake', apiKey: ''));
+        self::assertSame(['INPUT_INVALID', 'apiKey'], [$serve->errorCode, $serve->field]);
+    }
+
     public function testAnUnknownBackendIsRefused(): void
     {
         $error = self::error(fn() => $this->start(backend: 'opengl'));
@@ -444,7 +452,7 @@ final class GGenTest extends TestCase
 
     public function testUrlRelaysJobsToAServerWithTheApiKey(): void
     {
-        Support::serve(['--engine', 'fake', '--api-key-env', 'KEY', '--model-dir', $this->models], ['KEY' => 'secret'], function (int $port): void {
+        Support::serve(['--engine', 'fake', '--model-dir', $this->models], ['GGEN_API_KEY' => 'secret'], function (int $port): void {
             $url = "http://127.0.0.1:{$port}";
             $ggen = GGen::open(binaryDir: $this->bin, download: false, url: $url, apiKey: 'secret');
             self::assertSame(256, self::image($ggen)->height);
@@ -452,6 +460,27 @@ final class GGenTest extends TestCase
             $ggen->close();
             self::error(fn() => GGen::open(binaryDir: $this->bin, url: $url, apiKey: 'wrong'));
         });
+    }
+
+    public function testTheCallersApiKeyIsNotPassedOn(): void
+    {
+        putenv('GGEN_API_KEY=secret');
+        try {
+            $open = GGen::serve(binaryDir: $this->bin, modelDir: $this->models, backend: 'cpu', engine: 'fake');
+            try {
+                GGen::open(binaryDir: $this->bin, url: $open->url)->close();
+            } finally {
+                $open->close();
+            }
+            $keyed = GGen::serve(binaryDir: $this->bin, modelDir: $this->models, backend: 'cpu', engine: 'fake', apiKey: 'secret');
+            try {
+                self::assertSame('UNAUTHORIZED', self::error(fn() => GGen::open(binaryDir: $this->bin, url: $keyed->url))->errorCode);
+            } finally {
+                $keyed->close();
+            }
+        } finally {
+            putenv('GGEN_API_KEY');
+        }
     }
 
     public function testServeStartsAServerThatUrlRelaysToAndCloseEndsIt(): void

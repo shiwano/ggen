@@ -162,8 +162,7 @@ func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 	if relay {
 		args = append(args, "--url", o.url)
 		if o.apiKey != nil {
-			args = append(args, "--api-key-env", "GGEN_API_KEY")
-			env = append(env, "GGEN_API_KEY="+*o.apiKey)
+			env = append(env, apiKeyEnv+"="+*o.apiKey)
 		}
 	} else {
 		args, env = o.localArgs(res.backend)

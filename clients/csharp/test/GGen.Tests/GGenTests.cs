@@ -460,7 +460,7 @@ public class GGenTests
     public async Task UrlRelaysJobsToAServerWithTheApiKey()
     {
         using var dirs = new Dirs();
-        using var server = new Server(["--engine", "fake", "--api-key-env", "KEY", "--model-dir", dirs.NewDir()], new Dictionary<string, string> { ["KEY"] = "secret" });
+        using var server = new Server(["--engine", "fake", "--model-dir", dirs.NewDir()], new Dictionary<string, string> { ["GGEN_API_KEY"] = "secret" });
         var url = $"http://127.0.0.1:{server.Port}";
         var bin = dirs.BinaryDir();
         await using (var ggen = await GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = url, ApiKey = "secret", Download = false }, Token))
@@ -469,6 +469,36 @@ public class GGenTests
             Assert.Equal("krea2", (await ggen.GetHealthAsync(Token)).Loaded!.Family);
         }
         await Assert.ThrowsAsync<GGenException>(() => GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = url, ApiKey = "wrong" }, Token));
+    }
+
+    [Fact]
+    public async Task TheCallersApiKeyIsNotPassedOn()
+    {
+        using var dirs = new Dirs();
+        var bin = dirs.BinaryDir();
+        GGenServeOptions Options(string? apiKey) => new() { BinaryDir = bin, ModelDirs = { dirs.NewDir() }, Backend = GGenBackend.Cpu, Engine = "fake", ApiKey = apiKey };
+        Environment.SetEnvironmentVariable("GGEN_API_KEY", "secret");
+        try
+        {
+            await using (var open = await GGenSession.ServeAsync(Options(null), Token))
+            {
+                await using var ggen = await GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = open.Url }, Token);
+            }
+            await using var keyed = await GGenSession.ServeAsync(Options("secret"), Token);
+            var refused = await Assert.ThrowsAsync<GGenException>(() => GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = keyed.Url }, Token));
+            Assert.Equal(GGenErrorCode.Unauthorized, refused.Code);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GGEN_API_KEY", null);
+        }
+    }
+
+    [Fact]
+    public async Task AnEmptyApiKeyStartsNoServer()
+    {
+        using var dirs = new Dirs();
+        await Assert.ThrowsAsync<GGenException>(() => GGenSession.ServeAsync(new GGenServeOptions { BinaryDir = dirs.BinaryDir(), ModelDirs = { dirs.NewDir() }, Backend = GGenBackend.Cpu, Engine = "fake", ApiKey = "" }, Token));
     }
 
     [Fact]

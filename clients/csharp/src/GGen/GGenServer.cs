@@ -59,6 +59,7 @@ public sealed class GGenServer : IAsyncDisposable, IDisposable
             CreateNoWindow = true,
         };
         Processes.AddArguments(info, ["serve", .. args, "--exit-on-stdin-eof"]);
+        info.Environment.Remove("GGEN_API_KEY");
         foreach (var (name, value) in env)
         {
             info.Environment[name] = value;

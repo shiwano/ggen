@@ -364,7 +364,7 @@ await server.exited;
 The release binary does the same:
 
 ```sh
-GGEN_API_KEY=... ggen serve --host 0.0.0.0 --port 8080 --api-key-env GGEN_API_KEY
+GGEN_API_KEY=... ggen serve --host 0.0.0.0 --port 8080
 ```
 
 From every process:

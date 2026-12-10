@@ -172,7 +172,7 @@ class GGen
     def api_key_arguments(args, env, api_key)
       return [args, env] if api_key.nil?
 
-      [[*args, "--api-key-env", "GGEN_API_KEY"], env.merge("GGEN_API_KEY" => api_key.to_s)]
+      [args, env.merge("GGEN_API_KEY" => api_key.to_s)]
     end
   end
 

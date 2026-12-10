@@ -203,12 +203,11 @@ export class GGen implements AsyncDisposable {
       onDownload: options.onDownload,
     };
     return withBinary(binary, ({ path, backend }) => {
-      const env: NodeJS.ProcessEnv = { ...process.env };
+      const env = childEnv();
       const args = localArgs(options, backend, env);
       if (options.host !== undefined) args.push("--host", options.host);
       if (options.port !== undefined) args.push("--port", String(options.port));
       if (options.apiKey !== undefined) {
-        args.push("--api-key-env", "GGEN_API_KEY");
         env.GGEN_API_KEY = options.apiKey;
       }
       return GGenServer.start(path, backend, args, env);
@@ -229,12 +228,11 @@ export class GGen implements AsyncDisposable {
   }
 
   static async #start(binary: string, backend: GGenBackend, options: GGenOptions): Promise<GGen> {
-    const env: NodeJS.ProcessEnv = { ...process.env };
+    const env = childEnv();
     let args: string[];
     if (options.url !== undefined) {
       args = ["--url", options.url];
       if (options.apiKey !== undefined) {
-        args.push("--api-key-env", "GGEN_API_KEY");
         env.GGEN_API_KEY = options.apiKey;
       }
     } else {
@@ -360,6 +358,12 @@ export async function bundle(
 }
 
 /** A relay runs no engine; the binary is the platform's lightest. */
+function childEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "GGEN_API_KEY"),
+  );
+}
+
 function localArgs(
   options: GGenLocalOptions | GGenServeOptions,
   backend: GGenBackend,

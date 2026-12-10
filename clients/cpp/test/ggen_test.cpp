@@ -528,8 +528,7 @@ TEST("a session that fails to start reports its error", "server") {
 
 TEST("url relays jobs to a server with the API key", "server") {
   support::Fake fake;
-  support::Server server({"--engine", "fake", "--api-key-env", "KEY", "--model-dir", fake.models().string()},
-                         {{"KEY", "secret"}});
+  support::Server server({"--engine", "fake", "--model-dir", fake.models().string()}, {{"GGEN_API_KEY", "secret"}});
   auto url = "http://127.0.0.1:" + std::to_string(server.port());
   {
     ggen::Options options;
@@ -575,6 +574,49 @@ TEST("serve starts a server that url relays to, and close ends it", "server") {
 #ifndef _WIN32
   CHECK(::kill(static_cast<pid_t>(server.pid()), 0) != 0);
 #endif
+}
+
+TEST("the caller's GGEN_API_KEY is not passed on", "server") {
+  support::Fake fake;
+#ifdef _WIN32
+  _putenv_s("GGEN_API_KEY", "secret");
+#else
+  ::setenv("GGEN_API_KEY", "secret", 1);
+#endif
+  ggen::ServeOptions options;
+  options.binary_dir = fake.bin();
+  options.model_dirs = {fake.models()};
+  options.backend = "cpu";
+  options.engine = "fake";
+  ggen::Options relay;
+  relay.binary_dir = fake.bin();
+  {
+    auto open = ggen::GGen::serve(options);
+    relay.url = open.url();
+    ggen::GGen::open(relay);
+  }
+  options.api_key = "secret";
+  auto keyed = ggen::GGen::serve(options);
+  relay.url = keyed.url();
+  CHECK_THROWS(ggen::GGenError, refused, ggen::GGen::open(relay));
+  CHECK_EQ(refused.code(), std::string("UNAUTHORIZED"));
+#ifdef _WIN32
+  _putenv_s("GGEN_API_KEY", "");
+#else
+  ::unsetenv("GGEN_API_KEY");
+#endif
+}
+
+TEST("an empty API key starts no server", "server") {
+  support::Fake fake;
+  ggen::ServeOptions options;
+  options.binary_dir = fake.bin();
+  options.model_dirs = {fake.models()};
+  options.backend = "cpu";
+  options.engine = "fake";
+  options.api_key = "";
+  CHECK_THROWS(ggen::GGenError, refused, ggen::GGen::serve(options));
+  CHECK_EQ(refused.code(), std::string("PROCESS_EXITED"));
 }
 
 TEST("a server that fails to start reports its error", "server") {

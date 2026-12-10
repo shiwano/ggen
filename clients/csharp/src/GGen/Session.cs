@@ -74,6 +74,7 @@ internal sealed class Session
             CreateNoWindow = true,
         };
         Processes.AddArguments(info, ["session", .. args]);
+        info.Environment.Remove("GGEN_API_KEY");
         foreach (var (name, value) in env)
         {
             info.Environment[name] = value;

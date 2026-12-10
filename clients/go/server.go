@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -49,15 +48,14 @@ func Serve(ctx context.Context, opts ...Option) (*Server, error) {
 		args = append(args, "--port", strconv.Itoa(o.port))
 	}
 	if o.apiKey != nil {
-		args = append(args, "--api-key-env", "GGEN_API_KEY")
-		env = append(env, "GGEN_API_KEY="+*o.apiKey)
+		env = append(env, apiKeyEnv+"="+*o.apiKey)
 	}
 	return startServer(ctx, res.path, res.backend, args, env)
 }
 
 func startServer(ctx context.Context, binary, backend string, args, env []string) (*Server, error) {
 	cmd := exec.Command(binary, append(append([]string{"serve"}, args...), "--exit-on-stdin-eof")...)
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = childEnv(env)
 	cmd.WaitDelay = time.Second
 	s := &Server{binary: binary, cmd: cmd, backend: backend, stderr: &tail{}, done: make(chan struct{})}
 	cmd.Stderr = s.stderr
@@ -143,10 +141,10 @@ func (s *Server) Port() int { return s.port }
 // URL is the URL to pass to WithURL: the loopback address when the server listens on every address.
 func (s *Server) URL() string {
 	host := s.host
-	switch {
-	case host == "0.0.0.0":
+	switch host {
+	case "0.0.0.0":
 		host = "127.0.0.1"
-	case host == "::":
+	case "::":
 		host = "[::1]"
 	default:
 		if strings.Contains(host, ":") {

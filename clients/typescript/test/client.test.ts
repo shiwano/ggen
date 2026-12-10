@@ -14,17 +14,8 @@ before(async () => {
   models = await temp("client");
   server = spawn(
     binary,
-    [
-      "serve",
-      "--engine",
-      "fake",
-      "--exit-on-stdin-eof",
-      "--api-key-env",
-      "KEY",
-      "--model-dir",
-      models,
-    ],
-    { env: { ...process.env, KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
+    ["serve", "--engine", "fake", "--exit-on-stdin-eof", "--model-dir", models],
+    { env: { ...process.env, GGEN_API_KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
   );
   client = new GGenClient({ baseUrl: `http://127.0.0.1:${await port(server)}`, apiKey: "secret" });
 });

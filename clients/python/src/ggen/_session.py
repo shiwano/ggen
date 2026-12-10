@@ -19,6 +19,11 @@ STDERR_TAIL = 16 * 1024
 MAX_LINE_BYTES = 16 << 20
 """The default `--max-job-bytes` of `ggen session`."""
 
+
+def child_environ() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k != "GGEN_API_KEY"}
+
+
 _live: set[Session] = set()
 _live_lock = threading.Lock()
 _abandoned: list[Any] = []
@@ -177,7 +182,7 @@ class Session:
                     stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
-                    env={**os.environ, **env},
+                    env={**child_environ(), **env},
                 )
                 self._stdin: IO[bytes] = self._process.stdin  # type: ignore[assignment]
                 self._stdout: IO[bytes] = self._process.stdout  # type: ignore[assignment]

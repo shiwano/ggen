@@ -363,17 +363,8 @@ test("a session that fails to start reports its error", async () => {
 test("url relays jobs to a server with the API key", async () => {
   const server = spawn(
     binary,
-    [
-      "serve",
-      "--engine",
-      "fake",
-      "--exit-on-stdin-eof",
-      "--api-key-env",
-      "KEY",
-      "--model-dir",
-      models,
-    ],
-    { env: { ...process.env, KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
+    ["serve", "--engine", "fake", "--exit-on-stdin-eof", "--model-dir", models],
+    { env: { ...process.env, GGEN_API_KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
   );
   try {
     const url = `http://127.0.0.1:${await port(server)}`;
@@ -390,6 +381,37 @@ test("url relays jobs to a server with the API key", async () => {
   } finally {
     await stop(server);
   }
+});
+
+test("the caller's GGEN_API_KEY is not passed on", async () => {
+  const options = { binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake" } as const;
+  process.env.GGEN_API_KEY = "secret";
+  try {
+    const open = await GGen.serve(options);
+    try {
+      await (await GGen.open({ binaryDir: bin, url: open.url })).close();
+    } finally {
+      await open.close();
+    }
+    const keyed = await GGen.serve({ ...options, apiKey: "secret" });
+    try {
+      await assert.rejects(
+        GGen.open({ binaryDir: bin, url: keyed.url }),
+        (error) => error instanceof GGenError && error.code === "UNAUTHORIZED",
+      );
+    } finally {
+      await keyed.close();
+    }
+  } finally {
+    delete process.env.GGEN_API_KEY;
+  }
+});
+
+test("an empty API key starts no server", async () => {
+  await assert.rejects(
+    GGen.serve({ binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake", apiKey: "" }),
+    GGenError,
+  );
 });
 
 test("serve starts a server that url relays to, and close ends it", async () => {

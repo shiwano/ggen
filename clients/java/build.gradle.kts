@@ -49,6 +49,7 @@ tasks.test {
     useJUnitPlatform()
     maxHeapSize = "1g"
     environment("GGEN_TEST_CLASSPATH", sourceSets.main.get().runtimeClasspath.asPath)
+    environment("GGEN_API_KEY", "secret")
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 

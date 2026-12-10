@@ -238,12 +238,10 @@ impl Builder {
         let resolved = resolve_binary(self.binary(), backend).await?;
         let mut env = Vec::new();
         let args = if let Some(url) = self.url {
-            let mut args: Vec<OsString> = vec!["--url".into(), url.into()];
             if let Some(key) = self.api_key {
-                args.extend(["--api-key-env".into(), "GGEN_API_KEY".into()]);
                 env.push(("GGEN_API_KEY", key));
             }
-            args
+            vec!["--url".into(), url.into()]
         } else {
             self.local_args(resolved.backend, &mut env)
         };
@@ -271,7 +269,6 @@ impl Builder {
             args.extend(["--port".into(), port.to_string().into()]);
         }
         if let Some(key) = self.api_key {
-            args.extend(["--api-key-env".into(), "GGEN_API_KEY".into()]);
             env.push(("GGEN_API_KEY", key));
         }
         Server::start(&resolved.path, resolved.backend, args, env).await

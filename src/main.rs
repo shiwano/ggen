@@ -120,8 +120,6 @@ struct ServeArgs {
     #[arg(long, default_value_t = 0)]
     port: u16,
     #[arg(long)]
-    api_key_env: Option<String>,
-    #[arg(long)]
     exit_on_stdin_eof: bool,
     #[arg(long, default_value_t = 1 << 30)]
     max_upload_bytes: u64,
@@ -139,8 +137,6 @@ struct SessionArgs {
     engine: EngineArgs,
     #[arg(long, conflicts_with_all = ["model_dir", "backend", "allow_download_hosts", "engine", "offline"])]
     url: Option<String>,
-    #[arg(long, requires = "url")]
-    api_key_env: Option<String>,
     #[arg(long)]
     output_dir: Option<PathBuf>,
     #[arg(long, default_value_t = 16 << 20)]
@@ -213,14 +209,15 @@ impl EngineArgs {
     }
 }
 
-fn api_key(name: Option<String>) -> Result<Option<String>, String> {
-    let key = name
-        .map(|name| env::var(&name).map_err(|e| format!("{name}: {e}")))
-        .transpose()?;
-    if key.as_deref() == Some("") {
-        return Err("empty API key".into());
+const API_KEY_ENV: &str = "GGEN_API_KEY";
+
+fn api_key() -> Result<Option<String>, String> {
+    match env::var(API_KEY_ENV) {
+        Ok(key) if key.is_empty() => Err(format!("{API_KEY_ENV}: empty")),
+        Ok(key) => Ok(Some(key)),
+        Err(env::VarError::NotPresent) => Ok(None),
+        Err(e) => Err(format!("{API_KEY_ENV}: {e}")),
     }
-    Ok(key)
 }
 
 fn watch_stop_signals() {
@@ -682,7 +679,11 @@ async fn serve_http(listener: tokio::net::TcpListener, context: Arc<Context>) {
 
 fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let parent = parent::Parent::current()?;
-    let key = api_key(args.api_key_env)?;
+    let key = api_key()?;
+    eprintln!(
+        "API key: {}",
+        if key.is_some() { "required" } else { "none" }
+    );
     let listener = TcpListener::bind((args.host, args.port))?;
     listener.set_nonblocking(true)?;
     let port = listener.local_addr()?.port();
@@ -766,7 +767,7 @@ fn session(args: SessionArgs) -> i32 {
     let input = io::BufReader::new(io::stdin());
     let output = Box::new(io::stdout());
     if let Some(url) = args.url {
-        let key = match api_key(args.api_key_env) {
+        let key = match api_key() {
             Ok(key) => key,
             Err(error) => return fail(error),
         };

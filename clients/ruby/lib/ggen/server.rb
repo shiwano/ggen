@@ -37,7 +37,7 @@ class GGen
       @closing = false
       @stderr = +""
       begin
-        @stdin, @stdout, @stderr_io, @wait = Open3.popen3(env, binary, "serve", *args, "--exit-on-stdin-eof")
+        @stdin, @stdout, @stderr_io, @wait = Session.popen3(env, binary, "serve", *args, "--exit-on-stdin-eof")
       rescue SystemCallError => e
         raise Error.new("PROCESS_EXITED", "#{binary}: #{e.message}")
       end

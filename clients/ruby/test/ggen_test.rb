@@ -340,7 +340,7 @@ class GGenTest < Minitest::Test
   end
 
   def test_url_relays_jobs_to_a_server_with_the_api_key
-    Support.serve(["--engine", "fake", "--api-key-env", "KEY", "--model-dir", @models], { "KEY" => "secret" }) do |port|
+    Support.serve(["--engine", "fake", "--model-dir", @models], { "GGEN_API_KEY" => "secret" }) do |port|
       url = "http://127.0.0.1:#{port}"
       GGen.open(binary_dir: @bin, url: url, api_key: "secret", download: false) do |ggen|
         assert_equal 256, ggen.generate("krea2/image.generate", inputs: IMAGE)[:image].height
@@ -372,6 +372,21 @@ class GGenTest < Minitest::Test
     end
     assert_equal :done, value
     assert server.closed?
+  end
+
+  def test_the_callers_api_key_is_not_passed_on
+    ENV["GGEN_API_KEY"] = "secret"
+    GGen.serve(**options) { |server| GGen.open(binary_dir: @bin, url: server.url) { nil } }
+    GGen.serve(**options, api_key: "secret") do |server|
+      error = assert_raises(GGen::Error) { GGen.open(binary_dir: @bin, url: server.url) }
+      assert_equal "UNAUTHORIZED", error.code
+    end
+  ensure
+    ENV.delete("GGEN_API_KEY")
+  end
+
+  def test_an_empty_api_key_starts_no_server
+    assert_raises(GGen::Error) { GGen.serve(**options, api_key: "") }
   end
 
   def test_a_server_that_fails_to_start_reports_its_error

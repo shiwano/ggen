@@ -586,7 +586,7 @@ func TestASessionThatFailsToStartReportsItsError(t *testing.T) {
 
 func TestURLRelaysJobsToAServerWithTheAPIKey(t *testing.T) {
 	ctx := context.Background()
-	port := serve(t, []string{"--engine", "fake", "--api-key-env", "KEY", "--model-dir", t.TempDir()}, "KEY=secret")
+	port := serve(t, []string{"--engine", "fake", "--model-dir", t.TempDir()}, "GGEN_API_KEY=secret")
 	url := fmt.Sprintf("http://127.0.0.1:%d", port)
 	bin := testBinaryDir(t)
 	g, err := Open(ctx, WithBinaryDir(bin), WithURL(url), WithAPIKey("secret"), WithDownload(false))
@@ -604,6 +604,37 @@ func TestURLRelaysJobsToAServerWithTheAPIKey(t *testing.T) {
 	}
 	if _, err := Open(ctx, WithBinaryDir(bin), WithURL(url), WithAPIKey("wrong")); err == nil {
 		t.Fatal("a wrong API key opened")
+	}
+}
+
+func TestTheCallersAPIKeyIsNotPassedOn(t *testing.T) {
+	ctx := context.Background()
+	bin := testBinaryDir(t)
+	t.Setenv("GGEN_API_KEY", "secret")
+	open, err := Serve(ctx, WithBinaryDir(bin), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer open.Close()
+	g, err := Open(ctx, WithBinaryDir(bin), WithURL(open.URL()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Close()
+	keyed, err := Serve(ctx, WithBinaryDir(bin), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"), WithAPIKey("secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer keyed.Close()
+	_, err = Open(ctx, WithBinaryDir(bin), WithURL(keyed.URL()))
+	if e := asError(t, err); e.Code != CodeUnauthorized {
+		t.Fatalf("code %s", e.Code)
+	}
+}
+
+func TestAnEmptyAPIKeyStartsNoServer(t *testing.T) {
+	if _, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"), WithAPIKey("")); err == nil {
+		t.Fatal("a server started with an empty API key")
 	}
 }
 

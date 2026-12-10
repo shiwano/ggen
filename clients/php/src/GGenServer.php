@@ -65,7 +65,7 @@ final class GGenServer
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $stderrFile, 'w']],
             $pipes,
             null,
-            $env === [] ? null : [...getenv(), ...$env],
+            [...array_filter(getenv(), static fn(string $name): bool => strtoupper($name) !== 'GGEN_API_KEY', ARRAY_FILTER_USE_KEY), ...$env],
             ['bypass_shell' => true, 'blocking_pipes' => true],
         );
         if (!\is_resource($process)) {

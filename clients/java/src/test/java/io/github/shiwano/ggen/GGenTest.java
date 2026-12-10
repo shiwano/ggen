@@ -574,8 +574,8 @@ class GGenTest {
     Path models = Files.createDirectories(temp.resolve("models"));
     try (var served =
         new Support.Served(
-            List.of("--engine", "fake", "--api-key-env", "KEY", "--model-dir", models.toString()),
-            Map.of("KEY", "secret"))) {
+            List.of("--engine", "fake", "--model-dir", models.toString()),
+            Map.of("GGEN_API_KEY", "secret"))) {
       Path bin = Support.testBinaryDir(temp.resolve("bin"));
       try (GGen g =
           GGen.open(
@@ -600,6 +600,44 @@ class GGenTest {
           GGenException.class,
           () -> g.generate(new GGenRawRequest("constructor").inputs(Map.of("prompt", "x"))));
     }
+  }
+
+  @Test
+  void theCallersApiKeyIsNotPassedOn() throws Exception {
+    assertEquals("secret", System.getenv("GGEN_API_KEY"));
+    Path bin = Support.testBinaryDir(temp.resolve("bin"));
+    Path models = Files.createDirectories(temp.resolve("models"));
+    var options =
+        new GGenServeOptions()
+            .binaryDir(bin)
+            .modelDir(models)
+            .backend(GGenBackend.CPU)
+            .engine("fake");
+    try (GGenServer open = GGen.serve(options)) {
+      GGen.open(new GGenOptions().binaryDir(bin).url(open.url())).close();
+    }
+    try (GGenServer keyed = GGen.serve(options.apiKey("secret"))) {
+      var error =
+          assertThrows(
+              GGenException.class,
+              () -> GGen.open(new GGenOptions().binaryDir(bin).url(keyed.url())));
+      assertEquals(GGenErrorCode.UNAUTHORIZED, error.code());
+    }
+  }
+
+  @Test
+  void anEmptyApiKeyStartsNoServer() throws Exception {
+    Path bin = Support.testBinaryDir(temp.resolve("bin"));
+    assertThrows(
+        GGenException.class,
+        () ->
+            GGen.serve(
+                new GGenServeOptions()
+                    .binaryDir(bin)
+                    .modelDir(Files.createDirectories(temp.resolve("models")))
+                    .backend(GGenBackend.CPU)
+                    .engine("fake")
+                    .apiKey("")));
   }
 
   @Test
