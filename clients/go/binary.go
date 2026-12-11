@@ -97,8 +97,8 @@ func relayBackend(platform string) string {
 }
 
 func defaultBinaryDir(version string) (string, error) {
-	cache := os.Getenv("GGEN_CACHE_DIR")
-	if cache == "" {
+	dir := os.Getenv("GGEN_BINARY_HOME")
+	if dir == "" {
 		base := os.Getenv("XDG_CACHE_HOME")
 		if base == "" {
 			home, err := os.UserHomeDir()
@@ -107,9 +107,9 @@ func defaultBinaryDir(version string) (string, error) {
 			}
 			base = filepath.Join(home, ".cache")
 		}
-		cache = filepath.Join(base, "ggen")
+		dir = filepath.Join(base, "ggen", "bin")
 	}
-	return filepath.Join(cache, "bin", version), nil
+	return filepath.Join(dir, version), nil
 }
 
 func executable(binaryDir, platform, backend string) string {

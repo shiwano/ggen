@@ -262,6 +262,22 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
 });
 ```
 
+### Docker
+
+The image `ghcr.io/shiwano/ggen:<version>-cuda` or `-cpu` runs `ggen` in `/out` and keeps the weights in `/models`. The `cuda` image runs on Docker Desktop for Windows as installed, and on Linux with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/).
+
+```sh
+docker run --rm --gpus all -v ./models:/models -v .:/out ghcr.io/shiwano/ggen:<version>-cuda \
+  run krea2/image.generate --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
+```
+
+Without arguments, it runs `ggen serve` on port 8080:
+
+```sh
+docker run --gpus all -p 8080:8080 -v ./models:/models -e GGEN_API_KEY=... \
+  ghcr.io/shiwano/ggen:<version>-cuda
+```
+
 ### Shell
 
 ```sh
@@ -293,7 +309,7 @@ console.log(request.params.seed);
 
 ## Files
 
-The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, and `GGEN_CACHE_DIR` replaces `~/.cache/ggen`.
+The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, `GGEN_BINARY_HOME` replaces `~/.cache/ggen/bin`, and `GGEN_MODEL_DIR` replaces `~/.cache/ggen/models`.
 
 `fetch` downloads the weights ahead of time.
 
@@ -380,15 +396,6 @@ await using ggen = await GGen.open({
 ```
 
 `ggen serve` exposes an HTTP API, defined in [openapi.json](openapi.json) and served at `GET /v1/openapi.json`, for languages without a client.
-
-### Docker
-
-The image `ghcr.io/shiwano/ggen:<version>-cuda` or `-cpu` runs `ggen serve` on port 8080 and keeps the weights in `/models`. The `cuda` image runs on Docker Desktop for Windows as installed, and on Linux with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/).
-
-```sh
-docker run --gpus all -p 8080:8080 -v ./models:/models -e GGEN_API_KEY=... \
-  ghcr.io/shiwano/ggen:<version>-cuda
-```
 
 ## Engines
 

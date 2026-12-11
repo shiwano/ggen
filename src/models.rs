@@ -176,8 +176,8 @@ pub fn rehash(
 
 pub fn default_dir() -> Option<PathBuf> {
     let var = |name| std::env::var_os(name).filter(|value| !value.is_empty());
-    if let Some(cache) = var("GGEN_CACHE_DIR") {
-        return Some(PathBuf::from(cache).join("models"));
+    if let Some(dir) = var("GGEN_MODEL_DIR") {
+        return Some(PathBuf::from(dir));
     }
     let cache = match var("XDG_CACHE_HOME") {
         Some(cache) => PathBuf::from(cache),

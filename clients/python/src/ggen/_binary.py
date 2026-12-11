@@ -100,10 +100,10 @@ def default_binary_dir(version: str) -> str:
     def env(name: str) -> str | None:
         return os.environ.get(name) or None
 
-    cache = env("GGEN_CACHE_DIR") or os.path.join(
-        env("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "ggen"
+    dir = env("GGEN_BINARY_HOME") or os.path.join(
+        env("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "ggen", "bin"
     )
-    return os.path.join(cache, "bin", version)
+    return os.path.join(dir, version)
 
 
 def executable(binary_dir: str, backend: str) -> str:

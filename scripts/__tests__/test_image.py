@@ -38,10 +38,11 @@ class LayerTest(unittest.TestCase):
         self.assertEqual(sorted(members), [
             "models", "opt", "opt/ggen", "opt/ggen/LICENSE", "opt/ggen/bin", "opt/ggen/bin/ggen",
             "opt/ggen/lib", "opt/ggen/lib/libstable-diffusion.so", "opt/ggen/licenses",
-            "opt/ggen/licenses/cuda", "opt/ggen/licenses/cuda/LICENSE.txt",
+            "opt/ggen/licenses/cuda", "opt/ggen/licenses/cuda/LICENSE.txt", "out",
         ])
-        self.assertTrue(members["models"].isdir())
-        self.assertEqual(members["models"].mode, 0o777)
+        for name in ("models", "out"):
+            self.assertTrue(members[name].isdir())
+            self.assertEqual(members[name].mode, 0o777)
         self.assertEqual(members["opt/ggen/bin/ggen"].mode, 0o755)
         self.assertEqual(members["opt/ggen/lib/libstable-diffusion.so"].mode, 0o644)
         self.assertTrue(all(m.mtime == 0 and m.uid == 0 and m.gid == 0 for m in members.values()))

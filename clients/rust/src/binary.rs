@@ -210,7 +210,7 @@ pub(crate) fn default_binary_dir(
     env: impl Fn(&str) -> Option<OsString>,
 ) -> Result<PathBuf, Error> {
     let set = |name: &str| env(name).filter(|value| !value.is_empty());
-    let cache = match set("GGEN_CACHE_DIR") {
+    let dir = match set("GGEN_BINARY_HOME") {
         Some(dir) => PathBuf::from(dir),
         None => {
             let base = match set("XDG_CACHE_HOME") {
@@ -227,10 +227,10 @@ pub(crate) fn default_binary_dir(
                     PathBuf::from(home).join(".cache")
                 }
             };
-            base.join("ggen")
+            base.join("ggen").join("bin")
         }
     };
-    Ok(cache.join("bin").join(version))
+    Ok(dir.join(version))
 }
 
 pub(crate) fn executable(binary_dir: &Path, platform: &str, backend: Backend) -> PathBuf {

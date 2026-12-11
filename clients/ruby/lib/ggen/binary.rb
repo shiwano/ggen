@@ -56,8 +56,8 @@ class GGen
 
     def default_binary_dir(version)
       env = ->(name) { ENV[name].to_s.empty? ? nil : ENV.fetch(name) }
-      cache = env["GGEN_CACHE_DIR"] || File.join(env["XDG_CACHE_HOME"] || File.join(Dir.home, ".cache"), "ggen")
-      File.join(cache, "bin", version)
+      dir = env["GGEN_BINARY_HOME"] || File.join(env["XDG_CACHE_HOME"] || File.join(Dir.home, ".cache"), "ggen", "bin")
+      File.join(dir, version)
     end
 
     def executable(binary_dir, backend)

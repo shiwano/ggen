@@ -18,7 +18,9 @@ BASE = "index.docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a5912421
 REPOSITORY = "ghcr.io/shiwano/ggen"
 PREFIX = "opt/ggen"
 PATH = "/opt/ggen/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-ENTRYPOINT = ["/opt/ggen/bin/ggen", "serve", "--host", "0.0.0.0", "--port", "8080", "--model-dir", "/models"]
+ENTRYPOINT = ["/opt/ggen/bin/ggen"]
+CMD = ["serve", "--host", "0.0.0.0", "--port", "8080"]
+WORKDIR = "/out"
 GPU = {"docker": ["--gpus", "all"], "podman": ["--device", "nvidia.com/gpu=all"]}
 BACKEND_ENV = {
     "cpu": {},
@@ -90,7 +92,7 @@ def layer(archive, licenses, license_file, out):
         if file.is_file():
             files[f"{PREFIX}/licenses/{file.relative_to(licenses).as_posix()}"] = (0o644, file.read_bytes())
     files[f"{PREFIX}/LICENSE"] = (0o644, license_file.read_bytes())
-    directories = {"models"}
+    directories = {"models", "out"}
     for name in files:
         parts = name.split("/")[:-1]
         directories.update("/".join(parts[:i]) for i in range(1, len(parts) + 1))
@@ -100,7 +102,7 @@ def layer(archive, licenses, license_file, out):
                 mode, data = files[name]
                 tar.addfile(tar_info(name, mode, len(data)), io.BytesIO(data))
             else:
-                tar.addfile(tar_info(name, 0o777 if name == "models" else 0o755, directory=True))
+                tar.addfile(tar_info(name, 0o777 if name in ("models", "out") else 0o755, directory=True))
 
 
 def build(backend):
@@ -111,9 +113,10 @@ def build(backend):
     with tempfile.TemporaryDirectory() as temp:
         layer_tar = Path(temp) / "layer.tar"
         layer(archive_path(backend), Path("licenses"), Path("LICENSE"), layer_tar)
-        env = {"PATH": PATH, **BACKEND_ENV[backend]}
+        env = {"PATH": PATH, "GGEN_MODEL_DIR": "/models", **BACKEND_ENV[backend]}
         command = ["crane", "mutate", BASE, "--append", str(layer_tar),
-                   "--entrypoint", ",".join(ENTRYPOINT), "--exposed-ports", "8080/tcp",
+                   "--entrypoint", ",".join(ENTRYPOINT), "--cmd", ",".join(CMD),
+                   "--workdir", WORKDIR, "--exposed-ports", "8080/tcp",
                    "--label", "org.opencontainers.image.source=https://github.com/shiwano/ggen",
                    "--label", f"org.opencontainers.image.version={version()}",
                    "--tag", ref, "--output", str(out)]

@@ -27,19 +27,19 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 
 ## `open`
 
-| option      | default                 | `ggen session`                                       |
-| ----------- | ----------------------- | ---------------------------------------------------- |
-| `modelDir`  | the binary's default    | `--model-dir`, once per directory                    |
-| `binaryDir` | `<cache>/bin/<version>` |                                                      |
-| `backend`   | `auto`                  | `--backend`                                          |
-| `device`    | 0                       | `--device`                                           |
-| `download`  | `true`                  | `--offline` when `false`                             |
-| `engine`    | `native`                | `--engine`                                           |
-| `hfToken`   |                         | the `HF_TOKEN` environment variable                  |
-| `url`       |                         | `--url`; the binary is cpu's, metal's on macOS arm64 |
-| `apiKey`    |                         | the `GGEN_API_KEY` environment variable              |
+| option      | default              | `ggen session`                                       |
+| ----------- | -------------------- | ---------------------------------------------------- |
+| `modelDir`  | the binary's default | `--model-dir`, once per directory                    |
+| `binaryDir` | `<bin>/<version>`    |                                                      |
+| `backend`   | `auto`               | `--backend`                                          |
+| `device`    | 0                    | `--device`                                           |
+| `download`  | `true`               | `--offline` when `false`                             |
+| `engine`    | `native`             | `--engine`                                           |
+| `hfToken`   |                      | the `HF_TOKEN` environment variable                  |
+| `url`       |                      | `--url`; the binary is cpu's, metal's on macOS arm64 |
+| `apiKey`    |                      | the `GGEN_API_KEY` environment variable              |
 
-`<cache>` is `$GGEN_CACHE_DIR`, else `$XDG_CACHE_HOME/ggen`, else `~/.cache/ggen`. `<version>` is the server version the package pins (`ggen.server` in TypeScript's `package.json`). The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`. The child of `open` or `serve` has `GGEN_API_KEY` only from `apiKey`, never from the caller's environment.
+`<bin>` is `$GGEN_BINARY_HOME`, else `$XDG_CACHE_HOME/ggen/bin`, else `~/.cache/ggen/bin`. `<version>` is the server version the package pins (`ggen.server` in TypeScript's `package.json`). The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`. The child of `open` or `serve` has `GGEN_API_KEY` only from `apiKey`, never from the caller's environment.
 
 `close` closes the child's stdin and waits for it to exit; running jobs are cancelled and unsaved outputs removed.
 

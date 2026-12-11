@@ -931,7 +931,7 @@
           "defaultBinaryDir": {
             "version": "1.2.3",
             "env": {
-              "GGEN_CACHE_DIR": null,
+              "GGEN_BINARY_HOME": null,
               "XDG_CACHE_HOME": "/x/cache"
             }
           },
@@ -943,11 +943,11 @@
           "defaultBinaryDir": {
             "version": "1.2.3",
             "env": {
-              "GGEN_CACHE_DIR": "/y"
+              "GGEN_BINARY_HOME": "/y"
             }
           },
           "expect": {
-            "path": "/y/bin/1.2.3"
+            "path": "/y/1.2.3"
           }
         }
       ]

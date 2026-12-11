@@ -194,9 +194,10 @@ export function platform(): string {
 
 export function defaultBinaryDir(version: string): string {
   const env = (name: string) => process.env[name] || undefined;
-  const cache =
-    env("GGEN_CACHE_DIR") ?? join(env("XDG_CACHE_HOME") ?? join(homedir(), ".cache"), "ggen");
-  return join(cache, "bin", version);
+  const dir =
+    env("GGEN_BINARY_HOME") ??
+    join(env("XDG_CACHE_HOME") ?? join(homedir(), ".cache"), "ggen", "bin");
+  return join(dir, version);
 }
 
 const ARCHIVE_DIGEST = ".archive-sha256";

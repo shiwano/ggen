@@ -55,12 +55,12 @@ final class Binary
 
     public static function defaultBinaryDir(string $version): string
     {
-        $cache = self::env('GGEN_CACHE_DIR');
-        if ($cache === null) {
-            $cache = Paths::join(self::env('XDG_CACHE_HOME') ?? Paths::join(self::home(), '.cache'), 'ggen');
+        $dir = self::env('GGEN_BINARY_HOME');
+        if ($dir === null) {
+            $dir = Paths::join(self::env('XDG_CACHE_HOME') ?? Paths::join(self::home(), '.cache'), 'ggen', 'bin');
         }
 
-        return Paths::join($cache, 'bin', $version);
+        return Paths::join($dir, $version);
     }
 
     private static function env(string $name): ?string

@@ -610,9 +610,9 @@ std::string platform() {
 std::string relay_backend() { return platform() == "darwin-arm64" ? "metal" : "cpu"; }
 
 fs::path default_binary_dir(const std::string& release) {
-  fs::path cache;
-  if (auto dir = env("GGEN_CACHE_DIR")) {
-    cache = from_utf8(*dir);
+  fs::path dir;
+  if (auto set = env("GGEN_BINARY_HOME")) {
+    dir = from_utf8(*set);
   } else {
     fs::path base;
     if (auto xdg = env("XDG_CACHE_HOME")) {
@@ -622,9 +622,9 @@ fs::path default_binary_dir(const std::string& release) {
     } else {
       throw unavailable("no home directory for the default binary_dir");
     }
-    cache = base / "ggen";
+    dir = base / "ggen" / "bin";
   }
-  return cache / "bin" / release;
+  return dir / release;
 }
 
 fs::path executable(const fs::path& binary_dir, const std::string& backend) {

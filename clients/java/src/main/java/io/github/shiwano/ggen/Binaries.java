@@ -101,8 +101,8 @@ final class Binaries {
   }
 
   static Path defaultBinaryDir(String version, Function<String, String> env) {
-    String cache = nonEmpty(env.apply("GGEN_CACHE_DIR"));
-    if (cache == null) {
+    String dir = nonEmpty(env.apply("GGEN_BINARY_HOME"));
+    if (dir == null) {
       String base = nonEmpty(env.apply("XDG_CACHE_HOME"));
       if (base == null) {
         String home = nonEmpty(env.apply(isWindows() ? "USERPROFILE" : "HOME"));
@@ -114,9 +114,9 @@ final class Binaries {
         }
         base = Path.of(home, ".cache").toString();
       }
-      cache = Path.of(base, "ggen").toString();
+      dir = Path.of(base, "ggen", "bin").toString();
     }
-    return Path.of(cache, "bin", version);
+    return Path.of(dir, version);
   }
 
   private static String nonEmpty(String value) {

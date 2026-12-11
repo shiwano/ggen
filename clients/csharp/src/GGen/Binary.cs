@@ -133,8 +133,8 @@ internal static class Binary
     public static string DefaultBinaryDir(string version, Func<string, string?> env)
     {
         string? Set(string name) => env(name) is { Length: > 0 } value ? value : null;
-        var cache = Set("GGEN_CACHE_DIR");
-        if (cache == null)
+        var dir = Set("GGEN_BINARY_HOME");
+        if (dir == null)
         {
             var baseDir = Set("XDG_CACHE_HOME");
             if (baseDir == null)
@@ -143,9 +143,9 @@ internal static class Binary
                     ?? throw Unavailable("no home directory for the default binaryDir");
                 baseDir = Path.Combine(home, ".cache");
             }
-            cache = Path.Combine(baseDir, "ggen");
+            dir = Path.Combine(baseDir, "ggen", "bin");
         }
-        return Path.Combine(cache, "bin", version);
+        return Path.Combine(dir, version);
     }
 
     public static string Executable(string binaryDir, string platform, GGenBackend backend) =>

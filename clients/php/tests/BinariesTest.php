@@ -425,7 +425,7 @@ final class BinariesTest extends TestCase
             self::markTestSkipped('posix is not available');
         }
         $saved = [];
-        foreach (['GGEN_CACHE_DIR', 'XDG_CACHE_HOME', 'HOME'] as $name) {
+        foreach (['GGEN_BINARY_HOME', 'XDG_CACHE_HOME', 'HOME'] as $name) {
             $saved[$name] = getenv($name);
             putenv($name);
         }
