@@ -66,7 +66,7 @@ public class ResolverTests
             }
         }, TestContext.Current.CancellationToken);
         using var dirs = new Dirs();
-        var options = new BinaryOptions(dirs.NewDir(), true, null, $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
+        var options = new BinaryOptions(dirs.NewDir(), true, true, null, $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
         using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Resolver.Resolve(options, GGenBackend.Cpu, timeout.Token));
     }
@@ -82,7 +82,7 @@ public class ResolverTests
         {
             return;
         }
-        var resolved = await Resolver.Resolve(new BinaryOptions(dir, true, null, null), GGenBackend.Cpu, TestContext.Current.CancellationToken);
+        var resolved = await Resolver.Resolve(new BinaryOptions(dir, true, true, null, null), GGenBackend.Cpu, TestContext.Current.CancellationToken);
         File.AppendAllText(Environment.GetEnvironmentVariable("GGEN_RESOLVE_ENV")!, $"GGEN_BIN={resolved.Path}\n");
     }
 }

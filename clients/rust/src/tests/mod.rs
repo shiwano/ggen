@@ -85,6 +85,7 @@ async fn dropping_the_future_stops_the_download() {
     let dir = tempfile::TempDir::new().unwrap();
     let options = BinaryOptions {
         binary_dir: Some(dir.path().to_path_buf()),
+        prune_binaries: true,
         download: true,
         on_download: None,
         releases: Some(url),
@@ -112,6 +113,7 @@ async fn resolve_the_released_binary() {
     };
     let options = BinaryOptions {
         binary_dir: Some(dir.into()),
+        prune_binaries: true,
         download: true,
         on_download: None,
         releases: None,

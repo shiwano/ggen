@@ -255,14 +255,17 @@ class BinariesTest {
         }
       }
     }
+    Path versionDir = dir.resolve(GGenVersion.SERVER);
     if (s.has("save")) {
-      Files.createDirectories(dir);
+      Files.createDirectories(versionDir);
       Files.write(
-          dir.resolve("manifest.json"),
+          versionDir.resolve("manifest.json"),
           Json.MAPPER.writeValueAsBytes(release.manifestOf(s.get("save"), platform)));
     }
     for (var write : s.path("write").properties()) {
-      Files.writeString(dir.resolve(write.getKey()), write.getValue().asText());
+      Path target = dir.resolve(write.getKey());
+      Files.createDirectories(target.getParent());
+      Files.writeString(target, write.getValue().asText());
     }
     if (s.has("remove")) {
       Binaries.deleteRecursively(dir.resolve(s.get("remove").asText()));
@@ -283,7 +286,11 @@ class BinariesTest {
         resolved =
             Resolver.resolve(
                 new BinaryOptions(
-                    dir, r.path("download").asBoolean(true), downloaded::set, release.url()),
+                    dir,
+                    r.path("pruneBinaries").asBoolean(true),
+                    r.path("download").asBoolean(true),
+                    downloaded::set,
+                    release.url()),
                 backend.equals("auto") ? null : GGenBackend.of(backend));
         path = resolved.path();
       } else if (s.has("listDevices")) {
@@ -291,6 +298,7 @@ class BinariesTest {
             Resolver.listDevices(
                 new BinaryOptions(
                     dir,
+                    true,
                     s.get("listDevices").path("download").asBoolean(true),
                     downloaded::set,
                     release.url()));
@@ -319,12 +327,10 @@ class BinariesTest {
         JsonNode d = s.get("defaultBinaryDir");
         JsonNode env = d.path("env");
         path =
-            Binaries.defaultBinaryDir(
-                d.get("version").asText(),
-                name ->
-                    env.has(name)
-                        ? (env.get(name).isNull() ? null : env.get(name).asText())
-                        : System.getenv(name));
+            Binaries.defaultBinaryDir(name ->
+                env.has(name)
+                    ? (env.get(name).isNull() ? null : env.get(name).asText())
+                    : System.getenv(name));
       }
     } catch (GGenException e) {
       error = e;
@@ -376,21 +382,22 @@ class BinariesTest {
         assertEquals(want, release.requests);
       }
     }
-    if (e.has("entries")) {
+    for (var entries : e.path("entries").properties()) {
       TreeSet<String> want = new TreeSet<>();
-      e.get("entries").forEach(n -> want.add(n.asText()));
+      entries.getValue().forEach(n -> want.add(n.asText()));
       TreeSet<String> got = new TreeSet<>();
-      if (Files.isDirectory(dir)) {
-        try (Stream<Path> names = Files.list(dir)) {
+      Path entryDir = dir.resolve(entries.getKey());
+      if (Files.isDirectory(entryDir)) {
+        try (Stream<Path> names = Files.list(entryDir)) {
           names.forEach(p -> got.add(p.getFileName().toString()));
         }
       }
-      assertEquals(want, got);
+      assertEquals(want, got, entries.getKey());
     }
     if (e.has("saved")) {
       assertEquals(
           release.manifestOf(e.get("saved"), platform),
-          Json.MAPPER.readTree(dir.resolve("manifest.json").toFile()));
+          Json.MAPPER.readTree(versionDir.resolve("manifest.json").toFile()));
     }
   }
 
@@ -490,7 +497,11 @@ class BinariesTest {
                 try {
                   Resolver.resolve(
                       new BinaryOptions(
-                          temp, true, null, "http://127.0.0.1:" + stalled.getAddress().getPort()),
+                          temp,
+                          true,
+                          true,
+                          null,
+                          "http://127.0.0.1:" + stalled.getAddress().getPort()),
                       GGenBackend.CPU);
                   outcome.set(new AssertionError("resolved"));
                 } catch (Throwable t) {
@@ -510,7 +521,7 @@ class BinariesTest {
   @Test
   void theDefaultBinaryDirWithoutAHomeVariableIsUnderUserHome() {
     assertEquals(
-        Path.of(System.getProperty("user.home"), ".cache", "ggen", "bin", "1.2.3"),
-        Binaries.defaultBinaryDir("1.2.3", name -> null));
+        Path.of(System.getProperty("user.home"), ".cache", "ggen", "bin"),
+        Binaries.defaultBinaryDir(name -> null));
   }
 }

@@ -57,7 +57,7 @@ It runs in the editor and in packaged games on Linux x86_64 (CUDA, ROCm, Vulkan,
 
 ## Ship with a game
 
-In a packaged game, `Open` runs ggen from `GGen/bin` in the project directory without downloading, when it holds a backend of the game's platform and the options set neither `BinaryDir` nor `Url`, and uses the weights in `GGen/models` when `ModelDirs` is empty. The plugin stages both for the target platform with the build. `GGen Bundle`, or `UGGenSession::Bundle`, writes them from the editor:
+In a packaged game, `Open` runs ggen from `GGen/bin/<version>` in the project directory without downloading, when it holds a backend of the game's platform and the options set neither `BinaryDir` nor `Url`, and uses the weights in `GGen/models` when `ModelDirs` is empty. The plugin stages both for the target platform with the build. `GGen Bundle`, or `UGGenSession::Bundle`, writes them from the editor:
 
 ```cpp
 FGGenBundleOptions Options;

@@ -60,6 +60,7 @@ enum Cli {
 #[derive(clap::Args)]
 struct BundleArgs {
     kinds: Vec<String>,
+    /// Writes the binaries to `<binary-dir>/<version>/`
     #[arg(long, requires = "backends")]
     binary_dir: Option<PathBuf>,
     #[arg(long, default_value_t = ggen::bundle::platform(),
@@ -1092,6 +1093,7 @@ fn bundle(args: BundleArgs) -> Result<(), Box<dyn std::error::Error + Send + Syn
     }
     if let Some(binary_dir) = &args.binary_dir {
         let manifest = ggen::bundle::read_manifest(&args.manifest)?;
+        let binary_dir = &ggen::bundle::version_dir(&manifest, binary_dir)?;
         let reserved = ggen::bundle::reserve_manifest(&manifest, binary_dir)?;
         for (i, backend) in args.backends.iter().enumerate() {
             match ggen::bundle::install(&manifest, &args.platform, backend, binary_dir) {

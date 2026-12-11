@@ -309,6 +309,41 @@ void install(const json& source, const fs::path& binary_dir, const std::string& 
   fs::remove_all(temp, ignored);
 }
 
+bool is_digit(char c) { return c >= '0' && c <= '9'; }
+
+// `<major>.<minor>.<patch>`, optionally followed by `-` or `+` and ASCII letters, digits, `.`, `-` and `+`.
+bool is_version(const std::string& name) {
+  std::size_t i = 0;
+  for (int part = 0; part < 3; ++part) {
+    if (part > 0 && (i >= name.size() || name[i++] != '.')) return false;
+    auto start = i;
+    while (i < name.size() && is_digit(name[i])) ++i;
+    if (i == start) return false;
+  }
+  if (i == name.size()) return true;
+  if ((name[i] != '-' && name[i] != '+') || i + 1 == name.size()) return false;
+  return std::all_of(name.begin() + static_cast<std::ptrdiff_t>(i) + 1, name.end(), [](char c) {
+    return is_digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '-' || c == '+';
+  });
+}
+
+// Removes the directories of the other versions in `root`, ignoring a failure to remove one.
+void prune_versions(const fs::path& root, const std::string& version) {
+  std::error_code error;
+  std::vector<fs::path> others;
+  for (fs::directory_iterator it(root, error), end; !error && it != end; it.increment(error)) {
+    auto name = to_utf8(it->path().filename());
+    std::error_code ignored;
+    if (name != version && is_version(name) && fs::is_directory(it->symlink_status(ignored))) {
+      others.push_back(it->path());
+    }
+  }
+  for (const auto& other : others) {
+    std::error_code ignored;
+    fs::remove_all(other, ignored);
+  }
+}
+
 std::string join(const std::vector<std::string>& parts, const std::string& separator) {
   std::string joined;
   for (std::size_t i = 0; i < parts.size(); ++i) joined += (i ? separator : "") + parts[i];
@@ -320,7 +355,9 @@ class Resolver {
  public:
   explicit Resolver(const ResolveOptions& options)
       : version_(server_version),
-        binary_dir_(options.binary_dir.empty() ? default_binary_dir(version_) : options.binary_dir),
+        root_(options.binary_dir.empty() ? default_binary_dir() : options.binary_dir),
+        binary_dir_(root_ / version_),
+        prune_binaries_(options.prune_binaries),
         download_(options.download),
         on_download_(options.on_download),
         releases_(options.releases),
@@ -350,6 +387,7 @@ class Resolver {
     auto local = known();
     const json& source = local && entry_of(*local, "archives", key) ? *local : merged();
     install(source, binary_dir_, backend, on_download_, stop_);
+    if (prune_binaries_) prune_versions(root_, version_);
     return path;
   }
 
@@ -501,7 +539,9 @@ class Resolver {
   }
 
   std::string version_;
+  fs::path root_;
   fs::path binary_dir_;
+  bool prune_binaries_;
   bool download_;
   std::function<void(const DownloadProgress&)> on_download_;
   std::string releases_;
@@ -510,8 +550,9 @@ class Resolver {
   std::optional<json> merged_;
 };
 
-std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& binary_dir) {
+std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& root) {
   std::string release = server_version;
+  auto binary_dir = root / release;
   auto fallback = relay_backend();
   std::vector<std::string> installed;
   if (present(executable(binary_dir, fallback))) installed.push_back(fallback);
@@ -520,7 +561,7 @@ std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& 
   }
   std::vector<std::exception_ptr> errors;
   auto local = options;
-  local.binary_dir = binary_dir;
+  local.binary_dir = root;
   for (const auto& backend : installed) {
     try {
       auto offline = local;
@@ -609,22 +650,17 @@ std::string platform() {
 
 std::string relay_backend() { return platform() == "darwin-arm64" ? "metal" : "cpu"; }
 
-fs::path default_binary_dir(const std::string& release) {
-  fs::path dir;
-  if (auto set = env("GGEN_BINARY_HOME")) {
-    dir = from_utf8(*set);
+fs::path default_binary_dir() {
+  if (auto set = env("GGEN_BINARY_DIR")) return from_utf8(*set);
+  fs::path base;
+  if (auto xdg = env("XDG_CACHE_HOME")) {
+    base = from_utf8(*xdg);
+  } else if (auto home = env(is_windows() ? "USERPROFILE" : "HOME")) {
+    base = from_utf8(*home) / ".cache";
   } else {
-    fs::path base;
-    if (auto xdg = env("XDG_CACHE_HOME")) {
-      base = from_utf8(*xdg);
-    } else if (auto home = env(is_windows() ? "USERPROFILE" : "HOME")) {
-      base = from_utf8(*home) / ".cache";
-    } else {
-      throw unavailable("no home directory for the default binary_dir");
-    }
-    dir = base / "ggen" / "bin";
+    throw unavailable("no home directory for the default binary_dir");
   }
-  return dir / release;
+  return base / "ggen" / "bin";
 }
 
 fs::path executable(const fs::path& binary_dir, const std::string& backend) {
@@ -677,8 +713,8 @@ Resolved resolve(const ResolveOptions& options, std::string backend) {
 }
 
 std::vector<Device> list_devices(const ResolveOptions& options) {
-  auto binary_dir = options.binary_dir.empty() ? default_binary_dir(server_version) : options.binary_dir;
-  return io_unavailable(binary_dir, [&] { return find_devices(options, binary_dir); });
+  auto root = options.binary_dir.empty() ? default_binary_dir() : options.binary_dir;
+  return io_unavailable(root / server_version, [&] { return find_devices(options, root); });
 }
 
 }  // namespace ggen::detail

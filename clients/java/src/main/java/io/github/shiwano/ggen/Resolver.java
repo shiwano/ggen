@@ -25,6 +25,7 @@ final class Resolver {
   private record Named(String name, Lister lister) {}
 
   private final BinaryOptions options;
+  private final Path root;
   private final Path binaryDir;
   private final String version = GGenVersion.SERVER;
   private final String platform;
@@ -34,10 +35,11 @@ final class Resolver {
   private Resolver(BinaryOptions options) {
     this.options = options;
     this.platform = Binaries.platform();
-    this.binaryDir =
+    this.root =
         options.binaryDir() != null
             ? options.binaryDir()
-            : Binaries.defaultBinaryDir(version, System::getenv);
+            : Binaries.defaultBinaryDir(System::getenv);
+    this.binaryDir = root.resolve(version);
     this.releases = options.releases() != null ? options.releases() : Binaries.RELEASES;
   }
 
@@ -152,6 +154,9 @@ final class Resolver {
       source = mergedManifest();
     }
     Binaries.install(source, binaryDir, platform, backend, options.onDownload());
+    if (options.pruneBinaries()) {
+      Binaries.pruneVersions(root, version);
+    }
     return path;
   }
 
@@ -297,7 +302,7 @@ final class Resolver {
     for (GGenBackend b : installed) {
       tried.add(b.value());
       try {
-        Resolved res = resolve(new BinaryOptions(binaryDir, false, null, releases), b);
+        Resolved res = resolve(new BinaryOptions(root, false, false, null, releases), b);
         return Binaries.devices(res.path());
       } catch (GGenException e) {
         errors.add(e);

@@ -20,6 +20,7 @@ struct Resolved {
 
 struct ResolveOptions {
   std::filesystem::path binary_dir;
+  bool prune_binaries = true;
   bool download = true;
   std::function<void(const DownloadProgress&)> on_download;
   // The base URL of the releases.
@@ -30,13 +31,13 @@ struct ResolveOptions {
 std::string platform();
 // A relay runs no engine; the binary is the platform's lightest.
 std::string relay_backend();
-std::filesystem::path default_binary_dir(const std::string& release);
+std::filesystem::path default_binary_dir();
 std::filesystem::path executable(const std::filesystem::path& binary_dir, const std::string& backend);
 
 // Returns the `ggen` executable of `backend`, empty or `auto` to choose one, downloading it
 // unless `download` is false.
 Resolved resolve(const ResolveOptions& options, std::string backend);
-// `ggen devices`, run by the first binary in `binary_dir` that runs, the fallback's first, else
+// `ggen devices`, run by the first binary in `<binary_dir>/<server_version>` that runs, the fallback's first, else
 // by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
 std::vector<Device> list_devices(const ResolveOptions& options);
 

@@ -53,14 +53,20 @@ final class Binary
         return self::platform() === 'darwin-arm64' ? 'metal' : 'cpu';
     }
 
-    public static function defaultBinaryDir(string $version): string
+    public static function defaultBinaryDir(): string
     {
-        $dir = self::env('GGEN_BINARY_HOME');
-        if ($dir === null) {
-            $dir = Paths::join(self::env('XDG_CACHE_HOME') ?? Paths::join(self::home(), '.cache'), 'ggen', 'bin');
-        }
+        return self::env('GGEN_BINARY_DIR') ?? Paths::join(self::env('XDG_CACHE_HOME') ?? Paths::join(self::home(), '.cache'), 'ggen', 'bin');
+    }
 
-        return Paths::join($dir, $version);
+    /** Removes the directories of the other versions in `root`, ignoring a failure to remove one. */
+    public static function pruneVersions(string $root, string $version): void
+    {
+        foreach (is_dir($root) ? (@scandir($root) ?: []) : [] as $name) {
+            $path = Paths::join($root, $name);
+            if ($name !== $version && preg_match('/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?\z/', $name) === 1 && is_dir($path) && !is_link($path)) {
+                Paths::removeTree($path);
+            }
+        }
     }
 
     private static function env(string $name): ?string
@@ -102,8 +108,9 @@ final class Binary
         bool $download = true,
         ?callable $onDownload = null,
         ?string $releases = null,
+        bool $pruneBinaries = true,
     ): array {
-        return (new Resolver($binaryDir, $download, $onDownload, $releases))->resolve($backend);
+        return (new Resolver($binaryDir, $download, $onDownload, $releases, $pruneBinaries))->resolve($backend);
     }
 
     /**
@@ -119,10 +126,12 @@ final class Binary
         bool $download = true,
         ?callable $onDownload = null,
         ?string $releases = null,
+        bool $pruneBinaries = true,
     ): array {
-        $binaryDir ??= self::defaultBinaryDir(Version::SERVER);
+        $root = $binaryDir ?? self::defaultBinaryDir();
+        $binaryDir = Paths::join($root, Version::SERVER);
 
-        return self::ioUnavailable($binaryDir, fn(): array => self::findDevices($binaryDir, $download, $onDownload, $releases ?? self::RELEASES));
+        return self::ioUnavailable($binaryDir, fn(): array => self::findDevices($root, $binaryDir, $download, $onDownload, $releases ?? self::RELEASES, $pruneBinaries));
     }
 
     /**
@@ -150,7 +159,7 @@ final class Binary
      *
      * @return list<Device>
      */
-    private static function findDevices(string $binaryDir, bool $download, ?callable $onDownload, string $releases): array
+    private static function findDevices(string $root, string $binaryDir, bool $download, ?callable $onDownload, string $releases, bool $pruneBinaries): array
     {
         $version = Version::SERVER;
         $fallback = self::relayBackend();
@@ -162,7 +171,7 @@ final class Binary
         $errors = [];
         foreach ($installed as $backend) {
             try {
-                $resolved = self::resolve($binaryDir, $backend, false, null, $releases);
+                $resolved = self::resolve($root, $backend, false, null, $releases);
 
                 return self::devices($resolved['path']);
             } catch (\Throwable $e) {
@@ -194,7 +203,7 @@ final class Binary
         if ($download && !\in_array($fallback, $installed, true)) {
             $tried[] = $fallback;
             try {
-                $resolved = self::resolve($binaryDir, $fallback, true, $onDownload, $releases);
+                $resolved = self::resolve($root, $fallback, true, $onDownload, $releases, $pruneBinaries);
 
                 return self::devices($resolved['path']);
             } catch (\Throwable $e) {

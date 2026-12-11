@@ -406,7 +406,7 @@ TEST("a missing binary with download false is BINARY_UNAVAILABLE", "server") {
 #ifndef _WIN32
 TEST("a stopped start ends the process", "posix") {
   support::TempDir dir("hung");
-  auto exe = ggen::detail::executable(dir.path(), "cpu");
+  auto exe = ggen::detail::executable(dir / ggen::server_version, "cpu");
   auto pid_file = dir / "pid";
   support::write_script(exe, "#!/bin/sh\n[ \"$1\" = --version ] && { echo \"ggen " + std::string(ggen::server_version) +
                                  "\"; exit; }\necho $$ > '" + pid_file.string() + "'\nexec sleep 30\n");
@@ -428,7 +428,7 @@ TEST("a stopped start ends the process", "posix") {
 
 TEST("a stop request ends a binary that hangs while it is checked", "posix") {
   support::TempDir dir("hung-version");
-  auto exe = ggen::detail::executable(dir.path(), "cpu");
+  auto exe = ggen::detail::executable(dir / ggen::server_version, "cpu");
   auto pid_file = dir / "pid";
   support::write_script(exe, "#!/bin/sh\necho $$ > '" + pid_file.string() + "'\nexec sleep 30\n");
   std::stop_source stop;
@@ -634,7 +634,7 @@ TEST("a server that fails to start reports its error", "server") {
 #ifndef _WIN32
 TEST("a server whose first line is not the listening event is PROCESS_EXITED", "posix") {
   support::TempDir dir("null");
-  support::write_script(ggen::detail::executable(dir.path(), "cpu"),
+  support::write_script(ggen::detail::executable(dir / ggen::server_version, "cpu"),
                         "#!/bin/sh\n[ \"$1\" = --version ] && { echo \"ggen " + std::string(ggen::server_version) +
                             "\"; exit; }\necho null\nexec sleep 60\n");
   ggen::ServeOptions options;

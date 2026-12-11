@@ -72,6 +72,7 @@ pub struct GGen {
 pub struct Builder {
     model_dirs: Vec<PathBuf>,
     binary_dir: Option<PathBuf>,
+    prune_binaries: bool,
     backend: Option<Backend>,
     device: Option<u32>,
     download: bool,
@@ -90,6 +91,7 @@ impl Default for Builder {
         Self {
             model_dirs: Vec::new(),
             binary_dir: None,
+            prune_binaries: true,
             backend: None,
             device: None,
             download: true,
@@ -112,9 +114,16 @@ impl Builder {
         self
     }
 
-    /// Where the binaries are, by default `~/.cache/ggen/bin/<SERVER_VERSION>`.
+    /// The binaries go to `<dir>/<SERVER_VERSION>`. The default is `~/.cache/ggen/bin`.
     pub fn binary_dir(mut self, dir: impl Into<PathBuf>) -> Self {
         self.binary_dir = Some(dir.into());
+        self
+    }
+
+    /// `false` keeps the other versions' directories in [`Builder::binary_dir`] after
+    /// downloading a binary. The default is `true`.
+    pub fn prune_binaries(mut self, prune: bool) -> Self {
+        self.prune_binaries = prune;
         self
     }
 
@@ -189,6 +198,7 @@ impl Builder {
     fn binary(&self) -> BinaryOptions {
         BinaryOptions {
             binary_dir: self.binary_dir.clone(),
+            prune_binaries: self.prune_binaries,
             download: self.download,
             on_download: self.on_download.clone(),
             releases: self.releases.clone(),
@@ -296,7 +306,8 @@ impl Builder {
     }
 
     /// Lists the devices of the backends this machine can run, as `ggen devices`. It takes
-    /// [`Builder::binary_dir`], [`Builder::download`] and [`Builder::on_download`].
+    /// [`Builder::binary_dir`], [`Builder::prune_binaries`], [`Builder::download`] and
+    /// [`Builder::on_download`].
     pub async fn devices(self) -> Result<Vec<Device>> {
         list_devices(self.binary()).await
     }
@@ -416,7 +427,8 @@ impl<'a> Bundle<'a> {
         self
     }
 
-    /// A backend whose binary goes to [`Bundle::binary_dir`], once per call; given with it.
+    /// A backend whose binary goes to `<binary_dir>/<SERVER_VERSION>`, once per call; given with
+    /// [`Bundle::binary_dir`].
     pub fn backend(mut self, backend: Backend) -> Self {
         self.backends.push(backend);
         self
@@ -483,6 +495,7 @@ impl<'a> Bundle<'a> {
         };
         let binary = BinaryOptions {
             binary_dir: runner.binary_dir.clone(),
+            prune_binaries: true,
             download: true,
             on_download: None,
             releases: runner.releases.clone(),
@@ -685,6 +698,7 @@ impl fmt::Debug for Builder {
         f.debug_struct("Builder")
             .field("model_dirs", &self.model_dirs)
             .field("binary_dir", &self.binary_dir)
+            .field("prune_binaries", &self.prune_binaries)
             .field("backend", &self.backend)
             .field("device", &self.device)
             .field("download", &self.download)

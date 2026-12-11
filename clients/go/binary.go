@@ -31,10 +31,11 @@ const (
 )
 
 var (
-	autoOrder = []string{"cuda", "rocm", "vulkan", "cpu"}
-	backends  = []string{"cpu", "cuda", "rocm", "vulkan", "metal"}
-	hexDigest = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
-	httpURL   = regexp.MustCompile(`^https?://`)
+	autoOrder   = []string{"cuda", "rocm", "vulkan", "cpu"}
+	backends    = []string{"cpu", "cuda", "rocm", "vulkan", "metal"}
+	hexDigest   = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
+	versionName = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?$`)
+	httpURL     = regexp.MustCompile(`^https?://`)
 )
 
 // Device is a device of a backend, as `ggen devices` lists it.
@@ -71,10 +72,11 @@ type resolved struct {
 }
 
 type binaryOptions struct {
-	binaryDir  string
-	download   bool
-	onDownload func(DownloadProgress)
-	releases   string
+	binaryDir    string
+	keepBinaries bool
+	download     bool
+	onDownload   func(DownloadProgress)
+	releases     string
 }
 
 func platform() (string, error) {
@@ -96,20 +98,30 @@ func relayBackend(platform string) string {
 	return "cpu"
 }
 
-func defaultBinaryDir(version string) (string, error) {
-	dir := os.Getenv("GGEN_BINARY_HOME")
-	if dir == "" {
-		base := os.Getenv("XDG_CACHE_HOME")
-		if base == "" {
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return "", errorf(CodeBinaryUnavailable, "no home directory for the default binaryDir: %v", err)
-			}
-			base = filepath.Join(home, ".cache")
-		}
-		dir = filepath.Join(base, "ggen", "bin")
+func defaultBinaryDir() (string, error) {
+	if dir := os.Getenv("GGEN_BINARY_DIR"); dir != "" {
+		return dir, nil
 	}
-	return filepath.Join(dir, version), nil
+	base := os.Getenv("XDG_CACHE_HOME")
+	if base == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", errorf(CodeBinaryUnavailable, "no home directory for the default binaryDir: %v", err)
+		}
+		base = filepath.Join(home, ".cache")
+	}
+	return filepath.Join(base, "ggen", "bin"), nil
+}
+
+// pruneVersions removes the directories of the other versions in binaryDir, ignoring a failure to
+// remove one.
+func pruneVersions(binaryDir, version string) {
+	entries, _ := os.ReadDir(binaryDir)
+	for _, e := range entries {
+		if e.IsDir() && e.Name() != version && versionName.MatchString(e.Name()) {
+			_ = os.RemoveAll(filepath.Join(binaryDir, e.Name()))
+		}
+	}
 }
 
 func executable(binaryDir, platform, backend string) string {

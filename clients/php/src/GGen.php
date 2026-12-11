@@ -34,18 +34,21 @@ final class GGen
      * Starts a session. With `url`, jobs are relayed to that `ggen serve` through the CPU binary,
      * Metal's on macOS arm64.
      *
-     * @param string|list<string>|null                $modelDir   `--model-dir`; defaults to the binary's default
-     * @param string|null                             $binaryDir  defaults to `~/.cache/ggen/bin/<Version::SERVER>`
-     * @param string|null                             $backend    `auto`, the default, runs the first of cuda, rocm, vulkan
-     *                                                            and cpu that `GGen::devices()` lists; Metal on macOS arm64
-     * @param int|null                                $device     the `index` of a device of the backend; defaults to 0
-     * @param bool                                    $download   `false` downloads neither the binary nor weights; with
-     *                                                            `url`, only the binary
-     * @param string|null                             $engine     `fake` runs jobs without an engine or weights
-     * @param string|null                             $hfToken    passed to the process as `HF_TOKEN`
-     * @param string|null                             $url        the `ggen serve` to relay jobs to
-     * @param string|null                             $apiKey     the API key of `url`
-     * @param (callable(DownloadProgress): void)|null $onDownload called while the binary downloads
+     * @param string|list<string>|null                $modelDir      `--model-dir`; defaults to the binary's default
+     * @param string|null                             $binaryDir     the binaries go to `<binaryDir>/<Version::SERVER>`;
+     *                                                               defaults to `~/.cache/ggen/bin`
+     * @param string|null                             $backend       `auto`, the default, runs the first of cuda, rocm, vulkan
+     *                                                               and cpu that `GGen::devices()` lists; Metal on macOS arm64
+     * @param int|null                                $device        the `index` of a device of the backend; defaults to 0
+     * @param bool                                    $download      `false` downloads neither the binary nor weights; with
+     *                                                               `url`, only the binary
+     * @param string|null                             $engine        `fake` runs jobs without an engine or weights
+     * @param string|null                             $hfToken       passed to the process as `HF_TOKEN`
+     * @param string|null                             $url           the `ggen serve` to relay jobs to
+     * @param string|null                             $apiKey        the API key of `url`
+     * @param (callable(DownloadProgress): void)|null $onDownload    called while the binary downloads
+     * @param bool                                    $pruneBinaries `false` keeps the other versions' directories in
+     *                                                               `binaryDir` after downloading a binary
      */
     public static function open(
         string|array|null $modelDir = null,
@@ -58,6 +61,7 @@ final class GGen
         ?string $url = null,
         ?string $apiKey = null,
         ?callable $onDownload = null,
+        bool $pruneBinaries = true,
     ): self {
         $relay = $url !== null;
         $misplaced = $relay
@@ -76,7 +80,7 @@ final class GGen
         if ($apiKey === '') {
             throw new GGenException('INPUT_INVALID', 'apiKey: empty', 'apiKey');
         }
-        $resolved = Binary::resolve($binaryDir, $relay ? Binary::relayBackend() : $backend, $download, $onDownload);
+        $resolved = Binary::resolve($binaryDir, $relay ? Binary::relayBackend() : $backend, $download, $onDownload, pruneBinaries: $pruneBinaries);
         $env = [];
         if ($url !== null) {
             $args = ['--url', $url];
@@ -114,11 +118,12 @@ final class GGen
         ?int $port = null,
         ?string $apiKey = null,
         ?callable $onDownload = null,
+        bool $pruneBinaries = true,
     ): GGenServer {
         if ($apiKey === '') {
             throw new GGenException('INPUT_INVALID', 'apiKey: empty', 'apiKey');
         }
-        $resolved = Binary::resolve($binaryDir, $backend, $download, $onDownload);
+        $resolved = Binary::resolve($binaryDir, $backend, $download, $onDownload, pruneBinaries: $pruneBinaries);
         $env = [];
         $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $env);
         if ($host !== null) {
@@ -141,13 +146,13 @@ final class GGen
      *
      * @return list<Device>
      */
-    public static function devices(?string $binaryDir = null, bool $download = true, ?callable $onDownload = null): array
+    public static function devices(?string $binaryDir = null, bool $download = true, ?callable $onDownload = null, bool $pruneBinaries = true): array
     {
-        return Binary::listDevices($binaryDir, $download, $onDownload);
+        return Binary::listDevices($binaryDir, $download, $onDownload, pruneBinaries: $pruneBinaries);
     }
 
     /**
-     * Writes the binaries of `backends` for `platform` to `binaryDir` and the weights of `models`,
+     * Writes the binaries of `backends` for `platform` to `<binaryDir>/<Version::SERVER>` and the weights of `models`,
      * each a kind or `['kind' => ..., 'components' => ...]`, to `modelDir`, with the CPU binary of this machine, Metal's on macOS arm64.
      * `binaryDir` and `backends` are given together.
      *

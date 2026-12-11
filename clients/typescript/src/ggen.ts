@@ -92,8 +92,10 @@ export type GGenModel = {
 }[GGenKind];
 
 interface GGenBaseOptions {
-  /** Defaults to `~/.cache/ggen/bin/<version>`. */
+  /** The binaries go to `<binaryDir>/<version>`. Defaults to `~/.cache/ggen/bin`. */
   binaryDir?: string | undefined;
+  /** `false` keeps the other versions' directories in `binaryDir` after downloading a binary. */
+  pruneBinaries?: boolean | undefined;
   /** `false` downloads neither the binary nor weights. With `url`, only the binary. */
   download?: boolean | undefined;
   onDownload?: ((progress: GGenDownloadProgress) => void) | undefined;
@@ -139,7 +141,10 @@ export interface GGenServeOptions extends Omit<GGenLocalOptions, "url" | "apiKey
   apiKey?: string | undefined;
 }
 
-export type GGenDevicesOptions = Pick<GGenOptions, "binaryDir" | "download" | "onDownload">;
+export type GGenDevicesOptions = Pick<
+  GGenOptions,
+  "binaryDir" | "pruneBinaries" | "download" | "onDownload"
+>;
 
 /** What to ship with an app: the binaries of a platform and the weights of models. */
 export interface GGenBundleOptions {
@@ -147,7 +152,7 @@ export interface GGenBundleOptions {
   models?: readonly (GGenKind | GGenModel)[] | undefined;
   /** The platform of the binaries. Defaults to this machine's. */
   platform?: GGenPlatform | undefined;
-  /** The backends whose binaries go to `binaryDir`, given with it. */
+  /** The backends whose binaries go to `<binaryDir>/<version>`, given with it. */
   backends?: readonly GGenBackend[] | undefined;
   binaryDir?: string | undefined;
   /** Defaults to the binary's default, `~/.cache/ggen/models`. */
@@ -184,6 +189,7 @@ export class GGen implements AsyncDisposable {
     }
     const binary = {
       binaryDir: options.binaryDir,
+      pruneBinaries: options.pruneBinaries,
       backend: relay ? relayBackend() : options.backend,
       download: options.download,
       onDownload: options.onDownload,
@@ -198,6 +204,7 @@ export class GGen implements AsyncDisposable {
     }
     const binary = {
       binaryDir: options.binaryDir,
+      pruneBinaries: options.pruneBinaries,
       backend: options.backend,
       download: options.download,
       onDownload: options.onDownload,

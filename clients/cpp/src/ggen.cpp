@@ -113,6 +113,7 @@ template <typename O>
 detail::Resolved resolve_binary(const O& options, const std::string& backend) {
   detail::ResolveOptions resolve;
   resolve.binary_dir = options.binary_dir;
+  resolve.prune_binaries = options.prune_binaries;
   resolve.download = options.download;
   resolve.on_download = options.on_download;
   resolve.stop = options.stop_token;
@@ -185,6 +186,7 @@ GGenServer GGen::serve(ServeOptions options) {
 std::vector<Device> GGen::devices(DevicesOptions options) {
   detail::ResolveOptions resolve;
   resolve.binary_dir = options.binary_dir;
+  resolve.prune_binaries = options.prune_binaries;
   resolve.download = options.download;
   resolve.on_download = options.on_download;
   resolve.stop = options.stop_token;

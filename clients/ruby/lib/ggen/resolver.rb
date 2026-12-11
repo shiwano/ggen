@@ -5,9 +5,11 @@ class GGen
     # Chooses the backend and makes its binary ready, for one call.
     # @api private
     class Resolver
-      def initialize(binary_dir:, download:, on_download:, releases:)
+      def initialize(binary_dir:, prune_binaries:, download:, on_download:, releases:)
         @version = SERVER_VERSION
-        @binary_dir = binary_dir || Binary.default_binary_dir(@version)
+        @root = binary_dir || Binary.default_binary_dir
+        @binary_dir = File.join(@root, @version)
+        @prune_binaries = prune_binaries != false
         @download = download != false
         @on_download = on_download
         @releases = releases || RELEASES
@@ -75,6 +77,7 @@ class GGen
         local = known
         source = local && local["archives"].key?(key) ? local : merged
         Binary.install(source, @binary_dir, backend, @on_download)
+        Binary.prune_versions(@root, @version) if @prune_binaries
         path
       end
 

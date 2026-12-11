@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace GGen;
 
@@ -118,6 +119,7 @@ internal static class Binary
     public const string ArchiveDigest = ".archive-sha256";
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+    private static readonly Regex VersionName = new(@"^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?\z", RegexOptions.CultureInvariant);
     private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(60);
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 5 })
     {
@@ -130,22 +132,50 @@ internal static class Binary
     public static GGenException AsError(Exception e, string context) =>
         e as GGenException ?? Unavailable($"{context}: {e.Message}");
 
-    public static string DefaultBinaryDir(string version, Func<string, string?> env)
+    public static string DefaultBinaryDir(Func<string, string?> env)
     {
         string? Set(string name) => env(name) is { Length: > 0 } value ? value : null;
-        var dir = Set("GGEN_BINARY_HOME");
-        if (dir == null)
+        if (Set("GGEN_BINARY_DIR") is { } dir)
         {
-            var baseDir = Set("XDG_CACHE_HOME");
-            if (baseDir == null)
-            {
-                var home = Set(Os.IsWindows ? "USERPROFILE" : "HOME")
-                    ?? throw Unavailable("no home directory for the default binaryDir");
-                baseDir = Path.Combine(home, ".cache");
-            }
-            dir = Path.Combine(baseDir, "ggen", "bin");
+            return dir;
         }
-        return Path.Combine(dir, version);
+        var baseDir = Set("XDG_CACHE_HOME");
+        if (baseDir == null)
+        {
+            var home = Set(Os.IsWindows ? "USERPROFILE" : "HOME")
+                ?? throw Unavailable("no home directory for the default binaryDir");
+            baseDir = Path.Combine(home, ".cache");
+        }
+        return Path.Combine(baseDir, "ggen", "bin");
+    }
+
+    /// <summary>Removes the directories of the other versions in <paramref name="root"/>, ignoring a failure to remove one.</summary>
+    public static void PruneVersions(string root, string version)
+    {
+        IEnumerable<string> dirs;
+        try
+        {
+            dirs = Directory.EnumerateDirectories(root).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+        foreach (var dir in dirs)
+        {
+            var name = Path.GetFileName(dir);
+            if (name == version || !VersionName.IsMatch(name))
+            {
+                continue;
+            }
+            try
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
     }
 
     public static string Executable(string binaryDir, string platform, GGenBackend backend) =>

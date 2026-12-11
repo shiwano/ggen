@@ -84,7 +84,7 @@ A script change reloads the assemblies, which closes the session and cancels its
 
 ## Ship with a game
 
-In a player with `StreamingAssets/ggen/bin`, `GGenUnity.OpenAsync()` runs ggen from it, with the weights in `StreamingAssets/ggen/models`, and downloads nothing. An editor script writes both for one platform:
+In a player with `StreamingAssets/ggen/bin/<version>`, `GGenUnity.OpenAsync()` runs ggen from it, with the weights in `StreamingAssets/ggen/models`, and downloads nothing. An editor script writes both for one platform:
 
 ```csharp
 await GGenSession.BundleAsync(new GGenBundleOptions

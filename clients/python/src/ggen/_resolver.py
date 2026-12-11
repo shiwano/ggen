@@ -6,7 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import _binary as binary
-from ._binary import ARCHIVE_DIGEST, AUTO_ORDER, BACKENDS, RELEASES, Device, Manifest, OnDownload, Resolved
+from ._binary import (ARCHIVE_DIGEST, AUTO_ORDER, BACKENDS, RELEASES, Device,
+                      Manifest, OnDownload, Resolved)
 from ._errors import GGenError
 from ._version import SERVER_VERSION
 
@@ -24,13 +25,16 @@ class Resolver:
         self,
         *,
         binary_dir: str | None,
+        prune_binaries: bool,
         download: bool,
         on_download: OnDownload | None,
         releases: str | None,
         stop: threading.Event | None,
     ) -> None:
         self._version = SERVER_VERSION
-        self._binary_dir = binary_dir or binary.default_binary_dir(self._version)
+        self._root = binary_dir or binary.default_binary_dir()
+        self._binary_dir = os.path.join(self._root, self._version)
+        self._prune = prune_binaries is not False
         self._download = download is not False
         self._on_download = on_download
         self._releases = releases or RELEASES
@@ -96,6 +100,8 @@ class Resolver:
         local = self._known()
         source = local if local is not None and key in local["archives"] else self._merge()
         binary.install(source, self._binary_dir, backend, self._on_download, self._stop)
+        if self._prune:
+            binary.prune_versions(self._root, self._version)
         return path
 
     def _installed(self) -> list[str]:

@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 abstract class LocalOptions<T extends LocalOptions<T>> {
   List<Path> modelDirs;
   Path binaryDir;
+  boolean pruneBinaries = true;
   GGenBackend backend;
   Integer device;
   boolean download = true;
@@ -36,9 +37,18 @@ abstract class LocalOptions<T extends LocalOptions<T>> {
     return self();
   }
 
-  /** Sets where the binaries are, by default {@code ~/.cache/ggen/bin/<server version>}. */
+  /**
+   * Sets where the binaries are, in {@code <binaryDir>/<server version>}; by default {@code
+   * ~/.cache/ggen/bin}.
+   */
   public final T binaryDir(Path binaryDir) {
     this.binaryDir = binaryDir;
+    return self();
+  }
+
+  /** With false, keeps the other versions' directories in binaryDir after downloading a binary. */
+  public final T pruneBinaries(boolean pruneBinaries) {
+    this.pruneBinaries = pruneBinaries;
     return self();
   }
 
@@ -87,7 +97,7 @@ abstract class LocalOptions<T extends LocalOptions<T>> {
   }
 
   final BinaryOptions binary() {
-    return new BinaryOptions(binaryDir, download, onDownload, releases);
+    return new BinaryOptions(binaryDir, pruneBinaries, download, onDownload, releases);
   }
 
   /** The arguments and environment of a local session or server on {@code backend}. */

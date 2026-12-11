@@ -252,16 +252,19 @@ public class BinariesTests
                 ? (status.GetInt32(), [])
                 : (200, Encoding.UTF8.GetBytes(release.ManifestOf(spec, platform).ToJsonString()));
         }
+        var versionDir = Path.Combine(dir, GGenVersion.Server);
         if (step.TryGetProperty("save", out var save))
         {
-            Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir, "manifest.json"), release.ManifestOf(save, platform).ToJsonString());
+            Directory.CreateDirectory(versionDir);
+            File.WriteAllText(Path.Combine(versionDir, "manifest.json"), release.ManifestOf(save, platform).ToJsonString());
         }
         if (step.TryGetProperty("write", out var write))
         {
             foreach (var p in write.EnumerateObject())
             {
-                File.WriteAllText(Path.Combine(dir, p.Name), p.Value.GetString());
+                var path = Path.Combine(dir, p.Name);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, p.Value.GetString());
             }
         }
         if (step.TryGetProperty("remove", out var remove))
@@ -281,6 +284,7 @@ public class BinariesTests
         GGenDownloadProgress? downloaded = null;
         BinaryOptions Options(JsonElement s) => new(
             dir,
+            !s.TryGetProperty("pruneBinaries", out var prune) || prune.ValueKind != JsonValueKind.False,
             !s.TryGetProperty("download", out var d) || d.ValueKind != JsonValueKind.False,
             new Reporter<GGenDownloadProgress>(p => downloaded = p),
             release.Url);
@@ -320,7 +324,7 @@ public class BinariesTests
             else if (step.TryGetProperty("defaultBinaryDir", out var def))
             {
                 var env = def.TryGetProperty("env", out var e) ? e : default;
-                outcome = Binary.DefaultBinaryDir(def.GetProperty("version").GetString()!, name =>
+                outcome = Binary.DefaultBinaryDir(name =>
                     env.ValueKind == JsonValueKind.Object && env.TryGetProperty(name, out var value)
                         ? value.ValueKind == JsonValueKind.String ? value.GetString() : null
                         : Environment.GetEnvironmentVariable(name));
@@ -416,18 +420,24 @@ public class BinariesTests
                 return $"requests: want {string.Join(", ", want)}, got {string.Join(", ", got)}";
             }
         }
-        if (Expect("entries") is { ValueKind: JsonValueKind.Array } entries)
+        if (Expect("entries") is { ValueKind: JsonValueKind.Object } entries)
         {
-            var want = entries.EnumerateArray().Select(e => e.GetString()!).Order(StringComparer.Ordinal).ToList();
-            var got = Directory.EnumerateFileSystemEntries(dir).Select(e => Path.GetFileName(e)).Order(StringComparer.Ordinal).ToList();
-            if (!want.SequenceEqual(got))
+            foreach (var p in entries.EnumerateObject())
             {
-                return $"entries: want {string.Join(", ", want)}, got {string.Join(", ", got)}";
+                var want = p.Value.EnumerateArray().Select(e => e.GetString()!).Order(StringComparer.Ordinal).ToList();
+                var path = Path.Combine(dir, p.Name);
+                var got = Directory.Exists(path)
+                    ? Directory.EnumerateFileSystemEntries(path).Select(e => Path.GetFileName(e)).Order(StringComparer.Ordinal).ToList()
+                    : [];
+                if (!want.SequenceEqual(got))
+                {
+                    return $"entries {p.Name}: want {string.Join(", ", want)}, got {string.Join(", ", got)}";
+                }
             }
         }
         if (Expect("saved") is { ValueKind: JsonValueKind.Object } saved)
         {
-            var got = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "manifest.json")));
+            var got = JsonNode.Parse(File.ReadAllText(Path.Combine(versionDir, "manifest.json")));
             var want = release.ManifestOf(saved, platform);
             if (!JsonNode.DeepEquals(got, want))
             {

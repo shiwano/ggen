@@ -311,7 +311,7 @@ class GGenTest < Minitest::Test
 
   def test_an_interrupted_start_ends_the_process
     dir = Support.temp("hung")
-    bin = File.join(dir, "#{GGen::Binary.platform}-cpu", "bin")
+    bin = File.join(dir, GGen::SERVER_VERSION, "#{GGen::Binary.platform}-cpu", "bin")
     FileUtils.mkdir_p(bin)
     File.write(File.join(bin, "ggen"), <<~SH)
       #!/bin/sh
@@ -398,7 +398,7 @@ class GGenTest < Minitest::Test
   def test_a_server_whose_first_line_is_not_the_listening_event_is_process_exited
     skip "a shell script binary" if Gem.win_platform?
     dir = Support.temp("null")
-    bin = File.join(dir, "#{GGen::Binary.platform}-cpu", "bin")
+    bin = File.join(dir, GGen::SERVER_VERSION, "#{GGen::Binary.platform}-cpu", "bin")
     FileUtils.mkdir_p(bin)
     File.write(File.join(bin, "ggen"), <<~SH)
       #!/bin/sh

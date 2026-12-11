@@ -115,7 +115,7 @@ public final class GGen implements AutoCloseable {
 
   /**
    * Lists the devices of the backends this machine can run, as {@code ggen devices}. It takes the
-   * binaryDir, download and onDownload of {@code options}.
+   * binaryDir, pruneBinaries, download and onDownload of {@code options}.
    */
   public static List<GGenDevice> devices(GGenOptions options) throws InterruptedException {
     return Resolver.listDevices(options.binary());
@@ -186,7 +186,7 @@ public final class GGen implements AutoCloseable {
       throws InterruptedException {
     String base = releases != null ? releases : Binaries.RELEASES;
     Resolver.Resolved resolved =
-        Resolver.resolve(new BinaryOptions(runnerDir, true, null, releases), runnerBackend);
+        Resolver.resolve(new BinaryOptions(runnerDir, true, true, null, releases), runnerBackend);
     List<String> args = new ArrayList<>();
     args.add("bundle");
     args.add("--binary-dir");

@@ -3,6 +3,7 @@ package ggen
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +16,7 @@ type resolver struct {
 	version  string
 	platform string
 	merged   *manifest
+	dir      string
 }
 
 func newResolver(o binaryOptions) (*resolver, error) {
@@ -24,10 +26,11 @@ func newResolver(o binaryOptions) (*resolver, error) {
 	}
 	r := &resolver{binaryOptions: o, version: ServerVersion, platform: p}
 	if r.binaryDir == "" {
-		if r.binaryDir, err = defaultBinaryDir(r.version); err != nil {
+		if r.binaryDir, err = defaultBinaryDir(); err != nil {
 			return nil, err
 		}
 	}
+	r.dir = filepath.Join(r.binaryDir, r.version)
 	if r.releases == "" {
 		r.releases = releasesURL
 	}
@@ -41,7 +44,7 @@ func resolveBinary(ctx context.Context, o binaryOptions, backend string) (resolv
 		return resolved{}, err
 	}
 	res, err := r.choose(ctx, backend)
-	return res, settled(ctx, ioUnavailable(r.binaryDir, err))
+	return res, settled(ctx, ioUnavailable(r.dir, err))
 }
 
 // settled is ctx's error in place of a failure while ctx ended.
@@ -86,13 +89,13 @@ func (r *resolver) choose(ctx context.Context, backend string) (resolved, error)
 	return resolved{path: path, backend: backend}, nil
 }
 
-func (r *resolver) known() (*manifest, error) { return savedManifest(r.binaryDir, r.version) }
+func (r *resolver) known() (*manifest, error) { return savedManifest(r.dir, r.version) }
 
 func (r *resolver) mergedManifest(ctx context.Context) (*manifest, error) {
 	if r.merged != nil {
 		return r.merged, nil
 	}
-	release, err := releaseManifest(ctx, r.binaryDir, r.version, r.releases)
+	release, err := releaseManifest(ctx, r.dir, r.version, r.releases)
 	var saved *manifest
 	if err == nil {
 		saved, err = r.known()
@@ -105,19 +108,15 @@ func (r *resolver) mergedManifest(ctx context.Context) (*manifest, error) {
 		if source == nil {
 			continue
 		}
-		for key, e := range source.Archives {
-			m.Archives[key] = e
-		}
-		for key, e := range source.Probes {
-			m.Probes[key] = e
-		}
+		maps.Copy(m.Archives, source.Archives)
+		maps.Copy(m.Probes, source.Probes)
 	}
 	r.merged = m
 	return m, nil
 }
 
 func (r *resolver) ensure(ctx context.Context, backend string) (string, error) {
-	path := executable(r.binaryDir, r.platform, backend)
+	path := executable(r.dir, r.platform, backend)
 	key := r.platform + "-" + backend
 	if exists(path) {
 		known, err := r.known()
@@ -128,7 +127,7 @@ func (r *resolver) ensure(ctx context.Context, backend string) (string, error) {
 		if known != nil {
 			expected = known.Archives[key].SHA256
 		}
-		recorded, readErr := os.ReadFile(filepath.Join(r.binaryDir, key, archiveDigest))
+		recorded, readErr := os.ReadFile(filepath.Join(r.dir, key, archiveDigest))
 		switch {
 		case expected == "" || readErr != nil:
 			if err := checkVersion(ctx, path, r.version); err != nil {
@@ -136,7 +135,7 @@ func (r *resolver) ensure(ctx context.Context, backend string) (string, error) {
 			}
 		case !strings.EqualFold(strings.TrimSpace(string(recorded)), expected):
 			return "", errorf(CodeBinaryUnavailable,
-				"%s holds another archive than the manifest of %s; remove it", filepath.Join(r.binaryDir, key), r.version)
+				"%s holds another archive than the manifest of %s; remove it", filepath.Join(r.dir, key), r.version)
 		}
 		return path, nil
 	}
@@ -155,18 +154,21 @@ func (r *resolver) ensure(ctx context.Context, backend string) (string, error) {
 			return "", err
 		}
 	}
-	if err := install(ctx, source, r.binaryDir, r.platform, backend, r.onDownload); err != nil {
+	if err := install(ctx, source, r.dir, r.platform, backend, r.onDownload); err != nil {
 		return "", err
+	}
+	if !r.keepBinaries {
+		pruneVersions(r.binaryDir, r.version)
 	}
 	return path, nil
 }
 
 func (r *resolver) installed() []string {
-	names, _ := os.ReadDir(r.binaryDir)
+	names, _ := os.ReadDir(r.dir)
 	var found []string
 	for _, name := range names {
 		backend, ok := strings.CutPrefix(name.Name(), r.platform+"-")
-		if ok && slices.Contains(backends, backend) && exists(executable(r.binaryDir, r.platform, backend)) {
+		if ok && slices.Contains(backends, backend) && exists(executable(r.dir, r.platform, backend)) {
 			found = append(found, backend)
 		}
 	}
@@ -213,7 +215,7 @@ func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error
 		}
 	}
 	if len(candidates) == 0 {
-		where := r.binaryDir
+		where := r.dir
 		if r.download {
 			where += " or the manifest of " + r.version
 		}
@@ -254,7 +256,7 @@ func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error
 		first := slices.IndexFunc(order, func(b string) bool { return !slices.Contains(installed, b) })
 		if ok && first >= 0 {
 			listers = slices.Insert(listers, first, lister{"ggen-probe", func() ([]Device, error) {
-				path, err := ensureProbe(ctx, r.binaryDir, r.platform, probe)
+				path, err := ensureProbe(ctx, r.dir, r.platform, probe)
 				if err != nil {
 					return nil, err
 				}
@@ -300,14 +302,14 @@ func listDevices(ctx context.Context, o binaryOptions) ([]Device, error) {
 		return nil, err
 	}
 	listed, err := r.findDevices(ctx)
-	return listed, settled(ctx, ioUnavailable(r.binaryDir, err))
+	return listed, settled(ctx, ioUnavailable(r.dir, err))
 }
 
 func (r *resolver) findDevices(ctx context.Context) ([]Device, error) {
 	fallback := relayBackend(r.platform)
 	var installed []string
 	for _, b := range append([]string{fallback}, slices.DeleteFunc(slices.Clone(backends), func(b string) bool { return b == fallback })...) {
-		if exists(executable(r.binaryDir, r.platform, b)) {
+		if exists(executable(r.dir, r.platform, b)) {
 			installed = append(installed, b)
 		}
 	}
@@ -323,18 +325,18 @@ func (r *resolver) findDevices(ctx context.Context) ([]Device, error) {
 		}
 		errs = append(errs, err)
 	}
-	source, err := savedManifest(r.binaryDir, r.version)
+	source, err := savedManifest(r.dir, r.version)
 	if err != nil {
 		source = nil
 	}
 	if source == nil && r.download {
-		source, _ = releaseManifest(ctx, r.binaryDir, r.version, r.releases)
+		source, _ = releaseManifest(ctx, r.dir, r.version, r.releases)
 	}
 	if source != nil {
 		probe, ok := source.Probes[r.platform]
-		if ok && (r.download || exists(probePath(r.binaryDir, r.platform, probe))) {
+		if ok && (r.download || exists(probePath(r.dir, r.platform, probe))) {
 			tried = append(tried, "ggen-probe")
-			path, err := ensureProbe(ctx, r.binaryDir, r.platform, probe)
+			path, err := ensureProbe(ctx, r.dir, r.platform, probe)
 			if err == nil {
 				var listed []Device
 				if listed, err = probeDevices(ctx, path); err == nil {
@@ -360,7 +362,7 @@ func (r *resolver) findDevices(ctx context.Context) ([]Device, error) {
 	}
 	switch len(errs) {
 	case 0:
-		return nil, errorf(CodeBinaryUnavailable, "no ggen binary for %s in %s and download is false", r.platform, r.binaryDir)
+		return nil, errorf(CodeBinaryUnavailable, "no ggen binary for %s in %s and download is false", r.platform, r.dir)
 	case 1:
 		return nil, errs[0]
 	}

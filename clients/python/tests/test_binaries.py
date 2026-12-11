@@ -163,10 +163,11 @@ def prepare(release: Release, step: dict[str, Any], binary_dir: str) -> None:
             else {"status": 200, "body": json.dumps(manifest(release, spec)).encode()}
         )
     if "save" in step:
-        os.makedirs(binary_dir, exist_ok=True)
-        with open(os.path.join(binary_dir, "manifest.json"), "w", encoding="utf-8") as f:
+        os.makedirs(os.path.join(binary_dir, VERSION), exist_ok=True)
+        with open(os.path.join(binary_dir, VERSION, "manifest.json"), "w", encoding="utf-8") as f:
             json.dump(manifest(release, step["save"]), f)
     for path, text in step.get("write", {}).items():
+        os.makedirs(os.path.dirname(os.path.join(binary_dir, path)), exist_ok=True)
         with open(os.path.join(binary_dir, path), "w", encoding="utf-8") as f:
             f.write(text)
     if "remove" in step:
@@ -183,7 +184,12 @@ def call(
     common: dict[str, Any] = {"binary_dir": binary_dir, "releases": release.base, "on_download": downloaded.append}
     if "resolve" in step:
         resolve = step["resolve"]
-        return _binary.resolve(**common, backend=resolve.get("backend"), download=resolve.get("download", True))
+        return _binary.resolve(
+            **common,
+            backend=resolve.get("backend"),
+            download=resolve.get("download", True),
+            prune_binaries=resolve.get("pruneBinaries", True),
+        )
     if "listDevices" in step:
         return _binary.list_devices(**common, download=step["listDevices"].get("download", True))
     if "bundle" in step:
@@ -206,7 +212,7 @@ def call(
     if "defaultBinaryDir" in step:
         default = step["defaultBinaryDir"]
         with environment(default["env"]):
-            return _binary.Resolved(path=_binary.default_binary_dir(default["version"]), backend="")
+            return _binary.Resolved(path=_binary.default_binary_dir(), backend="")
     return None
 
 
@@ -245,10 +251,11 @@ def run_step(release: Release, step: dict[str, Any], binary_dir: str, runner: st
         assert (downloaded[-1].completed, downloaded[-1].total) == (size, size)
     if "requests" in expect:
         assert release.requests == expect["requests"]
-    if "entries" in expect:
-        assert sorted(os.listdir(binary_dir)) == sorted(expect["entries"])
+    for path, entries in expect.get("entries", {}).items():
+        directory = os.path.join(binary_dir, path)
+        assert sorted(os.listdir(directory) if os.path.isdir(directory) else []) == sorted(entries), path
     if "saved" in expect:
-        with open(os.path.join(binary_dir, "manifest.json"), encoding="utf-8") as f:
+        with open(os.path.join(binary_dir, VERSION, "manifest.json"), encoding="utf-8") as f:
             assert json.load(f) == manifest(release, expect["saved"])
 
 
@@ -335,7 +342,7 @@ def test_a_bundle_that_fails_without_stderr_is_binary_unavailable() -> None:
     runner = support.temp("silent")
     out = support.temp("bundle")
     try:
-        bin_dir = os.path.join(runner, f"{PLATFORM}-cpu", "bin")
+        bin_dir = os.path.join(runner, VERSION, f"{PLATFORM}-cpu", "bin")
         os.makedirs(bin_dir)
         path = os.path.join(bin_dir, "ggen")
         with open(path, "w", encoding="utf-8") as f:

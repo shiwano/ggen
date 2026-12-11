@@ -508,7 +508,8 @@ class GGenTest {
 
   private Path scriptBinary(String body) throws IOException {
     Path dir = Files.createTempDirectory(temp, "script");
-    Path exe = Binaries.executable(dir, Binaries.platform(), GGenBackend.CPU);
+    Path exe =
+        Binaries.executable(dir.resolve(GGenVersion.SERVER), Binaries.platform(), GGenBackend.CPU);
     Files.createDirectories(exe.getParent());
     Files.writeString(
         exe,

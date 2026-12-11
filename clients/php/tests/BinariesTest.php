@@ -241,10 +241,11 @@ final class BinariesTest extends TestCase
                 : ['status' => 200, 'body' => json_encode($this->manifest($release), JSON_UNESCAPED_SLASHES)]);
         }
         if (isset($step['save'])) {
-            Paths::mkdir($binaryDir);
-            file_put_contents("{$binaryDir}/manifest.json", json_encode($this->manifest($step['save']), JSON_UNESCAPED_SLASHES));
+            Paths::mkdir("{$binaryDir}/" . Version::SERVER);
+            file_put_contents("{$binaryDir}/" . Version::SERVER . '/manifest.json', json_encode($this->manifest($step['save']), JSON_UNESCAPED_SLASHES));
         }
         foreach ($step['write'] ?? [] as $path => $text) {
+            Paths::mkdir(\dirname("{$binaryDir}/{$path}"));
             file_put_contents("{$binaryDir}/{$path}", $text);
         }
         if (isset($step['remove'])) {
@@ -262,7 +263,14 @@ final class BinariesTest extends TestCase
             $downloaded[] = $p;
         };
         if (isset($step['resolve'])) {
-            return Binary::resolve($binaryDir, $step['resolve']['backend'] ?? null, $step['resolve']['download'] ?? true, $onDownload, self::$base);
+            return Binary::resolve(
+                $binaryDir,
+                $step['resolve']['backend'] ?? null,
+                $step['resolve']['download'] ?? true,
+                $onDownload,
+                self::$base,
+                $step['resolve']['pruneBinaries'] ?? true,
+            );
         }
         if (isset($step['listDevices'])) {
             return Binary::listDevices($binaryDir, $step['listDevices']['download'] ?? true, $onDownload, self::$base);
@@ -294,7 +302,7 @@ final class BinariesTest extends TestCase
                 putenv($value === null ? $name : "{$name}={$value}");
             }
             try {
-                return ['path' => Binary::defaultBinaryDir($default['version'])];
+                return ['path' => Binary::defaultBinaryDir()];
             } finally {
                 foreach ($saved as $name => $value) {
                     putenv($value === false ? $name : "{$name}={$value}");
@@ -362,15 +370,15 @@ final class BinariesTest extends TestCase
         if (isset($expect['requests'])) {
             self::assertSame($expect['requests'], self::requests());
         }
-        if (isset($expect['entries'])) {
-            $expected = $expect['entries'];
-            $actual = array_values(array_diff(scandir($binaryDir) ?: [], ['.', '..']));
+        foreach ($expect['entries'] ?? [] as $dir => $expected) {
+            $path = "{$binaryDir}/{$dir}";
+            $actual = array_values(array_diff(is_dir($path) ? (scandir($path) ?: []) : [], ['.', '..']));
             sort($expected);
             sort($actual);
-            self::assertSame($expected, $actual);
+            self::assertSame($expected, $actual, (string) $dir);
         }
         if (isset($expect['saved'])) {
-            self::assertEquals($this->manifest($expect['saved']), json_decode((string) file_get_contents("{$binaryDir}/manifest.json"), true));
+            self::assertEquals($this->manifest($expect['saved']), json_decode((string) file_get_contents("{$binaryDir}/" . Version::SERVER . '/manifest.json'), true));
         }
     }
 
@@ -425,14 +433,14 @@ final class BinariesTest extends TestCase
             self::markTestSkipped('posix is not available');
         }
         $saved = [];
-        foreach (['GGEN_BINARY_HOME', 'XDG_CACHE_HOME', 'HOME'] as $name) {
+        foreach (['GGEN_BINARY_DIR', 'XDG_CACHE_HOME', 'HOME'] as $name) {
             $saved[$name] = getenv($name);
             putenv($name);
         }
         try {
             $entry = posix_getpwuid(posix_geteuid());
             self::assertIsArray($entry);
-            self::assertSame("{$entry['dir']}/.cache/ggen/bin/1.2.3", Binary::defaultBinaryDir('1.2.3'));
+            self::assertSame("{$entry['dir']}/.cache/ggen/bin", Binary::defaultBinaryDir());
         } finally {
             foreach ($saved as $name => $value) {
                 putenv($value === false ? $name : "{$name}={$value}");

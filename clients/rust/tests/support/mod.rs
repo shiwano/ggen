@@ -38,6 +38,7 @@ pub fn platform() -> String {
 
 pub fn executable(binary_dir: &Path, backend: &str) -> PathBuf {
     binary_dir
+        .join(ggen_rs::SERVER_VERSION)
         .join(format!("{}-{backend}", platform()))
         .join("bin")
         .join(if cfg!(windows) { "ggen.exe" } else { "ggen" })

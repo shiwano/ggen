@@ -52,6 +52,7 @@ export interface GGenDownloadProgress {
 
 export interface BinaryOptions {
   binaryDir?: string | undefined;
+  pruneBinaries?: boolean | undefined;
   backend?: GGenBackend | "auto" | undefined;
   download?: boolean | undefined;
   onDownload?: ((progress: GGenDownloadProgress) => void) | undefined;
@@ -192,12 +193,24 @@ export function platform(): string {
   return `${os}-${arch}`;
 }
 
-export function defaultBinaryDir(version: string): string {
+export function defaultBinaryDir(): string {
   const env = (name: string) => process.env[name] || undefined;
-  const dir =
-    env("GGEN_BINARY_HOME") ??
-    join(env("XDG_CACHE_HOME") ?? join(homedir(), ".cache"), "ggen", "bin");
-  return join(dir, version);
+  return (
+    env("GGEN_BINARY_DIR") ??
+    join(env("XDG_CACHE_HOME") ?? join(homedir(), ".cache"), "ggen", "bin")
+  );
+}
+
+const VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$/;
+
+/** Removes the directories of the other versions in `root`, ignoring a failure to remove one. */
+async function pruneVersions(root: string, version: string): Promise<void> {
+  const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+  await Promise.all(
+    entries
+      .filter((e) => e.isDirectory() && e.name !== version && VERSION.test(e.name))
+      .map((e) => rm(join(root, e.name), { recursive: true, force: true }).catch(() => {})),
+  );
 }
 
 const ARCHIVE_DIGEST = ".archive-sha256";
@@ -231,7 +244,7 @@ export async function resolveBinary(
  */
 export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
   const version = serverVersion();
-  const binaryDir = options.binaryDir ?? defaultBinaryDir(version);
+  const binaryDir = join(options.binaryDir ?? defaultBinaryDir(), version);
   const fallback: GGenBackend = platform() === "darwin-arm64" ? "metal" : "cpu";
   const installed: GGenBackend[] = [];
   for (const b of [fallback, ...BACKENDS.filter((b) => b !== fallback)]) {
@@ -297,7 +310,8 @@ export async function withBinary<T>(
   start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
 ): Promise<T> {
   const version = serverVersion();
-  const binaryDir = options.binaryDir ?? defaultBinaryDir(version);
+  const root = options.binaryDir ?? defaultBinaryDir();
+  const binaryDir = join(root, version);
   const download = options.download ?? true;
   const known = () => savedManifest(binaryDir, version);
   let pending: Promise<Manifest> | undefined;
@@ -339,6 +353,7 @@ export async function withBinary<T>(
     const key = `${platform()}-${backend}`;
     const source = local && key in local.archives ? local : await merged();
     await install(source, binaryDir, backend, options.onDownload);
+    if (options.pruneBinaries !== false) await pruneVersions(root, version);
     return path;
   };
   let backend: GGenBackend;

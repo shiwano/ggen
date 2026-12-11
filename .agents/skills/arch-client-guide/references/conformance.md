@@ -40,13 +40,13 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 | step               | does                                                                                                                                                                        |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `release`          | serves this manifest, or responds with `{"status"}`                                                                                                                         |
-| `save`             | writes this manifest as `<binaryDir>/manifest.json`                                                                                                                         |
-| `write`            | writes each text at its path under `binaryDir`                                                                                                                              |
+| `save`             | writes this manifest as `<binaryDir>/<version>/manifest.json`                                                                                                               |
+| `write`            | writes each text at its path under `binaryDir`, creating its directories                                                                                                    |
 | `remove`           | removes this path under `binaryDir`                                                                                                                                         |
-| `resolve`          | resolves the binary with `backend` (`auto` when absent) and `download`                                                                                                      |
+| `resolve`          | resolves the binary with `backend` (`auto` when absent), `download` and `pruneBinaries`                                                                                     |
 | `listDevices`      | lists the devices with `download`                                                                                                                                           |
 | `bundle`           | bundles `models` with `verify`, and with `backends` their binaries for `platform` into `binaryDir`, run by the binary under test with `--engine fake` and a fresh model dir |
-| `defaultBinaryDir` | gives the default `binaryDir` of `version` with `env` set; `null` unsets one                                                                                                |
+| `defaultBinaryDir` | gives the default `binaryDir` with `env` set; `null` unsets one                                                                                                             |
 
 `expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds.
 
@@ -59,5 +59,5 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 | `files`      | leaves these texts at these paths under `binaryDir`                                                  |
 | `downloaded` | reports download progress whose last `completed` and `total` are the size of this archive            |
 | `requests`   | makes exactly these requests to the server, in this order                                            |
-| `entries`    | leaves exactly these entries in `binaryDir`                                                          |
-| `saved`      | leaves `<binaryDir>/manifest.json` equal to this manifest                                            |
+| `entries`    | leaves exactly these entries in each directory under `binaryDir`, `.` for itself; none when absent   |
+| `saved`      | leaves `<binaryDir>/<version>/manifest.json` equal to this manifest                                  |

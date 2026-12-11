@@ -108,13 +108,14 @@ fn bundle_places_a_verified_archive_once() {
         ("lib/libengine.so", &[7; 4096], 0o100644, true),
     ]);
     let digest = format!("{:x}", Sha256::digest(&archive));
-    let binary_dir = dir.path().join("bin");
+    let root = dir.path().join("bin");
+    let binary_dir = root.join("0.1.0");
     let binary_dir = binary_dir.to_str().unwrap();
     let bundle = |manifest: &str| {
         ggen(&[
             "bundle",
             "--binary-dir",
-            binary_dir,
+            root.to_str().unwrap(),
             "--platform",
             "linux-x86_64",
             "--backend",
@@ -199,10 +200,19 @@ fn bundle_places_a_verified_archive_once() {
     .unwrap();
     let output = bundle(path.to_str().unwrap());
     assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("in the manifest of 0.2.0"));
     assert!(
-        String::from_utf8_lossy(&output.stderr)
-            .contains("holds the binaries of ggen 0.1.0, not 0.2.0")
+        !root.join("0.2.0").join("manifest.json").exists(),
+        "another version goes to its own directory"
     );
+    std::fs::write(
+        &path,
+        json!({"version": "../0.1.0", "archives": {}}).to_string(),
+    )
+    .unwrap();
+    let output = bundle(path.to_str().unwrap());
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("is not a version"));
     let other = tempfile::tempdir().unwrap();
     let output = bundle(&write_manifest(
         other.path(),

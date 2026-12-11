@@ -184,14 +184,15 @@ class Job {
   std::shared_ptr<detail::JobState> state_;
 };
 
-// `model_dirs` are `--model-dir`, defaulting to the binary's default. `binary_dir` defaults to
-// `<cache>/bin/<server_version>`. An empty `backend`, or `auto`, runs the first of cuda, rocm,
-// vulkan and cpu whose device `GGen::devices` lists; Metal on macOS arm64. `device` is the index
-// of a device of the backend. `download = false` downloads neither the binary nor weights; with
-// `url`, only the binary. `engine = "fake"` runs jobs without an engine or weights. `hf_token` is
-// passed to the process as `HF_TOKEN`. `url` and `api_key` name a `ggen serve` to relay jobs to.
-// `on_download` receives the progress of a binary download. A stop request on `stop_token` stops
-// the download and the start.
+// `model_dirs` are `--model-dir`, defaulting to the binary's default. The binaries go to
+// `<binary_dir>/<server_version>`; `binary_dir` defaults to `<cache>/bin`. `prune_binaries = false`
+// keeps the other versions' directories in `binary_dir` after downloading a binary. An empty
+// `backend`, or `auto`, runs the first of cuda, rocm, vulkan and cpu whose device `GGen::devices`
+// lists; Metal on macOS arm64. `device` is the index of a device of the backend. `download = false`
+// downloads neither the binary nor weights; with `url`, only the binary. `engine = "fake"` runs
+// jobs without an engine or weights. `hf_token` is passed to the process as `HF_TOKEN`. `url` and
+// `api_key` name a `ggen serve` to relay jobs to. `on_download` receives the progress of a binary
+// download. A stop request on `stop_token` stops the download and the start.
 struct Options {
   std::vector<std::filesystem::path> model_dirs{};
   std::filesystem::path binary_dir{};
@@ -204,6 +205,7 @@ struct Options {
   std::optional<std::string> api_key{};
   std::function<void(const DownloadProgress&)> on_download{};
   std::stop_token stop_token{};
+  bool prune_binaries = true;
 };
 
 // Runs a `ggen serve` of this machine, with the options of a local `Options`. `host`, an IP
@@ -222,6 +224,7 @@ struct ServeOptions {
   std::optional<std::string> api_key{};
   std::function<void(const DownloadProgress&)> on_download{};
   std::stop_token stop_token{};
+  bool prune_binaries = true;
 };
 
 struct DevicesOptions {
@@ -229,6 +232,7 @@ struct DevicesOptions {
   bool download = true;
   std::function<void(const DownloadProgress&)> on_download{};
   std::stop_token stop_token{};
+  bool prune_binaries = true;
 };
 
 // A kind with the components that replace its defaults.
@@ -243,10 +247,10 @@ struct Model {
 // What to ship with an app. `models` have their weights fetched to `model_dirs`, which default to
 // the binary's default. With `binary_dir`, the binaries of `backends` for `platform`,
 // `linux-x86_64`, `windows-x86_64` or `darwin-arm64`, defaulting to this machine's, go to
-// `binary_dir`; the two come together. `hf_token` is passed to the process as `HF_TOKEN`.
-// `on_progress` receives the progress of each fetch with its kind. A stop request on `stop_token`
-// stops the bundle. `verify` computes the SHA-256 of each weight already in `model_dirs` instead
-// of trusting its record.
+// `<binary_dir>/<server_version>`; the two come together. `hf_token` is passed to the process as
+// `HF_TOKEN`. `on_progress` receives the progress of each fetch with its kind. A stop request on
+// `stop_token` stops the bundle. `verify` computes the SHA-256 of each weight already in
+// `model_dirs` instead of trusting its record.
 struct BundleOptions {
   std::vector<Model> models{};
   std::string platform{};
@@ -298,7 +302,7 @@ class GGen {
   static GGenServer serve(ServeOptions options = {});
   // The devices of the backends this machine can run, as `ggen devices`.
   static std::vector<Device> devices(DevicesOptions options = {});
-  // Writes the binaries of `backends` to `binary_dir` and the weights of `models` to
+  // Writes the binaries of `backends` to `<binary_dir>/<server_version>` and the weights of `models` to
   // `model_dirs`, with the CPU binary of this machine, Metal on macOS arm64.
   static void bundle(BundleOptions options);
 

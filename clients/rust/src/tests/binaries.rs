@@ -27,7 +27,11 @@ fn runner_dir() -> tempfile::TempDir {
             .join(if cfg!(windows) { "ggen.exe" } else { "ggen" }),
     };
     let dir = tempfile::TempDir::new().unwrap();
-    let exe = executable(dir.path(), platform().unwrap(), Backend::Cpu);
+    let exe = executable(
+        &dir.path().join(SERVER_VERSION),
+        platform().unwrap(),
+        Backend::Cpu,
+    );
     std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
     #[cfg(unix)]
     std::os::unix::fs::symlink(&binary, &exe).unwrap();
@@ -242,16 +246,19 @@ async fn run_step(
         };
         release.state.lock().unwrap().manifest = Some(served);
     }
+    let version_dir = dir.join(SERVER_VERSION);
     if let Some(spec) = step.get("save") {
-        std::fs::create_dir_all(dir).unwrap();
+        std::fs::create_dir_all(&version_dir).unwrap();
         std::fs::write(
-            dir.join("manifest.json"),
+            version_dir.join("manifest.json"),
             release.manifest(spec, platform).to_string(),
         )
         .unwrap();
     }
     for (path, text) in step["write"].as_object().into_iter().flatten() {
-        std::fs::write(dir.join(path), text.as_str().unwrap()).unwrap();
+        let path = dir.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text.as_str().unwrap()).unwrap();
     }
     if let Some(path) = step["remove"].as_str() {
         let path = dir.join(path);
@@ -265,8 +272,9 @@ async fn run_step(
 
     let downloaded = Arc::new(Mutex::new(None::<DownloadProgress>));
     let progress = downloaded.clone();
-    let options = |download: &Value| BinaryOptions {
+    let options = |download: &Value, prune: &Value| BinaryOptions {
         binary_dir: Some(dir.to_path_buf()),
+        prune_binaries: prune.as_bool().unwrap_or(true),
         download: download.as_bool().unwrap_or(true),
         on_download: Some(Arc::new({
             let progress = progress.clone();
@@ -279,11 +287,14 @@ async fn run_step(
             .as_str()
             .filter(|b| *b != "auto")
             .map(|b| b.parse::<Backend>().unwrap());
-        resolve_binary(options(&resolve["download"]), backend)
-            .await
-            .map(Outcome::Resolved)
+        resolve_binary(
+            options(&resolve["download"], &resolve["pruneBinaries"]),
+            backend,
+        )
+        .await
+        .map(Outcome::Resolved)
     } else if let Some(list) = step.get("listDevices") {
-        list_devices(options(&list["download"]))
+        list_devices(options(&list["download"], &Value::Null))
             .await
             .map(Outcome::Devices)
     } else if let Some(spec) = step.get("bundle") {
@@ -329,12 +340,10 @@ async fn run_step(
             .map(|()| Outcome::Path(PathBuf::new()))
     } else if let Some(spec) = step.get("defaultBinaryDir") {
         let env = spec["env"].clone();
-        default_binary_dir(spec["version"].as_str().unwrap(), |name| {
-            match env.get(name) {
-                Some(Value::String(value)) => Some(OsString::from(value)),
-                Some(_) => None,
-                None => std::env::var_os(name),
-            }
+        default_binary_dir(|name| match env.get(name) {
+            Some(Value::String(value)) => Some(OsString::from(value)),
+            Some(_) => None,
+            None => std::env::var_os(name),
         })
         .map(Outcome::Path)
     } else {
@@ -423,21 +432,28 @@ async fn run_step(
             return Err(format!("requests: want {want:?}, got {got:?}"));
         }
     }
-    if let Some(entries) = expect["entries"].as_array() {
-        let mut want: Vec<&str> = entries.iter().map(|e| e.as_str().unwrap()).collect();
-        want.sort();
-        let mut got: Vec<String> = std::fs::read_dir(dir)
+    for (sub, entries) in expect["entries"].as_object().into_iter().flatten() {
+        let mut want: Vec<&str> = entries
+            .as_array()
             .unwrap()
+            .iter()
+            .map(|e| e.as_str().unwrap())
+            .collect();
+        want.sort();
+        let mut got: Vec<String> = std::fs::read_dir(dir.join(sub))
+            .into_iter()
+            .flatten()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         got.sort();
         if want != got {
-            return Err(format!("entries: want {want:?}, got {got:?}"));
+            return Err(format!("entries of {sub}: want {want:?}, got {got:?}"));
         }
     }
     if let Some(spec) = expect.get("saved") {
         let saved: Value =
-            serde_json::from_slice(&std::fs::read(dir.join("manifest.json")).unwrap()).unwrap();
+            serde_json::from_slice(&std::fs::read(version_dir.join("manifest.json")).unwrap())
+                .unwrap();
         let want = release.manifest(spec, platform);
         if saved != want {
             return Err(format!("saved: want {want}, got {saved}"));

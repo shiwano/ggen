@@ -23,20 +23,21 @@ type GGen struct {
 type Option func(*options)
 
 type options struct {
-	modelDirs  []string
-	binaryDir  string
-	backend    string
-	device     *int
-	download   bool
-	engine     string
-	hfToken    *string
-	url        string
-	apiKey     *string
-	host       string
-	port       int
-	onDownload func(DownloadProgress)
-	releases   string
-	set        []string
+	modelDirs    []string
+	binaryDir    string
+	keepBinaries bool
+	backend      string
+	device       *int
+	download     bool
+	engine       string
+	hfToken      *string
+	url          string
+	apiKey       *string
+	host         string
+	port         int
+	onDownload   func(DownloadProgress)
+	releases     string
+	set          []string
 }
 
 func (o *options) mark(name string) { o.set = append(o.set, name) }
@@ -57,8 +58,13 @@ func WithModelDir(dirs ...string) Option {
 	return func(o *options) { o.modelDirs = append(o.modelDirs, dirs...); o.mark("modelDir") }
 }
 
-// WithBinaryDir sets where the binaries are, by default ~/.cache/ggen/bin/<ServerVersion>.
+// WithBinaryDir sets where the binaries are: they go to <dir>/<ServerVersion>. The default dir is
+// ~/.cache/ggen/bin.
 func WithBinaryDir(dir string) Option { return func(o *options) { o.binaryDir = dir } }
+
+// WithPruneBinaries(false) keeps the other versions' directories in the binary dir after downloading
+// a binary.
+func WithPruneBinaries(prune bool) Option { return func(o *options) { o.keepBinaries = !prune } }
 
 // WithBackend sets the backend: cpu, cuda, rocm, vulkan, metal, or auto, the default, which runs the
 // first of cuda, rocm, vulkan and cpu that Devices lists, and Metal on macOS arm64.
@@ -118,7 +124,13 @@ func newOptions(opts []Option) *options {
 }
 
 func (o *options) binary() binaryOptions {
-	return binaryOptions{binaryDir: o.binaryDir, download: o.download, onDownload: o.onDownload, releases: o.releases}
+	return binaryOptions{
+		binaryDir:    o.binaryDir,
+		keepBinaries: o.keepBinaries,
+		download:     o.download,
+		onDownload:   o.onDownload,
+		releases:     o.releases,
+	}
 }
 
 // Open downloads the binary unless it is there and starts a session. Cancelling ctx stops the start.
@@ -196,7 +208,7 @@ func (o *options) localArgs(backend string) (args, env []string) {
 }
 
 // Devices lists the devices of the backends this machine can run, as `ggen devices`. It takes
-// WithBinaryDir, WithDownload and WithDownloadProgress.
+// WithBinaryDir, WithPruneBinaries, WithDownload and WithDownloadProgress.
 func Devices(ctx context.Context, opts ...Option) ([]Device, error) {
 	return listDevices(ctx, newOptions(opts).binary())
 }
@@ -209,7 +221,7 @@ type BundleOptions struct {
 	// Platform is the platform of the binaries: linux-x86_64, windows-x86_64 or darwin-arm64. The
 	// default is this machine's.
 	Platform string
-	// Backends are the backends whose binaries go to BinaryDir, given with it.
+	// Backends are the backends whose binaries go to <BinaryDir>/<ServerVersion>, given with it.
 	Backends  []string
 	BinaryDir string
 	// ModelDirs are passed as --model-dir. The default is the binary's, ~/.cache/ggen/models.
@@ -221,9 +233,9 @@ type BundleOptions struct {
 	OnProgress func(kind string, progress Progress)
 }
 
-// Bundle writes the binaries of Backends for Platform to BinaryDir and the weights of Models to
-// ModelDirs, with the CPU binary of this machine, Metal on macOS arm64. Cancelling ctx stops it with
-// ctx's error.
+// Bundle writes the binaries of Backends for Platform to <BinaryDir>/<ServerVersion> and the weights
+// of Models to ModelDirs, with the CPU binary of this machine, Metal on macOS arm64. Cancelling ctx
+// stops it with ctx's error.
 func Bundle(ctx context.Context, o BundleOptions) error {
 	p, err := platform()
 	if err != nil {

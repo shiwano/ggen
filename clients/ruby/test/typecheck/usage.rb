@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Checked by Steep, not run: the generated signatures type each kind's request and outputs.
-GGen.open(engine: "fake") do |ggen|
+GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   image = ggen.generate("krea2/image.generate", inputs: { prompt: "A teapot.", width: 1280, height: 720 },
                                                 params: { steps: 4, cfgScale: 1.5 })
   image[:image].save("teapot.png")

@@ -538,7 +538,7 @@ func TestAnInterruptedStartEndsTheProcess(t *testing.T) {
 	}
 	dir := t.TempDir()
 	p, _ := platform()
-	exe := executable(dir, p, "cpu")
+	exe := executable(filepath.Join(dir, ServerVersion), p, "cpu")
 	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -704,7 +704,7 @@ func TestAServerWhoseFirstLineIsNotTheListeningEventIsProcessExited(t *testing.T
 	}
 	dir := t.TempDir()
 	p, _ := platform()
-	exe := executable(dir, p, "cpu")
+	exe := executable(filepath.Join(dir, ServerVersion), p, "cpu")
 	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
 		t.Fatal(err)
 	}

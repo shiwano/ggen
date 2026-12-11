@@ -49,7 +49,7 @@ fs::path link_binary_dir(const fs::path& dir) {
   std::vector<std::string> backends{"cpu"};
   if (platform == "darwin-arm64") backends.push_back("metal");
   for (const auto& backend : backends) {
-    auto exe = ggen::detail::executable(dir, backend);
+    auto exe = ggen::detail::executable(dir / ggen::server_version, backend);
     fs::create_directories(exe.parent_path());
     if (ggen::detail::is_windows()) {
       fs::copy_file(binary(), exe, fs::copy_options::overwrite_existing);

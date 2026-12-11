@@ -31,7 +31,8 @@ class GGen
     # Metal's on macOS arm64. With a block, yields the session, closes it and returns the block's value.
     #
     # - `model_dir`: `--model-dir`, a path or an array of paths. Defaults to the binary's default.
-    # - `binary_dir`: defaults to `~/.cache/ggen/bin/<SERVER_VERSION>`.
+    # - `binary_dir`: the binaries go to `<binary_dir>/<SERVER_VERSION>`. Defaults to `~/.cache/ggen/bin`.
+    # - `prune_binaries`: `false` keeps the other versions' directories in `binary_dir` after downloading a binary.
     # - `backend`: `auto`, the default, runs the first of cuda, rocm, vulkan and cpu that
     #   `GGen.devices` lists; Metal on macOS arm64.
     # - `device`: the `index` of a device of the backend. Defaults to 0.
@@ -40,8 +41,8 @@ class GGen
     # - `hf_token`: passed to the process as `HF_TOKEN`.
     # - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
     # - `on_download`: called with a `GGen::DownloadProgress` while the binary downloads.
-    def open(model_dir: nil, binary_dir: nil, backend: nil, device: nil, download: true, engine: nil, hf_token: nil,
-             url: nil, api_key: nil, on_download: nil)
+    def open(model_dir: nil, binary_dir: nil, prune_binaries: true, backend: nil, device: nil, download: true,
+             engine: nil, hf_token: nil, url: nil, api_key: nil, on_download: nil)
       relay = !url.nil?
       misplaced = if relay
                     { model_dir: model_dir, backend: backend, device: device, hf_token: hf_token, engine: engine }
@@ -54,8 +55,9 @@ class GGen
                         field: misplaced[0].to_s)
       end
 
-      resolved = Binary.resolve(binary_dir: binary_dir&.to_s, backend: relay ? Binary.relay_backend : backend,
-                                download: download, on_download: on_download)
+      resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries,
+                                backend: relay ? Binary.relay_backend : backend, download: download,
+                                on_download: on_download)
       args, env = if relay
                     api_key_arguments(["--url", url.to_s], {}, api_key)
                   else
@@ -78,10 +80,10 @@ class GGen
     # - `host`: `--host`, an IP address. Defaults to `127.0.0.1`.
     # - `port`: `--port`. Defaults to 0, a free port.
     # - `api_key`: the bearer token every request must carry.
-    def serve(model_dir: nil, binary_dir: nil, backend: nil, device: nil, download: true, engine: nil, hf_token: nil,
-              host: nil, port: nil, api_key: nil, on_download: nil)
-      resolved = Binary.resolve(binary_dir: binary_dir&.to_s, backend: backend, download: download,
-                                on_download: on_download)
+    def serve(model_dir: nil, binary_dir: nil, prune_binaries: true, backend: nil, device: nil, download: true,
+              engine: nil, hf_token: nil, host: nil, port: nil, api_key: nil, on_download: nil)
+      resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries, backend: backend,
+                                download: download, on_download: on_download)
       args, env = local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
                                                     engine: engine, hf_token: hf_token)
       args.push("--host", host.to_s) unless host.nil?
@@ -98,12 +100,13 @@ class GGen
     end
 
     # The devices of the backends this machine can run, as `ggen devices`.
-    def devices(binary_dir: nil, download: true, on_download: nil)
-      Binary.list_devices(binary_dir: binary_dir&.to_s, download: download, on_download: on_download)
+    def devices(binary_dir: nil, prune_binaries: true, download: true, on_download: nil)
+      Binary.list_devices(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries, download: download,
+                          on_download: on_download)
     end
 
-    # Writes the binaries of `backends` for `platform` to `binary_dir` and the weights of `models` to
-    # `model_dir`, with the CPU binary of this machine, Metal's on macOS arm64.
+    # Writes the binaries of `backends` for `platform` to `<binary_dir>/<SERVER_VERSION>` and the weights of
+    # `models` to `model_dir`, with the CPU binary of this machine, Metal's on macOS arm64.
     # The block receives each kind with its `GGen::Progress`.
     #
     # - `models`: kinds, or `{ kind:, components: }` hashes, fetched in order as `fetch` does.

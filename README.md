@@ -309,7 +309,7 @@ console.log(request.params.seed);
 
 ## Files
 
-The binary goes to `binaryDir` and the weights to `modelDir`, by default `~/.cache/ggen/bin/<version>` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, `GGEN_BINARY_HOME` replaces `~/.cache/ggen/bin`, and `GGEN_MODEL_DIR` replaces `~/.cache/ggen/models`.
+The binary goes to `<binaryDir>/<version>` and the weights to `modelDir`, by default `~/.cache/ggen/bin` and `~/.cache/ggen/models` on every OS. `$XDG_CACHE_HOME` replaces `~/.cache` when set, `GGEN_BINARY_DIR` replaces `~/.cache/ggen/bin`, and `GGEN_MODEL_DIR` replaces `~/.cache/ggen/models`. After downloading a binary, the client removes the other versions' directories in `binaryDir`; `pruneBinaries: false` keeps them.
 
 `fetch` downloads the weights ahead of time.
 

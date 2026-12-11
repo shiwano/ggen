@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join, normalize } from "node:path";
+import { dirname, join, normalize } from "node:path";
 import { after, before, test } from "node:test";
 import { deflateRawSync } from "node:zlib";
 import { GGenError } from "../src/index.ts";
@@ -30,7 +30,11 @@ interface Step {
   save?: ManifestSpec;
   write?: Record<string, string>;
   remove?: string;
-  resolve?: { backend?: "cpu" | "cuda" | "rocm" | "vulkan" | "metal" | "auto"; download?: boolean };
+  resolve?: {
+    backend?: "cpu" | "cuda" | "rocm" | "vulkan" | "metal" | "auto";
+    download?: boolean;
+    pruneBinaries?: boolean;
+  };
   listDevices?: { download?: boolean };
   bundle?: {
     models?: (
@@ -41,7 +45,7 @@ interface Step {
     backends?: "cpu"[];
     verify?: boolean;
   };
-  defaultBinaryDir?: { version: string; env: Record<string, string | null> };
+  defaultBinaryDir?: { env: Record<string, string | null> };
   expect?: {
     error?: { code: string; message?: string };
     backend?: string;
@@ -50,7 +54,7 @@ interface Step {
     files?: Record<string, string>;
     downloaded?: string;
     requests?: string[];
-    entries?: string[];
+    entries?: Record<string, string[]>;
     saved?: ManifestSpec;
   };
 }
@@ -213,11 +217,13 @@ async function run(step: Step, binaryDir: string): Promise<void> {
         ? { status: step.release.status }
         : { status: 200, body: JSON.stringify(manifest(step.release)) };
   }
+  const versionDir = join(binaryDir, serverVersion());
   if (step.save) {
-    await mkdir(binaryDir, { recursive: true });
-    await writeFile(join(binaryDir, "manifest.json"), JSON.stringify(manifest(step.save)));
+    await mkdir(versionDir, { recursive: true });
+    await writeFile(join(versionDir, "manifest.json"), JSON.stringify(manifest(step.save)));
   }
   for (const [path, text] of Object.entries(step.write ?? {})) {
+    await mkdir(dirname(join(binaryDir, path)), { recursive: true });
     await writeFile(join(binaryDir, path), text);
   }
   if (step.remove) await rm(join(binaryDir, step.remove), { recursive: true, force: true });
@@ -241,8 +247,8 @@ async function run(step: Step, binaryDir: string): Promise<void> {
     ).finally(() => rm(models, { recursive: true, force: true }));
   }
   if (step.defaultBinaryDir) {
-    const { version, env } = step.defaultBinaryDir;
-    call = withEnv(env, () => ({ path: defaultBinaryDir(version) }));
+    const { env } = step.defaultBinaryDir;
+    call = withEnv(env, () => ({ path: defaultBinaryDir() }));
   }
   const outcome: { value?: unknown; error?: unknown } = call
     ? await call.then(
@@ -286,11 +292,12 @@ async function run(step: Step, binaryDir: string): Promise<void> {
     });
   }
   if (expect.requests) assert.deepEqual(requests, expect.requests);
-  if (expect.entries) {
-    assert.deepEqual((await readdir(binaryDir)).sort(), [...expect.entries].sort());
+  for (const [dir, entries] of Object.entries(expect.entries ?? {})) {
+    const actual = await readdir(join(binaryDir, dir)).catch(() => []);
+    assert.deepEqual(actual.sort(), [...entries].sort(), dir);
   }
   if (expect.saved) {
-    const saved: unknown = JSON.parse(await readFile(join(binaryDir, "manifest.json"), "utf8"));
+    const saved: unknown = JSON.parse(await readFile(join(versionDir, "manifest.json"), "utf8"));
     assert.deepEqual(saved, manifest(expect.saved));
   }
 }

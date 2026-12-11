@@ -16,7 +16,7 @@ class ReleaseTest {
     String dir = System.getenv("GGEN_RESOLVE_DIR");
     Assumptions.assumeTrue(dir != null && !dir.isEmpty(), "GGEN_RESOLVE_DIR is not set");
     Resolver.Resolved resolved =
-        Resolver.resolve(new BinaryOptions(Path.of(dir), true, null, null), GGenBackend.CPU);
+        Resolver.resolve(new BinaryOptions(Path.of(dir), true, true, null, null), GGenBackend.CPU);
     Files.writeString(
         Path.of(System.getenv("GGEN_RESOLVE_ENV")),
         "GGEN_BIN=" + resolved.path() + "\n",

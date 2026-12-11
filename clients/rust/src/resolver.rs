@@ -4,14 +4,15 @@ use crate::SERVER_VERSION;
 use crate::binary::{
     AUTO_ORDER, Backend, Device, Entry, Fail, Manifest, OnDownload, RELEASES_URL, blocking,
     check_version, default_binary_dir, devices, ensure_probe, executable, holds_digest, install,
-    platform, probe_devices, probe_path, relay_backend, release_manifest, saved_manifest,
-    unavailable,
+    platform, probe_devices, probe_path, prune_versions, relay_backend, release_manifest,
+    saved_manifest, unavailable,
 };
 use crate::error::{Code, Error};
 
 #[derive(Clone, Default)]
 pub(crate) struct BinaryOptions {
     pub(crate) binary_dir: Option<PathBuf>,
+    pub(crate) prune_binaries: bool,
     pub(crate) download: bool,
     pub(crate) on_download: Option<OnDownload>,
     pub(crate) releases: Option<String>,
@@ -25,7 +26,9 @@ pub(crate) struct Resolved {
 
 /// Chooses the backend and makes its binary ready, for one call.
 struct Resolver {
+    root: PathBuf,
     binary_dir: PathBuf,
+    prune_binaries: bool,
     download: bool,
     on_download: Option<OnDownload>,
     releases: String,
@@ -41,12 +44,14 @@ enum Lister {
 
 impl Resolver {
     fn new(o: BinaryOptions) -> Result<Self, Error> {
-        let binary_dir = match o.binary_dir {
+        let root = match o.binary_dir {
             Some(dir) => dir,
-            None => default_binary_dir(SERVER_VERSION, |name| std::env::var_os(name))?,
+            None => default_binary_dir(|name| std::env::var_os(name))?,
         };
         Ok(Self {
-            binary_dir,
+            binary_dir: root.join(SERVER_VERSION),
+            root,
+            prune_binaries: o.prune_binaries,
             download: o.download,
             on_download: o.on_download,
             releases: o.releases.unwrap_or_else(|| RELEASES_URL.into()),
@@ -58,7 +63,8 @@ impl Resolver {
 
     fn options(&self, download: bool) -> BinaryOptions {
         BinaryOptions {
-            binary_dir: Some(self.binary_dir.clone()),
+            binary_dir: Some(self.root.clone()),
+            prune_binaries: self.prune_binaries,
             download,
             on_download: if download {
                 self.on_download.clone()
@@ -164,6 +170,9 @@ impl Resolver {
             )
         })
         .await?;
+        if self.prune_binaries {
+            prune_versions(&self.root, self.version);
+        }
         Ok(path)
     }
 

@@ -39,7 +39,7 @@ $ggen = GGen::open(url: 'http://127.0.0.1:8080');
 
 With `url`, `GGen::open()` relays jobs through the CPU binary, Metal on macOS, and downloads it on first use. Run once from the CLI as the PHP-FPM user at deploy time, it downloads the binary outside any request.
 
-PHP-FPM clears the environment by default, so the binary and the weights go under the home of the PHP-FPM user. `env[XDG_CACHE_HOME]`, or `env[GGEN_BINARY_HOME]` and `env[GGEN_MODEL_DIR]`, in the pool configuration moves them.
+PHP-FPM clears the environment by default, so the binary and the weights go under the home of the PHP-FPM user. `env[XDG_CACHE_HOME]`, or `env[GGEN_BINARY_DIR]` and `env[GGEN_MODEL_DIR]`, in the pool configuration moves them.
 
 The server must be the version `GGen\Version::SERVER` names. The binary the package downloads is at `~/.cache/ggen/bin/<version>/<platform>-<backend>/bin/ggen`.
 

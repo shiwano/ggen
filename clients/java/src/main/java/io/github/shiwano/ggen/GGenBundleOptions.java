@@ -42,7 +42,7 @@ public final class GGenBundleOptions {
     return this;
   }
 
-  /** Sets the backends whose binaries go to {@link #binaryDir}, given with it. */
+  /** Sets the backends whose binaries go to {@code <binaryDir>/<server version>}, given with it. */
   public GGenBundleOptions backends(GGenBackend... backends) {
     this.backends = List.of(backends);
     return this;

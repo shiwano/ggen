@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.http.HttpClient;
@@ -17,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -54,6 +56,8 @@ final class Binaries {
       List.of(GGenBackend.CUDA, GGenBackend.ROCM, GGenBackend.VULKAN, GGenBackend.CPU);
 
   private static final Pattern HEX_DIGEST = Pattern.compile("^[0-9a-fA-F]{64}$");
+  private static final Pattern VERSION =
+      Pattern.compile("^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?$");
   private static final Set<PosixFilePermission> EXECUTABLE =
       PosixFilePermissions.fromString("rwxr-xr-x");
   private static final Set<PosixFilePermission> REGULAR =
@@ -100,8 +104,8 @@ final class Binaries {
     return platform.equals("darwin-arm64") ? GGenBackend.METAL : GGenBackend.CPU;
   }
 
-  static Path defaultBinaryDir(String version, Function<String, String> env) {
-    String dir = nonEmpty(env.apply("GGEN_BINARY_HOME"));
+  static Path defaultBinaryDir(Function<String, String> env) {
+    String dir = nonEmpty(env.apply("GGEN_BINARY_DIR"));
     if (dir == null) {
       String base = nonEmpty(env.apply("XDG_CACHE_HOME"));
       if (base == null) {
@@ -116,7 +120,7 @@ final class Binaries {
       }
       dir = Path.of(base, "ggen", "bin").toString();
     }
-    return Path.of(dir, version);
+    return Path.of(dir);
   }
 
   private static String nonEmpty(String value) {
@@ -592,6 +596,30 @@ final class Binaries {
       }
     } catch (java.util.zip.ZipException e) {
       throw new IOException(archive + ": " + describe(e), e);
+    }
+  }
+
+  /** Removes the directories of the other versions in {@code root}, ignoring a failure. */
+  static void pruneVersions(Path root, String version) {
+    List<Path> others;
+    try (Stream<Path> names = Files.list(root)) {
+      others =
+          names
+              .filter(p -> Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS))
+              .filter(p -> {
+                String name = p.getFileName().toString();
+                return !name.equals(version) && VERSION.matcher(name).matches();
+              })
+              .toList();
+    } catch (IOException | UncheckedIOException e) {
+      return;
+    }
+    for (Path other : others) {
+      try {
+        deleteRecursively(other);
+      } catch (UncheckedIOException e) {
+        // left behind
+      }
     }
   }
 

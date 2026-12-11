@@ -38,7 +38,7 @@ internal static class Support
     }
 
     public static string Executable(string binaryDir, string backend) =>
-        Path.Combine(binaryDir, $"{Platform}-{backend}", "bin", IsWindows ? "ggen.exe" : "ggen");
+        Path.Combine(binaryDir, GGenVersion.Server, $"{Platform}-{backend}", "bin", IsWindows ? "ggen.exe" : "ggen");
 
     /// <summary>Writes an executable script from another process, so that a process a concurrent test starts does not hold it open for writing when it runs.</summary>
     public static void WriteScript(string path, string script)

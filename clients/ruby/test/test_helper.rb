@@ -21,7 +21,7 @@ module Support
     dir = temp("bin")
     platform = GGen::Binary.platform
     (platform == "darwin-arm64" ? %w[cpu metal] : %w[cpu]).each do |backend|
-      bin = File.join(dir, "#{platform}-#{backend}", "bin")
+      bin = File.join(dir, GGen::SERVER_VERSION, "#{platform}-#{backend}", "bin")
       FileUtils.mkdir_p(bin)
       File.symlink(BINARY, File.join(bin, Gem.win_platform? ? "ggen.exe" : "ggen"))
     end

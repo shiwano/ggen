@@ -104,9 +104,9 @@
           },
           "expect": {
             "backend": "cpu",
-            "path": "{binaryDir}/{platform}-cpu/bin/ggen",
+            "path": "{binaryDir}/{version}/{platform}-cpu/bin/ggen",
             "files": {
-              "{platform}-cpu/lib/libengine.so": "engine"
+              "{version}/{platform}-cpu/lib/libengine.so": "engine"
             },
             "downloaded": "cpu-with-lib",
             "requests": [
@@ -122,10 +122,12 @@
           "expect": {
             "backend": "cpu",
             "requests": [],
-            "entries": [
-              "manifest.json",
-              "{platform}-cpu"
-            ]
+            "entries": {
+              "{version}": [
+                "manifest.json",
+                "{platform}-cpu"
+              ]
+            }
           }
         }
       ]
@@ -149,9 +151,11 @@
               "code": "BINARY_UNAVAILABLE",
               "message": "no ggen executable"
             },
-            "entries": [
-              "manifest.json"
-            ]
+            "entries": {
+              "{version}": [
+                "manifest.json"
+              ]
+            }
           }
         }
       ]
@@ -178,9 +182,11 @@
               "code": "BINARY_UNAVAILABLE",
               "message": "SHA-256"
             },
-            "entries": [
-              "manifest.json"
-            ]
+            "entries": {
+              "{version}": [
+                "manifest.json"
+              ]
+            }
           }
         }
       ]
@@ -228,7 +234,7 @@
           }
         },
         {
-          "remove": "{platform}-vulkan"
+          "remove": "{version}/{platform}-vulkan"
         },
         {
           "listDevices": {
@@ -250,11 +256,13 @@
             "requests": [
               "/archives/vulkan-cpu.zip"
             ],
-            "entries": [
-              "manifest.json",
-              "{platform}-cuda",
-              "{platform}-cpu"
-            ]
+            "entries": {
+              "{version}": [
+                "manifest.json",
+                "{platform}-cuda",
+                "{platform}-cpu"
+              ]
+            }
           }
         }
       ]
@@ -427,7 +435,7 @@
           }
         },
         {
-          "remove": "{platform}-vulkan"
+          "remove": "{version}/{platform}-vulkan"
         },
         {
           "resolve": {
@@ -567,7 +575,7 @@
       ]
     },
     {
-      "name": "an installed binary runs without a manifest, and a binaryDir of another version is refused",
+      "name": "an installed binary runs without a manifest, and a saved manifest of another version is refused",
       "skip": [
         "windows",
         "darwin-arm64"
@@ -589,7 +597,7 @@
           }
         },
         {
-          "remove": "manifest.json"
+          "remove": "{version}/manifest.json"
         },
         {
           "release": {
@@ -601,14 +609,16 @@
           "expect": {
             "backend": "cpu",
             "requests": [],
-            "entries": [
-              "{platform}-cpu"
-            ]
+            "entries": {
+              "{version}": [
+                "{platform}-cpu"
+              ]
+            }
           }
         },
         {
           "write": {
-            "manifest.json": "{\"version\": \"{version}\"}"
+            "{version}/manifest.json": "{\"version\": \"{version}\"}"
           }
         },
         {
@@ -662,7 +672,7 @@
           }
         },
         {
-          "remove": "manifest.json"
+          "remove": "{version}/manifest.json"
         },
         {
           "resolve": {
@@ -925,29 +935,109 @@
       ]
     },
     {
+      "name": "downloading an archive removes the other versions' directories",
+      "steps": [
+        {
+          "write": {
+            "0.0.1/x": "",
+            "0.1.0-rc.1/x": "",
+            "0.1.0+build.1/x": "",
+            "cache/x": "",
+            "1.0/x": ""
+          }
+        },
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "entries": {
+              ".": [
+                "{version}",
+                "cache",
+                "1.0"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an installed binary, or pruneBinaries false, removes no version",
+      "steps": [
+        {
+          "write": {
+            "0.0.1/x": ""
+          }
+        },
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu",
+            "pruneBinaries": false
+          },
+          "expect": {
+            "backend": "cpu",
+            "entries": {
+              ".": [
+                "0.0.1",
+                "{version}"
+              ]
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "entries": {
+              ".": [
+                "0.0.1",
+                "{version}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "the default binaryDir is under the cache directory",
       "steps": [
         {
           "defaultBinaryDir": {
-            "version": "1.2.3",
             "env": {
-              "GGEN_BINARY_HOME": null,
+              "GGEN_BINARY_DIR": null,
               "XDG_CACHE_HOME": "/x/cache"
             }
           },
           "expect": {
-            "path": "/x/cache/ggen/bin/1.2.3"
+            "path": "/x/cache/ggen/bin"
           }
         },
         {
           "defaultBinaryDir": {
-            "version": "1.2.3",
             "env": {
-              "GGEN_BINARY_HOME": "/y"
+              "GGEN_BINARY_DIR": "/y"
             }
           },
           "expect": {
-            "path": "/y/1.2.3"
+            "path": "/y"
           }
         }
       ]
@@ -978,10 +1068,12 @@
               "/v{version}/manifest.json",
               "/archives/cpu.zip"
             ],
-            "entries": [
-              "manifest.json",
-              "{platform}-cpu"
-            ],
+            "entries": {
+              "{version}": [
+                "manifest.json",
+                "{platform}-cpu"
+              ]
+            },
             "saved": {
               "archives": {
                 "cpu": "cpu",
@@ -996,7 +1088,7 @@
             "download": false
           },
           "expect": {
-            "path": "{binaryDir}/{platform}-cpu/bin/ggen",
+            "path": "{binaryDir}/{version}/{platform}-cpu/bin/ggen",
             "requests": []
           }
         }
@@ -1027,7 +1119,9 @@
               "code": "BINARY_UNAVAILABLE",
               "message": "SHA-256"
             },
-            "entries": []
+            "entries": {
+              "{version}": []
+            }
           }
         }
       ]
@@ -1047,7 +1141,9 @@
               "code": "BINARY_UNAVAILABLE",
               "message": "manifest\\.json"
             },
-            "entries": []
+            "entries": {
+              "{version}": []
+            }
           }
         }
       ]
@@ -1066,7 +1162,9 @@
           },
           "expect": {
             "requests": [],
-            "entries": []
+            "entries": {
+              "{version}": []
+            }
           }
         }
       ]
@@ -1083,7 +1181,9 @@
           },
           "expect": {
             "requests": [],
-            "entries": []
+            "entries": {
+              "{version}": []
+            }
           }
         }
       ]
@@ -1108,7 +1208,9 @@
               "message": "model\\.components\\.lora"
             },
             "requests": [],
-            "entries": []
+            "entries": {
+              "{version}": []
+            }
           }
         }
       ]

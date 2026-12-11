@@ -36,6 +36,7 @@ class _Options:
         *,
         model_dir: PathLike | Sequence[PathLike] | None,
         binary_dir: PathLike | None,
+        prune_binaries: bool,
         backend: str | None,
         device: int | None,
         download: bool,
@@ -61,6 +62,7 @@ class _Options:
                 field=misplaced[0],
             )
         self.binary_dir = os.fspath(binary_dir) if binary_dir is not None else None
+        self.prune_binaries = prune_binaries is not False
         self.backend = binary.relay_backend() if relay else backend
         self.download = download is not False
         self.on_download = on_download
@@ -106,6 +108,7 @@ class _Options:
 
         resolved = binary.resolve(
             binary_dir=self.binary_dir,
+            prune_binaries=self.prune_binaries,
             backend=self.backend,
             download=self.download,
             on_download=on_download,
@@ -554,6 +557,7 @@ def open(
     *,
     model_dir: PathLike | Sequence[PathLike] | None = None,
     binary_dir: PathLike | None = None,
+    prune_binaries: bool = True,
     backend: str | None = None,
     device: int | None = None,
     download: bool = True,
@@ -567,7 +571,8 @@ def open(
     Metal's on macOS arm64. Use it in a `with` block, or call `close`.
 
     - `model_dir`: `--model-dir`, a path or a list of paths. Defaults to the binary's default.
-    - `binary_dir`: defaults to `~/.cache/ggen/bin/<SERVER_VERSION>`.
+    - `binary_dir`: the binaries go to `<binary_dir>/<SERVER_VERSION>`. Defaults to `~/.cache/ggen/bin`.
+    - `prune_binaries`: `False` keeps the other versions' directories in `binary_dir` after downloading a binary.
     - `backend`: `auto`, the default, runs the first of cuda, rocm, vulkan and cpu that
       `ggen.devices()` lists; Metal on macOS arm64.
     - `device`: the `index` of a device of the backend. Defaults to 0.
@@ -580,6 +585,7 @@ def open(
     options = _Options(
         model_dir=model_dir,
         binary_dir=binary_dir,
+        prune_binaries=prune_binaries,
         backend=backend,
         device=device,
         download=download,
@@ -596,6 +602,7 @@ def serve(
     *,
     model_dir: PathLike | Sequence[PathLike] | None = None,
     binary_dir: PathLike | None = None,
+    prune_binaries: bool = True,
     backend: str | None = None,
     device: int | None = None,
     download: bool = True,
@@ -617,6 +624,7 @@ def serve(
         _Options(
             model_dir=model_dir,
             binary_dir=binary_dir,
+            prune_binaries=prune_binaries,
             backend=backend,
             device=device,
             download=download,
@@ -735,6 +743,7 @@ def open_async(
     *,
     model_dir: PathLike | Sequence[PathLike] | None = None,
     binary_dir: PathLike | None = None,
+    prune_binaries: bool = True,
     backend: str | None = None,
     device: int | None = None,
     download: bool = True,
@@ -751,6 +760,7 @@ def open_async(
         _Options(
             model_dir=model_dir,
             binary_dir=binary_dir,
+            prune_binaries=prune_binaries,
             backend=backend,
             device=device,
             download=download,
@@ -797,6 +807,7 @@ def serve_async(
     *,
     model_dir: PathLike | Sequence[PathLike] | None = None,
     binary_dir: PathLike | None = None,
+    prune_binaries: bool = True,
     backend: str | None = None,
     device: int | None = None,
     download: bool = True,
@@ -815,6 +826,7 @@ def serve_async(
             _Options(
                 model_dir=model_dir,
                 binary_dir=binary_dir,
+                prune_binaries=prune_binaries,
                 backend=backend,
                 device=device,
                 download=download,
@@ -834,12 +846,14 @@ def serve_async(
 def devices(
     *,
     binary_dir: PathLike | None = None,
+    prune_binaries: bool = True,
     download: bool = True,
     on_download: Callable[[DownloadProgress], object] | None = None,
 ) -> list[Device]:
     """The devices of the backends this machine can run, as `ggen devices`."""
     return binary.list_devices(
         binary_dir=os.fspath(binary_dir) if binary_dir is not None else None,
+        prune_binaries=prune_binaries,
         download=download,
         on_download=on_download,
     )
@@ -856,7 +870,7 @@ def bundle(
     verify: bool = False,
     on_progress: Callable[[Kind, Progress], object] | None = None,
 ) -> None:
-    """Writes the binaries of `backends` for `platform` to `binary_dir` and the weights of `models`
+    """Writes the binaries of `backends` for `platform` to `<binary_dir>/<SERVER_VERSION>` and the weights of `models`
     to `model_dir`, with the CPU binary of this machine, Metal's on macOS arm64.
 
     - `models`: kinds, or `{"kind", "components"}` dicts whose components replace the defaults.

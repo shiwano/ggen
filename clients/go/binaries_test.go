@@ -50,8 +50,9 @@ type step struct {
 	Write   map[string]string `json:"write"`
 	Remove  string            `json:"remove"`
 	Resolve *struct {
-		Backend  string `json:"backend"`
-		Download *bool  `json:"download"`
+		Backend       string `json:"backend"`
+		Download      *bool  `json:"download"`
+		PruneBinaries *bool  `json:"pruneBinaries"`
 	} `json:"resolve"`
 	ListDevices *struct {
 		Download *bool `json:"download"`
@@ -63,22 +64,21 @@ type step struct {
 		Verify   bool          `json:"verify"`
 	} `json:"bundle"`
 	DefaultBinaryDir *struct {
-		Version string             `json:"version"`
-		Env     map[string]*string `json:"env"`
+		Env map[string]*string `json:"env"`
 	} `json:"defaultBinaryDir"`
 	Expect struct {
 		Error *struct {
 			Code    Code   `json:"code"`
 			Message string `json:"message"`
 		} `json:"error"`
-		Backend    *string           `json:"backend"`
-		Path       *string           `json:"path"`
-		Devices    []string          `json:"devices"`
-		Files      map[string]string `json:"files"`
-		Downloaded string            `json:"downloaded"`
-		Requests   []string          `json:"requests"`
-		Entries    []string          `json:"entries"`
-		Saved      *manifestSpec     `json:"saved"`
+		Backend    *string             `json:"backend"`
+		Path       *string             `json:"path"`
+		Devices    []string            `json:"devices"`
+		Files      map[string]string   `json:"files"`
+		Downloaded string              `json:"downloaded"`
+		Requests   []string            `json:"requests"`
+		Entries    map[string][]string `json:"entries"`
+		Saved      *manifestSpec       `json:"saved"`
 	} `json:"expect"`
 }
 
@@ -281,17 +281,22 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 		}
 		r.mu.Unlock()
 	}
+	versionDir := filepath.Join(dir, ServerVersion)
 	if s.Save != nil {
 		body, _ := json.Marshal(r.manifestOf(s.Save, p))
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := os.MkdirAll(versionDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "manifest.json"), body, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(versionDir, "manifest.json"), body, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for path, text := range s.Write {
-		if err := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644); err != nil {
+		path = filepath.Join(dir, path)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -317,6 +322,7 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 	switch {
 	case s.Resolve != nil:
 		o.download = s.Resolve.Download == nil || *s.Resolve.Download
+		o.keepBinaries = s.Resolve.PruneBinaries != nil && !*s.Resolve.PruneBinaries
 		res, err = resolveBinary(ctx, o, s.Resolve.Backend)
 	case s.ListDevices != nil:
 		o.download = s.ListDevices.Download == nil || *s.ListDevices.Download
@@ -340,7 +346,7 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 				t.Setenv(name, *value)
 			}
 		}
-		res.path, err = defaultBinaryDir(s.DefaultBinaryDir.Version)
+		res.path, err = defaultBinaryDir()
 	}
 
 	e := s.Expect
@@ -397,20 +403,20 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 			t.Errorf("requests: want %v, got %v", e.Requests, requests)
 		}
 	}
-	if e.Entries != nil {
-		names, _ := os.ReadDir(dir)
+	for sub, entries := range e.Entries {
+		names, _ := os.ReadDir(filepath.Join(dir, sub))
 		var got []string
 		for _, name := range names {
 			got = append(got, name.Name())
 		}
-		want := slices.Clone(e.Entries)
+		want := slices.Clone(entries)
 		slices.Sort(want)
 		if !slices.Equal(want, got) {
-			t.Errorf("entries: want %v, got %v", want, got)
+			t.Errorf("entries of %s: want %v, got %v", sub, want, got)
 		}
 	}
 	if e.Saved != nil {
-		data, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+		data, err := os.ReadFile(filepath.Join(versionDir, "manifest.json"))
 		if err != nil {
 			t.Fatal(err)
 		}

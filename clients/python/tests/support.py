@@ -8,7 +8,7 @@ import tempfile
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 
-from ggen import _binary
+from ggen import SERVER_VERSION, _binary
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 BINARY = os.environ.get("GGEN_BIN") or os.path.join(ROOT, "target/debug/ggen")
@@ -24,7 +24,7 @@ def binary_dir() -> str:
     directory = temp("bin")
     platform = _binary.platform()
     for backend in ("cpu", "metal") if platform == "darwin-arm64" else ("cpu",):
-        bin_dir = os.path.join(directory, f"{platform}-{backend}", "bin")
+        bin_dir = os.path.join(directory, SERVER_VERSION, f"{platform}-{backend}", "bin")
         os.makedirs(bin_dir)
         os.symlink(BINARY, os.path.join(bin_dir, "ggen.exe" if _binary.windows() else "ggen"))
     return directory

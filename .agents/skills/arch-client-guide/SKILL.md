@@ -3,7 +3,7 @@ name: arch-client-guide
 description: How the client packages under `clients/<language>` work and what every one implements — generated kinds, binary resolution, the session, jobs, errors — and the conformance cases they share in `tests/conformance/`. Use when changing a client, adding a client for another language, or adding or changing a conformance case.
 ---
 
-A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `binaryDir`. Each language is one package under `clients/<language>`; `clients/typescript` is the reference. `clients/unity` is the C# package as a Unity package: `Scripts~/plugins.py` builds its `Plugins/`, which git ignores and the npm package holds; `Tests~/` compiles `Runtime/` and `Editor/` against stubs of the Unity API they use, and it has no conformance runner. `clients/unreal` is the C++ client as an Unreal Engine plugin: `Scripts/vendor.py` copies the C++ client into `Source/ThirdParty/ggen`, which git ignores and the release zip holds; `Tests/` compiles `Source/GGen` against stubs of the Unreal Engine API it uses, and it has no conformance runner.
+A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `<binaryDir>/<version>`. Each language is one package under `clients/<language>`; `clients/typescript` is the reference. `clients/unity` is the C# package as a Unity package: `Scripts~/plugins.py` builds its `Plugins/`, which git ignores and the npm package holds; `Tests~/` compiles `Runtime/` and `Editor/` against stubs of the Unity API they use, and it has no conformance runner. `clients/unreal` is the C++ client as an Unreal Engine plugin: `Scripts/vendor.py` copies the C++ client into `Source/ThirdParty/ggen`, which git ignores and the release zip holds; `Tests/` compiles `Source/GGen` against stubs of the Unreal Engine API it uses, and it has no conformance runner.
 
 ## Shared sources
 
@@ -27,19 +27,20 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 
 ## `open`
 
-| option      | default              | `ggen session`                                       |
-| ----------- | -------------------- | ---------------------------------------------------- |
-| `modelDir`  | the binary's default | `--model-dir`, once per directory                    |
-| `binaryDir` | `<bin>/<version>`    |                                                      |
-| `backend`   | `auto`               | `--backend`                                          |
-| `device`    | 0                    | `--device`                                           |
-| `download`  | `true`               | `--offline` when `false`                             |
-| `engine`    | `native`             | `--engine`                                           |
-| `hfToken`   |                      | the `HF_TOKEN` environment variable                  |
-| `url`       |                      | `--url`; the binary is cpu's, metal's on macOS arm64 |
-| `apiKey`    |                      | the `GGEN_API_KEY` environment variable              |
+| option          | default              | `ggen session`                                       |
+| --------------- | -------------------- | ---------------------------------------------------- |
+| `modelDir`      | the binary's default | `--model-dir`, once per directory                    |
+| `binaryDir`     | `<bin>`              |                                                      |
+| `pruneBinaries` | `true`               |                                                      |
+| `backend`       | `auto`               | `--backend`                                          |
+| `device`        | 0                    | `--device`                                           |
+| `download`      | `true`               | `--offline` when `false`                             |
+| `engine`        | `native`             | `--engine`                                           |
+| `hfToken`       |                      | the `HF_TOKEN` environment variable                  |
+| `url`           |                      | `--url`; the binary is cpu's, metal's on macOS arm64 |
+| `apiKey`        |                      | the `GGEN_API_KEY` environment variable              |
 
-`<bin>` is `$GGEN_BINARY_HOME`, else `$XDG_CACHE_HOME/ggen/bin`, else `~/.cache/ggen/bin`. `<version>` is the server version the package pins (`ggen.server` in TypeScript's `package.json`). The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`. The child of `open` or `serve` has `GGEN_API_KEY` only from `apiKey`, never from the caller's environment.
+`<bin>` is `$GGEN_BINARY_DIR`, else `$XDG_CACHE_HOME/ggen/bin`, else `~/.cache/ggen/bin`. `<version>` is the server version the package pins (`ggen.server` in TypeScript's `package.json`). The options of a local session with `url`, and `apiKey` without it, are refused as `INPUT_INVALID`. The child of `open` or `serve` has `GGEN_API_KEY` only from `apiKey`, never from the caller's environment.
 
 `close` closes the child's stdin and waits for it to exit; running jobs are cancelled and unsaved outputs removed.
 
@@ -57,10 +58,10 @@ It returns once the child prints `{"event": "listening", "host", "port"}`, with 
 
 ## The binary
 
-The release of `<version>` holds `manifest.json`, which maps `<platform>-<backend>` to an archive and `<platform>` to `ggen-probe` (`probes`). The release's base URL is an internal option, defaulting to `https://github.com/shiwano/ggen/releases/download`. An archive extracts to `<binaryDir>/<platform>-<backend>/` with `bin/ggen` (`ggen.exe` on Windows) and `.archive-sha256`; `ggen-probe` goes to `<binaryDir>/<platform>-probe/<sha256>` (`<sha256>.exe` on Windows).
+The release of `<version>` holds `manifest.json`, which maps `<platform>-<backend>` to an archive and `<platform>` to `ggen-probe` (`probes`). The release's base URL is an internal option, defaulting to `https://github.com/shiwano/ggen/releases/download`. Below, `<dir>` is `<binaryDir>/<version>`. An archive extracts to `<dir>/<platform>-<backend>/` with `bin/ggen` (`ggen.exe` on Windows) and `.archive-sha256`; `ggen-probe` goes to `<dir>/<platform>-probe/<sha256>` (`<sha256>.exe` on Windows).
 
-- An installed backend is checked against the `sha256` of `<binaryDir>/manifest.json`, or by `ggen --version` without it. A `<binaryDir>/manifest.json` of another version is refused.
-- A missing archive comes from `<binaryDir>/manifest.json`, else from the release's manifest, which is saved as `<binaryDir>/manifest.json` when none is readable there. It is downloaded into a temporary directory under `binaryDir`, verified, extracted and renamed into place.
+- An installed backend is checked against the `sha256` of `<dir>/manifest.json`, or by `ggen --version` without it. A `<dir>/manifest.json` of another version is refused.
+- A missing archive comes from `<dir>/manifest.json`, else from the release's manifest, which is saved as `<dir>/manifest.json` when none is readable there. It is downloaded into a temporary directory under `<dir>`, verified, extracted and renamed into place. Then, with `pruneBinaries`, each other directory in `binaryDir` named `<major>.<minor>.<patch>`, optionally followed by `-` or `+` and ASCII letters, digits, `.`, `-` and `+`, is removed; a failure to remove one is ignored.
 - `auto` is `metal` on macOS arm64. Elsewhere it is the first of `cuda`, `rocm`, `vulkan` and `cpu` with an installed binary or an archive in the manifest whose backend the devices report; the devices come from the first that runs of these backends' binaries, cpu's first, then the installed ones, then the rest, with `ggen-probe` before the first one to download. A failure of that backend is returned; another is not tried.
 
 `tests/conformance/binaries.json` fixes the order of these steps and the errors.

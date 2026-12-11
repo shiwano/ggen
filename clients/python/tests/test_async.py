@@ -243,7 +243,7 @@ def test_a_cancelled_open_stops_the_download(monkeypatch: pytest.MonkeyPatch) ->
 def test_a_cancelled_open_ends_the_process() -> None:
     directory = support.temp("hung")
     pid_file = os.path.join(directory, "pid")
-    bin_dir = os.path.join(directory, f"{_binary.platform()}-cpu", "bin")
+    bin_dir = os.path.join(directory, ggen.SERVER_VERSION, f"{_binary.platform()}-cpu", "bin")
     os.makedirs(bin_dir)
     with open(os.path.join(bin_dir, "ggen"), "w", encoding="utf-8") as f:
         f.write(

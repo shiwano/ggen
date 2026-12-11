@@ -8,8 +8,11 @@ public sealed class GGenOptions
     /// <summary>Each is passed as <c>--model-dir</c>. Empty takes the binary's default.</summary>
     public IList<string> ModelDirs { get; set; } = new List<string>();
 
-    /// <summary>Where the binaries are, by default <c>~/.cache/ggen/bin/&lt;GGenVersion.Server&gt;</c>.</summary>
+    /// <summary>The binaries are in <c>&lt;BinaryDir&gt;/&lt;GGenVersion.Server&gt;</c>. <c>null</c> is <c>~/.cache/ggen/bin</c>.</summary>
     public string? BinaryDir { get; set; }
+
+    /// <summary><c>false</c> keeps the other versions' directories in <see cref="BinaryDir"/> after downloading a binary.</summary>
+    public bool PruneBinaries { get; set; } = true;
 
     /// <summary>
     /// The backend. <c>null</c> runs the first of CUDA, ROCm, Vulkan and CPU that
@@ -40,7 +43,7 @@ public sealed class GGenOptions
 
     internal string? Releases { get; set; }
 
-    internal BinaryOptions Binary() => new(BinaryDir, Download, DownloadProgress, Releases);
+    internal BinaryOptions Binary() => new(BinaryDir, PruneBinaries, Download, DownloadProgress, Releases);
 }
 
 /// <summary>The options of <see cref="GGenSession.ServeAsync(GGenServeOptions, CancellationToken)"/>: those of a local session, and where to listen.</summary>
@@ -49,8 +52,11 @@ public sealed class GGenServeOptions
     /// <summary>Each is passed as <c>--model-dir</c>. Empty takes the binary's default.</summary>
     public IList<string> ModelDirs { get; set; } = new List<string>();
 
-    /// <summary>Where the binaries are, by default <c>~/.cache/ggen/bin/&lt;GGenVersion.Server&gt;</c>.</summary>
+    /// <summary>The binaries are in <c>&lt;BinaryDir&gt;/&lt;GGenVersion.Server&gt;</c>. <c>null</c> is <c>~/.cache/ggen/bin</c>.</summary>
     public string? BinaryDir { get; set; }
+
+    /// <summary><c>false</c> keeps the other versions' directories in <see cref="BinaryDir"/> after downloading a binary.</summary>
+    public bool PruneBinaries { get; set; } = true;
 
     /// <summary>
     /// The backend. <c>null</c> runs the first of CUDA, ROCm, Vulkan and CPU that
@@ -86,6 +92,7 @@ public sealed class GGenServeOptions
     {
         ModelDirs = ModelDirs,
         BinaryDir = BinaryDir,
+        PruneBinaries = PruneBinaries,
         Backend = Backend,
         Device = Device,
         Download = Download,
@@ -116,7 +123,7 @@ public sealed class GGenBundleOptions
     /// <summary>The platform of the binaries: <c>linux-x86_64</c>, <c>windows-x86_64</c> or <c>darwin-arm64</c>. <c>null</c> is this machine's.</summary>
     public string? Platform { get; set; }
 
-    /// <summary>The backends whose binaries go to <see cref="BinaryDir"/>, given with it.</summary>
+    /// <summary>The backends whose binaries go to <c>&lt;BinaryDir&gt;/&lt;GGenVersion.Server&gt;</c>, given with it.</summary>
     public IList<GGenBackend> Backends { get; set; } = new List<GGenBackend>();
 
     /// <summary>Where the binaries go, given with <see cref="Backends"/>.</summary>
@@ -283,14 +290,14 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Lists the devices of the backends this machine can run, as <c>ggen devices</c>.</summary>
-    /// <param name="options">Takes <see cref="GGenOptions.BinaryDir"/>, <see cref="GGenOptions.Download"/> and <see cref="GGenOptions.DownloadProgress"/>.</param>
+    /// <param name="options">Takes <see cref="GGenOptions.BinaryDir"/>, <see cref="GGenOptions.PruneBinaries"/>, <see cref="GGenOptions.Download"/> and <see cref="GGenOptions.DownloadProgress"/>.</param>
     /// <param name="cancellationToken">Stops the download and the listing.</param>
     public static async Task<IReadOnlyList<GGenDevice>> ListDevicesAsync(GGenOptions? options = null, CancellationToken cancellationToken = default) =>
         await Resolver.ListDevices((options ?? new GGenOptions()).Binary(), cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Writes the binaries of <see cref="GGenBundleOptions.Backends"/> for <see cref="GGenBundleOptions.Platform"/> to
-    /// <see cref="GGenBundleOptions.BinaryDir"/> and the weights of <see cref="GGenBundleOptions.Models"/> to
+    /// <c>&lt;BinaryDir&gt;/&lt;GGenVersion.Server&gt;</c> and the weights of <see cref="GGenBundleOptions.Models"/> to
     /// <see cref="GGenBundleOptions.ModelDirs"/>, with the CPU binary of this machine, Metal's on macOS arm64.
     /// </summary>
     /// <param name="options">What to bundle.</param>
@@ -309,7 +316,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         if (options.BinaryDir != null)
         {
             var platform = options.Platform ?? Os.Platform() ?? throw Binary.Unavailable("unsupported platform");
-            var binary = new BinaryOptions(runner.BinaryDir, true, null, runner.Releases);
+            var binary = new BinaryOptions(runner.BinaryDir, true, true, null, runner.Releases);
             await Binary.PlaceBinaries(binary, runner.Backend, platform, options.Backends, options.BinaryDir, cancellationToken).ConfigureAwait(false);
         }
         if (options.Models.Count == 0)

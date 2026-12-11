@@ -39,7 +39,7 @@ final class Support {
       if (backend == GGenBackend.METAL && !platform.equals("darwin-arm64")) {
         continue;
       }
-      Path exe = Binaries.executable(dir, platform, backend);
+      Path exe = Binaries.executable(dir.resolve(GGenVersion.SERVER), platform, backend);
       Files.createDirectories(exe.getParent());
       Files.createSymbolicLink(exe, BINARY);
     }

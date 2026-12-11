@@ -21,22 +21,22 @@ class GGen
     def _fork: () -> Integer
   end
 
-  def self.open: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+  def self.open: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                   ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
                   ?url: String?, ?api_key: String?, ?on_download: download_block?) -> GGen
-               | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+               | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                       ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
                       ?url: String?, ?api_key: String?, ?on_download: download_block?) { (GGen) -> T } -> T
 
-  def self.serve: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+  def self.serve: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                    ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
                    ?host: String?, ?port: Integer?, ?api_key: String?, ?on_download: download_block?) -> Server
-                | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?backend: backend | "auto" | Symbol?,
+                | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                        ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
                        ?host: String?, ?port: Integer?, ?api_key: String?, ?on_download: download_block?)
                       { (Server) -> T } -> T
 
-  def self.devices: (?binary_dir: path?, ?download: bool, ?on_download: download_block?) -> Array[Device]
+  def self.devices: (?binary_dir: path?, ?prune_binaries: bool, ?download: bool, ?on_download: download_block?) -> Array[Device]
 
   def self.bundle: (?models: Array[Kinds::kind | { kind: Kinds::kind, ?components: json_object? }]?,
                     ?platform: platform | Symbol?, ?backends: Array[backend | Symbol]?, ?binary_dir: path?,
@@ -301,6 +301,7 @@ class GGen
     AUTO_ORDER: Array[String]
     BACKENDS: Array[String]
     REDIRECTS: Integer
+    VERSION_NAME: Regexp
 
     class Resolved < Data
       attr_reader path: String
@@ -321,20 +322,22 @@ class GGen
 
     def self?.relay_backend: () -> backend
 
-    def self?.default_binary_dir: (String version) -> String
+    def self?.default_binary_dir: () -> String
+
+    def self?.prune_versions: (String root, String version) -> void
 
     def self?.executable: (String binary_dir, String backend) -> String
 
-    def self?.resolve: (?binary_dir: String?, ?backend: String | Symbol?, ?download: bool, ?on_download: download_block?,
-                        ?releases: String?) -> Resolved
+    def self?.resolve: (?binary_dir: String?, ?prune_binaries: bool, ?backend: String | Symbol?, ?download: bool,
+                        ?on_download: download_block?, ?releases: String?) -> Resolved
 
-    def self?.list_devices: (?binary_dir: String?, ?download: bool, ?on_download: download_block?,
-                             ?releases: String?) -> Array[Device]
+    def self?.list_devices: (?binary_dir: String?, ?prune_binaries: bool, ?download: bool,
+                             ?on_download: download_block?, ?releases: String?) -> Array[Device]
 
     def self?.io_unavailable: [T] (String binary_dir) { () -> T } -> T
 
-    def self?.find_devices: (String binary_dir, bool download, download_block? on_download, String? releases)
-                           -> Array[Device]
+    def self?.find_devices: (String root, bool prune_binaries, bool download, download_block? on_download,
+                             String? releases) -> Array[Device]
 
     def self?.parse_manifest: (String text, String origin) -> manifest
 
@@ -379,7 +382,7 @@ class GGen
     class Resolver
       type detected = { backend: String, ?missing: bool }
 
-      def initialize: (binary_dir: String?, download: bool, on_download: download_block?, releases: String?) -> void
+      def initialize: (binary_dir: String?, prune_binaries: bool, download: bool, on_download: download_block?, releases: String?) -> void
 
       def resolve: (String | Symbol | nil backend) -> Resolved
 
@@ -398,7 +401,9 @@ class GGen
       def detect: (remote: bool) -> detected
 
       @version: String
+      @root: String
       @binary_dir: String
+      @prune_binaries: bool
       @download: bool
       @on_download: download_block?
       @releases: String

@@ -70,9 +70,11 @@ struct GGEN_API FGGenDownloadProgress
 };
 
 /**
- * How a session runs ggen. ModelDirs default to the binary's default and
- * BinaryDir to the cache. An empty Backend, or auto, runs the first of cuda,
- * rocm, vulkan and cpu with a device; Metal on macOS. Device -1 is the
+ * How a session runs ggen. ModelDirs default to the binary's default. The
+ * binaries go to BinaryDir/<version>, BinaryDir defaulting to the cache;
+ * without bPruneBinaries, the other versions' directories in BinaryDir stay
+ * after downloading a binary. An empty Backend, or auto, runs the first of
+ * cuda, rocm, vulkan and cpu with a device; Metal on macOS. Device -1 is the
  * backend's default. Without bDownload, neither the binary nor weights are
  * downloaded. Engine "fake" runs jobs without an engine or weights. HfToken is
  * passed to ggen as HF_TOKEN. Url and ApiKey name a ggen serve to relay jobs
@@ -88,6 +90,9 @@ struct GGEN_API FGGenOptions
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString BinaryDir;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	bool bPruneBinaries = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString Backend;
@@ -222,10 +227,10 @@ struct GGEN_API FGGenResult
 /**
  * What to ship with a game. Models are kinds whose default weights go to
  * ModelDir; Platform is linux-x86_64, windows-x86_64 or darwin-arm64,
- * defaulting to this machine's; the binaries of Backends go to BinaryDir.
- * BinaryDir and ModelDir default to the project's GGen/bin and GGen/models.
- * bVerify computes the SHA-256 of each weight already in ModelDir instead of
- * trusting its record.
+ * defaulting to this machine's; the binaries of Backends go to
+ * BinaryDir/<version>. BinaryDir and ModelDir default to the project's
+ * GGen/bin and GGen/models. bVerify computes the SHA-256 of each weight
+ * already in ModelDir instead of trusting its record.
  */
 USTRUCT(BlueprintType)
 struct GGEN_API FGGenBundleOptions

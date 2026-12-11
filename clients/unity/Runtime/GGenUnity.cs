@@ -41,7 +41,7 @@ namespace GGen
 
         /// <summary>
         /// Opens a session with <see cref="GGenSession.OpenAsync(GGenOptions, CancellationToken)"/>.
-        /// In a player, when <see cref="BundledBinaryDir"/> exists and <paramref name="options"/> sets neither
+        /// In a player, when <see cref="BundledBinaryDir"/> holds <c>GGenVersion.Server</c> and <paramref name="options"/> sets neither
         /// <c>BinaryDir</c> nor <c>Url</c>, it runs the bundle without downloading, with
         /// <see cref="BundledModelDir"/> when <c>ModelDirs</c> is empty. A session opened in play
         /// mode is disposed when play mode ends, and every session before an assembly reload; an
@@ -53,7 +53,7 @@ namespace GGen
             var ending = playing ? PlayMode.Token : Domain.Token;
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ending);
             var binaryDir = BundledBinaryDir;
-            if (!Application.isEditor && options.BinaryDir == null && options.Url == null && Directory.Exists(binaryDir))
+            if (!Application.isEditor && options.BinaryDir == null && options.Url == null && Directory.Exists(Path.Combine(binaryDir, GGenVersion.Server)))
             {
                 options = Bundled(options, binaryDir, BundledModelDir);
                 MarkExecutable(binaryDir);
@@ -76,6 +76,7 @@ namespace GGen
         {
             ModelDirs = options.ModelDirs.Count > 0 || !Directory.Exists(modelDir) ? options.ModelDirs.ToList() : new List<string> { modelDir },
             BinaryDir = binaryDir,
+            PruneBinaries = options.PruneBinaries,
             Backend = options.Backend,
             Device = options.Device,
             Download = false,
@@ -119,14 +120,15 @@ namespace GGen
             }
         }
 
-        /// <summary>Sets the executable bit of the binaries under <paramref name="binaryDir"/> outside Windows.</summary>
+        /// <summary>Sets the executable bit of the binaries under <c>&lt;binaryDir&gt;/&lt;GGenVersion.Server&gt;</c> outside Windows.</summary>
         internal static void MarkExecutable(string binaryDir)
         {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || !Directory.Exists(binaryDir))
+            var versionDir = Path.Combine(binaryDir, GGenVersion.Server);
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || !Directory.Exists(versionDir))
             {
                 return;
             }
-            foreach (var dir in Directory.GetDirectories(binaryDir))
+            foreach (var dir in Directory.GetDirectories(versionDir))
             {
                 var bin = dir.EndsWith("-probe") ? dir : Path.Combine(dir, "bin");
                 if (!Directory.Exists(bin))

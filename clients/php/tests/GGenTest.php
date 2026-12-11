@@ -430,7 +430,7 @@ final class GGenTest extends TestCase
     {
         $dir = Support::temp('exits');
         try {
-            $bin = "{$dir}/" . Binary::platform() . '-cpu/bin';
+            $bin = "{$dir}/" . Version::SERVER . '/' . Binary::platform() . '-cpu/bin';
             mkdir($bin, 0o777, true);
             file_put_contents("{$bin}/ggen", "#!/bin/sh\n[ \"\$1\" = --version ] && { echo \"ggen " . Version::SERVER . "\"; exit; }\necho broken >&2\nexit 3\n");
             chmod("{$bin}/ggen", 0o755);
@@ -514,7 +514,7 @@ final class GGenTest extends TestCase
         }
         $dir = Support::temp('null');
         try {
-            $bin = "{$dir}/" . Binary::platform() . '-cpu/bin';
+            $bin = "{$dir}/" . Version::SERVER . '/' . Binary::platform() . '-cpu/bin';
             mkdir($bin, 0o777, true);
             file_put_contents("{$bin}/ggen", "#!/bin/sh\n[ \"\$1\" = --version ] && { echo \"ggen " . Version::SERVER . "\"; exit; }\necho null\nexec sleep 60\n");
             chmod("{$bin}/ggen", 0o755);

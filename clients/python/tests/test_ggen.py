@@ -390,7 +390,7 @@ def test_a_missing_binary_with_download_false_is_binary_unavailable() -> None:
 def test_an_interrupted_start_ends_the_process() -> None:
     directory = support.temp("hung")
     try:
-        bin_dir = os.path.join(directory, f"{_binary.platform()}-cpu", "bin")
+        bin_dir = os.path.join(directory, ggen.SERVER_VERSION, f"{_binary.platform()}-cpu", "bin")
         os.makedirs(bin_dir)
         with open(os.path.join(bin_dir, "ggen"), "w", encoding="utf-8") as f:
             f.write(
@@ -483,7 +483,7 @@ def test_a_server_that_fails_to_start_reports_its_error(dirs: dict[str, str]) ->
 def test_a_server_whose_first_line_is_not_the_listening_event_is_process_exited() -> None:
     directory = support.temp("null")
     try:
-        bin_dir = os.path.join(directory, f"{_binary.platform()}-cpu", "bin")
+        bin_dir = os.path.join(directory, ggen.SERVER_VERSION, f"{_binary.platform()}-cpu", "bin")
         os.makedirs(bin_dir)
         with open(os.path.join(bin_dir, "ggen"), "w", encoding="utf-8") as f:
             f.write(

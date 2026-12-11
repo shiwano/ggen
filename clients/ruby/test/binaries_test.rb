@@ -135,23 +135,27 @@ class BinariesTest < Minitest::Test
                          end
     end
     if step["save"]
-      FileUtils.mkdir_p(binary_dir)
-      File.write(File.join(binary_dir, "manifest.json"), JSON.generate(manifest(step["save"])))
+      FileUtils.mkdir_p(File.join(binary_dir, VERSION))
+      File.write(File.join(binary_dir, VERSION, "manifest.json"), JSON.generate(manifest(step["save"])))
     end
-    (step["write"] || {}).each { |path, text| File.write(File.join(binary_dir, path), text) }
+    (step["write"] || {}).each do |path, text|
+      FileUtils.mkdir_p(File.dirname(File.join(binary_dir, path)))
+      File.write(File.join(binary_dir, path), text)
+    end
     FileUtils.rm_rf(File.join(binary_dir, step["remove"])) if step["remove"]
   end
 
   def call(step, binary_dir, downloaded)
     options = { binary_dir: binary_dir, releases: RELEASE.base, on_download: ->(p) { downloaded[0] = p } }
     if (resolve = step["resolve"])
-      GGen::Binary.resolve(**options, backend: resolve["backend"], download: resolve.fetch("download", true))
+      GGen::Binary.resolve(**options, backend: resolve["backend"], download: resolve.fetch("download", true),
+                                      prune_binaries: resolve.fetch("pruneBinaries", true))
     elsif (list = step["listDevices"])
       GGen::Binary.list_devices(**options, download: list.fetch("download", true))
     elsif (bundle = step["bundle"])
       run_bundle(bundle, binary_dir)
     elsif (default = step["defaultBinaryDir"])
-      with_env(default["env"]) { GGen::Binary::Resolved.new(path: GGen::Binary.default_binary_dir(default["version"]), backend: nil) }
+      with_env(default["env"]) { GGen::Binary::Resolved.new(path: GGen::Binary.default_binary_dir, backend: nil) }
     end
   end
 
@@ -206,10 +210,13 @@ class BinariesTest < Minitest::Test
       assert_equal [size, size], [downloaded&.completed, downloaded&.total]
     end
     assert_equal expect["requests"], RELEASE.requests if expect["requests"]
-    assert_equal expect["entries"].sort, Dir.children(binary_dir).sort if expect["entries"]
+    (expect["entries"] || {}).each do |dir, entries|
+      actual = Dir.exist?(File.join(binary_dir, dir)) ? Dir.children(File.join(binary_dir, dir)) : []
+      assert_equal entries.sort, actual.sort, dir
+    end
     return unless expect["saved"]
 
-    assert_equal manifest(expect["saved"]), JSON.parse(File.read(File.join(binary_dir, "manifest.json")))
+    assert_equal manifest(expect["saved"]), JSON.parse(File.read(File.join(binary_dir, VERSION, "manifest.json")))
   end
 
   FIXTURES["cases"].each do |c|

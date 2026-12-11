@@ -96,14 +96,28 @@ def relay_backend() -> str:
     return "metal" if platform() == "darwin-arm64" else "cpu"
 
 
-def default_binary_dir(version: str) -> str:
+def default_binary_dir() -> str:
     def env(name: str) -> str | None:
         return os.environ.get(name) or None
 
-    dir = env("GGEN_BINARY_HOME") or os.path.join(
+    return env("GGEN_BINARY_DIR") or os.path.join(
         env("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "ggen", "bin"
     )
-    return os.path.join(dir, version)
+
+
+VERSION = re.compile(r"\A[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?\Z")
+
+
+def prune_versions(root: str, version: str) -> None:
+    """Removes the directories of the other versions in `root`, ignoring a failure to remove one."""
+    try:
+        entries = list(os.scandir(root))
+    except OSError:
+        return
+    for e in entries:
+        with suppress(OSError):
+            if e.name != version and VERSION.match(e.name) and e.is_dir(follow_symlinks=False):
+                shutil.rmtree(e.path, ignore_errors=True)
 
 
 def executable(binary_dir: str, backend: str) -> str:
@@ -127,6 +141,7 @@ def io_unavailable(binary_dir: str) -> Iterator[None]:
 def resolve(
     *,
     binary_dir: str | None = None,
+    prune_binaries: bool = True,
     backend: str | None = None,
     download: bool = True,
     on_download: OnDownload | None = None,
@@ -137,25 +152,34 @@ def resolve(
     from ._resolver import Resolver
 
     return Resolver(
-        binary_dir=binary_dir, download=download, on_download=on_download, releases=releases, stop=stop
+        binary_dir=binary_dir,
+        prune_binaries=prune_binaries,
+        download=download,
+        on_download=on_download,
+        releases=releases,
+        stop=stop,
     ).resolve(backend)
 
 
 def list_devices(
     *,
     binary_dir: str | None = None,
+    prune_binaries: bool = True,
     download: bool = True,
     on_download: OnDownload | None = None,
     releases: str | None = None,
 ) -> list[Device]:
-    """`ggen devices`, run by the first binary in `binary_dir` that runs, the fallback's first,
+    """`ggen devices`, run by the first binary in `<binary_dir>/<version>` that runs, the fallback's first,
     else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere."""
-    binary_dir = binary_dir or default_binary_dir(SERVER_VERSION)
+    root = binary_dir or default_binary_dir()
+    binary_dir = os.path.join(root, SERVER_VERSION)
     with io_unavailable(binary_dir):
-        return _find_devices(binary_dir, download, on_download, releases or RELEASES)
+        return _find_devices(root, binary_dir, prune_binaries, download, on_download, releases or RELEASES)
 
 
-def _find_devices(binary_dir: str, download: bool, on_download: OnDownload | None, releases: str) -> list[Device]:
+def _find_devices(
+    root: str, binary_dir: str, prune_binaries: bool, download: bool, on_download: OnDownload | None, releases: str
+) -> list[Device]:
     version = SERVER_VERSION
     fallback = relay_backend()
     order = [fallback, *(b for b in BACKENDS if b != fallback)]
@@ -163,7 +187,7 @@ def _find_devices(binary_dir: str, download: bool, on_download: OnDownload | Non
     errors: list[Exception] = []
     for backend in installed:
         try:
-            resolved = resolve(binary_dir=binary_dir, backend=backend, download=False, releases=releases)
+            resolved = resolve(binary_dir=root, backend=backend, download=False, releases=releases)
             return devices(resolved.path)
         except Exception as e:
             errors.append(e)
@@ -189,7 +213,12 @@ def _find_devices(binary_dir: str, download: bool, on_download: OnDownload | Non
         tried.append(fallback)
         try:
             resolved = resolve(
-                binary_dir=binary_dir, backend=fallback, download=True, on_download=on_download, releases=releases
+                binary_dir=root,
+                prune_binaries=prune_binaries,
+                backend=fallback,
+                download=True,
+                on_download=on_download,
+                releases=releases,
             )
             return devices(resolved.path)
         except Exception as e:

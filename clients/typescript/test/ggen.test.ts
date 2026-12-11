@@ -457,7 +457,7 @@ test(
   async () => {
     const dir = await temp("null");
     try {
-      const bin = join(dir, `${platform()}-cpu`, "bin");
+      const bin = join(dir, serverVersion(), `${platform()}-cpu`, "bin");
       await mkdir(bin, { recursive: true });
       await writeFile(
         join(bin, "ggen"),

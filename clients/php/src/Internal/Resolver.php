@@ -18,6 +18,7 @@ use GGen\Version;
 final class Resolver
 {
     private readonly string $version;
+    private readonly string $root;
     private readonly string $binaryDir;
     private readonly string $releases;
     private readonly string $platform;
@@ -27,10 +28,11 @@ final class Resolver
     private ?array $merged = null;
 
     /** @param (callable(DownloadProgress): void)|null $onDownload */
-    public function __construct(?string $binaryDir, private readonly bool $download, ?callable $onDownload, ?string $releases)
+    public function __construct(?string $binaryDir, private readonly bool $download, ?callable $onDownload, ?string $releases, private readonly bool $pruneBinaries = true)
     {
         $this->version = Version::SERVER;
-        $this->binaryDir = $binaryDir ?? Binary::defaultBinaryDir($this->version);
+        $this->root = $binaryDir ?? Binary::defaultBinaryDir();
+        $this->binaryDir = Paths::join($this->root, $this->version);
         $this->onDownload = $onDownload;
         $this->releases = $releases ?? Binary::RELEASES;
         $this->platform = Binary::platform();
@@ -109,6 +111,9 @@ final class Resolver
         $local = $this->known();
         $source = $local !== null && isset($local['archives'][$key]) ? $local : $this->merged();
         Binary::install($source, $this->binaryDir, $backend, $this->onDownload);
+        if ($this->pruneBinaries) {
+            Binary::pruneVersions($this->root, $this->version);
+        }
 
         return $path;
     }

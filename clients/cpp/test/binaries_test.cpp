@@ -336,7 +336,8 @@ void run_step(const json& step, const fs::path& binary_dir) {
       release().set_manifest(200, manifest(r).dump());
     }
   }
-  if (step.contains("save")) support::write_file(binary_dir / "manifest.json", manifest(step["save"]).dump());
+  auto version_dir = binary_dir / ggen::server_version;
+  if (step.contains("save")) support::write_file(version_dir / "manifest.json", manifest(step["save"]).dump());
   if (step.contains("write")) {
     for (const auto& [path, text] : step["write"].items())
       support::write_file(binary_dir / path, text.get<std::string>());
@@ -354,6 +355,7 @@ void run_step(const json& step, const fs::path& binary_dir) {
   try {
     if (step.contains("resolve")) {
       options.download = step["resolve"].value("download", true);
+      options.prune_binaries = step["resolve"].value("pruneBinaries", true);
       value.resolved = detail::resolve(options, step["resolve"].value("backend", std::string()));
       value.path = value.resolved->path;
     } else if (step.contains("listDevices")) {
@@ -381,7 +383,7 @@ void run_step(const json& step, const fs::path& binary_dir) {
                      {.binary_dir = runner_dir(), .backend = "cpu", .releases = release().base(), .engine = "fake"});
     } else if (step.contains("defaultBinaryDir")) {
       EnvScope scope(step["defaultBinaryDir"]["env"]);
-      value.path = detail::default_binary_dir(step["defaultBinaryDir"]["version"].get<std::string>());
+      value.path = detail::default_binary_dir();
     }
   } catch (...) {
     error = std::current_exception();
@@ -428,16 +430,20 @@ void run_step(const json& step, const fs::path& binary_dir) {
   }
   if (expect.contains("requests"))
     CHECK(release().take_requests() == expect["requests"].get<std::vector<std::string> >());
-  if (expect.contains("entries")) {
+  auto listed = expect.value("entries", json::object());
+  for (const auto& [dir, list] : listed.items()) {
     std::vector<std::string> entries;
-    for (const auto& e : fs::directory_iterator(binary_dir)) entries.push_back(e.path().filename().string());
-    auto expected = expect["entries"].get<std::vector<std::string> >();
+    std::error_code error;
+    for (fs::directory_iterator it(binary_dir / dir, error), end; !error && it != end; it.increment(error)) {
+      entries.push_back(it->path().filename().string());
+    }
+    auto expected = list.get<std::vector<std::string> >();
     std::sort(entries.begin(), entries.end());
     std::sort(expected.begin(), expected.end());
     CHECK(entries == expected);
   }
   if (expect.contains("saved")) {
-    CHECK_EQ(json::parse(support::read_file(binary_dir / "manifest.json")), manifest(expect["saved"]));
+    CHECK_EQ(json::parse(support::read_file(version_dir / "manifest.json")), manifest(expect["saved"]));
   }
 }
 
@@ -490,7 +496,7 @@ TEST("a stop request stops the download", "posix") {
                {"archives",
                 {{detail::platform() + "-cpu",
                   {{"url", release().base() + "/stall"}, {"sha256", std::string(64, '0')}, {"size", 1000000}}}}}};
-  support::write_file(dir / "manifest.json", stalled.dump());
+  support::write_file(dir / ggen::server_version / "manifest.json", stalled.dump());
   std::stop_source stop;
   detail::ResolveOptions options;
   options.binary_dir = dir.path();
@@ -507,7 +513,9 @@ TEST("a stop request stops the download", "posix") {
   CHECK(stopped);
   CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(10));
   std::vector<std::string> entries;
-  for (const auto& e : fs::directory_iterator(dir.path())) entries.push_back(e.path().filename().string());
+  for (const auto& e : fs::directory_iterator(dir / ggen::server_version)) {
+    entries.push_back(e.path().filename().string());
+  }
   CHECK(entries == std::vector<std::string>{"manifest.json"});
 }
 

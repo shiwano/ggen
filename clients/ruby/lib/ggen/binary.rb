@@ -23,6 +23,7 @@ class GGen
     AUTO_ORDER = %w[cuda rocm vulkan cpu].freeze
     BACKENDS = %w[cpu cuda rocm vulkan metal].freeze
     REDIRECTS = 5
+    VERSION_NAME = /\A\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?\z/
 
     Resolved = Data.define(:path, :backend)
 
@@ -54,10 +55,24 @@ class GGen
     # A relay runs no engine; the binary is the platform's lightest.
     def relay_backend = platform == "darwin-arm64" ? "metal" : "cpu"
 
-    def default_binary_dir(version)
+    def default_binary_dir
       env = ->(name) { ENV[name].to_s.empty? ? nil : ENV.fetch(name) }
-      dir = env["GGEN_BINARY_HOME"] || File.join(env["XDG_CACHE_HOME"] || File.join(Dir.home, ".cache"), "ggen", "bin")
-      File.join(dir, version)
+      env["GGEN_BINARY_DIR"] || File.join(env["XDG_CACHE_HOME"] || File.join(Dir.home, ".cache"), "ggen", "bin")
+    end
+
+    # Removes the directories of the other versions in `root`, ignoring a failure to remove one.
+    def prune_versions(root, version)
+      names = begin
+        Dir.children(root)
+      rescue SystemCallError
+        [] # : Array[String]
+      end
+      names.each do |name|
+        next if name == version || !name.valid_encoding? || !VERSION_NAME.match?(name)
+
+        path = File.join(root, name)
+        FileUtils.rm_rf(path) if File.directory?(path)
+      end
     end
 
     def executable(binary_dir, backend)
@@ -65,16 +80,17 @@ class GGen
     end
 
     # Returns the `ggen` executable and its backend, downloading it unless `download` is false.
-    def resolve(binary_dir: nil, backend: nil, download: true, on_download: nil, releases: nil)
-      Resolver.new(binary_dir: binary_dir, download: download, on_download: on_download, releases: releases)
-              .resolve(backend)
+    def resolve(binary_dir: nil, prune_binaries: true, backend: nil, download: true, on_download: nil, releases: nil)
+      Resolver.new(binary_dir: binary_dir, prune_binaries: prune_binaries, download: download,
+                   on_download: on_download, releases: releases).resolve(backend)
     end
 
     # `ggen devices`, run by the first binary in `binary_dir` that runs, the fallback's first,
     # else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
-    def list_devices(binary_dir: nil, download: true, on_download: nil, releases: nil)
-      binary_dir ||= default_binary_dir(SERVER_VERSION)
-      io_unavailable(binary_dir) { find_devices(binary_dir, download, on_download, releases) }
+    def list_devices(binary_dir: nil, prune_binaries: true, download: true, on_download: nil, releases: nil)
+      root = binary_dir || default_binary_dir
+      dir = File.join(root, SERVER_VERSION)
+      io_unavailable(dir) { find_devices(root, prune_binaries, download, on_download, releases) }
     end
 
     # Turns a failure to read or write `binary_dir` into `BINARY_UNAVAILABLE`.
@@ -84,15 +100,16 @@ class GGen
       raise Error.new("BINARY_UNAVAILABLE", "#{binary_dir}: #{e.message}")
     end
 
-    def find_devices(binary_dir, download, on_download, releases)
+    def find_devices(root, prune_binaries, download, on_download, releases)
       version = SERVER_VERSION
+      binary_dir = File.join(root, version)
       releases ||= RELEASES
       download = download != false
       fallback = relay_backend
       installed = ([fallback] + (BACKENDS - [fallback])).select { |b| File.exist?(executable(binary_dir, b)) }
       errors = [] # : Array[StandardError]
       installed.each do |backend|
-        resolved = resolve(binary_dir: binary_dir, backend: backend, download: false, releases: releases)
+        resolved = resolve(binary_dir: root, backend: backend, download: false, releases: releases)
         return devices(resolved.path)
       rescue StandardError => e
         errors << e
@@ -122,8 +139,8 @@ class GGen
       if download && !installed.include?(fallback)
         tried << fallback
         begin
-          resolved = resolve(binary_dir: binary_dir, backend: fallback, download: true, on_download: on_download,
-                             releases: releases)
+          resolved = resolve(binary_dir: root, prune_binaries: prune_binaries, backend: fallback, download: true,
+                             on_download: on_download, releases: releases)
           return devices(resolved.path)
         rescue StandardError => e
           errors << e

@@ -1,13 +1,15 @@
 namespace GGen;
 
-internal sealed record BinaryOptions(string? BinaryDir, bool Download, IProgress<GGenDownloadProgress>? OnDownload, string? Releases);
+internal sealed record BinaryOptions(string? BinaryDir, bool PruneBinaries, bool Download, IProgress<GGenDownloadProgress>? OnDownload, string? Releases);
 
 internal sealed record Resolved(string Path, GGenBackend Backend);
 
 /// <summary>Chooses the backend and makes its binary ready, for one call.</summary>
 internal sealed class Resolver
 {
+    private readonly string _root;
     private readonly string _binaryDir;
+    private readonly bool _pruneBinaries;
     private readonly bool _download;
     private readonly IProgress<GGenDownloadProgress>? _onDownload;
     private readonly string _releases;
@@ -18,7 +20,9 @@ internal sealed class Resolver
 
     private Resolver(BinaryOptions o, CancellationToken ct)
     {
-        _binaryDir = o.BinaryDir ?? Binary.DefaultBinaryDir(GGenVersion.Server, Environment.GetEnvironmentVariable);
+        _root = o.BinaryDir ?? Binary.DefaultBinaryDir(Environment.GetEnvironmentVariable);
+        _binaryDir = Path.Combine(_root, GGenVersion.Server);
+        _pruneBinaries = o.PruneBinaries;
         _download = o.Download;
         _onDownload = o.OnDownload;
         _releases = o.Releases ?? Binary.ReleasesUrl;
@@ -57,7 +61,7 @@ internal sealed class Resolver
 
     private GGenException AsError(Exception e) => Binary.AsError(e, _binaryDir);
 
-    private BinaryOptions Options(bool download) => new(_binaryDir, download, download ? _onDownload : null, _releases);
+    private BinaryOptions Options(bool download) => new(_root, _pruneBinaries, download, download ? _onDownload : null, _releases);
 
     private Manifest? Known() => Binary.SavedManifest(_binaryDir, _version);
 
@@ -147,6 +151,10 @@ internal sealed class Resolver
             source = await MergedManifest().ConfigureAwait(false);
         }
         await Binary.Install(source, _binaryDir, _platform, backend, _onDownload, _ct).ConfigureAwait(false);
+        if (_pruneBinaries)
+        {
+            Binary.PruneVersions(_root, _version);
+        }
         return path;
     }
 

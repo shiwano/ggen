@@ -204,33 +204,54 @@ pub(crate) fn relay_backend(platform: &str) -> Backend {
     }
 }
 
-/// The default `binaryDir` of `version`, with the environment read through `env`.
-pub(crate) fn default_binary_dir(
-    version: &str,
-    env: impl Fn(&str) -> Option<OsString>,
-) -> Result<PathBuf, Error> {
+/// The default `binaryDir`, with the environment read through `env`.
+pub(crate) fn default_binary_dir(env: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf, Error> {
     let set = |name: &str| env(name).filter(|value| !value.is_empty());
-    let dir = match set("GGEN_BINARY_HOME") {
+    if let Some(dir) = set("GGEN_BINARY_DIR") {
+        return Ok(PathBuf::from(dir));
+    }
+    let base = match set("XDG_CACHE_HOME") {
         Some(dir) => PathBuf::from(dir),
         None => {
-            let base = match set("XDG_CACHE_HOME") {
-                Some(dir) => PathBuf::from(dir),
-                None => {
-                    let home = set(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok_or_else(
-                        || {
-                            Error::new(
-                                Code::BinaryUnavailable,
-                                "no home directory for the default binaryDir",
-                            )
-                        },
-                    )?;
-                    PathBuf::from(home).join(".cache")
-                }
-            };
-            base.join("ggen").join("bin")
+            let home =
+                set(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok_or_else(|| {
+                    Error::new(
+                        Code::BinaryUnavailable,
+                        "no home directory for the default binaryDir",
+                    )
+                })?;
+            PathBuf::from(home).join(".cache")
         }
     };
-    Ok(dir.join(version))
+    Ok(base.join("ggen").join("bin"))
+}
+
+/// Whether `name` is `<major>.<minor>.<patch>`, optionally followed by `-` or `+` and ASCII
+/// letters, digits, `.`, `-` and `+`.
+fn is_version(name: &str) -> bool {
+    let end = name.find(['-', '+']).unwrap_or(name.len());
+    let (core, rest) = name.split_at(end);
+    let parts: Vec<&str> = core.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+        && (rest.is_empty()
+            || rest.len() > 1
+                && rest
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b)))
+}
+
+/// Removes the directories of the other versions in `root`, ignoring a failure to remove one.
+pub(crate) fn prune_versions(root: &Path, version: &str) {
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if name != version && is_version(name) && entry.file_type().is_ok_and(|t| t.is_dir()) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
 }
 
 pub(crate) fn executable(binary_dir: &Path, platform: &str, backend: Backend) -> PathBuf {

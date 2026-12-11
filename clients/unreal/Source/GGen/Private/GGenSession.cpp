@@ -62,7 +62,7 @@ void Forget(TArray<TWeakPtr<FGGenStop>>& Stops, const TSharedPtr<FGGenStop>& Sto
 	    });
 }
 
-/** Whether Dir holds the executable of a backend of this platform, as Build.cs stages them. */
+/** Whether Dir/<version> holds the executable of a backend of this platform, as Build.cs stages them. */
 bool HasBundledBackend(const FString& Dir)
 {
 #if PLATFORM_WINDOWS
@@ -73,10 +73,11 @@ bool HasBundledBackend(const FString& Dir)
 	const FString Platform = TEXT("darwin-arm64");
 #endif
 	const TCHAR* Executable = PLATFORM_WINDOWS ? TEXT("ggen.exe") : TEXT("ggen");
+	const FString Version = FromUtf8(ggen::server_version);
 	for (const TCHAR* Backend : {TEXT("cuda"), TEXT("rocm"), TEXT("vulkan"), TEXT("metal"), TEXT("cpu")})
 	{
 		if (IFileManager::Get().FileExists(
-		        *FPaths::Combine(Dir, Platform + TEXT("-") + Backend, TEXT("bin"), Executable)))
+		        *FPaths::Combine(Dir, Version, Platform + TEXT("-") + Backend, TEXT("bin"), Executable)))
 		{
 			return true;
 		}
@@ -113,7 +114,7 @@ void MarkExecutable(const std::filesystem::path& BinaryDir)
 	namespace fs = std::filesystem;
 	try
 	{
-		for (const fs::directory_entry& Entry : fs::directory_iterator(BinaryDir))
+		for (const fs::directory_entry& Entry : fs::directory_iterator(BinaryDir / ggen::server_version))
 		{
 			if (!Entry.is_directory())
 			{
@@ -166,6 +167,7 @@ ggen::Options Convert(const FGGenOptions& Options)
 	{
 		Converted.binary_dir = ToPath(Options.BinaryDir);
 	}
+	Converted.prune_binaries = Options.bPruneBinaries;
 	Converted.backend = ToUtf8(Options.Backend);
 	if (Options.Device >= 0)
 	{

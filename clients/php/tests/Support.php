@@ -6,6 +6,7 @@ namespace GGen\Tests;
 
 use GGen\Internal\Binary;
 use GGen\Internal\Paths;
+use GGen\Version;
 
 final class Support
 {
@@ -47,7 +48,7 @@ final class Support
         $dir = self::temp('bin');
         $platform = Binary::platform();
         foreach ($platform === 'darwin-arm64' ? ['cpu', 'metal'] : ['cpu'] as $backend) {
-            $bin = "{$dir}/{$platform}-{$backend}/bin";
+            $bin = "{$dir}/" . Version::SERVER . "/{$platform}-{$backend}/bin";
             mkdir($bin, 0o777, true);
             symlink(self::binary(), $bin . (Paths::windows() ? '/ggen.exe' : '/ggen'));
         }

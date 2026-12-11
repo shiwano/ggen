@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using UnrealBuildTool;
 
 public class GGen : ModuleRules
@@ -33,10 +34,21 @@ public class GGen : ModuleRules
             PrivateDependencyModuleNames.Add("UnrealEd");
         }
 
-        StageBundle(Target);
+        StageBundle(Target, ServerVersion(Client));
     }
 
-    private void StageBundle(ReadOnlyTargetRules Target)
+    private static string ServerVersion(string Client)
+    {
+        string Header = System.IO.File.ReadAllText(Path.Combine(Client, "include", "ggen", "version.hpp"));
+        Match Found = Regex.Match(Header, "server_version = \"([^\"]+)\"");
+        if (!Found.Success)
+        {
+            throw new BuildException("Source/ThirdParty/ggen/include/ggen/version.hpp has no server_version");
+        }
+        return Found.Groups[1].Value;
+    }
+
+    private void StageBundle(ReadOnlyTargetRules Target, string Version)
     {
         if (Target.ProjectFile == null)
         {
@@ -69,7 +81,7 @@ public class GGen : ModuleRules
             return;
         }
         string Project = Target.ProjectFile.Directory.FullName;
-        string Bin = Path.Combine(Project, "GGen", "bin");
+        string Bin = Path.Combine(Project, "GGen", "bin", Version);
         if (Directory.Exists(Bin))
         {
             Stage(Project, Path.Combine(Bin, "manifest.json"));

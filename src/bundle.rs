@@ -50,6 +50,34 @@ pub fn read_manifest(source: &str) -> Result<Value, String> {
     serde_json::from_str(&text).map_err(|e| format!("{source}: {e}"))
 }
 
+/// Whether `name` is a version: `<major>.<minor>.<patch>`, optionally followed by `-` or `+` and
+/// ASCII letters, digits, `.`, `-` and `+`.
+pub fn is_version(name: &str) -> bool {
+    let end = name.find(['-', '+']).unwrap_or(name.len());
+    let (core, rest) = name.split_at(end);
+    let parts: Vec<&str> = core.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+        && (rest.is_empty()
+            || rest.len() > 1
+                && rest
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b)))
+}
+
+/// `<binary_dir>/<version>`, the directory of the binaries of the version of `manifest`.
+pub fn version_dir(manifest: &Value, binary_dir: &Path) -> Result<PathBuf, String> {
+    match manifest["version"].as_str() {
+        Some(version) if is_version(version) => Ok(binary_dir.join(version)),
+        _ => Err(format!(
+            "the manifest's version {} is not a version",
+            manifest["version"]
+        )),
+    }
+}
+
 /// The `manifest.json` in `binary_dir` when it parses, refused when it names another version.
 fn saved_manifest(
     text: &str,

@@ -47,7 +47,7 @@ func testBinaryDir(t testing.TB) string {
 		if backend == "metal" && p != "darwin-arm64" {
 			continue
 		}
-		exe := executable(dir, p, backend)
+		exe := executable(filepath.Join(dir, ServerVersion), p, backend)
 		if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
 			t.Fatal(err)
 		}
