@@ -100,7 +100,7 @@ def layer(archive, licenses, license_file, out):
                 mode, data = files[name]
                 tar.addfile(tar_info(name, mode, len(data)), io.BytesIO(data))
             else:
-                tar.addfile(tar_info(name, 0o755, directory=True))
+                tar.addfile(tar_info(name, 0o777 if name == "models" else 0o755, directory=True))
 
 
 def build(backend):
