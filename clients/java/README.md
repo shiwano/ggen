@@ -3,7 +3,7 @@
 Image, video, and audio generation for Java. `GGen.open()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a generation downloads the weights it needs.
 
 ```kotlin
-implementation("io.github.shiwano:ggen:0.1.6")
+implementation("io.github.shiwano:ggen:0.1.7")
 ```
 
 It needs Java 21 or later.

@@ -2,4 +2,4 @@
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The version of the ggen server this crate runs.
-pub const SERVER_VERSION: &str = "0.1.6";
+pub const SERVER_VERSION: &str = "0.1.7";

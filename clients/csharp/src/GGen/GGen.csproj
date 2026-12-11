@@ -3,7 +3,7 @@
     <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
     <RootNamespace>GGen</RootNamespace>
     <PackageId>GGen</PackageId>
-    <Version>0.1.6</Version>
+    <Version>0.1.7</Version>
     <Authors>shiwano</Authors>
     <Description>Image, video, and audio generation on the local GPU with a ggen child process</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
