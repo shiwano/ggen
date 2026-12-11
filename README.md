@@ -58,6 +58,7 @@ await audio.save("speech.wav");
 | [Java](clients/java/)             | `io.github.shiwano:ggen` from Maven Central                           | Java 21+                     |
 | [Unity](clients/unity/)           | `io.github.shiwano.ggen.unity` from npm                               | Unity 6000.0+                |
 | [Unreal](clients/unreal/)         | `GGen` plugin from the releases                                       | Unreal Engine 5.5+           |
+| [Docker](#docker)                 | `docker pull ghcr.io/shiwano/ggen:<version>-cuda`                     | x86_64                       |
 | Shell                             | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
 
 ## Hardware
@@ -377,6 +378,15 @@ await using ggen = await GGen.open({
 ```
 
 `ggen serve` exposes an HTTP API, defined in [openapi.json](openapi.json) and served at `GET /v1/openapi.json`, for languages without a client.
+
+### Docker
+
+The image `ghcr.io/shiwano/ggen:<version>-cuda` or `-cpu` runs `ggen serve` on port 8080 and keeps the weights in `/models`. The `cuda` image runs on Docker Desktop for Windows as installed, and on Linux with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/).
+
+```sh
+docker run --gpus all -p 8080:8080 -v ./models:/models -e GGEN_API_KEY=... \
+  ghcr.io/shiwano/ggen:<version>-cuda
+```
 
 ## Engines
 
