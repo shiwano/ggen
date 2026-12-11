@@ -59,7 +59,7 @@ await audio.save("speech.wav");
 | [Unity](clients/unity/)           | `io.github.shiwano.ggen.unity` from npm                               | Unity 6000.0+                |
 | [Unreal](clients/unreal/)         | `GGen` plugin from the releases                                       | Unreal Engine 5.5+           |
 | [Docker](#docker)                 | `docker pull ghcr.io/shiwano/ggen:<version>-cuda`                     | x86_64                       |
-| Shell                             | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
+| [Shell](#shell)                   | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
 
 ## Hardware
 
@@ -268,6 +268,8 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
 ggen run krea2/image.generate \
   --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
 ```
+
+`ggen run <kind> --help` lists the kind's inputs and params as flags.
 
 ## Progress, logs, cancellation, and seeds
 

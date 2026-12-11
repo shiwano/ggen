@@ -1,7 +1,7 @@
 mod registry;
 pub(crate) mod rules;
 pub use registry::{
-    FETCH, format_choices, lookup, model, operations, takes_frame, validate, validate_with,
+    FETCH, format_choices, kinds, lookup, model, operations, takes_frame, validate, validate_with,
     validate_with_hosts,
 };
 

@@ -22,6 +22,7 @@ use std::{
 };
 
 const WAIT_MS: u64 = 30000;
+const CANCEL_WAIT: Duration = Duration::from_secs(10);
 
 pub trait Backend: Send + Sync + 'static {
     fn health(&self) -> Result<Value, Error>;
@@ -58,7 +59,7 @@ struct Reported {
 
 struct Shared<B> {
     backend: B,
-    output: Mutex<Box<dyn Write + Send>>,
+    output: Box<dyn Fn(&Value) + Send + Sync>,
     dir: PathBuf,
     entries: Mutex<HashMap<String, Entry>>,
     watchers: Mutex<Vec<JoinHandle<()>>>,
@@ -160,9 +161,7 @@ fn at(error: Error, field: &str) -> Error {
 
 impl<B: Backend> Shared<B> {
     fn emit(&self, message: Value) {
-        let mut output = self.output.lock().unwrap();
-        let _ = writeln!(output, "{message}");
-        let _ = output.flush();
+        (self.output)(&message);
     }
 
     fn reject(&self, id: Option<&str>, error: &Error) {
@@ -593,9 +592,14 @@ pub fn run(
         Ok(dir) => dir,
         Err(error) => return fail(output, error.into()),
     };
+    let output = Mutex::new(output);
     let shared = Arc::new(Shared {
         backend,
-        output: Mutex::new(output),
+        output: Box::new(move |message| {
+            let mut output = output.lock().unwrap();
+            let _ = writeln!(output, "{message}");
+            let _ = output.flush();
+        }),
         dir,
         entries: Mutex::default(),
         watchers: Mutex::default(),
@@ -638,6 +642,65 @@ pub fn run(
     finished.store(true, Ordering::Relaxed);
     drop(temporary);
     0
+}
+
+/// Runs `request` as one job, saving its outputs under `dir`, and returns its
+/// final message: `succeeded`, `failed`, `cancelled` or `error`. Once `stopped`,
+/// it cancels the job and returns `cancelled` if the job has not ended within
+/// `CANCEL_WAIT`.
+pub fn run_once(
+    backend: impl Backend,
+    request: &Value,
+    dir: PathBuf,
+    report: impl Fn(&Value) + Send + Sync + 'static,
+    stopped: impl Fn() -> bool,
+) -> Value {
+    if let Err(error) = backend.health() {
+        return json!({"type": "error", "error": error.to_json()["error"]});
+    }
+    if stopped() {
+        return json!({"type": "cancelled"});
+    }
+    let id = &format!("run-{:016x}", fastrand::u64(..));
+    let (send, finished) = mpsc::channel();
+    let shared = Arc::new(Shared {
+        backend,
+        output: Box::new(move |message| {
+            if matches!(
+                message["type"].as_str(),
+                Some("succeeded" | "failed" | "cancelled" | "error")
+            ) {
+                let _ = send.send(message.clone());
+            } else {
+                report(message);
+            }
+        }),
+        dir,
+        entries: Mutex::default(),
+        watchers: Mutex::default(),
+        closing: AtomicBool::new(false),
+    });
+    shared.submit(id, request);
+    let mut cancelled = None;
+    loop {
+        match finished.recv_timeout(Duration::from_millis(100)) {
+            Ok(message) => {
+                shared.close();
+                return message;
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => match cancelled {
+                None if stopped() => {
+                    cancelled = Some(std::time::Instant::now());
+                    shared.cancel(id);
+                }
+                Some(at) if at.elapsed() >= CANCEL_WAIT => break,
+                _ => {}
+            },
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+    }
+    shared.closing.store(true, Ordering::Relaxed);
+    json!({"type": "cancelled", "id": id})
 }
 
 #[test]

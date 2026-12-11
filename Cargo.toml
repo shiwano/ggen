@@ -32,7 +32,7 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 flate2 = "1"
 png = "0.18"
 chrono = { version = "0.4", features = ["clock"] }
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "string"] }
 hound = "3.5.1"
 image = { version = "0.25", default-features = false }
 tokio = { version = "1", features = [
@@ -81,6 +81,7 @@ libc = "0.2"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
+  "Win32_System_Console",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_LibraryLoader",
   "Win32_System_Threading",

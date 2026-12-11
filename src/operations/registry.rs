@@ -65,6 +65,12 @@ pub fn operations() -> Value {
     json!({"operations": &*REGISTRY})
 }
 
+pub fn kinds() -> impl Iterator<Item = &'static str> {
+    REGISTRY
+        .iter()
+        .map(|operation| operation["kind"].as_str().unwrap())
+}
+
 pub fn lookup(kind: &str) -> Option<&'static Value> {
     REGISTRY.iter().find(|operation| operation["kind"] == kind)
 }

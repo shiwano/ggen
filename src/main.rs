@@ -1,6 +1,7 @@
 mod parent;
+mod run;
 use bytes::Bytes;
-use clap::Parser;
+use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser};
 use ggen::{
     error::{Code, Error},
     openapi::openapi,
@@ -44,6 +45,8 @@ enum Cli {
     Serve(ServeArgs),
     /// Exchange JSON lines over stdin and stdout
     Session(SessionArgs),
+    /// Run one job and write its outputs
+    Run(RunArgs),
     /// Download the default weights of kinds
     Fetch(FetchArgs),
     /// List the GPU backends this machine can run
@@ -135,12 +138,35 @@ struct ServeArgs {
 struct SessionArgs {
     #[command(flatten)]
     engine: EngineArgs,
-    #[arg(long, conflicts_with_all = ["model_dir", "backend", "allow_download_hosts", "engine", "offline"])]
+    #[arg(long, conflicts_with_all = ["model_dir", "backend", "device", "allow_download_hosts", "engine", "offline"])]
     url: Option<String>,
     #[arg(long)]
     output_dir: Option<PathBuf>,
     #[arg(long, default_value_t = 16 << 20)]
     max_job_bytes: u64,
+}
+
+#[derive(clap::Args)]
+struct RunArgs {
+    #[arg(value_parser = clap::builder::PossibleValuesParser::new(
+        ggen::operations::kinds().collect::<Vec<_>>()))]
+    kind: String,
+    #[command(flatten)]
+    engine: EngineArgs,
+    #[arg(long, conflicts_with_all = ["model_dir", "backend", "device", "allow_download_hosts", "engine", "offline"])]
+    url: Option<String>,
+    /// The file for the job's one output
+    #[arg(short, long, conflicts_with = "output_dir")]
+    output: Option<PathBuf>,
+    /// The directory for the job's outputs [default: .]
+    #[arg(long)]
+    output_dir: Option<PathBuf>,
+    /// A request body to start from, or - for stdin; the flags override its inputs and params
+    #[arg(long, value_name = "FILE")]
+    request: Option<PathBuf>,
+    /// An output format, such as audio=ogg or frame=0
+    #[arg(long = "format", value_name = "KEY=VALUE")]
+    formats: Vec<String>,
 }
 
 struct Started {
@@ -227,26 +253,40 @@ fn watch_stop_signals() {
         libc::signal(libc::SIGINT, handler);
         libc::signal(libc::SIGTERM, handler);
     }
+    #[cfg(windows)]
+    unsafe {
+        windows_sys::Win32::System::Console::SetConsoleCtrlHandler(Some(request_stop), 1);
+    }
 }
 
 fn exit_after_grace_period() {
-    std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_secs(5));
-        #[cfg(unix)]
-        unsafe {
-            libc::_exit(0);
-        }
-        #[cfg(windows)]
-        {
-            use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+    exit_with_after_grace_period(0);
+}
 
-            unsafe { TerminateProcess(GetCurrentProcess(), 0) };
-            std::process::abort();
-        }
+fn exit_with_after_grace_period(status: i32) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(5));
+        exit_now(status);
     });
 }
 
+fn exit_now(status: i32) -> ! {
+    #[cfg(unix)]
+    unsafe {
+        libc::_exit(status);
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+
+        unsafe { TerminateProcess(GetCurrentProcess(), status as u32) };
+        std::process::abort();
+    }
+}
+
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long `run` waits for its job to end after a stop signal.
+const RUN_STOP_WAIT: Duration = Duration::from_secs(15);
 const CHUNK: usize = 64 * 1024;
 
 static STOP: AtomicBool = AtomicBool::new(false);
@@ -257,6 +297,12 @@ extern "C" fn request_stop(signal: libc::c_int) {
     unsafe {
         libc::signal(signal, libc::SIG_DFL);
     }
+}
+
+/// Handles the first console event; the next one ends the process.
+#[cfg(windows)]
+unsafe extern "system" fn request_stop(_event: u32) -> windows_sys::core::BOOL {
+    i32::from(!STOP.swap(true, Ordering::AcqRel))
 }
 
 type Body = BoxBody<Bytes, io::Error>;
@@ -801,6 +847,175 @@ fn session(args: SessionArgs) -> i32 {
     status
 }
 
+fn read_request(path: &PathBuf) -> Result<Value, String> {
+    let text = if path.as_os_str() == "-" {
+        io::read_to_string(io::stdin())
+    } else {
+        std::fs::read_to_string(path)
+    };
+    let text = text.map_err(|e| format!("--request: {e}"))?;
+    serde_json::from_str(&text).map_err(|e| format!("--request: {e}"))
+}
+
+fn report_progress(message: &Value, reported: &std::sync::Mutex<String>) {
+    match message["type"].as_str() {
+        Some("log") if message["record"]["level"] != "debug" => {
+            let record = &message["record"];
+            let _ = writeln!(
+                io::stderr(),
+                "{}: {}",
+                record["level"].as_str().unwrap_or_default(),
+                record["message"].as_str().unwrap_or_default()
+            );
+        }
+        Some("status") => {
+            let mut line = message["status"].as_str().unwrap_or_default().to_owned();
+            if let Some(position) = message["queuePosition"].as_u64() {
+                line = format!("{line} #{position}");
+            }
+            if let Some(fraction) = message["fraction"].as_f64() {
+                line = format!("{line} {}%", (fraction * 100.0).floor());
+            }
+            let mut reported = reported.lock().unwrap();
+            if *reported != line {
+                let _ = writeln!(io::stderr(), "{line}");
+                *reported = line;
+            }
+        }
+        _ => {}
+    }
+}
+
+fn run_job(args: RunArgs, matches: &ArgMatches) -> i32 {
+    let fail = |message: String| {
+        eprintln!("Error: {message}");
+        1
+    };
+    let base = match args.request.as_ref().map(read_request).transpose() {
+        Ok(base) => base,
+        Err(error) => return fail(error),
+    };
+    let request = match run::request(
+        &args.kind,
+        matches,
+        base,
+        &args.formats,
+        args.output.as_deref(),
+    ) {
+        Ok(request) => request,
+        Err(error) => return fail(error),
+    };
+    let keep_existing = args.output.is_none() && args.output_dir.is_none();
+    let dir = match (&args.output, args.output_dir) {
+        (Some(output), _) => output
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .map_or_else(|| PathBuf::from("."), PathBuf::from),
+        (None, dir) => dir.unwrap_or_else(|| PathBuf::from(".")),
+    };
+    let staging = std::fs::create_dir_all(&dir)
+        .and_then(|()| std::path::absolute(&dir))
+        .and_then(|dir| {
+            let staging = tempfile::Builder::new()
+                .prefix(".ggen-run-")
+                .tempdir_in(&dir)?;
+            Ok((dir, staging))
+        });
+    let (dir, staging) = match staging {
+        Ok(staging) => staging,
+        Err(error) => return fail(format!("{}: {error}", dir.display())),
+    };
+    let output = args.output.as_ref().map(std::path::absolute).transpose();
+    match output {
+        Ok(output)
+            if output
+                .iter()
+                .chain([&staging.path().to_owned()])
+                .all(|p| p.to_str().is_some()) => {}
+        Ok(_) => return fail("the output path is not valid UTF-8".into()),
+        Err(error) => return fail(format!("-o: {error}")),
+    }
+    watch_stop_signals();
+    let staged = staging.path().to_owned();
+    std::thread::spawn(move || {
+        while !STOP.load(Ordering::Acquire) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        std::thread::sleep(RUN_STOP_WAIT);
+        let _ = std::fs::remove_dir_all(&staged);
+        let _ = writeln!(io::stderr(), "{}", Error::cancelled().to_json());
+        exit_now(1);
+    });
+    let stopped = || STOP.load(Ordering::Acquire);
+    let reported = std::sync::Mutex::default();
+    let report = move |message: &Value| report_progress(message, &reported);
+    let staged = staging.path().to_owned();
+    let mut shutdown = None;
+    let message = if let Some(url) = args.url {
+        let key = match api_key() {
+            Ok(key) => key,
+            Err(error) => return fail(error),
+        };
+        stdio::run_once(
+            stdio::Relay::new(&url, key),
+            &request,
+            staged,
+            report,
+            stopped,
+        )
+    } else {
+        let Started {
+            jobs,
+            worker,
+            backend,
+            device,
+        } = match args.engine.start() {
+            Ok(started) => started,
+            Err(error) => return fail(error),
+        };
+        let local = match stdio::Local::new(jobs.clone(), backend, device) {
+            Ok(local) => local,
+            Err(error) => return fail(error.to_string()),
+        };
+        shutdown = Some((jobs, worker));
+        stdio::run_once(local, &request, staged, report, stopped)
+    };
+    let status = match message["type"].as_str() {
+        Some("succeeded") => {
+            let mut outputs = message["outputs"].clone();
+            let output = args.output.as_deref();
+            match run::place(&mut outputs, staging.path(), output, &dir, keep_existing) {
+                Ok(()) => {
+                    println!(
+                        "{}",
+                        json!({"request": message["request"], "outputs": outputs})
+                    );
+                    0
+                }
+                Err(error) => fail(error),
+            }
+        }
+        Some("cancelled") => {
+            eprintln!("{}", Error::cancelled().to_json());
+            1
+        }
+        _ => {
+            let error = Error::from_detail(&message["error"])
+                .unwrap_or_else(|| Error::internal(message["error"].to_string()));
+            eprintln!("{}", error.to_json());
+            1
+        }
+    };
+    drop(staging);
+    if let Some((jobs, worker)) = shutdown {
+        exit_with_after_grace_period(status);
+        jobs.stop();
+        ggen::output::remove_directory();
+        let _ = worker.join();
+    }
+    status
+}
+
 fn fetch(args: FetchArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let dirs = model_dirs(args.model_dir)?;
     exit_on_error(fetch_kinds(
@@ -916,10 +1131,25 @@ fn main() -> std::process::ExitCode {
     }
 }
 
+fn cli_command() -> clap::Command {
+    Cli::command()
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    match Cli::parse() {
+    let mut command = cli_command();
+    let args: Vec<String> = env::args_os()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    if let Some(kind) = run::named_kind(&command, &args) {
+        command = command.mut_subcommand("run", |run| run::with_kind_args(run, kind));
+    }
+    let matches = command.get_matches();
+    match Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit()) {
         Cli::Serve(args) => serve(args),
         Cli::Session(args) => std::process::exit(session(args)),
+        Cli::Run(args) => {
+            std::process::exit(run_job(args, matches.subcommand_matches("run").unwrap()))
+        }
         Cli::Fetch(args) => fetch(args),
         Cli::Devices => {
             println!("{}", ggen_probe::devices());
