@@ -6,8 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import _binary as binary
-from ._binary import (ARCHIVE_DIGEST, AUTO_ORDER, BACKENDS, RELEASES, Device,
-                      Manifest, OnDownload, Resolved)
+from ._binary import ARCHIVE_DIGEST, AUTO_ORDER, BACKENDS, RELEASES, Device, Manifest, OnDownload, Resolved
 from ._errors import GGenError
 from ._version import SERVER_VERSION
 
