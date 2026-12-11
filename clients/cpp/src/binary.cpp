@@ -328,13 +328,13 @@ bool is_version(const std::string& name) {
 }
 
 // Removes the directories of the other versions in `root`, ignoring a failure to remove one.
-void prune_versions(const fs::path& root, const std::string& version) {
+void prune_versions(const fs::path& root, const std::string& keep) {
   std::error_code error;
   std::vector<fs::path> others;
   for (fs::directory_iterator it(root, error), end; !error && it != end; it.increment(error)) {
     auto name = to_utf8(it->path().filename());
     std::error_code ignored;
-    if (name != version && is_version(name) && fs::is_directory(it->symlink_status(ignored))) {
+    if (name != keep && is_version(name) && fs::is_directory(it->symlink_status(ignored))) {
       others.push_back(it->path());
     }
   }
