@@ -1,6 +1,6 @@
 # ggen
 
-Image, video, and audio generation as a library. No Python required.
+Image, video, and audio generation as a library for many languages. No Python required.
 
 ```ts
 import { GGen } from "@shiwano/ggen";
@@ -23,7 +23,7 @@ await image.save("teapot.png");
 - **Nothing to set up.** No Python environment, and no second app to keep running.
 - **No platform lock-in.** No API to sign up for, no per-call billing, no vendor app, agent, skill, or MCP server.
 - **No workflow graphs.** One request is one generation. Chaining, prompts, and editing belong to your app.
-- **Nothing drifts.** The same library version gives the same results.
+- **Nothing drifts.** The same library version gives the same results on the same machine.
 
 ## Install
 
