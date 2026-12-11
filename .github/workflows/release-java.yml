@@ -29,6 +29,12 @@ jobs:
             exit 1
           }
           python3 ../../scripts/clients.py check "$TAG"
+      - run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon dependencies >/dev/null && exit
+            sleep 30
+          done
+          exit 1
       - run: ./gradlew --no-daemon lint
       - name: Binary of the released server
         run: |

@@ -438,6 +438,12 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
+      - run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon dependencies >/dev/null && exit
+            sleep 30
+          done
+          exit 1
       - if: matrix.java == '21'
         run: |
           ./gradlew --no-daemon generate
