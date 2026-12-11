@@ -1,6 +1,6 @@
 # ggen
 
-Image, video, and audio generation as a library. Your app installs it, starts it, and calls it on the GPU of the machine it runs on. Nobody sets up anything.
+Image, video, and audio generation as a library. No Python required.
 
 ```ts
 import { GGen } from "@shiwano/ggen";
@@ -9,31 +9,13 @@ await using ggen = await GGen.open();
 
 const { image } = await ggen.generate("krea2/image.generate", {
   inputs: {
-    prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.",
+    prompt: "A white ceramic teapot.",
     width: 1280,
     height: 720,
   },
 });
+
 await image.save("teapot.png");
-
-const { video } = await ggen.generate("ltx2/video.generate", {
-  inputs: {
-    prompt: "Steam rises from the spout of the teapot.",
-    images: ["teapot.png"],
-    width: 768,
-    height: 448,
-  },
-});
-await video.save("teapot.webm");
-
-const { audio } = await ggen.generate("qwen3_tts/audio.speech", {
-  inputs: {
-    prompt: "How are you today?",
-    audios: ["voice.wav"],
-    referenceText: "Good morning.",
-  },
-});
-await audio.save("speech.wav");
 ```
 
 `GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a generation downloads the weights it needs. ggen runs for as long as the object lives and keeps the last model loaded; a request for another model unloads it first.
@@ -264,18 +246,9 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
 
 ### Docker
 
-The image `ghcr.io/shiwano/ggen:<version>-cuda` or `-cpu` runs `ggen` in `/out` and keeps the weights in `/models`. The `cuda` image runs on Docker Desktop for Windows as installed, and on Linux with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/).
-
 ```sh
 docker run --rm --gpus all -v ./models:/models -v .:/out ghcr.io/shiwano/ggen:<version>-cuda \
-  run krea2/image.generate --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
-```
-
-Without arguments, it runs `ggen serve` on port 8080:
-
-```sh
-docker run --gpus all -p 8080:8080 -v ./models:/models -e GGEN_API_KEY=... \
-  ghcr.io/shiwano/ggen:<version>-cuda
+  run krea2/image.generate --prompt "A white ceramic teapot." -o teapot.png
 ```
 
 ### Shell
@@ -321,7 +294,7 @@ await ggen.fetch("krea2/image.generate", {
 
 Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set.
 
-## Other weights
+## Custom weights and LoRAs
 
 `components` replaces the default weights of a kind, keyed by the names on its [operation page](docs/operations/). A `file` is relative to `modelDir`; with `url`, a missing file is downloaded. `loras` adds LoRA adapters to a model. `fetch` and `bundle` take the same `components`.
 
@@ -396,6 +369,15 @@ await using ggen = await GGen.open({
 ```
 
 `ggen serve` exposes an HTTP API, defined in [openapi.json](openapi.json) and served at `GET /v1/openapi.json`, for languages without a client.
+
+### With Docker
+
+The image is `ghcr.io/shiwano/ggen:<version>-cuda` or `-cpu`, and keeps the weights in `/models`. On Linux, the `cuda` image needs the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/). Its default command is `ggen serve` on port 8080:
+
+```sh
+docker run --gpus all -p 8080:8080 -v ./models:/models -e GGEN_API_KEY=... \
+  ghcr.io/shiwano/ggen:<version>-cuda
+```
 
 ## Engines
 
