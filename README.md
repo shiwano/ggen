@@ -292,7 +292,7 @@ await ggen.fetch("krea2/image.generate", {
 });
 ```
 
-Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set. Weights on Civitai (`https://civitai.com/api/download/models/<versionId>`, or `civitai.red`) that require a login need `CIVITAI_TOKEN` set to a Civitai API key.
+Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set. Weights on Civitai that require a login need `CIVITAI_TOKEN` set.
 
 ## Custom weights and LoRAs
 
@@ -378,6 +378,12 @@ The image is `ghcr.io/shiwano/ggen:<version>-cuda` or `-cpu`, and keeps the weig
 docker run --gpus all -p 8080:8080 -v ./models:/models -e GGEN_API_KEY=... \
   ghcr.io/shiwano/ggen:<version>-cuda
 ```
+
+## Used by
+
+- [konte](https://github.com/shiwano/konte): Video production run by a coding agent such as Claude Code or Codex.
+
+Pull requests adding other apps and tools that use ggen are welcome.
 
 ## Engines
 
