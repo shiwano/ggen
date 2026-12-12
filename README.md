@@ -39,7 +39,7 @@ await image.save("teapot.png");
 | [C++](clients/cpp/)               | CMake `FetchContent`                                                  | C++20, CMake 3.21+           |
 | [Java](clients/java/)             | `io.github.shiwano:ggen` from Maven Central                           | Java 21+                     |
 | [Unity](clients/unity/)           | `io.github.shiwano.ggen.unity` from npm                               | Unity 6000.0+                |
-| [Unreal](clients/unreal/)         | `GGen` plugin from the releases                                       | Unreal Engine 5.5+           |
+| [Unreal](clients/unreal/)         | `GGen` plugin from the releases                                       | Unreal Engine 5.6+           |
 | [Docker](#docker)                 | `docker pull ghcr.io/shiwano/ggen:<version>-cuda`                     | x86_64                       |
 | [Shell](#shell)                   | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
 

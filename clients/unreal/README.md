@@ -1,6 +1,6 @@
 # ggen for Unreal Engine
 
-Image, video, and audio generation for Unreal Engine 5.5 and later. `UGGenSession::Open` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a generation downloads the weights it needs.
+Image, video, and audio generation for Unreal Engine 5.6 and later. `UGGenSession::Open` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a generation downloads the weights it needs.
 
 Download `GGen-<version>.zip` from the [`clients/unreal/v*` releases](https://github.com/shiwano/ggen/releases) and extract its `GGen/` into the project's `Plugins/`. The plugin builds from source; the project needs a C++ module.
 

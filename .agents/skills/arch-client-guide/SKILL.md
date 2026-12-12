@@ -3,7 +3,7 @@ name: arch-client-guide
 description: How the client packages under `clients/<language>` work and what every one implements — generated kinds, binary resolution, the session, jobs, errors — and the conformance cases they share in `tests/conformance/`. Use when changing a client, adding a client for another language, or adding or changing a conformance case.
 ---
 
-A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `<binaryDir>/<version>`. Each language is one package under `clients/<language>`; `clients/typescript` is the reference. `clients/unity` is the C# package as a Unity package: `Scripts~/plugins.py` builds its `Plugins/`, which git ignores and the npm package holds; `Tests~/` compiles `Runtime/` and `Editor/` against stubs of the Unity API they use, and it has no conformance runner. `clients/unreal` is the C++ client as an Unreal Engine plugin: `Scripts/vendor.py` copies the C++ client into `Source/ThirdParty/ggen`, which git ignores and the release zip holds; `Tests/` compiles `Source/GGen` against stubs of the Unreal Engine API it uses, and it has no conformance runner.
+A client runs jobs in a `ggen session` child process over stdio, with the binary it downloads or finds in `<binaryDir>/<version>`. Each language is one package under `clients/<language>`; `clients/typescript` is the reference.
 
 ## Shared sources
 
@@ -75,6 +75,23 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 - Progress is each `status` event: `status`, `queuePosition`, `fraction`. Each log record is reported as it is added.
 - The result maps output names to outputs, with `request`, the request as run, which holds the filled-in `params.seed`. An output has `file`, a temporary file valid until `close`, its bytes, a stream, `save(path)`, and the metadata of its schema; `images` has `items`.
 - Errors are one class, `GGenError`, with `code`: the server's `ErrorCode` with `field` and `log`, `BINARY_UNAVAILABLE` or `PROCESS_EXITED` with the child's last stderr. Cancellation follows the language's convention.
+
+## Engine plugins
+
+`clients/unity` and `clients/unreal` package another client for a game engine. Neither has a conformance runner.
+
+### Unity
+
+- The C# client as a Unity package.
+- `Scripts~/plugins.py` builds `Plugins/`, which git ignores and the npm package holds.
+- `Tests~/` compiles `Runtime/` and `Editor/` against stubs of the Unity API they use.
+
+### Unreal
+
+- The C++ client as an Unreal Engine plugin.
+- `Scripts/vendor.py` copies the C++ client into `Source/ThirdParty/ggen`, which git ignores and the release zip holds.
+- `Tests/` compiles `Source/GGen` against stubs of the Unreal Engine API it uses; CI runs only this.
+- With an installed engine, `Scripts/build.py --engine <dir> --out <dir>` builds and links the plugin, and `Scripts/test.py` with the same arguments runs the automation tests of `Tests/Host` in the editor against the fake engine.
 
 ## Adding a client
 

@@ -1,0 +1,17 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "",
+  "Modules": [
+    {
+      "Name": "GGenTests",
+      "Type": "Editor",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "GGen",
+      "Enabled": true
+    }
+  ]
+}

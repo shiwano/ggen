@@ -1,0 +1,424 @@
+#include "Engine/Texture2D.h"
+#include "FileMediaSource.h"
+#include "GGenAsyncActions.h"
+#include "GGenOutputs.h"
+#include "GGenSession.h"
+#include "GGenTestListener.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/Paths.h"
+#include "Modules/ModuleManager.h"
+#include "Sound/SoundWave.h"
+#include "UObject/StrongObjectPtr.h"
+
+IMPLEMENT_MODULE(FDefaultModuleImpl, GGenTests);
+
+namespace
+{
+// The first open downloads the binary.
+const FTimespan Timeout = FTimespan::FromMinutes(10);
+
+const TCHAR* ImageKind = TEXT("krea2/image.generate");
+const TCHAR* ImageInputs = TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320})");
+const TCHAR* VideoKind = TEXT("ltx2/video.generate");
+const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32})");
+const TCHAR* VideoParams = TEXT(R"({"length": 9, "fps": 24})");
+const TCHAR* AudioKind = TEXT("stable_audio/audio.generate");
+const TCHAR* AudioInputs = TEXT(R"({"prompt": "Rain."})");
+const TCHAR* AudioParams = TEXT(R"({"duration": 0.5})");
+
+#if PLATFORM_MAC
+const TCHAR* Backend = TEXT("metal");
+#else
+const TCHAR* Backend = TEXT("cpu");
+#endif
+
+FString TestDir()
+{
+	return FPlatformMisc::GetEnvironmentVariable(TEXT("GGEN_TEST_DIR"));
+}
+
+FGGenOptions FakeOptions()
+{
+	FGGenOptions Options;
+	Options.BinaryDir = FPaths::Combine(TestDir(), TEXT("bin"));
+	Options.ModelDirs.Add(FPaths::Combine(TestDir(), TEXT("models")));
+	Options.Backend = Backend;
+	Options.Engine = TEXT("fake");
+	return Options;
+}
+
+FString ErrorText(const FGGenError& Error)
+{
+	return Error.Code + TEXT(": ") + Error.Message + (Error.Stderr.IsEmpty() ? FString() : TEXT("\n") + Error.Stderr);
+}
+} // namespace
+
+BEGIN_DEFINE_SPEC(FGGenSpec, "GGen", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+TStrongObjectPtr<UGGenSession> Session;
+TStrongObjectPtr<UGGenTestListener> Listener;
+
+void ExpectResult(const FGGenRequest& Request, const FDoneDelegate& Done, TFunction<void(const FGGenResult&)> Check)
+{
+	Session->Generate(Request,
+	                  [this, Done, Check = MoveTemp(Check)](UGGenSession::FGenerateResult&& Result)
+	                  {
+		                  if (Result.HasError())
+		                  {
+			                  AddError(ErrorText(Result.GetError()));
+		                  }
+		                  else
+		                  {
+			                  Check(Result.GetValue());
+		                  }
+		                  Done.Execute();
+	                  });
+}
+
+void ExpectError(const FGGenRequest& Request, const FDoneDelegate& Done, TFunction<void(const FGGenError&)> Check)
+{
+	Session->Generate(Request,
+	                  [this, Done, Check = MoveTemp(Check)](UGGenSession::FGenerateResult&& Result)
+	                  {
+		                  if (Result.HasError())
+		                  {
+			                  Check(Result.GetError());
+		                  }
+		                  else
+		                  {
+			                  AddError(TEXT("the job succeeded"));
+		                  }
+		                  Done.Execute();
+	                  });
+}
+END_DEFINE_SPEC(FGGenSpec)
+
+void FGGenSpec::Define()
+{
+	BeforeEach(
+	    [this]
+	    {
+		    TestFalse(TEXT("GGEN_TEST_DIR is empty"), TestDir().IsEmpty());
+		    Listener.Reset(NewObject<UGGenTestListener>());
+	    });
+
+	AfterEach(
+	    [this]
+	    {
+		    if (Session)
+		    {
+			    Session->Close();
+			    Session.Reset();
+		    }
+		    Listener.Reset();
+	    });
+
+	Describe("Open",
+	         [this]
+	         {
+		         LatentIt("fails with BINARY_UNAVAILABLE when the binary is missing and downloads are off", Timeout,
+		                  [this](const FDoneDelegate& Done)
+		                  {
+			                  FGGenOptions Options = FakeOptions();
+			                  Options.BinaryDir = FPaths::Combine(TestDir(), TEXT("empty"));
+			                  Options.bDownload = false;
+			                  UGGenSession::Open(Options,
+			                                     [this, Done](UGGenSession::FOpenResult&& Result)
+			                                     {
+				                                     if (Result.HasError())
+				                                     {
+					                                     TestEqual(TEXT("Code"), Result.GetError().Code,
+					                                               TEXT("BINARY_UNAVAILABLE"));
+				                                     }
+				                                     else
+				                                     {
+					                                     Session.Reset(Result.GetValue());
+					                                     AddError(TEXT("the session opened"));
+				                                     }
+				                                     Done.Execute();
+			                                     });
+		                  });
+
+		         LatentIt("Open GGen Session fires OnOpened with an open session", Timeout,
+		                  [this](const FDoneDelegate& Done)
+		                  {
+			                  Listener->Opened = [this, Done](UGGenSession* Opened)
+			                  {
+				                  Session.Reset(Opened);
+				                  TestTrue(TEXT("IsOpen"), Opened->IsOpen());
+				                  TestEqual(TEXT("GetBackend"), Opened->GetBackend(), Backend);
+				                  Done.Execute();
+			                  };
+			                  Listener->Failed = [this, Done](const FGGenError& Error)
+			                  {
+				                  AddError(ErrorText(Error));
+				                  Done.Execute();
+			                  };
+			                  UGGenOpenSessionAction* Action = UGGenOpenSessionAction::OpenGGenSession(FakeOptions());
+			                  Action->OnOpened.AddDynamic(Listener.Get(), &UGGenTestListener::OnOpened);
+			                  Action->OnFailed.AddDynamic(Listener.Get(), &UGGenTestListener::OnFailed);
+			                  Action->Activate();
+		                  });
+	         });
+
+	Describe(
+	    "A session",
+	    [this]
+	    {
+		    LatentBeforeEach(Timeout,
+		                     [this](const FDoneDelegate& Done)
+		                     {
+			                     UGGenSession::Open(FakeOptions(),
+			                                        [this, Done](UGGenSession::FOpenResult&& Result)
+			                                        {
+				                                        if (Result.HasError())
+				                                        {
+					                                        AddError(ErrorText(Result.GetError()));
+				                                        }
+				                                        else
+				                                        {
+					                                        Session.Reset(Result.GetValue());
+				                                        }
+				                                        Done.Execute();
+			                                        });
+		                     });
+
+		    LatentIt("converts an image output to a texture of its size",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResult(FGGenRequest(ImageKind, ImageInputs), Done,
+			                          [this](const FGGenResult& Result)
+			                          {
+				                          const FGGenOutput* Image = Result.FindByType(TEXT("image"));
+				                          if (!TestNotNull(TEXT("image output"), Image))
+				                          {
+					                          return;
+				                          }
+				                          FGGenError Error;
+				                          UTexture2D* Texture = UGGenOutputs::ToTexture2D(*Image, Error);
+				                          if (!TestNotNull(TEXT("texture"), Texture))
+				                          {
+					                          AddError(ErrorText(Error));
+					                          return;
+				                          }
+				                          TestEqual(TEXT("SizeX"), Texture->GetSizeX(), 256);
+				                          TestEqual(TEXT("SizeY"), Texture->GetSizeY(), 320);
+			                          });
+		             });
+
+		    LatentIt("converts an images output to a texture per frame",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             FGGenRequest Request(VideoKind, VideoInputs, VideoParams);
+			             Request.Formats = TEXT(R"({"images": "png"})");
+			             ExpectResult(Request, Done,
+			                          [this](const FGGenResult& Result)
+			                          {
+				                          const FGGenOutput* Images = Result.FindByType(TEXT("images"));
+				                          if (!TestNotNull(TEXT("images output"), Images))
+				                          {
+					                          return;
+				                          }
+				                          FGGenError Error;
+				                          TArray<UTexture2D*> Textures = UGGenOutputs::ToTexture2DArray(*Images, Error);
+				                          TestEqual(TEXT("textures"), Textures.Num(), 9);
+				                          for (UTexture2D* Texture : Textures)
+				                          {
+					                          TestEqual(TEXT("SizeX"), Texture->GetSizeX(), 64);
+					                          TestEqual(TEXT("SizeY"), Texture->GetSizeY(), 32);
+				                          }
+			                          });
+		             });
+
+		    LatentIt("converts an audio output to a sound wave of its length",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResult(FGGenRequest(AudioKind, AudioInputs, AudioParams), Done,
+			                          [this](const FGGenResult& Result)
+			                          {
+				                          const FGGenOutput* Audio = Result.FindByType(TEXT("audio"));
+				                          if (!TestNotNull(TEXT("audio output"), Audio))
+				                          {
+					                          return;
+				                          }
+				                          FGGenError Error;
+				                          USoundWave* Sound = UGGenOutputs::ToSoundWave(*Audio, Error);
+				                          if (!TestNotNull(TEXT("sound wave"), Sound))
+				                          {
+					                          AddError(ErrorText(Error));
+					                          return;
+				                          }
+				                          TestEqual(TEXT("NumChannels"), Sound->NumChannels, Audio->Channels);
+				                          TestEqual(TEXT("Duration"), Sound->Duration, 0.5f, 0.01f);
+			                          });
+		             });
+
+		    LatentIt("converts a video output to a media source of its file",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResult(FGGenRequest(VideoKind, VideoInputs, VideoParams), Done,
+			                          [this](const FGGenResult& Result)
+			                          {
+				                          const FGGenOutput* Video = Result.FindByType(TEXT("video"));
+				                          if (!TestNotNull(TEXT("video output"), Video))
+				                          {
+					                          return;
+				                          }
+				                          FGGenError Error;
+				                          UFileMediaSource* Source = UGGenOutputs::ToMediaSource(*Video, Error);
+				                          if (!TestNotNull(TEXT("media source"), Source))
+				                          {
+					                          AddError(ErrorText(Error));
+					                          return;
+				                          }
+				                          TestTrue(TEXT("GetFullPath"),
+				                                   FPaths::IsSamePath(Source->GetFullPath(), Video->Path));
+				                          TestTrue(TEXT("Validate"), Source->Validate());
+			                          });
+		             });
+
+		    LatentIt("refuses to convert an output to another type",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResult(
+			                 FGGenRequest(AudioKind, AudioInputs, AudioParams), Done,
+			                 [this](const FGGenResult& Result)
+			                 {
+				                 FGGenError Error;
+				                 TestNull(TEXT("texture"),
+				                          UGGenOutputs::ToTexture2D(Result.Outputs.FindChecked(TEXT("audio")), Error));
+				                 TestEqual(TEXT("Code"), Error.Code, TEXT("INPUT_INVALID"));
+			                 });
+		             });
+
+		    LatentIt("reports an invalid request with its field",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectError(FGGenRequest(VideoKind, VideoInputs, TEXT(R"({"length": 4})")), Done,
+			                         [this](const FGGenError& Error)
+			                         {
+				                         TestEqual(TEXT("Code"), Error.Code, TEXT("INPUT_INVALID"));
+				                         TestEqual(TEXT("Field"), Error.Field, TEXT("params.length"));
+			                         });
+		             });
+
+		    LatentIt("reports a failed job with its message and logs it as an error",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             AddExpectedError(TEXT("boom"), EAutomationExpectedErrorFlags::Contains, 1);
+			             ExpectError(
+			                 FGGenRequest(ImageKind, TEXT(R"({"prompt": "fail: boom", "width": 256, "height": 256})")),
+			                 Done,
+			                 [this](const FGGenError& Error)
+			                 {
+				                 TestEqual(TEXT("Code"), Error.Code, TEXT("INTERNAL"));
+				                 TestTrue(TEXT("Message has boom"), Error.Message.Contains(TEXT("boom")));
+			                 });
+		             });
+
+		    LatentIt("cancels a job",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             FGGenCancellation Cancellation = Session->Generate(
+			                 FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
+			                 [this, Done](UGGenSession::FGenerateResult&& Result)
+			                 {
+				                 TestTrue(TEXT("failed"), Result.HasError());
+				                 if (Result.HasError())
+				                 {
+					                 TestEqual(TEXT("Code"), Result.GetError().Code, TEXT("CANCELLED"));
+				                 }
+				                 Done.Execute();
+			                 });
+			             Cancellation.Cancel();
+		             });
+
+		    LatentIt("keeps a saved output and removes an unsaved one at close",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResult(
+			                 FGGenRequest(ImageKind, ImageInputs), Done,
+			                 [this](const FGGenResult& Result)
+			                 {
+				                 FGGenOutput Saved = Result.Outputs.FindChecked(TEXT("image"));
+				                 const FString Unsaved = Saved.Path;
+				                 const FString Path =
+				                     FPaths::Combine(TestDir(), TEXT("out"), TEXT("nested"), TEXT("saved.png"));
+				                 IFileManager::Get().Delete(*Path);
+				                 FGGenError Error;
+				                 if (!TestTrue(TEXT("Save"), UGGenOutputs::Save(Saved, Path, Error)))
+				                 {
+					                 AddError(ErrorText(Error));
+					                 return;
+				                 }
+				                 TestTrue(TEXT("Path"), FPaths::IsSamePath(Saved.Path, Path));
+				                 TestFalse(TEXT("the job's file stays"), IFileManager::Get().FileExists(*Unsaved));
+				                 FGGenError TextureError;
+				                 TestNotNull(TEXT("texture of the saved file"),
+				                             UGGenOutputs::ToTexture2D(Result.Outputs.FindChecked(TEXT("image")),
+				                                                       TextureError));
+				                 Session->Close();
+				                 TestFalse(TEXT("IsOpen"), Session->IsOpen());
+				                 TestTrue(TEXT("the saved file stays"), IFileManager::Get().FileExists(*Path));
+			                 });
+		             });
+
+		    LatentIt("removes unsaved outputs at close",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResult(FGGenRequest(ImageKind, ImageInputs), Done,
+			                          [this](const FGGenResult& Result)
+			                          {
+				                          const FString Path = Result.Outputs.FindChecked(TEXT("image")).Path;
+				                          TestTrue(TEXT("the file exists"), IFileManager::Get().FileExists(*Path));
+				                          Session->Close();
+				                          TestFalse(TEXT("the file stays"), IFileManager::Get().FileExists(*Path));
+			                          });
+		             });
+
+		    LatentIt("GGen Generate Image fires OnProgress and OnSucceeded with a texture",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             Listener->Image = [this, Done](UTexture2D* Texture, const FGGenOutput& Output)
+			             {
+				             TestNotNull(TEXT("texture"), Texture);
+				             TestEqual(TEXT("Width"), Output.Width, 256);
+				             TestTrue(TEXT("progress"), Listener->ProgressCount > 0);
+				             TestTrue(TEXT("game thread"), IsInGameThread());
+				             Done.Execute();
+			             };
+			             Listener->Failed = [this, Done](const FGGenError& Error)
+			             {
+				             AddError(ErrorText(Error));
+				             Done.Execute();
+			             };
+			             UGGenGenerateImageAction* Action = UGGenGenerateImageAction::GenerateImage(
+			                 Session.Get(), ImageKind, ImageInputs, FString(), FString());
+			             Action->OnSucceeded.AddDynamic(Listener.Get(), &UGGenTestListener::OnImage);
+			             Action->OnProgress.AddDynamic(Listener.Get(), &UGGenTestListener::OnProgress);
+			             Action->OnFailed.AddDynamic(Listener.Get(), &UGGenTestListener::OnFailed);
+			             Action->Activate();
+		             });
+
+		    LatentIt("GGen Generate Image fires OnFailed without a session",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             Listener->Image = [this, Done](UTexture2D*, const FGGenOutput&)
+			             {
+				             AddError(TEXT("OnSucceeded fired"));
+				             Done.Execute();
+			             };
+			             Listener->Failed = [this, Done](const FGGenError& Error)
+			             {
+				             TestEqual(TEXT("Code"), Error.Code, TEXT("PROCESS_EXITED"));
+				             Done.Execute();
+			             };
+			             UGGenGenerateImageAction* Action = UGGenGenerateImageAction::GenerateImage(
+			                 nullptr, ImageKind, ImageInputs, FString(), FString());
+			             Action->OnSucceeded.AddDynamic(Listener.Get(), &UGGenTestListener::OnImage);
+			             Action->OnFailed.AddDynamic(Listener.Get(), &UGGenTestListener::OnFailed);
+			             Action->Activate();
+		             });
+	    });
+}
