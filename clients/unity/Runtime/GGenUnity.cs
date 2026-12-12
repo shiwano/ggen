@@ -9,10 +9,16 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace GGen
 {
     /// <summary>Opens sessions that use the ggen bundled in <c>StreamingAssets</c> and close with play mode.</summary>
+#if UNITY_6000_5_OR_NEWER
+    [NoAutoStaticsCleanup]
+#endif
     public static class GGenUnity
     {
         private static readonly List<(GGenSession Session, bool Playing)> Sessions = new List<(GGenSession, bool)>();

@@ -48,6 +48,11 @@ namespace UnityEngine
     }
 }
 
+namespace Unity.Scripting.LifecycleManagement
+{
+    public sealed class NoAutoStaticsCleanupAttribute : System.Attribute { }
+}
+
 namespace UnityEngine.Networking
 {
     public class UnityWebRequestAsyncOperation
