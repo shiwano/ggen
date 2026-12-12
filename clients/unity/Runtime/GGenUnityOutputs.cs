@@ -20,7 +20,14 @@ namespace GGen
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain, linear) { name = image.Name };
             if (!texture.LoadImage(bytes))
             {
-                UnityEngine.Object.Destroy(texture);
+                if (Application.isPlaying)
+                {
+                    UnityEngine.Object.Destroy(texture);
+                }
+                else
+                {
+                    UnityEngine.Object.DestroyImmediate(texture);
+                }
                 throw new IOException($"{image.Path}: not an image Unity decodes");
             }
             return texture;
