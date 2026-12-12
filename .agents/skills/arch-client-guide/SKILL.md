@@ -84,7 +84,8 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 
 - The C# client as a Unity package.
 - `Scripts~/plugins.py` builds `Plugins/`, which git ignores and the npm package holds.
-- `Tests~/` compiles `Runtime/` and `Editor/` against stubs of the Unity API they use.
+- `Tests~/` compiles `Runtime/` and `Editor/` against stubs of the Unity API they use; CI runs only this.
+- With an installed editor, after `Scripts~/plugins.py`, `Unity -batchmode -projectPath Tests~/Host -runTests -testPlatform EditMode` runs the tests of `Tests~/Host` against the fake engine; it exits with 0 when they pass.
 
 ### Unreal
 

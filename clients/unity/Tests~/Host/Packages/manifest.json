@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "io.github.shiwano.ggen.unity": "file:../../..",
+    "com.unity.test-framework": "1.6.0"
+  }
+}

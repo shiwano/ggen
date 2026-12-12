@@ -1,0 +1,7 @@
+/*
+!/.gitignore
+!/Assets/
+!/Packages/
+/Assets/**/*.meta
+/Assets/*.meta
+/Packages/packages-lock.json
