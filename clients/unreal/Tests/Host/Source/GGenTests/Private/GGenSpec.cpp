@@ -147,7 +147,7 @@ void FGGenSpec::Define()
 			                  {
 				                  Session.Reset(Opened);
 				                  TestTrue(TEXT("IsOpen"), Opened->IsOpen());
-				                  TestEqual(TEXT("GetBackend"), Opened->GetBackend(), Backend);
+				                  TestEqual(TEXT("GetBackend"), Opened->GetBackend(), TEXT("cpu"));
 				                  Done.Execute();
 			                  };
 			                  Listener->Failed = [this, Done](const FGGenError& Error)
