@@ -9,3 +9,4 @@ use flake
 
 # export CMAKE_BUILD_PARALLEL_LEVEL=4
 # export HF_TOKEN=""
+# export CIVITAI_TOKEN=""

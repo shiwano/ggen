@@ -39,14 +39,15 @@ class GGen
     # - `download`: `false` downloads neither the binary nor weights. With `url`, only the binary.
     # - `engine`: `fake` runs jobs without an engine or weights.
     # - `hf_token`: passed to the process as `HF_TOKEN`.
+    # - `civitai_token`: passed to the process as `CIVITAI_TOKEN`.
     # - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
     # - `on_download`: called with a `GGen::DownloadProgress` while the binary downloads.
     def open(model_dir: nil, binary_dir: nil, prune_binaries: true, backend: nil, device: nil, download: true,
-             engine: nil, hf_token: nil, url: nil, api_key: nil, on_download: nil)
+             engine: nil, hf_token: nil, civitai_token: nil, url: nil, api_key: nil, on_download: nil)
       relay = !url.nil?
       misplaced = if relay
-                    { model_dir: model_dir, backend: backend, device: device, hf_token: hf_token, engine: engine }
-                      .compact.keys
+                    { model_dir: model_dir, backend: backend, device: device, hf_token: hf_token,
+                      civitai_token: civitai_token, engine: engine }.compact.keys
                   else
                     api_key.nil? ? [] : [:api_key] # : Array[Symbol]
                   end
@@ -62,7 +63,7 @@ class GGen
                     api_key_arguments(["--url", url.to_s], {}, api_key)
                   else
                     local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
-                                                      engine: engine, hf_token: hf_token)
+                                                      engine: engine, hf_token: hf_token, civitai_token: civitai_token)
                   end
       ggen = new(Session.start(resolved.path, args, env))
       return ggen unless block_given?
@@ -81,11 +82,11 @@ class GGen
     # - `port`: `--port`. Defaults to 0, a free port.
     # - `api_key`: the bearer token every request must carry.
     def serve(model_dir: nil, binary_dir: nil, prune_binaries: true, backend: nil, device: nil, download: true,
-              engine: nil, hf_token: nil, host: nil, port: nil, api_key: nil, on_download: nil)
+              engine: nil, hf_token: nil, civitai_token: nil, host: nil, port: nil, api_key: nil, on_download: nil)
       resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries, backend: backend,
                                 download: download, on_download: on_download)
       args, env = local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
-                                                    engine: engine, hf_token: hf_token)
+                                                    engine: engine, hf_token: hf_token, civitai_token: civitai_token)
       args.push("--host", host.to_s) unless host.nil?
       args.push("--port", port.to_s) unless port.nil?
       args, env = api_key_arguments(args, env, api_key)
@@ -114,20 +115,21 @@ class GGen
     # - `backends`, `binary_dir`: given together.
     # - `model_dir`: a path or an array of paths. Defaults to the binary's default.
     # - `hf_token`: passed to the process as `HF_TOKEN`.
+    # - `civitai_token`: passed to the process as `CIVITAI_TOKEN`.
     # - `verify`: computes the SHA-256 of each weight already in `model_dir` instead of trusting its record.
     #
     # An exception raised in the block, or in the calling thread, stops the bundle.
     def bundle(models: nil, platform: nil, backends: nil, binary_dir: nil, model_dir: nil, hf_token: nil,
-               verify: false, &on_progress)
+               civitai_token: nil, verify: false, &on_progress)
       bundle_with({ backend: Binary.relay_backend }, models: models, platform: platform, backends: backends,
-                                                     binary_dir: binary_dir, model_dir: model_dir,
-                                                     hf_token: hf_token, verify: verify, &on_progress)
+                                                     binary_dir: binary_dir, model_dir: model_dir, hf_token: hf_token,
+                                                     civitai_token: civitai_token, verify: verify, &on_progress)
     end
 
     # `bundle`, run by the binary `runner` resolves: its `binary_dir`, `backend`, `releases` and `engine`.
     # @api private
     def bundle_with(runner, models: nil, platform: nil, backends: nil, binary_dir: nil, model_dir: nil,
-                    hf_token: nil, verify: false, &on_progress)
+                    hf_token: nil, civitai_token: nil, verify: false, &on_progress)
       backends = (backends || []).map(&:to_s)
       if binary_dir.nil? != backends.empty?
         raise Error.new("INPUT_INVALID", "binary_dir, backends: only together",
@@ -142,7 +144,7 @@ class GGen
       return nil if models.empty?
 
       GGen.open(binary_dir: runner[:binary_dir], backend: runner[:backend], engine: runner[:engine],
-                model_dir: model_dir, hf_token: hf_token) do |ggen|
+                model_dir: model_dir, hf_token: hf_token, civitai_token: civitai_token) do |ggen|
         any_kind = ggen # : untyped
         models.each do |kind, components|
           any_kind.fetch(kind, components: components, verify: verify) { |progress| on_progress&.call(kind, progress) }
@@ -160,7 +162,7 @@ class GGen
       end
     end
 
-    def local_arguments(backend, download:, model_dir:, device:, engine:, hf_token:)
+    def local_arguments(backend, download:, model_dir:, device:, engine:, hf_token:, civitai_token:)
       args = [] # : Array[String]
       env = {} # : Hash[String, String]
       [model_dir].flatten.compact.each { |dir| args.push("--model-dir", dir.to_s) }
@@ -169,6 +171,7 @@ class GGen
       args.push("--engine", engine.to_s) unless engine.nil?
       args.push("--offline") if download == false
       env["HF_TOKEN"] = hf_token.to_s unless hf_token.nil?
+      env["CIVITAI_TOKEN"] = civitai_token.to_s unless civitai_token.nil?
       [args, env]
     end
 

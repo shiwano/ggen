@@ -54,6 +54,9 @@ public final class GGen implements AutoCloseable {
       if (options.hfToken != null) {
         misplaced.add("hfToken");
       }
+      if (options.civitaiToken != null) {
+        misplaced.add("civitaiToken");
+      }
       if (options.engine != null) {
         misplaced.add("engine");
       }
@@ -161,6 +164,9 @@ public final class GGen implements AutoCloseable {
     }
     if (o.hfToken != null) {
       options.hfToken(o.hfToken);
+    }
+    if (o.civitaiToken != null) {
+      options.civitaiToken(o.civitaiToken);
     }
     try (GGen g = open(options)) {
       for (GGenModel model : o.models) {

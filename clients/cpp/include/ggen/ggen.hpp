@@ -190,9 +190,10 @@ class Job {
 // `backend`, or `auto`, runs the first of cuda, rocm, vulkan and cpu whose device `GGen::devices`
 // lists; Metal on macOS arm64. `device` is the index of a device of the backend. `download = false`
 // downloads neither the binary nor weights; with `url`, only the binary. `engine = "fake"` runs
-// jobs without an engine or weights. `hf_token` is passed to the process as `HF_TOKEN`. `url` and
-// `api_key` name a `ggen serve` to relay jobs to. `on_download` receives the progress of a binary
-// download. A stop request on `stop_token` stops the download and the start.
+// jobs without an engine or weights. `hf_token` is passed to the process as `HF_TOKEN`, and
+// `civitai_token` as `CIVITAI_TOKEN`. `url` and `api_key` name a `ggen serve` to relay jobs to.
+// `on_download` receives the progress of a binary download. A stop request on `stop_token` stops
+// the download and the start.
 struct Options {
   std::vector<std::filesystem::path> model_dirs{};
   std::filesystem::path binary_dir{};
@@ -206,6 +207,7 @@ struct Options {
   std::function<void(const DownloadProgress&)> on_download{};
   std::stop_token stop_token{};
   bool prune_binaries = true;
+  std::optional<std::string> civitai_token{};
 };
 
 // Runs a `ggen serve` of this machine, with the options of a local `Options`. `host`, an IP
@@ -225,6 +227,7 @@ struct ServeOptions {
   std::function<void(const DownloadProgress&)> on_download{};
   std::stop_token stop_token{};
   bool prune_binaries = true;
+  std::optional<std::string> civitai_token{};
 };
 
 struct DevicesOptions {
@@ -248,9 +251,9 @@ struct Model {
 // the binary's default. With `binary_dir`, the binaries of `backends` for `platform`,
 // `linux-x86_64`, `windows-x86_64` or `darwin-arm64`, defaulting to this machine's, go to
 // `<binary_dir>/<server_version>`; the two come together. `hf_token` is passed to the process as
-// `HF_TOKEN`. `on_progress` receives the progress of each fetch with its kind. A stop request on
-// `stop_token` stops the bundle. `verify` computes the SHA-256 of each weight already in
-// `model_dirs` instead of trusting its record.
+// `HF_TOKEN`, and `civitai_token` as `CIVITAI_TOKEN`. `on_progress` receives the progress of each
+// fetch with its kind. A stop request on `stop_token` stops the bundle. `verify` computes the
+// SHA-256 of each weight already in `model_dirs` instead of trusting its record.
 struct BundleOptions {
   std::vector<Model> models{};
   std::string platform{};
@@ -261,6 +264,7 @@ struct BundleOptions {
   std::function<void(const std::string& kind, const Progress&)> on_progress{};
   std::stop_token stop_token{};
   bool verify = false;
+  std::optional<std::string> civitai_token{};
 };
 
 // One `ggen serve` process, which lives until `close`, destruction or its own exit.

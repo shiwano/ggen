@@ -176,6 +176,7 @@ ggen::Options Convert(const FGGenOptions& Options)
 	Converted.download = Options.bDownload;
 	Converted.engine = ToUtf8(Options.Engine);
 	Converted.hf_token = Optional(Options.HfToken);
+	Converted.civitai_token = Optional(Options.CivitaiToken);
 	Converted.url = Optional(Options.Url);
 	Converted.api_key = Optional(Options.ApiKey);
 	return Converted;
@@ -306,6 +307,7 @@ FGGenCancellation UGGenSession::Bundle(const FGGenBundleOptions& Options, TFunct
 	}
 	Arguments.model_dirs.push_back(ToPath(Options.ModelDir.IsEmpty() ? BundledModelDir() : Options.ModelDir));
 	Arguments.hf_token = Optional(Options.HfToken);
+	Arguments.civitai_token = Optional(Options.CivitaiToken);
 	Arguments.verify = Options.bVerify;
 	Arguments.stop_token = Stop->Source.get_token();
 	if (OnProgress)

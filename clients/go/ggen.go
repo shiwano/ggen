@@ -31,6 +31,7 @@ type options struct {
 	download     bool
 	engine       string
 	hfToken      *string
+	civitaiToken *string
 	url          string
 	apiKey       *string
 	host         string
@@ -90,6 +91,11 @@ func WithHFToken(token string) Option {
 	return func(o *options) { o.hfToken = &token; o.mark("hfToken") }
 }
 
+// WithCivitaiToken passes token to the process as CIVITAI_TOKEN.
+func WithCivitaiToken(token string) Option {
+	return func(o *options) { o.civitaiToken = &token; o.mark("civitaiToken") }
+}
+
 // WithURL relays jobs to the `ggen serve` at url through the CPU binary, Metal's on macOS arm64.
 func WithURL(url string) Option { return func(o *options) { o.url = url } }
 
@@ -141,7 +147,7 @@ func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 	}
 	relay := o.url != ""
 	var misplaced []string
-	for _, name := range []string{"modelDir", "backend", "device", "hfToken", "engine", "apiKey"} {
+	for _, name := range []string{"modelDir", "backend", "device", "hfToken", "civitaiToken", "engine", "apiKey"} {
 		if slices.Contains(o.set, name) && relay == (name != "apiKey") {
 			misplaced = append(misplaced, name)
 		}
@@ -204,6 +210,9 @@ func (o *options) localArgs(backend string) (args, env []string) {
 	if o.hfToken != nil {
 		env = append(env, "HF_TOKEN="+*o.hfToken)
 	}
+	if o.civitaiToken != nil {
+		env = append(env, "CIVITAI_TOKEN="+*o.civitaiToken)
+	}
 	return args, env
 }
 
@@ -228,6 +237,8 @@ type BundleOptions struct {
 	ModelDirs []string
 	// HFToken is passed to the process as HF_TOKEN.
 	HFToken string
+	// CivitaiToken is passed to the process as CIVITAI_TOKEN.
+	CivitaiToken string
 	// Verify computes the SHA-256 of each weight already in ModelDirs instead of trusting its record.
 	Verify     bool
 	OnProgress func(kind string, progress Progress)
@@ -286,6 +297,9 @@ func bundle(ctx context.Context, o BundleOptions, runner bundleRunner) (err erro
 	}
 	if o.HFToken != "" {
 		opts = append(opts, WithHFToken(o.HFToken))
+	}
+	if o.CivitaiToken != "" {
+		opts = append(opts, WithCivitaiToken(o.CivitaiToken))
 	}
 	g, err := Open(ctx, opts...)
 	if err != nil {

@@ -292,7 +292,7 @@ await ggen.fetch("krea2/image.generate", {
 });
 ```
 
-Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set.
+Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`, need its terms accepted on Hugging Face and `HF_TOKEN` set. Weights on Civitai (`https://civitai.com/api/download/models/<versionId>`, or `civitai.red`) that require a login need `CIVITAI_TOKEN` set to a Civitai API key.
 
 ## Custom weights and LoRAs
 

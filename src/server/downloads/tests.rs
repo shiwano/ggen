@@ -338,6 +338,39 @@ fn names_the_gated_hugging_face_repository() {
 }
 
 #[test]
+fn a_civitai_url_token_takes_precedence() {
+    assert_eq!(
+        token_var("https://civitai.red/api/download/models/1"),
+        Some("CIVITAI_TOKEN")
+    );
+    assert_eq!(
+        hub_token("https://civitai.com/api/download/models/1?token=abc"),
+        None
+    );
+    assert_eq!(token_var("https://example.com/?token=abc"), None);
+}
+
+#[test]
+fn names_the_civitai_token() {
+    let url = "https://civitai.com/api/download/models/1190596?token=secret";
+    let headers = ureq::http::HeaderMap::new();
+    assert_eq!(
+        refused(url, 401, &headers),
+        "https://civitai.com/api/download/models/1190596 was refused with HTTP status 401: \
+         if it requires a Civitai login, set CIVITAI_TOKEN to an API key"
+    );
+    assert_eq!(refused(url, 404, &headers), "HTTP status 404");
+    assert!(
+        refused("https://civitai.red/api/download/models/1", 401, &headers)
+            .contains("set CIVITAI_TOKEN")
+    );
+    assert_eq!(
+        refused("http://civitai.com/api/download/models/1", 401, &headers),
+        "HTTP status 401"
+    );
+}
+
+#[test]
 fn rehashing_a_partial_file_can_be_cancelled() {
     let client = Agent::config_builder().proxy(None).build().new_agent();
     let mut file = tempfile::tempfile().unwrap();

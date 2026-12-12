@@ -133,6 +133,7 @@ std::vector<std::string> local_args(const O& options, const std::string& backend
   if (!options.engine.empty()) args.insert(args.end(), {"--engine", options.engine});
   if (!options.download) args.push_back("--offline");
   if (options.hf_token) env.emplace_back("HF_TOKEN", *options.hf_token);
+  if (options.civitai_token) env.emplace_back("CIVITAI_TOKEN", *options.civitai_token);
   return args;
 }
 
@@ -151,6 +152,7 @@ GGen GGen::open(Options options) {
     if (!options.backend.empty()) misplaced.push_back("backend");
     if (options.device) misplaced.push_back("device");
     if (options.hf_token) misplaced.push_back("hf_token");
+    if (options.civitai_token) misplaced.push_back("civitai_token");
     if (!options.engine.empty()) misplaced.push_back("engine");
   } else if (options.api_key) {
     misplaced.push_back("api_key");
@@ -229,6 +231,7 @@ void detail::bundle(BundleOptions options, const BundleRunner& runner) {
   open.engine = runner.engine;
   open.model_dirs = std::move(options.model_dirs);
   open.hf_token = std::move(options.hf_token);
+  open.civitai_token = std::move(options.civitai_token);
   open.stop_token = stop;
   auto ggen = GGen::open(std::move(open));
   for (const auto& model : options.models) {

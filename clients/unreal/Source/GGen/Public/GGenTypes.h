@@ -77,8 +77,8 @@ struct GGEN_API FGGenDownloadProgress
  * cuda, rocm, vulkan and cpu with a device; Metal on macOS. Device -1 is the
  * backend's default. Without bDownload, neither the binary nor weights are
  * downloaded. Engine "fake" runs jobs without an engine or weights. HfToken is
- * passed to ggen as HF_TOKEN. Url and ApiKey name a ggen serve to relay jobs
- * to.
+ * passed to ggen as HF_TOKEN, and CivitaiToken as CIVITAI_TOKEN. Url and
+ * ApiKey name a ggen serve to relay jobs to.
  */
 USTRUCT(BlueprintType)
 struct GGEN_API FGGenOptions
@@ -108,6 +108,9 @@ struct GGEN_API FGGenOptions
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString HfToken;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString CivitaiToken;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString Url;
@@ -254,6 +257,9 @@ struct GGEN_API FGGenBundleOptions
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString HfToken;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	FString CivitaiToken;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	bool bVerify = false;

@@ -111,6 +111,8 @@ export interface GGenLocalOptions extends GGenBaseOptions {
   device?: number | undefined;
   /** Passed to the process as `HF_TOKEN`. */
   hfToken?: string | undefined;
+  /** Passed to the process as `CIVITAI_TOKEN`. */
+  civitaiToken?: string | undefined;
   /** `fake` runs jobs without an engine or weights, as `--engine fake`. */
   engine?: "native" | "fake" | undefined;
   url?: undefined;
@@ -126,6 +128,7 @@ export interface GGenRelayOptions extends GGenBaseOptions {
   backend?: undefined;
   device?: undefined;
   hfToken?: undefined;
+  civitaiToken?: undefined;
   engine?: undefined;
 }
 
@@ -159,6 +162,8 @@ export interface GGenBundleOptions {
   modelDir?: string | readonly string[] | undefined;
   /** Passed to the process as `HF_TOKEN`. */
   hfToken?: string | undefined;
+  /** Passed to the process as `CIVITAI_TOKEN`. */
+  civitaiToken?: string | undefined;
   /** Computes the SHA-256 of each weight already in `modelDir` instead of trusting its record. */
   verify?: boolean | undefined;
   onProgress?: ((kind: GGenKind, progress: GGenProgress) => void) | undefined;
@@ -178,7 +183,7 @@ export class GGen implements AsyncDisposable {
   static async open(options: GGenOptions = {}): Promise<GGen> {
     const relay = options.url !== undefined;
     const keys = relay
-      ? (["modelDir", "backend", "device", "hfToken", "engine"] as const)
+      ? (["modelDir", "backend", "device", "hfToken", "civitaiToken", "engine"] as const)
       : (["apiKey"] as const);
     const misplaced = keys.filter((key) => options[key] !== undefined);
     if (misplaced.length > 0) {
@@ -349,6 +354,7 @@ export async function bundle(
     engine: runner.engine,
     modelDir: options.modelDir,
     hfToken: options.hfToken,
+    civitaiToken: options.civitaiToken,
   });
   try {
     for (const { kind, components } of models) {
@@ -384,6 +390,7 @@ function localArgs(
   if (options.engine !== undefined) args.push("--engine", options.engine);
   if (options.download === false) args.push("--offline");
   if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
+  if (options.civitaiToken !== undefined) env.CIVITAI_TOKEN = options.civitaiToken;
   return args;
 }
 

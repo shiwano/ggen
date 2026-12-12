@@ -78,6 +78,7 @@ pub struct Builder {
     download: bool,
     engine: Option<String>,
     hf_token: Option<String>,
+    civitai_token: Option<String>,
     url: Option<String>,
     api_key: Option<String>,
     host: Option<String>,
@@ -97,6 +98,7 @@ impl Default for Builder {
             download: true,
             engine: None,
             hf_token: None,
+            civitai_token: None,
             url: None,
             api_key: None,
             host: None,
@@ -155,6 +157,12 @@ impl Builder {
     /// Passes `token` to the process as `HF_TOKEN`.
     pub fn hf_token(mut self, token: impl Into<String>) -> Self {
         self.hf_token = Some(token.into());
+        self
+    }
+
+    /// Passes `token` to the process as `CIVITAI_TOKEN`.
+    pub fn civitai_token(mut self, token: impl Into<String>) -> Self {
+        self.civitai_token = Some(token.into());
         self
     }
 
@@ -223,6 +231,7 @@ impl Builder {
             ("backend", self.backend.is_some()),
             ("device", self.device.is_some()),
             ("hfToken", self.hf_token.is_some()),
+            ("civitaiToken", self.civitai_token.is_some()),
             ("engine", self.engine.is_some()),
             ("apiKey", self.api_key.is_some()),
         ];
@@ -302,6 +311,9 @@ impl Builder {
         if let Some(token) = &self.hf_token {
             env.push(("HF_TOKEN", token.clone()));
         }
+        if let Some(token) = &self.civitai_token {
+            env.push(("CIVITAI_TOKEN", token.clone()));
+        }
         args
     }
 
@@ -346,6 +358,7 @@ impl GGen {
             binary_dir: None,
             model_dirs: Vec::new(),
             hf_token: None,
+            civitai_token: None,
             verify: false,
             on_progress: None,
         }
@@ -400,6 +413,7 @@ pub struct Bundle<'a> {
     binary_dir: Option<PathBuf>,
     model_dirs: Vec<PathBuf>,
     hf_token: Option<String>,
+    civitai_token: Option<String>,
     verify: bool,
     on_progress: Option<FamilyCallback<'a>>,
 }
@@ -453,6 +467,12 @@ impl<'a> Bundle<'a> {
         self
     }
 
+    /// Passes `token` to the process as `CIVITAI_TOKEN`.
+    pub fn civitai_token(mut self, token: impl Into<String>) -> Self {
+        self.civitai_token = Some(token.into());
+        self
+    }
+
     /// Computes the SHA-256 of each weight already in the model dir instead of trusting its
     /// record.
     pub fn verify(mut self, verify: bool) -> Self {
@@ -475,6 +495,7 @@ impl<'a> Bundle<'a> {
             binary_dir,
             model_dirs,
             hf_token,
+            civitai_token,
             verify,
             mut on_progress,
         } = self;
@@ -518,6 +539,7 @@ impl<'a> Bundle<'a> {
             backend: Some(backend),
             engine: runner.engine,
             hf_token,
+            civitai_token,
             releases: runner.releases,
             ..Builder::default()
         }
@@ -561,6 +583,7 @@ impl fmt::Debug for Bundle<'_> {
             .field("binary_dir", &self.binary_dir)
             .field("model_dirs", &self.model_dirs)
             .field("hf_token", &self.hf_token.as_ref().map(|_| "…"))
+            .field("civitai_token", &self.civitai_token.as_ref().map(|_| "…"))
             .field("verify", &self.verify)
             .finish_non_exhaustive()
     }
@@ -704,6 +727,7 @@ impl fmt::Debug for Builder {
             .field("download", &self.download)
             .field("engine", &self.engine)
             .field("hf_token", &redacted(&self.hf_token))
+            .field("civitai_token", &redacted(&self.civitai_token))
             .field("url", &self.url)
             .field("api_key", &redacted(&self.api_key))
             .field("host", &self.host)

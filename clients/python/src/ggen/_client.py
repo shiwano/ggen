@@ -27,7 +27,7 @@ ProgressCallback = Callable[[Progress], object]
 LogCallback = Callable[[LogRecord], object]
 PathLike = str | os.PathLike[str]
 
-_LOCAL_OPTIONS = ("model_dir", "backend", "device", "hf_token", "engine")
+_LOCAL_OPTIONS = ("model_dir", "backend", "device", "hf_token", "civitai_token", "engine")
 
 
 class _Options:
@@ -42,6 +42,7 @@ class _Options:
         download: bool,
         engine: str | None,
         hf_token: str | None,
+        civitai_token: str | None,
         url: str | None,
         api_key: str | None,
         on_download: Callable[[DownloadProgress], object] | None,
@@ -51,6 +52,7 @@ class _Options:
             "backend": backend,
             "device": device,
             "hf_token": hf_token,
+            "civitai_token": civitai_token,
             "engine": engine,
         }
         relay = url is not None
@@ -70,6 +72,7 @@ class _Options:
         self._device = device
         self._engine = engine
         self._hf_token = hf_token
+        self._civitai_token = civitai_token
         self._url = url
         self._api_key = api_key
 
@@ -99,6 +102,8 @@ class _Options:
             args.append("--offline")
         if self._hf_token is not None:
             env["HF_TOKEN"] = self._hf_token
+        if self._civitai_token is not None:
+            env["CIVITAI_TOKEN"] = self._civitai_token
         return args, env
 
     def resolve(self, stop: threading.Event | None = None) -> tuple[binary.Resolved, list[str], dict[str, str]]:
@@ -563,6 +568,7 @@ def open(
     download: bool = True,
     engine: str | None = None,
     hf_token: str | None = None,
+    civitai_token: str | None = None,
     url: str | None = None,
     api_key: str | None = None,
     on_download: Callable[[DownloadProgress], object] | None = None,
@@ -579,6 +585,7 @@ def open(
     - `download`: `False` downloads neither the binary nor weights. With `url`, only the binary.
     - `engine`: `fake` runs jobs without an engine or weights.
     - `hf_token`: passed to the process as `HF_TOKEN`.
+    - `civitai_token`: passed to the process as `CIVITAI_TOKEN`.
     - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
     - `on_download`: called with a `DownloadProgress` while the binary downloads.
     """
@@ -591,6 +598,7 @@ def open(
         download=download,
         engine=engine,
         hf_token=hf_token,
+        civitai_token=civitai_token,
         url=url,
         api_key=api_key,
         on_download=on_download,
@@ -608,6 +616,7 @@ def serve(
     download: bool = True,
     engine: str | None = None,
     hf_token: str | None = None,
+    civitai_token: str | None = None,
     host: str | None = None,
     port: int | None = None,
     api_key: str | None = None,
@@ -630,6 +639,7 @@ def serve(
             download=download,
             engine=engine,
             hf_token=hf_token,
+            civitai_token=civitai_token,
             url=None,
             api_key=None,
             on_download=on_download,
@@ -749,6 +759,7 @@ def open_async(
     download: bool = True,
     engine: str | None = None,
     hf_token: str | None = None,
+    civitai_token: str | None = None,
     url: str | None = None,
     api_key: str | None = None,
     on_download: Callable[[DownloadProgress], object] | None = None,
@@ -766,6 +777,7 @@ def open_async(
             download=download,
             engine=engine,
             hf_token=hf_token,
+            civitai_token=civitai_token,
             url=url,
             api_key=api_key,
             on_download=on_download,
@@ -813,6 +825,7 @@ def serve_async(
     download: bool = True,
     engine: str | None = None,
     hf_token: str | None = None,
+    civitai_token: str | None = None,
     host: str | None = None,
     port: int | None = None,
     api_key: str | None = None,
@@ -832,6 +845,7 @@ def serve_async(
                 download=download,
                 engine=engine,
                 hf_token=hf_token,
+                civitai_token=civitai_token,
                 url=None,
                 api_key=None,
                 on_download=on_download,
@@ -867,6 +881,7 @@ def bundle(
     binary_dir: PathLike | None = None,
     model_dir: PathLike | Sequence[PathLike] | None = None,
     hf_token: str | None = None,
+    civitai_token: str | None = None,
     verify: bool = False,
     on_progress: Callable[[Kind, Progress], object] | None = None,
 ) -> None:
@@ -878,6 +893,7 @@ def bundle(
     - `backends`, `binary_dir`: given together, or neither.
     - `model_dir`: a path or a list of paths. Defaults to the binary's default, `~/.cache/ggen/models`.
     - `hf_token`: passed to the process as `HF_TOKEN`.
+    - `civitai_token`: passed to the process as `CIVITAI_TOKEN`.
     - `verify`: computes the SHA-256 of each weight already in `model_dir` instead of trusting its record.
     - `on_progress`: called with the kind and its `Progress` while its weights download.
     """
@@ -888,6 +904,7 @@ def bundle(
         binary_dir=binary_dir,
         model_dir=model_dir,
         hf_token=hf_token,
+        civitai_token=civitai_token,
         verify=verify,
         on_progress=on_progress,
         runner=_Runner(backend=binary.relay_backend()),
@@ -912,6 +929,7 @@ def _bundle(
     binary_dir: PathLike | None,
     model_dir: PathLike | Sequence[PathLike] | None,
     hf_token: str | None,
+    civitai_token: str | None,
     verify: bool,
     on_progress: Callable[[Kind, Progress], object] | None,
     runner: _Runner,
@@ -937,6 +955,7 @@ def _bundle(
         engine=runner.engine,
         model_dir=model_dir,
         hf_token=hf_token,
+        civitai_token=civitai_token,
     ) as g:
         for model in models:
             kind, components = (model, None) if isinstance(model, str) else (model["kind"], model.get("components"))

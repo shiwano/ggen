@@ -20,6 +20,7 @@ abstract class LocalOptions<T extends LocalOptions<T>> {
   boolean download = true;
   String engine;
   String hfToken;
+  String civitaiToken;
   String apiKey;
   Consumer<GGenDownloadProgress> onDownload;
   String releases;
@@ -85,6 +86,12 @@ abstract class LocalOptions<T extends LocalOptions<T>> {
     return self();
   }
 
+  /** Passes {@code civitaiToken} to the process as {@code CIVITAI_TOKEN}. */
+  public final T civitaiToken(String civitaiToken) {
+    this.civitaiToken = civitaiToken;
+    return self();
+  }
+
   /** Calls {@code onDownload} while the binary downloads. */
   public final T onDownload(Consumer<GGenDownloadProgress> onDownload) {
     this.onDownload = onDownload;
@@ -123,6 +130,9 @@ abstract class LocalOptions<T extends LocalOptions<T>> {
     }
     if (hfToken != null) {
       env.put("HF_TOKEN", hfToken);
+    }
+    if (civitaiToken != null) {
+      env.put("CIVITAI_TOKEN", civitaiToken);
     }
   }
 }

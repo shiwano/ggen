@@ -32,6 +32,9 @@ public sealed class GGenOptions
     /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
     public string? HfToken { get; set; }
 
+    /// <summary>Passed to the process as <c>CIVITAI_TOKEN</c>.</summary>
+    public string? CivitaiToken { get; set; }
+
     /// <summary>Relays jobs to the <c>ggen serve</c> at this URL through the CPU binary, Metal's on macOS arm64.</summary>
     public string? Url { get; set; }
 
@@ -76,6 +79,9 @@ public sealed class GGenServeOptions
     /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
     public string? HfToken { get; set; }
 
+    /// <summary>Passed to the process as <c>CIVITAI_TOKEN</c>.</summary>
+    public string? CivitaiToken { get; set; }
+
     /// <summary>Reports the download of the binary.</summary>
     public IProgress<GGenDownloadProgress>? DownloadProgress { get; set; }
 
@@ -98,6 +104,7 @@ public sealed class GGenServeOptions
         Download = Download,
         Engine = Engine,
         HfToken = HfToken,
+        CivitaiToken = CivitaiToken,
         DownloadProgress = DownloadProgress,
     };
 }
@@ -134,6 +141,9 @@ public sealed class GGenBundleOptions
 
     /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
     public string? HfToken { get; set; }
+
+    /// <summary>Passed to the process as <c>CIVITAI_TOKEN</c>.</summary>
+    public string? CivitaiToken { get; set; }
 
     /// <summary>Computes the SHA-256 of each weight already in <see cref="ModelDirs"/> instead of trusting its record.</summary>
     public bool Verify { get; set; }
@@ -201,6 +211,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
             ("backend", options.Backend != null),
             ("device", options.Device != null),
             ("hfToken", options.HfToken != null),
+            ("civitaiToken", options.CivitaiToken != null),
             ("engine", options.Engine != null),
             ("apiKey", options.ApiKey != null),
         };
@@ -286,6 +297,10 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         {
             env["HF_TOKEN"] = options.HfToken;
         }
+        if (options.CivitaiToken != null)
+        {
+            env["CIVITAI_TOKEN"] = options.CivitaiToken;
+        }
         return args;
     }
 
@@ -330,6 +345,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
             Engine = runner.Engine,
             ModelDirs = options.ModelDirs.ToList(),
             HfToken = options.HfToken,
+            CivitaiToken = options.CivitaiToken,
             Releases = runner.Releases,
         };
         var session = await OpenAsync(open, cancellationToken).ConfigureAwait(false);

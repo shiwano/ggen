@@ -82,6 +82,7 @@ namespace GGen
             Download = false,
             Engine = options.Engine,
             HfToken = options.HfToken,
+            CivitaiToken = options.CivitaiToken,
             ApiKey = options.ApiKey,
             DownloadProgress = options.DownloadProgress,
         };

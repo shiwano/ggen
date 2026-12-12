@@ -37,6 +37,7 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 | `download`      | `true`               | `--offline` when `false`                             |
 | `engine`        | `native`             | `--engine`                                           |
 | `hfToken`       |                      | the `HF_TOKEN` environment variable                  |
+| `civitaiToken`  |                      | the `CIVITAI_TOKEN` environment variable             |
 | `url`           |                      | `--url`; the binary is cpu's, metal's on macOS arm64 |
 | `apiKey`        |                      | the `GGEN_API_KEY` environment variable              |
 
@@ -69,7 +70,7 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 ## Jobs
 
 - `generate(kind, {inputs, params, formats, components})` and `fetch(kind, {components, verify})` submit a job and return when it ends; several may run at once. `fetch` sends `{"kind": "fetch", "model": {"kind", "components"}}`, with `"verify": true` when `verify` is set. A file input is a path, sent as `{"path": ...}`.
-- `bundle({models, platform, backends, binaryDir, modelDir, hfToken, verify})`, static, runs `ggen bundle --binary-dir --platform --backend --manifest <base>/v<version>/manifest.json` when `binaryDir` is given, then fetches each of `models`, a kind or `{kind, components}`, with `verify` in a session; both with the CPU binary, Metal's on macOS arm64. `binaryDir` and `backends` without the other are refused as `INPUT_INVALID`; a failed `ggen bundle` is `BINARY_UNAVAILABLE` with its last stderr line, without `Error: `, as the message, or with the exit status when stderr is empty. Progress names the kind.
+- `bundle({models, platform, backends, binaryDir, modelDir, hfToken, civitaiToken, verify})`, static, runs `ggen bundle --binary-dir --platform --backend --manifest <base>/v<version>/manifest.json` when `binaryDir` is given, then fetches each of `models`, a kind or `{kind, components}`, with `verify` in a session; both with the CPU binary, Metal's on macOS arm64. `binaryDir` and `backends` without the other are refused as `INPUT_INVALID`; a failed `ggen bundle` is `BINARY_UNAVAILABLE` with its last stderr line, without `Error: `, as the message, or with the exit status when stderr is empty. Progress names the kind.
 - Progress is each `status` event: `status`, `queuePosition`, `fraction`. Each log record is reported as it is added.
 - The result maps output names to outputs, with `request`, the request as run, which holds the filled-in `params.seed`. An output has `file`, a temporary file valid until `close`, its bytes, a stream, `save(path)`, and the metadata of its schema; `images` has `items`.
 - Errors are one class, `GGenError`, with `code`: the server's `ErrorCode` with `field` and `log`, `BINARY_UNAVAILABLE` or `PROCESS_EXITED` with the child's last stderr. Cancellation follows the language's convention.

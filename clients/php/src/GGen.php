@@ -49,6 +49,7 @@ final class GGen
      * @param (callable(DownloadProgress): void)|null $onDownload    called while the binary downloads
      * @param bool                                    $pruneBinaries `false` keeps the other versions' directories in
      *                                                               `binaryDir` after downloading a binary
+     * @param string|null                             $civitaiToken  passed to the process as `CIVITAI_TOKEN`
      */
     public static function open(
         string|array|null $modelDir = null,
@@ -62,11 +63,12 @@ final class GGen
         ?string $apiKey = null,
         ?callable $onDownload = null,
         bool $pruneBinaries = true,
+        ?string $civitaiToken = null,
     ): self {
         $relay = $url !== null;
         $misplaced = $relay
             ? array_keys(array_filter(
-                ['modelDir' => $modelDir, 'backend' => $backend, 'device' => $device, 'hfToken' => $hfToken, 'engine' => $engine],
+                ['modelDir' => $modelDir, 'backend' => $backend, 'device' => $device, 'hfToken' => $hfToken, 'civitaiToken' => $civitaiToken, 'engine' => $engine],
                 static fn(mixed $value): bool => $value !== null,
             ))
             : ($apiKey === null ? [] : ['apiKey']);
@@ -88,7 +90,7 @@ final class GGen
                 $env['GGEN_API_KEY'] = $apiKey;
             }
         } else {
-            $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $env);
+            $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $civitaiToken, $env);
         }
 
         return new self(Session::start($resolved['path'], $args, $env));
@@ -119,13 +121,14 @@ final class GGen
         ?string $apiKey = null,
         ?callable $onDownload = null,
         bool $pruneBinaries = true,
+        ?string $civitaiToken = null,
     ): GGenServer {
         if ($apiKey === '') {
             throw new GGenException('INPUT_INVALID', 'apiKey: empty', 'apiKey');
         }
         $resolved = Binary::resolve($binaryDir, $backend, $download, $onDownload, pruneBinaries: $pruneBinaries);
         $env = [];
-        $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $env);
+        $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $civitaiToken, $env);
         if ($host !== null) {
             array_push($args, '--host', $host);
         }
@@ -165,6 +168,7 @@ final class GGen
      * @param (callable(string, Progress): void)|null $onProgress receives the kind and each `Progress` of its fetch
      * @param bool                                    $verify     computes the SHA-256 of each weight already in `modelDir`
      *                                                            instead of trusting its record
+     * @param string|null                             $civitaiToken passed to the process as `CIVITAI_TOKEN`
      *
      * @throws GGenException `CANCELLED` once `cancellation` is cancelled
      */
@@ -178,8 +182,9 @@ final class GGen
         ?callable $onProgress = null,
         ?Cancellation $cancellation = null,
         bool $verify = false,
+        ?string $civitaiToken = null,
     ): void {
-        Bundle::run(['backend' => Binary::relayBackend()], $models, $platform, $backends, $binaryDir, $modelDir, $hfToken, $onProgress, $cancellation, $verify);
+        Bundle::run(['backend' => Binary::relayBackend()], $models, $platform, $backends, $binaryDir, $modelDir, $hfToken, $onProgress, $cancellation, $verify, $civitaiToken);
     }
 
     /**
@@ -335,6 +340,7 @@ final class GGen
         bool $download,
         ?string $engine,
         ?string $hfToken,
+        ?string $civitaiToken,
         array &$env,
     ): array {
         $args = [];
@@ -353,6 +359,9 @@ final class GGen
         }
         if ($hfToken !== null) {
             $env['HF_TOKEN'] = $hfToken;
+        }
+        if ($civitaiToken !== null) {
+            $env['CIVITAI_TOKEN'] = $civitaiToken;
         }
 
         return $args;

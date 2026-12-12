@@ -13,6 +13,7 @@ public final class GGenBundleOptions {
   Path binaryDir;
   List<Path> modelDirs;
   String hfToken;
+  String civitaiToken;
   boolean verify;
   Consumer<GGenBundleProgress> onProgress;
 
@@ -66,6 +67,12 @@ public final class GGenBundleOptions {
   /** Passes {@code hfToken} to the process as {@code HF_TOKEN}. */
   public GGenBundleOptions hfToken(String hfToken) {
     this.hfToken = hfToken;
+    return this;
+  }
+
+  /** Passes {@code civitaiToken} to the process as {@code CIVITAI_TOKEN}. */
+  public GGenBundleOptions civitaiToken(String civitaiToken) {
+    this.civitaiToken = civitaiToken;
     return this;
   }
 

@@ -34,11 +34,28 @@ fn agent() -> Agent {
         .new_agent()
 }
 
-fn hub_token(url: &str) -> Option<String> {
-    url::Url::parse(url)
+fn token_var(url: &str) -> Option<&'static str> {
+    let url = url::Url::parse(url)
         .ok()
-        .filter(|u| u.scheme() == "https" && u.host_str() == Some("huggingface.co"))
-        .and_then(|_| std::env::var("HF_TOKEN").ok())
+        .filter(|u| u.scheme() == "https")?;
+    match url.host_str()? {
+        "huggingface.co" => Some("HF_TOKEN"),
+        "civitai.com" | "civitai.red" => Some("CIVITAI_TOKEN"),
+        _ => None,
+    }
+}
+
+fn hub_token(url: &str) -> Option<String> {
+    let var = token_var(url)?;
+    let query_token = var == "CIVITAI_TOKEN"
+        && url::Url::parse(url)
+            .ok()?
+            .query_pairs()
+            .any(|(key, value)| key == "token" && !value.is_empty());
+    if query_token {
+        return None;
+    }
+    std::env::var(var).ok()
 }
 
 pub(super) fn fetch(
@@ -106,31 +123,62 @@ pub(super) fn redacted(url: &str) -> String {
     url.to_string()
 }
 
-/// The size of the file at `url`, from a HEAD request.
+/// The size of the file at `url`, from a HEAD request, else on Civitai, whose
+/// HEAD does not reach the file, from the first byte's range.
 fn size(url: &str) -> Option<u64> {
-    let mut request = agent()
-        .head(url)
-        .config()
-        .http_status_as_error(false)
-        .build()
-        .header("Accept-Encoding", "identity");
-    if let Some(token) = hub_token(url) {
-        request = request.header("Authorization", format!("Bearer {token}"));
+    let token = hub_token(url);
+    let authorized = |request: ureq::RequestBuilder<_>| match &token {
+        Some(token) => request.header("Authorization", format!("Bearer {token}")),
+        None => request,
+    };
+    let unencoded = |headers: &ureq::http::HeaderMap| {
+        headers
+            .get("content-encoding")
+            .is_none_or(|encoding| encoding == "identity")
+    };
+    let head = authorized(
+        agent()
+            .head(url)
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .header("Accept-Encoding", "identity"),
+    )
+    .call()
+    .ok()
+    .filter(|response| response.status().is_success() && unencoded(response.headers()))
+    .and_then(|response| {
+        let headers = response.headers();
+        ["x-linked-size", "content-length"]
+            .into_iter()
+            .find_map(|name| headers.get(name)?.to_str().ok()?.parse().ok())
+    });
+    if let Some(size) = head.filter(|&size| size > 0) {
+        return Some(size);
     }
-    let response = request.call().ok()?;
-    if !response.status().is_success() {
+    if token_var(url) != Some("CIVITAI_TOKEN") {
         return None;
     }
-    let headers = response.headers();
-    if headers
-        .get("content-encoding")
-        .is_some_and(|encoding| encoding != "identity")
-    {
-        return None;
-    }
-    ["x-linked-size", "content-length"]
-        .into_iter()
-        .find_map(|name| headers.get(name)?.to_str().ok()?.parse().ok())
+    let response = authorized(
+        agent()
+            .get(url)
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .header("Accept-Encoding", "identity")
+            .header("Range", "bytes=0-0"),
+    )
+    .call()
+    .ok()
+    .filter(|response| response.status() == 206 && unencoded(response.headers()))?;
+    response
+        .headers()
+        .get("content-range")?
+        .to_str()
+        .ok()?
+        .strip_prefix("bytes 0-0/")?
+        .parse()
+        .ok()
         .filter(|&size| size > 0)
 }
 
@@ -338,6 +386,8 @@ fn refused(url: &str, status: u16, headers: &ureq::http::HeaderMap) -> String {
     let gated = headers
         .get("x-error-code")
         .is_some_and(|code| code == "GatedRepo");
+    let civitai = status == 401 && token_var(url) == Some("CIVITAI_TOKEN");
+    let redacted = redacted(url);
     let url = url::Url::parse(url).ok();
     let repository = url.as_ref().and_then(|url| {
         let mut path = url.path_segments()?;
@@ -351,6 +401,10 @@ fn refused(url: &str, status: u16, headers: &ureq::http::HeaderMap) -> String {
         Some(repository) if gated => format!(
             "{repository} is gated: accept its terms on Hugging Face \
              and set HF_TOKEN to a token with access"
+        ),
+        _ if civitai => format!(
+            "{redacted} was refused with HTTP status 401: if it requires a Civitai login, \
+             set CIVITAI_TOKEN to an API key"
         ),
         _ => format!("HTTP status {status}"),
     }

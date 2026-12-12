@@ -22,17 +22,17 @@ class GGen
   end
 
   def self.open: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
-                  ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                  ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
                   ?url: String?, ?api_key: String?, ?on_download: download_block?) -> GGen
                | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
-                      ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                      ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
                       ?url: String?, ?api_key: String?, ?on_download: download_block?) { (GGen) -> T } -> T
 
   def self.serve: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
-                   ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                   ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
                    ?host: String?, ?port: Integer?, ?api_key: String?, ?on_download: download_block?) -> Server
                 | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
-                       ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?,
+                       ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
                        ?host: String?, ?port: Integer?, ?api_key: String?, ?on_download: download_block?)
                       { (Server) -> T } -> T
 
@@ -40,17 +40,17 @@ class GGen
 
   def self.bundle: (?models: Array[Kinds::kind | { kind: Kinds::kind, ?components: json_object? }]?,
                     ?platform: platform | Symbol?, ?backends: Array[backend | Symbol]?, ?binary_dir: path?,
-                    ?model_dir: path | Array[path]?, ?hf_token: String?, ?verify: bool) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
+                    ?model_dir: path | Array[path]?, ?hf_token: String?, ?civitai_token: String?, ?verify: bool) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
 
   def self.bundle_with: (runner runner, ?models: Array[Kinds::kind | { kind: Kinds::kind, ?components: json_object? }]?,
                          ?platform: platform | Symbol?, ?backends: Array[backend | Symbol]?, ?binary_dir: path?,
-                         ?model_dir: path | Array[path]?, ?hf_token: String?, ?verify: bool) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
+                         ?model_dir: path | Array[path]?, ?hf_token: String?, ?civitai_token: String?, ?verify: bool) ?{ (String | Symbol kind, Progress progress) -> void } -> nil
 
   def self.kind_and_components: (String | Symbol | { kind: String | Symbol, ?components: json_object? } model)
                                 -> [String | Symbol, json_object?]
 
   def self.local_arguments: (String backend, download: bool, model_dir: path | Array[path]?, device: Integer?,
-                             engine: String | Symbol?, hf_token: String?) -> [Array[String], Hash[String, String]]
+                             engine: String | Symbol?, hf_token: String?, civitai_token: String?) -> [Array[String], Hash[String, String]]
 
   def self.api_key_arguments: (Array[String] args, Hash[String, String] env, String? api_key)
                               -> [Array[String], Hash[String, String]]

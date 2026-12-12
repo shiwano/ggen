@@ -36,6 +36,7 @@ final class Bundle
         ?callable $onProgress = null,
         ?Cancellation $cancellation = null,
         bool $verify = false,
+        ?string $civitaiToken = null,
     ): void {
         if (($binaryDir === null) !== ($backends === [])) {
             throw new GGenException('INPUT_INVALID', 'binaryDir, backends: only together', $binaryDir === null ? 'binaryDir' : 'backends');
@@ -55,6 +56,7 @@ final class Bundle
             backend: $runner['backend'],
             engine: $runner['engine'] ?? null,
             hfToken: $hfToken,
+            civitaiToken: $civitaiToken,
         );
         try {
             foreach ($models as $model) {
