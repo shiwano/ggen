@@ -262,6 +262,10 @@ impl State {
             self.jobs.get_mut(&id).unwrap().set_queue_position(n);
         }
     }
+    fn busy(&self) -> bool {
+        self.jobs.values().any(|job| !job.status.terminal())
+    }
+
     fn unfinished(&mut self, id: &str, seq: u64) -> Option<&mut Job> {
         self.jobs
             .get_mut(id)
@@ -567,6 +571,9 @@ impl Jobs {
         if let Some(result) = existing(&state) {
             return result;
         }
+        if state.stop {
+            return Err(Error::internal("the server is stopping"));
+        }
         let upload_entries = uploads
             .filter(|_| !media.uploads.is_empty())
             .map(|store| store.lock_current(&media.uploads))
@@ -777,6 +784,22 @@ impl Jobs {
         );
         Ok(())
     }
+    /// Whether a job is queued or running, and the number of jobs ever submitted.
+    pub fn activity(&self) -> (bool, u64) {
+        let state = self.state.lock().unwrap();
+        (State::busy(&state), state.seq)
+    }
+
+    /// Stops unless a job was submitted after the `submitted`th or is still queued or running.
+    pub fn stop_if_idle(&self, submitted: u64) -> bool {
+        let state = self.state.lock().unwrap();
+        if State::busy(&state) || state.seq != submitted {
+            return false;
+        }
+        self.stop_locked(state);
+        true
+    }
+
     pub fn set_offline(&self) {
         self.offline.store(true, Ordering::Relaxed);
     }
@@ -831,7 +854,10 @@ impl Jobs {
     }
 
     pub fn stop(&self) {
-        let mut state = self.state.lock().unwrap();
+        self.stop_locked(self.state.lock().unwrap());
+    }
+
+    fn stop_locked(&self, mut state: std::sync::MutexGuard<State>) {
         state.stop = true;
         state
             .jobs
@@ -1424,4 +1450,26 @@ fn integral_floats_are_submitted_as_integers() {
         integral_numbers(json!({"steps":8.0,"cfgScale":4.5,"frames":[{"frame":2.0}],"big":1e300})),
         json!({"steps":8,"cfgScale":4.5,"frames":[{"frame":2}],"big":1e300})
     );
+}
+
+#[test]
+fn stopping_when_idle_waits_for_jobs_and_refuses_later_submissions() {
+    let dir = tempfile::tempdir().unwrap();
+    let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
+    let request = |prompt: &str| {
+        json!({"kind": "krea2/image.generate",
+            "inputs": {"prompt": prompt, "width": 256, "height": 256}, "params": {"steps": 50}})
+    };
+    jobs.submit("first", request("first")).unwrap();
+    assert!(!jobs.stop_if_idle(0));
+    assert!(!jobs.stop_if_idle(1));
+    let mut info = jobs.get("first", None, 0).unwrap();
+    while info["status"] != "succeeded" {
+        info = jobs.get("first", info["revision"].as_u64(), 1000).unwrap();
+    }
+    assert!(!jobs.stop_if_idle(0));
+    assert!(jobs.stop_if_idle(1));
+    let error = jobs.submit("second", request("second")).unwrap_err();
+    assert_eq!(error.code, Code::Internal);
+    worker.join().unwrap();
 }

@@ -21,6 +21,7 @@ use hyper::{
 };
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     convert::Infallible,
@@ -34,7 +35,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
     task::{Context as TaskContext, Poll},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tokio::sync::mpsc;
 
@@ -125,7 +126,10 @@ struct ServeArgs {
     port: u16,
     #[arg(long)]
     exit_on_stdin_eof: bool,
-    #[arg(long, default_value_t = 1 << 30)]
+    /// Exit after this long with no queued or running job, upload or output download
+    #[arg(long, value_name = "SECONDS")]
+    exit_when_idle: Option<u64>,
+    #[arg(long, default_value_t = 500 << 20)]
     max_upload_bytes: u64,
     #[arg(long, default_value_t = 16 << 20)]
     max_job_bytes: u64,
@@ -425,6 +429,9 @@ async fn read_body(body: &mut Incoming, max: u64) -> Result<Vec<u8>, BodyError> 
 struct ChannelBody {
     chunks: mpsc::Receiver<io::Result<Bytes>>,
     size: u64,
+    /// Ends when hyper drops the body, which can be before its write buffer
+    /// reaches a slow client.
+    _transfer: Transfer,
 }
 
 impl hyper::body::Body for ChannelBody {
@@ -445,7 +452,49 @@ impl hyper::body::Body for ChannelBody {
     }
 }
 
-fn stream<R: Read + Send + 'static>(reader: R, size: u64) -> Body {
+#[derive(Default)]
+struct Transfers(std::sync::Mutex<TransferCount>);
+
+#[derive(Default)]
+struct TransferCount {
+    active: usize,
+    started: u64,
+    closed: bool,
+}
+
+struct Transfer(Arc<Transfers>);
+
+impl Transfers {
+    fn begin(self: &Arc<Self>) -> Result<Transfer, Error> {
+        let mut count = self.0.lock().unwrap();
+        if count.closed {
+            return Err(Error::internal("the server is stopping"));
+        }
+        count.started += 1;
+        count.active += 1;
+        Ok(Transfer(self.clone()))
+    }
+
+    fn count(&self) -> (usize, u64) {
+        let count = self.0.lock().unwrap();
+        (count.active, count.started)
+    }
+
+    /// Refuses transfers from now on if none started after the `started`th and `stop` succeeds.
+    fn close_if(&self, started: u64, stop: impl FnOnce() -> bool) -> bool {
+        let mut count = self.0.lock().unwrap();
+        count.closed = count.active == 0 && count.started == started && stop();
+        count.closed
+    }
+}
+
+impl Drop for Transfer {
+    fn drop(&mut self) {
+        self.0.0.lock().unwrap().active -= 1;
+    }
+}
+
+fn stream<R: Read + Send + 'static>(reader: R, size: u64, transfer: Transfer) -> Body {
     let (send, chunks) = mpsc::channel(4);
     tokio::spawn(async move {
         let mut reader = Some(reader);
@@ -469,7 +518,12 @@ fn stream<R: Read + Send + 'static>(reader: R, size: u64) -> Body {
             }
         }
     });
-    ChannelBody { chunks, size }.boxed()
+    ChannelBody {
+        chunks,
+        size,
+        _transfer: transfer,
+    }
+    .boxed()
 }
 
 struct Context {
@@ -477,9 +531,10 @@ struct Context {
     jobs: Arc<Jobs>,
     backend: String,
     device: usize,
-    key: Option<String>,
+    key: Option<KeyDigest>,
     loopback: bool,
     max_job_bytes: u64,
+    transfers: Arc<Transfers>,
 }
 
 impl Context {
@@ -573,13 +628,18 @@ async fn job_route(
                         .map(|index| (name.to_owned(), Some(index))),
                 })
                 .ok_or_else(not_found);
+            let transfer = match context.transfers.begin() {
+                Ok(transfer) => transfer,
+                Err(error) => return fail(&error),
+            };
             let output = match output {
                 Ok((name, index)) => blocking(move || jobs.output(&id, &name, index)).await,
                 Err(error) => Err(error),
             };
             match output {
                 Ok((reader, size, media_type)) => {
-                    let mut response = with_type(200, media_type, stream(reader, size));
+                    let body = stream(reader, size, transfer);
+                    let mut response = with_type(200, media_type, body);
                     response
                         .headers_mut()
                         .insert(CONTENT_LENGTH, HeaderValue::from(size));
@@ -597,6 +657,10 @@ async fn put_upload(
     context: Arc<Context>,
     id: String,
 ) -> Response<Body> {
+    let _transfer = match context.transfers.begin() {
+        Ok(transfer) => transfer,
+        Err(error) => return closing(&error),
+    };
     if declared_length(req.body()) > context.uploads.max_bytes() {
         return closing(&uploads::too_large());
     }
@@ -658,16 +722,27 @@ fn local_host(host: &str) -> bool {
     name.eq_ignore_ascii_case("localhost") || name.parse::<Ipv4Addr>().is_ok()
 }
 
+type KeyDigest = sha2::digest::Output<Sha256>;
+
+/// Compares digests so that the time taken reveals neither the key's length nor its bytes.
+fn same_secret(given: &str, key: &KeyDigest) -> bool {
+    let given = Sha256::digest(given);
+    let difference = given
+        .iter()
+        .zip(key.iter())
+        .fold(0, |difference, (a, b)| difference | (a ^ b));
+    std::hint::black_box(difference) == 0
+}
+
 async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Body> {
     if context.loopback && !local_host(header(&req, HOST)) {
         let message = "Host must be localhost or an IP address";
         return fail(&Error::new(Code::Unauthorized, message));
     }
-    if context
-        .key
-        .as_deref()
-        .is_some_and(|key| header(&req, AUTHORIZATION).strip_prefix("Bearer ") != Some(key))
-    {
+    if context.key.as_ref().is_some_and(|key| {
+        let token = header(&req, AUTHORIZATION).strip_prefix("Bearer ");
+        !token.is_some_and(|token| same_secret(token, key))
+    }) {
         return fail(&Error::new(Code::Unauthorized, "invalid bearer token"));
     }
     let Some(url) = decode_path(req.uri().path()) else {
@@ -724,6 +799,27 @@ async fn serve_http(listener: tokio::net::TcpListener, context: Arc<Context>) {
     }
 }
 
+#[derive(Default)]
+struct Idle {
+    since: Option<Instant>,
+    seen: (u64, u64),
+}
+
+impl Idle {
+    fn for_at_least(&mut self, limit: Duration, jobs: &Jobs, transfers: &Transfers) -> bool {
+        let (busy, submitted) = jobs.activity();
+        let (transferring, started) = transfers.count();
+        let seen = (submitted, started);
+        let active = busy || transferring > 0 || seen != self.seen;
+        self.seen = seen;
+        if active {
+            self.since = None;
+            return false;
+        }
+        self.since.get_or_insert_with(Instant::now).elapsed() >= limit
+    }
+}
+
 fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let parent = parent::Parent::current()?;
     let key = api_key()?;
@@ -747,10 +843,12 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
         jobs: jobs.clone(),
         backend,
         device,
-        key,
+        key: key.map(Sha256::digest),
         loopback: args.host.to_canonical().is_loopback(),
         max_job_bytes: args.max_job_bytes,
+        transfers: Arc::default(),
     });
+    let transfers = context.transfers.clone();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
@@ -780,8 +878,16 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
             STOP.store(true, Ordering::Release);
         });
     }
+    let idle_limit = args.exit_when_idle.map(Duration::from_secs);
+    let mut idle = Idle::default();
     while parent.alive() && !STOP.load(Ordering::Acquire) {
         std::thread::sleep(Duration::from_millis(100));
+        if idle_limit.is_some_and(|limit| idle.for_at_least(limit, &jobs, &transfers))
+            && transfers.close_if(idle.seen.1, || jobs.stop_if_idle(idle.seen.0))
+        {
+            eprintln!("exiting: idle for {}s", args.exit_when_idle.unwrap());
+            break;
+        }
     }
     exit_after_grace_period();
     jobs.stop();

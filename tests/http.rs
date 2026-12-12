@@ -1,7 +1,9 @@
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Child, Command, Stdio},
+    time::{Duration, Instant},
 };
 
 mod support;
@@ -392,4 +394,110 @@ fn answers_only_local_hosts(address: &str) {
     }
     drop(server.0.stdin.take());
     assert!(server.0.wait().unwrap().success());
+}
+
+fn idle_server(seconds: &str, models: &std::path::Path) -> (Server, u16) {
+    let mut server = Server(
+        Command::new(env!("CARGO_BIN_EXE_ggen"))
+            .args(["serve", "--engine", "fake", "--exit-when-idle", seconds])
+            .arg("--model-dir")
+            .arg(models)
+            .env_remove("GGEN_API_KEY")
+            .stdout(Stdio::piped())
+            .stderr(std::fs::File::create(models.join("stderr")).unwrap())
+            .spawn()
+            .unwrap(),
+    );
+    let mut line = String::new();
+    BufReader::new(server.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let port = serde_json::from_str::<Value>(&line).unwrap()["port"]
+        .as_u64()
+        .unwrap();
+    (server, port as u16)
+}
+
+fn local_agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .proxy(None)
+        .http_status_as_error(false)
+        .build()
+        .new_agent()
+}
+
+fn exited_within(server: &mut Server, models: &std::path::Path, limit: Duration) -> bool {
+    let deadline = Instant::now() + limit;
+    loop {
+        if let Some(status) = server.0.try_wait().unwrap() {
+            let stderr = std::fs::read_to_string(models.join("stderr")).unwrap();
+            assert!(status.success(), "{status:?}: {stderr}");
+            return true;
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn an_idle_server_exits_even_while_its_health_is_polled() {
+    let models = tempfile::tempdir().unwrap();
+    let started = Instant::now();
+    let (mut server, port) = idle_server("3", models.path());
+    let health = format!("http://127.0.0.1:{port}/v1/health");
+    let agent = local_agent();
+    let mut answered = 0;
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.0.try_wait().unwrap().is_none() && Instant::now() < deadline {
+        if agent.get(&health).call().is_ok_and(|r| r.status() == 200) {
+            answered += 1;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert!(exited_within(&mut server, models.path(), Duration::ZERO));
+    assert!(answered > 0);
+    assert!(started.elapsed() >= Duration::from_secs(3));
+}
+
+#[test]
+fn a_job_or_an_upload_keeps_an_idle_server_running() {
+    let models = tempfile::tempdir().unwrap();
+    let (mut server, port) = idle_server("1", models.path());
+    let base = format!("http://127.0.0.1:{port}/v1");
+
+    let data = vec![0u8; 3000];
+    let id = format!("sha256:{:x}", Sha256::digest(&data));
+    let mut upload = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    write!(
+        upload,
+        "PUT /v1/uploads/{id} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        data.len()
+    )
+    .unwrap();
+    for chunk in data.chunks(1000) {
+        upload.write_all(chunk).unwrap();
+        std::thread::sleep(Duration::from_millis(800));
+        assert!(server.0.try_wait().unwrap().is_none());
+    }
+    let mut status = String::new();
+    BufReader::new(&upload).read_line(&mut status).unwrap();
+    assert!(status.contains(" 200 "), "{status}");
+
+    let request = json!({"kind": "krea2/image.generate",
+        "inputs": {"prompt": "a teapot", "width": 256, "height": 256}, "params": {"steps": 125}});
+    let response = local_agent()
+        .put(format!("{base}/jobs/slow"))
+        .header("Content-Type", "application/json")
+        .send(request.to_string())
+        .unwrap();
+    assert_eq!(response.status(), 201);
+    std::thread::sleep(Duration::from_millis(2000));
+    assert!(server.0.try_wait().unwrap().is_none());
+    assert!(exited_within(
+        &mut server,
+        models.path(),
+        Duration::from_secs(10)
+    ));
 }
