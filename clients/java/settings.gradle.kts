@@ -1,3 +1,16 @@
-pluginManagement { repositories { mavenCentral() } }
+pluginManagement {
+    repositories {
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        mavenCentral()
+    }
+}
 
 rootProject.name = "ggen"

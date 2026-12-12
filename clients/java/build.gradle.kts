@@ -13,8 +13,6 @@ version =
 
 val jackson = "2.23.0"
 
-repositories { mavenCentral() }
-
 sourceSets {
     main { java.srcDir("src/generated/java") }
     create("generator")
