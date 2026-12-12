@@ -27,7 +27,7 @@ await image.save("teapot.png");
 
 ## Install
 
-| Language                          | Install                                                               | Requires                     |
+| Platform                          | Install                                                               | Requires                     |
 | --------------------------------- | --------------------------------------------------------------------- | ---------------------------- |
 | [TypeScript](clients/typescript/) | `npm install @shiwano/ggen`                                           | Node.js 22+                  |
 | [Python](clients/python/)         | `pip install ggen-py`                                                 | Python 3.11+                 |
