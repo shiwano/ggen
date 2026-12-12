@@ -28,7 +28,7 @@ public class GGen : ModuleRules
         }
 
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "MediaAssets" });
-        PrivateDependencyModuleNames.Add("HTTP");
+        PrivateDependencyModuleNames.AddRange(new[] { "AudioExtensions", "HTTP" });
         if (Target.bBuildEditor)
         {
             PrivateDependencyModuleNames.Add("UnrealEd");
