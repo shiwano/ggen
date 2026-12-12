@@ -52,6 +52,7 @@ final class Binaries {
   static final String RELEASES = "https://github.com/shiwano/ggen/releases/download";
   static final String MANIFEST = "manifest.json";
   static final String ARCHIVE_DIGEST = ".archive-sha256";
+  private static final long DOWNLOAD_INTERVAL_NANOS = Duration.ofMillis(250).toNanos();
   static final List<GGenBackend> AUTO_ORDER =
       List.of(GGenBackend.CUDA, GGenBackend.ROCM, GGenBackend.VULKAN, GGenBackend.CPU);
 
@@ -515,14 +516,24 @@ final class Binaries {
           body -> {
             byte[] buffer = new byte[64 << 10];
             long completed = 0;
+            long reported = 0;
+            long reportedBytes = 0;
+            boolean first = true;
             int n;
             while ((n = body.read(buffer)) != -1) {
               digest.update(buffer, 0, n);
               file.write(buffer, 0, n);
               completed += n;
-              if (progress != null) {
+              long now = System.nanoTime();
+              if (progress != null && (first || now - reported >= DOWNLOAD_INTERVAL_NANOS)) {
+                first = false;
+                reported = now;
+                reportedBytes = completed;
                 progress.accept(completed);
               }
+            }
+            if (progress != null && reportedBytes != completed) {
+              progress.accept(completed);
             }
           });
     }

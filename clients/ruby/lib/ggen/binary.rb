@@ -20,6 +20,7 @@ class GGen
     RELEASES = "https://github.com/shiwano/ggen/releases/download"
     MANIFEST = "manifest.json"
     ARCHIVE_DIGEST = ".archive-sha256"
+    DOWNLOAD_INTERVAL = 0.25
     AUTO_ORDER = %w[cuda rocm vulkan cpu].freeze
     BACKENDS = %w[cpu cuda rocm vulkan metal].freeze
     REDIRECTS = 5
@@ -392,14 +393,22 @@ class GGen
     def fetch_archive(entry, path)
       digest = Digest::SHA256.new
       completed = 0
+      reported = -Float::INFINITY
+      reported_bytes = 0
       File.open(path, "wb") do |file|
         http_get(entry["url"]) do |response|
           response.read_body do |chunk|
             digest << chunk
             file.write(chunk)
             completed += chunk.bytesize
+            now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            next unless now - reported >= DOWNLOAD_INTERVAL
+
+            reported = now
+            reported_bytes = completed
             yield completed if block_given?
           end
+          yield completed if block_given? && reported_bytes != completed
         end
       end
       actual = digest.hexdigest

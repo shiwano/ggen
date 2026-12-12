@@ -590,10 +590,14 @@ internal static class Binary
         }
     }
 
+    private static readonly TimeSpan DownloadInterval = TimeSpan.FromMilliseconds(250);
+
     private static async Task FetchArchive(Entry entry, string path, Action<long> progress, CancellationToken ct)
     {
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         long completed = 0;
+        var reported = (Stopwatch?)null;
+        long reportedBytes = 0;
         using (var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
         {
             await HttpGet(entry.Url, (chunk, n) =>
@@ -601,8 +605,17 @@ internal static class Binary
                 sha.AppendData(chunk, 0, n);
                 file.Write(chunk, 0, n);
                 completed += n;
-                progress(completed);
+                if (reported == null || reported.Elapsed >= DownloadInterval)
+                {
+                    reported = Stopwatch.StartNew();
+                    reportedBytes = completed;
+                    progress(completed);
+                }
             }, ct).ConfigureAwait(false);
+            if (reportedBytes != completed)
+            {
+                progress(completed);
+            }
             file.Flush(flushToDisk: true);
         }
         var actual = Hex(sha.GetHashAndReset());

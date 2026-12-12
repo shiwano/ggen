@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <fstream>
 #include <sstream>
 
@@ -21,6 +22,7 @@ const std::vector<std::string> AUTO_ORDER{"cuda", "rocm", "vulkan", "cpu"};
 const std::vector<std::string> BACKENDS{"cpu", "cuda", "rocm", "vulkan", "metal"};
 constexpr const char* MANIFEST = "manifest.json";
 constexpr const char* ARCHIVE_DIGEST = ".archive-sha256";
+constexpr auto DOWNLOAD_INTERVAL = std::chrono::milliseconds(250);
 
 struct ManifestError : std::runtime_error {
   using std::runtime_error::runtime_error;
@@ -220,6 +222,8 @@ void fetch_archive(const json& entry, const fs::path& path, std::stop_token stop
   if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
   Sha256 digest;
   std::int64_t completed = 0;
+  std::optional<std::chrono::steady_clock::time_point> reported;
+  std::int64_t reported_bytes = 0;
   http_get(
       url_of(entry),
       [&](std::string_view chunk) {
@@ -227,9 +231,15 @@ void fetch_archive(const json& entry, const fs::path& path, std::stop_token stop
         file.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
         if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
         completed += static_cast<std::int64_t>(chunk.size());
-        if (progress) progress(completed);
+        auto now = std::chrono::steady_clock::now();
+        if (progress && (!reported || now - *reported >= DOWNLOAD_INTERVAL)) {
+          reported = now;
+          reported_bytes = completed;
+          progress(completed);
+        }
       },
       stop);
+  if (progress && reported_bytes != completed) progress(completed);
   file.close();
   if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
   auto actual = digest.hex();

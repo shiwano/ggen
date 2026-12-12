@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require "digest"
+require "securerandom"
 require "socket"
 require "zlib"
 
@@ -79,7 +80,10 @@ class BinariesTest < Minitest::Test
     FIXTURES["binaries"].each { |name, binary| files["/binaries/#{name}"] = script(binary).b }
     FIXTURES["archives"].each do |name, archive|
       entries = archive.map do |path, file|
-        file.is_a?(String) ? [path, script(FIXTURES["binaries"].fetch(file)), 0o755] : [path, file["text"], 0o644]
+        next [path, script(FIXTURES["binaries"].fetch(file)), 0o755] if file.is_a?(String)
+        next [path, file["text"], 0o644] if file.key?("text")
+
+        [path, SecureRandom.hex((file["random"] + 1) / 2)[0, file["random"]], 0o644]
       end
       files["/archives/#{name}.zip"] = zip(entries)
     end
@@ -145,8 +149,10 @@ class BinariesTest < Minitest::Test
     FileUtils.rm_rf(File.join(binary_dir, step["remove"])) if step["remove"]
   end
 
-  def call(step, binary_dir, downloaded)
-    options = { binary_dir: binary_dir, releases: RELEASE.base, on_download: ->(p) { downloaded[0] = p } }
+  def call(step, binary_dir, reports)
+    options = { binary_dir: binary_dir, releases: RELEASE.base, on_download: lambda { |p|
+      reports << [p, Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_millisecond)]
+    } }
     if (resolve = step["resolve"])
       GGen::Binary.resolve(**options, backend: resolve["backend"], download: resolve.fetch("download", true),
                                       prune_binaries: resolve.fetch("pruneBinaries", true))
@@ -173,11 +179,11 @@ class BinariesTest < Minitest::Test
   def run_step(step, binary_dir)
     prepare(step, binary_dir)
     RELEASE.requests.clear
-    downloaded = []
+    reports = []
     value = nil
     error = nil
     begin
-      value = call(step, binary_dir, downloaded)
+      value = call(step, binary_dir, reports)
     rescue StandardError => e
       error = e
     end
@@ -189,10 +195,26 @@ class BinariesTest < Minitest::Test
     elsif error
       raise error
     end
-    check(step, expect, value, binary_dir, downloaded[0])
+    check_downloads(expect, reports)
+    check(step, expect, value, binary_dir)
   end
 
-  def check(step, expect, value, binary_dir, downloaded)
+  def check_downloads(expect, reports)
+    if expect["downloaded"]
+      size = FILES.fetch("/archives/#{expect['downloaded']}.zip").bytesize
+      assert_equal [size, size], [reports.last&.first&.completed, reports.last&.first&.total]
+    end
+    return unless expect["throttled"]
+
+    first = reports.first&.first
+    assert first && first.completed < first.total, "the first report precedes the end"
+    (1...(reports.size - 1)).each do |i|
+      gap = reports[i][1] - reports[i - 1][1]
+      assert_operator gap, :>=, 250, "report #{i} came #{gap} ms after the one before"
+    end
+  end
+
+  def check(step, expect, value, binary_dir)
     assert_equal expect["backend"], value.backend if expect.key?("backend")
     if expect.key?("path")
       assert_equal File.expand_path(expect["path"]), File.expand_path(value.path)
@@ -204,10 +226,6 @@ class BinariesTest < Minitest::Test
     end
     (expect["files"] || {}).each do |path, text|
       assert_equal text, File.read(File.join(binary_dir, path)), path
-    end
-    if expect["downloaded"]
-      size = FILES.fetch("/archives/#{expect['downloaded']}.zip").bytesize
-      assert_equal [size, size], [downloaded&.completed, downloaded&.total]
     end
     assert_equal expect["requests"], RELEASE.requests if expect["requests"]
     (expect["entries"] || {}).each do |dir, entries|

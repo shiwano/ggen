@@ -23,6 +23,7 @@ final class Binary
     public const RELEASES = 'https://github.com/shiwano/ggen/releases/download';
     public const MANIFEST = 'manifest.json';
     public const ARCHIVE_DIGEST = '.archive-sha256';
+    private const DOWNLOAD_INTERVAL_NS = 250_000_000;
     public const AUTO_ORDER = ['cuda', 'rocm', 'vulkan', 'cpu'];
     public const BACKENDS = ['cpu', 'cuda', 'rocm', 'vulkan', 'metal'];
 
@@ -586,17 +587,25 @@ final class Binary
         }
         $digest = hash_init('sha256');
         $completed = 0;
+        $reported = null;
+        $reportedBytes = 0;
         try {
-            Http::stream($entry['url'], static function (string $chunk) use ($file, $digest, &$completed, $onProgress): void {
+            Http::stream($entry['url'], static function (string $chunk) use ($file, $digest, &$completed, &$reported, &$reportedBytes, $onProgress): void {
                 hash_update($digest, $chunk);
                 if (fwrite($file, $chunk) !== \strlen($chunk)) {
                     throw new \RuntimeException(Paths::lastError('cannot write the archive'));
                 }
                 $completed += \strlen($chunk);
-                if ($onProgress !== null) {
+                $now = hrtime(true);
+                if ($onProgress !== null && ($reported === null || $now - $reported >= self::DOWNLOAD_INTERVAL_NS)) {
+                    $reported = $now;
+                    $reportedBytes = $completed;
                     $onProgress($completed);
                 }
             });
+            if ($onProgress !== null && $reportedBytes !== $completed) {
+                $onProgress($completed);
+            }
         } finally {
             fclose($file);
         }

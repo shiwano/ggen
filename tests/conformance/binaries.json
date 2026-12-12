@@ -82,6 +82,12 @@
       "lib/libengine.so": {
         "text": "x"
       }
+    },
+    "cpu-large": {
+      "bin/ggen": "cpu",
+      "lib/padding": {
+        "random": 2097152
+      }
     }
   },
   "cases": [
@@ -128,6 +134,31 @@
                 "{platform}-cpu"
               ]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "download progress is reported at most once per 250 ms",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu-large"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "downloaded": "cpu-large",
+            "throttled": true
           }
         }
       ]

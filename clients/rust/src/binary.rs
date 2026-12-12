@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -19,6 +19,7 @@ pub(crate) const RELEASES_URL: &str = "https://github.com/shiwano/ggen/releases/
 const MANIFEST_NAME: &str = "manifest.json";
 pub(crate) const ARCHIVE_DIGEST: &str = ".archive-sha256";
 const REDIRECTS: u32 = 5;
+const DOWNLOAD_INTERVAL: Duration = Duration::from_millis(250);
 
 /// A backend of the ggen binary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -615,14 +616,23 @@ fn fetch_archive(
     let mut file = std::fs::File::create(path)?;
     let mut digest = Sha256::new();
     let mut completed = 0u64;
+    let mut reported: Option<Instant> = None;
+    let mut reported_bytes = 0u64;
     http_get(&entry.url, cancel, |chunk| {
         digest.update(chunk);
         file.write_all(chunk)?;
         completed += chunk.len() as u64;
-        progress(completed);
+        if reported.is_none_or(|r| r.elapsed() >= DOWNLOAD_INTERVAL) {
+            reported = Some(Instant::now());
+            reported_bytes = completed;
+            progress(completed);
+        }
         Ok(())
     })
     .map_err(Fail::Other)?;
+    if reported_bytes != completed {
+        progress(completed);
+    }
     file.sync_all()?;
     let actual = hex(&digest.finalize());
     if actual != entry.sha256.to_ascii_lowercase() {

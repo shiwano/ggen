@@ -7,6 +7,7 @@ import json
 import os
 import re
 import threading
+import time
 import tomllib
 import zipfile
 from collections.abc import Callable, Iterator
@@ -48,13 +49,18 @@ def zip_archive(entries: list[tuple[str, str, int]]) -> bytes:
     return buffer.getvalue()
 
 
+def archive_entry(path: str, file: Any) -> tuple[str, str, int]:
+    if isinstance(file, str):
+        return path, script(FIXTURES["binaries"][file]), 0o755
+    if "text" in file:
+        return path, file["text"], 0o644
+    return path, os.urandom((file["random"] + 1) // 2).hex()[: file["random"]], 0o644
+
+
 def build_files() -> dict[str, bytes]:
     files = {f"/binaries/{name}": script(spec).encode() for name, spec in FIXTURES["binaries"].items()}
     for name, archive in FIXTURES["archives"].items():
-        entries = [
-            (path, script(FIXTURES["binaries"][file]), 0o755) if isinstance(file, str) else (path, file["text"], 0o644)
-            for path, file in archive.items()
-        ]
+        entries = [archive_entry(path, file) for path, file in archive.items()]
         files[f"/archives/{name}.zip"] = zip_archive(entries)
     return files
 
@@ -179,9 +185,13 @@ def prepare(release: Release, step: dict[str, Any], binary_dir: str) -> None:
 
 
 def call(
-    release: Release, step: dict[str, Any], binary_dir: str, runner: str, downloaded: list[ggen.DownloadProgress]
+    release: Release,
+    step: dict[str, Any],
+    binary_dir: str,
+    runner: str,
+    on_download: Callable[[ggen.DownloadProgress], None],
 ) -> Any:
-    common: dict[str, Any] = {"binary_dir": binary_dir, "releases": release.base, "on_download": downloaded.append}
+    common: dict[str, Any] = {"binary_dir": binary_dir, "releases": release.base, "on_download": on_download}
     if "resolve" in step:
         resolve = step["resolve"]
         return _binary.resolve(
@@ -220,11 +230,11 @@ def call(
 def run_step(release: Release, step: dict[str, Any], binary_dir: str, runner: str) -> None:
     prepare(release, step, binary_dir)
     release.requests.clear()
-    downloaded: list[ggen.DownloadProgress] = []
+    reports: list[tuple[ggen.DownloadProgress, float]] = []
     value: Any = None
     error: Exception | None = None
     try:
-        value = call(release, step, binary_dir, runner, downloaded)
+        value = call(release, step, binary_dir, runner, lambda p: reports.append((p, time.perf_counter())))
     except Exception as e:
         error = e
     expect = step.get("expect", {})
@@ -248,8 +258,13 @@ def run_step(release: Release, step: dict[str, Any], binary_dir: str, runner: st
             assert f.read() == text, path
     if "downloaded" in expect:
         size = len(FILES[f"/archives/{expect['downloaded']}.zip"])
-        assert downloaded, "no download progress"
-        assert (downloaded[-1].completed, downloaded[-1].total) == (size, size)
+        assert reports, "no download progress"
+        assert (reports[-1][0].completed, reports[-1][0].total) == (size, size)
+    if expect.get("throttled"):
+        assert reports and reports[0][0].completed < reports[0][0].total, "the first report precedes the end"
+        for i in range(1, len(reports) - 1):
+            gap = (reports[i][1] - reports[i - 1][1]) * 1000
+            assert gap >= 250, f"report {i} came {gap} ms after the one before"
     if "requests" in expect:
         assert release.requests == expect["requests"]
     for path, entries in expect.get("entries", {}).items():

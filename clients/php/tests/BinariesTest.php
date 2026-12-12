@@ -39,7 +39,7 @@ final class BinariesTest extends TestCase
             foreach ($archive as $path => $file) {
                 $entries[] = \is_string($file)
                     ? [$path, self::script(self::$fixtures['binaries'][$file]), 0o755]
-                    : [$path, $file['text'], 0o644];
+                    : [$path, $file['text'] ?? substr(bin2hex(random_bytes(intdiv($file['random'] + 1, 2))), 0, $file['random']), 0o644];
             }
             self::$files["/archives/{$name}.zip"] = self::zip($entries);
         }
@@ -255,12 +255,14 @@ final class BinariesTest extends TestCase
 
     /**
      * @param array<string, mixed>        $step
-     * @param list<DownloadProgress>      $downloaded
+     * @param list<DownloadProgress>      $reports
+     * @param list<int>                   $at
      */
-    private function call(array $step, string $binaryDir, array &$downloaded): mixed
+    private function call(array $step, string $binaryDir, array &$reports, array &$at): mixed
     {
-        $onDownload = static function (DownloadProgress $p) use (&$downloaded): void {
-            $downloaded[] = $p;
+        $onDownload = static function (DownloadProgress $p) use (&$reports, &$at): void {
+            $reports[] = $p;
+            $at[] = hrtime(true);
         };
         if (isset($step['resolve'])) {
             return Binary::resolve(
@@ -318,11 +320,12 @@ final class BinariesTest extends TestCase
     {
         $this->prepare($step, $binaryDir);
         @unlink(self::$release . '/requests.log');
-        $downloaded = [];
+        $reports = [];
+        $at = [];
         $value = null;
         $error = null;
         try {
-            $value = $this->call($step, $binaryDir, $downloaded);
+            $value = $this->call($step, $binaryDir, $reports, $at);
         } catch (\Throwable $e) {
             $error = $e;
         }
@@ -336,14 +339,16 @@ final class BinariesTest extends TestCase
         } elseif ($error !== null) {
             throw $error;
         }
-        $this->check($step, $expect, $value, $binaryDir, $downloaded === [] ? null : $downloaded[\count($downloaded) - 1]);
+        $this->check($step, $expect, $value, $binaryDir, $reports, $at);
     }
 
     /**
-     * @param array<string, mixed> $step
-     * @param array<string, mixed> $expect
+     * @param array<string, mixed>   $step
+     * @param array<string, mixed>   $expect
+     * @param list<DownloadProgress> $reports
+     * @param list<int>              $at
      */
-    private function check(array $step, array $expect, mixed $value, string $binaryDir, ?DownloadProgress $downloaded): void
+    private function check(array $step, array $expect, mixed $value, string $binaryDir, array $reports, array $at): void
     {
         if (\array_key_exists('backend', $expect)) {
             self::assertIsArray($value);
@@ -365,7 +370,15 @@ final class BinariesTest extends TestCase
         }
         if (isset($expect['downloaded'])) {
             $size = \strlen(self::$files["/archives/{$expect['downloaded']}.zip"]);
+            $downloaded = $reports === [] ? null : $reports[\count($reports) - 1];
             self::assertSame([$size, $size], [$downloaded?->completed, $downloaded?->total]);
+        }
+        if ($expect['throttled'] ?? false) {
+            self::assertTrue(isset($reports[0]) && $reports[0]->completed < $reports[0]->total, 'the first report precedes the end');
+            for ($i = 1; $i < \count($reports) - 1; $i++) {
+                $gap = ($at[$i] - $at[$i - 1]) / 1e6;
+                self::assertGreaterThanOrEqual(250, $gap, "report {$i} came {$gap} ms after the one before");
+            }
         }
         if (isset($expect['requests'])) {
             self::assertSame($expect['requests'], self::requests());

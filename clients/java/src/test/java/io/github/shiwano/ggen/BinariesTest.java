@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
@@ -28,7 +29,9 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -190,7 +193,14 @@ class BinariesTest {
             Files.write(target, script(binaries.get(spec.asText())));
             Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rwxr-xr-x"));
           } else {
-            Files.writeString(target, spec.get("text").asText());
+            if (spec.has("random")) {
+              int n = spec.get("random").asInt();
+              byte[] bytes = new byte[(n + 1) / 2];
+              ThreadLocalRandom.current().nextBytes(bytes);
+              Files.writeString(target, HexFormat.of().formatHex(bytes).substring(0, n));
+            } else {
+              Files.writeString(target, spec.get("text").asText());
+            }
             Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rw-r--r--"));
           }
         }
@@ -274,7 +284,13 @@ class BinariesTest {
       release.requests.clear();
     }
 
-    AtomicReference<GGenDownloadProgress> downloaded = new AtomicReference<>();
+    List<GGenDownloadProgress> reports = Collections.synchronizedList(new ArrayList<>());
+    List<Long> reportedAt = Collections.synchronizedList(new ArrayList<>());
+    Consumer<GGenDownloadProgress> onDownload =
+        p -> {
+          reportedAt.add(System.nanoTime());
+          reports.add(p);
+        };
     Resolver.Resolved resolved = null;
     List<GGenDevice> listed = null;
     Path path = null;
@@ -289,7 +305,7 @@ class BinariesTest {
                     dir,
                     r.path("pruneBinaries").asBoolean(true),
                     r.path("download").asBoolean(true),
-                    downloaded::set,
+                    onDownload,
                     release.url()),
                 backend.equals("auto") ? null : GGenBackend.of(backend));
         path = resolved.path();
@@ -300,7 +316,7 @@ class BinariesTest {
                     dir,
                     true,
                     s.get("listDevices").path("download").asBoolean(true),
-                    downloaded::set,
+                    onDownload,
                     release.url()));
       } else if (s.has("bundle")) {
         JsonNode b = s.get("bundle");
@@ -371,9 +387,18 @@ class BinariesTest {
     }
     if (e.has("downloaded")) {
       long size = release.files.get("/archives/" + e.get("downloaded").asText() + ".zip").length;
-      GGenDownloadProgress last = downloaded.get();
+      GGenDownloadProgress last = reports.isEmpty() ? null : reports.getLast();
       assertTrue(
           last != null && last.completed() == size && last.total() == size, "downloaded: " + last);
+    }
+    if (e.path("throttled").asBoolean()) {
+      assertTrue(
+          !reports.isEmpty() && reports.getFirst().completed() < reports.getFirst().total(),
+          "the first report precedes the end");
+      for (int i = 1; i < reports.size() - 1; i++) {
+        long gap = (reportedAt.get(i) - reportedAt.get(i - 1)) / 1_000_000;
+        assertTrue(gap >= 250, "report " + i + " came " + gap + " ms after the one before");
+      }
     }
     if (e.has("requests")) {
       List<String> want = new ArrayList<>();

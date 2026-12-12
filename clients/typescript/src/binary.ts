@@ -624,6 +624,8 @@ async function install(
   }
 }
 
+const DOWNLOAD_INTERVAL_MS = 250;
+
 async function fetchArchive(
   entry: ManifestEntry,
   path: string,
@@ -636,13 +638,21 @@ async function fetchArchive(
   const hash = createHash("sha256");
   const file = await open(path, "w");
   let completed = 0;
+  let reported = -Infinity;
+  let reportedBytes = 0;
   try {
     for await (const chunk of Readable.fromWeb(response.body as WebReadableStream<Uint8Array>)) {
       hash.update(chunk as Buffer);
       await file.write(chunk as Buffer);
       completed += (chunk as Buffer).byteLength;
-      progress(completed);
+      const now = performance.now();
+      if (now - reported >= DOWNLOAD_INTERVAL_MS) {
+        reported = now;
+        reportedBytes = completed;
+        progress(completed);
+      }
     }
+    if (reportedBytes !== completed) progress(completed);
   } finally {
     await file.close();
   }

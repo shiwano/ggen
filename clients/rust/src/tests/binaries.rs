@@ -6,6 +6,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -172,9 +173,16 @@ fn files(fixtures: &Value) -> BTreeMap<String, Vec<u8>> {
         for (path, content) in archive.as_object().unwrap() {
             let options = zip::write::SimpleFileOptions::default()
                 .compression_method(zip::CompressionMethod::Deflated);
-            let (options, data) = match content.as_str() {
-                Some(binary) => (options.unix_permissions(0o755), script(&binaries[binary])),
-                None => (
+            let (options, data) = match (content.as_str(), content["random"].as_u64()) {
+                (Some(binary), _) => (options.unix_permissions(0o755), script(&binaries[binary])),
+                (None, Some(n)) => {
+                    let mut bytes = vec![0; (n as usize).div_ceil(2)];
+                    getrandom::fill(&mut bytes).unwrap();
+                    let mut digits = hex(&bytes).into_bytes();
+                    digits.truncate(n as usize);
+                    (options.unix_permissions(0o644), digits)
+                }
+                (None, None) => (
                     options.unix_permissions(0o644),
                     content["text"].as_str().unwrap().as_bytes().to_vec(),
                 ),
@@ -270,15 +278,15 @@ async fn run_step(
     }
     release.state.lock().unwrap().requests.clear();
 
-    let downloaded = Arc::new(Mutex::new(None::<DownloadProgress>));
-    let progress = downloaded.clone();
+    let reports = Arc::new(Mutex::new(Vec::<(DownloadProgress, Instant)>::new()));
+    let progress = reports.clone();
     let options = |download: &Value, prune: &Value| BinaryOptions {
         binary_dir: Some(dir.to_path_buf()),
         prune_binaries: prune.as_bool().unwrap_or(true),
         download: download.as_bool().unwrap_or(true),
         on_download: Some(Arc::new({
             let progress = progress.clone();
-            move |d: &DownloadProgress| *progress.lock().unwrap() = Some(*d)
+            move |d: &DownloadProgress| progress.lock().unwrap().push((*d, Instant::now()))
         })),
         releases: Some(release.url.clone()),
     };
@@ -420,9 +428,26 @@ async fn run_step(
     }
     if let Some(archive) = expect["downloaded"].as_str() {
         let size = release.files[&format!("/archives/{archive}.zip")].len() as u64;
-        let last = *downloaded.lock().unwrap();
+        let last = reports.lock().unwrap().last().map(|(d, _)| *d);
         if !last.is_some_and(|d| d.completed == size && d.total == size) {
             return Err(format!("downloaded: want {size}, got {last:?}"));
+        }
+    }
+    if expect["throttled"] == true {
+        let reports = reports.lock().unwrap();
+        let first = reports.first().map(|(d, _)| *d);
+        if first.is_none_or(|d| d.completed >= d.total) {
+            return Err(format!(
+                "throttled: the first report {first:?} does not precede the end"
+            ));
+        }
+        for i in 1..reports.len().saturating_sub(1) {
+            let gap = reports[i].1 - reports[i - 1].1;
+            if gap < Duration::from_millis(250) {
+                return Err(format!(
+                    "throttled: report {i} came {gap:?} after the one before"
+                ));
+            }
         }
     }
     if let Some(requests) = expect["requests"].as_array() {

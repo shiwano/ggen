@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import platform as _platform
 import re
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -29,6 +31,7 @@ ARCHIVE_DIGEST = ".archive-sha256"
 AUTO_ORDER = ("cuda", "rocm", "vulkan", "cpu")
 BACKENDS = ("cpu", "cuda", "rocm", "vulkan", "metal")
 CHUNK = 1 << 16
+DOWNLOAD_INTERVAL = 0.25
 SHA256 = re.compile(r"\A[0-9a-fA-F]{64}\Z")
 
 Manifest = dict[str, Any]
@@ -488,14 +491,21 @@ def fetch_archive(
 ) -> None:
     digest = hashlib.sha256()
     completed = 0
+    reported = -math.inf
+    reported_bytes = 0
     with open(path, "wb") as file, http_get(entry["url"]) as response:
         while chunk := response.read1(CHUNK):
             check_stop(stop)
             digest.update(chunk)
             file.write(chunk)
             completed += len(chunk)
-            if progress is not None:
+            now = time.monotonic()
+            if progress is not None and now - reported >= DOWNLOAD_INTERVAL:
+                reported = now
+                reported_bytes = completed
                 progress(completed)
+        if progress is not None and reported_bytes != completed:
+            progress(completed)
     check_stop(stop)
     actual = digest.hexdigest()
     if actual != entry["sha256"].lower():

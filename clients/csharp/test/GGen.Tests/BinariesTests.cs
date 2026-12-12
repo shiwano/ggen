@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
@@ -185,7 +186,9 @@ public class BinariesTests
                     var file = zip.CreateEntry(entry.Name, CompressionLevel.Optimal);
                     var (mode, data) = entry.Value.ValueKind == JsonValueKind.String
                         ? (0b111_101_101, Script(binaries.GetProperty(entry.Value.GetString()!)))
-                        : (0b110_100_100, Encoding.UTF8.GetBytes(entry.Value.GetProperty("text").GetString()!));
+                        : entry.Value.TryGetProperty("random", out var random)
+                            ? (0b110_100_100, Encoding.UTF8.GetBytes(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes((random.GetInt32() + 1) / 2))[..random.GetInt32()]))
+                            : (0b110_100_100, Encoding.UTF8.GetBytes(entry.Value.GetProperty("text").GetString()!));
                     file.ExternalAttributes = (0b1000 << 28) | (mode << 16);
                     using var stream = file.Open();
                     stream.Write(data);
@@ -281,12 +284,18 @@ public class BinariesTests
         }
         release.TakeRequests();
 
-        GGenDownloadProgress? downloaded = null;
+        var reports = new List<GGenDownloadProgress>();
+        var reportedAt = new List<double>();
+        var clock = Stopwatch.StartNew();
         BinaryOptions Options(JsonElement s) => new(
             dir,
             !s.TryGetProperty("pruneBinaries", out var prune) || prune.ValueKind != JsonValueKind.False,
             !s.TryGetProperty("download", out var d) || d.ValueKind != JsonValueKind.False,
-            new Reporter<GGenDownloadProgress>(p => downloaded = p),
+            new Reporter<GGenDownloadProgress>(p =>
+            {
+                reports.Add(p);
+                reportedAt.Add(clock.Elapsed.TotalMilliseconds);
+            }),
             release.Url);
         object? outcome = null;
         GGenException? error = null;
@@ -406,9 +415,25 @@ public class BinariesTests
         if (Expect("downloaded") is { ValueKind: JsonValueKind.String } archive)
         {
             var size = release.Files[$"/archives/{archive.GetString()}.zip"].Length;
+            var downloaded = reports.LastOrDefault();
             if (downloaded is not { } d || d.Completed != size || d.Total != size)
             {
                 return $"downloaded: want {size}, got {downloaded}";
+            }
+        }
+        if (Expect("throttled").ValueKind == JsonValueKind.True)
+        {
+            if (reports.FirstOrDefault() is not { } first || first.Completed >= first.Total)
+            {
+                return $"throttled: the first report does not precede the end, got {reports.FirstOrDefault()}";
+            }
+            for (var i = 1; i < reports.Count - 1; i++)
+            {
+                var gap = reportedAt[i] - reportedAt[i - 1];
+                if (gap < 250)
+                {
+                    return $"throttled: report {i} came {gap} ms after the one before";
+                }
             }
         }
         if (Expect("requests") is { ValueKind: JsonValueKind.Array } requests)

@@ -24,12 +24,12 @@ Each client runs `tests/conformance/binaries.json` against its own resolution of
 
 The server serves:
 
-| path                        | body                                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------- |
-| `/v<version>/manifest.json` | the manifest of the last `release` step; 404 before one                                |
-| `/archives/<name>.zip`      | the zip of `archives.<name>`: each path maps to a binary's name, or to `{"text": ...}` |
-| `/binaries/<name>`          | the script of `binaries.<name>`                                                        |
-| `/status/<code>`            | an empty response with that status                                                     |
+| path                        | body                                                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/v<version>/manifest.json` | the manifest of the last `release` step; 404 before one                                                                                       |
+| `/archives/<name>.zip`      | the zip of `archives.<name>`: each path maps to a binary's name, to `{"text": ...}`, or to `{"random": <n>}`, `<n>` random hexadecimal digits |
+| `/binaries/<name>`          | the script of `binaries.<name>`                                                                                                               |
+| `/status/<code>`            | an empty response with that status                                                                                                            |
 
 A binary is a `/bin/sh` script, executable in its archive. With `"probe": true` it exits 2 when given arguments; with `exit` it exits with that code; with `--version` it prints `ggen <version>`, the client's server version unless `version` is given; otherwise it prints `{"devices": [...]}` with `{"backend": b, "index": 0, "name": b, "memoryTotal": 1}` for each `b` of `devices`.
 
@@ -50,14 +50,15 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 
 `expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds.
 
-| key          | the step                                                                                             |
-| ------------ | ---------------------------------------------------------------------------------------------------- |
-| `error`      | fails with the client's error of this `code`, whose message matches the regular expression `message` |
-| `backend`    | resolves this backend                                                                                |
-| `path`       | resolves this path, an executable for `resolve`                                                      |
-| `devices`    | lists, in order, `{"backend": b, "index": 0, "name": b, "memoryTotal": 1}` for each `b`              |
-| `files`      | leaves these texts at these paths under `binaryDir`                                                  |
-| `downloaded` | reports download progress whose last `completed` and `total` are the size of this archive            |
-| `requests`   | makes exactly these requests to the server, in this order                                            |
-| `entries`    | leaves exactly these entries in each directory under `binaryDir`, `.` for itself; none when absent   |
-| `saved`      | leaves `<binaryDir>/<version>/manifest.json` equal to this manifest                                  |
+| key          | the step                                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `error`      | fails with the client's error of this `code`, whose message matches the regular expression `message`                          |
+| `backend`    | resolves this backend                                                                                                         |
+| `path`       | resolves this path, an executable for `resolve`                                                                               |
+| `devices`    | lists, in order, `{"backend": b, "index": 0, "name": b, "memoryTotal": 1}` for each `b`                                       |
+| `files`      | leaves these texts at these paths under `binaryDir`                                                                           |
+| `downloaded` | reports download progress whose last `completed` and `total` are the size of this archive                                     |
+| `throttled`  | reports download progress first with `completed` below `total`, each report but the last at least 250 ms after the one before |
+| `requests`   | makes exactly these requests to the server, in this order                                                                     |
+| `entries`    | leaves exactly these entries in each directory under `binaryDir`, `.` for itself; none when absent                            |
+| `saved`      | leaves `<binaryDir>/<version>/manifest.json` equal to this manifest                                                           |

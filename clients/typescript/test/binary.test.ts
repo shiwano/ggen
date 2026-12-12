@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
@@ -21,7 +21,7 @@ import { bundle } from "../src/ggen.ts";
 import { binaryDir as runnerDir, root, temp } from "./support.ts";
 
 type Binary = { devices?: string[]; version?: string; exit?: number; probe?: boolean };
-type Archive = Record<string, string | { text: string }>;
+type Archive = Record<string, string | { text: string } | { random: number }>;
 type Entry = string | { archive: string; sha256: string } | { status: number };
 type ManifestSpec = { version?: string; archives: Record<string, Entry>; probe?: string };
 
@@ -53,6 +53,7 @@ interface Step {
     devices?: string[];
     files?: Record<string, string>;
     downloaded?: string;
+    throttled?: boolean;
     requests?: string[];
     entries?: Record<string, string[]>;
     saved?: ManifestSpec;
@@ -121,7 +122,15 @@ for (const [name, archive] of Object.entries(fixtures.archives)) {
   const entries = Object.entries(archive).map(([path, file]): [string, string, number] =>
     typeof file === "string"
       ? [path, script(fixtures.binaries[file]!), 0o755]
-      : [path, file.text, 0o644],
+      : "text" in file
+        ? [path, file.text, 0o644]
+        : [
+            path,
+            randomBytes(Math.ceil(file.random / 2))
+              .toString("hex")
+              .slice(0, file.random),
+            0o644,
+          ],
   );
   files.set(`/archives/${name}.zip`, zip(entries));
 }
@@ -229,11 +238,12 @@ async function run(step: Step, binaryDir: string): Promise<void> {
   if (step.remove) await rm(join(binaryDir, step.remove), { recursive: true, force: true });
 
   requests = [];
-  let downloaded: { completed: number; total: number } | undefined;
+  const reports: { completed: number; total: number; at: number }[] = [];
   const options = {
     binaryDir,
     releases: base,
-    onDownload: (p: typeof downloaded) => (downloaded = p),
+    onDownload: (p: { completed: number; total: number }) =>
+      reports.push({ ...p, at: performance.now() }),
   };
   let call: Promise<unknown> | undefined;
   if (step.resolve) call = resolveBinary({ ...options, ...step.resolve });
@@ -286,10 +296,21 @@ async function run(step: Step, binaryDir: string): Promise<void> {
   }
   if (expect.downloaded) {
     const size = files.get(`/archives/${expect.downloaded}.zip`)!.length;
+    const downloaded = reports.at(-1);
     assert.deepEqual(downloaded && { completed: downloaded.completed, total: downloaded.total }, {
       completed: size,
       total: size,
     });
+  }
+  if (expect.throttled) {
+    assert.ok(
+      reports[0] && reports[0].completed < reports[0].total,
+      "the first report precedes the end",
+    );
+    for (let i = 1; i < reports.length - 1; i++) {
+      const gap = reports[i]!.at - reports[i - 1]!.at;
+      assert.ok(gap >= 250, `report ${i} came ${gap} ms after the one before`);
+    }
   }
   if (expect.requests) assert.deepEqual(requests, expect.requests);
   for (const [dir, entries] of Object.entries(expect.entries ?? {})) {

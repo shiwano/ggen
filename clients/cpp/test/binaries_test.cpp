@@ -13,9 +13,11 @@ void register_binaries_cases() {}
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <map>
 #include <mutex>
+#include <random>
 #include <regex>
 #include <thread>
 
@@ -113,6 +115,14 @@ std::string zip(const std::vector<Entry>& entries) {
          le(central.size(), 4) + le(locals.size(), 4) + le(0, 2);
 }
 
+std::string random_hex(std::size_t length) {
+  static std::mt19937 engine{std::random_device{}()};
+  std::uniform_int_distribution<int> digit(0, 15);
+  std::string out(length, '0');
+  for (auto& c : out) c = "0123456789abcdef"[digit(engine)];
+  return out;
+}
+
 std::string script(const json& binary) {
   std::string lines = "#!/bin/sh\n";
   if (binary.value("probe", false)) lines += "[ $# -eq 0 ] || exit 2\n";
@@ -138,8 +148,10 @@ class Release {
       for (const auto& [path, file] : archive.items()) {
         if (file.is_string()) {
           entries.push_back({path, script(f["binaries"][file.get<std::string>()]), 0755});
-        } else {
+        } else if (file.contains("text")) {
           entries.push_back({path, file["text"].get<std::string>(), 0644});
+        } else {
+          entries.push_back({path, random_hex(file["random"].get<std::size_t>()), 0644});
         }
       }
       files_["/archives/" + name + ".zip"] = zip(entries);
@@ -345,11 +357,15 @@ void run_step(const json& step, const fs::path& binary_dir) {
   if (step.contains("remove")) fs::remove_all(binary_dir / step["remove"].get<std::string>());
   release().take_requests();
 
-  std::optional<ggen::DownloadProgress> downloaded;
+  std::vector<ggen::DownloadProgress> reports;
+  std::vector<std::chrono::steady_clock::time_point> reported_at;
   detail::ResolveOptions options;
   options.binary_dir = binary_dir;
   options.releases = release().base();
-  options.on_download = [&](const ggen::DownloadProgress& p) { downloaded = p; };
+  options.on_download = [&](const ggen::DownloadProgress& p) {
+    reports.push_back(p);
+    reported_at.push_back(std::chrono::steady_clock::now());
+  };
   Value value;
   std::exception_ptr error;
   try {
@@ -424,9 +440,18 @@ void run_step(const json& step, const fs::path& binary_dir) {
   if (expect.contains("downloaded")) {
     auto size = static_cast<std::int64_t>(
         release().file("/archives/" + expect["downloaded"].get<std::string>() + ".zip").size());
-    CHECK(downloaded.has_value());
-    CHECK_EQ(downloaded->completed, size);
-    CHECK_EQ(downloaded->total, size);
+    CHECK(!reports.empty());
+    CHECK_EQ(reports.back().completed, size);
+    CHECK_EQ(reports.back().total, size);
+  }
+  if (expect.value("throttled", false)) {
+    CHECK(!reports.empty() && reports.front().completed < reports.front().total);
+    for (std::size_t i = 1; i + 1 < reports.size(); ++i) {
+      auto gap = std::chrono::duration_cast<std::chrono::milliseconds>(reported_at[i] - reported_at[i - 1]).count();
+      if (gap < 250) {
+        throw t::Failure("report " + std::to_string(i) + " came " + std::to_string(gap) + " ms after the one before");
+      }
+    }
   }
   if (expect.contains("requests"))
     CHECK(release().take_requests() == expect["requests"].get<std::vector<std::string> >());

@@ -452,6 +452,8 @@ func unavailable(e entry, err error) error {
 	return errorf(CodeBinaryUnavailable, "%s: %v", e.URL, err)
 }
 
+const downloadInterval = 250 * time.Millisecond
+
 func fetchArchive(ctx context.Context, e entry, path string, progress func(int64)) error {
 	file, err := os.Create(path)
 	if err != nil {
@@ -459,6 +461,8 @@ func fetchArchive(ctx context.Context, e entry, path string, progress func(int64
 	}
 	digest := sha256.New()
 	var completed int64
+	var reported time.Time
+	var reportedBytes int64
 	err = httpGet(ctx, e.URL, func(body io.Reader) error {
 		buf := make([]byte, 64<<10)
 		for {
@@ -469,11 +473,16 @@ func fetchArchive(ctx context.Context, e entry, path string, progress func(int64
 					return err
 				}
 				completed += int64(n)
-				if progress != nil {
+				if progress != nil && time.Since(reported) >= downloadInterval {
+					reported = time.Now()
+					reportedBytes = completed
 					progress(completed)
 				}
 			}
 			if err == io.EOF {
+				if progress != nil && reportedBytes != completed {
+					progress(completed)
+				}
 				return nil
 			}
 			if err != nil {

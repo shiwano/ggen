@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 type fixtures struct {
@@ -76,6 +78,7 @@ type step struct {
 		Devices    []string            `json:"devices"`
 		Files      map[string]string   `json:"files"`
 		Downloaded string              `json:"downloaded"`
+		Throttled  bool                `json:"throttled"`
 		Requests   []string            `json:"requests"`
 		Entries    map[string][]string `json:"entries"`
 		Saved      *manifestSpec       `json:"saved"`
@@ -159,7 +162,8 @@ func (f *fixtures) files(t *testing.T) map[string][]byte {
 		for _, path := range sortedKeys(archive) {
 			var binary string
 			var text struct {
-				Text string `json:"text"`
+				Text   string `json:"text"`
+				Random int    `json:"random"`
 			}
 			header := &zip.FileHeader{Name: path, Method: zip.Deflate}
 			var data []byte
@@ -169,6 +173,11 @@ func (f *fixtures) files(t *testing.T) map[string][]byte {
 			} else if err := json.Unmarshal(archive[path], &text); err == nil {
 				header.SetMode(0o644)
 				data = []byte(text.Text)
+				if text.Random > 0 {
+					random := make([]byte, (text.Random+1)/2)
+					_, _ = rand.Read(random)
+					data = []byte(hex.EncodeToString(random)[:text.Random])
+				}
 			}
 			out, err := w.CreateHeader(header)
 			if err != nil {
@@ -309,11 +318,15 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 	r.requests = nil
 	r.mu.Unlock()
 
-	var downloaded *DownloadProgress
+	var reports []DownloadProgress
+	var at []time.Time
 	o := binaryOptions{
-		binaryDir:  dir,
-		releases:   r.URL,
-		onDownload: func(d DownloadProgress) { downloaded = &d },
+		binaryDir: dir,
+		releases:  r.URL,
+		onDownload: func(d DownloadProgress) {
+			reports = append(reports, d)
+			at = append(at, time.Now())
+		},
 	}
 	var res resolved
 	var listed []Device
@@ -391,8 +404,22 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 	}
 	if e.Downloaded != "" {
 		size := int64(len(r.files["/archives/"+e.Downloaded+".zip"]))
+		var downloaded *DownloadProgress
+		if len(reports) > 0 {
+			downloaded = &reports[len(reports)-1]
+		}
 		if downloaded == nil || downloaded.Completed != size || downloaded.Total != size {
 			t.Errorf("downloaded: want %d, got %+v", size, downloaded)
+		}
+	}
+	if e.Throttled {
+		if len(reports) == 0 || reports[0].Completed >= reports[0].Total {
+			t.Errorf("throttled: the first report does not precede the end: %+v", reports)
+		}
+		for i := 1; i < len(at)-1; i++ {
+			if gap := at[i].Sub(at[i-1]); gap < 250*time.Millisecond {
+				t.Errorf("throttled: report %d came %v after the one before", i, gap)
+			}
 		}
 	}
 	if e.Requests != nil {
