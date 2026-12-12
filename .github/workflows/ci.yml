@@ -438,13 +438,18 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
-      - run: |
-          for _ in 1 2 3; do
-            ./gradlew --no-daemon --info dependencies >gradle.log 2>&1 && exit
-            grep -E "Resource missing|Could not|status code|Exception" gradle.log >&2 || true
+      - id: dependencies
+        run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon --debug dependencies >"gradle-$i.log" 2>&1 && exit
             sleep 30
           done
           exit 1
+      - if: failure() && steps.dependencies.outcome == 'failure'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: gradle-log-java-${{ matrix.java }}
+          path: clients/java/gradle-*.log
       - if: matrix.java == '21'
         run: |
           ./gradlew --no-daemon generate

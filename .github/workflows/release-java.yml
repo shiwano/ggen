@@ -31,8 +31,7 @@ jobs:
           python3 ../../scripts/clients.py check "$TAG"
       - run: |
           for _ in 1 2 3; do
-            ./gradlew --no-daemon --info dependencies >gradle.log 2>&1 && exit
-            grep -E "Resource missing|Could not|status code|Exception" gradle.log >&2 || true
+            ./gradlew --no-daemon dependencies >/dev/null && exit
             sleep 30
           done
           exit 1
