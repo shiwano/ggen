@@ -1,7 +1,6 @@
 use super::progress::{Bytes, Count, Segments};
 use crate::error::{Code, Error, string_enum};
 use crate::joblog::{JobLog, Level};
-use crate::models::Record;
 use crate::operations::{FETCH, lookup, rules, validate_with};
 use crate::output::Artifact;
 use crate::session::Session;
@@ -10,7 +9,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -18,6 +17,8 @@ use std::{
     },
     time::{Duration, Instant},
 };
+
+mod weights;
 
 fn missing() -> Error {
     Error::new(Code::NotFound, "job or output not found")
@@ -219,6 +220,8 @@ impl Job {
         })
     }
 }
+
+type Stamps = HashMap<String, (PathBuf, u64, std::time::SystemTime)>;
 
 struct Loaded {
     config: String,
@@ -525,6 +528,12 @@ impl Jobs {
             rules::check_output_size(family, &request, media.image_size, media.video_size)?;
             (family, variant, media, upscale_factor)
         };
+        fn weight(c: &Value) -> (&Value, Option<String>) {
+            (
+                &c["file"],
+                c["sha256"].as_str().map(str::to_ascii_lowercase),
+            )
+        }
         let prepares = |key: &String| rules::prepares_request(family, key);
         let components = request["components"].as_object().unwrap();
         let files: Vec<_> = components
@@ -533,10 +542,10 @@ impl Jobs {
             .map(|(k, c)| {
                 let loras = c["loras"].as_array().map(|l| {
                     l.iter()
-                        .map(|l| [&l["file"], &l["strength"]])
+                        .map(|l| (weight(l), &l["strength"]))
                         .collect::<Vec<_>>()
                 });
-                (k, &c["file"], loras)
+                (k, weight(c), loras)
             })
             .collect();
         let config = format!(
@@ -897,11 +906,12 @@ impl Jobs {
 
     fn work(&self, backend: &str, engine: impl Engine) {
         let mut session: Option<Box<dyn Session>> = None;
+        let mut stamps = Stamps::new();
         while let Some(mut task) = self.next(&mut session) {
             let (id, seq) = (task.id.clone(), task.seq);
             let sink = |level: Option<Level>, text: &str| self.write_log(&id, seq, level, text);
             let outcome = crate::joblog::capture(&sink, || {
-                self.run(&mut task, &mut session, &engine, backend)
+                self.run(&mut task, &mut session, &mut stamps, &engine, backend)
             });
             self.finish(&task, outcome);
         }
@@ -994,14 +1004,6 @@ impl Jobs {
             .collect()
     }
 
-    /// The size of the local file of `component` when its sha256 must be computed again.
-    fn stale_size(&self, component: &Value) -> Option<u64> {
-        component["sha256"].as_str()?;
-        let path = crate::models::find_model(&self.dirs, component["file"].as_str()?).ok()??;
-        matches!(crate::models::read_record(&path), Ok(Record::Stale))
-            .then(|| std::fs::metadata(&path).ok().map(|m| m.len()))?
-    }
-
     fn track(&self, id: &str, seq: u64, bytes: Bytes) {
         let mut state = self.state.lock().unwrap();
         if let Some(j) = state.proceed(id, seq) {
@@ -1062,6 +1064,7 @@ impl Jobs {
         &self,
         task: &mut Task,
         session: &mut Option<Box<dyn Session>>,
+        stamps: &mut Stamps,
         engine: &impl Engine,
         backend: &str,
     ) -> Outcome {
@@ -1070,10 +1073,15 @@ impl Jobs {
             Ok(Some(paths)) => paths,
             Err(error) => return Outcome::Finished(Err(error)),
         };
-        if task.reload && session.is_some() {
+        let current = match weights::stamps(&paths, task.request["family"].as_str().unwrap()) {
+            Ok(stamps) => stamps,
+            Err(error) => return Outcome::Finished(Err(error)),
+        };
+        if session.is_some() && (task.reload || current != *stamps) {
             self.release(session);
             log_device_memory(backend, "after_drop");
         }
+        *stamps = current;
         Outcome::Finished(self.generate(task, &paths, session, engine, backend))
     }
 
@@ -1197,155 +1205,6 @@ impl Jobs {
         state.active = None;
         state.positions();
         self.notify_changed();
-    }
-
-    fn resolve(
-        &self,
-        meter: &Meter,
-        name: &str,
-        component: &Value,
-        download: bool,
-    ) -> Result<Option<PathBuf>, Error> {
-        self.locate(meter, name, component, download)
-            .map_err(|message| Error::new(Code::ModelUnavailable, message))
-    }
-
-    fn locate(
-        &self,
-        meter: &Meter,
-        name: &str,
-        component: &Value,
-        download: bool,
-    ) -> Result<Option<PathBuf>, String> {
-        let file = component["file"].as_str().unwrap();
-        let local = crate::models::find_model(&self.dirs, file).map_err(|e| e.to_string())?;
-        if let Some(path) = local {
-            if let Some(expected) = component["sha256"].as_str() {
-                self.verify(meter, file, &path, expected, meter.verify)?;
-            }
-            return Ok(Some(path));
-        }
-        let url = component["url"]
-            .as_str()
-            .ok_or_else(|| format!("{file}: model unavailable"))?;
-        if !download {
-            return Ok(None);
-        }
-        if self.offline.load(Ordering::Relaxed) {
-            return Err(format!("{file}: not in the model dir and --offline is set"));
-        }
-        let root = self.dirs.first().ok_or("model dir missing")?;
-        let path = crate::models::model_path(root, file).map_err(|e| e.to_string())?;
-        let parent = path.parent().unwrap_or(Path::new("."));
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        let lock_path = crate::models::lock_path(&path);
-        let lock = std::fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(&lock_path)
-            .map_err(|e| e.to_string())?;
-        loop {
-            match lock.try_lock() {
-                Ok(()) => break,
-                Err(std::fs::TryLockError::WouldBlock) => {
-                    self.report(meter, Transfer::Wait)?;
-                    std::thread::sleep(Duration::from_millis(200));
-                }
-                Err(std::fs::TryLockError::Error(error)) => return Err(error.to_string()),
-            }
-        }
-        if path.is_file() {
-            drop(lock);
-            return self.locate(meter, name, component, download);
-        }
-        let part = crate::models::partial_path(&path);
-        let (etag, source) = crate::models::partial_record(&part, url);
-        let mut temp = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(&part)
-            .map_err(|e| e.to_string())?;
-        let partial = super::downloads::Partial {
-            etag: etag.as_deref(),
-            source: source.as_deref(),
-            save: &mut |etag, source| crate::models::write_partial_record(&part, url, etag, source),
-        };
-        let info = |text: String| self.write_log(meter.id, meter.seq, Some(Level::Info), &text);
-        info(format!(
-            "Downloading {name} from {}\n",
-            super::downloads::redacted(url)
-        ));
-        super::downloads::fetch(
-            url,
-            &mut temp,
-            component["sha256"].as_str(),
-            partial,
-            |event| match event {
-                super::downloads::Event::Check => self.report(meter, Transfer::Check),
-                super::downloads::Event::Hashed(done) => {
-                    self.report(meter, Transfer::Count(done, None))
-                }
-                super::downloads::Event::Received(done, total) => {
-                    self.report(meter, Transfer::Count(done, total))
-                }
-                super::downloads::Event::Resumed(from) => {
-                    info(format!("Resuming {name} at {from} bytes\n"));
-                    Ok(())
-                }
-            },
-        )?;
-        let size = temp.metadata().map(|m| m.len()).unwrap_or_default();
-        drop(temp);
-        crate::models::remove_partial_record(&part);
-        let temp = tempfile::TempPath::try_from_path(&part).map_err(|e| e.to_string())?;
-        match temp.persist_noclobber(&path) {
-            Ok(()) => {}
-            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists && path.is_file() => {
-                drop(e.path);
-                drop(lock);
-                return self.locate(meter, name, component, download);
-            }
-            Err(e) => {
-                let _ = e.path.keep();
-                return Err(e.error.to_string());
-            }
-        }
-        if let Some(expected) = component["sha256"].as_str() {
-            let _ = crate::models::write_record(&path, expected);
-        }
-        let _ = std::fs::remove_file(&lock_path);
-        drop(lock);
-        info(format!("Downloaded {name} ({size} bytes)\n"));
-        Ok(Some(path))
-    }
-
-    fn verify(
-        &self,
-        meter: &Meter,
-        file: &str,
-        path: &Path,
-        expected: &str,
-        rehash: bool,
-    ) -> Result<(), String> {
-        let record = match rehash {
-            true => Record::Stale,
-            false => crate::models::read_record(path).map_err(|e| format!("{file}: {e}"))?,
-        };
-        let digest = match record {
-            Record::Missing => return Ok(()),
-            Record::Current(digest) => digest,
-            Record::Stale => crate::models::rehash(path, |done, total| {
-                self.report(meter, Transfer::Count(done, Some(total)))
-            })
-            .map_err(|e| format!("{file}: {e}"))?,
-        };
-        if !digest.eq_ignore_ascii_case(expected) {
-            return Err(format!("{file}: SHA-256 mismatch"));
-        }
-        Ok(())
     }
 
     fn report(&self, meter: &Meter, transfer: Transfer) -> Result<(), String> {
@@ -1494,7 +1353,10 @@ fn offline_locate_never_downloads() {
         sizes: None,
         verify: false,
     };
-    let error = jobs.locate(&meter, "model", &component, true).unwrap_err();
+    let error = jobs
+        .resolve(&meter, "model", &component, true)
+        .unwrap_err()
+        .message;
     assert!(error.contains("--offline"), "{error}");
     assert!(!dir.path().join("127.0.0.1").exists());
 }

@@ -403,8 +403,10 @@ fn loras_are_resolved_and_change_the_session() {
     run("first", 1.0);
     run("same", 1.0);
     run("weaker", 0.5);
+    std::fs::write(dir.path().join("turbo"), b"new adapter").unwrap();
+    run("replaced", 0.5);
     let loads = LOADS.lock().unwrap();
-    assert_eq!(loads.len(), 2);
+    assert_eq!(loads.len(), 3);
     assert_eq!(
         loads[0],
         [
@@ -605,6 +607,56 @@ fn only_reused_generation_retries_out_of_memory() {
 }
 
 #[test]
+fn session_reloads_when_weights_change_in_place() {
+    use sha2::{Digest, Sha256};
+
+    struct Weights(Vec<u8>);
+    impl Session for Weights {
+        fn generate(
+            &mut self,
+            _: &Value,
+            _: &mut dyn FnMut(&str, i64, i64) -> bool,
+        ) -> Result<Vec<Artifact>, Error> {
+            Ok(vec![image(&self.0)])
+        }
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("weights");
+    let (jobs, worker) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), |_, paths, _| {
+        Ok(Box::new(Weights(std::fs::read(&paths["diffusionModel"])?)))
+    });
+    let run = |id: &str, bytes: &[u8], pinned: bool, modified: u64| {
+        std::fs::write(&path, bytes).unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(modified))
+            .unwrap();
+        let mut model = json!({"file":"weights"});
+        if pinned {
+            model["sha256"] = json!(format!("{:x}", Sha256::digest(bytes)));
+        }
+        let c = json!({"file":"weights"});
+        let body = json!({"kind":"krea2/image.generate",
+            "components":{"diffusionModel":model,"llm":c,"vae":c},
+            "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{"seed":1}});
+        let mut job = jobs.submit(id, body).unwrap().job;
+        while job["status"] != "succeeded" {
+            assert_ne!(job["status"], "failed", "{job}");
+            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
+        }
+        assert_eq!(output(&jobs, id), bytes);
+        job["configId"].clone()
+    };
+    assert_ne!(run("a", b"a", true, 1), run("b", b"b", true, 2));
+    assert_eq!(run("c", b"c", false, 3), run("d", b"d", false, 4));
+    jobs.stop();
+    worker.join().unwrap();
+}
+
+#[test]
 fn model_records_check_the_requested_sha256() {
     use sha2::{Digest, Sha256};
     use std::io::{Read, Write};
@@ -647,9 +699,10 @@ fn model_records_check_the_requested_sha256() {
     };
 
     let job = finish("unrecorded", json!({"file":"weights","sha256":wrong}));
-    assert_eq!(job["status"], "succeeded", "{job}");
+    assert_eq!(job["status"], "failed", "{job}");
+    assert_eq!(job["error"]["code"], "MODEL_UNAVAILABLE");
+    assert_eq!(recorded()["sha256"], digest);
 
-    write_record(mtime, &digest);
     let error = jobs
         .submit("current", request(json!({"file":"weights","sha256":wrong})))
         .unwrap_err();
