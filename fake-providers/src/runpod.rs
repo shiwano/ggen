@@ -34,6 +34,10 @@ pub struct Runpod {
     twin: Option<String>,
     /// Answers the list of Pods without `pods`.
     broken_list: bool,
+    /// Lists no Pods until this many have been created.
+    listed_after: usize,
+    /// The Pods created, which gives each a `createdAt` a millisecond later.
+    started: u32,
 }
 
 impl Runpod {
@@ -54,13 +58,18 @@ impl Runpod {
         let key = body["env"]["GGEN_API_KEY"].as_str().unwrap_or_default();
         let (server, port) = fleet.start(&args, key).expect("start ggen serve");
         let id = proxy(port).to_string();
+        let ms = 850 + self.started;
+        self.started += 1;
+        let fraction = format!("{:03}", ms % 1000);
+        let fraction = fraction.trim_end_matches('0');
+        let dot = if fraction.is_empty() { "" } else { "." };
         if !self.starting && self.starting_reads > 0 {
             self.reads_left.insert(id.clone(), self.starting_reads);
         }
         Instance {
             json: json!({"id": id, "name": body["name"], "image": body["image"], "env": body["env"],
                 "disk": body["disk"], "gpu": {"id": body["gpu"]["id"]}, "status": status,
-                "createdAt": "2026-12-13T00:00:00Z"}),
+                "createdAt": format!("2026-12-13T00:00:{:02}{dot}{fraction}Z", ms / 1000)}),
             server: Some(server),
         }
     }
@@ -105,6 +114,12 @@ impl Provider for Runpod {
                 "undeletable" => self.undeletable = flag()?,
                 "brokenList" => self.broken_list = flag()?,
                 "twin" => self.twin = value.as_str().map(str::to_owned),
+                "listedAfter" => {
+                    self.listed_after = value
+                        .as_u64()
+                        .and_then(|count| usize::try_from(count).ok())
+                        .ok_or("listedAfter: expected a count")?;
+                }
                 _ => return Err(format!("{name}: no such switch")),
             }
         }
@@ -125,7 +140,11 @@ impl Provider for Runpod {
         match (request.method.as_str(), path) {
             ("GET", "/v2/pods") if self.broken_list => respond(client, 200, &json!({})),
             ("GET", "/v2/pods") => {
-                let pods: Vec<_> = fleet.instances.iter().map(|pod| pod.json.clone()).collect();
+                let pods: Vec<_> = if (self.started as usize) < self.listed_after {
+                    Vec::new()
+                } else {
+                    fleet.instances.iter().map(|pod| pod.json.clone()).collect()
+                };
                 let page = json!({"nextCursor": null, "hasNextPage": false});
                 respond(client, 200, &json!({"pods": pods, "pagination": page}));
             }

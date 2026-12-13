@@ -118,6 +118,15 @@ impl Pod {
             && self.tokens == tokens()
     }
 
+    /// Orders Pods by creation, earliest first. Runpod drops the trailing
+    /// zeros of `createdAt`'s fraction, so the text does not sort.
+    fn created(&self) -> (Option<chrono::DateTime<chrono::FixedOffset>>, &str) {
+        (
+            chrono::DateTime::parse_from_rfc3339(&self.created_at).ok(),
+            &self.id,
+        )
+    }
+
     fn alive(&self) -> bool {
         matches!(
             self.status.as_str(),
@@ -461,7 +470,7 @@ impl Runpod {
                 )));
             }
         }
-        reusable.sort_by(|a, b| (&b.created_at, &b.id).cmp(&(&a.created_at, &a.id)));
+        reusable.sort_by(|a, b| b.created().cmp(&a.created()));
         let mut ending = Vec::new();
         loop {
             let (pod, created) = match reusable.pop() {
@@ -516,7 +525,7 @@ impl Runpod {
             .pods()?
             .into_iter()
             .filter(|other| other.fits(name, image, spec) && !ending.contains(&other.id))
-            .min_by(|a, b| (&a.created_at, &a.id).cmp(&(&b.created_at, &b.id)));
+            .min_by(|a, b| a.created().cmp(&b.created()));
         match earliest {
             Some(earliest) if earliest.id != pod.id => {
                 self.terminate(&pod.id)?;

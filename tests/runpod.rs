@@ -286,6 +286,32 @@ fn sessions_that_create_pods_of_the_same_name_at_once_keep_the_earliest() {
 }
 
 #[test]
+fn sessions_of_the_same_name_started_at_once_settle_on_one_pod() {
+    let runpod = Runpod::new(&["A"]);
+    runpod.set(json!({"listedAfter": 2}));
+    let mut sessions = [
+        runpod.session("race", &["A"], Some(KEY)),
+        runpod.session("race", &["A"], Some(KEY)),
+    ];
+    for session in &sessions {
+        session.ready();
+    }
+    assert_eq!(runpod.created().len(), 2);
+    let pods = runpod.pods();
+    assert_eq!(pods.len(), 1);
+    assert_eq!(pods[0]["createdAt"], "2026-12-13T00:00:00.85Z");
+    for (i, session) in sessions.iter_mut().enumerate() {
+        let id = format!("job{i}");
+        session.run(&id, 1);
+        session.until(&id, "succeeded");
+    }
+    sessions[0].close();
+    assert_eq!(runpod.pods().len(), 1);
+    sessions[1].close();
+    assert!(runpod.pods().is_empty());
+}
+
+#[test]
 fn closing_a_session_with_a_running_job_cancels_it_and_terminates_the_pod() {
     let runpod = Runpod::new(&["A"]);
     let mut session = runpod.session("cancel", &["A"], Some(KEY));
