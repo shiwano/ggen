@@ -13,6 +13,7 @@ use tokio::sync::{Notify, mpsc, oneshot, watch};
 use crate::binary::Backend;
 use crate::error::{Code, Error, ErrorDetail, LogRecord, Result};
 use crate::outputs::SessionOutput;
+use crate::runpod::{OnProvision, Provision};
 use crate::{Health, new_id};
 
 const STDERR_TAIL: usize = 16 * 1024;
@@ -25,6 +26,8 @@ pub(crate) struct Event {
     #[serde(rename = "type")]
     kind: String,
     id: Option<String>,
+    name: Option<String>,
+    elapsed_ms: Option<u64>,
     health: Option<Health>,
     error: Option<ErrorDetail>,
     pub(crate) status: Option<String>,
@@ -95,11 +98,22 @@ impl Drop for KillOnDrop {
     }
 }
 
+/// How [`Session::start`] treats a session before it is ready.
+#[derive(Default)]
+pub(crate) struct Start {
+    /// Called with each provision on the task that awaits the start.
+    pub(crate) on_provision: Option<OnProvision>,
+    /// An abandoned start ends the input, so the process stops what it provisioned, instead of
+    /// killing the process.
+    pub(crate) end_input: bool,
+}
+
 impl Session {
     pub(crate) async fn start(
         binary: &Path,
         args: Vec<OsString>,
         env: Vec<(&'static str, String)>,
+        start: Start,
     ) -> Result<Self> {
         let mut command = Command::new(binary);
         command
@@ -126,7 +140,8 @@ impl Session {
         });
         let tail = Tail::default();
         let kill = Arc::new(Notify::new());
-        let (ready_tx, ready) = oneshot::channel();
+        let (ready_tx, mut ready) = oneshot::channel();
+        let (provision_tx, mut provisions) = mpsc::unbounded_channel();
         let (done_tx, done) = watch::channel(false);
         tokio::spawn(write(stdin, outbox));
         let stderr = tokio::spawn(read_stderr(stderr, tail.clone()));
@@ -136,6 +151,7 @@ impl Session {
                 inner: inner.clone(),
                 binary: binary.to_path_buf(),
                 ready: Some(ready_tx),
+                provisions: start.on_provision.is_some().then_some(provision_tx),
                 stderr,
                 waiter,
                 tail,
@@ -144,14 +160,25 @@ impl Session {
             stdout,
         ));
 
-        let mut abandon = KillOnDrop(Some(kill));
+        let mut abandon = KillOnDrop((!start.end_input).then_some(kill));
         let mut session = Self {
             inner,
             done,
             backend: Backend::Cpu,
             pid,
         };
-        match ready.await {
+        let started = loop {
+            tokio::select! {
+                biased;
+                Some(provision) = provisions.recv() => {
+                    if let Some(f) = &start.on_provision {
+                        f(&provision);
+                    }
+                }
+                started = &mut ready => break started,
+            }
+        };
+        match started {
             Ok(Ok(backend)) => {
                 abandon.0 = None;
                 session.backend = backend;
@@ -346,6 +373,7 @@ struct Reader {
     inner: Arc<Inner>,
     binary: PathBuf,
     ready: Option<oneshot::Sender<Result<Backend>>>,
+    provisions: Option<mpsc::UnboundedSender<Provision>>,
     stderr: tokio::task::JoinHandle<()>,
     waiter: tokio::task::JoinHandle<String>,
     tail: Tail,
@@ -367,7 +395,18 @@ async fn read(mut r: Reader, stdout: ChildStdout) {
         };
         if ready {
             r.inner.receive(event);
+        } else if event.kind == "provision" {
+            if let (Some(provisions), Some(name), Some(status), Some(elapsed_ms)) =
+                (&r.provisions, event.name, event.status, event.elapsed_ms)
+            {
+                let _ = provisions.send(Provision {
+                    name,
+                    status,
+                    elapsed_ms,
+                });
+            }
         } else if event.kind == "ready" {
+            r.provisions = None;
             ready = true;
             let backend = event.health.map_or(Backend::Cpu, |h| h.backend);
             if let Some(started) = r.ready.take() {

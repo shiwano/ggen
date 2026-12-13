@@ -28,6 +28,7 @@ mod kinds;
 mod outputs;
 mod request;
 mod resolver;
+mod runpod;
 mod server;
 mod session;
 mod version;
@@ -52,13 +53,15 @@ pub use request::{
     AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, GuideMedia,
     ImageFormat, ImageFormats, Lora, Media, Model, Raw, Request, VideoFormats, VideoInput,
 };
+pub use runpod::{Instance, Provision, Runpod};
 pub use server::Server;
 pub use version::{SERVER_VERSION, VERSION};
 
 use binary::{place_binaries, platform, relay_backend};
 use outputs::Moves;
 use resolver::{BinaryOptions, list_devices, resolve_binary};
-use session::{JobEvent, Session};
+use runpod::{OnProvision, check_name};
+use session::{JobEvent, Session, Start};
 
 /// A `ggen session` process. It lives until [`GGen::close`], or until it is dropped, which ends
 /// the process without waiting for it.
@@ -83,6 +86,8 @@ pub struct Builder {
     api_key: Option<String>,
     host: Option<String>,
     port: Option<u16>,
+    runpod: Option<Runpod>,
+    on_provision: Option<OnProvision>,
     on_download: Option<binary::OnDownload>,
     releases: Option<String>,
 }
@@ -103,6 +108,8 @@ impl Default for Builder {
             api_key: None,
             host: None,
             port: None,
+            runpod: None,
+            on_provision: None,
             on_download: None,
             releases: None,
         }
@@ -154,13 +161,13 @@ impl Builder {
         self
     }
 
-    /// Passes `token` to the process as `HF_TOKEN`.
+    /// Passes `token` to the process, or to the Pod of [`Builder::runpod`], as `HF_TOKEN`.
     pub fn hf_token(mut self, token: impl Into<String>) -> Self {
         self.hf_token = Some(token.into());
         self
     }
 
-    /// Passes `token` to the process as `CIVITAI_TOKEN`.
+    /// Passes `token` to the process, or to the Pod of [`Builder::runpod`], as `CIVITAI_TOKEN`.
     pub fn civitai_token(mut self, token: impl Into<String>) -> Self {
         self.civitai_token = Some(token.into());
         self
@@ -169,6 +176,20 @@ impl Builder {
     /// Relays jobs to the `ggen serve` at `url` through the CPU binary, Metal's on macOS arm64.
     pub fn url(mut self, url: impl Into<String>) -> Self {
         self.url = Some(url.into());
+        self
+    }
+
+    /// Relays jobs to a `ggen serve` on a Runpod Pod it starts, through the CPU binary, Metal's on
+    /// macOS arm64.
+    pub fn runpod(mut self, runpod: Runpod) -> Self {
+        self.runpod = Some(runpod);
+        self
+    }
+
+    /// Calls `f` with each provision of the Pod of [`Builder::runpod`] until its server answers,
+    /// on the task that awaits [`Builder::open`].
+    pub fn on_provision(mut self, f: impl Fn(&Provision) + Send + Sync + 'static) -> Self {
+        self.on_provision = Some(Arc::new(f));
         self
     }
 
@@ -214,7 +235,8 @@ impl Builder {
     }
 
     /// Downloads the binary unless it is there and starts a session. Dropping the future stops
-    /// the start.
+    /// the start; with [`Builder::runpod`], it ends the session's input, so the session stops
+    /// the Pod it started.
     pub async fn open(self) -> Result<GGen> {
         if let Some(field) = [("host", self.host.is_some()), ("port", self.port.is_some())]
             .iter()
@@ -225,30 +247,44 @@ impl Builder {
                     .with_field(field),
             );
         }
-        let relay = self.url.is_some();
-        let set = [
-            ("modelDir", !self.model_dirs.is_empty()),
-            ("backend", self.backend.is_some()),
-            ("device", self.device.is_some()),
-            ("hfToken", self.hf_token.is_some()),
-            ("civitaiToken", self.civitai_token.is_some()),
-            ("engine", self.engine.is_some()),
-            ("apiKey", self.api_key.is_some()),
-        ];
-        let misplaced: Vec<&str> = set
+        let (place, refused): (&str, &[&str]) = if self.runpod.is_some() {
+            (
+                "without runpod",
+                &["url", "apiKey", "modelDir", "backend", "device", "engine"],
+            )
+        } else if self.url.is_some() {
+            (
+                "without url",
+                &[
+                    "modelDir",
+                    "backend",
+                    "device",
+                    "hfToken",
+                    "civitaiToken",
+                    "engine",
+                    "onProvision",
+                ],
+            )
+        } else {
+            ("with url or runpod", &["apiKey", "onProvision"])
+        };
+        let misplaced: Vec<&str> = refused
             .iter()
-            .filter(|(name, set)| *set && relay == (*name != "apiKey"))
-            .map(|(name, _)| *name)
+            .copied()
+            .filter(|name| self.is_set(name))
             .collect();
         if let Some(first) = misplaced.first() {
-            let place = if relay { "without" } else { "with" };
             return Err(Error::new(
                 Code::InputInvalid,
-                format!("{}: only {place} url", misplaced.join(", ")),
+                format!("{}: only {place}", misplaced.join(", ")),
             )
             .with_field(*first));
         }
+        if let Some(runpod) = &self.runpod {
+            runpod.check()?;
+        }
 
+        let relay = self.url.is_some() || self.runpod.is_some();
         let backend = if relay {
             Some(relay_backend(platform()?))
         } else {
@@ -256,7 +292,16 @@ impl Builder {
         };
         let resolved = resolve_binary(self.binary(), backend).await?;
         let mut env = Vec::new();
-        let args = if let Some(url) = self.url {
+        let mut start = Start::default();
+        let args = if let Some(runpod) = &self.runpod {
+            env.extend(runpod.api_key_env());
+            self.tokens(&mut env);
+            start = Start {
+                on_provision: self.on_provision.clone(),
+                end_input: true,
+            };
+            runpod.args()
+        } else if let Some(url) = self.url {
             if let Some(key) = self.api_key {
                 env.push(("GGEN_API_KEY", key));
             }
@@ -264,19 +309,41 @@ impl Builder {
         } else {
             self.local_args(resolved.backend, &mut env)
         };
-        let session = Session::start(&resolved.path, args, env).await?;
+        let session = Session::start(&resolved.path, args, env, start).await?;
         Ok(GGen {
             session,
             moves: Arc::default(),
         })
     }
 
+    fn is_set(&self, option: &str) -> bool {
+        match option {
+            "modelDir" => !self.model_dirs.is_empty(),
+            "backend" => self.backend.is_some(),
+            "device" => self.device.is_some(),
+            "hfToken" => self.hf_token.is_some(),
+            "civitaiToken" => self.civitai_token.is_some(),
+            "engine" => self.engine.is_some(),
+            "url" => self.url.is_some(),
+            "apiKey" => self.api_key.is_some(),
+            "runpod" => self.runpod.is_some(),
+            "onProvision" => self.on_provision.is_some(),
+            _ => unreachable!("{option}"),
+        }
+    }
+
     /// Downloads the binary unless it is there and starts a `ggen serve` with the options of a
     /// session without [`Builder::url`], which returns once it listens. Dropping the future stops
     /// the start.
     pub async fn serve(self) -> Result<Server> {
-        if self.url.is_some() {
-            return Err(Error::new(Code::InputInvalid, "url: only with open").with_field("url"));
+        if let Some(field) = ["url", "runpod", "onProvision"]
+            .into_iter()
+            .find(|name| self.is_set(name))
+        {
+            return Err(
+                Error::new(Code::InputInvalid, format!("{field}: only with open"))
+                    .with_field(field),
+            );
         }
         let resolved = resolve_binary(self.binary(), self.backend).await?;
         let mut env = Vec::new();
@@ -308,13 +375,17 @@ impl Builder {
         if !self.download {
             args.push("--offline".into());
         }
+        self.tokens(env);
+        args
+    }
+
+    fn tokens(&self, env: &mut Vec<(&'static str, String)>) {
         if let Some(token) = &self.hf_token {
             env.push(("HF_TOKEN", token.clone()));
         }
         if let Some(token) = &self.civitai_token {
             env.push(("CIVITAI_TOKEN", token.clone()));
         }
-        args
     }
 
     /// Lists the devices of the backends this machine can run, as `ggen devices`. It takes
@@ -322,6 +393,39 @@ impl Builder {
     /// [`Builder::on_download`].
     pub async fn devices(self) -> Result<Vec<Device>> {
         list_devices(self.binary()).await
+    }
+
+    /// Lists the instances that sessions started on GPU clouds, as `ggen instances list`. It
+    /// takes the options of [`Builder::devices`] and the api key of [`Builder::runpod`].
+    pub async fn instances(self) -> Result<Vec<Instance>> {
+        self.instances_command(vec!["list".into()]).await
+    }
+
+    /// Stops the instances of `names`, every one without them, that no session or job uses, or
+    /// in use too with `force`, as `ggen instances stop`, and returns those it stopped. It takes
+    /// the options of [`Builder::instances`].
+    pub async fn stop_instances<S: Into<String>>(
+        self,
+        names: impl IntoIterator<Item = S>,
+        force: bool,
+    ) -> Result<Vec<Instance>> {
+        let names: Vec<String> = names.into_iter().map(Into::into).collect();
+        for name in &names {
+            check_name(name, "names")?;
+        }
+        let mut args: Vec<OsString> = vec!["stop".into()];
+        if force {
+            args.push("--force".into());
+        }
+        args.push("--".into());
+        args.extend(names.into_iter().map(OsString::from));
+        self.instances_command(args).await
+    }
+
+    async fn instances_command(self, args: Vec<OsString>) -> Result<Vec<Instance>> {
+        let resolved = resolve_binary(self.binary(), Some(relay_backend(platform()?))).await?;
+        let env = self.runpod.as_ref().and_then(Runpod::api_key_env);
+        runpod::instances(&resolved.path, args, env).await
     }
 }
 
@@ -344,6 +448,19 @@ impl GGen {
     /// Lists the devices of the backends this machine can run, with the default options.
     pub async fn devices() -> Result<Vec<Device>> {
         Builder::default().devices().await
+    }
+
+    /// Lists the instances that sessions started on GPU clouds, with the default options.
+    pub async fn instances() -> Result<Vec<Instance>> {
+        Builder::default().instances().await
+    }
+
+    /// Stops the instances of `names`, every one without them, with the default options.
+    pub async fn stop_instances<S: Into<String>>(
+        names: impl IntoIterator<Item = S>,
+        force: bool,
+    ) -> Result<Vec<Instance>> {
+        Builder::default().stop_instances(names, force).await
     }
 
     /// Writes the binaries of [`Bundle::backend`] for [`Bundle::platform`] to
@@ -732,6 +849,7 @@ impl fmt::Debug for Builder {
             .field("api_key", &redacted(&self.api_key))
             .field("host", &self.host)
             .field("port", &self.port)
+            .field("runpod", &self.runpod)
             .finish_non_exhaustive()
     }
 }

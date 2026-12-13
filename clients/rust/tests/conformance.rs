@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use ggen_rs::{GGen, LogRecord, Output, Progress, Raw};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
+use support::{contains, view};
 use tokio::sync::Notify;
 
 #[tokio::test(flavor = "multi_thread")]
@@ -203,27 +204,6 @@ fn finish(failures: Vec<String>) -> Result<(), Vec<String>> {
     }
 }
 
-fn view(output: &Output) -> Value {
-    match output {
-        Output::Image(o) => json!({
-            "type": "image", "mediaType": o.media_type, "width": o.width, "height": o.height,
-        }),
-        Output::Audio(o) => json!({
-            "type": "audio", "mediaType": o.media_type, "sampleRate": o.sample_rate,
-            "channels": o.channels,
-        }),
-        Output::Video(o) => json!({
-            "type": "video", "mediaType": o.media_type, "width": o.width, "height": o.height,
-            "fps": o.fps, "count": o.count,
-            "audio": o.audio.map(|a| json!({ "sampleRate": a.sample_rate, "channels": a.channels })),
-        }),
-        Output::Images(o) => json!({
-            "type": "images", "mediaType": o.media_type, "count": o.count, "width": o.width,
-            "height": o.height, "fps": o.fps,
-        }),
-    }
-}
-
 fn files(output: &Output) -> Vec<&ggen_rs::File> {
     match output {
         Output::Image(o) => vec![&o.file],
@@ -252,43 +232,5 @@ async fn check_file(failures: &mut Vec<String>, file: &ggen_rs::File) {
         .collect();
     if digest != file.sha256 {
         failures.push(format!("{}: sha256 mismatch", file.name));
-    }
-}
-
-/// Whether `actual` equals `expected`, numbers by value.
-fn same(actual: &Value, expected: &Value) -> bool {
-    match (actual.as_f64(), expected.as_f64()) {
-        (Some(a), Some(e)) => a == e,
-        _ => actual == expected,
-    }
-}
-
-/// Checks that `actual` holds the expected values; `{"$type": "integer"}` matches any integer and
-/// `{"$type": "number"}` any number.
-fn contains(failures: &mut Vec<String>, path: &str, actual: &Value, expected: &Value) {
-    let Some(want) = expected.as_object() else {
-        if !same(actual, expected) {
-            failures.push(format!("{path}: want {expected}, got {actual}"));
-        }
-        return;
-    };
-    if want.get("$type") == Some(&json!("integer")) {
-        if !actual.is_u64() && !actual.is_i64() {
-            failures.push(format!("{path}: want an integer, got {actual}"));
-        }
-        return;
-    }
-    if want.get("$type") == Some(&json!("number")) {
-        if !actual.is_number() {
-            failures.push(format!("{path}: want a number, got {actual}"));
-        }
-        return;
-    }
-    if !actual.is_object() {
-        failures.push(format!("{path}: want an object, got {actual}"));
-        return;
-    }
-    for (key, value) in want {
-        contains(failures, &format!("{path}.{key}"), &actual[key], value);
     }
 }

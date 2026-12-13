@@ -4,7 +4,8 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
-use ggen_rs::{Builder, Code, Error, GGen};
+use ggen_rs::{Builder, Code, Error, GGen, Output};
+use serde_json::{Value, json};
 use tempfile::TempDir;
 
 pub fn root() -> PathBuf {
@@ -141,5 +142,75 @@ pub fn serve(args: &[&str], env: &[(&str, &str)]) -> Server {
     Server {
         port: ready["port"].as_u64().unwrap() as u16,
         child,
+    }
+}
+
+pub fn view(output: &Output) -> Value {
+    match output {
+        Output::Image(o) => json!({
+            "type": "image", "mediaType": o.media_type, "width": o.width, "height": o.height,
+        }),
+        Output::Audio(o) => json!({
+            "type": "audio", "mediaType": o.media_type, "sampleRate": o.sample_rate,
+            "channels": o.channels,
+        }),
+        Output::Video(o) => json!({
+            "type": "video", "mediaType": o.media_type, "width": o.width, "height": o.height,
+            "fps": o.fps, "count": o.count,
+            "audio": o.audio.map(|a| json!({ "sampleRate": a.sample_rate, "channels": a.channels })),
+        }),
+        Output::Images(o) => json!({
+            "type": "images", "mediaType": o.media_type, "count": o.count, "width": o.width,
+            "height": o.height, "fps": o.fps,
+        }),
+    }
+}
+
+/// Whether `actual` equals `expected`, numbers by value.
+fn same(actual: &Value, expected: &Value) -> bool {
+    match (actual.as_f64(), expected.as_f64()) {
+        (Some(a), Some(e)) => a == e,
+        _ => actual == expected,
+    }
+}
+
+/// Checks that `actual` holds the expected values; `{"$type": "integer"}` matches any integer and
+/// `{"$type": "number"}` any number, `{"$suffix": [...]}` an array that ends with these items.
+pub fn contains(failures: &mut Vec<String>, path: &str, actual: &Value, expected: &Value) {
+    let Some(want) = expected.as_object() else {
+        if !same(actual, expected) {
+            failures.push(format!("{path}: want {expected}, got {actual}"));
+        }
+        return;
+    };
+    if want.get("$type") == Some(&json!("integer")) {
+        if !actual.is_u64() && !actual.is_i64() {
+            failures.push(format!("{path}: want an integer, got {actual}"));
+        }
+        return;
+    }
+    if want.get("$type") == Some(&json!("number")) {
+        if !actual.is_number() {
+            failures.push(format!("{path}: want a number, got {actual}"));
+        }
+        return;
+    }
+    if let Some(suffix) = want.get("$suffix").and_then(Value::as_array) {
+        let ends = actual
+            .as_array()
+            .is_some_and(|items| items.len() >= suffix.len() && items.ends_with(suffix));
+        if !ends {
+            failures.push(format!(
+                "{path}: want an array ending with {suffix:?}, got {actual}"
+            ));
+        }
+        return;
+    }
+    if !actual.is_object() {
+        failures.push(format!("{path}: want an object, got {actual}"));
+        return;
+    }
+    for (key, value) in want {
+        contains(failures, &format!("{path}.{key}"), &actual[key], value);
     }
 }
