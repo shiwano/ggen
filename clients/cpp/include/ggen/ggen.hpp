@@ -184,6 +184,40 @@ class Job {
   std::shared_ptr<detail::JobState> state_;
 };
 
+// A Runpod Pod to relay a session to. `gpu` holds GPU IDs, such as `NVIDIA A40`, tried in order until one can be
+// placed. The Pod is `ggen-<name>`, and a session of the same `name` reuses it; `name` defaults to a random one.
+// `container_disk` is the GB of the Pod's container disk, which holds the weights, defaulting to 100.
+// `unused_timeout` is the seconds the Pod stays once no session or job uses it, at least 60, defaulting to 300; a
+// reused Pod keeps the value it was created with. `api_key` defaults to the `RUNPOD_API_KEY` environment variable.
+struct RunpodOptions {
+  std::vector<std::string> gpu{};
+  std::optional<std::string> name{};
+  std::optional<int> container_disk{};
+  std::optional<int> unused_timeout{};
+  std::optional<std::string> api_key{};
+};
+
+// The start of a session's instance: `status` is `creating` the instance, `starting` its container or `waiting` for
+// its server; `elapsed_ms` is since the session started.
+struct Provision {
+  std::string name;
+  std::string status;
+  std::int64_t elapsed_ms = 0;
+};
+
+// An instance a session started on a GPU cloud, as `ggen instances list` gives it. `provider` is `runpod`, `id` the
+// provider's ID of the instance and `name` the session's name. `jobs` counts queued and running jobs, unset when its
+// server does not answer.
+struct Instance {
+  std::string provider;
+  std::string id;
+  std::string name;
+  std::string gpu;
+  std::string status;
+  std::string created_at;
+  std::optional<std::int64_t> jobs;
+};
+
 // `model_dirs` are `--model-dir`, defaulting to the binary's default. The binaries go to
 // `<binary_dir>/<server_version>`; `binary_dir` defaults to `<cache>/bin`. `prune_binaries = false`
 // keeps the other versions' directories in `binary_dir` after downloading a binary. An empty
@@ -193,7 +227,9 @@ class Job {
 // jobs without an engine or weights. `hf_token` is passed to the process as `HF_TOKEN`, and
 // `civitai_token` as `CIVITAI_TOKEN`. `url` and `api_key` name a `ggen serve` to relay jobs to.
 // `on_download` receives the progress of a binary download. A stop request on `stop_token` stops
-// the download and the start.
+// the download and the start. `runpod` relays jobs to a `ggen serve` on a Runpod Pod it starts, with `hf_token` and
+// `civitai_token` passed to the Pod; `on_provision` receives its start until the Pod's server answers, on the thread
+// that reads the session, and one that throws fails `open` and ends the session.
 struct Options {
   std::vector<std::filesystem::path> model_dirs{};
   std::filesystem::path binary_dir{};
@@ -208,6 +244,8 @@ struct Options {
   std::stop_token stop_token{};
   bool prune_binaries = true;
   std::optional<std::string> civitai_token{};
+  std::optional<RunpodOptions> runpod{};
+  std::function<void(const Provision&)> on_provision{};
 };
 
 // Runs a `ggen serve` of this machine, with the options of a local `Options`. `host`, an IP
@@ -236,6 +274,28 @@ struct DevicesOptions {
   std::function<void(const DownloadProgress&)> on_download{};
   std::stop_token stop_token{};
   bool prune_binaries = true;
+};
+
+// The binary options of `DevicesOptions`. `runpod_api_key` defaults to the `RUNPOD_API_KEY` environment variable.
+struct InstancesOptions {
+  std::filesystem::path binary_dir{};
+  bool download = true;
+  std::function<void(const DownloadProgress&)> on_download{};
+  std::stop_token stop_token{};
+  bool prune_binaries = true;
+  std::optional<std::string> runpod_api_key{};
+};
+
+// `names` are the instances to stop, every one when empty. `force` stops instances with queued or running jobs too.
+struct StopInstancesOptions {
+  std::vector<std::string> names{};
+  bool force = false;
+  std::filesystem::path binary_dir{};
+  bool download = true;
+  std::function<void(const DownloadProgress&)> on_download{};
+  std::stop_token stop_token{};
+  bool prune_binaries = true;
+  std::optional<std::string> runpod_api_key{};
 };
 
 // A kind with the components that replace its defaults.
@@ -306,6 +366,12 @@ class GGen {
   static GGenServer serve(ServeOptions options = {});
   // The devices of the backends this machine can run, as `ggen devices`.
   static std::vector<Device> devices(DevicesOptions options = {});
+  // The instances that sessions started on GPU clouds, as `ggen instances list`, with the CPU binary of this machine,
+  // Metal on macOS arm64.
+  static std::vector<Instance> instances(InstancesOptions options = {});
+  // Stops the instances no session or job uses, or every one with `force`, as `ggen instances stop`, and returns those
+  // it stopped.
+  static std::vector<Instance> stop_instances(StopInstancesOptions options = {});
   // Writes the binaries of `backends` to `<binary_dir>/<server_version>` and the weights of `models` to
   // `model_dirs`, with the CPU binary of this machine, Metal on macOS arm64.
   static void bundle(BundleOptions options);

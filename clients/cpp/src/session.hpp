@@ -69,8 +69,11 @@ struct JobState {
 // One `ggen session` process and the JSON lines exchanged with it.
 class Session : public std::enable_shared_from_this<Session> {
  public:
+  // With `provisions`, the session starts a remote instance, and a stop request or a failed start closes its stdin
+  // so that it stops the instance.
   static std::shared_ptr<Session> start(const std::filesystem::path& binary, const std::vector<std::string>& args,
-                                        const Env& env, std::stop_token stop);
+                                        const Env& env, std::stop_token stop, bool provisions = false,
+                                        std::function<void(const Provision&)> on_provision = {});
   ~Session();
 
   std::shared_ptr<JobState> submit(const std::string& id, const json& request,
@@ -121,6 +124,7 @@ class Session : public std::enable_shared_from_this<Session> {
   std::string stderr_;
 
   bool ready_ = false;
+  std::function<void(const Provision&)> on_provision_;
   std::promise<void> started_;
   bool started_set_ = false;
 
@@ -133,6 +137,8 @@ class Session : public std::enable_shared_from_this<Session> {
   std::thread errors_;
   std::thread::id reader_id_;
 };
+
+GGenError error_of(const json& detail, std::vector<LogRecord> log = {}, std::string process_stderr = {});
 
 // The input keys of `kind` that hold files.
 const std::vector<std::string>* media_inputs(std::string_view kind);

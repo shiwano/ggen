@@ -15,11 +15,13 @@ std::vector<Case>& cases() {
 
 void register_conformance_cases();
 void register_binaries_cases();
+void register_runpod_cases();
 
 // Usage: ggen_tests [--skip-tag <tag>]... [<substring of a name>]...
 int main(int argc, char** argv) {
   register_conformance_cases();
   register_binaries_cases();
+  register_runpod_cases();
   std::vector<std::string> skipped_tags;
   std::vector<std::string> filters;
   for (int i = 1; i < argc; ++i) {

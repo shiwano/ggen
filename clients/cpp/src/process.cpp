@@ -4,8 +4,9 @@
 
 namespace ggen::detail {
 
-Captured capture(const std::filesystem::path& program, const std::vector<std::string>& args, std::stop_token stop) {
-  auto child = Child::spawn(program, args, {}, false);
+Captured capture(const std::filesystem::path& program, const std::vector<std::string>& args, std::stop_token stop,
+                 const Env& env) {
+  auto child = Child::spawn(program, args, env, false);
   std::stop_callback on_stop(stop, [&] { child->kill(); });
   Captured captured;
   std::thread errors([&] {

@@ -8,16 +8,19 @@ namespace fs = std::filesystem;
 
 namespace ggen::detail {
 
-namespace {
-
-std::exception_ptr error_of(const json& detail, std::vector<LogRecord> log = {}, std::string process_stderr = {}) {
+GGenError error_of(const json& detail, std::vector<LogRecord> log, std::string process_stderr) {
   std::optional<std::string> field;
   if (detail.contains("field") && detail["field"].is_string()) field = detail["field"].get<std::string>();
   auto text = [&](const char* key) {
     return detail.contains(key) && detail[key].is_string() ? detail[key].get<std::string>() : std::string();
   };
-  return std::make_exception_ptr(
-      GGenError(text("code"), text("message"), std::move(field), std::move(log), std::move(process_stderr)));
+  return GGenError(text("code"), text("message"), std::move(field), std::move(log), std::move(process_stderr));
+}
+
+namespace {
+
+std::exception_ptr failure_of(const json& detail, std::vector<LogRecord> log = {}, std::string process_stderr = {}) {
+  return std::make_exception_ptr(error_of(detail, std::move(log), std::move(process_stderr)));
 }
 
 LogRecord log_record(const json& record) {
@@ -150,7 +153,8 @@ Session::~Session() {
 }
 
 std::shared_ptr<Session> Session::start(const fs::path& binary, const std::vector<std::string>& args, const Env& env,
-                                        std::stop_token stop) {
+                                        std::stop_token stop, bool provisions,
+                                        std::function<void(const Provision&)> on_provision) {
   std::vector<std::string> arguments{"session"};
   arguments.insert(arguments.end(), args.begin(), args.end());
   std::unique_ptr<Child> child;
@@ -160,17 +164,25 @@ std::shared_ptr<Session> Session::start(const fs::path& binary, const std::vecto
     throw GGenError("PROCESS_EXITED", to_utf8(binary) + ": " + e.what());
   }
   std::shared_ptr<Session> session(new Session(binary, std::move(child)));
+  session->on_provision_ = std::move(on_provision);
   session->begin();
   auto started = session->started_.get_future();
+  auto end = [&] {
+    if (provisions) {
+      session->send(std::nullopt);
+    } else {
+      session->child_->kill();
+    }
+  };
   {
-    std::stop_callback on_stop(stop, [&] { session->child_->kill(); });
+    std::stop_callback on_stop(stop, end);
     started.wait();
   }
   try {
     if (stop.stop_requested()) throw GGenError("CANCELLED", "the start was stopped");
     started.get();
   } catch (...) {
-    session->child_->kill();
+    end();
     session->close();
     throw;
   }
@@ -357,7 +369,18 @@ void Session::handle(const std::string& line) {
     receive(message);
     return;
   }
-  if (type == "ready") {
+  if (started_set_) return;
+  if (type == "provision") {
+    if (!on_provision_) return;
+    try {
+      on_provision_(Provision{message.value("name", std::string()), message.value("status", std::string()),
+                              message.value("elapsedMs", std::int64_t{0})});
+    } catch (...) {
+      started_set_ = true;
+      started_.set_exception(std::current_exception());
+      send(std::nullopt);
+    }
+  } else if (type == "ready") {
     ready_ = true;
     if (message.contains("health") && message["health"].is_object()) {
       backend_ = message["health"].value("backend", std::string());
@@ -366,7 +389,7 @@ void Session::handle(const std::string& line) {
     started_.set_value();
   } else if (type == "error") {
     started_set_ = true;
-    started_.set_exception(error_of(message.value("error", json::object()), {}, stderr_tail()));
+    started_.set_exception(failure_of(message.value("error", json::object()), {}, stderr_tail()));
   }
 }
 
@@ -419,7 +442,7 @@ void Session::receive(const json& message) {
       if (type == "health") {
         answer->set_value(message.value("health", json::object()));
       } else {
-        answer->set_exception(error_of(message.value("error", json::object())));
+        answer->set_exception(failure_of(message.value("error", json::object())));
       }
       return;
     }
@@ -464,13 +487,13 @@ void Session::receive(const json& message) {
     if (message.contains("log") && message["log"].is_array()) {
       for (const auto& record : message["log"]) log.push_back(log_record(record));
     }
-    job->reject(error_of(message.value("error", json::object()), std::move(log)));
+    job->reject(failure_of(message.value("error", json::object()), std::move(log)));
   } else if (type == "cancelled") {
     settle(id);
     job->reject(std::make_exception_ptr(GGenError("CANCELLED", "job " + id + " was cancelled")));
   } else if (type == "error") {
     settle(id);
-    job->reject(error_of(message.value("error", json::object())));
+    job->reject(failure_of(message.value("error", json::object())));
   }
 }
 

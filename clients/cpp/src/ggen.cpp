@@ -1,6 +1,8 @@
 #include "ggen/ggen.hpp"
 
+#include <algorithm>
 #include <iterator>
+#include <tuple>
 
 #include "binary.hpp"
 #include "http.hpp"
@@ -142,30 +144,129 @@ void api_key_env(const std::optional<std::string>& api_key, detail::Env& env) {
   env.emplace_back("GGEN_API_KEY", *api_key);
 }
 
+void check_name(const std::string& name, const std::string& field) {
+  bool valid = !name.empty() && name.size() <= 32 && std::all_of(name.begin(), name.end(), [](char c) {
+    return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+  });
+  if (!valid) throw GGenError("INPUT_INVALID", field + ": expected 1 to 32 of a-z, 0-9 and -", field);
+}
+
+void check_runpod(const RunpodOptions& runpod) {
+  if (runpod.gpu.empty() ||
+      std::any_of(runpod.gpu.begin(), runpod.gpu.end(), [](const auto& g) { return g.empty(); })) {
+    throw GGenError("INPUT_INVALID", "runpod.gpu: expected GPU IDs", "runpod.gpu");
+  }
+  if (runpod.name) check_name(*runpod.name, "runpod.name");
+  for (auto [field, value, least] : {std::tuple{"container_disk", runpod.container_disk, 1},
+                                     std::tuple{"unused_timeout", runpod.unused_timeout, 60}}) {
+    if (value && *value < least) {
+      auto name = std::string("runpod.") + field;
+      throw GGenError("INPUT_INVALID", name + ": expected an integer of at least " + std::to_string(least), name);
+    }
+  }
+}
+
+std::vector<std::string> runpod_args(const Options& options, detail::Env& env) {
+  const auto& runpod = *options.runpod;
+  auto name = runpod.name;
+  if (!name) {
+    name = detail::random_uuid();
+    name->erase(std::remove(name->begin(), name->end(), '-'), name->end());
+    name->resize(16);
+  }
+  std::vector<std::string> args{"--runpod-name=" + *name};
+  for (const auto& gpu : runpod.gpu) args.push_back("--runpod-gpu=" + gpu);
+  if (runpod.container_disk) args.push_back("--runpod-container-disk=" + std::to_string(*runpod.container_disk));
+  if (runpod.unused_timeout) args.push_back("--runpod-unused-timeout=" + std::to_string(*runpod.unused_timeout));
+  if (runpod.api_key) env.emplace_back("RUNPOD_API_KEY", *runpod.api_key);
+  if (options.hf_token) env.emplace_back("HF_TOKEN", *options.hf_token);
+  if (options.civitai_token) env.emplace_back("CIVITAI_TOKEN", *options.civitai_token);
+  return args;
+}
+
+Instance instance_of(const json& value) {
+  auto text = [&](const char* key) {
+    return value.contains(key) && value[key].is_string() ? value[key].get<std::string>() : std::string();
+  };
+  Instance instance{text("provider"), text("id"),        text("name"), text("gpu"),
+                    text("status"),   text("createdAt"), std::nullopt};
+  if (value.contains("jobs") && value["jobs"].is_number_integer()) instance.jobs = value["jobs"].get<std::int64_t>();
+  return instance;
+}
+
+template <typename O>
+std::vector<Instance> instances_command(const O& options, std::vector<std::string> args) {
+  auto resolved = resolve_binary(options, detail::relay_backend());
+  detail::Env env;
+  if (options.runpod_api_key) env.emplace_back("RUNPOD_API_KEY", *options.runpod_api_key);
+  args.insert(args.begin(), "instances");
+  auto command = detail::to_utf8(resolved.path);
+  for (const auto& a : args) command += " " + a;
+  if (options.stop_token.stop_requested()) throw GGenError("CANCELLED", command + " was stopped");
+  detail::Captured captured;
+  try {
+    captured = detail::capture(resolved.path, args, options.stop_token, env);
+  } catch (const std::system_error& e) {
+    throw GGenError("PROCESS_EXITED", command + ": " + e.what());
+  }
+  if (options.stop_token.stop_requested()) throw GGenError("CANCELLED", command + " was stopped");
+  auto printed = json::parse(captured.out, nullptr, false);
+  if (!captured.status.success()) {
+    auto tail = captured.err.size() > 8192 ? captured.err.substr(captured.err.size() - 8192) : captured.err;
+    if (printed.is_object() && printed.contains("error") && printed["error"].is_object()) {
+      throw detail::error_of(printed["error"], {}, tail);
+    }
+    throw GGenError("PROCESS_EXITED", command + " exited" + captured.status.describe(), std::nullopt, {}, tail);
+  }
+  if (!printed.is_array())
+    throw GGenError("PROCESS_EXITED", command + " printed no instances", std::nullopt, {}, captured.err);
+  std::vector<Instance> instances;
+  for (const auto& value : printed) instances.push_back(instance_of(value));
+  return instances;
+}
+
 }  // namespace
 
 GGen GGen::open(Options options) {
-  bool relay = options.url.has_value();
+  bool runpod = options.runpod.has_value();
+  bool relay = !runpod && options.url.has_value();
   std::vector<std::string> misplaced;
-  if (relay) {
-    if (!options.model_dirs.empty()) misplaced.push_back("model_dirs");
-    if (!options.backend.empty()) misplaced.push_back("backend");
-    if (options.device) misplaced.push_back("device");
-    if (options.hf_token) misplaced.push_back("hf_token");
-    if (options.civitai_token) misplaced.push_back("civitai_token");
-    if (!options.engine.empty()) misplaced.push_back("engine");
-  } else if (options.api_key) {
-    misplaced.push_back("api_key");
+  auto misplace = [&](bool set, const char* name) {
+    if (set) misplaced.push_back(name);
+  };
+  if (runpod) {
+    misplace(options.url.has_value(), "url");
+    misplace(options.api_key.has_value(), "api_key");
+  } else if (!relay) {
+    misplace(options.api_key.has_value(), "api_key");
   }
+  if (runpod || relay) {
+    misplace(!options.model_dirs.empty(), "model_dirs");
+    misplace(!options.backend.empty(), "backend");
+    misplace(options.device.has_value(), "device");
+  }
+  if (relay) {
+    misplace(options.hf_token.has_value(), "hf_token");
+    misplace(options.civitai_token.has_value(), "civitai_token");
+  }
+  if (runpod || relay) misplace(!options.engine.empty(), "engine");
+  if (!runpod) misplace(static_cast<bool>(options.on_provision), "on_provision");
+  const char* where = runpod ? "without runpod" : relay ? "without url" : "with url or runpod";
   if (!misplaced.empty()) {
     std::string names;
     for (const auto& name : misplaced) names += (names.empty() ? "" : ", ") + name;
-    throw GGenError("INPUT_INVALID", names + ": only " + (relay ? "without" : "with") + " url", misplaced[0]);
+    throw GGenError("INPUT_INVALID", names + ": only " + where, misplaced[0]);
   }
+  if (runpod) check_runpod(*options.runpod);
 
-  auto resolved = resolve_binary(options, relay ? detail::relay_backend() : options.backend);
+  auto resolved = resolve_binary(options, runpod || relay ? detail::relay_backend() : options.backend);
   std::vector<std::string> args;
   detail::Env env;
+  if (runpod) {
+    args = runpod_args(options, env);
+    return GGen(
+        detail::Session::start(resolved.path, args, env, options.stop_token, true, std::move(options.on_provision)));
+  }
   if (relay) {
     args.insert(args.end(), {"--url", *options.url});
     api_key_env(options.api_key, env);
@@ -197,6 +298,17 @@ std::vector<Device> GGen::devices(DevicesOptions options) {
   } catch (const detail::Stopped&) {
     throw GGenError("CANCELLED", "listing the devices was stopped");
   }
+}
+
+std::vector<Instance> GGen::instances(InstancesOptions options) { return instances_command(options, {"list"}); }
+
+std::vector<Instance> GGen::stop_instances(StopInstancesOptions options) {
+  for (const auto& name : options.names) check_name(name, "names");
+  std::vector<std::string> args{"stop"};
+  if (options.force) args.push_back("--force");
+  args.push_back("--");
+  args.insert(args.end(), options.names.begin(), options.names.end());
+  return instances_command(options, std::move(args));
 }
 
 void GGen::bundle(BundleOptions options) {

@@ -67,7 +67,8 @@ struct Captured {
 };
 
 // Runs `program` with the null device as stdin and returns its output.
-Captured capture(const std::filesystem::path& program, const std::vector<std::string>& args, std::stop_token stop = {});
+Captured capture(const std::filesystem::path& program, const std::vector<std::string>& args, std::stop_token stop = {},
+                 const Env& env = {});
 
 std::string to_utf8(const std::filesystem::path& path);
 std::filesystem::path from_utf8(std::string_view text);

@@ -1,9 +1,11 @@
 #include "support.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
 #include "binary.hpp"
+#include "test.hpp"
 #include "util.hpp"
 
 namespace support {
@@ -69,6 +71,33 @@ ggen::Options Fake::options() const {
   options.backend = "cpu";
   options.engine = "fake";
   return options;
+}
+
+void contains(const ggen::json& actual, const ggen::json& expected, const std::string& path) {
+  if (expected.is_object()) {
+    if (expected.value("$type", "") == "integer") {
+      if (!actual.is_number_integer()) throw t::Failure(path + ": " + actual.dump() + " is not an integer");
+      return;
+    }
+    if (expected.value("$type", "") == "number") {
+      if (!actual.is_number()) throw t::Failure(path + ": " + actual.dump() + " is not a number");
+      return;
+    }
+    if (expected.contains("$suffix") && expected["$suffix"].is_array()) {
+      const auto& suffix = expected["$suffix"];
+      if (!actual.is_array() || actual.size() < suffix.size() ||
+          !std::equal(suffix.begin(), suffix.end(), actual.end() - static_cast<std::ptrdiff_t>(suffix.size()))) {
+        throw t::Failure(path + ": " + actual.dump() + " does not end with " + suffix.dump());
+      }
+      return;
+    }
+    if (!actual.is_object()) throw t::Failure(path + ": " + actual.dump() + " is not an object");
+    for (const auto& [key, value] : expected.items()) {
+      contains(actual.contains(key) ? actual[key] : ggen::json(nullptr), value, path + "." + key);
+    }
+    return;
+  }
+  if (actual != expected) throw t::Failure(path + ": " + actual.dump() + " != " + expected.dump());
 }
 
 Server::Server(const std::vector<std::string>& args, const ggen::detail::Env& env) {

@@ -66,6 +66,9 @@ class Server {
   int port_ = 0;
 };
 
+// Throws `t::Failure` unless `actual` matches `expected` as conformance cases define it.
+void contains(const ggen::json& actual, const ggen::json& expected, const std::string& path);
+
 // The ggen error `statement` throws.
 template <typename F>
 ggen::GGenError error_of(F&& statement) {

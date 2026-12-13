@@ -42,25 +42,6 @@ json resolve_media(const json& value) {
   return value;
 }
 
-void contains(const json& actual, const json& expected, const std::string& path) {
-  if (expected.is_object()) {
-    if (expected.value("$type", "") == "integer") {
-      if (!actual.is_number_integer()) throw t::Failure(path + ": " + actual.dump() + " is not an integer");
-      return;
-    }
-    if (expected.value("$type", "") == "number") {
-      if (!actual.is_number()) throw t::Failure(path + ": " + actual.dump() + " is not a number");
-      return;
-    }
-    if (!actual.is_object()) throw t::Failure(path + ": " + actual.dump() + " is not an object");
-    for (const auto& [key, value] : expected.items()) {
-      contains(actual.contains(key) ? actual[key] : json(nullptr), value, path + "." + key);
-    }
-    return;
-  }
-  if (actual != expected) throw t::Failure(path + ": " + actual.dump() + " != " + expected.dump());
-}
-
 json metadata(const ggen::Output& o) {
   json m{{"type", o.type}, {"mediaType", o.media_type}};
   if (o.width) m["width"] = *o.width;
@@ -152,7 +133,7 @@ void run_case(const json& c) {
     CHECK(names == expected_names);
     for (const auto& [name, m] : expect["outputs"].items()) {
       const auto& output = result.at(name);
-      contains(metadata(output), m, name);
+      support::contains(metadata(output), m, name);
       if (output.type == "images") {
         for (const auto& item : output.items) check_file(item);
       } else {
@@ -160,13 +141,13 @@ void run_case(const json& c) {
       }
     }
   }
-  if (expect.contains("request")) contains(result.request(), expect["request"], "request");
+  if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {
     std::lock_guard guard(lock);
     bool matched = false;
     for (const auto& p : progress) {
       try {
-        contains(progress_json(p), expect["progress"], "progress");
+        support::contains(progress_json(p), expect["progress"], "progress");
         matched = true;
       } catch (const t::Failure&) {
       }
