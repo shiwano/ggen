@@ -1,6 +1,6 @@
 # Runpod
 
-The `runpod` option starts the session's server on a Runpod Pod, relays the session to it, and stops the Pod when the session closes. Runpod bills your account for the Pod from its creation until it stops.
+The `runpod` option starts the session's server on a Runpod Pod, relays the session to it, and stops the Pod when the session closes. Runpod bills your account for the Pod by the second from its creation until it stops, and creates one only when the balance covers an hour of it.
 
 Create an API key on the [API keys page](https://console.runpod.io/user/credentials?tab=api-key) with Read and Write on Pods, and set it as `RUNPOD_API_KEY`:
 
