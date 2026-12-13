@@ -48,7 +48,7 @@ namespace GGen
         /// <summary>
         /// Opens a session with <see cref="GGenSession.OpenAsync(GGenOptions, CancellationToken)"/>.
         /// In a player, when <see cref="BundledBinaryDir"/> holds <c>GGenVersion.Server</c> and <paramref name="options"/> sets neither
-        /// <c>BinaryDir</c> nor <c>Url</c>, it runs the bundle without downloading, with
+        /// <c>BinaryDir</c>, <c>Url</c> nor <c>Runpod</c>, it runs the bundle without downloading, with
         /// <see cref="BundledModelDir"/> when <c>ModelDirs</c> is empty. A session opened in play
         /// mode is disposed when play mode ends, and every session before an assembly reload; an
         /// open still running then is cancelled.
@@ -59,7 +59,7 @@ namespace GGen
             var ending = playing ? PlayMode.Token : Domain.Token;
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ending);
             var binaryDir = BundledBinaryDir;
-            if (!Application.isEditor && options.BinaryDir == null && options.Url == null && Directory.Exists(Path.Combine(binaryDir, GGenVersion.Server)))
+            if (!Application.isEditor && options.BinaryDir == null && options.Url == null && options.Runpod == null && Directory.Exists(Path.Combine(binaryDir, GGenVersion.Server)))
             {
                 options = Bundled(options, binaryDir, BundledModelDir);
                 MarkExecutable(binaryDir);
