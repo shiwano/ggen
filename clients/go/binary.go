@@ -307,8 +307,14 @@ func placeBinaries(ctx context.Context, runner bundleRunner, platform string, ba
 }
 
 func runArgs(ctx context.Context, binary string, args []string) ([]byte, error) {
+	return runCommand(ctx, binary, args, nil)
+}
+
+// runCommand runs binary with env, the caller's environment when nil. A failure returns stdout too.
+func runCommand(ctx context.Context, binary string, args, env []string) ([]byte, error) {
 	command := strings.Join(append([]string{binary}, args...), " ")
 	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Env = env
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -324,7 +330,7 @@ func runArgs(ctx context.Context, binary string, args []string) ([]byte, error) 
 		e := errorf(CodeProcessExited, "%s exited with %d", command, exit.ExitCode())
 		e.Stderr = string(tail)
 		e.exited = true
-		return nil, e
+		return stdout.Bytes(), e
 	}
 	return stdout.Bytes(), nil
 }

@@ -7,6 +7,9 @@ package ggen
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,6 +37,8 @@ type options struct {
 	civitaiToken *string
 	url          string
 	apiKey       *string
+	runpod       *Runpod
+	onProvision  func(Provision)
 	host         string
 	port         int
 	onDownload   func(DownloadProgress)
@@ -97,11 +102,52 @@ func WithCivitaiToken(token string) Option {
 }
 
 // WithURL relays jobs to the `ggen serve` at url through the CPU binary, Metal's on macOS arm64.
-func WithURL(url string) Option { return func(o *options) { o.url = url } }
+func WithURL(url string) Option {
+	return func(o *options) { o.url = url; o.mark("url") }
+}
 
 // WithAPIKey sets the API key of the server of WithURL, or the one Serve requires of every request.
 func WithAPIKey(key string) Option {
 	return func(o *options) { o.apiKey = &key; o.mark("apiKey") }
+}
+
+// Runpod is a Runpod Pod that runs `ggen serve`.
+type Runpod struct {
+	// GPU are the GPU IDs, such as "NVIDIA A40", tried in order until one can be placed.
+	GPU []string
+	// Name names the Pod ggen-<Name>, and a session of the same name reuses it. The default is a
+	// random name.
+	Name string
+	// ContainerDisk is the GB of the Pod's container disk, which holds the weights. The default is 100.
+	ContainerDisk *int
+	// UnusedTimeout is the seconds the Pod stays once no session or job uses it, at least 60. The
+	// default is 300. A reused Pod keeps the value it was created with.
+	UnusedTimeout *int
+	// APIKey is the Runpod API key. The default is the RUNPOD_API_KEY environment variable.
+	APIKey string
+}
+
+// Provision is the progress of a Pod's start.
+type Provision struct {
+	// Name is the session's name, Runpod.Name.
+	Name string `json:"name"`
+	// Status is "creating" the Pod, "starting" its container, or "waiting" for its server.
+	Status string `json:"status"`
+	// ElapsedMs is the milliseconds since the session started.
+	ElapsedMs int64 `json:"elapsedMs"`
+}
+
+// WithRunpod relays jobs to a `ggen serve` on a Runpod Pod that Open starts, through the CPU binary,
+// Metal's on macOS arm64. WithHFToken and WithCivitaiToken pass their tokens to the Pod. Instances and
+// StopInstances take only its APIKey.
+func WithRunpod(runpod Runpod) Option {
+	return func(o *options) { o.runpod = &runpod; o.mark("runpod") }
+}
+
+// WithProvision calls f with each progress of the Pod's start of WithRunpod, on the goroutine that
+// calls Open, until the Pod's server answers.
+func WithProvision(f func(Provision)) Option {
+	return func(o *options) { o.onProvision = f; o.mark("onProvision") }
 }
 
 // WithDownloadProgress calls f while the binary downloads.
@@ -139,33 +185,37 @@ func (o *options) binary() binaryOptions {
 	}
 }
 
-// Open downloads the binary unless it is there and starts a session. Cancelling ctx stops the start.
+// Open downloads the binary unless it is there and starts a session. Cancelling ctx stops the start;
+// with WithRunpod, it waits for the session to stop its Pod unless another session uses it.
 func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 	o := newOptions(opts)
 	if served := o.marked("host", "port"); len(served) > 0 {
 		return nil, &Error{Code: CodeInputInvalid, Message: strings.Join(served, ", ") + ": only with Serve", Field: served[0]}
 	}
-	relay := o.url != ""
-	var misplaced []string
-	for _, name := range []string{"modelDir", "backend", "device", "hfToken", "civitaiToken", "engine", "apiKey"} {
-		if slices.Contains(o.set, name) && relay == (name != "apiKey") {
-			misplaced = append(misplaced, name)
-		}
+	mode, where, misplaced := "local", "with url or runpod", o.marked("apiKey", "onProvision")
+	switch {
+	case o.runpod != nil:
+		mode, where = "runpod", "without runpod"
+		misplaced = o.marked("url", "apiKey", "modelDir", "backend", "device", "engine")
+	case o.url != "":
+		mode, where = "url", "without url"
+		misplaced = o.marked("modelDir", "backend", "device", "hfToken", "civitaiToken", "engine", "onProvision")
 	}
 	if len(misplaced) > 0 {
-		where := "without"
-		if !relay {
-			where = "with"
-		}
 		return nil, &Error{
 			Code:    CodeInputInvalid,
-			Message: strings.Join(misplaced, ", ") + ": only " + where + " url",
+			Message: strings.Join(misplaced, ", ") + ": only " + where,
 			Field:   misplaced[0],
+		}
+	}
+	if mode == "runpod" {
+		if err := checkRunpod(o.runpod); err != nil {
+			return nil, err
 		}
 	}
 
 	backend := o.backend
-	if relay {
+	if mode != "local" {
 		p, err := platform()
 		if err != nil {
 			return nil, err
@@ -176,20 +226,158 @@ func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 	if err != nil {
 		return nil, err
 	}
-	var args, env []string
-	if relay {
-		args = append(args, "--url", o.url)
+	start := sessionStart{binary: res.path}
+	switch mode {
+	case "runpod":
+		start.args, start.env = o.runpodArgs()
+		start.onProvision = o.onProvision
+		start.graceful = true
+	case "url":
+		start.args = []string{"--url", o.url}
 		if o.apiKey != nil {
-			env = append(env, apiKeyEnv+"="+*o.apiKey)
+			start.env = append(start.env, apiKeyEnv+"="+*o.apiKey)
 		}
-	} else {
-		args, env = o.localArgs(res.backend)
+	default:
+		start.args, start.env = o.localArgs(res.backend)
 	}
-	s, err := startSession(ctx, res.path, args, env)
+	s, err := startSession(ctx, start)
 	if err != nil {
 		return nil, err
 	}
 	return &GGen{session: s, moves: &moves{}}, nil
+}
+
+func (o *options) runpodArgs() (args, env []string) {
+	r := o.runpod
+	name := r.Name
+	if name == "" {
+		name = strings.ReplaceAll(newID(), "-", "")[:16]
+	}
+	args = append(args, "--runpod-name="+name)
+	for _, gpu := range r.GPU {
+		args = append(args, "--runpod-gpu="+gpu)
+	}
+	if r.ContainerDisk != nil {
+		args = append(args, "--runpod-container-disk="+strconv.Itoa(*r.ContainerDisk))
+	}
+	if r.UnusedTimeout != nil {
+		args = append(args, "--runpod-unused-timeout="+strconv.Itoa(*r.UnusedTimeout))
+	}
+	if r.APIKey != "" {
+		env = append(env, runpodAPIKeyEnv+"="+r.APIKey)
+	}
+	if o.hfToken != nil {
+		env = append(env, "HF_TOKEN="+*o.hfToken)
+	}
+	if o.civitaiToken != nil {
+		env = append(env, "CIVITAI_TOKEN="+*o.civitaiToken)
+	}
+	return args, env
+}
+
+const runpodAPIKeyEnv = "RUNPOD_API_KEY"
+
+var namePattern = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
+
+func checkName(name, field string) error {
+	if !namePattern.MatchString(name) {
+		return &Error{Code: CodeInputInvalid, Message: field + ": expected 1 to 32 of a-z, 0-9 and -", Field: field}
+	}
+	return nil
+}
+
+func checkRunpod(r *Runpod) error {
+	if len(r.GPU) == 0 || slices.Contains(r.GPU, "") {
+		return &Error{Code: CodeInputInvalid, Message: "runpod.gpu: expected GPU IDs", Field: "runpod.gpu"}
+	}
+	if r.Name != "" {
+		if err := checkName(r.Name, "runpod.name"); err != nil {
+			return err
+		}
+	}
+	for _, f := range []struct {
+		name  string
+		value *int
+		least int
+	}{{"containerDisk", r.ContainerDisk, 1}, {"unusedTimeout", r.UnusedTimeout, 60}} {
+		if f.value != nil && *f.value < f.least {
+			field := "runpod." + f.name
+			return &Error{Code: CodeInputInvalid, Message: fmt.Sprintf("%s: expected an integer of at least %d", field, f.least), Field: field}
+		}
+	}
+	return nil
+}
+
+// Instance is an instance that a session started on a GPU cloud, as `ggen instances list` gives it.
+type Instance struct {
+	// Provider is "runpod".
+	Provider string `json:"provider"`
+	// ID is the provider's ID of the instance.
+	ID string `json:"id"`
+	// Name is the session's name, such as Runpod.Name.
+	Name      string `json:"name"`
+	GPU       string `json:"gpu"`
+	Status    string `json:"status"`
+	CreatedAt string `json:"createdAt"`
+	// Jobs is the number of queued and running jobs, or nil when its server does not answer.
+	Jobs *int `json:"jobs"`
+}
+
+// Instances lists the instances that sessions started on GPU clouds, as `ggen instances list`. It
+// takes WithBinaryDir, WithPruneBinaries, WithDownload, WithDownloadProgress, and the APIKey of
+// WithRunpod.
+func Instances(ctx context.Context, opts ...Option) ([]Instance, error) {
+	return instancesCommand(ctx, []string{"list"}, opts)
+}
+
+// StopInstances stops the instances of names, every one when names is nil, that no session or job
+// uses, or every one with force, as `ggen instances stop`, and returns those it stopped. It takes
+// the options of Instances.
+func StopInstances(ctx context.Context, names []string, force bool, opts ...Option) ([]Instance, error) {
+	for _, name := range names {
+		if err := checkName(name, "names"); err != nil {
+			return nil, err
+		}
+	}
+	args := []string{"stop"}
+	if force {
+		args = append(args, "--force")
+	}
+	return instancesCommand(ctx, append(append(args, "--"), names...), opts)
+}
+
+func instancesCommand(ctx context.Context, args []string, opts []Option) ([]Instance, error) {
+	o := newOptions(opts)
+	p, err := platform()
+	if err != nil {
+		return nil, err
+	}
+	res, err := resolveBinary(ctx, o.binary(), relayBackend(p))
+	if err != nil {
+		return nil, err
+	}
+	var env []string
+	if o.runpod != nil && o.runpod.APIKey != "" {
+		env = append(env, runpodAPIKeyEnv+"="+o.runpod.APIKey)
+	}
+	out, err := runCommand(ctx, res.path, append([]string{"instances"}, args...), childEnv(env))
+	if err = settled(ctx, err); err != nil {
+		var printed struct {
+			Error *errorDetail `json:"error"`
+		}
+		var e *Error
+		if errors.As(err, &e) && e.exited && json.Unmarshal(out, &printed) == nil && printed.Error != nil {
+			failure := printed.Error.err()
+			failure.Stderr = e.Stderr
+			return nil, failure
+		}
+		return nil, err
+	}
+	instances := []Instance{}
+	if err := json.Unmarshal(out, &instances); err != nil {
+		return nil, errorf(CodeProcessExited, "ggen instances: %v", err)
+	}
+	return instances, nil
 }
 
 // localArgs are the arguments and environment of a local session or server on backend.

@@ -251,7 +251,8 @@ func checkFile(t *testing.T, f *File) {
 	}
 }
 
-// contains checks that actual holds the expected values; {"$type": "integer"} matches any integer.
+// contains checks that actual holds the expected values; {"$type": "integer"} matches any integer and
+// {"$suffix": [...]} an array that ends with those items.
 func contains(t *testing.T, path string, actual, expected any) {
 	t.Helper()
 	for _, m := range mismatches(path, actual, expected) {
@@ -271,6 +272,13 @@ func mismatches(path string, actual, expected any) []string {
 		if want["$type"] == "number" {
 			if _, ok := actual.(float64); !ok {
 				return []string{fmt.Sprintf("%s: want a number, got %v", path, actual)}
+			}
+			return nil
+		}
+		if suffix, ok := want["$suffix"].([]any); ok {
+			got, ok := actual.([]any)
+			if !ok || len(got) < len(suffix) || !reflect.DeepEqual(got[len(got)-len(suffix):], suffix) {
+				return []string{fmt.Sprintf("%s: want a suffix %v, got %v", path, suffix, actual)}
 			}
 			return nil
 		}

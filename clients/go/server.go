@@ -33,8 +33,8 @@ type Server struct {
 // the start.
 func Serve(ctx context.Context, opts ...Option) (*Server, error) {
 	o := newOptions(opts)
-	if o.url != "" {
-		return nil, &Error{Code: CodeInputInvalid, Message: "url: only with Open", Field: "url"}
+	if opened := o.marked("url", "runpod", "onProvision"); len(opened) > 0 {
+		return nil, &Error{Code: CodeInputInvalid, Message: strings.Join(opened, ", ") + ": only with Open", Field: opened[0]}
 	}
 	res, err := resolveBinary(ctx, o.binary(), o.backend)
 	if err != nil {

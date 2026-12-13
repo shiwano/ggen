@@ -29,6 +29,9 @@ type session struct {
 	stderr  *tail
 	ready   chan error
 	done    chan struct{}
+	// provisions takes the provision events until startSession returns and closes starting.
+	provisions chan Provision
+	starting   chan struct{}
 
 	mu      sync.Mutex
 	pending map[string]*job
@@ -59,6 +62,8 @@ type event struct {
 	Log           []LogRecord     `json:"log"`
 	Outputs       []sessionOutput `json:"outputs"`
 	Request       json.RawMessage `json:"request"`
+	Name          string          `json:"name"`
+	ElapsedMs     int64           `json:"elapsedMs"`
 }
 
 // tail keeps the end of what is written to it.
@@ -96,19 +101,31 @@ func childEnv(env []string) []string {
 	return append(out, env...)
 }
 
-func startSession(ctx context.Context, binary string, args, env []string) (*session, error) {
-	cmd := exec.Command(binary, append([]string{"session"}, args...)...)
-	cmd.Env = childEnv(env)
+// sessionStart is the process of a session. With graceful, a start that fails, is cancelled or panics
+// ends the process's input and waits for it to exit instead of killing it.
+type sessionStart struct {
+	binary      string
+	args, env   []string
+	onProvision func(Provision)
+	graceful    bool
+}
+
+func startSession(ctx context.Context, start sessionStart) (*session, error) {
+	binary := start.binary
+	cmd := exec.Command(binary, append([]string{"session"}, start.args...)...)
+	cmd.Env = childEnv(start.env)
 	cmd.WaitDelay = time.Second
 	s := &session{
-		binary:  binary,
-		cmd:     cmd,
-		stderr:  &tail{},
-		ready:   make(chan error, 1),
-		done:    make(chan struct{}),
-		pending: map[string]*job{},
-		queries: map[string]chan answer{},
-		outWake: make(chan struct{}, 1),
+		binary:     binary,
+		cmd:        cmd,
+		stderr:     &tail{},
+		ready:      make(chan error, 1),
+		done:       make(chan struct{}),
+		provisions: make(chan Provision),
+		starting:   make(chan struct{}),
+		pending:    map[string]*job{},
+		queries:    map[string]chan answer{},
+		outWake:    make(chan struct{}, 1),
 	}
 	cmd.Stderr = s.stderr
 	stdin, err := cmd.StdinPipe()
@@ -125,17 +142,33 @@ func startSession(ctx context.Context, binary string, args, env []string) (*sess
 	s.stdin = stdin
 	go s.write()
 	go s.read(stdout)
-	select {
-	case err := <-s.ready:
-		if err == nil {
-			return s, nil
+	opened, failed := false, false
+	defer func() {
+		close(s.starting)
+		if opened {
+			return
+		}
+		if !failed && !start.graceful {
+			_ = cmd.Process.Kill()
 		}
 		s.close()
-		return nil, err
-	case <-ctx.Done():
-		_ = cmd.Process.Kill()
-		s.close()
-		return nil, ctx.Err()
+	}()
+	for {
+		select {
+		case p := <-s.provisions:
+			if start.onProvision != nil {
+				start.onProvision(p)
+			}
+		case err := <-s.ready:
+			if err != nil {
+				failed = true
+				return nil, err
+			}
+			opened = true
+			return s, nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
 	}
 }
 
@@ -202,6 +235,11 @@ func (s *session) read(stdout io.Reader) {
 				switch {
 				case ready:
 					s.receive(&e)
+				case e.Type == "provision":
+					select {
+					case s.provisions <- Provision{Name: e.Name, Status: e.Status, ElapsedMs: e.ElapsedMs}:
+					case <-s.starting:
+					}
 				case e.Type == "ready":
 					ready = true
 					if e.Health != nil {
