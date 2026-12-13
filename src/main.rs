@@ -184,6 +184,10 @@ struct SessionArgs {
         requires = "runpod_gpus"
     )]
     runpod_container_disk: u32,
+    /// Seconds the Pod stays once no session or job uses it, at least 60; a reused Pod keeps the value it was created with
+    #[arg(long, value_name = "SECONDS", default_value_t = 300, requires = "runpod_gpus",
+          value_parser = clap::value_parser!(u64).range(60..))]
+    runpod_unused_timeout: u64,
     #[arg(long)]
     output_dir: Option<PathBuf>,
     #[arg(long, default_value_t = 16 << 20)]
@@ -507,7 +511,7 @@ impl Transfers {
     fn begin(self: &Arc<Self>) -> Result<Transfer, Error> {
         let mut count = self.0.lock().unwrap();
         if count.closed {
-            return Err(Error::internal("the server is stopping"));
+            return Err(Error::stopping());
         }
         count.started += 1;
         count.active += 1;
@@ -558,7 +562,7 @@ impl Leases {
     fn renew(&self, id: &str) -> Result<(), Error> {
         let mut state = self.state.lock().unwrap();
         if state.closed {
-            return Err(Error::internal("the server is stopping"));
+            return Err(Error::stopping());
         }
         state.live();
         state
@@ -1076,6 +1080,7 @@ fn session(args: SessionArgs) -> i32 {
             name: &name,
             gpus: &args.runpod_gpus,
             container_disk: args.runpod_container_disk,
+            unused_timeout: args.runpod_unused_timeout,
         };
         return runpod_session(&spec, options, output, stopped);
     }
@@ -1150,7 +1155,7 @@ fn lease_pod((runpod, instance): Pod) {
             if held.is_none() {
                 return;
             }
-            if let Some(renew_every) = runpod.lease(&instance) {
+            if let ggen::runpod::Lease::Held(renew_every) = runpod.lease(&instance) {
                 every = renew_every;
             }
             drop(held);

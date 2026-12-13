@@ -144,6 +144,11 @@ export interface GGenRunpodOptions {
   name?: string | undefined;
   /** `--runpod-container-disk`: the GB of the Pod's container disk, which holds the weights. Defaults to 100. */
   containerDisk?: number | undefined;
+  /**
+   * `--runpod-unused-timeout`: the seconds the Pod stays once no session or job uses it, at least 60. Defaults to 300.
+   * A reused Pod keeps the value it was created with.
+   */
+  unusedTimeout?: number | undefined;
   /** Defaults to the `RUNPOD_API_KEY` environment variable. */
   apiKey?: string | undefined;
 }
@@ -364,6 +369,9 @@ export class GGen implements AsyncDisposable {
     if (runpod.containerDisk !== undefined) {
       args.push(`--runpod-container-disk=${runpod.containerDisk}`);
     }
+    if (runpod.unusedTimeout !== undefined) {
+      args.push(`--runpod-unused-timeout=${runpod.unusedTimeout}`);
+    }
     if (runpod.apiKey !== undefined) env.RUNPOD_API_KEY = runpod.apiKey;
     if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
     if (options.civitaiToken !== undefined) env.CIVITAI_TOKEN = options.civitaiToken;
@@ -544,11 +552,20 @@ function checkRunpod(runpod: GGenRunpodOptions): void {
     throw new GGenError("INPUT_INVALID", "runpod.gpu: expected GPU IDs", { field: "runpod.gpu" });
   }
   if (runpod.name !== undefined) checkName(runpod.name, "runpod.name");
-  const disk = runpod.containerDisk;
-  if (disk !== undefined && !(Number.isInteger(disk) && disk > 0)) {
-    throw new GGenError("INPUT_INVALID", "runpod.containerDisk: expected a positive integer", {
-      field: "runpod.containerDisk",
-    });
+  for (const [field, least] of [
+    ["containerDisk", 1],
+    ["unusedTimeout", 60],
+  ] as const) {
+    const value = runpod[field];
+    if (value !== undefined && !(Number.isInteger(value) && value >= least)) {
+      throw new GGenError(
+        "INPUT_INVALID",
+        `runpod.${field}: expected an integer of at least ${least}`,
+        {
+          field: `runpod.${field}`,
+        },
+      );
+    }
   }
 }
 

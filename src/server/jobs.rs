@@ -572,7 +572,7 @@ impl Jobs {
             return result;
         }
         if state.stop {
-            return Err(Error::internal("the server is stopping"));
+            return Err(Error::stopping());
         }
         let upload_entries = uploads
             .filter(|_| !media.uploads.is_empty())
@@ -1470,6 +1470,6 @@ fn stopping_when_idle_waits_for_jobs_and_refuses_later_submissions() {
     assert!(!jobs.stop_if_idle(0));
     assert!(jobs.stop_if_idle(1));
     let error = jobs.submit("second", request("second")).unwrap_err();
-    assert_eq!(error.code, Code::Internal);
+    assert_eq!(error.code, Code::ServerStopping);
     worker.join().unwrap();
 }

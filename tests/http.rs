@@ -577,7 +577,7 @@ fn shutdown_is_refused_while_a_lease_lives_and_ends_the_server_otherwise() {
     );
     assert_eq!(shutdown().status(), 202);
     let late = agent.put(format!("{base}/leases/b")).send_empty();
-    assert!(late.is_err() || late.unwrap().status() == 500);
+    assert!(late.is_err() || late.unwrap().status() == 503);
     assert!(exited_within(
         &mut server,
         models.path(),

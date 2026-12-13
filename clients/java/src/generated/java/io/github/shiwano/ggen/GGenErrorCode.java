@@ -28,6 +28,8 @@ public enum GGenErrorCode {
   VERSION_MISMATCH,
   /** The server's {@code PROVIDER_FAILED}. */
   PROVIDER_FAILED,
+  /** The server's {@code SERVER_STOPPING}. */
+  SERVER_STOPPING,
   /** The server's {@code INTERNAL}. */
   INTERNAL,
   /** A binary that could not be downloaded or verified, or is missing with download off. */

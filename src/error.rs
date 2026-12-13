@@ -35,6 +35,7 @@ string_enum! { pub enum Code {
     Cancelled = "CANCELLED",
     VersionMismatch = "VERSION_MISMATCH",
     ProviderFailed = "PROVIDER_FAILED",
+    ServerStopping = "SERVER_STOPPING",
     Internal = "INTERNAL",
 } }
 
@@ -48,6 +49,7 @@ impl Code {
             Self::PayloadTooLarge => Some(413),
             Self::RequestTimeout => Some(408),
             Self::Internal => Some(500),
+            Self::ServerStopping => Some(503),
             Self::OutOfMemory | Self::Cancelled | Self::VersionMismatch | Self::ProviderFailed => {
                 None
             }
@@ -111,6 +113,10 @@ impl Error {
 
     pub fn out_of_memory(message: impl Into<String>) -> Self {
         Self::new(Code::OutOfMemory, message)
+    }
+
+    pub fn stopping() -> Self {
+        Self::new(Code::ServerStopping, "the server is stopping")
     }
 
     pub fn cancelled() -> Self {

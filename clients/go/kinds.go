@@ -18,6 +18,7 @@ const (
 	CodeCancelled        Code = "CANCELLED"
 	CodeVersionMismatch  Code = "VERSION_MISMATCH"
 	CodeProviderFailed   Code = "PROVIDER_FAILED"
+	CodeServerStopping   Code = "SERVER_STOPPING"
 	CodeInternal         Code = "INTERNAL"
 )
 

@@ -17,7 +17,6 @@ const API_URL_ENV: &str = "GGEN_RUNPOD_API_URL";
 const PROXY_URL_ENV: &str = "GGEN_RUNPOD_PROXY_URL";
 const PREFIX: &str = "ggen-";
 const PORT: u16 = 8080;
-const UNUSED_SECONDS: u64 = 300;
 const START_TIMEOUT: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_secs(2);
 const TOKENS: [&str; 2] = ["HF_TOKEN", "CIVITAI_TOKEN"];
@@ -132,6 +131,24 @@ pub struct Spec<'a> {
     pub name: &'a str,
     pub gpus: &'a [String],
     pub container_disk: u32,
+    /// Seconds the Pod's server waits once unused before it exits.
+    pub unused_timeout: u64,
+}
+
+/// The answer of a server to a lease.
+pub enum Lease {
+    /// Held: renew it after this long.
+    Held(Duration),
+    /// The server has decided to exit.
+    Refused,
+    NoAnswer,
+}
+
+enum Waited {
+    /// Leased: renew it after this long.
+    Ready(Duration),
+    /// The Pod ended or its server has decided to exit.
+    Ended(String),
 }
 
 #[derive(Clone)]
@@ -355,19 +372,25 @@ impl Runpod {
 
     /// Renews this session's lease on `instance`'s server, and gives when to
     /// renew it next.
-    pub fn lease(&self, instance: &Instance) -> Option<Duration> {
+    pub fn lease(&self, instance: &Instance) -> Lease {
         let url = format!("{}/v1/leases/{}", instance.url, instance.lease);
-        let response = (self.agent.put(&url))
+        let Ok(response) = (self.agent.put(&url))
             .header("Authorization", format!("Bearer {}", instance.key))
             .config()
             .timeout_global(Some(Duration::from_secs(10)))
             .build()
             .send_empty()
-            .ok()
-            .filter(|response| response.status() == 200)?;
-        let body: Value =
-            serde_json::from_str(&response.into_body().read_to_string().ok()?).ok()?;
-        Some(Duration::from_millis(body["expiresInMs"].as_u64()?) / 6)
+        else {
+            return Lease::NoAnswer;
+        };
+        let status = response.status();
+        let text = response.into_body().read_to_string().unwrap_or_default();
+        let body: Value = serde_json::from_str(&text).unwrap_or_default();
+        match (status.as_u16(), body["expiresInMs"].as_u64()) {
+            (200, Some(ms)) => Lease::Held(Duration::from_millis(ms) / 6),
+            (503, _) if body["error"]["code"] == Code::ServerStopping.as_str() => Lease::Refused,
+            _ => Lease::NoAnswer,
+        }
     }
 
     /// Returns this session's lease and terminates `instance` unless another
@@ -426,10 +449,10 @@ impl Runpod {
         let name = format!("{PREFIX}{}", spec.name);
         let image = image();
         let started = Instant::now();
-        let mut reused = None;
+        let mut reusable = Vec::new();
         for pod in self.pods()?.into_iter().filter(|pod| pod.name == name) {
-            if reused.is_none() && pod.fits(&name, &image, spec) {
-                reused = Some(pod);
+            if pod.fits(&name, &image, spec) {
+                reusable.push(pod);
             } else if !self.stop_if_unused(&pod)? {
                 return Err(failed(format!(
                     "Runpod: {name} runs {} on {} with other settings, and is starting, \
@@ -438,41 +461,61 @@ impl Runpod {
                 )));
             }
         }
-        let (pod, created) = match reused {
-            Some(pod) => (pod, false),
-            None => {
-                report("creating");
-                let pod = self.create(&name, &image, spec)?;
-                self.settle(&name, &image, spec, pod)?
-            }
-        };
-        let instance = Instance {
-            url: self.url(&pod.id),
-            key: self.server_key(&name),
-            id: pod.id,
-            lease: format!("{:016x}", fastrand::u64(..)),
-            renew_every: Duration::ZERO,
-        };
-        match self.wait(&instance, started, report, stopped) {
-            Ok(renew_every) => Ok(Instance {
-                renew_every,
-                ..instance
-            }),
-            Err(error) => {
-                self.abandon(&instance, created);
-                Err(error)
-            }
+        reusable.sort_by(|a, b| (&b.created_at, &b.id).cmp(&(&a.created_at, &a.id)));
+        let mut ending = Vec::new();
+        loop {
+            let (pod, created) = match reusable.pop() {
+                Some(pod) => (pod, false),
+                None => {
+                    if let Some(error) = interrupted(started, stopped) {
+                        return Err(error);
+                    }
+                    report("creating");
+                    let pod = self.create(&name, &image, spec, &ending)?;
+                    self.settle(&name, &image, spec, &ending, pod)?
+                }
+            };
+            let instance = Instance {
+                url: self.url(&pod.id),
+                key: self.server_key(&name),
+                id: pod.id,
+                lease: format!("{:016x}", fastrand::u64(..)),
+                renew_every: Duration::ZERO,
+            };
+            let error = match self.wait(&instance, started, report, stopped) {
+                Ok(Waited::Ready(renew_every)) => {
+                    return Ok(Instance {
+                        renew_every,
+                        ..instance
+                    });
+                }
+                Ok(Waited::Ended(_)) if !created => {
+                    ending.push(instance.id);
+                    continue;
+                }
+                Ok(Waited::Ended(message)) => failed(message),
+                Err(error) => error,
+            };
+            self.abandon(&instance, created);
+            return Err(error);
         }
     }
 
     /// Keeps the earliest of the Pods named `name` that sessions started at
     /// once created, and terminates `pod` if it is another; and whether the
     /// kept one is `pod`.
-    fn settle(&self, name: &str, image: &str, spec: &Spec, pod: Pod) -> Result<(Pod, bool), Error> {
+    fn settle(
+        &self,
+        name: &str,
+        image: &str,
+        spec: &Spec,
+        ending: &[String],
+        pod: Pod,
+    ) -> Result<(Pod, bool), Error> {
         let earliest = self
             .pods()?
             .into_iter()
-            .filter(|other| other.fits(name, image, spec))
+            .filter(|other| other.fits(name, image, spec) && !ending.contains(&other.id))
             .min_by(|a, b| (&a.created_at, &a.id).cmp(&(&b.created_at, &b.id)));
         match earliest {
             Some(earliest) if earliest.id != pod.id => {
@@ -483,7 +526,15 @@ impl Runpod {
         }
     }
 
-    fn create(&self, name: &str, image: &str, spec: &Spec) -> Result<Pod, Error> {
+    /// Creates a Pod, or finds the one a lost answer created, other than the
+    /// `ending` ones.
+    fn create(
+        &self,
+        name: &str,
+        image: &str,
+        spec: &Spec,
+        ending: &[String],
+    ) -> Result<Pod, Error> {
         let mut env = json!({"GGEN_API_KEY": self.server_key(name)});
         for token in TOKENS {
             if let Ok(value) = std::env::var(token)
@@ -499,7 +550,7 @@ impl Runpod {
             "--port".into(),
             PORT.to_string(),
             "--exit-when-unused".into(),
-            UNUSED_SECONDS.to_string(),
+            spec.unused_timeout.to_string(),
         ];
         let mut unavailable = Vec::new();
         for gpu in spec.gpus {
@@ -527,7 +578,7 @@ impl Runpod {
                 return self
                     .pods()?
                     .into_iter()
-                    .find(|pod| pod.fits(name, image, spec))
+                    .find(|pod| pod.fits(name, image, spec) && !ending.contains(&pod.id))
                     .ok_or_else(|| match created {
                         Ok((status, response)) => failed(format!(
                             "Runpod: creating a pod: HTTP {status}: {}",
@@ -560,7 +611,7 @@ impl Runpod {
     }
 
     /// Whether `instance`'s server answers and leases it, and when to renew the lease.
-    fn healthy(&self, instance: &Instance) -> Option<Duration> {
+    fn healthy(&self, instance: &Instance) -> Lease {
         let healthy = self
             .agent
             .get(format!("{}/v1/health", instance.url))
@@ -574,7 +625,11 @@ impl Runpod {
             .and_then(|response| response.into_body().read_to_string().ok())
             .and_then(|text| serde_json::from_str::<Value>(&text).ok())
             .is_some_and(|health| health["version"].is_string());
-        healthy.then(|| self.lease(instance)).flatten()
+        if healthy {
+            self.lease(instance)
+        } else {
+            Lease::NoAnswer
+        }
     }
 
     fn wait(
@@ -583,39 +638,52 @@ impl Runpod {
         started: Instant,
         report: &mut dyn FnMut(&str),
         stopped: &dyn Fn() -> bool,
-    ) -> Result<Duration, Error> {
+    ) -> Result<Waited, Error> {
         loop {
             let pod = self.pod(&instance.id)?;
             let status = pod.as_ref().map_or("TERMINATED", |pod| pod.status.as_str());
             match status {
                 "RUNNING" => {
                     report("waiting");
-                    if let Some(renew_every) = self.healthy(instance) {
-                        return Ok(renew_every);
+                    match self.healthy(instance) {
+                        Lease::Held(renew_every) => return Ok(Waited::Ready(renew_every)),
+                        Lease::Refused => {
+                            return Ok(Waited::Ended(
+                                "Runpod: the pod's server exited while starting".into(),
+                            ));
+                        }
+                        Lease::NoAnswer => {}
                     }
                 }
                 "PROVISIONING" | "STARTING" => report("starting"),
                 _ => {
-                    return Err(failed(format!(
+                    return Ok(Waited::Ended(format!(
                         "Runpod: the pod became {status} while starting"
                     )));
                 }
             }
             let next = Instant::now() + POLL;
             while Instant::now() < next {
-                if stopped() {
-                    return Err(failed("Runpod: stopped while the pod started"));
-                }
-                if started.elapsed() > START_TIMEOUT {
-                    return Err(failed(format!(
-                        "Runpod: the pod did not start within {} minutes",
-                        START_TIMEOUT.as_secs() / 60
-                    )));
+                if let Some(error) = interrupted(started, stopped) {
+                    return Err(error);
                 }
                 std::thread::sleep(Duration::from_millis(100));
             }
         }
     }
+}
+
+/// Why a session that began at `started` must stop starting its Pod, if it must.
+fn interrupted(started: Instant, stopped: &dyn Fn() -> bool) -> Option<Error> {
+    if stopped() {
+        return Some(failed("Runpod: stopped while the pod started"));
+    }
+    (started.elapsed() > START_TIMEOUT).then(|| {
+        failed(format!(
+            "Runpod: the pod did not start within {} minutes",
+            START_TIMEOUT.as_secs() / 60
+        ))
+    })
 }
 
 /// A relay to a Pod, which points a job that ran out of disk at

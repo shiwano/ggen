@@ -9,7 +9,10 @@ import { GGen, GGenError, type GGenProvision } from "../src/index.ts";
 import { binary, binaryDir, port, temp } from "./support.ts";
 
 const KEY = "test-key";
-const pods = new Map<string, { json: Record<string, unknown>; server: ChildProcess }>();
+const pods = new Map<
+  string,
+  { json: Record<string, unknown>; cmd: string[]; server: ChildProcess }
+>();
 let placeable = ["A"];
 let bin: string;
 let models: string;
@@ -56,7 +59,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       status: "RUNNING",
       createdAt: "2026-12-13T00:00:00Z",
     };
-    pods.set(json.id, { json, server });
+    pods.set(json.id, { json, cmd: body.cmd, server });
     return reply(201, json);
   }
   const pod = pods.get(id);
@@ -93,10 +96,12 @@ test("a session on Runpod reports its start, runs jobs and stops its Pod at clos
   const progress: GGenProvision[] = [];
   const ggen = await GGen.open({
     binaryDir: bin,
-    runpod: { gpu: ["A", "B"] },
+    runpod: { gpu: ["A", "B"], unusedTimeout: 120 },
     onProvision: (p) => progress.push(p),
   });
   try {
+    const [pod] = pods.values();
+    assert.deepEqual(pod?.cmd.slice(-2), ["--exit-when-unused", "120"]);
     assert.equal(progress[0]?.status, "creating");
     assert.match(progress[0]!.name, /^[0-9a-f]{16}$/);
     assert.ok(progress.some((p) => p.status === "waiting"));
@@ -194,6 +199,7 @@ test("Runpod failures and misplaced options are GGenErrors", async () => {
     [{ runpod: { gpu: "A", name: "Bad" } }, "runpod.name"],
     [{ runpod: { gpu: [] } }, "runpod.gpu"],
     [{ runpod: { gpu: "A", containerDisk: 0 } }, "runpod.containerDisk"],
+    [{ runpod: { gpu: "A", unusedTimeout: 59 } }, "runpod.unusedTimeout"],
     [{ onProvision: () => {} }, "onProvision"],
   ];
   for (const [options, field] of invalid) {

@@ -502,7 +502,7 @@
         "type": "object"
       },
       "ErrorCode": {
-        "description": "| code | HTTP | returned in |\n| --- | --- | --- |\n| `INPUT_INVALID` | 422 | response, job |\n| `UNSUPPORTED` | 422 | response |\n| `MODEL_UNAVAILABLE` | 422 | response, job |\n| `NOT_FOUND` | 404 | response |\n| `JOB_CONFLICT` | 409 | response |\n| `UNAUTHORIZED` | 401 | response |\n| `PAYLOAD_TOO_LARGE` | 413 | response |\n| `REQUEST_TIMEOUT` | 408 | response |\n| `OUT_OF_MEMORY` | — | job |\n| `CANCELLED` | — | job (only when the server stops) |\n| `VERSION_MISMATCH` | — | session (only with `--url`) |\n| `PROVIDER_FAILED` | — | session (only with `--runpod-gpu`), `ggen instances` |\n| `INTERNAL` | 500 | response, job |\n",
+        "description": "| code | HTTP | returned in |\n| --- | --- | --- |\n| `INPUT_INVALID` | 422 | response, job |\n| `UNSUPPORTED` | 422 | response |\n| `MODEL_UNAVAILABLE` | 422 | response, job |\n| `NOT_FOUND` | 404 | response |\n| `JOB_CONFLICT` | 409 | response |\n| `UNAUTHORIZED` | 401 | response |\n| `PAYLOAD_TOO_LARGE` | 413 | response |\n| `REQUEST_TIMEOUT` | 408 | response |\n| `OUT_OF_MEMORY` | — | job |\n| `CANCELLED` | — | job (only when the server stops) |\n| `VERSION_MISMATCH` | — | session (only with `--url`) |\n| `PROVIDER_FAILED` | — | session (only with `--runpod-gpu`), `ggen instances` |\n| `SERVER_STOPPING` | 503 | response |\n| `INTERNAL` | 500 | response, job |\n",
         "enum": [
           "INPUT_INVALID",
           "UNSUPPORTED",
@@ -516,6 +516,7 @@
           "CANCELLED",
           "VERSION_MISMATCH",
           "PROVIDER_FAILED",
+          "SERVER_STOPPING",
           "INTERNAL"
         ],
         "type": "string"
@@ -6556,6 +6557,9 @@
           },
           "500": {
             "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -6641,6 +6645,9 @@
           },
           "500": {
             "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       },
@@ -6676,6 +6683,9 @@
             "$ref": "#/components/responses/Error"
           },
           "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -6750,7 +6760,7 @@
           "401": {
             "$ref": "#/components/responses/Error"
           },
-          "500": {
+          "503": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -6970,6 +6980,9 @@
             "$ref": "#/components/responses/Error"
           },
           "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
             "$ref": "#/components/responses/Error"
           }
         }

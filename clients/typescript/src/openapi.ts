@@ -451,10 +451,11 @@ export interface components {
          *     | `CANCELLED` | — | job (only when the server stops) |
          *     | `VERSION_MISMATCH` | — | session (only with `--url`) |
          *     | `PROVIDER_FAILED` | — | session (only with `--runpod-gpu`), `ggen instances` |
+         *     | `SERVER_STOPPING` | 503 | response |
          *     | `INTERNAL` | 500 | response, job |
          * @enum {string}
          */
-        ErrorCode: "INPUT_INVALID" | "UNSUPPORTED" | "MODEL_UNAVAILABLE" | "NOT_FOUND" | "JOB_CONFLICT" | "UNAUTHORIZED" | "PAYLOAD_TOO_LARGE" | "REQUEST_TIMEOUT" | "OUT_OF_MEMORY" | "CANCELLED" | "VERSION_MISMATCH" | "PROVIDER_FAILED" | "INTERNAL";
+        ErrorCode: "INPUT_INVALID" | "UNSUPPORTED" | "MODEL_UNAVAILABLE" | "NOT_FOUND" | "JOB_CONFLICT" | "UNAUTHORIZED" | "PAYLOAD_TOO_LARGE" | "REQUEST_TIMEOUT" | "OUT_OF_MEMORY" | "CANCELLED" | "VERSION_MISMATCH" | "PROVIDER_FAILED" | "SERVER_STOPPING" | "INTERNAL";
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
             /** @description Request field that caused the error, such as `params.steps`. */
@@ -2936,6 +2937,7 @@ export interface operations {
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
             500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     deleteJob: {
@@ -3016,6 +3018,7 @@ export interface operations {
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getJobOutputItem: {
@@ -3045,6 +3048,7 @@ export interface operations {
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     renewLease: {
@@ -3071,7 +3075,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     returnLease: {
@@ -3223,6 +3227,7 @@ export interface operations {
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
             500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     deleteUpload: {

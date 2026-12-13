@@ -179,6 +179,13 @@ fn handle(mut client: TcpStream, state: &Mutex<State>, models: &str) {
     let mut parts = request.split(' ');
     let (method, path) = (parts.next().unwrap(), parts.next().unwrap());
     let mut state = state.lock().unwrap();
+    for pod in &mut state.pods {
+        if let Some(server) = &mut pod.server
+            && server.try_wait().unwrap().is_some()
+        {
+            pod.json["status"] = json!("EXITED");
+        }
+    }
     let found = |state: &State| {
         let id = path.strip_prefix("/v2/pods/").unwrap();
         state.pods.iter().position(|pod| pod.json["id"] == id)
@@ -470,14 +477,22 @@ fn a_session_of_the_same_name_reuses_its_pod_and_replaces_one_of_another_gpu_or_
         "t2",
         &["B"],
         Some(KEY),
-        &["--runpod-container-disk", "200"],
+        &[
+            "--runpod-container-disk",
+            "200",
+            "--runpod-unused-timeout",
+            "60",
+        ],
         &[],
     );
     fourth.ready();
     let pods = runpod.pods();
     assert_eq!(pods.len(), 1);
     assert_eq!(pods[0]["disk"], 200);
-    assert_eq!(runpod.created().len(), 3);
+    let created = runpod.created();
+    assert_eq!(created.len(), 3);
+    let cmd = created[2]["cmd"].to_string();
+    assert!(cmd.contains(r#""--exit-when-unused","60""#), "{cmd}");
     fourth.kill();
     expire_leases();
     let mut fifth = runpod.session_with("t2", &["B"], Some(KEY), &[], &[("HF_TOKEN", "new")]);
@@ -676,6 +691,15 @@ fn runpod_arguments_go_together() {
             "a",
             "--runpod-gpu",
             "A",
+            "--runpod-unused-timeout",
+            "59",
+        ],
+        &[
+            "session",
+            "--runpod-name",
+            "a",
+            "--runpod-gpu",
+            "A",
             "--url",
             "http://x",
         ],
@@ -790,7 +814,9 @@ fn a_running_pod_with_jobs_or_without_answers_is_neither_replaced_nor_stopped() 
     silent.kill();
     for pod in &mut runpod.state.lock().unwrap().pods {
         if pod.json["name"] == "ggen-silent" {
-            pod.server.as_mut().unwrap().kill().unwrap();
+            let mut server = pod.server.take().unwrap();
+            server.kill().unwrap();
+            server.wait().unwrap();
         }
     }
     assert_eq!(runpod.instances(&["stop"]), json!([]));
@@ -803,4 +829,31 @@ fn a_running_pod_with_jobs_or_without_answers_is_neither_replaced_nor_stopped() 
             .len(),
         2
     );
+}
+
+#[test]
+fn a_session_creates_a_pod_when_the_one_of_its_name_is_stopping() {
+    let runpod = Runpod::new(&["A"]);
+    let mut first = runpod.session("again", &["A"], Some(KEY));
+    first.ready();
+    first.kill();
+    expire_leases();
+    let pod = runpod.pods().remove(0);
+    let response = ureq::post(format!(
+        "http://127.0.0.1:{}/v1/shutdown",
+        pod["id"].as_str().unwrap()
+    ))
+    .header(
+        "Authorization",
+        format!("Bearer {}", pod["env"]["GGEN_API_KEY"].as_str().unwrap()),
+    )
+    .send_empty()
+    .unwrap();
+    assert_eq!(response.status(), 202);
+    let mut second = runpod.session("again", &["A"], Some(KEY));
+    assert!(second.ready().contains(&"creating".to_owned()));
+    second.run("job", 1);
+    second.until("job", "succeeded");
+    assert_eq!(runpod.created().len(), 2);
+    second.close();
 }
