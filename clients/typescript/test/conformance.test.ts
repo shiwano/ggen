@@ -15,7 +15,7 @@ import {
   type GGenProgress,
   GGenVideo,
 } from "../src/index.ts";
-import { binaryDir, root, temp } from "./support.ts";
+import { binaryDir, contains, root, temp } from "./support.ts";
 
 interface Case {
   name: string;
@@ -67,26 +67,6 @@ function resolveMedia(value: unknown): unknown {
     return Object.fromEntries(Object.entries(object).map(([k, v]) => [k, resolveMedia(v)]));
   }
   return value;
-}
-
-function contains(actual: unknown, expected: unknown, path: string): void {
-  if (expected !== null && typeof expected === "object" && !Array.isArray(expected)) {
-    const object = expected as Record<string, unknown>;
-    if (object.$type === "integer") {
-      assert.ok(Number.isInteger(actual), `${path}: ${String(actual)} is not an integer`);
-      return;
-    }
-    if (object.$type === "number") {
-      assert.ok(typeof actual === "number", `${path}: ${String(actual)} is not a number`);
-      return;
-    }
-    assert.ok(actual !== null && typeof actual === "object", `${path}: not an object`);
-    for (const [key, value] of Object.entries(object)) {
-      contains((actual as Record<string, unknown>)[key], value, `${path}.${key}`);
-    }
-    return;
-  }
-  assert.deepEqual(actual, expected, path);
 }
 
 function typeOf(output: unknown): string | undefined {

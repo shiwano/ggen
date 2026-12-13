@@ -165,8 +165,7 @@ jobs:
         run: make lint
       - if: env.SERVER == 'true'
         run: make test BACKEND=cpu
-      - if: env.SERVER != 'true'
-        run: cargo build --locked --bin ggen
+      - run: cargo build --locked --bin ggen --bin ggen-fake-provider
       - if: >-
           !cancelled() && steps.native.outcome == 'success' && steps.native.outputs.cache-hit != 'true'
           && hashFiles('target/engines/cpu/stable-diffusion.cpp/bin/*') != ''
@@ -186,6 +185,7 @@ jobs:
           retention-days: 1
           path: |
             target/debug/ggen
+            target/debug/ggen-fake-provider
             target/engines/cpu/stable-diffusion.cpp/bin
             target/engines/cpu/audio.cpp/bin
       - if: "!cancelled() && github.event_name == 'push' && steps.cargo.outcome == 'success' && steps.cargo.outputs.cache-hit != 'true'"
@@ -246,7 +246,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           npm test
   ruby:
     needs: [changes, server]

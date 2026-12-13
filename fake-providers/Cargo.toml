@@ -1,0 +1,16 @@
+[package]
+name = "ggen-fake-providers"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "ggen-fake-provider"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+tempfile = "3"

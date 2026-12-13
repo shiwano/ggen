@@ -560,6 +560,7 @@ dependencies = [
  "clap",
  "fastrand",
  "flate2",
+ "ggen-fake-providers",
  "ggen-probe",
  "hound",
  "http-body-util",
@@ -580,6 +581,14 @@ dependencies = [
  "url",
  "windows-sys 0.61.2",
  "zyphra-textnorm",
+]
+
+[[package]]
+name = "ggen-fake-providers"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

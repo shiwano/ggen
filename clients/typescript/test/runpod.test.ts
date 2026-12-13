@@ -1,198 +1,211 @@
 import assert from "node:assert/strict";
-import { type ChildProcess, spawn } from "node:child_process";
-import { once } from "node:events";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
-import { rm } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { after, before, test } from "node:test";
-import { GGen, GGenError, type GGenProvision } from "../src/index.ts";
-import { binary, binaryDir, port, temp } from "./support.ts";
+import { GGen, GGenError, type GGenKind, type GGenOptions } from "../src/index.ts";
+import { binary, binaryDir, contains, fakeProvider, root, stop, temp } from "./support.ts";
 
-const KEY = "test-key";
-const pods = new Map<
-  string,
-  { json: Record<string, unknown>; cmd: string[]; server: ChildProcess }
->();
-let placeable = ["A"];
+interface Step {
+  fake?: Record<string, unknown>;
+  open?: {
+    gpu: string | string[];
+    name?: string;
+    containerDisk?: number;
+    unusedTimeout?: number;
+    apiKey?: string;
+    hfToken?: string;
+    civitaiToken?: string;
+  };
+  generate?: { kind: string; inputs: Record<string, unknown> };
+  close?: Record<string, never>;
+  instances?: { apiKey?: string };
+  stop?: { names?: string[]; force?: boolean; apiKey?: string };
+  expect?: {
+    error?: { code: string; message?: string };
+    provision?: string[];
+    outputs?: Record<string, unknown>;
+    instances?: unknown[];
+    stopped?: unknown[];
+    created?: unknown[];
+    pods?: unknown[];
+  };
+}
+
+const KEY = "conformance-key";
+const { cases } = JSON.parse(
+  await readFile(join(root, "tests/conformance/runpod.json"), "utf8"),
+) as { cases: { name: string; steps: Step[] }[] };
+
 let bin: string;
 let models: string;
-let runpod: ReturnType<typeof createServer>;
-
-/** The Runpod REST API, whose Pods are fake-engine servers on this machine with the Pod ID as their port. */
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const reply = (status: number, body?: unknown) => {
-    res.writeHead(status, { "Content-Type": "application/json" });
-    res.end(body === undefined ? undefined : JSON.stringify(body));
-  };
-  let text = "";
-  for await (const chunk of req) text += String(chunk);
-  if (req.headers.authorization !== `Bearer ${KEY}`) return reply(401, { detail: "unauthorized" });
-  const id = req.url!.replace(/^\/v2\/pods\/?/, "");
-  if (req.method === "GET" && id === "") {
-    const list = [...pods.values()].map((pod) => pod.json);
-    return reply(200, { pods: list, pagination: { nextCursor: null, hasNextPage: false } });
-  }
-  if (req.method === "POST") {
-    const body = JSON.parse(text) as {
-      name: string;
-      gpu: { id: string };
-      cmd: string[];
-      env: Record<string, string>;
-    };
-    if (!placeable.includes(body.gpu.id)) return reply(400, { detail: "no capacity" });
-    const args = body.cmd.map((arg, i) =>
-      body.cmd[i - 1] === "--host" ? "127.0.0.1" : body.cmd[i - 1] === "--port" ? "0" : arg,
-    );
-    const server = spawn(
-      binary,
-      [...args, "--engine", "fake", "--model-dir", models, "--lease-ttl", "1"],
-      {
-        env: { GGEN_API_KEY: body.env.GGEN_API_KEY },
-        stdio: ["ignore", "pipe", "ignore"],
-      },
-    );
-    const json = {
-      id: String(await port(server)),
-      name: body.name,
-      env: body.env,
-      gpu: { id: body.gpu.id },
-      status: "RUNNING",
-      createdAt: "2026-12-13T00:00:00Z",
-    };
-    pods.set(json.id, { json, cmd: body.cmd, server });
-    return reply(201, json);
-  }
-  const pod = pods.get(id);
-  if (!pod) return reply(404, { detail: "pod not found" });
-  if (req.method === "DELETE") {
-    pod.server.kill();
-    pods.delete(id);
-    return reply(204);
-  }
-  return reply(200, pod.json);
-}
 
 before(async () => {
   [bin, models] = [await binaryDir(), await temp("models")];
-  runpod = createServer((req, res) => void handle(req, res));
-  runpod.listen(0, "127.0.0.1");
-  await once(runpod, "listening");
-  const { port } = runpod.address() as AddressInfo;
-  process.env.GGEN_RUNPOD_API_URL = `http://127.0.0.1:${port}/v2`;
-  process.env.GGEN_RUNPOD_PROXY_URL = "http://127.0.0.1:{id}";
-  process.env.RUNPOD_API_KEY = KEY;
 });
 
 after(async () => {
-  for (const pod of pods.values()) pod.server.kill();
-  runpod.close();
   for (const dir of [bin, models]) await rm(dir, { recursive: true, force: true });
 });
 
-const image = { prompt: "A white ceramic teapot.", width: 256, height: 256 };
+/** Starts `ggen-fake-provider runpod` and points `ggen` at it until `close`. */
+async function fakeRunpod() {
+  const child = spawn(
+    fakeProvider,
+    ["runpod", "--ggen", binary, "--api-key", KEY, "--lease-ttl", "1"],
+    { stdio: ["pipe", "pipe", "inherit"] },
+  );
+  const { value } = await createInterface({ input: child.stdout })[Symbol.asyncIterator]().next();
+  const started = JSON.parse(value as string) as { env: Record<string, string>; control: string };
+  Object.assign(process.env, started.env, { RUNPOD_API_KEY: KEY });
+  const call = async (method: string, path: string, body?: unknown): Promise<unknown> => {
+    const init: RequestInit = { method };
+    if (body !== undefined) init.body = JSON.stringify(body);
+    const response = await fetch(`${started.control}/${path}`, init);
+    assert.equal(response.status, 200, await response.clone().text());
+    return response.json();
+  };
+  return {
+    call,
+    pods: () => call("GET", "instances") as Promise<{ name: string }[]>,
+    close: () => stop(child),
+  };
+}
 
-test("a session on Runpod reports its start, runs jobs and stops its Pod at close", async () => {
-  placeable = ["B"];
-  const progress: GGenProvision[] = [];
-  const ggen = await GGen.open({
-    binaryDir: bin,
-    runpod: { gpu: ["A", "B"], unusedTimeout: 120 },
-    onProvision: (p) => progress.push(p),
-  });
-  try {
-    const [pod] = pods.values();
-    assert.deepEqual(pod?.cmd.slice(-2), ["--exit-when-unused", "120"]);
-    assert.equal(progress[0]?.status, "creating");
-    assert.match(progress[0]!.name, /^[0-9a-f]{16}$/);
-    assert.ok(progress.some((p) => p.status === "waiting"));
-    const { image: output } = await ggen.generate("krea2/image.generate", { inputs: image });
-    assert.equal(output.height, 256);
-    const [listed] = await GGen.instances({ binaryDir: bin });
-    assert.equal(listed?.name, progress[0]!.name);
-    assert.equal(listed?.gpu, "B");
-  } finally {
-    await ggen.close();
+function containsAll(actual: unknown, expected: unknown[], path: string): void {
+  assert.ok(Array.isArray(actual), `${path}: not an array`);
+  assert.equal(actual.length, expected.length, `${path}: ${JSON.stringify(actual)}`);
+  expected.forEach((item, i) => contains(actual[i], item, `${path}[${i}]`));
+}
+
+async function step(
+  s: Step,
+  sessions: GGen[],
+  fake: Awaited<ReturnType<typeof fakeRunpod>>,
+): Promise<Record<string, unknown>> {
+  if (s.fake) {
+    await fake.call("PATCH", "state", s.fake);
+    return {};
   }
-  assert.equal(pods.size, 0);
-});
+  if (s.open) {
+    const { hfToken, civitaiToken, ...runpod } = s.open;
+    const provision: string[] = [];
+    const ggen = await GGen.open({
+      binaryDir: bin,
+      runpod,
+      hfToken,
+      civitaiToken,
+      onProvision: ({ status }) => {
+        if (provision.at(-1) !== status) provision.push(status);
+      },
+    });
+    sessions.push(ggen);
+    return { provision };
+  }
+  if (s.generate) {
+    const outputs = await sessions.at(-1)!.generate(s.generate.kind as GGenKind, {
+      inputs: s.generate.inputs as never,
+    });
+    return { outputs };
+  }
+  if (s.close) {
+    await sessions.pop()!.close();
+    return {};
+  }
+  if (s.instances) {
+    const { apiKey } = s.instances;
+    return { instances: await GGen.instances({ binaryDir: bin, runpod: { apiKey } }) };
+  }
+  if (s.stop) {
+    const { names, force, apiKey } = s.stop;
+    const stopped = await GGen.stopInstances({ binaryDir: bin, names, force, runpod: { apiKey } });
+    return { stopped };
+  }
+  throw new Error(`no action in ${JSON.stringify(s)}`);
+}
+
+for (const c of cases) {
+  test(c.name, async () => {
+    const fake = await fakeRunpod();
+    const sessions: GGen[] = [];
+    try {
+      for (const [i, s] of c.steps.entries()) {
+        const at = `step ${i}`;
+        const expect = s.expect ?? {};
+        const result = await step(s, sessions, fake).then(
+          (value) => {
+            assert.equal(expect.error, undefined, `${at}: expected a failure`);
+            return value;
+          },
+          (error: unknown) => {
+            if (!expect.error) throw error;
+            assert.ok(error instanceof GGenError, String(error));
+            assert.equal(error.code, expect.error.code, `${at}: ${error.message}`);
+            if (expect.error.message !== undefined) {
+              assert.match(error.message, new RegExp(expect.error.message));
+            }
+            return {} as Record<string, unknown>;
+          },
+        );
+        if (expect.provision) assert.deepEqual(result.provision, expect.provision, at);
+        if (expect.outputs) contains(result.outputs, expect.outputs, `${at}.outputs`);
+        if (expect.instances) containsAll(result.instances, expect.instances, `${at}.instances`);
+        if (expect.stopped) containsAll(result.stopped, expect.stopped, `${at}.stopped`);
+        if (expect.created) {
+          containsAll(await fake.call("GET", "created"), expect.created, `${at}.created`);
+        }
+        if (expect.pods) containsAll(await fake.pods(), expect.pods, `${at}.pods`);
+      }
+    } finally {
+      for (const ggen of sessions.reverse()) await ggen.close();
+      await fake.close();
+    }
+  });
+}
 
 test("the Pod of a session that exits unexpectedly stops once its lease expires", async () => {
-  placeable = ["A"];
-  const ggen = await GGen.open({ binaryDir: bin, runpod: { gpu: "A", name: "crash" } });
-  assert.equal(pods.size, 1);
-  process.kill(ggen.pid!, "SIGKILL");
-  await ggen.close();
-  assert.equal(pods.size, 1);
-  await new Promise((r) => setTimeout(r, 1500));
-  const [stopped] = await GGen.stopInstances({ binaryDir: bin, names: ["crash"] });
-  assert.equal(stopped?.name, "crash");
-  assert.equal(pods.size, 0);
-});
-
-test("stopInstances stops the named instances not in use unless forced", async () => {
-  placeable = ["A"];
-  const ggen = await GGen.open({ binaryDir: bin, runpod: { gpu: "A", name: "kept" } });
+  const fake = await fakeRunpod();
   try {
-    const stopped = await GGen.stopInstances({ binaryDir: bin, names: ["other"] });
-    assert.deepEqual(stopped, []);
-    assert.equal(pods.size, 1);
-    assert.deepEqual(await GGen.stopInstances({ binaryDir: bin, names: ["kept"] }), []);
-    assert.equal(pods.size, 1);
-    const [instance] = await GGen.stopInstances({ binaryDir: bin, names: ["kept"], force: true });
-    assert.equal(instance?.name, "kept");
-    assert.equal(pods.size, 0);
-  } finally {
+    await fake.call("PATCH", "state", { placeable: ["A"] });
+    const ggen = await GGen.open({ binaryDir: bin, runpod: { gpu: "A", name: "crash" } });
+    process.kill(ggen.pid!, "SIGKILL");
     await ggen.close();
+    assert.equal((await fake.pods()).length, 1);
+    await new Promise((r) => setTimeout(r, 1500));
+    const [stopped] = await GGen.stopInstances({ binaryDir: bin, names: ["crash"] });
+    assert.equal(stopped?.name, "crash");
+    assert.deepEqual(await fake.pods(), []);
+  } finally {
+    await fake.close();
   }
 });
 
 test("a throwing onProvision rejects open and the Pod is stopped", async () => {
-  placeable = ["A"];
-  const thrown = new Error("from onProvision");
-  await assert.rejects(
-    GGen.open({
-      binaryDir: bin,
-      runpod: { gpu: "A" },
-      onProvision: () => {
-        throw thrown;
-      },
-    }),
-    (e) => e === thrown,
-  );
-  for (let i = 0; i < 100 && pods.size > 0; i++) await new Promise((r) => setTimeout(r, 100));
-  assert.equal(pods.size, 0);
-});
-
-test("a name is never read as an option", async () => {
-  placeable = ["A"];
-  const ggen = await GGen.open({ binaryDir: bin, runpod: { gpu: "A", name: "busy" } });
+  const fake = await fakeRunpod();
   try {
-    const stopped = await GGen.stopInstances({ binaryDir: bin, names: ["--force"] });
-    assert.deepEqual(stopped, []);
-    assert.equal(pods.size, 1);
-    const named = await GGen.open({ binaryDir: bin, runpod: { gpu: "A", name: "--force" } });
-    process.kill(named.pid!, "SIGKILL");
-    await named.close();
-    assert.ok([...pods.values()].some((pod) => pod.json.name === "ggen-busy"));
+    await fake.call("PATCH", "state", { placeable: ["A"] });
+    const thrown = new Error("from onProvision");
+    await assert.rejects(
+      GGen.open({
+        binaryDir: bin,
+        runpod: { gpu: "A" },
+        onProvision: () => {
+          throw thrown;
+        },
+      }),
+      (e) => e === thrown,
+    );
+    for (let i = 0; i < 100 && (await fake.pods()).length > 0; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.deepEqual(await fake.pods(), []);
   } finally {
-    await ggen.close();
+    await fake.close();
   }
 });
 
-test("Runpod failures and misplaced options are GGenErrors", async () => {
-  placeable = [];
-  await assert.rejects(
-    GGen.open({ binaryDir: bin, runpod: { gpu: "A" } }),
-    (e) => e instanceof GGenError && e.code === "PROVIDER_FAILED" && /no capacity/.test(e.message),
-  );
-  await assert.rejects(
-    GGen.open({ binaryDir: bin, runpod: { gpu: "A", apiKey: "wrong" } }),
-    (e) => e instanceof GGenError && e.code === "PROVIDER_FAILED",
-  );
-  await assert.rejects(
-    GGen.instances({ binaryDir: bin, runpod: { apiKey: "wrong" } }),
-    (e) => e instanceof GGenError && e.code === "PROVIDER_FAILED",
-  );
+test("options of another mode or out of range are INPUT_INVALID on their field", async () => {
   const invalid: [unknown, string][] = [
     [{ runpod: { gpu: "A" }, modelDir: models }, "modelDir"],
     [{ runpod: { gpu: "A" }, url: "http://x" }, "url"],
@@ -204,7 +217,7 @@ test("Runpod failures and misplaced options are GGenErrors", async () => {
   ];
   for (const [options, field] of invalid) {
     await assert.rejects(
-      GGen.open({ binaryDir: bin, ...(options as object) }),
+      GGen.open({ binaryDir: bin, ...(options as GGenOptions) }),
       (e) => e instanceof GGenError && e.code === "INPUT_INVALID" && e.field === field,
     );
   }

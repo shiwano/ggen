@@ -42,8 +42,7 @@ export class Session {
     string,
     { resolve(health: S["Health"]): void; reject(error: unknown): void }
   >();
-  /** Resolves with whether the process exited with 0. */
-  readonly #exited: Promise<boolean>;
+  readonly #exited: Promise<void>;
   #stderr: () => string;
   #closing = false;
   /** Jobs that succeeded but wait for their progress handlers. */
@@ -53,7 +52,7 @@ export class Session {
   private constructor(
     child: ChildProcessWithoutNullStreams,
     health: S["Health"],
-    exited: Promise<boolean>,
+    exited: Promise<void>,
     stderr: () => string,
   ) {
     this.#child = child;
@@ -101,7 +100,7 @@ export class Session {
         settle.reject(fromDetail(message.error, { stderr }));
       }
     });
-    const exited = new Promise<boolean>((resolve) => {
+    const exited = new Promise<void>((resolve) => {
       child.once("error", (cause) => {
         settle.reject(new GGenError("PROCESS_EXITED", `${binary}: ${cause.message}`, { cause }));
       });
@@ -111,7 +110,7 @@ export class Session {
         });
         settle.reject(error);
         if (session) session.#exit(error);
-        resolve(code === 0);
+        resolve();
       });
     });
     return ready;
@@ -164,11 +163,6 @@ export class Session {
     this.#ref();
     this.#write({ type: "health", id });
     return done;
-  }
-
-  /** Resolves when the process exits: `true` unless it exited with 0. */
-  get unexpectedExit(): Promise<boolean> {
-    return this.#exited.then((clean) => !clean);
   }
 
   /** Stops the jobs left and waits for the process to exit. */

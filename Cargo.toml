@@ -6,9 +6,9 @@ license = "MIT"
 default-run = "ggen"
 
 [workspace]
-members = ["probe"]
+members = ["probe", "fake-providers"]
 exclude = ["clients/rust"]
-default-members = [".", "probe"]
+default-members = [".", "probe", "fake-providers"]
 
 [workspace.lints.clippy]
 suspicious = { level = "deny", priority = -1 }
@@ -61,6 +61,7 @@ zyphra-textnorm = { version = "0.3", default-features = false, features = [
 
 [dev-dependencies]
 jsonschema = { version = "0.63", default-features = false }
+ggen-fake-providers = { path = "fake-providers" }
 
 [features]
 default = ["native"]

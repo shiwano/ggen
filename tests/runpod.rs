@@ -1,9 +1,9 @@
+use ggen_fake_providers::{Fake, Options};
 use serde_json::{Value, json};
 use std::{
     io::{BufRead, BufReader, Read, Write},
-    net::{TcpListener, TcpStream},
     process::{Child, ChildStdin, Command, Stdio},
-    sync::{Arc, Mutex, mpsc},
+    sync::mpsc,
     time::Duration,
 };
 
@@ -13,267 +13,23 @@ use support::assert_response;
 const KEY: &str = "test-key";
 const TIMEOUT: Duration = Duration::from_secs(20);
 
-struct Pod {
-    json: Value,
-    server: Option<Child>,
-}
-
-#[derive(Default)]
-struct State {
-    pods: Vec<Pod>,
-    created: Vec<Value>,
-    placeable: Vec<String>,
-    broke: bool,
-    /// Keeps new Pods `STARTING`.
-    starting: bool,
-    /// Answers a creation with 500 after creating the Pod.
-    lose_creation: bool,
-    /// Cuts the answer to a creation short after creating the Pod.
-    cut_creation: bool,
-    /// Answers a termination with 500.
-    undeletable: bool,
-    /// Creates an earlier Pod of the same name on this GPU too, as another
-    /// session would.
-    twin: Option<&'static str>,
-    /// Answers the list of Pods without `pods`.
-    broken_list: bool,
-}
-
-/// The Runpod REST API, whose Pods are fake-engine servers on this machine
-/// with the Pod ID as their port.
-struct Runpod {
-    url: String,
-    state: Arc<Mutex<State>>,
-    _models: tempfile::TempDir,
-}
-
-impl Drop for Runpod {
-    fn drop(&mut self) {
-        for pod in &mut self.state.lock().unwrap().pods {
-            if let Some(server) = &mut pod.server {
-                let _ = server.kill();
-                let _ = server.wait();
-            }
-        }
-    }
-}
-
-fn respond(client: &mut TcpStream, status: u16, body: &Value) {
-    let body = if status == 204 {
-        String::new()
-    } else {
-        body.to_string()
-    };
-    let _ = write!(
-        client,
-        "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    );
-}
-
-/// Forwards to `port`, but answers the first job submission with an empty
-/// body, as Runpod's proxy did to a server that had just started.
-fn proxy(port: u16) -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let proxy = listener.local_addr().unwrap().port();
-    std::thread::spawn(move || {
-        let mut emptied = false;
-        for client in listener.incoming() {
-            let mut client = client.unwrap();
-            let mut reader = BufReader::new(client.try_clone().unwrap());
-            let (mut head, mut length) = (String::new(), 0);
-            loop {
-                let mut line = String::new();
-                if reader.read_line(&mut line).unwrap() == 0 {
-                    break;
-                }
-                let lower = line.to_ascii_lowercase();
-                if let Some(value) = lower.strip_prefix("content-length:") {
-                    length = value.trim().parse().unwrap();
-                }
-                if line == "\r\n" {
-                    break;
-                }
-                if !lower.starts_with("connection:") {
-                    head.push_str(&line);
-                }
-            }
-            let mut body = vec![0; length];
-            reader.read_exact(&mut body).unwrap();
-            if head.starts_with("PUT /v1/jobs/") && !emptied {
-                emptied = true;
-                let _ = client.write_all(
-                    b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
-                );
-                continue;
-            }
-            let mut server = TcpStream::connect(("127.0.0.1", port)).unwrap();
-            server.write_all(head.as_bytes()).unwrap();
-            server.write_all(b"Connection: close\r\n\r\n").unwrap();
-            server.write_all(&body).unwrap();
-            let _ = std::io::copy(&mut server, &mut client);
-        }
-    });
-    proxy
-}
-
-fn start_pod(body: &Value, models: &str, status: &str) -> Pod {
-    let mut args: Vec<String> = body["cmd"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|arg| arg.as_str().unwrap().to_owned())
-        .collect();
-    for (flag, value) in [("--host", "127.0.0.1"), ("--port", "0")] {
-        let at = args.iter().position(|arg| arg == flag).unwrap();
-        args[at + 1] = value.into();
-    }
-    let mut server = Command::new(env!("CARGO_BIN_EXE_ggen"))
-        .args(&args)
-        .args(["--engine", "fake", "--model-dir", models])
-        .args(["--lease-ttl", "1"])
-        .env_clear()
-        .env(
-            "GGEN_API_KEY",
-            body["env"]["GGEN_API_KEY"].as_str().unwrap(),
-        )
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut line = String::new();
-    BufReader::new(server.stdout.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
-    let listening: Value = serde_json::from_str(&line).unwrap();
-    let id = proxy(listening["port"].as_u64().unwrap() as u16).to_string();
-    Pod {
-        json: json!({"id": id, "name": body["name"], "image": body["image"], "env": body["env"],
-            "disk": body["disk"],
-            "gpu": {"id": body["gpu"]["id"]}, "status": status, "createdAt": "2026-12-13T00:00:00Z"}),
-        server: Some(server),
-    }
-}
-
-fn handle(mut client: TcpStream, state: &Mutex<State>, models: &str) {
-    let mut reader = BufReader::new(client.try_clone().unwrap());
-    let mut request = String::new();
-    reader.read_line(&mut request).unwrap();
-    let (mut length, mut authorized) = (0, false);
-    loop {
-        let mut line = String::new();
-        reader.read_line(&mut line).unwrap();
-        let lower = line.to_ascii_lowercase();
-        if let Some(value) = lower.strip_prefix("content-length:") {
-            length = value.trim().parse().unwrap();
-        }
-        authorized |= lower.trim() == format!("authorization: bearer {KEY}");
-        if line == "\r\n" {
-            break;
-        }
-    }
-    let mut body = vec![0; length];
-    reader.read_exact(&mut body).unwrap();
-    if !authorized {
-        return respond(&mut client, 401, &json!({"detail": "unauthorized"}));
-    }
-    let mut parts = request.split(' ');
-    let (method, path) = (parts.next().unwrap(), parts.next().unwrap());
-    let mut state = state.lock().unwrap();
-    for pod in &mut state.pods {
-        if let Some(server) = &mut pod.server
-            && server.try_wait().unwrap().is_some()
-        {
-            pod.json["status"] = json!("EXITED");
-        }
-    }
-    let found = |state: &State| {
-        let id = path.strip_prefix("/v2/pods/").unwrap();
-        state.pods.iter().position(|pod| pod.json["id"] == id)
-    };
-    match (method, path) {
-        ("GET", "/v2/pods") if state.broken_list => respond(&mut client, 200, &json!({})),
-        ("GET", "/v2/pods") => {
-            let pods: Vec<_> = state.pods.iter().map(|pod| pod.json.clone()).collect();
-            respond(
-                &mut client,
-                200,
-                &json!({"pods": pods, "pagination": {"nextCursor": null, "hasNextPage": false}}),
-            );
-        }
-        ("POST", "/v2/pods") => {
-            let body: Value = serde_json::from_slice(&body).unwrap();
-            state.created.push(body.clone());
-            if state.broke {
-                return respond(&mut client, 402, &json!({"detail": "balance too low"}));
-            }
-            if !state.placeable.iter().any(|gpu| body["gpu"]["id"] == **gpu) {
-                return respond(&mut client, 400, &json!({"detail": "no capacity"}));
-            }
-            let status = if state.starting {
-                "STARTING"
-            } else {
-                "RUNNING"
-            };
-            if let Some(gpu) = state.twin {
-                let mut twin = start_pod(&body, models, status);
-                twin.json["gpu"]["id"] = json!(gpu);
-                twin.json["createdAt"] = json!("2026-12-12T00:00:00Z");
-                state.pods.push(twin);
-            }
-            let pod = start_pod(&body, models, status);
-            if state.cut_creation {
-                let _ = write!(
-                    client,
-                    "HTTP/1.1 201 X\r\nContent-Type: application/json\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n{{\"id\""
-                );
-            } else {
-                let created = if state.lose_creation { 500 } else { 201 };
-                respond(&mut client, created, &pod.json);
-            }
-            state.pods.push(pod);
-        }
-        ("GET", _) => match found(&state) {
-            Some(at) => respond(&mut client, 200, &state.pods[at].json),
-            None => respond(&mut client, 404, &json!({"detail": "pod not found"})),
-        },
-        ("DELETE", _) if state.undeletable => respond(&mut client, 500, &json!({"detail": "down"})),
-        ("DELETE", _) => match found(&state) {
-            Some(at) => {
-                let mut pod = state.pods.remove(at);
-                if let Some(server) = &mut pod.server {
-                    let _ = server.kill();
-                    let _ = server.wait();
-                }
-                respond(&mut client, 204, &Value::Null);
-            }
-            None => respond(&mut client, 404, &json!({"detail": "pod not found"})),
-        },
-        _ => respond(&mut client, 404, &json!({"detail": "no route"})),
-    }
-}
+/// The fake Runpod, whose Pods are fake-engine servers on this machine.
+struct Runpod(Fake);
 
 impl Runpod {
     fn new(placeable: &[&str]) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let url = format!("http://{}/v2", listener.local_addr().unwrap());
-        let state = Arc::new(Mutex::new(State {
-            placeable: placeable.iter().map(|gpu| gpu.to_string()).collect(),
-            ..State::default()
-        }));
-        let models = tempfile::tempdir().unwrap();
-        let shared = state.clone();
-        let dir = models.path().to_str().unwrap().to_owned();
-        std::thread::spawn(move || {
-            for client in listener.incoming() {
-                let (state, dir) = (shared.clone(), dir.clone());
-                std::thread::spawn(move || handle(client.unwrap(), &state, &dir));
-            }
-        });
-        Self {
-            url,
-            state,
-            _models: models,
-        }
+        let options = Options {
+            ggen: env!("CARGO_BIN_EXE_ggen").into(),
+            api_key: KEY.into(),
+            lease_ttl: 1,
+        };
+        let fake = Fake::start("runpod", options).unwrap();
+        fake.set(json!({"placeable": placeable}));
+        Self(fake)
+    }
+
+    fn set(&self, switches: Value) {
+        self.0.set(switches);
     }
 
     fn command(&self, args: &[&str], key: Option<&str>) -> Command {
@@ -283,8 +39,7 @@ impl Runpod {
             .env_remove("HF_TOKEN")
             .env_remove("CIVITAI_TOKEN")
             .env_remove("RUNPOD_API_KEY")
-            .env("GGEN_RUNPOD_API_URL", &self.url)
-            .env("GGEN_RUNPOD_PROXY_URL", "http://127.0.0.1:{id}");
+            .envs(self.0.env().iter().map(|(name, value)| (name, value)));
         if let Some(key) = key {
             command.env("RUNPOD_API_KEY", key);
         }
@@ -342,12 +97,11 @@ impl Runpod {
     }
 
     fn pods(&self) -> Vec<Value> {
-        let state = self.state.lock().unwrap();
-        state.pods.iter().map(|pod| pod.json.clone()).collect()
+        self.0.instances()
     }
 
     fn created(&self) -> Vec<Value> {
-        self.state.lock().unwrap().created.clone()
+        self.0.created()
     }
 }
 
@@ -507,7 +261,7 @@ fn a_session_of_the_same_name_reuses_its_pod_and_replaces_one_of_another_gpu_or_
 #[test]
 fn sessions_that_create_pods_of_the_same_name_at_once_keep_the_earliest() {
     let runpod = Runpod::new(&["A"]);
-    runpod.state.lock().unwrap().twin = Some("A");
+    runpod.set(json!({"twin": "A"}));
     let mut session = runpod.session("twin", &["A"], Some(KEY));
     session.ready();
     let pods = runpod.pods();
@@ -518,7 +272,7 @@ fn sessions_that_create_pods_of_the_same_name_at_once_keep_the_earliest() {
     session.close();
     assert!(runpod.pods().is_empty());
 
-    runpod.state.lock().unwrap().twin = Some("B");
+    runpod.set(json!({"twin": "B"}));
     let mut session = runpod.session("other", &["A"], Some(KEY));
     session.ready();
     let gpus: Vec<_> = runpod
@@ -545,7 +299,7 @@ fn closing_a_session_with_a_running_job_cancels_it_and_terminates_the_pod() {
 #[test]
 fn a_starting_pod_is_stopped_only_when_forced() {
     let runpod = Runpod::new(&["A"]);
-    runpod.state.lock().unwrap().starting = true;
+    runpod.set(json!({"starting": true}));
     let mut session = runpod.session("early", &["A"], Some(KEY));
     while session.next()["status"] != "starting" {}
     session.kill();
@@ -663,13 +417,13 @@ fn provider_failures_end_the_session_with_provider_failed() {
             .to_string()
             .contains("RUNPOD_API_KEY")
     );
-    runpod.state.lock().unwrap().broke = true;
+    runpod.set(json!({"broke": true}));
     assert!(
         startup_error(&runpod, "e", &["A"])
             .to_string()
             .contains("balance")
     );
-    runpod.state.lock().unwrap().broken_list = true;
+    runpod.set(json!({"brokenList": true}));
     assert!(
         startup_error(&runpod, "e", &["A"])
             .to_string()
@@ -718,11 +472,10 @@ fn runpod_arguments_go_together() {
 #[test]
 fn a_pod_named_ggen_without_the_server_key_is_neither_listed_nor_stopped() {
     let runpod = Runpod::new(&[]);
-    runpod.state.lock().unwrap().pods.push(Pod {
-        json: json!({"id": "manual", "name": "ggen-dev", "image": "ggen", "env": {"GGEN_API_KEY": "own"},
+    runpod.0.insert(
+        json!({"id": "manual", "name": "ggen-dev", "image": "ggen", "env": {"GGEN_API_KEY": "own"},
             "gpu": {"id": "A"}, "status": "RUNNING", "createdAt": "2026-12-13T00:00:00Z"}),
-        server: None,
-    });
+    );
     assert_eq!(runpod.instances(&["list"]), json!([]));
     assert_eq!(runpod.instances(&["stop", "--force"]), json!([]));
     assert_eq!(runpod.pods().len(), 1);
@@ -731,7 +484,7 @@ fn a_pod_named_ggen_without_the_server_key_is_neither_listed_nor_stopped() {
 #[test]
 fn the_end_of_input_while_the_pod_starts_terminates_it() {
     let runpod = Runpod::new(&["A"]);
-    runpod.state.lock().unwrap().starting = true;
+    runpod.set(json!({"starting": true}));
     let mut session = runpod.session("eof", &["A"], Some(KEY));
     while session.next()["status"] != "starting" {}
     drop(session.stdin.take());
@@ -743,7 +496,7 @@ fn the_end_of_input_while_the_pod_starts_terminates_it() {
 #[test]
 fn a_closed_output_while_the_pod_starts_terminates_it() {
     let runpod = Runpod::new(&["A"]);
-    runpod.state.lock().unwrap().starting = true;
+    runpod.set(json!({"starting": true}));
     let mut child = runpod
         .command(
             &["session", "--runpod-name", "gone", "--runpod-gpu", "A"],
@@ -772,11 +525,7 @@ fn a_closed_output_while_the_pod_starts_terminates_it() {
 fn a_session_finds_the_pod_whose_creation_lost_its_answer() {
     for cut in [false, true] {
         let runpod = Runpod::new(&["A"]);
-        {
-            let mut state = runpod.state.lock().unwrap();
-            state.lose_creation = !cut;
-            state.cut_creation = cut;
-        }
+        runpod.set(json!({"loseCreation": !cut, "cutCreation": cut}));
         let mut session = runpod.session("lost", &["A"], Some(KEY));
         session.ready();
         session.run("job", 1);
@@ -792,7 +541,7 @@ fn a_session_that_cannot_terminate_its_pod_exits_with_1() {
     let runpod = Runpod::new(&["A"]);
     let mut session = runpod.session("kept", &["A"], Some(KEY));
     session.ready();
-    runpod.state.lock().unwrap().undeletable = true;
+    runpod.set(json!({"undeletable": true}));
     drop(session.stdin.take());
     assert_eq!(session.child.wait().unwrap().code(), Some(1));
     assert_eq!(runpod.pods().len(), 1);
@@ -812,11 +561,9 @@ fn a_running_pod_with_jobs_or_without_answers_is_neither_replaced_nor_stopped() 
     let mut silent = runpod.session("silent", &["A"], Some(KEY));
     silent.ready();
     silent.kill();
-    for pod in &mut runpod.state.lock().unwrap().pods {
-        if pod.json["name"] == "ggen-silent" {
-            let mut server = pod.server.take().unwrap();
-            server.kill().unwrap();
-            server.wait().unwrap();
+    for pod in runpod.pods() {
+        if pod["name"] == "ggen-silent" {
+            runpod.0.silence(pod["id"].as_str().unwrap());
         }
     }
     assert_eq!(runpod.instances(&["stop"]), json!([]));

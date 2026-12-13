@@ -1,0 +1,403 @@
+{
+  "cases": [
+    {
+      "name": "a session reports its start, creates its Pod on the first placeable GPU, generates and removes it at close",
+      "steps": [
+        {
+          "fake": {
+            "placeable": [
+              "B"
+            ],
+            "startingReads": 1
+          }
+        },
+        {
+          "open": {
+            "gpu": [
+              "A",
+              "B"
+            ],
+            "name": "conformance",
+            "containerDisk": 20,
+            "unusedTimeout": 120,
+            "hfToken": "hf-token",
+            "civitaiToken": "civitai-token"
+          },
+          "expect": {
+            "provision": [
+              "creating",
+              "starting",
+              "waiting"
+            ],
+            "created": [
+              {
+                "name": "ggen-conformance",
+                "gpu": {
+                  "id": "A"
+                }
+              },
+              {
+                "name": "ggen-conformance",
+                "gpu": {
+                  "id": "B"
+                },
+                "disk": 20,
+                "env": {
+                  "HF_TOKEN": "hf-token",
+                  "CIVITAI_TOKEN": "civitai-token"
+                },
+                "cmd": {
+                  "$suffix": [
+                    "--exit-when-unused",
+                    "120"
+                  ]
+                }
+              }
+            ],
+            "pods": [
+              {
+                "name": "ggen-conformance",
+                "gpu": {
+                  "id": "B"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "generate": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "instances": {},
+          "expect": {
+            "instances": [
+              {
+                "provider": "runpod",
+                "name": "conformance",
+                "gpu": "B",
+                "status": "RUNNING",
+                "jobs": 0
+              }
+            ]
+          }
+        },
+        {
+          "close": {},
+          "expect": {
+            "pods": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "stopping instances skips other names and those in use unless forced",
+      "steps": [
+        {
+          "fake": {
+            "placeable": [
+              "A"
+            ]
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "kept"
+          },
+          "expect": {
+            "pods": [
+              {
+                "name": "ggen-kept"
+              }
+            ]
+          }
+        },
+        {
+          "stop": {
+            "names": [
+              "other"
+            ]
+          },
+          "expect": {
+            "stopped": [],
+            "pods": [
+              {
+                "name": "ggen-kept"
+              }
+            ]
+          }
+        },
+        {
+          "stop": {
+            "names": [
+              "kept"
+            ]
+          },
+          "expect": {
+            "stopped": [],
+            "pods": [
+              {
+                "name": "ggen-kept"
+              }
+            ]
+          }
+        },
+        {
+          "stop": {
+            "names": [
+              "kept"
+            ],
+            "force": true
+          },
+          "expect": {
+            "stopped": [
+              {
+                "name": "kept",
+                "gpu": "A"
+              }
+            ],
+            "pods": []
+          }
+        },
+        {
+          "close": {}
+        }
+      ]
+    },
+    {
+      "name": "a session of a name reuses its Pod",
+      "steps": [
+        {
+          "fake": {
+            "placeable": [
+              "A"
+            ]
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "shared"
+          }
+        },
+        {
+          "close": {},
+          "expect": {
+            "pods": []
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "shared"
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "shared"
+          },
+          "expect": {
+            "provision": [
+              "waiting"
+            ],
+            "pods": [
+              {
+                "name": "ggen-shared"
+              }
+            ]
+          }
+        },
+        {
+          "close": {},
+          "expect": {
+            "pods": [
+              {
+                "name": "ggen-shared"
+              }
+            ]
+          }
+        },
+        {
+          "close": {},
+          "expect": {
+            "pods": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a GPU without capacity fails the session",
+      "steps": [
+        {
+          "open": {
+            "gpu": [
+              "A",
+              "B"
+            ]
+          },
+          "expect": {
+            "error": {
+              "code": "PROVIDER_FAILED",
+              "message": "no capacity"
+            },
+            "pods": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a balance too low fails the session",
+      "steps": [
+        {
+          "fake": {
+            "placeable": [
+              "A"
+            ],
+            "broke": true
+          }
+        },
+        {
+          "open": {
+            "gpu": "A"
+          },
+          "expect": {
+            "error": {
+              "code": "PROVIDER_FAILED",
+              "message": "balance too low"
+            },
+            "pods": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a wrong API key fails the session and the instance commands",
+      "steps": [
+        {
+          "fake": {
+            "placeable": [
+              "A"
+            ]
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "apiKey": "wrong"
+          },
+          "expect": {
+            "error": {
+              "code": "PROVIDER_FAILED"
+            },
+            "pods": []
+          }
+        },
+        {
+          "instances": {
+            "apiKey": "wrong"
+          },
+          "expect": {
+            "error": {
+              "code": "PROVIDER_FAILED"
+            }
+          }
+        },
+        {
+          "stop": {
+            "apiKey": "wrong"
+          },
+          "expect": {
+            "error": {
+              "code": "PROVIDER_FAILED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "invalid options fail before a Pod is created",
+      "steps": [
+        {
+          "fake": {
+            "placeable": [
+              "A"
+            ]
+          }
+        },
+        {
+          "open": {
+            "gpu": []
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "Bad"
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "containerDisk": 0
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "unusedTimeout": 59
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            },
+            "created": [],
+            "pods": []
+          }
+        },
+        {
+          "stop": {
+            "names": [
+              "Bad"
+            ]
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

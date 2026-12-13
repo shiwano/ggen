@@ -16,7 +16,7 @@ A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) o
 | `error`     | fails with the client's error of this `code`, and this `field` and `message` when given. `"log": true` requires a non-empty log, each of whose records was notified as it was added |
 | `cancelled` | fails the way the client reports a cancellation                                                                                                                                     |
 
-`{"$type": "integer"}` matches any integer, `{"$type": "number"}` any number. An object matches when it contains the expected keys.
+`{"$type": "integer"}` matches any integer, `{"$type": "number"}` any number, `{"$suffix": [...]}` an array ending with these items. An object matches when it contains the expected keys.
 
 ## Binaries
 
@@ -62,3 +62,30 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 | `requests`   | makes exactly these requests to the server, in this order                                                                     |
 | `entries`    | leaves exactly these entries in each directory under `binaryDir`, `.` for itself; none when absent                            |
 | `saved`      | leaves `<binaryDir>/<version>/manifest.json` equal to this manifest                                                           |
+
+## Runpod
+
+Each client runs `tests/conformance/runpod.json` with a fresh `target/debug/ggen-fake-provider runpod --ggen <target/debug/ggen> --api-key conformance-key --lease-ttl 1` per case. The fake prints one line of JSON; the client runs `ggen` with each of its `env` set and `RUNPOD_API_KEY` set to `conformance-key`, and calls its control API at `control`. Closing the fake's stdin ends it with its Pods. `fake-providers/src/lib.rs` lists the control API, `fake-providers/src/runpod.rs` the switches of `PATCH state`.
+
+Steps run in order, through the client's high-level API with a `binaryDir` linking to the binary under test. Sessions left open at the end of a case are closed.
+
+| step        | does                                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fake`      | sends this object to the control API's `PATCH state`                                                                                                 |
+| `open`      | opens a session on Runpod with these options: `gpu`, `name`, `containerDisk`, `unusedTimeout`, `apiKey`, and the tokens `hfToken` and `civitaiToken` |
+| `generate`  | generates `kind` with `inputs` on the session opened last                                                                                            |
+| `close`     | closes the session opened last                                                                                                                       |
+| `instances` | lists the instances, with `apiKey`                                                                                                                   |
+| `stop`      | stops the instances of `names`, every one when absent, with `force` and `apiKey`                                                                     |
+
+`expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds. An expected array matches an array of its length whose items match in order.
+
+| key         | the step                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| `error`     | fails with the client's error of this `code`, whose message matches the regular expression `message` |
+| `provision` | reports the session's provision with these statuses, in order, a repeated status once                |
+| `outputs`   | succeeds with these outputs                                                                          |
+| `instances` | lists these instances                                                                                |
+| `stopped`   | gives these instances as stopped                                                                     |
+| `created`   | leaves these bodies in the control API's `GET created`, every creation request so far                |
+| `pods`      | leaves these Pods in the control API's `GET instances`                                               |

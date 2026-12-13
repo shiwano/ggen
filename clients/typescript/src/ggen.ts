@@ -241,16 +241,11 @@ export interface GGenBundleOptions {
 export class GGen implements AsyncDisposable {
   readonly #session: Session;
   readonly #moves: Moves = new Map();
-  /** Stops the Pod once the process exits other than with 0. */
-  readonly #cleanup: Promise<void>;
   readonly backend: GGenBackend;
 
-  private constructor(session: Session, cleanup?: () => Promise<void>) {
+  private constructor(session: Session) {
     this.#session = session;
     this.backend = session.backend;
-    this.#cleanup = cleanup
-      ? session.unexpectedExit.then((unexpected) => (unexpected ? cleanup() : undefined))
-      : Promise.resolve();
   }
 
   static async open(options: GGenOptions = {}): Promise<GGen> {
@@ -375,25 +370,14 @@ export class GGen implements AsyncDisposable {
     if (runpod.apiKey !== undefined) env.RUNPOD_API_KEY = runpod.apiKey;
     if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
     if (options.civitaiToken !== undefined) env.CIVITAI_TOKEN = options.civitaiToken;
-    const cleanup = () =>
-      run(binary, ["instances", "stop", "--", name], env).then(
-        () => {},
-        () => {},
-      );
     const onProvision = options.onProvision;
-    let session: Session;
-    try {
-      session = await Session.start(
-        binary,
-        args,
-        env,
-        onProvision && (({ name, status, elapsedMs }) => onProvision({ name, status, elapsedMs })),
-      );
-    } catch (error) {
-      if (error instanceof GGenError && error.code === "PROCESS_EXITED") await cleanup();
-      throw error;
-    }
-    return new GGen(session, cleanup);
+    const session = await Session.start(
+      binary,
+      args,
+      env,
+      onProvision && (({ name, status, elapsedMs }) => onProvision({ name, status, elapsedMs })),
+    );
+    return new GGen(session);
   }
 
   async generate<K extends GGenKind, const F extends GGenFormats<K> | undefined = undefined>(
@@ -435,7 +419,6 @@ export class GGen implements AsyncDisposable {
   /** Cancels unfinished jobs, removes unsaved outputs and ends the process. */
   async close(): Promise<void> {
     await this.#session.close();
-    await this.#cleanup;
   }
 
   [Symbol.asyncDispose](): Promise<void> {
