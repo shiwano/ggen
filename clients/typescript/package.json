@@ -1,8 +1,8 @@
 {
   "name": "@shiwano/ggen",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "ggen": {
-    "server": "0.1.9"
+    "server": "0.1.10"
   },
   "description": "Generate images, video and audio with ggen from TypeScript",
   "license": "MIT",
