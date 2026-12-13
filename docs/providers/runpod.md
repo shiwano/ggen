@@ -22,13 +22,13 @@ The Pod is created in Secure Cloud on the first of the GPUs Runpod can place, an
 
 ## Options
 
-| Option          | Default          | Description                                                                  |
-| --------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `gpu`           | —                | [GPU IDs](https://docs.runpod.io/references/gpu-types), such as `NVIDIA A40` |
-| `name`          | random           | The Pod is `ggen-<name>`. `[a-z0-9-]`, up to 32 characters                   |
-| `containerDisk` | 100              | GB of the disk that holds the weights                                        |
-| `unusedTimeout` | 300              | Seconds the Pod stays after ggen is killed, at least 60                      |
-| `apiKey`        | `RUNPOD_API_KEY` | The API key                                                                  |
+| Option          | Default          | Description                                                                                                         |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `gpu`           | —                | [GPU IDs](https://docs.runpod.io/references/gpu-types), such as `NVIDIA A40`                                        |
+| `name`          | random           | The Pod is `ggen-<name>`, [shared](#sharing-a-pod) by sessions with the same name. `[a-z0-9-]`, up to 32 characters |
+| `containerDisk` | 100              | GB of the disk that holds the weights                                                                               |
+| `unusedTimeout` | 300              | Seconds the Pod stays after ggen is killed, at least 60                                                             |
+| `apiKey`        | `RUNPOD_API_KEY` | The API key                                                                                                         |
 
 The other [clients](../../README.md#install) take the same options under their language's names, such as `container_disk` in Python.
 
