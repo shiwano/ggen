@@ -38,7 +38,8 @@ std::filesystem::path executable(const std::filesystem::path& binary_dir, const 
 // unless `download` is false.
 Resolved resolve(const ResolveOptions& options, std::string backend);
 // `ggen devices`, run by the first binary in `<binary_dir>/<server_version>` that runs, the fallback's first, else
-// by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+// by `ggen-probe`, else, when the manifest has none for the platform,
+// by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
 std::vector<Device> list_devices(const ResolveOptions& options);
 
 // `<binary_dir>/manifest.json`, unless it is absent or unreadable; one of another version is

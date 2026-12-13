@@ -386,7 +386,7 @@
       ]
     },
     {
-      "name": "auto probes with the CPU archive when ggen-probe fails",
+      "name": "auto fails without downloading an archive when ggen-probe fails",
       "skip": [
         "windows",
         "darwin-arm64"
@@ -406,21 +406,77 @@
             "backend": "auto"
           },
           "expect": {
-            "backend": "vulkan",
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "ggen-probe"
+            },
             "requests": [
               "/v{version}/manifest.json",
-              "/binaries/failing",
-              "/archives/vulkan-cpu.zip",
-              "/archives/vulkan-cpu.zip"
+              "/binaries/failing"
             ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto lists the devices with an installed binary before ggen-probe",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu",
+              "vulkan": "vulkan-cpu"
+            },
+            "probe": "failing"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "vulkan"
+          },
+          "expect": {
+            "backend": "vulkan"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "backend": "vulkan",
+            "requests": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "devices are not listed by the downloaded CPU archive when ggen-probe fails",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "vulkan-cpu"
+            },
+            "probe": "failing"
           }
         },
         {
           "listDevices": {},
           "expect": {
-            "devices": [
-              "vulkan",
-              "cpu"
+            "error": {
+              "code": "PROCESS_EXITED"
+            },
+            "requests": [
+              "/v{version}/manifest.json",
+              "/binaries/failing"
             ]
           }
         }

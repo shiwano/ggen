@@ -236,11 +236,13 @@ internal sealed class Resolver
             .Concat(candidates.Where(b => b != GGenBackend.Cpu && installed.Contains(b)))
             .Concat(candidates.Where(b => b != GGenBackend.Cpu && !installed.Contains(b)))
             .ToList();
-        var listers = order.Select(b => (Backend: (GGenBackend?)b, Probe: (Entry?)null)).ToList();
-        var firstMissing = order.FindIndex(b => !installed.Contains(b));
-        if (source.Probes.TryGetValue(_platform, out var probe) && firstMissing >= 0)
+        var hasProbe = source.Probes.TryGetValue(_platform, out var probe);
+        var listers = order.Where(b => !hasProbe || installed.Contains(b))
+            .Select(b => (Backend: (GGenBackend?)b, Probe: (Entry?)null))
+            .ToList();
+        if (hasProbe && order.Any(b => !installed.Contains(b)))
         {
-            listers.Insert(firstMissing, (null, probe));
+            listers.Add((null, probe));
         }
 
         var failures = new List<string>();
@@ -275,7 +277,8 @@ internal sealed class Resolver
 
     /// <summary>
     /// Runs <c>ggen devices</c> with the first binary in binaryDir that runs, the fallback's first,
-    /// else with ggen-probe, else with the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+    /// else with ggen-probe, else, when the manifest has none for the platform,
+    /// with the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
     /// </summary>
     private async Task<List<GGenDevice>> FindDevices()
     {
@@ -316,6 +319,7 @@ internal sealed class Resolver
             {
             }
         }
+        var hasProbe = source != null && source.Probes.ContainsKey(_platform);
         if (source != null && source.Probes.TryGetValue(_platform, out var probe)
             && (_download || File.Exists(Binary.ProbePath(_binaryDir, _platform, probe))))
         {
@@ -330,7 +334,7 @@ internal sealed class Resolver
                 errors.Add(e);
             }
         }
-        if (_download && !installed.Contains(fallback))
+        if (!hasProbe && _download && !installed.Contains(fallback))
         {
             tried.Add(Backends.Name(fallback));
             try

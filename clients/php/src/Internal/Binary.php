@@ -116,7 +116,8 @@ final class Binary
 
     /**
      * `ggen devices`, run by the first binary in `binaryDir` that runs, the fallback's first,
-     * else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+     * else by `ggen-probe`, else, when the manifest has none for the platform,
+     * by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
      *
      * @param (callable(DownloadProgress): void)|null $onDownload
      *
@@ -201,7 +202,7 @@ final class Binary
                 $errors[] = $e;
             }
         }
-        if ($download && !\in_array($fallback, $installed, true)) {
+        if ($probe === null && $download && !\in_array($fallback, $installed, true)) {
             $tried[] = $fallback;
             try {
                 $resolved = self::resolve($root, $fallback, true, $onDownload, $releases, $pruneBinaries);

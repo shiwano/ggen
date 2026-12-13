@@ -53,7 +53,8 @@ final class Resolver {
 
   /**
    * Runs {@code ggen devices} with the first binary in binaryDir that runs, the fallback's first,
-   * else with ggen-probe, else with the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+   * else with ggen-probe, else, when the manifest has none for the platform, with the downloaded
+   * fallback: Metal on macOS arm64, CPU elsewhere.
    */
   static List<GGenDevice> listDevices(BinaryOptions options) throws InterruptedException {
     Resolver r = new Resolver(options);
@@ -220,26 +221,18 @@ final class Resolver {
     candidates.stream()
         .filter(b -> b != GGenBackend.CPU && !installed.contains(b))
         .forEach(order::add);
+    Entry probe = source == null ? null : source.probes().get(platform);
     List<Named> listers = new ArrayList<>();
     for (GGenBackend b : order) {
-      listers.add(new Named(b.value(), () -> Binaries.devices(ensure(b))));
+      if (probe == null || installed.contains(b)) {
+        listers.add(new Named(b.value(), () -> Binaries.devices(ensure(b))));
+      }
     }
-    if (source != null) {
-      Entry probe = source.probes().get(platform);
-      int first = -1;
-      for (int i = 0; i < order.size(); i++) {
-        if (!installed.contains(order.get(i))) {
-          first = i;
-          break;
-        }
-      }
-      if (probe != null && first >= 0) {
-        listers.add(
-            first,
-            new Named(
-                "ggen-probe",
-                () -> Binaries.probeDevices(Binaries.ensureProbe(binaryDir, platform, probe))));
-      }
+    if (probe != null && !installed.containsAll(order)) {
+      listers.add(
+          new Named(
+              "ggen-probe",
+              () -> Binaries.probeDevices(Binaries.ensureProbe(binaryDir, platform, probe))));
     }
     List<String> failures = new ArrayList<>();
     for (Named l : listers) {
@@ -321,19 +314,17 @@ final class Resolver {
         source = null;
       }
     }
-    if (source != null) {
-      Entry probe = source.probes().get(platform);
-      if (probe != null
-          && (options.download() || Files.exists(Binaries.probePath(binaryDir, platform, probe)))) {
-        tried.add("ggen-probe");
-        try {
-          return Binaries.probeDevices(Binaries.ensureProbe(binaryDir, platform, probe));
-        } catch (GGenException | IOException e) {
-          errors.add(e);
-        }
+    Entry probe = source == null ? null : source.probes().get(platform);
+    if (probe != null
+        && (options.download() || Files.exists(Binaries.probePath(binaryDir, platform, probe)))) {
+      tried.add("ggen-probe");
+      try {
+        return Binaries.probeDevices(Binaries.ensureProbe(binaryDir, platform, probe));
+      } catch (GGenException | IOException e) {
+        errors.add(e);
       }
     }
-    if (options.download() && !installed.contains(fallback)) {
+    if (probe == null && options.download() && !installed.contains(fallback)) {
       tried.add(fallback.value());
       try {
         return Binaries.devices(resolve(options, fallback).path());

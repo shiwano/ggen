@@ -251,12 +251,16 @@ impl Resolver {
                 .iter()
                 .filter(|b| **b != Backend::Cpu && !installed.contains(b)),
         );
-        let mut listers: Vec<Lister> = order.iter().map(|b| Lister::Backend(*b)).collect();
-        if let (Some(probe), Some(first)) = (
-            source.probes.get(platform),
-            order.iter().position(|b| !installed.contains(b)),
-        ) {
-            listers.insert(first, Lister::Probe(probe.clone()));
+        let probe = source.probes.get(platform);
+        let mut listers: Vec<Lister> = order
+            .iter()
+            .filter(|b| probe.is_none() || installed.contains(b))
+            .map(|b| Lister::Backend(*b))
+            .collect();
+        if let Some(probe) = probe
+            && order.iter().any(|b| !installed.contains(b))
+        {
+            listers.push(Lister::Probe(probe.clone()));
         }
 
         let mut failures = Vec::new();
@@ -310,8 +314,8 @@ impl Resolver {
     }
 
     /// Runs `ggen devices` with the first binary in binaryDir that runs, the fallback's first,
-    /// else with ggen-probe, else with the downloaded fallback: Metal on macOS arm64, CPU
-    /// elsewhere.
+    /// else with ggen-probe, else, when the manifest has none for the platform, with the
+    /// downloaded fallback: Metal on macOS arm64, CPU elsewhere.
     async fn find_devices(&mut self) -> Result<Vec<Device>, Fail> {
         let fallback = relay_backend(self.platform);
         let installed: Vec<Backend> = std::iter::once(fallback)
@@ -338,7 +342,9 @@ impl Resolver {
                 .await
                 .ok();
         }
-        if let Some(probe) = source.and_then(|s| s.probes.get(self.platform).cloned())
+        let probe = source.and_then(|s| s.probes.get(self.platform).cloned());
+        let has_probe = probe.is_some();
+        if let Some(probe) = probe
             && (self.download || probe_path(&self.binary_dir, self.platform, &probe).exists())
         {
             tried.push("ggen-probe".into());
@@ -353,7 +359,7 @@ impl Resolver {
                 Err(e) => errors.push(e),
             }
         }
-        if self.download && !installed.contains(&fallback) {
+        if !has_probe && self.download && !installed.contains(&fallback) {
             tried.push(fallback.to_string());
             let listed = match resolve_binary(self.options(true), Some(fallback)).await {
                 Ok(res) => devices(&res.path).await,

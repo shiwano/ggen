@@ -173,7 +173,8 @@ def list_devices(
     releases: str | None = None,
 ) -> list[Device]:
     """`ggen devices`, run by the first binary in `<binary_dir>/<version>` that runs, the fallback's first,
-    else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere."""
+    else by `ggen-probe`, else, when the manifest has none for the platform,
+    by the downloaded fallback: Metal on macOS arm64, CPU elsewhere."""
     root = binary_dir or default_binary_dir()
     binary_dir = os.path.join(root, SERVER_VERSION)
     with io_unavailable(binary_dir):
@@ -212,7 +213,7 @@ def _find_devices(
             return probe_devices(ensure_probe(binary_dir, probe))
         except Exception as e:
             errors.append(e)
-    if download and fallback not in installed:
+    if not probe and download and fallback not in installed:
         tried.append(fallback)
         try:
             resolved = resolve(

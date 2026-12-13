@@ -176,23 +176,14 @@ final class Resolver
             ...array_filter($candidates, static fn(string $b): bool => $b !== 'cpu' && \in_array($b, $installed, true)),
             ...array_filter($candidates, static fn(string $b): bool => $b !== 'cpu' && !\in_array($b, $installed, true)),
         ];
+        $probe = $source['probes'][$this->platform] ?? null;
         /** @var list<array{string, callable(): list<\GGen\Device>}> $listers */
         $listers = array_map(
             fn(string $b): array => [$b, fn(): array => Binary::devices($this->ensureBackend($b))],
-            $order,
+            array_values(array_filter($order, static fn(string $b): bool => $probe === null || \in_array($b, $installed, true))),
         );
-        $probe = $source['probes'][$this->platform] ?? null;
-        $firstDownload = null;
-        foreach ($order as $i => $b) {
-            if (!\in_array($b, $installed, true)) {
-                $firstDownload = $i;
-                break;
-            }
-        }
-        if ($probe !== null && $firstDownload !== null) {
-            array_splice($listers, $firstDownload, 0, [
-                ['ggen-probe', fn(): array => Binary::probeDevices(Binary::ensureProbe($this->binaryDir, $probe))],
-            ]);
+        if ($probe !== null && array_diff($order, $installed) !== []) {
+            $listers[] = ['ggen-probe', fn(): array => Binary::probeDevices(Binary::ensureProbe($this->binaryDir, $probe))];
         }
         $failures = [];
         foreach ($listers as [$name, $list]) {

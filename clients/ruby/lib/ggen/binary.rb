@@ -87,7 +87,8 @@ class GGen
     end
 
     # `ggen devices`, run by the first binary in `binary_dir` that runs, the fallback's first,
-    # else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+    # else by `ggen-probe`, else, when the manifest has none for the platform,
+    # by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
     def list_devices(binary_dir: nil, prune_binaries: true, download: true, on_download: nil, releases: nil)
       root = binary_dir || default_binary_dir
       dir = File.join(root, SERVER_VERSION)
@@ -137,7 +138,7 @@ class GGen
           errors << e
         end
       end
-      if download && !installed.include?(fallback)
+      if !probe && download && !installed.include?(fallback)
         tried << fallback
         begin
           resolved = resolve(binary_dir: root, prune_binaries: prune_binaries, backend: fallback, download: true,

@@ -151,12 +151,12 @@ class Resolver:
         def lister(backend: str) -> Callable[[], list[Device]]:
             return lambda: binary.devices(self._ensure(backend))
 
-        listers: list[tuple[str, Callable[[], list[Device]]]] = [(b, lister(b)) for b in order]
         probe = (source or {}).get("probes", {}).get(self._platform)
-        first_download = next((i for i, b in enumerate(order) if b not in installed), None)
-        if probe and first_download is not None:
-            listers.insert(
-                first_download,
+        listers: list[tuple[str, Callable[[], list[Device]]]] = [
+            (b, lister(b)) for b in order if not probe or b in installed
+        ]
+        if probe and any(b not in installed for b in order):
+            listers.append(
                 (
                     "ggen-probe",
                     lambda: binary.probe_devices(binary.ensure_probe(self._binary_dir, probe, self._stop)),

@@ -240,7 +240,8 @@ export async function resolveBinary(
 
 /**
  * `ggen devices`, run by the first binary in `binaryDir` that runs, the fallback's first,
- * else by `ggen-probe`, else by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+ * else by `ggen-probe`, else, when the manifest has none for the platform,
+ * by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
  */
 export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
   const version = serverVersion();
@@ -278,7 +279,7 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
       errors.push(error);
     }
   }
-  if (download && !installed.includes(fallback)) {
+  if (!probe && download && !installed.includes(fallback)) {
     tried.push(fallback);
     try {
       return await withBinary({ ...options, backend: fallback }, ({ path }) => devices(path));
@@ -428,14 +429,15 @@ async function detect(
     ...candidates.filter((b) => b !== "cpu" && installed.includes(b)),
     ...candidates.filter((b) => b !== "cpu" && !installed.includes(b)),
   ];
-  const listers = order.map((b) => ({
-    name: b as string,
-    list: async () => devices(await ensure(b)),
-  }));
   const probe = source?.probes?.[key];
-  const firstDownload = order.findIndex((b) => !installed.includes(b));
-  if (probe && firstDownload >= 0) {
-    listers.splice(firstDownload, 0, {
+  const listers = order
+    .filter((b) => !probe || installed.includes(b))
+    .map((b) => ({
+      name: b as string,
+      list: async () => devices(await ensure(b)),
+    }));
+  if (probe && order.some((b) => !installed.includes(b))) {
+    listers.push({
       name: "ggen-probe",
       list: async () => probeDevices(await ensureProbe(binaryDir, probe)),
     });

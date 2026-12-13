@@ -507,15 +507,17 @@ class Resolver {
     for (const auto& b : candidates) {
       if (b != "cpu" && !contains(installed, b)) order.push_back(b);
     }
-    std::vector<std::pair<std::string, std::function<std::vector<Device>()>>> listers;
-    for (const auto& b : order) listers.emplace_back(b, [this, b] { return devices_of(ensure_backend(b), stop_); });
     const json* probe = source ? entry_of(*source, "probes", platform_) : nullptr;
-    auto first_download =
-        std::find_if(order.begin(), order.end(), [&](const std::string& b) { return !contains(installed, b); });
-    if (probe && first_download != order.end()) {
+    std::vector<std::pair<std::string, std::function<std::vector<Device>()>>> listers;
+    for (const auto& b : order) {
+      if (!probe || contains(installed, b)) {
+        listers.emplace_back(b, [this, b] { return devices_of(ensure_backend(b), stop_); });
+      }
+    }
+    if (probe &&
+        std::any_of(order.begin(), order.end(), [&](const std::string& b) { return !contains(installed, b); })) {
       json entry = *probe;
-      listers.insert(listers.begin() + (first_download - order.begin()),
-                     {"ggen-probe", [this, entry] { return probe_with(binary_dir_, entry, stop_); }});
+      listers.emplace_back("ggen-probe", [this, entry] { return probe_with(binary_dir_, entry, stop_); });
     }
     std::vector<std::string> failures;
     for (auto& [name, list] : listers) {
@@ -608,7 +610,7 @@ std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& 
       errors.push_back(std::current_exception());
     }
   }
-  if (options.download && !contains(installed, fallback)) {
+  if (!probe && options.download && !contains(installed, fallback)) {
     tried.push_back(fallback);
     try {
       return devices_of(Resolver(local).resolve(fallback).path, options.stop);

@@ -122,14 +122,12 @@ class GGen
         order = candidates.select { |b| b == "cpu" } +
                 candidates.select { |b| b != "cpu" && installed.include?(b) } +
                 candidates.select { |b| b != "cpu" && !installed.include?(b) }
-        listers = order.map do |b|
+        probe = source&.dig("probes", @platform)
+        listers = order.select { |b| !probe || installed.include?(b) }.map do |b|
           [b, -> { Binary.devices(ensure_backend(b)) }] # : [String, ^() -> Array[Device]]
         end
-        probe = source&.dig("probes", @platform)
-        first_download = order.index { |b| !installed.include?(b) }
-        if probe && first_download
-          listers.insert(first_download,
-                         ["ggen-probe", -> { Binary.probe_devices(Binary.ensure_probe(@binary_dir, probe)) }])
+        if probe && !(order - installed).empty?
+          listers << ["ggen-probe", -> { Binary.probe_devices(Binary.ensure_probe(@binary_dir, probe)) }]
         end
         failures = [] # : Array[String]
         listers.each do |name, list|

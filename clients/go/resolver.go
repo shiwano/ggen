@@ -242,7 +242,15 @@ func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error
 		}
 	}
 	listers := make([]lister, 0, len(order)+1)
+	var probe entry
+	hasProbe := false
+	if source != nil {
+		probe, hasProbe = source.Probes[r.platform]
+	}
 	for _, b := range order {
+		if hasProbe && !slices.Contains(installed, b) {
+			continue
+		}
 		listers = append(listers, lister{b, func() ([]Device, error) {
 			path, err := r.ensure(ctx, b)
 			if err != nil {
@@ -251,18 +259,14 @@ func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error
 			return devices(ctx, path)
 		}})
 	}
-	if source != nil {
-		probe, ok := source.Probes[r.platform]
-		first := slices.IndexFunc(order, func(b string) bool { return !slices.Contains(installed, b) })
-		if ok && first >= 0 {
-			listers = slices.Insert(listers, first, lister{"ggen-probe", func() ([]Device, error) {
-				path, err := ensureProbe(ctx, r.dir, r.platform, probe)
-				if err != nil {
-					return nil, err
-				}
-				return probeDevices(ctx, path)
-			}})
-		}
+	if hasProbe && slices.ContainsFunc(order, func(b string) bool { return !slices.Contains(installed, b) }) {
+		listers = append(listers, lister{"ggen-probe", func() ([]Device, error) {
+			path, err := ensureProbe(ctx, r.dir, r.platform, probe)
+			if err != nil {
+				return nil, err
+			}
+			return probeDevices(ctx, path)
+		}})
 	}
 	var failures []string
 	for _, l := range listers {
@@ -295,7 +299,8 @@ func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error
 }
 
 // listDevices runs `ggen devices` with the first binary in binaryDir that runs, the fallback's first,
-// else with ggen-probe, else with the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
+// else with ggen-probe, else, when the manifest has none for the platform,
+// with the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
 func listDevices(ctx context.Context, o binaryOptions) ([]Device, error) {
 	r, err := newResolver(o)
 	if err != nil {
@@ -332,8 +337,10 @@ func (r *resolver) findDevices(ctx context.Context) ([]Device, error) {
 	if source == nil && r.download {
 		source, _ = releaseManifest(ctx, r.dir, r.version, r.releases)
 	}
+	hasProbe := false
 	if source != nil {
 		probe, ok := source.Probes[r.platform]
+		hasProbe = ok
 		if ok && (r.download || exists(probePath(r.dir, r.platform, probe))) {
 			tried = append(tried, "ggen-probe")
 			path, err := ensureProbe(ctx, r.dir, r.platform, probe)
@@ -346,7 +353,7 @@ func (r *resolver) findDevices(ctx context.Context) ([]Device, error) {
 			errs = append(errs, err)
 		}
 	}
-	if r.download && !slices.Contains(installed, fallback) {
+	if !hasProbe && r.download && !slices.Contains(installed, fallback) {
 		tried = append(tried, fallback)
 		res, err := resolveBinary(ctx, r.binaryOptions, fallback)
 		if err == nil {
