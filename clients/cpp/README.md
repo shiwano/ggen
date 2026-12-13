@@ -35,7 +35,7 @@ The operations, progress and cancellation, where the files go, and how to ship g
 
 ## On a rented GPU
 
-`runpod` starts the server on a [Runpod](https://github.com/shiwano/ggen/blob/main/docs/providers/runpod.md) Pod with the `RUNPOD_API_KEY` environment variable or `api_key`, relays the session to it, and stops it when the session closes:
+A [provider](https://github.com/shiwano/ggen#rented-gpus)'s option starts the server on a rented GPU, relays the session to it, and stops it when the session closes.
 
 ```cpp
 ggen::Options options;
@@ -43,8 +43,6 @@ options.runpod = ggen::RunpodOptions{.gpu = {"NVIDIA A40", "NVIDIA L40S"}};
 options.on_provision = [](const ggen::Provision& p) { std::cout << p.status << " " << p.elapsed_ms << "\n"; };
 auto pod = ggen::GGen::open(std::move(options));
 ```
-
-Sessions given the same `name` share a Pod, and the last one to close stops it. If the process is killed, the Pod stops once no one has used it for `unused_timeout` seconds (300 by default, at least 60). `ggen::GGen::instances()` lists the Pods ggen started, and `ggen::GGen::stop_instances()` stops those not in use, or every one with `force`.
 
 ## License
 

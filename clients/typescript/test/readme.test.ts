@@ -18,7 +18,7 @@ declare global {
 
 test("the TypeScript examples of the READMEs type-check", async () => {
   const blocks: string[] = [];
-  for (const readme of ["README.md", "clients/typescript/README.md"]) {
+  for (const readme of ["README.md", "clients/typescript/README.md", "docs/providers/runpod.md"]) {
     const text = await readFile(join(root, readme), "utf8");
     const found = [...text.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map((m) => m[1]!);
     assert.ok(found.length > 0, readme);

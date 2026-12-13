@@ -37,9 +37,9 @@ It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulk
 
 The operations, progress and cancellation, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
 
-## Runpod
+## On a rented GPU
 
-`runpod` starts the server on a [Runpod](https://github.com/shiwano/ggen/blob/main/docs/providers/runpod.md) Pod with your `RUNPOD_API_KEY`, relays the session to it, and stops it when the session closes.
+A [provider](https://github.com/shiwano/ggen#rented-gpus)'s option starts the server on a rented GPU, relays the session to it, and stops it when the session closes.
 
 ```rust
 use ggen_rs::{GGen, Runpod};
@@ -52,8 +52,6 @@ let ggen = GGen::builder()
 // ...
 ggen.close().await;
 ```
-
-`GGen::instances()` lists the Pods ggen started, and `GGen::stop_instances(names, force)` stops those not in use, or every one with `force`.
 
 ## License
 

@@ -36,9 +36,11 @@ end
 Generator.ggen.generate("krea2/image.generate", inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
 ```
 
+The operations, progress and cancellation, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
+
 ## On a rented GPU
 
-`runpod` starts the server on a [Runpod](https://www.runpod.io) Pod with the API key in `RUNPOD_API_KEY`, relays the session to it, and stops it when the session closes.
+A [provider](https://github.com/shiwano/ggen#rented-gpus)'s option starts the server on a rented GPU, relays the session to it, and stops it when the session closes.
 
 ```ruby
 GGen.open(runpod: { gpu: ["NVIDIA A40", "NVIDIA L40S"] },
@@ -46,10 +48,6 @@ GGen.open(runpod: { gpu: ["NVIDIA A40", "NVIDIA L40S"] },
   ggen.generate("krea2/image.generate", inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
 end
 ```
-
-Sessions given the same `name` share a Pod, and the last one to close stops it. If the process is killed, the Pod stops once no one has used it for `unused_timeout` seconds. `GGen.instances` lists the Pods ggen started, and `GGen.stop_instances` stops those not in use, or every one with `force: true`.
-
-The operations, progress and cancellation, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
 
 ## License
 

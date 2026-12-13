@@ -48,7 +48,7 @@ The operations, progress and cancellation, where the files go, and how to ship g
 
 ## On a rented GPU
 
-`ggen.WithRunpod` starts the server on a [Runpod](https://github.com/shiwano/ggen/blob/main/docs/providers/runpod.md) Pod with the API key in `RUNPOD_API_KEY`, relays the session to it, and stops it when the session closes:
+A [provider](https://github.com/shiwano/ggen#rented-gpus)'s option starts the server on a rented GPU, relays the session to it, and stops it when the session closes.
 
 ```go
 package main
@@ -72,8 +72,6 @@ func main() {
 	defer g.Close()
 }
 ```
-
-Sessions given the same `Name` share a Pod, and the last one to close stops it. If the process is killed, the Pod stops once no one has used it for `UnusedTimeout` seconds (300 by default, at least 60). `ggen.Instances` lists the Pods ggen started, and `ggen.StopInstances` stops those not in use, or every one with `force`.
 
 ## License
 

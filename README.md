@@ -55,13 +55,13 @@ await image.save("teapot.png");
 
 ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal). It picks the first of CUDA, ROCm, Vulkan and CPU that the machine can run; `backend` and `device` pick another from those `GGen.devices()` lists.
 
-## Rented GPUs
-
-ggen can run on a GPU rented with your own account ([how](#on-a-rented-gpu)).
+### Rented GPUs
 
 | Provider | Option   | Guide                                                |
 | -------- | -------- | ---------------------------------------------------- |
 | Runpod   | `runpod` | [docs/providers/runpod.md](docs/providers/runpod.md) |
+
+Without a GPU, ggen can run on one rented from a cloud provider.
 
 ## Operations
 
@@ -380,7 +380,7 @@ await using ggen = await GGen.open({
 
 ### On a rented GPU
 
-A provider's option starts the server on a GPU rented with your own account, relays the session to it, and stops it when the session closes.
+A [provider](#rented-gpus)'s option starts the server on a rented GPU, relays the session to it, and stops it when the session closes.
 
 ```ts
 await using ggen = await GGen.open({
@@ -388,10 +388,6 @@ await using ggen = await GGen.open({
   onProvision: ({ status, elapsedMs }) => console.log(status, elapsedMs),
 });
 ```
-
-The instance runs the `cuda` image of the version the package pins and downloads the weights it needs, with `HF_TOKEN` and `CIVITAI_TOKEN` passed when set. Sessions given the same `name` share an instance, and the last one to close stops it. If ggen itself is killed, the instance stops once no one has used it for `unusedTimeout` seconds (300 by default, at least 60).
-
-`GGen.instances()` lists the instances ggen started, and `GGen.stopInstances()` stops those not in use, or every one with `force: true`.
 
 ### With Docker
 
