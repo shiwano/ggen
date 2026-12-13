@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class GGen
-  VERSION = "0.1.7"
+  VERSION = "0.1.8"
   # The version of the ggen server this package runs.
-  SERVER_VERSION = "0.1.7"
+  SERVER_VERSION = "0.1.8"
 end
