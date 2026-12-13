@@ -196,6 +196,10 @@ test("a throwing onProvision rejects open and the Pod is stopped", async () => {
       }),
       (e) => e === thrown,
     );
+    const created = () => fake.call("GET", "created") as Promise<unknown[]>;
+    for (let i = 0; i < 100 && (await created()).length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
     for (let i = 0; i < 100 && (await fake.pods()).length > 0; i++) {
       await new Promise((r) => setTimeout(r, 100));
     }
