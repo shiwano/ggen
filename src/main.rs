@@ -1249,8 +1249,11 @@ fn runpod_session(
         Ok(instance) => instance,
         Err(error) => return fail(error),
     };
-    let relay =
-        ggen::runpod::PodRelay(stdio::Relay::new(&instance.url, Some(instance.key.clone())));
+    let relay = ggen::runpod::PodRelay::new(
+        stdio::Relay::new(&instance.url, Some(instance.key.clone())),
+        runpod.clone(),
+        instance.id.clone(),
+    );
     let pod = (runpod, instance);
     *POD.lock().unwrap() = Some(pod.clone());
     lease_pod(pod);

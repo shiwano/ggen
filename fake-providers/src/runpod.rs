@@ -1,5 +1,6 @@
 //! Runpod's REST API v2 for Pods. A Pod's ID is the port of a proxy in front
-//! of its server, and `GGEN_RUNPOD_PROXY_URL` points ggen at it.
+//! of its server, and `GGEN_RUNPOD_PROXY_URL` points ggen at it. As Runpod
+//! does, only the answer to a creation shows a Pod's `HF_TOKEN`.
 
 use crate::{Fleet, Instance, Provider, Request, http::respond};
 use serde_json::{Value, json};
@@ -38,6 +39,8 @@ pub struct Runpod {
     listed_after: usize,
     /// The Pods created, which gives each a `createdAt` a millisecond later.
     started: u32,
+    /// Has a new Pod's proxy answer this many reads of a job with an empty 404.
+    missing_jobs: u64,
 }
 
 impl Runpod {
@@ -57,7 +60,7 @@ impl Runpod {
             .collect();
         let key = body["env"]["GGEN_API_KEY"].as_str().unwrap_or_default();
         let (server, port) = fleet.start(&args, key).expect("start ggen serve");
-        let id = proxy(port).to_string();
+        let id = proxy(port, self.missing_jobs).to_string();
         let ms = 850 + self.started;
         self.started += 1;
         let fraction = format!("{:03}", ms % 1000);
@@ -66,8 +69,12 @@ impl Runpod {
         if !self.starting && self.starting_reads > 0 {
             self.reads_left.insert(id.clone(), self.starting_reads);
         }
+        let mut env = body["env"].clone();
+        if let Some(env) = env.as_object_mut() {
+            env.remove("HF_TOKEN");
+        }
         Instance {
-            json: json!({"id": id, "name": body["name"], "image": body["image"], "env": body["env"],
+            json: json!({"id": id, "name": body["name"], "image": body["image"], "env": env,
                 "disk": body["disk"], "gpu": {"id": body["gpu"]["id"]}, "status": status,
                 "createdAt": format!("2026-12-13T00:00:{:02}{dot}{fraction}Z", ms / 1000)}),
             server: Some(server),
@@ -114,6 +121,9 @@ impl Provider for Runpod {
                 "undeletable" => self.undeletable = flag()?,
                 "brokenList" => self.broken_list = flag()?,
                 "twin" => self.twin = value.as_str().map(str::to_owned),
+                "missingJobs" => {
+                    self.missing_jobs = value.as_u64().ok_or("missingJobs: expected a count")?;
+                }
                 "listedAfter" => {
                     self.listed_after = value
                         .as_u64()
@@ -171,6 +181,10 @@ impl Provider for Runpod {
                     fleet.instances.push(twin);
                 }
                 let pod = self.start(&body, fleet, status);
+                let mut answer = pod.json.clone();
+                if let Some(token) = body["env"].get("HF_TOKEN") {
+                    answer["env"]["HF_TOKEN"] = token.clone();
+                }
                 if self.cut_creation {
                     let _ = write!(
                         client,
@@ -178,7 +192,7 @@ impl Provider for Runpod {
                     );
                 } else {
                     let created = if self.lose_creation { 500 } else { 201 };
-                    respond(client, created, &pod.json);
+                    respond(client, created, &answer);
                 }
                 fleet.instances.push(pod);
             }
@@ -213,8 +227,9 @@ impl Provider for Runpod {
 }
 
 /// Forwards to `port`, but answers the first job submission with an empty
-/// body, as Runpod's proxy did to a server that had just started.
-fn proxy(port: u16) -> u16 {
+/// body and the first `missing` reads of a job with an empty 404, as Runpod's
+/// proxy did to a server that had just started.
+fn proxy(port: u16, mut missing: u64) -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind a proxy");
     let proxy = listener.local_addr().expect("proxy address").port();
     std::thread::spawn(move || {
@@ -246,6 +261,13 @@ fn proxy(port: u16) -> u16 {
                 emptied = true;
                 let _ = client.write_all(
                     b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+                );
+                continue;
+            }
+            if head.starts_with("GET /v1/jobs/") && missing > 0 {
+                missing -= 1;
+                let _ = client.write_all(
+                    b"HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
                 );
                 continue;
             }

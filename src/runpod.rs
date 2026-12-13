@@ -7,6 +7,7 @@ use sha2::{Digest, Sha256};
 use std::{
     io::Read,
     path::Path,
+    sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
 use ureq::Agent;
@@ -20,6 +21,11 @@ const PORT: u16 = 8080;
 const START_TIMEOUT: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_secs(2);
 const TOKENS: [&str; 2] = ["HF_TOKEN", "CIVITAI_TOKEN"];
+/// The env var of a Pod that holds the digest of its tokens: Runpod's answers
+/// leave `HF_TOKEN` out of a Pod's env.
+const TOKENS_ENV: &str = "GGEN_TOKENS";
+/// How often a relay without answers from the server asks whether its Pod runs.
+const POD_CHECK: Duration = Duration::from_secs(10);
 const CUDA_VERSION: &str = include_str!("../probe/cuda-version");
 
 fn failed(message: impl Into<String>) -> Error {
@@ -62,10 +68,8 @@ fn image() -> String {
 }
 
 /// The tokens a new Pod gets, empty when unset.
-fn tokens() -> Vec<String> {
-    TOKENS
-        .map(|token| std::env::var(token).unwrap_or_default())
-        .into()
+fn tokens() -> [String; 2] {
+    TOKENS.map(|token| std::env::var(token).unwrap_or_default())
 }
 
 fn min_cuda_version() -> String {
@@ -89,7 +93,7 @@ pub struct Pod {
     pub created_at: String,
     disk: u64,
     key: String,
-    tokens: Vec<String>,
+    tokens: String,
 }
 
 impl Pod {
@@ -104,18 +108,18 @@ impl Pod {
             created_at: text(&pod["createdAt"]),
             disk: pod["disk"].as_u64().unwrap_or_default(),
             key: text(&pod["env"]["GGEN_API_KEY"]),
-            tokens: TOKENS.map(|token| text(&pod["env"][token])).into(),
+            tokens: text(&pod["env"][TOKENS_ENV]),
         })
     }
 
     /// Whether a session given `spec` can use this Pod.
-    fn fits(&self, name: &str, image: &str, spec: &Spec) -> bool {
+    fn fits(&self, name: &str, image: &str, spec: &Spec, tokens: &str) -> bool {
         self.name == name
             && self.alive()
             && self.image == image
             && spec.gpus.contains(&self.gpu)
             && self.disk >= u64::from(spec.container_disk)
-            && self.tokens == tokens()
+            && self.tokens == tokens
     }
 
     /// Orders Pods by creation, earliest first. Runpod drops the trailing
@@ -309,6 +313,11 @@ impl Runpod {
         self.proxy.replace("{id}", id)
     }
 
+    /// The digest of the tokens a new Pod gets.
+    fn tokens_digest(&self) -> String {
+        hmac_sha256(self.key.as_bytes(), json!(tokens()).to_string().as_bytes())
+    }
+
     /// The `GGEN_API_KEY` of the Pod named `name`.
     pub fn server_key(&self, name: &str) -> String {
         hmac_sha256(self.key.as_bytes(), name.as_bytes())
@@ -420,13 +429,16 @@ impl Runpod {
         }
     }
 
-    /// The number of queued and running jobs of `pod`'s server, or `None`
+    /// The number of unfinished jobs of `pod`'s server, or `None`
     /// when it does not run or answer.
     pub fn jobs(&self, pod: &Pod) -> Option<usize> {
         if pod.status != "RUNNING" {
             return None;
         }
-        let url = format!("{}/v1/jobs?status=queued,running", self.url(&pod.id));
+        let url = format!(
+            "{}/v1/jobs?status=downloading,queued,loading,running",
+            self.url(&pod.id)
+        );
         let response = self
             .agent
             .get(&url)
@@ -457,10 +469,11 @@ impl Runpod {
     ) -> Result<Instance, Error> {
         let name = format!("{PREFIX}{}", spec.name);
         let image = image();
+        let tokens = self.tokens_digest();
         let started = Instant::now();
         let mut reusable = Vec::new();
         for pod in self.pods()?.into_iter().filter(|pod| pod.name == name) {
-            if pod.fits(&name, &image, spec) {
+            if pod.fits(&name, &image, spec, &tokens) {
                 reusable.push(pod);
             } else if !self.stop_if_unused(&pod)? {
                 return Err(failed(format!(
@@ -521,10 +534,11 @@ impl Runpod {
         ending: &[String],
         pod: Pod,
     ) -> Result<(Pod, bool), Error> {
+        let tokens = self.tokens_digest();
         let earliest = self
             .pods()?
             .into_iter()
-            .filter(|other| other.fits(name, image, spec) && !ending.contains(&other.id))
+            .filter(|other| other.fits(name, image, spec, &tokens) && !ending.contains(&other.id))
             .min_by(|a, b| a.created().cmp(&b.created()));
         match earliest {
             Some(earliest) if earliest.id != pod.id => {
@@ -544,7 +558,8 @@ impl Runpod {
         spec: &Spec,
         ending: &[String],
     ) -> Result<Pod, Error> {
-        let mut env = json!({"GGEN_API_KEY": self.server_key(name)});
+        let tokens = self.tokens_digest();
+        let mut env = json!({"GGEN_API_KEY": self.server_key(name), TOKENS_ENV: tokens});
         for token in TOKENS {
             if let Ok(value) = std::env::var(token)
                 && !value.is_empty()
@@ -587,7 +602,7 @@ impl Runpod {
                 return self
                     .pods()?
                     .into_iter()
-                    .find(|pod| pod.fits(name, image, spec) && !ending.contains(&pod.id))
+                    .find(|pod| pod.fits(name, image, spec, &tokens) && !ending.contains(&pod.id))
                     .ok_or_else(|| match created {
                         Ok((status, response)) => failed(format!(
                             "Runpod: creating a pod: HTTP {status}: {}",
@@ -696,50 +711,108 @@ fn interrupted(started: Instant, stopped: &dyn Fn() -> bool) -> Option<Error> {
 }
 
 /// A relay to a Pod, which points a job that ran out of disk at
-/// `--runpod-container-disk`.
-pub struct PodRelay(pub Relay);
+/// `--runpod-container-disk`. A wait without an answer from the server, such as
+/// the empty 404 of the Pod's proxy while it starts, fails only once Runpod
+/// reports the Pod as gone.
+pub struct PodRelay {
+    relay: Relay,
+    runpod: Runpod,
+    pod: String,
+    /// When Runpod was last asked about the Pod.
+    checked: Mutex<Option<Instant>>,
+    /// Why the Pod is gone, once found.
+    gone: OnceLock<String>,
+}
 
-impl Backend for PodRelay {
-    fn health(&self) -> Result<Value, Error> {
-        self.0.health()
+/// Whether `error` is an answer that did not come from the server.
+fn from_proxy(error: &Error) -> bool {
+    error.message.starts_with("relay: ")
+}
+
+impl PodRelay {
+    pub fn new(relay: Relay, runpod: Runpod, pod: String) -> Self {
+        Self {
+            relay,
+            runpod,
+            pod,
+            checked: Mutex::new(None),
+            gone: OnceLock::new(),
+        }
     }
-    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
-        self.0.upload(id, media_type, file)
-    }
-    /// Sends again while the answer is not JSON, which the proxy can give a
-    /// server that just started. The job ID keeps it from running twice.
-    fn submit(&self, id: &str, body: &Value) -> Result<Value, Error> {
+
+    /// Sends again while the proxy answers. The job ID keeps a submission from
+    /// running twice.
+    fn retried<T>(&self, send: impl Fn() -> Result<T, Error>) -> Result<T, Error> {
         let mut attempt = 1;
         loop {
-            let result = self.0.submit(id, body);
-            match &result {
-                Err(error) if error.message.starts_with("relay: ") && attempt < 5 => {
+            match send() {
+                Err(error) if from_proxy(&error) && attempt < 5 => {
                     std::thread::sleep(Duration::from_secs(1));
                     attempt += 1;
                 }
-                _ => return result,
+                result => return result,
             }
         }
     }
+
+    /// Fails once Runpod reports the Pod as gone, asking at most every
+    /// `POD_CHECK`.
+    fn check_pod(&self) -> Result<(), Error> {
+        if let Some(message) = self.gone.get() {
+            return Err(failed(message.clone()));
+        }
+        {
+            let mut checked = self.checked.lock().unwrap();
+            if checked.is_some_and(|at| at.elapsed() < POD_CHECK) {
+                return Ok(());
+            }
+            *checked = Some(Instant::now());
+        }
+        let message = match self.runpod.pod(&self.pod) {
+            Ok(Some(pod)) if pod.alive() => return Ok(()),
+            Err(_) => return Ok(()),
+            Ok(Some(pod)) => format!("Runpod: the pod {} became {}", self.pod, pod.status),
+            Ok(None) => format!("Runpod: the pod {} is gone", self.pod),
+        };
+        Err(failed(self.gone.get_or_init(|| message).clone()))
+    }
+}
+
+impl Backend for PodRelay {
+    fn health(&self) -> Result<Value, Error> {
+        self.relay.health()
+    }
+    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
+        self.retried(|| self.relay.upload(id, media_type, file))
+    }
+    fn submit(&self, id: &str, body: &Value) -> Result<Value, Error> {
+        self.retried(|| self.relay.submit(id, body))
+    }
     fn cancel(&self, id: &str) -> Result<Value, Error> {
-        self.0.cancel(id)
+        self.relay.cancel(id)
     }
     fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error> {
-        let mut info = self.0.wait(id, since)?;
-        if let Some(info) = &mut info
-            && info["status"] == "failed"
+        let answer = match self.relay.wait(id, since) {
+            Err(error) if from_proxy(&error) => None,
+            result => result?,
+        };
+        let Some(mut info) = answer else {
+            self.check_pod()?;
+            return Ok(None);
+        };
+        if info["status"] == "failed"
             && let Some(message) = info["error"]["message"].as_str()
             && message.contains("No space left on device")
         {
             info["error"]["message"] = json!(format!("{message}; raise --runpod-container-disk"));
         }
-        Ok(info)
+        Ok(Some(info))
     }
     fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error> {
-        self.0.output(id, name, index)
+        self.retried(|| self.relay.output(id, name, index))
     }
     fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error> {
-        self.0.log(id, start)
+        self.relay.log(id, start)
     }
 }
 

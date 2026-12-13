@@ -249,13 +249,19 @@ fn a_session_of_the_same_name_reuses_its_pod_and_replaces_one_of_another_gpu_or_
     assert!(cmd.contains(r#""--exit-when-unused","60""#), "{cmd}");
     fourth.kill();
     expire_leases();
-    let mut fifth = runpod.session_with("t2", &["B"], Some(KEY), &[], &[("HF_TOKEN", "new")]);
+    let token = [("HF_TOKEN", "new")];
+    let mut fifth = runpod.session_with("t2", &["B"], Some(KEY), &[], &token);
     fifth.ready();
-    let pods = runpod.pods();
-    assert_eq!(pods.len(), 1);
-    assert_eq!(pods[0]["env"]["HF_TOKEN"], "new");
+    assert_eq!(runpod.pods().len(), 1);
+    let created = runpod.created();
+    assert_eq!(created.len(), 4);
+    assert_eq!(created[3]["env"]["HF_TOKEN"], "new");
+    let mut sixth = runpod.session_with("t2", &["B"], Some(KEY), &[], &token);
+    sixth.ready();
     assert_eq!(runpod.created().len(), 4);
     fifth.close();
+    sixth.close();
+    assert!(runpod.pods().is_empty());
 }
 
 #[test]
@@ -309,6 +315,42 @@ fn sessions_of_the_same_name_started_at_once_settle_on_one_pod() {
     assert_eq!(runpod.pods().len(), 1);
     sessions[1].close();
     assert!(runpod.pods().is_empty());
+}
+
+#[test]
+fn a_job_waits_out_empty_404s_of_the_pods_proxy() {
+    let runpod = Runpod::new(&["A"]);
+    runpod.set(json!({"missingJobs": 3}));
+    let mut session = runpod.session("missing", &["A"], Some(KEY));
+    session.ready();
+    session.run("job", 1);
+    session.until("job", "succeeded");
+    session.close();
+    assert!(runpod.pods().is_empty());
+}
+
+#[test]
+fn a_job_fails_once_its_pod_is_gone() {
+    let runpod = Runpod::new(&["A"]);
+    let mut session = runpod.session("gone", &["A"], Some(KEY));
+    session.ready();
+    session.run("long", 5000);
+    session.until("long", "status");
+    let api = &runpod.0.env()[0].1;
+    let id = runpod.pods()[0]["id"].as_str().unwrap().to_owned();
+    ureq::delete(format!("{api}/pods/{id}"))
+        .header("Authorization", format!("Bearer {KEY}"))
+        .call()
+        .unwrap();
+    let failed = loop {
+        let message = session.next();
+        if message["type"] == "failed" {
+            break message;
+        }
+    };
+    assert_eq!(failed["error"]["code"], "PROVIDER_FAILED", "{failed}");
+    assert!(failed.to_string().contains("gone"), "{failed}");
+    session.close();
 }
 
 #[test]
