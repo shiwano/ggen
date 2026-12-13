@@ -26,6 +26,8 @@ public enum GGenErrorCode {
   CANCELLED,
   /** The server's {@code VERSION_MISMATCH}. */
   VERSION_MISMATCH,
+  /** The server's {@code PROVIDER_FAILED}. */
+  PROVIDER_FAILED,
   /** The server's {@code INTERNAL}. */
   INTERNAL,
   /** A binary that could not be downloaded or verified, or is missing with download off. */

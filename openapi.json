@@ -502,7 +502,7 @@
         "type": "object"
       },
       "ErrorCode": {
-        "description": "| code | HTTP | returned in |\n| --- | --- | --- |\n| `INPUT_INVALID` | 422 | response, job |\n| `UNSUPPORTED` | 422 | response |\n| `MODEL_UNAVAILABLE` | 422 | response, job |\n| `NOT_FOUND` | 404 | response |\n| `JOB_CONFLICT` | 409 | response |\n| `UNAUTHORIZED` | 401 | response |\n| `PAYLOAD_TOO_LARGE` | 413 | response |\n| `REQUEST_TIMEOUT` | 408 | response |\n| `OUT_OF_MEMORY` | — | job |\n| `CANCELLED` | — | job (only when the server stops) |\n| `VERSION_MISMATCH` | — | session (only with `--url`) |\n| `INTERNAL` | 500 | response, job |\n",
+        "description": "| code | HTTP | returned in |\n| --- | --- | --- |\n| `INPUT_INVALID` | 422 | response, job |\n| `UNSUPPORTED` | 422 | response |\n| `MODEL_UNAVAILABLE` | 422 | response, job |\n| `NOT_FOUND` | 404 | response |\n| `JOB_CONFLICT` | 409 | response |\n| `UNAUTHORIZED` | 401 | response |\n| `PAYLOAD_TOO_LARGE` | 413 | response |\n| `REQUEST_TIMEOUT` | 408 | response |\n| `OUT_OF_MEMORY` | — | job |\n| `CANCELLED` | — | job (only when the server stops) |\n| `VERSION_MISMATCH` | — | session (only with `--url`) |\n| `PROVIDER_FAILED` | — | session (only with `--runpod-gpu`), `ggen instances` |\n| `INTERNAL` | 500 | response, job |\n",
         "enum": [
           "INPUT_INVALID",
           "UNSUPPORTED",
@@ -515,6 +515,7 @@
           "OUT_OF_MEMORY",
           "CANCELLED",
           "VERSION_MISMATCH",
+          "PROVIDER_FAILED",
           "INTERNAL"
         ],
         "type": "string"
@@ -5024,6 +5025,7 @@
             "failed": "#/components/schemas/SessionFailed",
             "health": "#/components/schemas/SessionHealth",
             "log": "#/components/schemas/SessionLog",
+            "provision": "#/components/schemas/SessionProvision",
             "ready": "#/components/schemas/SessionReady",
             "status": "#/components/schemas/SessionStatus",
             "succeeded": "#/components/schemas/SessionSucceeded"
@@ -5031,6 +5033,9 @@
           "propertyName": "type"
         },
         "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionProvision"
+          },
           {
             "$ref": "#/components/schemas/SessionReady"
           },
@@ -5296,6 +5301,42 @@
             "$ref": "#/components/schemas/SessionVideoOutput"
           }
         ]
+      },
+      "SessionProvision": {
+        "description": "Before `ready`, while the instance of `--runpod-gpu` starts.",
+        "properties": {
+          "elapsedMs": {
+            "description": "Since the session started.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "`--runpod-name`.",
+            "type": "string"
+          },
+          "status": {
+            "description": "`creating` the instance, `starting` its container, or `waiting` for its server.",
+            "enum": [
+              "creating",
+              "starting",
+              "waiting"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "provision"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "status",
+          "elapsedMs"
+        ],
+        "type": "object"
       },
       "SessionReady": {
         "description": "First line after startup.",
@@ -6658,6 +6699,63 @@
         }
       ]
     },
+    "/v1/leases/{leaseId}": {
+      "delete": {
+        "operationId": "returnLease",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Empty"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "leaseId",
+          "required": true,
+          "schema": {
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "description": "Creates or renews a lease, which keeps a server started with `--exit-when-unused` running. Served only with `--exit-when-unused`. Fails once the server has decided to exit.",
+        "operationId": "renewLease",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresInMs": {
+                      "description": "How long the lease lives without another renewal.",
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "expiresInMs"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Renewed."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/openapi.json": {
       "get": {
         "operationId": "getOpenApi",
@@ -6704,6 +6802,31 @@
             "description": "Registered families and operations."
           },
           "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/shutdown": {
+      "post": {
+        "description": "Exits unless a lease lives or a job, upload or output download is in progress, and refuses leases, jobs and transfers from then on. Returns `JOB_CONFLICT` otherwise. Served only with `--exit-when-unused`.",
+        "operationId": "shutdown",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The server exits."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
             "$ref": "#/components/responses/Error"
           }
         }

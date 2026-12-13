@@ -56,6 +56,27 @@ enum Cli {
     Bundle(BundleArgs),
     /// Print the licenses of ggen and the software it includes
     Licenses,
+    /// List or stop the instances that sessions started on GPU clouds
+    #[command(subcommand)]
+    Instances(InstancesCommand),
+}
+
+#[derive(clap::Subcommand)]
+enum InstancesCommand {
+    /// Print the instances as JSON
+    List,
+    /// Stop the instances without queued or running jobs and print them as JSON
+    Stop(StopArgs),
+}
+
+#[derive(clap::Args)]
+struct StopArgs {
+    /// The names a session was given, such as with --runpod-name [default: every instance]
+    #[arg(value_parser = ggen::runpod::check_name)]
+    names: Vec<String>,
+    /// Stop instances that a session or a job uses too
+    #[arg(long)]
+    force: bool,
 }
 
 #[derive(clap::Args)]
@@ -126,9 +147,12 @@ struct ServeArgs {
     port: u16,
     #[arg(long)]
     exit_on_stdin_eof: bool,
-    /// Exit after this long with no queued or running job, upload or output download
+    /// Exit after this long with no lease, queued or running job, upload or output download
     #[arg(long, value_name = "SECONDS")]
-    exit_when_idle: Option<u64>,
+    exit_when_unused: Option<u64>,
+    /// How long a lease lasts without a renewal
+    #[arg(long, value_name = "SECONDS", default_value_t = 60, hide = true)]
+    lease_ttl: u64,
     #[arg(long, default_value_t = 500 << 20)]
     max_upload_bytes: u64,
     #[arg(long, default_value_t = 16 << 20)]
@@ -145,6 +169,21 @@ struct SessionArgs {
     engine: EngineArgs,
     #[arg(long, conflicts_with_all = ["model_dir", "backend", "device", "allow_download_hosts", "engine", "offline"])]
     url: Option<String>,
+    /// Run jobs on a Runpod Pod with this GPU, such as "NVIDIA A40"; repeated, the first that can be placed
+    #[arg(long = "runpod-gpu", value_name = "ID", requires = "runpod_name",
+          conflicts_with_all = ["url", "model_dir", "backend", "device", "allow_download_hosts", "engine", "offline"])]
+    runpod_gpus: Vec<String>,
+    /// Names the Pod ggen-<NAME>; a session of the same name reuses it
+    #[arg(long, value_name = "NAME", requires = "runpod_gpus", value_parser = ggen::runpod::check_name)]
+    runpod_name: Option<String>,
+    /// The Pod's container disk, which holds the weights
+    #[arg(
+        long,
+        value_name = "GB",
+        default_value_t = 100,
+        requires = "runpod_gpus"
+    )]
+    runpod_container_disk: u32,
     #[arg(long)]
     output_dir: Option<PathBuf>,
     #[arg(long, default_value_t = 16 << 20)]
@@ -483,8 +522,67 @@ impl Transfers {
     /// Refuses transfers from now on if none started after the `started`th and `stop` succeeds.
     fn close_if(&self, started: u64, stop: impl FnOnce() -> bool) -> bool {
         let mut count = self.0.lock().unwrap();
-        count.closed = count.active == 0 && count.started == started && stop();
+        count.closed = count.closed || (count.active == 0 && count.started == started && stop());
         count.closed
+    }
+}
+
+struct Leases {
+    ttl: Duration,
+    state: std::sync::Mutex<LeaseState>,
+}
+
+#[derive(Default)]
+struct LeaseState {
+    expiries: HashMap<String, Instant>,
+    renewed: u64,
+    closed: bool,
+}
+
+impl LeaseState {
+    fn live(&mut self) -> usize {
+        let now = Instant::now();
+        self.expiries.retain(|_, expiry| *expiry > now);
+        self.expiries.len()
+    }
+}
+
+impl Leases {
+    fn new(ttl: Duration) -> Self {
+        Self {
+            ttl,
+            state: Default::default(),
+        }
+    }
+
+    fn renew(&self, id: &str) -> Result<(), Error> {
+        let mut state = self.state.lock().unwrap();
+        if state.closed {
+            return Err(Error::internal("the server is stopping"));
+        }
+        state.live();
+        state
+            .expiries
+            .insert(id.to_owned(), Instant::now() + self.ttl);
+        state.renewed += 1;
+        Ok(())
+    }
+
+    fn release(&self, id: &str) {
+        self.state.lock().unwrap().expiries.remove(id);
+    }
+
+    /// The live leases, and the number of renewals ever made.
+    fn count(&self) -> (usize, u64) {
+        let mut state = self.state.lock().unwrap();
+        (state.live(), state.renewed)
+    }
+
+    /// Refuses leases from now on if none is live or renewed after the `renewed`th and `stop` succeeds.
+    fn close_if(&self, renewed: u64, stop: impl FnOnce() -> bool) -> bool {
+        let mut state = self.state.lock().unwrap();
+        state.closed = state.closed || (state.live() == 0 && state.renewed == renewed && stop());
+        state.closed
     }
 }
 
@@ -535,6 +633,27 @@ struct Context {
     loopback: bool,
     max_job_bytes: u64,
     transfers: Arc<Transfers>,
+    leases: Arc<Leases>,
+    /// Whether leases and shutdown are served, with `--exit-when-unused`.
+    leasing: bool,
+}
+
+impl Context {
+    /// Stops unless something happened after `seen` or is still in use.
+    fn close_if_unused(&self, (submitted, started, renewed): (u64, u64, u64)) -> bool {
+        self.leases.close_if(renewed, || {
+            self.transfers
+                .close_if(started, || self.jobs.stop_if_idle(submitted))
+        })
+    }
+
+    fn seen(&self) -> (u64, u64, u64) {
+        (
+            self.jobs.activity().1,
+            self.transfers.count().1,
+            self.leases.count().1,
+        )
+    }
 }
 
 impl Context {
@@ -757,6 +876,23 @@ async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Bod
         let id = id.to_owned();
         return upload_route(req, context, id).await;
     }
+    if let Some(id) = url.strip_prefix("/v1/leases/")
+        && context.leasing
+    {
+        return match *req.method() {
+            Method::PUT => respond(
+                context
+                    .leases
+                    .renew(id)
+                    .map(|()| json!({"expiresInMs": context.leases.ttl.as_millis() as u64})),
+            ),
+            Method::DELETE => {
+                context.leases.release(id);
+                reply(200, json!({}))
+            }
+            _ => fail(&not_found()),
+        };
+    }
     match (req.method().clone(), url.as_str()) {
         (Method::GET, "/v1/health") => reply(200, blocking(move || context.health()).await),
         (Method::POST, "/v1/unload") => {
@@ -769,6 +905,18 @@ async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Bod
         }
         (Method::GET, "/v1/uploads") => reply(200, context.uploads.list()),
         (Method::GET, "/v1/openapi.json") => reply(200, openapi().clone()),
+        (Method::POST, "/v1/shutdown") if context.leasing => {
+            if blocking(move || context.close_if_unused(context.seen())).await {
+                tokio::spawn(async {
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    STOP.store(true, Ordering::Release);
+                });
+                reply(202, json!({}))
+            } else {
+                let message = "a lease, a job or a transfer is in progress";
+                fail(&Error::new(Code::JobConflict, message))
+            }
+        }
         _ => fail(&not_found()),
     }
 }
@@ -800,17 +948,18 @@ async fn serve_http(listener: tokio::net::TcpListener, context: Arc<Context>) {
 }
 
 #[derive(Default)]
-struct Idle {
+struct Unused {
     since: Option<Instant>,
-    seen: (u64, u64),
+    seen: (u64, u64, u64),
 }
 
-impl Idle {
-    fn for_at_least(&mut self, limit: Duration, jobs: &Jobs, transfers: &Transfers) -> bool {
-        let (busy, submitted) = jobs.activity();
-        let (transferring, started) = transfers.count();
-        let seen = (submitted, started);
-        let active = busy || transferring > 0 || seen != self.seen;
+impl Unused {
+    fn for_at_least(&mut self, limit: Duration, context: &Context) -> bool {
+        let (busy, submitted) = context.jobs.activity();
+        let (transferring, started) = context.transfers.count();
+        let (leased, renewed) = context.leases.count();
+        let seen = (submitted, started, renewed);
+        let active = busy || transferring > 0 || leased > 0 || seen != self.seen;
         self.seen = seen;
         if active {
             self.since = None;
@@ -847,8 +996,10 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
         loopback: args.host.to_canonical().is_loopback(),
         max_job_bytes: args.max_job_bytes,
         transfers: Arc::default(),
+        leases: Arc::new(Leases::new(Duration::from_secs(args.lease_ttl))),
+        leasing: args.exit_when_unused.is_some(),
     });
-    let transfers = context.transfers.clone();
+    let watched = context.clone();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
@@ -878,17 +1029,18 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
             STOP.store(true, Ordering::Release);
         });
     }
-    let idle_limit = args.exit_when_idle.map(Duration::from_secs);
-    let mut idle = Idle::default();
+    let unused_limit = args.exit_when_unused.map(Duration::from_secs);
+    let mut unused = Unused::default();
     while parent.alive() && !STOP.load(Ordering::Acquire) {
         std::thread::sleep(Duration::from_millis(100));
-        if idle_limit.is_some_and(|limit| idle.for_at_least(limit, &jobs, &transfers))
-            && transfers.close_if(idle.seen.1, || jobs.stop_if_idle(idle.seen.0))
+        if unused_limit.is_some_and(|limit| unused.for_at_least(limit, &watched))
+            && watched.close_if_unused(unused.seen)
         {
-            eprintln!("exiting: idle for {}s", args.exit_when_idle.unwrap());
+            eprintln!("exiting: unused for {}s", args.exit_when_unused.unwrap());
             break;
         }
     }
+    drop(watched);
     exit_after_grace_period();
     jobs.stop();
     runtime.shutdown_background();
@@ -919,6 +1071,14 @@ fn session(args: SessionArgs) -> i32 {
     };
     let input = io::BufReader::new(io::stdin());
     let output = Box::new(io::stdout());
+    if let Some(name) = args.runpod_name {
+        let spec = ggen::runpod::Spec {
+            name: &name,
+            gpus: &args.runpod_gpus,
+            container_disk: args.runpod_container_disk,
+        };
+        return runpod_session(&spec, options, output, stopped);
+    }
     if let Some(url) = args.url {
         let key = match api_key() {
             Ok(key) => key,
@@ -952,6 +1112,192 @@ fn session(args: SessionArgs) -> i32 {
     ggen::output::remove_directory();
     let _ = worker.join();
     status
+}
+
+type Pod = (ggen::runpod::Runpod, ggen::runpod::Instance);
+
+static POD: std::sync::Mutex<Option<Pod>> = std::sync::Mutex::new(None);
+
+static POD_LEFT: AtomicBool = AtomicBool::new(false);
+const POD_GRACE_PERIOD: Duration = Duration::from_secs(30);
+
+/// Whether the Pod is gone or left to another session, once an earlier call
+/// has finished releasing it.
+fn release_pod() -> bool {
+    let mut pod = POD.lock().unwrap();
+    if let Some((runpod, instance)) = pod.take()
+        && let Err(error) = runpod.release(&instance)
+    {
+        eprintln!("{error}");
+        POD_LEFT.store(true, Ordering::Release);
+    }
+    !POD_LEFT.load(Ordering::Acquire)
+}
+
+/// Renews the lease until the Pod is released.
+fn lease_pod((runpod, instance): Pod) {
+    std::thread::spawn(move || {
+        let mut every = instance.renew_every;
+        loop {
+            let next = Instant::now() + every;
+            while Instant::now() < next {
+                std::thread::sleep(Duration::from_millis(100));
+                if POD.lock().unwrap().is_none() {
+                    return;
+                }
+            }
+            let held = POD.lock().unwrap();
+            if held.is_none() {
+                return;
+            }
+            if let Some(renew_every) = runpod.lease(&instance) {
+                every = renew_every;
+            }
+            drop(held);
+        }
+    });
+}
+
+/// Exits with 1 if the session's jobs are not cancelled and the Pod released
+/// within the grace period, so that the caller stops it.
+fn close_pod() {
+    std::thread::spawn(|| {
+        std::thread::sleep(POD_GRACE_PERIOD);
+        exit_now(1);
+    });
+}
+
+/// Stdin, read from now on so that its end is seen before the session runs.
+struct EarlyInput {
+    chunks: std::sync::mpsc::Receiver<Vec<u8>>,
+    chunk: io::Cursor<Vec<u8>>,
+}
+
+impl EarlyInput {
+    fn start(ended: Arc<AtomicBool>) -> Self {
+        let (send, chunks) = std::sync::mpsc::sync_channel(4);
+        std::thread::spawn(move || {
+            let mut stdin = io::stdin();
+            loop {
+                let mut chunk = vec![0; 64 << 10];
+                match stdin.read(&mut chunk) {
+                    Ok(0) | Err(_) => break,
+                    Ok(read) => {
+                        chunk.truncate(read);
+                        if send.send(chunk).is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+            ended.store(true, Ordering::Release);
+        });
+        Self {
+            chunks,
+            chunk: io::Cursor::default(),
+        }
+    }
+}
+
+impl io::Read for EarlyInput {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        loop {
+            let read = self.chunk.read(buffer)?;
+            if read > 0 || buffer.is_empty() {
+                return Ok(read);
+            }
+            match self.chunks.recv() {
+                Ok(chunk) => self.chunk = io::Cursor::new(chunk),
+                Err(_) => return Ok(0),
+            }
+        }
+    }
+}
+
+fn runpod_session(
+    spec: &ggen::runpod::Spec,
+    mut options: stdio::Options,
+    output: Box<dyn Write + Send>,
+    stopped: impl Fn() -> bool + Send + Sync + 'static,
+) -> i32 {
+    let fail = |error: Error| {
+        let event = json!({"type": "error", "error": error.to_json()["error"]});
+        let _ = writeln!(io::stdout(), "{event}");
+        1
+    };
+    let runpod = match ggen::runpod::Runpod::from_env() {
+        Ok(runpod) => runpod,
+        Err(error) => return fail(error),
+    };
+    let ended = Arc::new(AtomicBool::new(false));
+    let input = io::BufReader::new(EarlyInput::start(ended.clone()));
+    let started = Instant::now();
+    let mut report = |status: &str| {
+        let event = json!({"type": "provision", "name": spec.name, "status": status,
+            "elapsedMs": started.elapsed().as_millis() as u64});
+        if writeln!(io::stdout(), "{event}").is_err() {
+            ended.store(true, Ordering::Release);
+        }
+    };
+    let ended_or_stopped = || ended.load(Ordering::Acquire) || stopped();
+    let instance = match runpod.start(spec, &mut report, &ended_or_stopped) {
+        Ok(instance) => instance,
+        Err(error) => return fail(error),
+    };
+    let relay =
+        ggen::runpod::PodRelay(stdio::Relay::new(&instance.url, Some(instance.key.clone())));
+    let pod = (runpod, instance);
+    *POD.lock().unwrap() = Some(pod.clone());
+    lease_pod(pod);
+    options.closing = close_pod;
+    let status = stdio::run(relay, options, input, output, stopped);
+    if release_pod() { status } else { 1 }
+}
+
+fn instances(command: InstancesCommand) -> i32 {
+    match list_instances(command) {
+        Ok(entries) => {
+            println!("{}", Value::Array(entries));
+            0
+        }
+        Err(error) => {
+            println!("{}", error.to_json());
+            1
+        }
+    }
+}
+
+fn list_instances(command: InstancesCommand) -> Result<Vec<Value>, Error> {
+    use ggen::runpod::Runpod;
+    let mut entries = Vec::new();
+    if !Runpod::configured() {
+        return Ok(entries);
+    }
+    let runpod = Runpod::from_env()?;
+    for pod in runpod.pods()? {
+        let name = pod.name.strip_prefix("ggen-").unwrap_or(&pod.name);
+        if let InstancesCommand::Stop(args) = &command
+            && !args.names.is_empty()
+            && !args.names.iter().any(|n| n == name)
+        {
+            continue;
+        }
+        let mut entry = json!({"provider": "runpod", "id": pod.id, "name": name, "gpu": pod.gpu,
+            "status": pod.status, "createdAt": pod.created_at, "jobs": runpod.jobs(&pod)});
+        if let InstancesCommand::Stop(args) = &command {
+            if args.force {
+                runpod.terminate(&pod.id)?;
+            } else if !runpod.stop_if_unused(&pod)? {
+                continue;
+            }
+        }
+        entry["status"] = json!(match &command {
+            InstancesCommand::Stop(_) => "TERMINATED",
+            InstancesCommand::List => &pod.status,
+        });
+        entries.push(entry);
+    }
+    Ok(entries)
 }
 
 fn read_request(path: &PathBuf) -> Result<Value, String> {
@@ -1264,6 +1610,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             Ok(())
         }
         Cli::Bundle(args) => bundle(args),
+        Cli::Instances(command) => std::process::exit(instances(command)),
         Cli::Licenses => {
             let licenses = include_str!(concat!(env!("OUT_DIR"), "/licenses.txt"));
             match io::stdout().write_all(licenses.as_bytes()) {

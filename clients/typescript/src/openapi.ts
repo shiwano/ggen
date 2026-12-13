@@ -138,6 +138,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/leases/{leaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Creates or renews a lease, which keeps a server started with `--exit-when-unused` running. Served only with `--exit-when-unused`. Fails once the server has decided to exit. */
+        put: operations["renewLease"];
+        post?: never;
+        delete: operations["returnLease"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/openapi.json": {
         parameters: {
             query?: never;
@@ -164,6 +183,23 @@ export interface paths {
         get: operations["listOperations"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shutdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Exits unless a lease lives or a job, upload or output download is in progress, and refuses leases, jobs and transfers from then on. Returns `JOB_CONFLICT` otherwise. Served only with `--exit-when-unused`. */
+        post: operations["shutdown"];
         delete?: never;
         options?: never;
         head?: never;
@@ -414,10 +450,11 @@ export interface components {
          *     | `OUT_OF_MEMORY` | — | job |
          *     | `CANCELLED` | — | job (only when the server stops) |
          *     | `VERSION_MISMATCH` | — | session (only with `--url`) |
+         *     | `PROVIDER_FAILED` | — | session (only with `--runpod-gpu`), `ggen instances` |
          *     | `INTERNAL` | 500 | response, job |
          * @enum {string}
          */
-        ErrorCode: "INPUT_INVALID" | "UNSUPPORTED" | "MODEL_UNAVAILABLE" | "NOT_FOUND" | "JOB_CONFLICT" | "UNAUTHORIZED" | "PAYLOAD_TOO_LARGE" | "REQUEST_TIMEOUT" | "OUT_OF_MEMORY" | "CANCELLED" | "VERSION_MISMATCH" | "INTERNAL";
+        ErrorCode: "INPUT_INVALID" | "UNSUPPORTED" | "MODEL_UNAVAILABLE" | "NOT_FOUND" | "JOB_CONFLICT" | "UNAUTHORIZED" | "PAYLOAD_TOO_LARGE" | "REQUEST_TIMEOUT" | "OUT_OF_MEMORY" | "CANCELLED" | "VERSION_MISMATCH" | "PROVIDER_FAILED" | "INTERNAL";
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
             /** @description Request field that caused the error, such as `params.steps`. */
@@ -2199,7 +2236,7 @@ export interface components {
              */
             type: "error";
         };
-        SessionEvent: components["schemas"]["SessionReady"] | components["schemas"]["SessionHealth"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionLog"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
+        SessionEvent: components["schemas"]["SessionProvision"] | components["schemas"]["SessionReady"] | components["schemas"]["SessionHealth"] | components["schemas"]["SessionStatus"] | components["schemas"]["SessionLog"] | components["schemas"]["SessionSucceeded"] | components["schemas"]["SessionFailed"] | components["schemas"]["SessionCancelled"] | components["schemas"]["SessionError"];
         /** @description The job failed. */
         SessionFailed: {
             error: components["schemas"]["JobError"];
@@ -2287,6 +2324,23 @@ export interface components {
             type: "log";
         };
         SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionVideoOutput"];
+        /** @description Before `ready`, while the instance of `--runpod-gpu` starts. */
+        SessionProvision: {
+            /** @description Since the session started. */
+            elapsedMs: number;
+            /** @description `--runpod-name`. */
+            name: string;
+            /**
+             * @description `creating` the instance, `starting` its container, or `waiting` for its server.
+             * @enum {string}
+             */
+            status: "creating" | "starting" | "waiting";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "provision";
+        };
         /** @description First line after startup. */
         SessionReady: {
             health: components["schemas"]["Health"];
@@ -2993,6 +3047,48 @@ export interface operations {
             500: components["responses"]["Error"];
         };
     };
+    renewLease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Renewed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description How long the lease lives without another renewal. */
+                        expiresInMs: number;
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    returnLease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Empty"];
+            401: components["responses"]["Error"];
+        };
+    };
     getOpenApi: {
         parameters: {
             query?: never;
@@ -3035,6 +3131,28 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+        };
+    };
+    shutdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The server exits. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, unknown>;
+                };
+            };
+            401: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     unload: {

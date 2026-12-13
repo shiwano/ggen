@@ -11,6 +11,7 @@ pub use models::default_dir as default_model_dir;
 pub mod openapi;
 pub mod operations;
 pub mod output;
+pub mod runpod;
 pub mod server;
 pub mod session;
 pub mod stdio;

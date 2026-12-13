@@ -42,7 +42,8 @@ export class Session {
     string,
     { resolve(health: S["Health"]): void; reject(error: unknown): void }
   >();
-  readonly #exited: Promise<void>;
+  /** Resolves with whether the process exited with 0. */
+  readonly #exited: Promise<boolean>;
   #stderr: () => string;
   #closing = false;
   /** Jobs that succeeded but wait for their progress handlers. */
@@ -52,7 +53,7 @@ export class Session {
   private constructor(
     child: ChildProcessWithoutNullStreams,
     health: S["Health"],
-    exited: Promise<void>,
+    exited: Promise<boolean>,
     stderr: () => string,
   ) {
     this.#child = child;
@@ -62,7 +63,12 @@ export class Session {
     this.#unref();
   }
 
-  static async start(binary: string, args: string[], env: NodeJS.ProcessEnv): Promise<Session> {
+  static async start(
+    binary: string,
+    args: string[],
+    env: NodeJS.ProcessEnv,
+    onProvision?: (message: S["SessionProvision"]) => void,
+  ): Promise<Session> {
     const child = spawn(binary, ["session", ...args], { env, windowsHide: true });
     let stderr = "";
     child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
@@ -81,14 +87,21 @@ export class Session {
         return;
       }
       if (session) return session.#receive(message);
-      if (message.type === "ready") {
+      if (message.type === "provision") {
+        try {
+          onProvision?.(message);
+        } catch (error) {
+          settle.reject(error);
+          child.stdin.end();
+        }
+      } else if (message.type === "ready") {
         session = new Session(child, message.health, exited, () => stderr);
         settle.resolve(session);
       } else if (message.type === "error") {
         settle.reject(fromDetail(message.error, { stderr }));
       }
     });
-    const exited = new Promise<void>((resolve) => {
+    const exited = new Promise<boolean>((resolve) => {
       child.once("error", (cause) => {
         settle.reject(new GGenError("PROCESS_EXITED", `${binary}: ${cause.message}`, { cause }));
       });
@@ -98,7 +111,7 @@ export class Session {
         });
         settle.reject(error);
         if (session) session.#exit(error);
-        resolve();
+        resolve(code === 0);
       });
     });
     return ready;
@@ -151,6 +164,11 @@ export class Session {
     this.#ref();
     this.#write({ type: "health", id });
     return done;
+  }
+
+  /** Resolves when the process exits: `true` unless it exited with 0. */
+  get unexpectedExit(): Promise<boolean> {
+    return this.#exited.then((clean) => !clean);
   }
 
   /** Stops the jobs left and waits for the process to exit. */
@@ -275,7 +293,7 @@ export class Session {
   }
 }
 
-function fromDetail(
+export function fromDetail(
   detail: { code: S["ErrorCode"]; message: string; field?: string },
   extra: { log?: S["LogRecord"][]; stderr?: string } = {},
 ): GGenError {

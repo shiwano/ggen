@@ -34,6 +34,7 @@ string_enum! { pub enum Code {
     OutOfMemory = "OUT_OF_MEMORY",
     Cancelled = "CANCELLED",
     VersionMismatch = "VERSION_MISMATCH",
+    ProviderFailed = "PROVIDER_FAILED",
     Internal = "INTERNAL",
 } }
 
@@ -47,7 +48,9 @@ impl Code {
             Self::PayloadTooLarge => Some(413),
             Self::RequestTimeout => Some(408),
             Self::Internal => Some(500),
-            Self::OutOfMemory | Self::Cancelled | Self::VersionMismatch => None,
+            Self::OutOfMemory | Self::Cancelled | Self::VersionMismatch | Self::ProviderFailed => {
+                None
+            }
         }
     }
 
@@ -57,6 +60,7 @@ impl Code {
             Self::OutOfMemory => "job",
             Self::Cancelled => "job (only when the server stops)",
             Self::VersionMismatch => "session (only with `--url`)",
+            Self::ProviderFailed => "session (only with `--runpod-gpu`), `ggen instances`",
             _ => "response",
         }
     }

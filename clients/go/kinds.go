@@ -17,6 +17,7 @@ const (
 	CodeOutOfMemory      Code = "OUT_OF_MEMORY"
 	CodeCancelled        Code = "CANCELLED"
 	CodeVersionMismatch  Code = "VERSION_MISMATCH"
+	CodeProviderFailed   Code = "PROVIDER_FAILED"
 	CodeInternal         Code = "INTERNAL"
 )
 

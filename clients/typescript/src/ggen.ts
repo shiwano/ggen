@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   type BinaryOptions,
@@ -16,7 +17,7 @@ import type { Health } from "./client.ts";
 import type { components } from "./openapi.ts";
 import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
 import { GGenServer } from "./server.ts";
-import { Session } from "./session.ts";
+import { fromDetail, Session } from "./session.ts";
 
 type S = components["schemas"];
 type MediaRef = S["MediaRef"];
@@ -117,6 +118,8 @@ export interface GGenLocalOptions extends GGenBaseOptions {
   engine?: "native" | "fake" | undefined;
   url?: undefined;
   apiKey?: undefined;
+  runpod?: undefined;
+  onProvision?: undefined;
 }
 
 /** Relays jobs to a `ggen serve` through the CPU binary, Metal on macOS arm64. */
@@ -130,9 +133,69 @@ export interface GGenRelayOptions extends GGenBaseOptions {
   hfToken?: undefined;
   civitaiToken?: undefined;
   engine?: undefined;
+  runpod?: undefined;
+  onProvision?: undefined;
 }
 
-export type GGenOptions = GGenLocalOptions | GGenRelayOptions;
+export interface GGenRunpodOptions {
+  /** The GPU IDs, such as `NVIDIA A40`, tried in order until one can be placed. */
+  gpu: string | readonly string[];
+  /** `--runpod-name`: the Pod is `ggen-<name>`, and a session of the same name reuses it. Defaults to a random name. */
+  name?: string | undefined;
+  /** `--runpod-container-disk`: the GB of the Pod's container disk, which holds the weights. Defaults to 100. */
+  containerDisk?: number | undefined;
+  /** Defaults to the `RUNPOD_API_KEY` environment variable. */
+  apiKey?: string | undefined;
+}
+
+export type GGenProvision = Omit<S["SessionProvision"], "type">;
+
+/** Relays jobs to a `ggen serve` on a Runpod Pod it starts, through the CPU binary, Metal on macOS arm64. */
+export interface GGenRunpodRelayOptions extends GGenBaseOptions {
+  runpod: GGenRunpodOptions;
+  /** Until the Pod's server answers. */
+  onProvision?: ((progress: GGenProvision) => void) | undefined;
+  /** Passed to the Pod as `HF_TOKEN`. */
+  hfToken?: string | undefined;
+  /** Passed to the Pod as `CIVITAI_TOKEN`. */
+  civitaiToken?: string | undefined;
+  url?: undefined;
+  apiKey?: undefined;
+  modelDir?: undefined;
+  backend?: undefined;
+  device?: undefined;
+  engine?: undefined;
+}
+
+export type GGenOptions = GGenLocalOptions | GGenRelayOptions | GGenRunpodRelayOptions;
+
+/** An instance a session started on a GPU cloud, as `ggen instances list` gives it. */
+export interface GGenInstance {
+  provider: "runpod";
+  /** The provider's ID of the instance. */
+  id: string;
+  /** The session's name, such as `runpod.name`. */
+  name: string;
+  gpu: string;
+  status: string;
+  createdAt: string;
+  /** Queued and running jobs, or null when its server does not answer. */
+  jobs: number | null;
+}
+
+export interface GGenInstancesOptions extends Pick<
+  GGenBaseOptions,
+  "binaryDir" | "pruneBinaries" | "download" | "onDownload"
+> {
+  runpod?: Pick<GGenRunpodOptions, "apiKey"> | undefined;
+}
+
+export interface GGenStopInstancesOptions extends GGenInstancesOptions {
+  /** The names to stop. Defaults to every instance. */
+  names?: readonly string[] | undefined;
+  /** Stops instances with queued or running jobs too. */
+  force?: boolean | undefined;
+}
 
 /** Runs a `ggen serve` of this machine. */
 export interface GGenServeOptions extends Omit<GGenLocalOptions, "url" | "apiKey"> {
@@ -173,29 +236,48 @@ export interface GGenBundleOptions {
 export class GGen implements AsyncDisposable {
   readonly #session: Session;
   readonly #moves: Moves = new Map();
+  /** Stops the Pod once the process exits other than with 0. */
+  readonly #cleanup: Promise<void>;
   readonly backend: GGenBackend;
 
-  private constructor(session: Session) {
+  private constructor(session: Session, cleanup?: () => Promise<void>) {
     this.#session = session;
     this.backend = session.backend;
+    this.#cleanup = cleanup
+      ? session.unexpectedExit.then((unexpected) => (unexpected ? cleanup() : undefined))
+      : Promise.resolve();
   }
 
   static async open(options: GGenOptions = {}): Promise<GGen> {
-    const relay = options.url !== undefined;
-    const keys = relay
-      ? (["modelDir", "backend", "device", "hfToken", "civitaiToken", "engine"] as const)
-      : (["apiKey"] as const);
+    const mode =
+      options.runpod !== undefined ? "runpod" : options.url !== undefined ? "url" : "local";
+    const keys = {
+      local: ["apiKey", "onProvision"] as const,
+      url: [
+        "modelDir",
+        "backend",
+        "device",
+        "hfToken",
+        "civitaiToken",
+        "engine",
+        "onProvision",
+      ] as const,
+      runpod: ["url", "apiKey", "modelDir", "backend", "device", "engine"] as const,
+    }[mode];
     const misplaced = keys.filter((key) => options[key] !== undefined);
     if (misplaced.length > 0) {
-      const where = relay ? "without url" : "with url";
+      const where = { local: "with url or runpod", url: "without url", runpod: "without runpod" }[
+        mode
+      ];
       throw new GGenError("INPUT_INVALID", `${misplaced.join(", ")}: only ${where}`, {
         field: misplaced[0],
       });
     }
+    if (options.runpod !== undefined) checkRunpod(options.runpod);
     const binary = {
       binaryDir: options.binaryDir,
       pruneBinaries: options.pruneBinaries,
-      backend: relay ? relayBackend() : options.backend,
+      backend: mode === "local" ? options.backend : relayBackend(),
       download: options.download,
       onDownload: options.onDownload,
     };
@@ -226,6 +308,21 @@ export class GGen implements AsyncDisposable {
     });
   }
 
+  /** The instances that sessions started on GPU clouds, as `ggen instances list`. */
+  static instances(options: GGenInstancesOptions = {}): Promise<GGenInstance[]> {
+    return instancesCommand(["list"], options);
+  }
+
+  /**
+   * Stops the instances no session or job uses, or every one with `force`,
+   * as `ggen instances stop`, and returns those it stopped.
+   */
+  static stopInstances(options: GGenStopInstancesOptions = {}): Promise<GGenInstance[]> {
+    for (const name of options.names ?? []) checkName(name, "names");
+    const args = options.force ? ["stop", "--force"] : ["stop"];
+    return instancesCommand([...args, "--", ...(options.names ?? [])], options);
+  }
+
   /** The devices of the backends this machine can run, as `ggen devices`. */
   static devices(options: GGenDevicesOptions = {}): Promise<GGenDevice[]> {
     return listDevices(options);
@@ -242,7 +339,9 @@ export class GGen implements AsyncDisposable {
   static async #start(binary: string, backend: GGenBackend, options: GGenOptions): Promise<GGen> {
     const env = childEnv();
     let args: string[];
-    if (options.url !== undefined) {
+    if (options.runpod !== undefined) {
+      return GGen.#startRunpod(binary, options, env);
+    } else if (options.url !== undefined) {
       args = ["--url", options.url];
       if (options.apiKey !== undefined) {
         env.GGEN_API_KEY = options.apiKey;
@@ -251,6 +350,42 @@ export class GGen implements AsyncDisposable {
       args = localArgs(options, backend, env);
     }
     return new GGen(await Session.start(binary, args, env));
+  }
+
+  static async #startRunpod(
+    binary: string,
+    options: GGenRunpodRelayOptions,
+    env: NodeJS.ProcessEnv,
+  ): Promise<GGen> {
+    const { runpod } = options;
+    const name = runpod.name ?? randomUUID().replaceAll("-", "").slice(0, 16);
+    const args = [`--runpod-name=${name}`];
+    for (const gpu of [runpod.gpu].flat()) args.push(`--runpod-gpu=${gpu}`);
+    if (runpod.containerDisk !== undefined) {
+      args.push(`--runpod-container-disk=${runpod.containerDisk}`);
+    }
+    if (runpod.apiKey !== undefined) env.RUNPOD_API_KEY = runpod.apiKey;
+    if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
+    if (options.civitaiToken !== undefined) env.CIVITAI_TOKEN = options.civitaiToken;
+    const cleanup = () =>
+      run(binary, ["instances", "stop", "--", name], env).then(
+        () => {},
+        () => {},
+      );
+    const onProvision = options.onProvision;
+    let session: Session;
+    try {
+      session = await Session.start(
+        binary,
+        args,
+        env,
+        onProvision && (({ name, status, elapsedMs }) => onProvision({ name, status, elapsedMs })),
+      );
+    } catch (error) {
+      if (error instanceof GGenError && error.code === "PROCESS_EXITED") await cleanup();
+      throw error;
+    }
+    return new GGen(session, cleanup);
   }
 
   async generate<K extends GGenKind, const F extends GGenFormats<K> | undefined = undefined>(
@@ -290,8 +425,9 @@ export class GGen implements AsyncDisposable {
   }
 
   /** Cancels unfinished jobs, removes unsaved outputs and ends the process. */
-  close(): Promise<void> {
-    return this.#session.close();
+  async close(): Promise<void> {
+    await this.#session.close();
+    await this.#cleanup;
   }
 
   [Symbol.asyncDispose](): Promise<void> {
@@ -392,6 +528,67 @@ function localArgs(
   if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
   if (options.civitaiToken !== undefined) env.CIVITAI_TOKEN = options.civitaiToken;
   return args;
+}
+
+function checkName(name: unknown, field: string): void {
+  if (typeof name !== "string" || !/^[a-z0-9-]{1,32}$/.test(name)) {
+    throw new GGenError("INPUT_INVALID", `${field}: expected 1 to 32 of a-z, 0-9 and -`, {
+      field,
+    });
+  }
+}
+
+function checkRunpod(runpod: GGenRunpodOptions): void {
+  const gpus = [runpod.gpu].flat();
+  if (gpus.length === 0 || gpus.some((gpu) => typeof gpu !== "string" || gpu === "")) {
+    throw new GGenError("INPUT_INVALID", "runpod.gpu: expected GPU IDs", { field: "runpod.gpu" });
+  }
+  if (runpod.name !== undefined) checkName(runpod.name, "runpod.name");
+  const disk = runpod.containerDisk;
+  if (disk !== undefined && !(Number.isInteger(disk) && disk > 0)) {
+    throw new GGenError("INPUT_INVALID", "runpod.containerDisk: expected a positive integer", {
+      field: "runpod.containerDisk",
+    });
+  }
+}
+
+/** Runs `binary` and gives its stdout, or the error it printed there. */
+async function run(binary: string, args: string[], env: NodeJS.ProcessEnv): Promise<string> {
+  const child = spawn(binary, args, { env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+  child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+  const command = `${binary} ${args.join(" ")}`;
+  const code = await new Promise<number | null>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", resolve);
+  }).catch((cause: unknown) => {
+    throw new GGenError("PROCESS_EXITED", `${command}: ${String(cause)}`, { cause });
+  });
+  if (code === 0) return stdout;
+  stderr = stderr.slice(-8192);
+  let printed: { error?: Parameters<typeof fromDetail>[0] } | undefined;
+  try {
+    printed = JSON.parse(stdout) as typeof printed;
+  } catch {}
+  if (printed?.error) throw fromDetail(printed.error, { stderr });
+  throw new GGenError("PROCESS_EXITED", `${command} exited with ${code}`, { stderr });
+}
+
+function instancesCommand(args: string[], options: GGenInstancesOptions): Promise<GGenInstance[]> {
+  const binary = {
+    binaryDir: options.binaryDir,
+    pruneBinaries: options.pruneBinaries,
+    backend: relayBackend(),
+    download: options.download,
+    onDownload: options.onDownload,
+  };
+  return withBinary(binary, async ({ path }) => {
+    const env = childEnv();
+    if (options.runpod?.apiKey !== undefined) env.RUNPOD_API_KEY = options.runpod.apiKey;
+    return JSON.parse(await run(path, ["instances", ...args], env)) as GGenInstance[];
+  });
 }
 
 function relayBackend(): GGenBackend {

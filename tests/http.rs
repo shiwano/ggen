@@ -399,7 +399,8 @@ fn answers_only_local_hosts(address: &str) {
 fn idle_server(seconds: &str, models: &std::path::Path) -> (Server, u16) {
     let mut server = Server(
         Command::new(env!("CARGO_BIN_EXE_ggen"))
-            .args(["serve", "--engine", "fake", "--exit-when-idle", seconds])
+            .args(["serve", "--engine", "fake", "--exit-when-unused", seconds])
+            .args(["--lease-ttl", "1"])
             .arg("--model-dir")
             .arg(models)
             .env_remove("GGEN_API_KEY")
@@ -500,4 +501,128 @@ fn a_job_or_an_upload_keeps_an_idle_server_running() {
         models.path(),
         Duration::from_secs(10)
     ));
+}
+
+#[test]
+fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
+    let models = tempfile::tempdir().unwrap();
+    let (mut server, port) = idle_server("1", models.path());
+    let base = format!("http://127.0.0.1:{port}/v1");
+    let agent = local_agent();
+    let lease = |id: &str| {
+        agent
+            .put(format!("{base}/leases/{id}"))
+            .send_empty()
+            .unwrap()
+    };
+    let mut response = lease("a");
+    assert_eq!(response.status(), 200);
+    let body: Value = serde_json::from_str(&response.body_mut().read_to_string().unwrap()).unwrap();
+    assert_eq!(body["expiresInMs"], 1000);
+    for _ in 0..10 {
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(lease("a").status(), 200);
+    }
+    assert!(server.0.try_wait().unwrap().is_none());
+    let response = agent.delete(format!("{base}/leases/a")).call().unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(exited_within(
+        &mut server,
+        models.path(),
+        Duration::from_secs(5)
+    ));
+
+    let (mut server, port) = idle_server("1", models.path());
+    let base = format!("http://127.0.0.1:{port}/v1");
+    let response = agent.put(format!("{base}/leases/b")).send_empty().unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(!exited_within(
+        &mut server,
+        models.path(),
+        Duration::from_millis(1500)
+    ));
+    assert!(exited_within(
+        &mut server,
+        models.path(),
+        Duration::from_secs(5)
+    ));
+}
+
+#[test]
+fn shutdown_is_refused_while_a_lease_lives_and_ends_the_server_otherwise() {
+    let models = tempfile::tempdir().unwrap();
+    let (mut server, port) = idle_server("600", models.path());
+    let base = format!("http://127.0.0.1:{port}/v1");
+    let agent = local_agent();
+    let shutdown = || agent.post(format!("{base}/shutdown")).send_empty().unwrap();
+    assert_eq!(
+        agent
+            .put(format!("{base}/leases/a"))
+            .send_empty()
+            .unwrap()
+            .status(),
+        200
+    );
+    let mut refused = shutdown();
+    assert_eq!(refused.status(), 409);
+    let body: Value = serde_json::from_str(&refused.body_mut().read_to_string().unwrap()).unwrap();
+    assert_eq!(body["error"]["code"], "JOB_CONFLICT");
+    assert_eq!(
+        agent
+            .delete(format!("{base}/leases/a"))
+            .call()
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(shutdown().status(), 202);
+    let late = agent.put(format!("{base}/leases/b")).send_empty();
+    assert!(late.is_err() || late.unwrap().status() == 500);
+    assert!(exited_within(
+        &mut server,
+        models.path(),
+        Duration::from_secs(5)
+    ));
+}
+
+#[test]
+fn a_server_without_exit_when_unused_serves_neither_leases_nor_shutdown() {
+    let models = tempfile::tempdir().unwrap();
+    let mut server = Server(
+        Command::new(env!("CARGO_BIN_EXE_ggen"))
+            .args(["serve", "--engine", "fake"])
+            .arg("--model-dir")
+            .arg(models.path())
+            .env_remove("GGEN_API_KEY")
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut line = String::new();
+    BufReader::new(server.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let port = serde_json::from_str::<Value>(&line).unwrap()["port"]
+        .as_u64()
+        .unwrap();
+    let base = format!("http://127.0.0.1:{port}/v1");
+    let agent = local_agent();
+    assert_eq!(
+        agent
+            .post(format!("{base}/shutdown"))
+            .send_empty()
+            .unwrap()
+            .status(),
+        404
+    );
+    assert_eq!(
+        agent
+            .put(format!("{base}/leases/a"))
+            .send_empty()
+            .unwrap()
+            .status(),
+        404
+    );
+    std::thread::sleep(Duration::from_millis(700));
+    assert!(server.0.try_wait().unwrap().is_none());
 }

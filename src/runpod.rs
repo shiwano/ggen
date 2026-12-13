@@ -1,0 +1,691 @@
+use crate::{
+    error::{Code, Error},
+    stdio::{Backend, Relay},
+};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    io::Read,
+    path::Path,
+    time::{Duration, Instant},
+};
+use ureq::Agent;
+
+pub const API_KEY_ENV: &str = "RUNPOD_API_KEY";
+const API_URL_ENV: &str = "GGEN_RUNPOD_API_URL";
+/// A URL with `{id}` in place of the Pod's ID.
+const PROXY_URL_ENV: &str = "GGEN_RUNPOD_PROXY_URL";
+const PREFIX: &str = "ggen-";
+const PORT: u16 = 8080;
+const UNUSED_SECONDS: u64 = 300;
+const START_TIMEOUT: Duration = Duration::from_secs(600);
+const POLL: Duration = Duration::from_secs(2);
+const TOKENS: [&str; 2] = ["HF_TOKEN", "CIVITAI_TOKEN"];
+const CUDA_VERSION: &str = include_str!("../probe/cuda-version");
+
+fn failed(message: impl Into<String>) -> Error {
+    Error::new(Code::ProviderFailed, message)
+}
+
+pub fn check_name(name: &str) -> Result<String, String> {
+    let valid = (1..=32).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    if valid {
+        Ok(name.to_owned())
+    } else {
+        Err("expected 1 to 32 of a-z, 0-9 and -".into())
+    }
+}
+
+fn hmac_sha256(key: &[u8], message: &[u8]) -> String {
+    let mut block = [0; 64];
+    if key.len() > block.len() {
+        block[..32].copy_from_slice(&Sha256::digest(key));
+    } else {
+        block[..key.len()].copy_from_slice(key);
+    }
+    let pad = |byte: u8| block.map(|b| b ^ byte);
+    let inner = Sha256::new()
+        .chain_update(pad(0x36))
+        .chain_update(message)
+        .finalize();
+    let outer = Sha256::new()
+        .chain_update(pad(0x5c))
+        .chain_update(inner)
+        .finalize();
+    format!("{outer:x}")
+}
+
+fn image() -> String {
+    format!("ghcr.io/shiwano/ggen:{}-cuda", env!("CARGO_PKG_VERSION"))
+}
+
+/// The tokens a new Pod gets, empty when unset.
+fn tokens() -> Vec<String> {
+    TOKENS
+        .map(|token| std::env::var(token).unwrap_or_default())
+        .into()
+}
+
+fn min_cuda_version() -> String {
+    let parts: Vec<_> = CUDA_VERSION.trim().split('.').take(2).collect();
+    parts.join(".")
+}
+
+fn detail(body: &Value) -> &str {
+    body["detail"]
+        .as_str()
+        .or(body["title"].as_str())
+        .unwrap_or("no detail")
+}
+
+pub struct Pod {
+    pub id: String,
+    pub name: String,
+    pub image: String,
+    pub gpu: String,
+    pub status: String,
+    pub created_at: String,
+    disk: u64,
+    key: String,
+    tokens: Vec<String>,
+}
+
+impl Pod {
+    fn from_json(pod: &Value) -> Option<Self> {
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        Some(Self {
+            id: pod["id"].as_str()?.to_owned(),
+            name: text(&pod["name"]),
+            image: text(&pod["image"]),
+            gpu: text(&pod["gpu"]["id"]),
+            status: text(&pod["status"]),
+            created_at: text(&pod["createdAt"]),
+            disk: pod["disk"].as_u64().unwrap_or_default(),
+            key: text(&pod["env"]["GGEN_API_KEY"]),
+            tokens: TOKENS.map(|token| text(&pod["env"][token])).into(),
+        })
+    }
+
+    /// Whether a session given `spec` can use this Pod.
+    fn fits(&self, name: &str, image: &str, spec: &Spec) -> bool {
+        self.name == name
+            && self.alive()
+            && self.image == image
+            && spec.gpus.contains(&self.gpu)
+            && self.disk >= u64::from(spec.container_disk)
+            && self.tokens == tokens()
+    }
+
+    fn alive(&self) -> bool {
+        matches!(
+            self.status.as_str(),
+            "PROVISIONING" | "STARTING" | "RUNNING"
+        )
+    }
+}
+
+pub struct Spec<'a> {
+    /// The name without `ggen-`.
+    pub name: &'a str,
+    pub gpus: &'a [String],
+    pub container_disk: u32,
+}
+
+#[derive(Clone)]
+pub struct Instance {
+    pub id: String,
+    pub url: String,
+    pub key: String,
+    lease: String,
+    /// A sixth of the lease's lifetime.
+    pub renew_every: Duration,
+}
+
+#[derive(Clone)]
+pub struct Runpod {
+    agent: Agent,
+    api: String,
+    proxy: String,
+    key: String,
+}
+
+impl Runpod {
+    pub fn configured() -> bool {
+        std::env::var_os(API_KEY_ENV).is_some_and(|key| !key.is_empty())
+    }
+
+    pub fn from_env() -> Result<Self, Error> {
+        let key = std::env::var(API_KEY_ENV)
+            .ok()
+            .filter(|key| !key.is_empty())
+            .ok_or_else(|| failed(format!("{API_KEY_ENV}: not set")))?;
+        let agent = Agent::config_builder()
+            .http_status_as_error(false)
+            .timeout_connect(Some(Duration::from_secs(15)))
+            .timeout_global(Some(Duration::from_secs(60)))
+            .build()
+            .new_agent();
+        Ok(Self {
+            agent,
+            api: std::env::var(API_URL_ENV)
+                .unwrap_or_else(|_| "https://api.runpod.io/v2".into())
+                .trim_end_matches('/')
+                .to_owned(),
+            proxy: std::env::var(PROXY_URL_ENV)
+                .unwrap_or_else(|_| format!("https://{{id}}-{PORT}.proxy.runpod.net")),
+            key,
+        })
+    }
+
+    fn call(&self, method: &str, path: &str, body: Option<&Value>) -> Result<(u16, Value), Error> {
+        let url = format!("{}/{path}", self.api);
+        let auth = format!("Bearer {}", self.key);
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let response = match (method, body) {
+                ("POST", Some(body)) => self
+                    .agent
+                    .post(&url)
+                    .header("Authorization", &auth)
+                    .header("Content-Type", "application/json")
+                    .send(body.to_string()),
+                ("DELETE", _) => self
+                    .agent
+                    .delete(&url)
+                    .header("Authorization", &auth)
+                    .call(),
+                _ => self.agent.get(&url).header("Authorization", &auth).call(),
+            };
+            let retry = match &response {
+                Ok(response) => {
+                    let status = response.status().as_u16();
+                    status == 429 || (method != "POST" && status >= 500)
+                }
+                Err(_) => method != "POST",
+            };
+            if retry && attempt < 3 {
+                std::thread::sleep(Duration::from_secs(2 * attempt));
+                continue;
+            }
+            let response = response.map_err(|e| failed(format!("Runpod: {e}")))?;
+            let status = response.status().as_u16();
+            let text = response.into_body().read_to_string().unwrap_or_default();
+            let body = serde_json::from_str(&text).unwrap_or(Value::Null);
+            if status == 401 {
+                return Err(failed(format!("Runpod: {API_KEY_ENV} is not valid")));
+            }
+            return Ok((status, body));
+        }
+    }
+
+    fn checked(&self, what: &str, (status, body): (u16, Value)) -> Result<Value, Error> {
+        if (200..300).contains(&status) {
+            Ok(body)
+        } else {
+            Err(failed(format!(
+                "Runpod: {what}: HTTP {status}: {}",
+                detail(&body)
+            )))
+        }
+    }
+
+    /// The Pods a session started: named `ggen-<NAME>`, with the server key
+    /// this API key gives that name.
+    pub fn pods(&self) -> Result<Vec<Pod>, Error> {
+        let mut pods = Vec::new();
+        let mut path = "pods".to_owned();
+        loop {
+            let body = self.checked("listing pods", self.call("GET", &path, None)?)?;
+            let listed = body["pods"]
+                .as_array()
+                .ok_or_else(|| failed("Runpod: listing pods: no pods in the answer"))?;
+            pods.extend(listed.iter().filter_map(Pod::from_json).filter(|pod| {
+                pod.name.starts_with(PREFIX)
+                    && pod.status != "TERMINATED"
+                    && pod.key == self.server_key(&pod.name)
+            }));
+            match body["pagination"]["nextCursor"].as_str() {
+                Some(cursor) if body["pagination"]["hasNextPage"] == true => {
+                    path = format!(
+                        "pods?cursor={}",
+                        percent_encoding::utf8_percent_encode(
+                            cursor,
+                            percent_encoding::NON_ALPHANUMERIC
+                        )
+                    );
+                }
+                _ => return Ok(pods),
+            }
+        }
+    }
+
+    fn pod(&self, id: &str) -> Result<Option<Pod>, Error> {
+        let response = self.call("GET", &format!("pods/{id}"), None)?;
+        if response.0 == 404 {
+            return Ok(None);
+        }
+        Ok(Pod::from_json(&self.checked("getting a pod", response)?))
+    }
+
+    pub fn terminate(&self, id: &str) -> Result<(), Error> {
+        let response = self.call("DELETE", &format!("pods/{id}"), None)?;
+        if response.0 == 404 {
+            return Ok(());
+        }
+        self.checked("terminating a pod", response).map(|_| ())
+    }
+
+    pub fn url(&self, id: &str) -> String {
+        self.proxy.replace("{id}", id)
+    }
+
+    /// The `GGEN_API_KEY` of the Pod named `name`.
+    pub fn server_key(&self, name: &str) -> String {
+        hmac_sha256(self.key.as_bytes(), name.as_bytes())
+    }
+
+    fn ask(&self, method: &str, url: &str, key: &str) -> Option<u16> {
+        let auth = format!("Bearer {key}");
+        let timeout = Some(Duration::from_secs(10));
+        let response = match method {
+            "POST" => (self.agent.post(url).header("Authorization", &auth))
+                .config()
+                .timeout_global(timeout)
+                .build()
+                .send_empty(),
+            _ => (self.agent.delete(url).header("Authorization", &auth))
+                .config()
+                .timeout_global(timeout)
+                .build()
+                .call(),
+        };
+        response.ok().map(|response| response.status().as_u16())
+    }
+
+    /// Asks the server at `url` to exit unless it is in use: `None` when it
+    /// does not answer.
+    fn shut_down(&self, url: &str, key: &str) -> Option<bool> {
+        for attempt in 1..=3 {
+            match self.ask("POST", &format!("{url}/v1/shutdown"), key) {
+                Some(202) => return Some(true),
+                Some(409) => return Some(false),
+                _ if attempt < 3 => std::thread::sleep(Duration::from_secs(1)),
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// Terminates `pod` unless it is starting, or its server is in use or
+    /// does not answer.
+    pub fn stop_if_unused(&self, pod: &Pod) -> Result<bool, Error> {
+        match pod.status.as_str() {
+            "RUNNING" => {
+                let url = self.url(&pod.id);
+                if self.shut_down(&url, &self.server_key(&pod.name)) != Some(true) {
+                    return Ok(false);
+                }
+            }
+            "PROVISIONING" | "STARTING" => return Ok(false),
+            _ => {}
+        }
+        self.terminate(&pod.id)?;
+        Ok(true)
+    }
+
+    /// Terminates the Pod a session failed to start on, unless another
+    /// session may use it.
+    fn abandon(&self, instance: &Instance, created: bool) {
+        let stop = match self.pod(&instance.id) {
+            Ok(None) => false,
+            Err(_) => self.shut_down(&instance.url, &instance.key) == Some(true),
+            Ok(Some(pod)) if pod.status == "RUNNING" => self
+                .shut_down(&instance.url, &instance.key)
+                .unwrap_or(created),
+            Ok(Some(pod)) => created || !pod.alive(),
+        };
+        if stop {
+            let _ = self.terminate(&instance.id);
+        }
+    }
+
+    /// Renews this session's lease on `instance`'s server, and gives when to
+    /// renew it next.
+    pub fn lease(&self, instance: &Instance) -> Option<Duration> {
+        let url = format!("{}/v1/leases/{}", instance.url, instance.lease);
+        let response = (self.agent.put(&url))
+            .header("Authorization", format!("Bearer {}", instance.key))
+            .config()
+            .timeout_global(Some(Duration::from_secs(10)))
+            .build()
+            .send_empty()
+            .ok()
+            .filter(|response| response.status() == 200)?;
+        let body: Value =
+            serde_json::from_str(&response.into_body().read_to_string().ok()?).ok()?;
+        Some(Duration::from_millis(body["expiresInMs"].as_u64()?) / 6)
+    }
+
+    /// Returns this session's lease and terminates `instance` unless another
+    /// session uses it. Fails when its server does not answer.
+    pub fn release(&self, instance: &Instance) -> Result<(), Error> {
+        let url = format!("{}/v1/leases/{}", instance.url, instance.lease);
+        self.ask("DELETE", &url, &instance.key);
+        match self.shut_down(&instance.url, &instance.key) {
+            Some(true) => self.terminate(&instance.id),
+            Some(false) => Ok(()),
+            None if self.pod(&instance.id)?.is_none_or(|pod| !pod.alive()) => {
+                self.terminate(&instance.id)
+            }
+            None => Err(failed(format!(
+                "Runpod: the server of {} does not answer; it exits by itself once unused",
+                instance.id
+            ))),
+        }
+    }
+
+    /// The number of queued and running jobs of `pod`'s server, or `None`
+    /// when it does not run or answer.
+    pub fn jobs(&self, pod: &Pod) -> Option<usize> {
+        if pod.status != "RUNNING" {
+            return None;
+        }
+        let url = format!("{}/v1/jobs?status=queued,running", self.url(&pod.id));
+        let response = self
+            .agent
+            .get(&url)
+            .header(
+                "Authorization",
+                format!("Bearer {}", self.server_key(&pod.name)),
+            )
+            .config()
+            .timeout_global(Some(Duration::from_secs(10)))
+            .build()
+            .call()
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        let body: Value =
+            serde_json::from_str(&response.into_body().read_to_string().ok()?).ok()?;
+        Some(body["jobs"].as_array()?.len())
+    }
+
+    /// Reuses the Pod named `ggen-<name>` or creates one, and waits until its
+    /// server answers. `report` receives `creating`, `starting` and `waiting`.
+    pub fn start(
+        &self,
+        spec: &Spec,
+        report: &mut dyn FnMut(&str),
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<Instance, Error> {
+        let name = format!("{PREFIX}{}", spec.name);
+        let image = image();
+        let started = Instant::now();
+        let mut reused = None;
+        for pod in self.pods()?.into_iter().filter(|pod| pod.name == name) {
+            if reused.is_none() && pod.fits(&name, &image, spec) {
+                reused = Some(pod);
+            } else if !self.stop_if_unused(&pod)? {
+                return Err(failed(format!(
+                    "Runpod: {name} runs {} on {} with other settings, and is starting, \
+                     in use or without answers; stop it or give another name",
+                    pod.image, pod.gpu
+                )));
+            }
+        }
+        let (pod, created) = match reused {
+            Some(pod) => (pod, false),
+            None => {
+                report("creating");
+                let pod = self.create(&name, &image, spec)?;
+                self.settle(&name, &image, spec, pod)?
+            }
+        };
+        let instance = Instance {
+            url: self.url(&pod.id),
+            key: self.server_key(&name),
+            id: pod.id,
+            lease: format!("{:016x}", fastrand::u64(..)),
+            renew_every: Duration::ZERO,
+        };
+        match self.wait(&instance, started, report, stopped) {
+            Ok(renew_every) => Ok(Instance {
+                renew_every,
+                ..instance
+            }),
+            Err(error) => {
+                self.abandon(&instance, created);
+                Err(error)
+            }
+        }
+    }
+
+    /// Keeps the earliest of the Pods named `name` that sessions started at
+    /// once created, and terminates `pod` if it is another; and whether the
+    /// kept one is `pod`.
+    fn settle(&self, name: &str, image: &str, spec: &Spec, pod: Pod) -> Result<(Pod, bool), Error> {
+        let earliest = self
+            .pods()?
+            .into_iter()
+            .filter(|other| other.fits(name, image, spec))
+            .min_by(|a, b| (&a.created_at, &a.id).cmp(&(&b.created_at, &b.id)));
+        match earliest {
+            Some(earliest) if earliest.id != pod.id => {
+                self.terminate(&pod.id)?;
+                Ok((earliest, false))
+            }
+            _ => Ok((pod, true)),
+        }
+    }
+
+    fn create(&self, name: &str, image: &str, spec: &Spec) -> Result<Pod, Error> {
+        let mut env = json!({"GGEN_API_KEY": self.server_key(name)});
+        for token in TOKENS {
+            if let Ok(value) = std::env::var(token)
+                && !value.is_empty()
+            {
+                env[token] = json!(value);
+            }
+        }
+        let cmd = [
+            "serve".to_owned(),
+            "--host".into(),
+            "0.0.0.0".into(),
+            "--port".into(),
+            PORT.to_string(),
+            "--exit-when-unused".into(),
+            UNUSED_SECONDS.to_string(),
+        ];
+        let mut unavailable = Vec::new();
+        for gpu in spec.gpus {
+            let body = json!({
+                "name": name,
+                "image": image,
+                "gpu": {"id": gpu, "count": 1, "minCudaVersion": min_cuda_version()},
+                "cloud": "SECURE",
+                "disk": spec.container_disk,
+                "ports": [format!("{PORT}/http")],
+                "env": env,
+                "cmd": cmd,
+                "restarts": {"policy": "NEVER", "terminateOnExit": true},
+            });
+            let created = self.call("POST", "pods", Some(&body));
+            if let Ok((200..=299, response)) = &created
+                && let Some(pod) = Pod::from_json(response)
+            {
+                return Ok(pod);
+            }
+            if created
+                .as_ref()
+                .map_or(true, |(status, _)| !(300..500).contains(status))
+            {
+                return self
+                    .pods()?
+                    .into_iter()
+                    .find(|pod| pod.fits(name, image, spec))
+                    .ok_or_else(|| match created {
+                        Ok((status, response)) => failed(format!(
+                            "Runpod: creating a pod: HTTP {status}: {}",
+                            detail(&response)
+                        )),
+                        Err(error) => error,
+                    });
+            }
+            let (status, response) = created?;
+            match status {
+                400 | 403 => unavailable.push(format!("{gpu}: {}", detail(&response))),
+                402 => {
+                    return Err(failed(format!(
+                        "Runpod: insufficient balance: {}",
+                        detail(&response)
+                    )));
+                }
+                _ => {
+                    return Err(failed(format!(
+                        "Runpod: creating a pod: HTTP {status}: {}",
+                        detail(&response)
+                    )));
+                }
+            }
+        }
+        Err(failed(format!(
+            "Runpod: no GPU could be placed ({})",
+            unavailable.join("; ")
+        )))
+    }
+
+    /// Whether `instance`'s server answers and leases it, and when to renew the lease.
+    fn healthy(&self, instance: &Instance) -> Option<Duration> {
+        let healthy = self
+            .agent
+            .get(format!("{}/v1/health", instance.url))
+            .header("Authorization", format!("Bearer {}", instance.key))
+            .config()
+            .timeout_global(Some(Duration::from_secs(10)))
+            .build()
+            .call()
+            .ok()
+            .filter(|response| response.status().is_success())
+            .and_then(|response| response.into_body().read_to_string().ok())
+            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+            .is_some_and(|health| health["version"].is_string());
+        healthy.then(|| self.lease(instance)).flatten()
+    }
+
+    fn wait(
+        &self,
+        instance: &Instance,
+        started: Instant,
+        report: &mut dyn FnMut(&str),
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<Duration, Error> {
+        loop {
+            let pod = self.pod(&instance.id)?;
+            let status = pod.as_ref().map_or("TERMINATED", |pod| pod.status.as_str());
+            match status {
+                "RUNNING" => {
+                    report("waiting");
+                    if let Some(renew_every) = self.healthy(instance) {
+                        return Ok(renew_every);
+                    }
+                }
+                "PROVISIONING" | "STARTING" => report("starting"),
+                _ => {
+                    return Err(failed(format!(
+                        "Runpod: the pod became {status} while starting"
+                    )));
+                }
+            }
+            let next = Instant::now() + POLL;
+            while Instant::now() < next {
+                if stopped() {
+                    return Err(failed("Runpod: stopped while the pod started"));
+                }
+                if started.elapsed() > START_TIMEOUT {
+                    return Err(failed(format!(
+                        "Runpod: the pod did not start within {} minutes",
+                        START_TIMEOUT.as_secs() / 60
+                    )));
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+    }
+}
+
+/// A relay to a Pod, which points a job that ran out of disk at
+/// `--runpod-container-disk`.
+pub struct PodRelay(pub Relay);
+
+impl Backend for PodRelay {
+    fn health(&self) -> Result<Value, Error> {
+        self.0.health()
+    }
+    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
+        self.0.upload(id, media_type, file)
+    }
+    /// Sends again while the answer is not JSON, which the proxy can give a
+    /// server that just started. The job ID keeps it from running twice.
+    fn submit(&self, id: &str, body: &Value) -> Result<Value, Error> {
+        let mut attempt = 1;
+        loop {
+            let result = self.0.submit(id, body);
+            match &result {
+                Err(error) if error.message.starts_with("relay: ") && attempt < 5 => {
+                    std::thread::sleep(Duration::from_secs(1));
+                    attempt += 1;
+                }
+                _ => return result,
+            }
+        }
+    }
+    fn cancel(&self, id: &str) -> Result<Value, Error> {
+        self.0.cancel(id)
+    }
+    fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error> {
+        let mut info = self.0.wait(id, since)?;
+        if let Some(info) = &mut info
+            && info["status"] == "failed"
+            && let Some(message) = info["error"]["message"].as_str()
+            && message.contains("No space left on device")
+        {
+            info["error"]["message"] = json!(format!("{message}; raise --runpod-container-disk"));
+        }
+        Ok(info)
+    }
+    fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error> {
+        self.0.output(id, name, index)
+    }
+    fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error> {
+        self.0.log(id, start)
+    }
+}
+
+#[test]
+fn hmac_matches_rfc_4231() {
+    assert_eq!(
+        hmac_sha256(b"Jefe", b"what do ya want for nothing?"),
+        "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+    );
+    assert_eq!(
+        hmac_sha256(
+            &[0xaa; 131],
+            b"Test Using Larger Than Block-Size Key - Hash Key First"
+        ),
+        "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"
+    );
+}
+
+#[test]
+fn names_are_short_lowercase_words() {
+    assert!(check_name("a-0").is_ok());
+    assert!(check_name(&"a".repeat(32)).is_ok());
+    for name in ["", "A", "a_b", "a.b", &"a".repeat(33)] {
+        assert!(check_name(name).is_err(), "{name}");
+    }
+}

@@ -47,6 +47,88 @@
         }
       }
     },
+    "/v1/leases/{leaseId}": {
+      "parameters": [
+        {
+          "name": "leaseId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "put": {
+        "operationId": "renewLease",
+        "description": "Creates or renews a lease, which keeps a server started with `--exit-when-unused` running. Served only with `--exit-when-unused`. Fails once the server has decided to exit.",
+        "responses": {
+          "200": {
+            "description": "Renewed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "expiresInMs"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresInMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How long the lease lives without another renewal."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "returnLease",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Empty"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/shutdown": {
+      "post": {
+        "operationId": "shutdown",
+        "description": "Exits unless a lease lives or a job, upload or output download is in progress, and refuses leases, jobs and transfers from then on. Returns `JOB_CONFLICT` otherwise. Served only with `--exit-when-unused`.",
+        "responses": {
+          "202": {
+            "description": "The server exits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/operations": {
       "get": {
         "operationId": "listOperations",
@@ -1549,6 +1631,9 @@
       "SessionEvent": {
         "oneOf": [
           {
+            "$ref": "#/components/schemas/SessionProvision"
+          },
+          {
             "$ref": "#/components/schemas/SessionReady"
           },
           {
@@ -1576,6 +1661,7 @@
         "discriminator": {
           "propertyName": "type",
           "mapping": {
+            "provision": "#/components/schemas/SessionProvision",
             "ready": "#/components/schemas/SessionReady",
             "health": "#/components/schemas/SessionHealth",
             "status": "#/components/schemas/SessionStatus",
@@ -1584,6 +1670,42 @@
             "failed": "#/components/schemas/SessionFailed",
             "cancelled": "#/components/schemas/SessionCancelled",
             "error": "#/components/schemas/SessionError"
+          }
+        }
+      },
+      "SessionProvision": {
+        "type": "object",
+        "description": "Before `ready`, while the instance of `--runpod-gpu` starts.",
+        "required": [
+          "type",
+          "name",
+          "status",
+          "elapsedMs"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "provision"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "`--runpod-name`."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "creating",
+              "starting",
+              "waiting"
+            ],
+            "description": "`creating` the instance, `starting` its container, or `waiting` for its server."
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Since the session started."
           }
         }
       },
