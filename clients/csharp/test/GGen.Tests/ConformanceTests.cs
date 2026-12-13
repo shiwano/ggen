@@ -183,7 +183,7 @@ public class ConformanceTests
 
     private static JsonElement Json(JsonElement e, string key) => e.TryGetProperty(key, out var v) ? v : default;
 
-    private static JsonObject View(GGenOutput output) => output switch
+    internal static JsonObject View(GGenOutput output) => output switch
     {
         GGenImage o => new() { ["type"] = "image", ["mediaType"] = o.MediaType, ["width"] = o.Width, ["height"] = o.Height },
         GGenAudio o => new() { ["type"] = "audio", ["mediaType"] = o.MediaType, ["sampleRate"] = o.SampleRate, ["channels"] = o.Channels },

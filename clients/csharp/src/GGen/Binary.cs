@@ -396,7 +396,17 @@ internal static class Binary
 
     private static async Task<byte[]> Run(string binary, string[] args, CancellationToken ct)
     {
-        var command = string.Join(" ", [binary, .. args]);
+        var (code, output, stderr) = await Exec(binary, args, null, ct).ConfigureAwait(false);
+        if (code != 0)
+        {
+            throw new GGenException(GGenErrorCode.ProcessExited, $"{string.Join(" ", [binary, .. args])} exited with {code}", stderr: stderr);
+        }
+        return output;
+    }
+
+    /// <summary>Runs <paramref name="binary"/> to its exit, giving its exit code, stdout and last stderr.</summary>
+    public static async Task<(int Code, byte[] Stdout, string Stderr)> Exec(string binary, string[] args, IDictionary<string, string>? env, CancellationToken ct)
+    {
         var info = new ProcessStartInfo(binary)
         {
             UseShellExecute = false,
@@ -406,6 +416,14 @@ internal static class Binary
             CreateNoWindow = true,
         };
         Processes.AddArguments(info, args);
+        if (env != null)
+        {
+            info.Environment.Remove("GGEN_API_KEY");
+            foreach (var (name, value) in env)
+            {
+                info.Environment[name] = value;
+            }
+        }
         Process process;
         try
         {
@@ -413,7 +431,7 @@ internal static class Binary
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            throw new GGenException(GGenErrorCode.ProcessExited, $"{command}: {e.Message}");
+            throw new GGenException(GGenErrorCode.ProcessExited, $"{string.Join(" ", [binary, .. args])}: {e.Message}");
         }
         using (process)
         {
@@ -425,12 +443,8 @@ internal static class Binary
             var error = await stderr.ConfigureAwait(false);
             await Processes.WaitForExit(process).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
-            if (process.ExitCode != 0)
-            {
-                var tail = Encoding.UTF8.GetString(error, Math.Max(0, error.Length - 8192), Math.Min(error.Length, 8192));
-                throw new GGenException(GGenErrorCode.ProcessExited, $"{command} exited with {process.ExitCode}", stderr: tail);
-            }
-            return output;
+            var tail = Encoding.UTF8.GetString(error, Math.Max(0, error.Length - 8192), Math.Min(error.Length, 8192));
+            return (process.ExitCode, output, tail);
         }
     }
 

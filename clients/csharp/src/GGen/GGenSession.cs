@@ -29,10 +29,10 @@ public sealed class GGenOptions
     /// <summary>The engine; <c>fake</c> runs jobs without an engine or weights.</summary>
     public string? Engine { get; set; }
 
-    /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
+    /// <summary>Passed to the process, or the <see cref="Runpod"/> Pod, as <c>HF_TOKEN</c>.</summary>
     public string? HfToken { get; set; }
 
-    /// <summary>Passed to the process as <c>CIVITAI_TOKEN</c>.</summary>
+    /// <summary>Passed to the process, or the <see cref="Runpod"/> Pod, as <c>CIVITAI_TOKEN</c>.</summary>
     public string? CivitaiToken { get; set; }
 
     /// <summary>Relays jobs to the <c>ggen serve</c> at this URL through the CPU binary, Metal's on macOS arm64.</summary>
@@ -40,6 +40,12 @@ public sealed class GGenOptions
 
     /// <summary>The API key of the server of <see cref="Url"/>.</summary>
     public string? ApiKey { get; set; }
+
+    /// <summary>Relays jobs to a <c>ggen serve</c> on a Runpod Pod it starts, through the CPU binary, Metal's on macOS arm64.</summary>
+    public GGenRunpodOptions? Runpod { get; set; }
+
+    /// <summary>Reports the start of the <see cref="Runpod"/> Pod until its server answers. An exception it throws fails the open.</summary>
+    public IProgress<GGenProvision>? ProvisionProgress { get; set; }
 
     /// <summary>Reports the download of the binary.</summary>
     public IProgress<GGenDownloadProgress>? DownloadProgress { get; set; }
@@ -204,31 +210,41 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     /// </summary>
     public static async Task<GGenSession> OpenAsync(GGenOptions options, CancellationToken cancellationToken = default)
     {
-        var relay = options.Url != null;
-        var set = new (string Name, bool Set)[]
+        var mode = options.Runpod != null ? "runpod" : options.Url != null ? "url" : "local";
+        var set = new (string Name, bool Set, string[] Misplaced)[]
         {
-            ("modelDir", options.ModelDirs.Count > 0),
-            ("backend", options.Backend != null),
-            ("device", options.Device != null),
-            ("hfToken", options.HfToken != null),
-            ("civitaiToken", options.CivitaiToken != null),
-            ("engine", options.Engine != null),
-            ("apiKey", options.ApiKey != null),
+            ("url", options.Url != null, ["runpod"]),
+            ("apiKey", options.ApiKey != null, ["local", "runpod"]),
+            ("modelDir", options.ModelDirs.Count > 0, ["url", "runpod"]),
+            ("backend", options.Backend != null, ["url", "runpod"]),
+            ("device", options.Device != null, ["url", "runpod"]),
+            ("hfToken", options.HfToken != null, ["url"]),
+            ("civitaiToken", options.CivitaiToken != null, ["url"]),
+            ("engine", options.Engine != null, ["url", "runpod"]),
+            ("onProvision", options.ProvisionProgress != null, ["local", "url"]),
         };
-        var misplaced = set.Where(o => o.Set && relay == (o.Name != "apiKey")).Select(o => o.Name).ToList();
+        var misplaced = set.Where(o => o.Set && o.Misplaced.Contains(mode)).Select(o => o.Name).ToList();
         if (misplaced.Count > 0)
         {
-            var place = relay ? "without" : "with";
-            throw new GGenException(GGenErrorCode.InputInvalid, $"{string.Join(", ", misplaced)}: only {place} url", misplaced[0]);
+            var place = mode switch { "local" => "with url or runpod", "url" => "without url", _ => "without runpod" };
+            throw new GGenException(GGenErrorCode.InputInvalid, $"{string.Join(", ", misplaced)}: only {place}", misplaced[0]);
+        }
+        if (options.Runpod != null)
+        {
+            Runpod.Check(options.Runpod);
         }
 
-        var backend = relay
+        var backend = mode != "local"
             ? Backends.Relay(Os.Platform() ?? throw Binary.Unavailable("unsupported platform"))
             : options.Backend;
         var resolved = await Resolver.Resolve(options.Binary(), backend, cancellationToken).ConfigureAwait(false);
         var env = new Dictionary<string, string>();
         List<string> args;
-        if (options.Url != null)
+        if (options.Runpod != null)
+        {
+            args = Runpod.Args(options, env);
+        }
+        else if (options.Url != null)
         {
             args = ["--url", options.Url];
             if (options.ApiKey != null)
@@ -240,7 +256,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         {
             args = LocalArgs(options, resolved.Backend, env);
         }
-        var session = await Session.Start(resolved.Path, args, env, cancellationToken).ConfigureAwait(false);
+        var session = await Session.Start(resolved.Path, args, env, options.ProvisionProgress, options.Runpod != null, cancellationToken).ConfigureAwait(false);
         return new GGenSession(session);
     }
 
@@ -309,6 +325,31 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     /// <param name="cancellationToken">Stops the download and the listing.</param>
     public static async Task<IReadOnlyList<GGenDevice>> ListDevicesAsync(GGenOptions? options = null, CancellationToken cancellationToken = default) =>
         await Resolver.ListDevices((options ?? new GGenOptions()).Binary(), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Lists the instances that sessions started on GPU clouds, as <c>ggen instances list</c>, with the CPU binary, Metal's on macOS arm64.</summary>
+    /// <param name="options">Takes <see cref="GGenOptions.BinaryDir"/>, <see cref="GGenOptions.PruneBinaries"/>, <see cref="GGenOptions.Download"/>, <see cref="GGenOptions.DownloadProgress"/> and the <see cref="GGenRunpodOptions.ApiKey"/> of <see cref="GGenOptions.Runpod"/>.</param>
+    /// <param name="cancellationToken">Stops the download and the listing.</param>
+    public static Task<IReadOnlyList<GGenInstance>> ListInstancesAsync(GGenOptions? options = null, CancellationToken cancellationToken = default) =>
+        Runpod.Instances(options, ["list"], cancellationToken);
+
+    /// <summary>
+    /// Stops the instances no session or job uses, or every one with <paramref name="force"/>, as <c>ggen instances stop</c>,
+    /// and returns those it stopped.
+    /// </summary>
+    /// <param name="names">The names to stop. <c>null</c> is every instance.</param>
+    /// <param name="force">Stops instances with queued or running jobs too.</param>
+    /// <param name="options">Takes what <see cref="ListInstancesAsync"/> takes.</param>
+    /// <param name="cancellationToken">Stops the download and the stopping.</param>
+    public static async Task<IReadOnlyList<GGenInstance>> StopInstancesAsync(IEnumerable<string>? names = null, bool force = false, GGenOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var list = names?.ToList() ?? [];
+        foreach (var name in list)
+        {
+            Runpod.CheckName(name, "names");
+        }
+        string[] args = force ? ["stop", "--force", "--", .. list] : ["stop", "--", .. list];
+        return await Runpod.Instances(options, args, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Writes the binaries of <see cref="GGenBundleOptions.Backends"/> for <see cref="GGenBundleOptions.Platform"/> to

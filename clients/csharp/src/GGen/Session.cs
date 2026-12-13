@@ -51,10 +51,13 @@ internal sealed class Session
     private GGenException? _exit;
     private long _serial;
 
-    private Session(Process process, string binary)
+    private readonly IProgress<GGenProvision>? _provision;
+
+    private Session(Process process, string binary, IProgress<GGenProvision>? provision)
     {
         _process = process;
         _binary = binary;
+        _provision = provision;
         ProcessId = process.Id;
     }
 
@@ -62,7 +65,8 @@ internal sealed class Session
 
     public int ProcessId { get; }
 
-    public static async Task<Session> Start(string binary, IEnumerable<string> args, IDictionary<string, string> env, CancellationToken ct)
+    /// <summary>Starts a session; with <paramref name="endOnCancel"/>, a cancelled start ends the input and waits for the exit instead of killing the process.</summary>
+    public static async Task<Session> Start(string binary, IEnumerable<string> args, IDictionary<string, string> env, IProgress<GGenProvision>? provision, bool endOnCancel, CancellationToken ct)
     {
         var info = new ProcessStartInfo(binary)
         {
@@ -88,21 +92,31 @@ internal sealed class Session
         {
             throw new GGenException(GGenErrorCode.ProcessExited, $"{binary}: {e.Message}");
         }
-        var session = new Session(process, binary);
+        var session = new Session(process, binary, provision);
         _ = session.Write(process.StandardInput.BaseStream);
         _ = session.Read(process.StandardOutput, session._tail.Read(process.StandardError.BaseStream));
 
         try
         {
-            using (ct.Register(() => Processes.Kill(process)))
+            using (ct.Register(() =>
+            {
+                if (!endOnCancel)
+                {
+                    Processes.Kill(process);
+                }
+            }))
             {
                 await Task.WhenAny(session._ready.Task, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
-                ct.ThrowIfCancellationRequested();
-                session.Backend = await session._ready.Task.ConfigureAwait(false);
-                return session;
             }
+            if (ct.IsCancellationRequested && endOnCancel)
+            {
+                await session.Close().ConfigureAwait(false);
+            }
+            ct.ThrowIfCancellationRequested();
+            session.Backend = await session._ready.Task.ConfigureAwait(false);
+            return session;
         }
-        catch (GGenException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             await session.Close().ConfigureAwait(false);
             throw;
@@ -292,6 +306,24 @@ internal sealed class Session
 
     private string Tail() => _tail.Text();
 
+    /// <summary>Reports a provision event; an exception of the report fails the start and ends the input.</summary>
+    private void Provision(JsonElement e)
+    {
+        if (_provision == null || _ready.Task.IsCompleted)
+        {
+            return;
+        }
+        try
+        {
+            _provision.Report(new GGenProvision(Json.String(e, "name"), Json.String(e, "status"), Json.Long(e, "elapsedMs")));
+        }
+        catch (Exception error)
+        {
+            _ready.TrySetException(error);
+            End();
+        }
+    }
+
     private async Task Read(StreamReader stdout, Task stderr)
     {
         var ready = false;
@@ -319,6 +351,10 @@ internal sealed class Session
                     ready = true;
                     var backend = Json.TryGet(e, "health", out var health) ? GGenHealth.Read(health).Backend : GGenBackend.Cpu;
                     _ready.TrySetResult(backend);
+                }
+                else if (type == "provision")
+                {
+                    Provision(e);
                 }
                 else if (type == "error" && Json.TryGet(e, "error", out _))
                 {
