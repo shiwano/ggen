@@ -53,7 +53,7 @@ await image.save("teapot.png");
 | Metal   | Apple silicon                                               | —                                                                                                 |
 | CPU     | —                                                           | —                                                                                                 |
 
-ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal). It picks the first of CUDA, ROCm, Vulkan and CPU that the machine can run; `backend` and `device` pick another from those `GGen.devices()` lists.
+ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal). It picks the first of CUDA, ROCm, Vulkan and CPU that the machine can run; the `backend` and `device` options can choose another.
 
 ### Rented GPUs
 
@@ -75,7 +75,7 @@ Without a GPU, ggen can run on one rented from a cloud provider.
 | `audio.generate` | [`stable_audio`](docs/operations/stable_audio.md#stable_audioaudiogenerate), [`ace_step`](docs/operations/ace_step.md#ace_stepaudiogenerate), [`yue2`](docs/operations/yue2.md#yue2audiogenerate), [`minimax_music3`](docs/operations/minimax_music3.md#minimax_music3audiogenerate), [`moss_soundeffect`](docs/operations/moss_soundeffect.md#moss_soundeffectaudiogenerate)                                                                                                                                              |
 | `audio.speech`   | [`zonos2`](docs/operations/zonos2.md#zonos2audiospeech), [`fish_drama3`](docs/operations/fish_drama3.md#fish_drama3audiospeech), [`qwen3_tts`](docs/operations/qwen3_tts.md#qwen3_ttsaudiospeech), [`zonos3`](docs/operations/zonos3.md#zonos3audiospeech), [`voxcpm2`](docs/operations/voxcpm2.md#voxcpm2audiospeech), [`irodori_tts`](docs/operations/irodori_tts.md#irodori_ttsaudiospeech)                                                                                                                             |
 
-Each family's page lists its inputs, parameters, default weights and their licenses. The [request examples](examples/requests/) cover every kind.
+Each family's page lists its inputs, parameters, default weights and their licenses. The [request examples](examples/requests/) cover every family's operations.
 
 ## Generate
 
@@ -304,7 +304,7 @@ Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`,
 
 ## Custom weights and LoRAs
 
-`components` replaces the default weights of a kind, keyed by the names on its [operation page](docs/operations/). A `file` is relative to `modelDir`; with `url`, a missing file is downloaded. `loras` adds LoRA adapters to a model. `fetch` and `bundle` take the same `components`.
+`components` replaces the default weights of a kind, keyed by the names on its [operation page](docs/operations/). A `file` is relative to `modelDir`; with `url`, a missing file is downloaded. `loras` adds LoRA adapters to a component. `fetch` and `bundle` take the same `components`.
 
 ```ts
 await ggen.generate("krea2/image.generate", {
@@ -322,7 +322,7 @@ await ggen.generate("krea2/image.generate", {
 
 ## Ship with an app
 
-Ship ggen and the weights with a desktop app or a game. `GGen.bundle` writes both directories at build time; the library picks the backend that runs on the user's machine.
+Ship ggen and the weights with a desktop app or a game. `GGen.bundle` writes the binary and the weights at build time; the library picks the backend that runs on the user's machine.
 
 ```ts
 await GGen.bundle({
@@ -334,7 +334,7 @@ await GGen.bundle({
 });
 ```
 
-With `verify: true`, `GGen.bundle` computes the SHA-256 of each weight already in `modelDir` instead of trusting its record.
+With `verify: true`, `GGen.bundle` recomputes the SHA-256 of each weight already in `modelDir`.
 
 The app opens them at run time:
 
@@ -380,7 +380,7 @@ await using ggen = await GGen.open({
 
 ### On a rented GPU
 
-A [provider](#rented-gpus)'s option starts the server on a rented GPU, relays the session to it, and stops it when the session closes.
+A [provider](#rented-gpus)'s option, such as `runpod`, starts the server on a rented GPU and stops it when `ggen` closes.
 
 ```ts
 await using ggen = await GGen.open({
