@@ -36,6 +36,8 @@ jobs:
         run: |
           GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" go test -run '^TestResolveTheReleasedBinary$' -count=1 -v . |
             grep '^GGEN_BIN=' >> "$GITHUB_ENV"
+      - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: go test -race ./...
       - name: Publish to the module proxy
         run: GOPROXY=https://proxy.golang.org go list -m "github.com/shiwano/ggen/clients/go@${TAG#clients/go/}"

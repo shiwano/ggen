@@ -41,6 +41,8 @@ jobs:
         run: |
           GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
             dotnet test --project test/GGen.Tests --no-build --filter-method '*.ResolveTheReleasedBinary'
+      - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: dotnet test GGen.slnx --no-build
       - run: dotnet pack src/GGen --no-restore -c Release -o dist
       - uses: nuget/login@v1.2.0

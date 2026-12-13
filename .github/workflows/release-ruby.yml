@@ -41,6 +41,8 @@ jobs:
           ruby -Ilib -rggen -e '
             puts GGen::Binary.resolve(backend: "cpu", binary_dir: File.join(ENV["RUNNER_TEMP"], "ggen")).path
           ' | tail -n1 | sed 's/^/GGEN_BIN=/' >> "$GITHUB_ENV"
+      - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: bundle exec rake test
       - uses: rubygems/configure-rubygems-credentials@v2.2.0
         with:

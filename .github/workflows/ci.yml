@@ -276,7 +276,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           bundle exec rake test
   php:
     needs: [changes, server]
@@ -312,7 +312,7 @@ jobs:
       - env:
           GGEN_REQUIRE_FPM: "1"
         run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           composer test
   go:
     needs: [changes, server]
@@ -337,7 +337,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           go test -race ./...
   python:
     needs: [changes, server]
@@ -368,7 +368,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           uv run --locked pytest
   rust:
     needs: [changes, server]
@@ -392,7 +392,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           cargo test --locked
   csharp:
     needs: [changes, server]
@@ -420,7 +420,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           dotnet test GGen.slnx --no-build
   java:
     needs: [changes, server]
@@ -460,7 +460,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           ./gradlew --no-daemon test
   unity:
     needs: changes
@@ -523,7 +523,7 @@ jobs:
           name: ggen-cpu
           path: target
       - run: |
-          chmod +x ../../target/debug/ggen
+          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
           ./build/test/ggen_tests
   cpp-platforms:
     needs: changes

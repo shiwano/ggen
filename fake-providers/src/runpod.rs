@@ -74,6 +74,8 @@ impl Provider for Runpod {
                 "GGEN_RUNPOD_PROXY_URL".into(),
                 "http://127.0.0.1:{id}".into(),
             ),
+            ("HF_TOKEN".into(), String::new()),
+            ("CIVITAI_TOKEN".into(), String::new()),
         ]
     }
 

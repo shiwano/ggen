@@ -40,6 +40,8 @@ jobs:
         run: |
           GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
             ./gradlew --no-daemon test --tests '*ReleaseTest.resolveTheReleasedBinary'
+      - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: ./gradlew --no-daemon test
       - env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}

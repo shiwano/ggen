@@ -32,4 +32,6 @@ jobs:
         run: |
           GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
             ./build/test/ggen_tests "resolve the released binary"
+      - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: ./build/test/ggen_tests

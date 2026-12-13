@@ -44,6 +44,8 @@ jobs:
           from ggen import _binary
           print(_binary.resolve(backend="cpu", binary_dir=os.path.join(os.environ["RUNNER_TEMP"], "ggen")).path)
           ' | tail -n1 | sed 's/^/GGEN_BIN=/' >> "$GITHUB_ENV"
+      - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: uv run --locked pytest
       - run: |
           cp ../../LICENSE .

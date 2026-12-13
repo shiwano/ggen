@@ -37,6 +37,8 @@ jobs:
         run: |
           GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" cargo test --locked --lib tests::resolve_the_released_binary -- --exact --nocapture |
             grep '^GGEN_BIN=' >> "$GITHUB_ENV"
+      - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: cargo test --locked
       - uses: rust-lang/crates-io-auth-action@v1.0.6
         id: auth

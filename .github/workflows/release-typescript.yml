@@ -45,5 +45,6 @@ jobs:
             console.log(path);
           ' | tail -n1 | sed 's/^/GGEN_BIN=/' >> "$GITHUB_ENV"
       - run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
       - run: npm test
       - run: npm publish --provenance --access public
