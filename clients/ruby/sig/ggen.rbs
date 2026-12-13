@@ -7,6 +7,9 @@ class GGen
   type progress_block = ^(Progress) -> void
   type log_block = ^(LogRecord) -> void
   type download_block = ^(DownloadProgress) -> void
+  type provision_block = ^(Provision) -> void
+  type runpod = { gpu: String | Array[String], ?name: String?, ?container_disk: Integer?, ?unused_timeout: Integer?,
+                  ?api_key: String? }
   type runner = { ?binary_dir: String?, backend: backend, ?releases: String?, ?engine: "native" | "fake" | nil }
 
   VERSION: String
@@ -23,10 +26,12 @@ class GGen
 
   def self.open: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                   ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
-                  ?url: String?, ?api_key: String?, ?on_download: download_block?) -> GGen
+                  ?url: String?, ?api_key: String?, ?runpod: runpod?, ?on_provision: provision_block?,
+                  ?on_download: download_block?) -> GGen
                | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                       ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
-                      ?url: String?, ?api_key: String?, ?on_download: download_block?) { (GGen) -> T } -> T
+                      ?url: String?, ?api_key: String?, ?runpod: runpod?, ?on_provision: provision_block?,
+                  ?on_download: download_block?) { (GGen) -> T } -> T
 
   def self.serve: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                    ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
@@ -37,6 +42,12 @@ class GGen
                       { (Server) -> T } -> T
 
   def self.devices: (?binary_dir: path?, ?prune_binaries: bool, ?download: bool, ?on_download: download_block?) -> Array[Device]
+
+  def self.instances: (?runpod_api_key: String?, ?binary_dir: path?, ?prune_binaries: bool, ?download: bool,
+                       ?on_download: download_block?) -> Array[Instance]
+
+  def self.stop_instances: (?Array[String] | String | nil names, ?force: bool, ?runpod_api_key: String?, ?binary_dir: path?,
+                            ?prune_binaries: bool, ?download: bool, ?on_download: download_block?) -> Array[Instance]
 
   def self.bundle: (?models: Array[Kinds::kind | { kind: Kinds::kind, ?components: json_object? }]?,
                     ?platform: platform | Symbol?, ?backends: Array[backend | Symbol]?, ?binary_dir: path?,
@@ -54,6 +65,16 @@ class GGen
 
   def self.api_key_arguments: (Array[String] args, Hash[String, String] env, String? api_key)
                               -> [Array[String], Hash[String, String]]
+
+  def self.check_name: (untyped name, String field) -> void
+
+  def self.check_runpod: (untyped runpod) -> void
+
+  def self.runpod_arguments: (untyped runpod, hf_token: String?, civitai_token: String?)
+                             -> [Array[String], Hash[String, String]]
+
+  def self.instances_command: (Array[String] args, runpod_api_key: String?, binary_dir: path?, prune_binaries: bool,
+                               download: bool, on_download: download_block?) -> Array[Instance]
 
   def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video)
 
@@ -100,6 +121,31 @@ class GGen
     def self.new: (status: String, queue_position: Integer?, fraction: Numeric?) -> instance
 
     def with: (?status: String, ?queue_position: Integer?, ?fraction: Numeric?) -> Progress
+  end
+
+  class Provision < Data
+    attr_reader name: String
+    attr_reader status: "creating" | "starting" | "waiting"
+    attr_reader elapsed_ms: Integer
+
+    def self.new: (name: String, status: "creating" | "starting" | "waiting", elapsed_ms: Integer) -> instance
+
+    def self.from_json: (json_object message) -> Provision
+  end
+
+  class Instance < Data
+    attr_reader provider: "runpod"
+    attr_reader id: String
+    attr_reader name: String
+    attr_reader gpu: String
+    attr_reader status: String
+    attr_reader created_at: String
+    attr_reader jobs: Integer?
+
+    def self.new: (provider: "runpod", id: String, name: String, gpu: String, status: String, created_at: String,
+                   jobs: Integer?) -> instance
+
+    def self.from_json: (json_object instance) -> Instance
   end
 
   class LogRecord < Data
@@ -358,7 +404,7 @@ class GGen
 
     def self?.run: (String binary, Array[String] args) -> String
 
-    def self?.capture: (String binary, Array[String] args) -> [String, String, Process::Status]
+    def self?.capture: (String binary, Array[String] args, ?Hash[String, String?] env) -> [String, String, Process::Status]
 
     def self?.devices: (String binary) -> Array[Device]
 
@@ -423,7 +469,8 @@ class GGen
     self.@live: Hash[Session, true]
     self.@live_lock: Thread::Mutex
 
-    def self.start: (String binary, Array[String] args, Hash[String, String] env) -> Session
+    def self.start: (String binary, Array[String] args, Hash[String, String] env, ?on_provision: (^(json_object) -> void)?,
+                     ?kill_on_interrupt: bool) -> Session
 
     def self.register: [T] (Session session) { () -> T } -> T
 
@@ -440,7 +487,7 @@ class GGen
     attr_reader backend: String
     attr_reader pid: Integer
 
-    def initialize: (String binary, Array[String] args, Hash[String, String] env) -> void
+    def initialize: (String binary, Array[String] args, Hash[String, String] env, ?on_provision: (^(json_object) -> void)?) -> void
 
     def started: () -> Exception?
 
@@ -488,6 +535,7 @@ class GGen
     def settle: (String id) -> void
 
     @binary: String
+    @on_provision: (^(json_object) -> void)?
     @lock: Thread::Mutex
     @close_lock: Thread::Mutex
     @pending: Hash[String, Job[untyped]]

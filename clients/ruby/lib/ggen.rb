@@ -14,6 +14,24 @@ require_relative "ggen/server"
 
 # Runs jobs in a `ggen session` child process. The process lives until `close`.
 class GGen
+  # How the Pod of a `runpod` session starts: `creating` the Pod, `starting` its container, or `waiting`
+  # for its server. `elapsed_ms` is since the session started.
+  Provision = Data.define(:name, :status, :elapsed_ms) do
+    # @api private
+    def self.from_json(message) = new(name: message[:name], status: message[:status], elapsed_ms: message[:elapsedMs])
+  end
+
+  # An instance a session started on a GPU cloud, as `ggen instances list` gives it. `provider` is `runpod`,
+  # `id` the provider's ID of it, `name` the session's name, such as `runpod[:name]`, and `jobs` the queued and
+  # running jobs, or nil when its server does not answer.
+  Instance = Data.define(:provider, :id, :name, :gpu, :status, :created_at, :jobs) do
+    # @api private
+    def self.from_json(instance)
+      new(provider: instance[:provider], id: instance[:id], name: instance[:name], gpu: instance[:gpu],
+          status: instance[:status], created_at: instance[:createdAt], jobs: instance[:jobs])
+    end
+  end
+
   # @api private
   module ForkHook
     def _fork
@@ -28,7 +46,8 @@ class GGen
 
   class << self
     # Starts a session. With `url`, jobs are relayed to that `ggen serve` through the CPU binary,
-    # Metal's on macOS arm64. With a block, yields the session, closes it and returns the block's value.
+    # Metal's on macOS arm64; with `runpod`, to one on a Runpod Pod it starts, the same way.
+    # With a block, yields the session, closes it and returns the block's value.
     #
     # - `model_dir`: `--model-dir`, a path or an array of paths. Defaults to the binary's default.
     # - `binary_dir`: the binaries go to `<binary_dir>/<SERVER_VERSION>`. Defaults to `~/.cache/ggen/bin`.
@@ -36,36 +55,59 @@ class GGen
     # - `backend`: `auto`, the default, runs the first of cuda, rocm, vulkan and cpu that
     #   `GGen.devices` lists; Metal on macOS arm64.
     # - `device`: the `index` of a device of the backend. Defaults to 0.
-    # - `download`: `false` downloads neither the binary nor weights. With `url`, only the binary.
+    # - `download`: `false` downloads neither the binary nor weights. With `url` or `runpod`, only the binary.
     # - `engine`: `fake` runs jobs without an engine or weights.
-    # - `hf_token`: passed to the process as `HF_TOKEN`.
-    # - `civitai_token`: passed to the process as `CIVITAI_TOKEN`.
+    # - `hf_token`: passed to the process, or the Pod, as `HF_TOKEN`.
+    # - `civitai_token`: passed to the process, or the Pod, as `CIVITAI_TOKEN`.
     # - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
+    # - `runpod`: a hash of
+    #   - `gpu`: the GPU IDs, such as `NVIDIA A40`, tried in order until one can be placed.
+    #   - `name`: `--runpod-name`: the Pod is `ggen-<name>`, and a session of the same name reuses it.
+    #     Defaults to a random name.
+    #   - `container_disk`: `--runpod-container-disk`: the GB of the Pod's container disk, which holds the weights.
+    #     Defaults to 100.
+    #   - `unused_timeout`: `--runpod-unused-timeout`: the seconds the Pod stays once no session or job uses it,
+    #     at least 60. Defaults to 300. A reused Pod keeps the value it was created with.
+    #   - `api_key`: defaults to the `RUNPOD_API_KEY` environment variable.
+    # - `on_provision`: with `runpod`, called with a `GGen::Provision` until the Pod's server answers.
     # - `on_download`: called with a `GGen::DownloadProgress` while the binary downloads.
     def open(model_dir: nil, binary_dir: nil, prune_binaries: true, backend: nil, device: nil, download: true,
-             engine: nil, hf_token: nil, civitai_token: nil, url: nil, api_key: nil, on_download: nil)
-      relay = !url.nil?
-      misplaced = if relay
+             engine: nil, hf_token: nil, civitai_token: nil, url: nil, api_key: nil, runpod: nil, on_provision: nil,
+             on_download: nil)
+      mode = if !runpod.nil? then :runpod
+             elsif !url.nil? then :url
+             else :local
+             end
+      misplaced = case mode
+                  when :runpod
+                    { url: url, api_key: api_key, model_dir: model_dir, backend: backend, device: device,
+                      engine: engine }
+                  when :url
                     { model_dir: model_dir, backend: backend, device: device, hf_token: hf_token,
-                      civitai_token: civitai_token, engine: engine }.compact.keys
-                  else
-                    api_key.nil? ? [] : [:api_key] # : Array[Symbol]
-                  end
+                      civitai_token: civitai_token, engine: engine, on_provision: on_provision }
+                  else { api_key: api_key, on_provision: on_provision }
+                  end.compact.keys
       unless misplaced.empty?
-        raise Error.new("INPUT_INVALID", "#{misplaced.join(', ')}: only #{relay ? 'without' : 'with'} url",
-                        field: misplaced[0].to_s)
+        where = { local: "with url or runpod", url: "without url", runpod: "without runpod" }.fetch(mode)
+        raise Error.new("INPUT_INVALID", "#{misplaced.join(', ')}: only #{where}", field: misplaced[0].to_s)
       end
+      check_runpod(runpod) unless runpod.nil?
 
       resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries,
-                                backend: relay ? Binary.relay_backend : backend, download: download,
+                                backend: mode == :local ? backend : Binary.relay_backend, download: download,
                                 on_download: on_download)
-      args, env = if relay
+      args, env = case mode
+                  when :runpod
+                    runpod_arguments(runpod, hf_token: hf_token, civitai_token: civitai_token)
+                  when :url
                     api_key_arguments(["--url", url.to_s], {}, api_key)
                   else
                     local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
                                                       engine: engine, hf_token: hf_token, civitai_token: civitai_token)
                   end
-      ggen = new(Session.start(resolved.path, args, env))
+      provision = on_provision && ->(message) { on_provision.call(Provision.from_json(message)) }
+      ggen = new(Session.start(resolved.path, args, env, on_provision: provision,
+                                                         kill_on_interrupt: mode != :runpod))
       return ggen unless block_given?
 
       begin
@@ -104,6 +146,25 @@ class GGen
     def devices(binary_dir: nil, prune_binaries: true, download: true, on_download: nil)
       Binary.list_devices(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries, download: download,
                           on_download: on_download)
+    end
+
+    # The `GGen::Instance`s that sessions started on GPU clouds, as `ggen instances list`.
+    # `runpod_api_key` defaults to the `RUNPOD_API_KEY` environment variable.
+    def instances(runpod_api_key: nil, binary_dir: nil, prune_binaries: true, download: true, on_download: nil)
+      instances_command(["list"], runpod_api_key: runpod_api_key, binary_dir: binary_dir,
+                                  prune_binaries: prune_binaries, download: download, on_download: on_download)
+    end
+
+    # Stops the instances of `names`, every one when nil, that no session or job uses, or each of them with
+    # `force`, as `ggen instances stop`, and returns the `GGen::Instance`s it stopped.
+    def stop_instances(names = nil, force: false, runpod_api_key: nil, binary_dir: nil, prune_binaries: true,
+                       download: true, on_download: nil)
+      names = Array(names) # : Array[String]
+      names.each { |name| check_name(name, "names") }
+      args = force ? %w[stop --force] : %w[stop]
+      instances_command([*args, "--", *names], runpod_api_key: runpod_api_key, binary_dir: binary_dir,
+                                               prune_binaries: prune_binaries, download: download,
+                                               on_download: on_download)
     end
 
     # Writes the binaries of `backends` for `platform` to `<binary_dir>/<SERVER_VERSION>` and the weights of
@@ -179,6 +240,70 @@ class GGen
       return [args, env] if api_key.nil?
 
       [args, env.merge("GGEN_API_KEY" => api_key.to_s)]
+    end
+
+    def check_name(name, field)
+      return if name.is_a?(String) && name.match?(/\A[a-z0-9-]{1,32}\z/)
+
+      raise Error.new("INPUT_INVALID", "#{field}: expected 1 to 32 of a-z, 0-9 and -", field: field)
+    end
+
+    def check_runpod(runpod)
+      raise Error.new("INPUT_INVALID", "runpod: expected a Hash", field: "runpod") unless runpod.is_a?(Hash)
+
+      unknown = runpod.keys.find { |key| !%i[gpu name container_disk unused_timeout api_key].include?(key) }
+      raise Error.new("INPUT_INVALID", "runpod.#{unknown}: unknown", field: "runpod.#{unknown}") unless unknown.nil?
+
+      gpus = [runpod[:gpu]].flatten
+      if gpus.empty? || gpus.any? { |gpu| !gpu.is_a?(String) || gpu.empty? }
+        raise Error.new("INPUT_INVALID", "runpod.gpu: expected GPU IDs", field: "runpod.gpu")
+      end
+
+      check_name(runpod[:name], "runpod.name") unless runpod[:name].nil?
+      { container_disk: 1, unused_timeout: 60 }.each do |key, least|
+        value = runpod[key]
+        next if value.nil? || (value.is_a?(Integer) && value >= least)
+
+        raise Error.new("INPUT_INVALID", "runpod.#{key}: expected an integer of at least #{least}",
+                        field: "runpod.#{key}")
+      end
+    end
+
+    def runpod_arguments(runpod, hf_token:, civitai_token:)
+      args = ["--runpod-name=#{runpod[:name] || SecureRandom.hex(8)}"]
+      [runpod[:gpu]].flatten.each { |gpu| args << "--runpod-gpu=#{gpu}" }
+      args << "--runpod-container-disk=#{runpod[:container_disk]}" unless runpod[:container_disk].nil?
+      args << "--runpod-unused-timeout=#{runpod[:unused_timeout]}" unless runpod[:unused_timeout].nil?
+      env = { "RUNPOD_API_KEY" => runpod[:api_key], "HF_TOKEN" => hf_token, "CIVITAI_TOKEN" => civitai_token }
+      [args, env.compact.transform_values(&:to_s)]
+    end
+
+    def instances_command(args, runpod_api_key:, binary_dir:, prune_binaries:, download:, on_download:)
+      resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries,
+                                backend: Binary.relay_backend, download: download, on_download: on_download)
+      inherited = ENV.keys.select { |name| name.casecmp?("GGEN_API_KEY") }
+      env = inherited.to_h { |name| [name, nil] } # : Hash[String, String?]
+      env["RUNPOD_API_KEY"] = runpod_api_key.to_s unless runpod_api_key.nil?
+      args = ["instances", *args]
+      stdout, stderr, status = begin
+        Binary.capture(resolved.path, args, env)
+      rescue SystemCallError => e
+        raise Error.new("PROCESS_EXITED", "#{resolved.path} #{args.join(' ')}: #{e.message}")
+      end
+      if status.success?
+        return JSON.parse(stdout, symbolize_names: true).map { |instance| Instance.from_json(instance) }
+      end
+
+      stderr = stderr[-8192..] || stderr
+      printed = begin
+        JSON.parse(stdout, symbolize_names: true)
+      rescue JSON::ParserError
+        nil
+      end
+      raise Error.from_detail(printed[:error], stderr: stderr) if printed.is_a?(Hash) && printed[:error].is_a?(Hash)
+
+      raise Error.new("PROCESS_EXITED", "#{resolved.path} #{args.join(' ')} exited with #{status.exitstatus || status}",
+                      stderr: stderr)
     end
   end
 

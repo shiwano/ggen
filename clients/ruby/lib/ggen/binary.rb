@@ -278,8 +278,8 @@ class GGen
       stdout
     end
 
-    def capture(binary, args)
-      Open3.popen3([binary, binary], *args) do |stdin, out, err, wait| # steep:ignore
+    def capture(binary, args, env = {})
+      Open3.popen3(env, [binary, binary], *args) do |stdin, out, err, wait| # steep:ignore
         stdin.close
         readers = [out, err].map do |io|
           Thread.new do

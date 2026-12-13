@@ -4,6 +4,8 @@ require_relative "test_helper"
 require "digest"
 
 class ConformanceTest < Minitest::Test
+  include Support::Contains
+
   DIR = File.join(Support::ROOT, "tests/conformance")
   CASES = JSON.parse(File.read(File.join(DIR, "cases.json")))["cases"]
 
@@ -28,29 +30,6 @@ class ConformanceTest < Minitest::Test
       value.transform_values { |v| resolve_media(v) }
     else value
     end
-  end
-
-  def attribute(actual, key)
-    return actual[key.to_sym] if actual.is_a?(Hash)
-
-    actual.public_send(key.gsub(/([A-Z])/) { "_#{::Regexp.last_match(1).downcase}" })
-  end
-
-  def contains(actual, expected, path)
-    if expected.is_a?(Hash)
-      if expected["$type"] == "integer"
-        assert_kind_of Integer, actual, path
-        return
-      end
-      if expected["$type"] == "number"
-        assert_kind_of Numeric, actual, path
-        return
-      end
-      refute_nil actual, path
-      expected.each { |key, value| contains(attribute(actual, key), value, "#{path}.#{key}") }
-      return
-    end
-    assert_equal expected, actual, path
   end
 
   def type_of(output)

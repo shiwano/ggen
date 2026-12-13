@@ -54,3 +54,11 @@ end
 server = GGen.serve(backend: "cpu")
 server.wait
 server.close
+
+GGen.open(runpod: { gpu: ["NVIDIA A40", "NVIDIA L40S"], name: "studio", container_disk: 50, unused_timeout: 600 },
+          hf_token: "hf", on_provision: ->(p) { puts p.status, p.elapsed_ms }) do |ggen|
+  ggen.health[:backend]
+end
+GGen.instances(runpod_api_key: "key").each { |instance| instance.jobs&.succ }
+GGen.stop_instances(["studio"], force: true).map(&:created_at)
+GGen.stop_instances

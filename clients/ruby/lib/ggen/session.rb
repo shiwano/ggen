@@ -18,12 +18,14 @@ class GGen
     @live_lock = Mutex.new
 
     class << self
-      def start(binary, args, env)
-        session = new(binary, args, env)
+      # `kill_on_interrupt: false` ends an interrupted start by closing stdin, which lets the process stop
+      # what it started, such as a Pod.
+      def start(binary, args, env, on_provision: nil, kill_on_interrupt: true)
+        session = new(binary, args, env, on_provision: on_provision)
         begin
           outcome = session.started
         rescue Exception # rubocop:disable Lint/RescueException
-          session.kill
+          session.kill if kill_on_interrupt
           session.close
           raise
         end
@@ -75,8 +77,9 @@ class GGen
 
     attr_reader :backend, :pid
 
-    def initialize(binary, args, env)
+    def initialize(binary, args, env, on_provision: nil)
       @binary = binary
+      @on_provision = on_provision
       @lock = Mutex.new
       @close_lock = Mutex.new
       @pending = {}
@@ -253,6 +256,7 @@ class GGen
 
     def read_events
       ready = false
+      failed = false
       @stdout.each_line("\n") do |line|
         line.force_encoding(Encoding::UTF_8)
         message = begin
@@ -264,6 +268,16 @@ class GGen
 
         if ready
           receive(message)
+        elsif failed
+          next
+        elsif message[:type] == "provision"
+          begin
+            @on_provision&.call(message)
+          rescue Exception => e # rubocop:disable Lint/RescueException
+            failed = true
+            @started << e
+            @outbox << :close
+          end
         elsif message[:type] == "ready"
           ready = true
           @backend = message.dig(:health, :backend)
