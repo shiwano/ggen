@@ -120,3 +120,14 @@ async def serve_async() -> None:
         assert_type(server.url, str)
     assert_type(await ggen.serve_async(), ggen.AsyncServer)
     await server.wait()
+
+
+def runpod() -> None:
+    def on_provision(p: ggen.Provision) -> None:
+        assert_type(p.elapsed_ms, int)
+
+    with ggen.open(runpod=ggen.Runpod(gpu="NVIDIA A40", name="app"), on_provision=on_provision) as g:
+        assert_type(g, ggen.GGen)
+    assert_type(ggen.instances(runpod_api_key="k"), list[ggen.Instance])
+    assert_type(ggen.stop_instances(names=["app"], force=True)[0].jobs, int | None)
+    ggen.open(runpod=ggen.Runpod(gpu=["A"], container_disk="20"))  # type: ignore[arg-type]

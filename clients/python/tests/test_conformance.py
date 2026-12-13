@@ -5,7 +5,6 @@ import concurrent.futures
 import hashlib
 import json
 import os
-import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -63,30 +62,9 @@ def resolve_media(value: Any) -> Any:
     return value
 
 
-def attribute(actual: Any, key: str) -> Any:
-    if isinstance(actual, dict):
-        return actual[key]
-    return getattr(actual, re.sub(r"([A-Z])", lambda m: "_" + m[1].lower(), key))
-
-
-def contains(actual: Any, expected: Any, path: str) -> None:
-    if isinstance(expected, dict):
-        if expected.get("$type") == "integer":
-            assert isinstance(actual, int), path
-            return
-        if expected.get("$type") == "number":
-            assert isinstance(actual, int | float) and not isinstance(actual, bool), path
-            return
-        assert actual is not None, path
-        for key, value in expected.items():
-            contains(attribute(actual, key), value, f"{path}.{key}")
-        return
-    assert actual == expected, path
-
-
 def matches(actual: Any, expected: Any) -> bool:
     try:
-        contains(actual, expected, "progress")
+        support.contains(actual, expected, "progress")
     except AssertionError:
         return False
     return True
@@ -119,11 +97,11 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
         for name, metadata in expect["outputs"].items():
             output = result[name]
             assert TYPES[type(output)] == metadata["type"], f"{name}: type"
-            contains(output, {k: v for k, v in metadata.items() if k != "type"}, name)
+            support.contains(output, {k: v for k, v in metadata.items() if k != "type"}, name)
             for file in output.items if isinstance(output, ggen.Images) else [output]:
                 check_file(file)
     if "request" in expect:
-        contains(result.request, expect["request"], "request")
+        support.contains(result.request, expect["request"], "request")
     if "progress" in expect:
         assert any(matches(p, expect["progress"]) for p in progress), f"no progress matches {expect['progress']}"
 

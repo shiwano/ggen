@@ -5,21 +5,26 @@ from ._binary import Device, DownloadProgress, Platform
 from ._client import (
     AsyncGGen,
     GGen,
+    Instance,
     Job,
     LogCallback,
     ProgressCallback,
+    ProvisionCallback,
+    Runpod,
     bundle,
     devices,
+    instances,
     open,
     open_async,
     serve,
     serve_async,
+    stop_instances,
 )
 from ._errors import GGenError, LogRecord
 from ._kinds import *  # noqa: F403
 from ._outputs import Audio, Image, Images, Output, Result, Track, Video
 from ._server import AsyncServer, Server
-from ._session import Progress
+from ._session import Progress, Provision
 from ._version import SERVER_VERSION, __version__
 
 __all__ = [
@@ -33,6 +38,7 @@ __all__ = [
     "GGenError",
     "Image",
     "Images",
+    "Instance",
     "Job",
     "LogCallback",
     "LogRecord",
@@ -40,16 +46,21 @@ __all__ = [
     "Platform",
     "Progress",
     "ProgressCallback",
+    "Provision",
+    "ProvisionCallback",
     "Result",
+    "Runpod",
     "Server",
     "Track",
     "Video",
     "__version__",
     "bundle",
     "devices",
+    "instances",
     "open",
     "open_async",
     "serve",
     "serve_async",
+    "stop_instances",
 ]
 __all__ += _kinds.__all__

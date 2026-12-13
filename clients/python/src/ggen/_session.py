@@ -60,6 +60,20 @@ class Progress:
     fraction: float | None = None
 
 
+@dataclass(frozen=True)
+class Provision:
+    """A `provision` event, before the session is ready: `status` is `creating` the instance, `starting` its
+    container, or `waiting` for its server; `elapsed_ms` is since the session started."""
+
+    name: str
+    status: str
+    elapsed_ms: int
+
+
+ProvisionHandler = Callable[[Provision, Callable[[BaseException], None]], object]
+"""Called on the reader thread with a provision and a callable that fails the start with an error."""
+
+
 class Cancelled(Exception):
     """A job ended cancelled; each API raises its own cancellation instead."""
 
@@ -146,13 +160,20 @@ class Session:
 
     @classmethod
     def start(
-        cls, binary: str, args: list[str], env: Mapping[str, str], stop: threading.Event | None = None
+        cls,
+        binary: str,
+        args: list[str],
+        env: Mapping[str, str],
+        stop: threading.Event | None = None,
+        on_provision: ProvisionHandler | None = None,
+        graceful: bool = False,
     ) -> Session:
-        session = cls(binary, args, env)
+        session = cls(binary, args, env, on_provision)
+        session.graceful = graceful
         try:
             outcome = session.started(stop)
         except BaseException:
-            session.kill()
+            session.abort()
             session.close()
             raise
         if outcome is None:
@@ -160,8 +181,13 @@ class Session:
         session.close()
         raise outcome
 
-    def __init__(self, binary: str, args: list[str], env: Mapping[str, str]) -> None:
+    def __init__(
+        self, binary: str, args: list[str], env: Mapping[str, str], on_provision: ProvisionHandler | None = None
+    ) -> None:
         self.binary = binary
+        self._on_provision = on_provision
+        self.graceful = False
+        self._start_failed = False
         self.backend: str | None = None
         self._lock = threading.Lock()
         self._close_lock = threading.Lock()
@@ -173,7 +199,7 @@ class Session:
         self._exit_error: GGenError | None = None
         self._owner = os.getpid()
         self._stderr = ""
-        self._started: queue.Queue[GGenError | None] = queue.Queue()
+        self._started: queue.Queue[BaseException | None] = queue.Queue()
         self._outbox: queue.SimpleQueue[str | JobState | None] = queue.SimpleQueue()
         try:
             with _live_lock:
@@ -197,13 +223,21 @@ class Session:
         for thread in (self._stderr_reader, self._writer, self._reader):
             thread.start()
 
-    def started(self, stop: threading.Event | None = None) -> GGenError | None:
+    def started(self, stop: threading.Event | None = None) -> BaseException | None:
         """The first event: None once ready, else the error that ended startup."""
         while True:
             try:
                 return self._started.get(timeout=0.1)
             except queue.Empty:
                 check_stop(stop)
+
+    def fail_start(self, error: BaseException) -> None:
+        """Ends the start with `error` and closes the process's stdin."""
+        if self._start_failed:
+            return
+        self._start_failed = True
+        self._started.put(error)
+        self._outbox.put(None)
 
     @property
     def stderr(self) -> str:
@@ -285,6 +319,12 @@ class Session:
     @property
     def closed(self) -> bool:
         return self._closed or self._is_forked()
+
+    def abort(self) -> None:
+        """Kills the process before `close`, unless it is `graceful`: it holds a remote instance that it
+        stops only on its own exit after stdin closes."""
+        if not self.graceful:
+            self.kill()
 
     def kill(self) -> None:
         with contextlib.suppress(OSError):
@@ -369,12 +409,23 @@ class Session:
                     ready = True
                     self.backend = (message.get("health") or {}).get("backend")
                     self._started.put(None)
+                elif message.get("type") == "provision":
+                    self._provision(message)
                 elif message.get("type") == "error":
                     self._started.put(GGenError.from_detail(message["error"], stderr=self.stderr))
         except (OSError, ValueError):
             pass
         finally:
             self._exited()
+
+    def _provision(self, message: Mapping[str, Any]) -> None:
+        if self._on_provision is None or self._start_failed:
+            return
+        provision = Provision(name=message["name"], status=message["status"], elapsed_ms=message["elapsedMs"])
+        try:
+            self._on_provision(provision, self.fail_start)
+        except BaseException as e:
+            self.fail_start(e)
 
     def _exited(self) -> None:
         code = self._process.wait()
@@ -429,4 +480,4 @@ class Session:
             job.reject(GGenError.from_detail(message["error"]))
 
 
-__all__ = ["Cancelled", "JobState", "Progress", "Session", "Stopped"]
+__all__ = ["Cancelled", "JobState", "Progress", "Provision", "ProvisionHandler", "Session", "Stopped"]

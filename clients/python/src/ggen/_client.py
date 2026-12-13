@@ -4,7 +4,10 @@ import asyncio
 import concurrent.futures
 import contextlib
 import functools
+import json
 import os
+import re
+import subprocess
 import threading
 import uuid
 from collections.abc import Callable, Generator, Mapping, Sequence
@@ -18,7 +21,7 @@ from ._errors import GGenError, LogRecord
 from ._kinds import MEDIA_INPUTS, RESULTS, AsyncKinds, Kind, Model, SyncKinds
 from ._outputs import Moves, Result, to_output
 from ._server import AsyncServer, Server
-from ._session import Cancelled, JobState, Progress, Session
+from ._session import Cancelled, JobState, Progress, Provision, ProvisionHandler, Session, child_environ
 
 R = TypeVar("R")
 R_co = TypeVar("R_co", covariant=True)
@@ -26,8 +29,69 @@ R_co = TypeVar("R_co", covariant=True)
 ProgressCallback = Callable[[Progress], object]
 LogCallback = Callable[[LogRecord], object]
 PathLike = str | os.PathLike[str]
+ProvisionCallback = Callable[[Provision], object]
 
-_LOCAL_OPTIONS = ("model_dir", "backend", "device", "hf_token", "civitai_token", "engine")
+_MISPLACED = {
+    "local": ("api_key", "on_provision"),
+    "url": ("model_dir", "backend", "device", "hf_token", "civitai_token", "engine", "on_provision"),
+    "runpod": ("url", "api_key", "model_dir", "backend", "device", "engine"),
+}
+_WHERE = {"local": "with url or runpod", "url": "without url", "runpod": "without runpod"}
+_NAME = re.compile(r"\A[a-z0-9-]{1,32}\Z")
+
+
+@dataclass(frozen=True)
+class Runpod:
+    """A Runpod Pod to relay the session to.
+
+    - `gpu`: the GPU IDs, such as `NVIDIA A40`, tried in order until one can be placed.
+    - `name`: `--runpod-name`: the Pod is `ggen-<name>`, and a session of the same name reuses it.
+      Defaults to a random name.
+    - `container_disk`: `--runpod-container-disk`: the GB of the Pod's container disk, which holds the weights.
+      Defaults to 100.
+    - `unused_timeout`: `--runpod-unused-timeout`: the seconds the Pod stays once no session or job uses it,
+      at least 60. Defaults to 300. A reused Pod keeps the value it was created with.
+    - `api_key`: defaults to the `RUNPOD_API_KEY` environment variable.
+    """
+
+    gpu: str | Sequence[str]
+    name: str | None = None
+    container_disk: int | None = None
+    unused_timeout: int | None = None
+    api_key: str | None = None
+
+
+@dataclass(frozen=True)
+class Instance:
+    """An instance a session started on a GPU cloud, as `ggen instances list` gives it. `name` is the session's,
+    such as `Runpod.name`; `jobs` counts queued and running jobs, or is None when its server does not answer."""
+
+    provider: str
+    id: str
+    name: str
+    gpu: str
+    status: str
+    created_at: str
+    jobs: int | None
+
+
+def _check_name(name: object, field: str) -> None:
+    if not isinstance(name, str) or not _NAME.match(name):
+        raise GGenError("INPUT_INVALID", f"{field}: expected 1 to 32 of a-z, 0-9 and -", field=field)
+
+
+def _check_runpod(runpod: Runpod) -> None:
+    gpus = [runpod.gpu] if isinstance(runpod.gpu, str) else list(runpod.gpu)
+    if not gpus or any(not isinstance(gpu, str) or not gpu for gpu in gpus):
+        raise GGenError("INPUT_INVALID", "runpod.gpu: expected GPU IDs", field="runpod.gpu")
+    if runpod.name is not None:
+        _check_name(runpod.name, "runpod.name")
+    for field, least in (("container_disk", 1), ("unused_timeout", 60)):
+        value = getattr(runpod, field)
+        if value is not None and not (isinstance(value, int) and not isinstance(value, bool) and value >= least):
+            raise GGenError(
+                "INPUT_INVALID", f"runpod.{field}: expected an integer of at least {least}", field=f"runpod.{field}"
+            )
 
 
 class _Options:
@@ -46,26 +110,29 @@ class _Options:
         url: str | None,
         api_key: str | None,
         on_download: Callable[[DownloadProgress], object] | None,
+        runpod: Runpod | None = None,
+        on_provision: ProvisionCallback | None = None,
     ) -> None:
         given = {
+            "url": url,
+            "api_key": api_key,
             "model_dir": model_dir,
             "backend": backend,
             "device": device,
             "hf_token": hf_token,
             "civitai_token": civitai_token,
             "engine": engine,
+            "on_provision": on_provision,
         }
-        relay = url is not None
-        misplaced = [k for k in _LOCAL_OPTIONS if given[k] is not None] if relay else (["api_key"] if api_key else [])
+        mode = "runpod" if runpod is not None else "url" if url is not None else "local"
+        misplaced = [k for k in _MISPLACED[mode] if given[k] is not None]
         if misplaced:
-            raise GGenError(
-                "INPUT_INVALID",
-                f"{', '.join(misplaced)}: only {'without' if relay else 'with'} url",
-                field=misplaced[0],
-            )
+            raise GGenError("INPUT_INVALID", f"{', '.join(misplaced)}: only {_WHERE[mode]}", field=misplaced[0])
+        if runpod is not None:
+            _check_runpod(runpod)
         self.binary_dir = os.fspath(binary_dir) if binary_dir is not None else None
         self.prune_binaries = prune_binaries is not False
-        self.backend = binary.relay_backend() if relay else backend
+        self.backend = backend if mode == "local" else binary.relay_backend()
         self.download = download is not False
         self.on_download = on_download
         self._model_dir = model_dir
@@ -75,10 +142,16 @@ class _Options:
         self._civitai_token = civitai_token
         self._url = url
         self._api_key = api_key
+        self._runpod = runpod
+        self.on_provision: ProvisionHandler | None = (
+            None if on_provision is None else lambda provision, _fail: on_provision(provision)
+        )
 
     def arguments(self, backend: str) -> tuple[list[str], dict[str, str]]:
         args: list[str] = []
         env: dict[str, str] = {}
+        if self._runpod is not None:
+            return self._runpod_arguments(self._runpod)
         if self._url is not None:
             args += ["--url", self._url]
             if self._api_key is not None:
@@ -106,6 +179,23 @@ class _Options:
             env["CIVITAI_TOKEN"] = self._civitai_token
         return args, env
 
+    def _runpod_arguments(self, runpod: Runpod) -> tuple[list[str], dict[str, str]]:
+        name = runpod.name if runpod.name is not None else uuid.uuid4().hex[:16]
+        args = [f"--runpod-name={name}"]
+        args += [f"--runpod-gpu={gpu}" for gpu in ([runpod.gpu] if isinstance(runpod.gpu, str) else runpod.gpu)]
+        if runpod.container_disk is not None:
+            args.append(f"--runpod-container-disk={runpod.container_disk}")
+        if runpod.unused_timeout is not None:
+            args.append(f"--runpod-unused-timeout={runpod.unused_timeout}")
+        env: dict[str, str] = {}
+        if runpod.api_key is not None:
+            env["RUNPOD_API_KEY"] = runpod.api_key
+        if self._hf_token is not None:
+            env["HF_TOKEN"] = self._hf_token
+        if self._civitai_token is not None:
+            env["CIVITAI_TOKEN"] = self._civitai_token
+        return args, env
+
     def resolve(self, stop: threading.Event | None = None) -> tuple[binary.Resolved, list[str], dict[str, str]]:
         def on_download(progress: DownloadProgress) -> None:
             if self.on_download is not None:
@@ -125,7 +215,7 @@ class _Options:
     def start(self, stop: threading.Event | None = None) -> Session:
         resolved, args, env = self.resolve(stop)
         binary.check_stop(stop)
-        return Session.start(resolved.path, args, env, stop)
+        return Session.start(resolved.path, args, env, stop, self.on_provision, graceful=self._runpod is not None)
 
 
 def _media_ref(value: Any) -> Any:
@@ -571,10 +661,13 @@ def open(
     civitai_token: str | None = None,
     url: str | None = None,
     api_key: str | None = None,
+    runpod: Runpod | None = None,
+    on_provision: ProvisionCallback | None = None,
     on_download: Callable[[DownloadProgress], object] | None = None,
 ) -> GGen:
-    """Starts a session. With `url`, jobs are relayed to that `ggen serve` through the CPU binary,
-    Metal's on macOS arm64. Use it in a `with` block, or call `close`.
+    """Starts a session. With `url`, jobs are relayed to that `ggen serve`, and with `runpod`, to a `ggen serve`
+    on a Runpod Pod it starts; both through the CPU binary, Metal's on macOS arm64. Use it in a `with` block,
+    or call `close`.
 
     - `model_dir`: `--model-dir`, a path or a list of paths. Defaults to the binary's default.
     - `binary_dir`: the binaries go to `<binary_dir>/<SERVER_VERSION>`. Defaults to `~/.cache/ggen/bin`.
@@ -584,9 +677,12 @@ def open(
     - `device`: the `index` of a device of the backend. Defaults to 0.
     - `download`: `False` downloads neither the binary nor weights. With `url`, only the binary.
     - `engine`: `fake` runs jobs without an engine or weights.
-    - `hf_token`: passed to the process as `HF_TOKEN`.
-    - `civitai_token`: passed to the process as `CIVITAI_TOKEN`.
+    - `hf_token`: passed to the process as `HF_TOKEN`, or to the Pod with `runpod`.
+    - `civitai_token`: passed to the process as `CIVITAI_TOKEN`, or to the Pod with `runpod`.
     - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
+    - `runpod`: the Pod to start, or reuse by its name.
+    - `on_provision`: with `runpod`, called with a `Provision` until the Pod's server answers. What it raises
+      ends the start and is raised.
     - `on_download`: called with a `DownloadProgress` while the binary downloads.
     """
     options = _Options(
@@ -601,6 +697,8 @@ def open(
         civitai_token=civitai_token,
         url=url,
         api_key=api_key,
+        runpod=runpod,
+        on_provision=on_provision,
         on_download=on_download,
     )
     return GGen(options.start())
@@ -691,7 +789,25 @@ class _Opening:
             await self._ggen.close()
 
     async def _open(self) -> AsyncGGen:
+        failure: list[BaseException] = []
+        on_provision = self._options.on_provision
+        if on_provision is not None:
+            loop = asyncio.get_running_loop()
+
+            def provision(p: Provision, fail: Callable[[BaseException], None]) -> None:
+                if failure:
+                    return
+                try:
+                    on_provision(p, fail)
+                except BaseException as e:
+                    failure.append(e)
+                    fail(e)
+
+            self._options.on_provision = lambda p, fail: loop.call_soon_threadsafe(provision, p, fail)
         session = await _start_on_thread(self._options, self._options.start, _end, "ggen-open")
+        if failure:
+            await asyncio.to_thread(session.close)
+            raise failure[0]
         return AsyncGGen(session)
 
 
@@ -745,7 +861,7 @@ async def _start_on_thread(
 
 
 def _end(session: Session) -> None:
-    session.kill()
+    session.abort()
     session.close()
 
 
@@ -762,10 +878,12 @@ def open_async(
     civitai_token: str | None = None,
     url: str | None = None,
     api_key: str | None = None,
+    runpod: Runpod | None = None,
+    on_provision: ProvisionCallback | None = None,
     on_download: Callable[[DownloadProgress], object] | None = None,
 ) -> _Opening:
     """Starts a session for asyncio: `await ggen.open_async()`, or `async with ggen.open_async() as g`.
-    Takes the options of `open`; `on_download` runs on the event loop. Cancelling the task stops
+    Takes the options of `open`; `on_download` and `on_provision` run on the event loop. Cancelling the task stops
     the download and the start."""
     return _Opening(
         _Options(
@@ -780,6 +898,8 @@ def open_async(
             civitai_token=civitai_token,
             url=url,
             api_key=api_key,
+            runpod=runpod,
+            on_provision=on_provision,
             on_download=on_download,
         )
     )
@@ -871,6 +991,97 @@ def devices(
         download=download,
         on_download=on_download,
     )
+
+
+def instances(
+    *,
+    runpod_api_key: str | None = None,
+    binary_dir: PathLike | None = None,
+    prune_binaries: bool = True,
+    download: bool = True,
+    on_download: Callable[[DownloadProgress], object] | None = None,
+) -> list[Instance]:
+    """The instances that sessions started on GPU clouds, as `ggen instances list`.
+
+    - `runpod_api_key`: defaults to the `RUNPOD_API_KEY` environment variable.
+    """
+    return _instances_command(["list"], runpod_api_key, binary_dir, prune_binaries, download, on_download)
+
+
+def stop_instances(
+    *,
+    names: Sequence[str] | None = None,
+    force: bool = False,
+    runpod_api_key: str | None = None,
+    binary_dir: PathLike | None = None,
+    prune_binaries: bool = True,
+    download: bool = True,
+    on_download: Callable[[DownloadProgress], object] | None = None,
+) -> list[Instance]:
+    """Stops the instances no session or job uses, or every one with `force`, as `ggen instances stop`,
+    and returns those it stopped.
+
+    - `names`: the names to stop. Defaults to every instance.
+    - `force`: stops instances with queued or running jobs too.
+    - `runpod_api_key`: defaults to the `RUNPOD_API_KEY` environment variable.
+    """
+    names = [] if names is None else list(names)
+    for name in names:
+        _check_name(name, "names")
+    args = ["stop", "--force"] if force else ["stop"]
+    return _instances_command([*args, "--", *names], runpod_api_key, binary_dir, prune_binaries, download, on_download)
+
+
+def _instances_command(
+    args: list[str],
+    runpod_api_key: str | None,
+    binary_dir: PathLike | None,
+    prune_binaries: bool,
+    download: bool,
+    on_download: Callable[[DownloadProgress], object] | None,
+) -> list[Instance]:
+    resolved = binary.resolve(
+        binary_dir=os.fspath(binary_dir) if binary_dir is not None else None,
+        prune_binaries=prune_binaries,
+        backend=binary.relay_backend(),
+        download=download,
+        on_download=on_download,
+    )
+    env = child_environ()
+    if runpod_api_key is not None:
+        env["RUNPOD_API_KEY"] = runpod_api_key
+    return [
+        Instance(
+            provider=i["provider"],
+            id=i["id"],
+            name=i["name"],
+            gpu=i["gpu"],
+            status=i["status"],
+            created_at=i["createdAt"],
+            jobs=i.get("jobs"),
+        )
+        for i in json.loads(_run(resolved.path, ["instances", *args], env))
+    ]
+
+
+def _run(path: str, args: list[str], env: Mapping[str, str]) -> str:
+    """Runs `path` and gives its stdout, or raises the error it printed there."""
+    command = " ".join([path, *args])
+    try:
+        completed = subprocess.run([path, *args], input=b"", capture_output=True, env=env, check=False)
+    except OSError as e:
+        raise GGenError("PROCESS_EXITED", f"{command}: {e}") from e
+    stdout = completed.stdout.decode("utf-8", "replace")
+    if completed.returncode == 0:
+        return stdout
+    stderr = completed.stderr.decode("utf-8", "replace")[-8192:]
+    try:
+        printed = json.loads(stdout)
+    except ValueError:
+        printed = None
+    if isinstance(printed, dict) and isinstance(printed.get("error"), dict):
+        raise GGenError.from_detail(printed["error"], stderr=stderr)
+    raise GGenError("PROCESS_EXITED", f"{command} exited with {completed.returncode}", stderr=stderr)
 
 
 def bundle(
