@@ -13,28 +13,29 @@ namespace GGen;
 /// </summary>
 public enum GGenErrorCode
 {
-    InputInvalid,
-    Unsupported,
-    ModelUnavailable,
-    NotFound,
-    JobConflict,
-    Unauthorized,
-    PayloadTooLarge,
-    RequestTimeout,
-    OutOfMemory,
-    Cancelled,
-    VersionMismatch,
-    ProviderFailed,
-    ServerStopping,
-    Internal,
-    BinaryUnavailable,
-    ProcessExited,
+    Internal = 0,
+    InputInvalid = 1,
+    Unsupported = 2,
+    ModelUnavailable = 3,
+    NotFound = 4,
+    JobConflict = 5,
+    Unauthorized = 6,
+    PayloadTooLarge = 7,
+    RequestTimeout = 8,
+    OutOfMemory = 9,
+    Cancelled = 10,
+    VersionMismatch = 11,
+    BinaryUnavailable = 12,
+    ProcessExited = 13,
+    ProviderFailed = 14,
+    ServerStopping = 15,
 }
 
 internal static class ErrorCodes
 {
     public static string Name(GGenErrorCode code) => code switch
     {
+        GGenErrorCode.Internal => "INTERNAL",
         GGenErrorCode.InputInvalid => "INPUT_INVALID",
         GGenErrorCode.Unsupported => "UNSUPPORTED",
         GGenErrorCode.ModelUnavailable => "MODEL_UNAVAILABLE",
@@ -46,17 +47,17 @@ internal static class ErrorCodes
         GGenErrorCode.OutOfMemory => "OUT_OF_MEMORY",
         GGenErrorCode.Cancelled => "CANCELLED",
         GGenErrorCode.VersionMismatch => "VERSION_MISMATCH",
-        GGenErrorCode.ProviderFailed => "PROVIDER_FAILED",
-        GGenErrorCode.ServerStopping => "SERVER_STOPPING",
-        GGenErrorCode.Internal => "INTERNAL",
         GGenErrorCode.BinaryUnavailable => "BINARY_UNAVAILABLE",
         GGenErrorCode.ProcessExited => "PROCESS_EXITED",
+        GGenErrorCode.ProviderFailed => "PROVIDER_FAILED",
+        GGenErrorCode.ServerStopping => "SERVER_STOPPING",
         _ => "INTERNAL",
     };
 
     /// <summary>The code of <paramref name="name"/>, <see cref="GGenErrorCode.Internal"/> for one this package does not know.</summary>
     public static GGenErrorCode Parse(string name) => name switch
     {
+        "INTERNAL" => GGenErrorCode.Internal,
         "INPUT_INVALID" => GGenErrorCode.InputInvalid,
         "UNSUPPORTED" => GGenErrorCode.Unsupported,
         "MODEL_UNAVAILABLE" => GGenErrorCode.ModelUnavailable,
@@ -68,11 +69,10 @@ internal static class ErrorCodes
         "OUT_OF_MEMORY" => GGenErrorCode.OutOfMemory,
         "CANCELLED" => GGenErrorCode.Cancelled,
         "VERSION_MISMATCH" => GGenErrorCode.VersionMismatch,
-        "PROVIDER_FAILED" => GGenErrorCode.ProviderFailed,
-        "SERVER_STOPPING" => GGenErrorCode.ServerStopping,
-        "INTERNAL" => GGenErrorCode.Internal,
         "BINARY_UNAVAILABLE" => GGenErrorCode.BinaryUnavailable,
         "PROCESS_EXITED" => GGenErrorCode.ProcessExited,
+        "PROVIDER_FAILED" => GGenErrorCode.ProviderFailed,
+        "SERVER_STOPPING" => GGenErrorCode.ServerStopping,
         _ => GGenErrorCode.Internal,
     };
 }

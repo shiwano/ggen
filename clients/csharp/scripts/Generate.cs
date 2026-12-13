@@ -26,6 +26,30 @@ static class Generator
         ["video"] = "GGenVideo",
     };
 
+    /// <summary>
+    /// The value of each <c>GGenErrorCode</c> is its index here, so that a caller compiled
+    /// against an older package reads the same code. Append a new code; never reorder or remove one.
+    /// </summary>
+    static readonly string[] ErrorCodeValues =
+    [
+        "INTERNAL",
+        "INPUT_INVALID",
+        "UNSUPPORTED",
+        "MODEL_UNAVAILABLE",
+        "NOT_FOUND",
+        "JOB_CONFLICT",
+        "UNAUTHORIZED",
+        "PAYLOAD_TOO_LARGE",
+        "REQUEST_TIMEOUT",
+        "OUT_OF_MEMORY",
+        "CANCELLED",
+        "VERSION_MISMATCH",
+        "BINARY_UNAVAILABLE",
+        "PROCESS_EXITED",
+        "PROVIDER_FAILED",
+        "SERVER_STOPPING",
+    ];
+
     public static string Generate(JsonElement schemas)
     {
         var b = new StringBuilder();
@@ -42,8 +66,13 @@ static class Generator
 
             """);
 
-        var codes = schemas.GetProperty("ErrorCode").GetProperty("enum").EnumerateArray().Select(c => c.GetString()!)
-            .Concat(["BINARY_UNAVAILABLE", "PROCESS_EXITED"]).ToList();
+        var known = schemas.GetProperty("ErrorCode").GetProperty("enum").EnumerateArray().Select(c => c.GetString()!)
+            .Concat(["BINARY_UNAVAILABLE", "PROCESS_EXITED"]).ToHashSet();
+        if (known.FirstOrDefault(code => !ErrorCodeValues.Contains(code)) is { } missing)
+        {
+            throw new InvalidOperationException($"{missing}: append it to ErrorCodeValues in scripts/Generate.cs");
+        }
+        var codes = ErrorCodeValues.Where(known.Contains).ToList();
         b.Append("""
             /// <summary>
             /// The kind of a <see cref="GGenException"/>: one of the server's error codes,
@@ -55,7 +84,7 @@ static class Generator
             """);
         foreach (var code in codes)
         {
-            b.Append($"    {Pascal(code.ToLowerInvariant(), '_')},\n");
+            b.Append($"    {Pascal(code.ToLowerInvariant(), '_')} = {Array.IndexOf(ErrorCodeValues, code)},\n");
         }
         b.Append("}\n\ninternal static class ErrorCodes\n{\n    public static string Name(GGenErrorCode code) => code switch\n    {\n");
         foreach (var code in codes)
