@@ -373,12 +373,26 @@ final class Binary
     }
 
     /**
-     * Runs `binary` with `args` and returns its stdout. Once `cancellation` is cancelled, the process
-     * is killed and `CANCELLED` is thrown.
+     * The environment of this process without `GGEN_API_KEY`, with `env` over it.
      *
-     * @param list<string> $args
+     * @param array<string, string> $env
+     *
+     * @return array<string, string>
      */
-    public static function run(string $binary, array $args, ?Cancellation $cancellation = null): string
+    public static function environment(array $env): array
+    {
+        return [...array_filter(getenv(), static fn(string $name): bool => strtoupper($name) !== 'GGEN_API_KEY', ARRAY_FILTER_USE_KEY), ...$env];
+    }
+
+    /**
+     * Runs `binary` with `args` and returns its stdout. Once `cancellation` is cancelled, the process
+     * is killed and `CANCELLED` is thrown. With `env`, the process gets `environment(env)`, and the
+     * error it prints to stdout as `{"error": ...}` when it fails is thrown.
+     *
+     * @param list<string>               $args
+     * @param array<string, string>|null $env
+     */
+    public static function run(string $binary, array $args, ?Cancellation $cancellation = null, ?array $env = null): string
     {
         $command = implode(' ', [$binary, ...$args]);
         $stdout = tempnam(sys_get_temp_dir(), 'ggen-out-');
@@ -392,7 +406,7 @@ final class Binary
                 [0 => ['pipe', 'r'], 1 => ['file', $stdout, 'w'], 2 => ['file', $stderr, 'w']],
                 $pipes,
                 null,
-                null,
+                $env === null ? null : self::environment($env),
                 ['bypass_shell' => true],
             );
             if (!\is_resource($process)) {
@@ -402,6 +416,10 @@ final class Binary
             $status = $cancellation === null ? proc_close($process) : self::wait($process, $command, $cancellation);
             if ($status !== 0) {
                 $tail = substr((string) @file_get_contents($stderr), -8192);
+                $printed = $env === null ? null : Json::decode((string) @file_get_contents($stdout));
+                if (\is_array($printed['error'] ?? null)) {
+                    throw GGenException::fromDetail($printed['error'], stderr: $tail);
+                }
                 throw new GGenException('PROCESS_EXITED', "{$command} exited with {$status}", stderr: $tail);
             }
 

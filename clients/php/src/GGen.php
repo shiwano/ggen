@@ -32,7 +32,7 @@ final class GGen
 
     /**
      * Starts a session. With `url`, jobs are relayed to that `ggen serve` through the CPU binary,
-     * Metal's on macOS arm64.
+     * Metal's on macOS arm64; with `runpod`, likewise to a `ggen serve` on a Runpod Pod it starts.
      *
      * @param string|list<string>|null                $modelDir      `--model-dir`; defaults to the binary's default
      * @param string|null                             $binaryDir     the binaries go to `<binaryDir>/<Version::SERVER>`;
@@ -43,13 +43,17 @@ final class GGen
      * @param bool                                    $download      `false` downloads neither the binary nor weights; with
      *                                                               `url`, only the binary
      * @param string|null                             $engine        `fake` runs jobs without an engine or weights
-     * @param string|null                             $hfToken       passed to the process as `HF_TOKEN`
+     * @param string|null                             $hfToken       passed to the process, or with `runpod` to the Pod,
+     *                                                               as `HF_TOKEN`
      * @param string|null                             $url           the `ggen serve` to relay jobs to
      * @param string|null                             $apiKey        the API key of `url`
      * @param (callable(DownloadProgress): void)|null $onDownload    called while the binary downloads
      * @param bool                                    $pruneBinaries `false` keeps the other versions' directories in
      *                                                               `binaryDir` after downloading a binary
-     * @param string|null                             $civitaiToken  passed to the process as `CIVITAI_TOKEN`
+     * @param string|null                             $civitaiToken  passed to the process, or with `runpod` to the Pod,
+     *                                                               as `CIVITAI_TOKEN`
+     * @param (callable(Provision): void)|null        $onProvision   with `runpod`, called until the Pod's server answers;
+     *                                                               an exception it throws ends the session and is rethrown
      */
     public static function open(
         string|array|null $modelDir = null,
@@ -64,26 +68,47 @@ final class GGen
         ?callable $onDownload = null,
         bool $pruneBinaries = true,
         ?string $civitaiToken = null,
+        ?Runpod $runpod = null,
+        ?callable $onProvision = null,
     ): self {
-        $relay = $url !== null;
-        $misplaced = $relay
-            ? array_keys(array_filter(
-                ['modelDir' => $modelDir, 'backend' => $backend, 'device' => $device, 'hfToken' => $hfToken, 'civitaiToken' => $civitaiToken, 'engine' => $engine],
-                static fn(mixed $value): bool => $value !== null,
-            ))
-            : ($apiKey === null ? [] : ['apiKey']);
+        $mode = $runpod !== null ? 'runpod' : ($url !== null ? 'url' : 'local');
+        $options = [
+            'url' => $url,
+            'apiKey' => $apiKey,
+            'modelDir' => $modelDir,
+            'backend' => $backend,
+            'device' => $device,
+            'hfToken' => $hfToken,
+            'civitaiToken' => $civitaiToken,
+            'engine' => $engine,
+            'onProvision' => $onProvision,
+        ];
+        $keys = [
+            'local' => ['apiKey', 'onProvision'],
+            'url' => ['modelDir', 'backend', 'device', 'hfToken', 'civitaiToken', 'engine', 'onProvision'],
+            'runpod' => ['url', 'apiKey', 'modelDir', 'backend', 'device', 'engine'],
+        ][$mode];
+        $misplaced = [];
+        foreach ($keys as $key) {
+            if ($options[$key] !== null) {
+                $misplaced[] = $key;
+            }
+        }
         if ($misplaced !== []) {
-            throw new GGenException(
-                'INPUT_INVALID',
-                implode(', ', $misplaced) . ': only ' . ($relay ? 'without' : 'with') . ' url',
-                $misplaced[0],
-            );
+            $where = ['local' => 'with url or runpod', 'url' => 'without url', 'runpod' => 'without runpod'][$mode];
+            throw new GGenException('INPUT_INVALID', implode(', ', $misplaced) . ": only {$where}", $misplaced[0]);
         }
         if ($apiKey === '') {
             throw new GGenException('INPUT_INVALID', 'apiKey: empty', 'apiKey');
         }
-        $resolved = Binary::resolve($binaryDir, $relay ? Binary::relayBackend() : $backend, $download, $onDownload, pruneBinaries: $pruneBinaries);
+        if ($runpod !== null) {
+            self::checkRunpod($runpod);
+        }
+        $resolved = Binary::resolve($binaryDir, $mode === 'local' ? $backend : Binary::relayBackend(), $download, $onDownload, pruneBinaries: $pruneBinaries);
         $env = [];
+        if ($runpod !== null) {
+            return new self(Session::start($resolved['path'], self::runpodArgs($runpod, $hfToken, $civitaiToken, $env), $env, $onProvision));
+        }
         if ($url !== null) {
             $args = ['--url', $url];
             if ($apiKey !== null) {
@@ -140,6 +165,47 @@ final class GGen
         }
 
         return GGenServer::start($resolved['path'], $resolved['backend'], $args, $env);
+    }
+
+    /**
+     * The instances that sessions started on GPU clouds, as `ggen instances list`.
+     *
+     * @param string|null                             $runpodApiKey defaults to the `RUNPOD_API_KEY` environment variable
+     * @param (callable(DownloadProgress): void)|null $onDownload
+     *
+     * @return list<Instance>
+     */
+    public static function instances(?string $runpodApiKey = null, ?string $binaryDir = null, bool $download = true, ?callable $onDownload = null, bool $pruneBinaries = true): array
+    {
+        return self::instancesCommand(['list'], $runpodApiKey, $binaryDir, $download, $onDownload, $pruneBinaries);
+    }
+
+    /**
+     * Stops the instances no session or job uses, or every one with `force`, as `ggen instances stop`,
+     * and returns those it stopped.
+     *
+     * @param list<string>|null                       $names        the names to stop; defaults to every instance
+     * @param bool                                    $force        stops instances with queued or running jobs too
+     * @param string|null                             $runpodApiKey defaults to the `RUNPOD_API_KEY` environment variable
+     * @param (callable(DownloadProgress): void)|null $onDownload
+     *
+     * @return list<Instance>
+     */
+    public static function stopInstances(
+        ?array $names = null,
+        bool $force = false,
+        ?string $runpodApiKey = null,
+        ?string $binaryDir = null,
+        bool $download = true,
+        ?callable $onDownload = null,
+        bool $pruneBinaries = true,
+    ): array {
+        foreach ($names ?? [] as $name) {
+            self::checkName($name, 'names');
+        }
+        $args = $force ? ['stop', '--force'] : ['stop'];
+
+        return self::instancesCommand([...$args, '--', ...$names ?? []], $runpodApiKey, $binaryDir, $download, $onDownload, $pruneBinaries);
     }
 
     /**
@@ -325,6 +391,84 @@ final class GGen
         $this->session->submit($job, $request);
 
         return $this->session->wait($job);
+    }
+
+    /**
+     * @param list<string>                            $args
+     * @param (callable(DownloadProgress): void)|null $onDownload
+     *
+     * @return list<Instance>
+     */
+    private static function instancesCommand(array $args, ?string $runpodApiKey, ?string $binaryDir, bool $download, ?callable $onDownload, bool $pruneBinaries): array
+    {
+        $resolved = Binary::resolve($binaryDir, Binary::relayBackend(), $download, $onDownload, pruneBinaries: $pruneBinaries);
+        $env = $runpodApiKey === null ? [] : ['RUNPOD_API_KEY' => $runpodApiKey];
+        $parsed = Json::decode(Binary::run($resolved['path'], ['instances', ...$args], env: $env));
+        if ($parsed === null || !array_is_list($parsed)) {
+            throw new GGenException('INTERNAL', 'ggen instances printed no list');
+        }
+        $instances = [];
+        foreach ($parsed as $instance) {
+            if (\is_array($instance)) {
+                $instances[] = Instance::from($instance);
+            }
+        }
+
+        return $instances;
+    }
+
+    private static function checkName(mixed $name, string $field): void
+    {
+        if (!\is_string($name) || preg_match('/^[a-z0-9-]{1,32}\z/', $name) !== 1) {
+            throw new GGenException('INPUT_INVALID', "{$field}: expected 1 to 32 of a-z, 0-9 and -", $field);
+        }
+    }
+
+    private static function checkRunpod(Runpod $runpod): void
+    {
+        $gpus = (array) $runpod->gpu;
+        if ($gpus === [] || \in_array('', $gpus, true)) {
+            throw new GGenException('INPUT_INVALID', 'runpod.gpu: expected GPU IDs', 'runpod.gpu');
+        }
+        if ($runpod->name !== null) {
+            self::checkName($runpod->name, 'runpod.name');
+        }
+        foreach (['containerDisk' => 1, 'unusedTimeout' => 60] as $field => $least) {
+            $value = $runpod->{$field};
+            if ($value !== null && $value < $least) {
+                throw new GGenException('INPUT_INVALID', "runpod.{$field}: expected an integer of at least {$least}", "runpod.{$field}");
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string> $env
+     *
+     * @return list<string>
+     */
+    private static function runpodArgs(Runpod $runpod, ?string $hfToken, ?string $civitaiToken, array &$env): array
+    {
+        $args = ['--runpod-name=' . ($runpod->name ?? bin2hex(random_bytes(8)))];
+        foreach ((array) $runpod->gpu as $gpu) {
+            $args[] = "--runpod-gpu={$gpu}";
+        }
+        if ($runpod->containerDisk !== null) {
+            $args[] = "--runpod-container-disk={$runpod->containerDisk}";
+        }
+        if ($runpod->unusedTimeout !== null) {
+            $args[] = "--runpod-unused-timeout={$runpod->unusedTimeout}";
+        }
+        if ($runpod->apiKey !== null) {
+            $env['RUNPOD_API_KEY'] = $runpod->apiKey;
+        }
+        if ($hfToken !== null) {
+            $env['HF_TOKEN'] = $hfToken;
+        }
+        if ($civitaiToken !== null) {
+            $env['CIVITAI_TOKEN'] = $civitaiToken;
+        }
+
+        return $args;
     }
 
     /**

@@ -45,6 +45,25 @@ The server must be the version `GGen\Version::SERVER` names. The binary the pack
 
 The operations, progress, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
 
+## On a rented GPU
+
+With `runpod`, `GGen::open()` starts the server on a [Runpod](https://github.com/shiwano/ggen/blob/main/docs/providers/runpod.md) Pod rented with your own account, relays the session to it through the CPU binary, Metal on macOS, and stops the Pod when the session closes. The API key is `RUNPOD_API_KEY` or `apiKey`.
+
+```php
+use GGen\GGen;
+use GGen\Provision;
+use GGen\Runpod;
+
+$ggen = GGen::open(
+    runpod: new Runpod(gpu: ['NVIDIA A40', 'NVIDIA L40S']),
+    onProvision: fn(Provision $p) => print("{$p->status} {$p->elapsedMs}\n"),
+);
+```
+
+The Pod runs the `cuda` image of the version the package pins and downloads the weights it needs, with `hfToken` and `civitaiToken` passed when set. Sessions given the same `name` share a Pod, and the last one to close stops it. If the process is killed, the Pod stops once no one has used it for `unusedTimeout` seconds (300 by default, at least 60).
+
+`GGen::instances()` lists the instances ggen started, and `GGen::stopInstances()` stops those not in use, or every one with `force: true`.
+
 ## License
 
 [MIT](https://github.com/shiwano/ggen/blob/main/LICENSE)

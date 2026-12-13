@@ -6,6 +6,7 @@ namespace GGen\Internal;
 
 use GGen\GGenException;
 use GGen\LogRecord;
+use GGen\Provision;
 
 /**
  * One `ggen session` process and the JSON lines exchanged with it. It is read only while
@@ -36,6 +37,8 @@ final class Session
     private bool $eof = false;
     private bool $ready = false;
     private ?GGenException $startError = null;
+    /** What `onProvision` threw; the session is ending. */
+    private ?\Throwable $provisionError = null;
     /** @var array<string, Job> */
     private array $jobs = [];
     /** @var array<string, array<mixed>|GGenException|false> */
@@ -48,12 +51,13 @@ final class Session
     public readonly int $pid;
 
     /**
-     * @param list<string>          $args
-     * @param array<string, string> $env
+     * @param list<string>                     $args
+     * @param array<string, string>            $env
+     * @param (callable(Provision): void)|null $onProvision
      */
-    public static function start(string $binary, array $args, array $env): self
+    public static function start(string $binary, array $args, array $env, ?callable $onProvision = null): self
     {
-        $session = new self($binary, $args, $env);
+        $session = new self($binary, $args, $env, $onProvision);
         try {
             $error = $session->awaitReady();
         } catch (\Throwable $e) {
@@ -70,10 +74,11 @@ final class Session
     }
 
     /**
-     * @param list<string>          $args
-     * @param array<string, string> $env
+     * @param list<string>                     $args
+     * @param array<string, string>            $env
+     * @param (callable(Provision): void)|null $onProvision
      */
-    private function __construct(private readonly string $binary, array $args, array $env)
+    private function __construct(private readonly string $binary, array $args, array $env, private readonly mixed $onProvision)
     {
         if (Paths::windows()) {
             // stream_select does not take the pipes of a process on Windows.
@@ -86,13 +91,12 @@ final class Session
         } else {
             $stderr = ['pipe', 'w'];
         }
-        $environment = [...array_filter(getenv(), static fn(string $name): bool => strtoupper($name) !== 'GGEN_API_KEY', ARRAY_FILTER_USE_KEY), ...$env];
         $process = @proc_open(
             [$binary, 'session', ...$args],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $stderr],
             $pipes,
             null,
-            $environment,
+            Binary::environment($env),
             ['bypass_shell' => true, 'blocking_pipes' => true],
         );
         if (!\is_resource($process)) {
@@ -243,10 +247,13 @@ final class Session
         }
     }
 
-    private function awaitReady(): ?GGenException
+    private function awaitReady(): ?\Throwable
     {
-        while (!$this->ready && $this->startError === null && !$this->eof) {
+        while (!$this->ready && $this->startError === null && $this->provisionError === null && !$this->eof) {
             $this->pump();
+        }
+        if ($this->provisionError !== null) {
+            return $this->provisionError;
         }
         if ($this->ready) {
             return null;
@@ -393,7 +400,9 @@ final class Session
             return;
         }
         $type = $message['type'] ?? null;
-        if ($type === 'ready') {
+        if ($type === 'provision') {
+            $this->provision($message);
+        } elseif ($type === 'ready') {
             $this->ready = true;
             $health = \is_array($message['health'] ?? null) ? $message['health'] : [];
             $backend = $health['backend'] ?? null;
@@ -401,6 +410,24 @@ final class Session
         } elseif ($type === 'error' && $this->startError === null) {
             $error = \is_array($message['error'] ?? null) ? $message['error'] : [];
             $this->startError = GGenException::fromDetail($error, stderr: $this->stderr());
+        }
+    }
+
+    /**
+     * A callback that throws ends the session, and `start` throws its exception.
+     *
+     * @param array<mixed> $message
+     */
+    private function provision(array $message): void
+    {
+        if ($this->onProvision === null || $this->provisionError !== null) {
+            return;
+        }
+        try {
+            ($this->onProvision)(Provision::from($message));
+        } catch (\Throwable $e) {
+            $this->provisionError = $e;
+            $this->closeStdin();
         }
     }
 
