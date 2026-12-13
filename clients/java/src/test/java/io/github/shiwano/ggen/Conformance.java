@@ -39,6 +39,18 @@ final class Conformance {
       if ("number".equals(expected.path("$type").asText(null))) {
         return actual != null && actual.isNumber() ? null : path + ": want a number, got " + actual;
       }
+      JsonNode suffix = expected.get("$suffix");
+      if (suffix != null && suffix.isArray()) {
+        if (actual == null || !actual.isArray() || actual.size() < suffix.size()) {
+          return path + ": want an array ending with " + suffix + ", got " + actual;
+        }
+        for (int i = 0; i < suffix.size(); i++) {
+          if (!suffix.get(i).equals(actual.get(actual.size() - suffix.size() + i))) {
+            return path + ": want an array ending with " + suffix + ", got " + actual;
+          }
+        }
+        return null;
+      }
       if (actual == null || !actual.isObject()) {
         return path + ": want an object, got " + actual;
       }

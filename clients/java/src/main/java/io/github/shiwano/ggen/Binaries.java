@@ -305,13 +305,29 @@ final class Binaries {
    * PROCESS_EXITED}, as is an exit with a failure, marked as exited.
    */
   static byte[] run(Path binary, List<String> args) throws InterruptedException {
+    return run(binary, args, null);
+  }
+
+  /**
+   * Runs {@code binary} as {@link #run(Path, List)}, without the caller's {@code GGEN_API_KEY} and
+   * with {@code env} added when it is not null; an {@code error} it prints to stdout on a failure
+   * is thrown as that error.
+   */
+  static byte[] run(Path binary, List<String> args, Map<String, String> env)
+      throws InterruptedException {
     List<String> command = new ArrayList<>();
     command.add(binary.toString());
     command.addAll(args);
     String line = String.join(" ", command);
     Process process;
     try {
-      process = new ProcessBuilder(command).redirectInput(ProcessBuilder.Redirect.PIPE).start();
+      ProcessBuilder builder =
+          new ProcessBuilder(command).redirectInput(ProcessBuilder.Redirect.PIPE);
+      if (env != null) {
+        builder.environment().remove("GGEN_API_KEY");
+        builder.environment().putAll(env);
+      }
+      process = builder.start();
     } catch (IOException e) {
       throw new GGenException(GGenErrorCode.PROCESS_EXITED, line + ": " + describe(e));
     }
@@ -347,13 +363,25 @@ final class Binaries {
       if (status != 0) {
         byte[] tail = stderr.toByteArray();
         int from = Math.max(0, tail.length - 8192);
+        String stderrTail = new String(tail, from, tail.length - from, StandardCharsets.UTF_8);
+        if (env != null) {
+          JsonNode printed;
+          try {
+            printed = Json.MAPPER.readTree(stdout);
+          } catch (IOException ignored) {
+            printed = null;
+          }
+          if (printed != null && printed.path("error").isObject()) {
+            throw Session.errorOf(printed.get("error"), null, stderrTail);
+          }
+        }
         GGenException e =
             new GGenException(
                 GGenErrorCode.PROCESS_EXITED,
                 line + " exited with " + status,
                 null,
                 null,
-                new String(tail, from, tail.length - from, StandardCharsets.UTF_8));
+                stderrTail);
         e.exited = true;
         throw e;
       }

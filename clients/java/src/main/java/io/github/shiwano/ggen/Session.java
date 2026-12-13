@@ -18,6 +18,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Consumer;
 
 /** One {@code ggen session} process and the JSON lines exchanged with it. */
 final class Session {
@@ -33,6 +34,7 @@ final class Session {
   private final CompletableFuture<Void> ready = new CompletableFuture<>();
   private final CompletableFuture<Void> done = new CompletableFuture<>();
   private final Thread stderrReader;
+  private final Consumer<GGenProvision> onProvision;
   private volatile GGenBackend backend;
 
   private final Object lock = new Object();
@@ -71,9 +73,10 @@ final class Session {
     }
   }
 
-  private Session(Path binary, Process process) {
+  private Session(Path binary, Process process, Consumer<GGenProvision> onProvision) {
     this.binary = binary;
     this.process = process;
+    this.onProvision = onProvision;
     this.stderrReader =
         Thread.ofPlatform()
             .daemon()
@@ -82,6 +85,21 @@ final class Session {
   }
 
   static Session start(Path binary, List<String> args, Map<String, String> env)
+      throws InterruptedException {
+    return start(binary, args, env, null, false);
+  }
+
+  /**
+   * Starts a session; what {@code onProvision} throws fails the start and ends the input. With
+   * {@code provisioned}, an interrupt ends the input and waits for the exit, so the process stops
+   * its instance.
+   */
+  static Session start(
+      Path binary,
+      List<String> args,
+      Map<String, String> env,
+      Consumer<GGenProvision> onProvision,
+      boolean provisioned)
       throws InterruptedException {
     List<String> command = new ArrayList<>();
     command.add(binary.toString());
@@ -96,7 +114,7 @@ final class Session {
     } catch (IOException e) {
       throw new GGenException(GGenErrorCode.PROCESS_EXITED, binary + ": " + Binaries.describe(e));
     }
-    Session s = new Session(binary, process);
+    Session s = new Session(binary, process, onProvision);
     Thread.ofPlatform().daemon().name("ggen-session-writer").start(s::write);
     Thread.ofPlatform().daemon().name("ggen-session-reader").start(s::read);
     try {
@@ -104,10 +122,15 @@ final class Session {
       return s;
     } catch (ExecutionException e) {
       s.close();
-      throw (GGenException) e.getCause();
+      throw GGen.rethrow(e.getCause());
     } catch (InterruptedException e) {
-      process.destroyForcibly();
+      if (!provisioned) {
+        process.destroyForcibly();
+        s.close();
+        throw e;
+      }
       s.close();
+      Thread.interrupted();
       throw e;
     }
   }
@@ -171,6 +194,8 @@ final class Session {
         String type = Json.text(e, "type");
         if (isReady) {
           receive(e, type);
+        } else if ("provision".equals(type)) {
+          provision(e);
         } else if ("ready".equals(type)) {
           isReady = true;
           backend = GGenBackend.of(Json.text(e.get("health"), "backend"));
@@ -184,6 +209,20 @@ final class Session {
       // the process exited
     } finally {
       exited();
+    }
+  }
+
+  private void provision(JsonNode e) {
+    if (onProvision == null || ready.isDone()) {
+      return;
+    }
+    try {
+      onProvision.accept(
+          new GGenProvision(
+              Json.text(e, "name"), Json.text(e, "status"), e.path("elapsedMs").asLong()));
+    } catch (Throwable t) {
+      ready.completeExceptionally(t);
+      endInput();
     }
   }
 

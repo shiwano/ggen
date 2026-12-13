@@ -1,8 +1,12 @@
 package io.github.shiwano.ggen;
 
+import java.util.function.Consumer;
+
 /** The options of {@link GGen#open}. */
 public final class GGenOptions extends LocalOptions<GGenOptions> {
   String url;
+  GGenRunpodOptions runpod;
+  Consumer<GGenProvision> onProvision;
 
   /** The defaults. */
   public GGenOptions() {}
@@ -24,6 +28,24 @@ public final class GGenOptions extends LocalOptions<GGenOptions> {
   /** Sets the API key of the server of {@link #url}. */
   public GGenOptions apiKey(String apiKey) {
     this.apiKey = apiKey;
+    return this;
+  }
+
+  /**
+   * Relays jobs to a {@code ggen serve} on a Runpod Pod it starts, through the CPU binary, Metal's
+   * on macOS arm64. The tokens are passed to the Pod.
+   */
+  public GGenOptions runpod(GGenRunpodOptions runpod) {
+    this.runpod = runpod;
+    return this;
+  }
+
+  /**
+   * Calls {@code onProvision} until the Pod of {@link #runpod} answers; what it throws fails {@link
+   * GGen#open}.
+   */
+  public GGenOptions onProvision(Consumer<GGenProvision> onProvision) {
+    this.onProvision = onProvision;
     return this;
   }
 }

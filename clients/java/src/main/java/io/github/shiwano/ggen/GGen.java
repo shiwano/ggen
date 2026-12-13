@@ -2,8 +2,10 @@ package io.github.shiwano.ggen;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,12 +15,15 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 /**
  * A {@code ggen session} process, which {@link #open} downloads on first use. It lives until {@link
  * #close}.
  */
 public final class GGen implements AutoCloseable {
+  private static final Pattern NAME = Pattern.compile("^[a-z0-9-]{1,32}$");
+
   private final Session session;
   private final KeepAlive keepAlive = new KeepAlive();
   private final Moves moves = new Moves();
@@ -39,41 +44,59 @@ public final class GGen implements AutoCloseable {
    * @throws InterruptedException if the thread is interrupted
    */
   public static GGen open(GGenOptions options) throws InterruptedException {
-    boolean relay = options.url != null;
+    String mode = options.runpod != null ? "runpod" : options.url != null ? "url" : "local";
+    Map<String, Boolean> set = new LinkedHashMap<>();
+    set.put("url", options.url != null);
+    set.put("apiKey", options.apiKey != null);
+    set.put("modelDir", options.modelDirs != null);
+    set.put("backend", options.backend != null);
+    set.put("device", options.device != null);
+    set.put("hfToken", options.hfToken != null);
+    set.put("civitaiToken", options.civitaiToken != null);
+    set.put("engine", options.engine != null);
+    set.put("onProvision", options.onProvision != null);
+    List<String> refused =
+        switch (mode) {
+          case "runpod" -> List.of("url", "apiKey", "modelDir", "backend", "device", "engine");
+          case "url" ->
+              List.of(
+                  "modelDir",
+                  "backend",
+                  "device",
+                  "hfToken",
+                  "civitaiToken",
+                  "engine",
+                  "onProvision");
+          default -> List.of("apiKey", "onProvision");
+        };
     List<String> misplaced = new ArrayList<>();
-    if (relay) {
-      if (options.modelDirs != null) {
-        misplaced.add("modelDir");
+    for (Map.Entry<String, Boolean> option : set.entrySet()) {
+      if (option.getValue() && refused.contains(option.getKey())) {
+        misplaced.add(option.getKey());
       }
-      if (options.backend != null) {
-        misplaced.add("backend");
-      }
-      if (options.device != null) {
-        misplaced.add("device");
-      }
-      if (options.hfToken != null) {
-        misplaced.add("hfToken");
-      }
-      if (options.civitaiToken != null) {
-        misplaced.add("civitaiToken");
-      }
-      if (options.engine != null) {
-        misplaced.add("engine");
-      }
-    } else if (options.apiKey != null) {
-      misplaced.add("apiKey");
     }
     if (!misplaced.isEmpty()) {
+      String where =
+          switch (mode) {
+            case "runpod" -> "without runpod";
+            case "url" -> "without url";
+            default -> "with url or runpod";
+          };
       throw GGenException.invalid(
-          misplaced.get(0),
-          String.join(", ", misplaced) + ": only " + (relay ? "without" : "with") + " url");
+          misplaced.get(0), String.join(", ", misplaced) + ": only " + where);
+    }
+    if (options.runpod != null) {
+      checkRunpod(options.runpod);
     }
 
+    boolean relay = !mode.equals("local");
     GGenBackend backend = relay ? Binaries.relayBackend(Binaries.platform()) : options.backend;
     Resolver.Resolved resolved = Resolver.resolve(options.binary(), backend);
     List<String> args = new ArrayList<>();
-    Map<String, String> env = new HashMap<>();
-    if (relay) {
+    Map<String, String> env = new HashMap<>(options.env);
+    if (options.runpod != null) {
+      runpodArgs(options, args, env);
+    } else if (relay) {
       args.add("--url");
       args.add(options.url);
       if (options.apiKey != null) {
@@ -82,7 +105,134 @@ public final class GGen implements AutoCloseable {
     } else {
       options.localArgs(resolved.backend(), args, env);
     }
-    return new GGen(Session.start(resolved.path(), args, env));
+    return new GGen(
+        Session.start(resolved.path(), args, env, options.onProvision, options.runpod != null));
+  }
+
+  private static void runpodArgs(GGenOptions options, List<String> args, Map<String, String> env) {
+    GGenRunpodOptions runpod = options.runpod;
+    String name =
+        runpod.name != null
+            ? runpod.name
+            : UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+    args.add("--runpod-name=" + name);
+    for (String gpu : runpod.gpu) {
+      args.add("--runpod-gpu=" + gpu);
+    }
+    if (runpod.containerDisk != null) {
+      args.add("--runpod-container-disk=" + runpod.containerDisk);
+    }
+    if (runpod.unusedTimeout != null) {
+      args.add("--runpod-unused-timeout=" + runpod.unusedTimeout);
+    }
+    if (runpod.apiKey != null) {
+      env.put("RUNPOD_API_KEY", runpod.apiKey);
+    }
+    if (options.hfToken != null) {
+      env.put("HF_TOKEN", options.hfToken);
+    }
+    if (options.civitaiToken != null) {
+      env.put("CIVITAI_TOKEN", options.civitaiToken);
+    }
+  }
+
+  private static void checkName(String name, String field) {
+    if (name == null || !NAME.matcher(name).matches()) {
+      throw GGenException.invalid(field, field + ": expected 1 to 32 of a-z, 0-9 and -");
+    }
+  }
+
+  private static void checkRunpod(GGenRunpodOptions runpod) {
+    if (runpod.gpu == null
+        || runpod.gpu.isEmpty()
+        || runpod.gpu.stream().anyMatch(gpu -> gpu == null || gpu.isEmpty())) {
+      throw GGenException.invalid("runpod.gpu", "runpod.gpu: expected GPU IDs");
+    }
+    if (runpod.name != null) {
+      checkName(runpod.name, "runpod.name");
+    }
+    if (runpod.containerDisk != null && runpod.containerDisk < 1) {
+      throw GGenException.invalid(
+          "runpod.containerDisk", "runpod.containerDisk: expected an integer of at least 1");
+    }
+    if (runpod.unusedTimeout != null && runpod.unusedTimeout < 60) {
+      throw GGenException.invalid(
+          "runpod.unusedTimeout", "runpod.unusedTimeout: expected an integer of at least 60");
+    }
+  }
+
+  /** Lists the instances with the defaults, as {@link #instances(GGenOptions)}. */
+  public static List<GGenInstance> instances() throws InterruptedException {
+    return instances(new GGenOptions());
+  }
+
+  /**
+   * Lists the instances that sessions started on GPU clouds, as {@code ggen instances list}. It
+   * takes the binaryDir, pruneBinaries, download and onDownload of {@code options}, and the API key
+   * of its runpod.
+   *
+   * @throws GGenException if the binary is unavailable or the provider fails
+   * @throws InterruptedException if the thread is interrupted
+   */
+  public static List<GGenInstance> instances(GGenOptions options) throws InterruptedException {
+    return instancesCommand(List.of("list"), options);
+  }
+
+  /** Stops instances with the defaults, as {@link #stopInstances(List, boolean, GGenOptions)}. */
+  public static List<GGenInstance> stopInstances(List<String> names, boolean force)
+      throws InterruptedException {
+    return stopInstances(names, force, new GGenOptions());
+  }
+
+  /**
+   * Stops the instances of {@code names}, every one when it is null or empty, that no session or
+   * job uses, or each of them with {@code force}, as {@code ggen instances stop}, and returns those
+   * it stopped. It takes the options as {@link #instances(GGenOptions)}.
+   *
+   * @throws GGenException if a name is invalid, the binary is unavailable or the provider fails
+   * @throws InterruptedException if the thread is interrupted
+   */
+  public static List<GGenInstance> stopInstances(
+      List<String> names, boolean force, GGenOptions options) throws InterruptedException {
+    List<String> args = new ArrayList<>(List.of("stop"));
+    if (force) {
+      args.add("--force");
+    }
+    args.add("--");
+    if (names != null) {
+      for (String name : names) {
+        checkName(name, "names");
+        args.add(name);
+      }
+    }
+    return instancesCommand(args, options);
+  }
+
+  private static List<GGenInstance> instancesCommand(List<String> args, GGenOptions options)
+      throws InterruptedException {
+    Resolver.Resolved resolved =
+        Resolver.resolve(options.binary(), Binaries.relayBackend(Binaries.platform()));
+    Map<String, String> env = new HashMap<>(options.env);
+    if (options.runpod != null && options.runpod.apiKey != null) {
+      env.put("RUNPOD_API_KEY", options.runpod.apiKey);
+    }
+    List<String> command = new ArrayList<>(List.of("instances"));
+    command.addAll(args);
+    byte[] stdout = Binaries.run(resolved.path(), command, env);
+    JsonNode list;
+    try {
+      list = Json.MAPPER.readTree(stdout);
+    } catch (IOException e) {
+      list = null;
+    }
+    if (list == null || !list.isArray()) {
+      throw new GGenException(GGenErrorCode.PROCESS_EXITED, "unreadable instances: " + list);
+    }
+    List<GGenInstance> instances = new ArrayList<>();
+    for (JsonNode instance : list) {
+      instances.add(Json.convert(instance, GGenInstance.class));
+    }
+    return Collections.unmodifiableList(instances);
   }
 
   /**
@@ -95,7 +245,7 @@ public final class GGen implements AutoCloseable {
   public static GGenServer serve(GGenServeOptions options) throws InterruptedException {
     Resolver.Resolved resolved = Resolver.resolve(options.binary(), options.backend);
     List<String> args = new ArrayList<>();
-    Map<String, String> env = new HashMap<>();
+    Map<String, String> env = new HashMap<>(options.env);
     options.localArgs(resolved.backend(), args, env);
     if (options.host != null) {
       args.add("--host");

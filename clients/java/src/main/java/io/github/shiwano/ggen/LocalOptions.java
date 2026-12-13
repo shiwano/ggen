@@ -2,6 +2,7 @@ package io.github.shiwano.ggen;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -24,6 +25,7 @@ abstract class LocalOptions<T extends LocalOptions<T>> {
   String apiKey;
   Consumer<GGenDownloadProgress> onDownload;
   String releases;
+  final Map<String, String> env = new HashMap<>();
 
   LocalOptions() {}
 
@@ -100,6 +102,12 @@ abstract class LocalOptions<T extends LocalOptions<T>> {
 
   final T releases(String releases) {
     this.releases = releases;
+    return self();
+  }
+
+  /** Adds {@code name} to the environment of the process. */
+  final T env(String name, String value) {
+    env.put(name, value);
     return self();
   }
 
