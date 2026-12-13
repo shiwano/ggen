@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import {
   access,
   chmod,
@@ -18,6 +17,7 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { GGenError } from "./errors.ts";
+import { SERVER_VERSION } from "./version.ts";
 import { extractZip } from "./zip.ts";
 
 export type GGenBackend = "cpu" | "cuda" | "rocm" | "vulkan" | "metal";
@@ -62,18 +62,6 @@ export interface BinaryOptions {
 
 const AUTO_ORDER: readonly GGenBackend[] = ["cuda", "rocm", "vulkan", "cpu"];
 const BACKENDS: readonly GGenBackend[] = ["cpu", "cuda", "rocm", "vulkan", "metal"];
-
-let server: string | undefined;
-
-/** The server version this package runs. */
-export function serverVersion(): string {
-  server ??= (
-    JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
-      ggen: { server: string };
-    }
-  ).ggen.server;
-  return server;
-}
 
 const RELEASES = "https://github.com/shiwano/ggen/releases/download";
 const MANIFEST = "manifest.json";
@@ -244,7 +232,7 @@ export async function resolveBinary(
  * by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
  */
 export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
-  const version = serverVersion();
+  const version = SERVER_VERSION;
   const binaryDir = join(options.binaryDir ?? defaultBinaryDir(), version);
   const fallback: GGenBackend = platform() === "darwin-arm64" ? "metal" : "cpu";
   const installed: GGenBackend[] = [];
@@ -310,7 +298,7 @@ export async function withBinary<T>(
   options: BinaryOptions,
   start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
 ): Promise<T> {
-  const version = serverVersion();
+  const version = SERVER_VERSION;
   const root = options.binaryDir ?? defaultBinaryDir();
   const binaryDir = join(root, version);
   const download = options.download ?? true;
@@ -486,7 +474,7 @@ export async function placeBinaries(
   target: { platform: string; backends: readonly GGenBackend[]; binaryDir: string },
   signal?: AbortSignal,
 ): Promise<void> {
-  const manifest = `${runner.releases ?? RELEASES}/v${serverVersion()}/${MANIFEST}`;
+  const manifest = `${runner.releases ?? RELEASES}/v${SERVER_VERSION}/${MANIFEST}`;
   const args = ["bundle", "--binary-dir", target.binaryDir, "--platform", target.platform];
   for (const backend of target.backends) args.push("--backend", backend);
   args.push("--manifest", manifest);

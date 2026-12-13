@@ -17,7 +17,9 @@ class ClientsTest(unittest.TestCase):
     def typescript(self, version, server):
         path = self.root / "clients/typescript/package.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"name": "@shiwano/ggen", "version": version, "ggen": {"server": server}}))
+        path.write_text(json.dumps({"name": "@shiwano/ggen", "version": version}))
+        (path.parent / "src").mkdir(exist_ok=True)
+        (path.parent / "src/version.ts").write_text(f'export const SERVER_VERSION = "{server}";\n')
 
     def published(self, *versions):
         return lambda name: set(versions) if name == "@shiwano/ggen" else set()

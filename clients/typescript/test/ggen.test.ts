@@ -5,7 +5,8 @@ import { once } from "node:events";
 import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { platform, serverVersion } from "../src/binary.ts";
+import { platform } from "../src/binary.ts";
+import { SERVER_VERSION } from "../src/version.ts";
 import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
 import { binary, binaryDir, port, stop, temp } from "./support.ts";
 
@@ -457,11 +458,11 @@ test(
   async () => {
     const dir = await temp("null");
     try {
-      const bin = join(dir, serverVersion(), `${platform()}-cpu`, "bin");
+      const bin = join(dir, SERVER_VERSION, `${platform()}-cpu`, "bin");
       await mkdir(bin, { recursive: true });
       await writeFile(
         join(bin, "ggen"),
-        `#!/bin/sh\n[ "$1" = --version ] && echo "ggen ${serverVersion()}" && exit\necho null\nexec sleep 60\n`,
+        `#!/bin/sh\n[ "$1" = --version ] && echo "ggen ${SERVER_VERSION}" && exit\necho null\nexec sleep 60\n`,
         { mode: 0o755 },
       );
       const error = await rejection(GGen.serve({ binaryDir: dir, backend: "cpu" }));

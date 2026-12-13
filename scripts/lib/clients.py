@@ -20,7 +20,11 @@ class Package:
 
 def typescript(root: Path) -> Package:
     package = json.loads((root / "clients/typescript/package.json").read_text(encoding="utf-8"))
-    return Package(package["name"], package["version"], package["ggen"]["server"])
+    source = (root / "clients/typescript/src/version.ts").read_text(encoding="utf-8")
+    server = re.search(r'^export const SERVER_VERSION = "([^"]+)";', source, re.M)
+    if server is None:
+        raise ValueError("clients/typescript/src/version.ts lacks SERVER_VERSION")
+    return Package(package["name"], package["version"], server[1])
 
 
 def ruby(root: Path) -> Package:

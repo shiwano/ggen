@@ -14,9 +14,9 @@ import {
   type Manifest,
   platform,
   resolveBinary,
-  serverVersion,
   withBinary,
 } from "../src/binary.ts";
+import { SERVER_VERSION } from "../src/version.ts";
 import { bundle } from "../src/ggen.ts";
 import { binaryDir as runnerDir, root, temp } from "./support.ts";
 
@@ -104,7 +104,7 @@ function zip(entries: [name: string, data: string, mode: number][]): Buffer {
   return Buffer.concat([...locals, directory, end]);
 }
 
-function script({ devices = [], version = serverVersion(), exit, probe }: Binary): string {
+function script({ devices = [], version = SERVER_VERSION, exit, probe }: Binary): string {
   const lines = ["#!/bin/sh"];
   if (probe) lines.push("[ $# -eq 0 ] || exit 2");
   if (exit !== undefined) lines.push(`exit ${exit}`);
@@ -146,7 +146,7 @@ before(async () => {
   server = createServer((req, res) => {
     const url = req.url!;
     requests.push(url);
-    if (url === `/v${serverVersion()}/manifest.json`) {
+    if (url === `/v${SERVER_VERSION}/manifest.json`) {
       res.writeHead(release.status).end(release.body);
       return;
     }
@@ -183,7 +183,7 @@ function manifest(spec: ManifestSpec): Manifest {
   for (const [backend, archive] of Object.entries(spec.archives)) {
     archives[`${platform()}-${backend}`] = entry(archive, (name) => `/archives/${name}.zip`);
   }
-  const result: Manifest = { version: spec.version ?? serverVersion(), archives };
+  const result: Manifest = { version: spec.version ?? SERVER_VERSION, archives };
   if (spec.probe) {
     result.probes = { [platform()]: entry(spec.probe, (name) => `/binaries/${name}`) };
   }
@@ -194,7 +194,7 @@ function substitute<T>(value: T, binaryDir: string): T {
   if (typeof value === "string") {
     return value
       .replaceAll("{platform}", platform())
-      .replaceAll("{version}", serverVersion())
+      .replaceAll("{version}", SERVER_VERSION)
       .replaceAll("{binaryDir}", binaryDir) as T;
   }
   if (Array.isArray(value)) return value.map((v: unknown) => substitute(v, binaryDir)) as T;
@@ -226,7 +226,7 @@ async function run(step: Step, binaryDir: string): Promise<void> {
         ? { status: step.release.status }
         : { status: 200, body: JSON.stringify(manifest(step.release)) };
   }
-  const versionDir = join(binaryDir, serverVersion());
+  const versionDir = join(binaryDir, SERVER_VERSION);
   if (step.save) {
     await mkdir(versionDir, { recursive: true });
     await writeFile(join(versionDir, "manifest.json"), JSON.stringify(manifest(step.save)));
@@ -338,14 +338,22 @@ for (const c of fixtures.cases) {
 
 test("the package runs the server of this tree and shares its major and minor", async () => {
   const cargo = await readFile(join(root, "Cargo.toml"), "utf8");
-  assert.equal(serverVersion(), /^\[package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1]);
+  assert.equal(SERVER_VERSION, /^\[package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1]);
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
     version: string;
   };
   const [major, minor, patch] = pkg.version.split(".").map(Number);
-  const [serverMajor, serverMinor, serverPatch] = serverVersion().split(".").map(Number);
+  const [serverMajor, serverMinor, serverPatch] = SERVER_VERSION.split(".").map(Number);
   assert.deepEqual([major, minor], [serverMajor, serverMinor]);
   assert.ok(patch! >= serverPatch!);
+});
+
+test("the package reads no file of its own at run time", async () => {
+  const dir = new URL("../src/", import.meta.url);
+  for (const name of await readdir(dir)) {
+    const source = await readFile(new URL(name, dir), "utf8");
+    assert.ok(!source.includes("import.meta.url"), name);
+  }
 });
 
 test(
