@@ -27,21 +27,21 @@ await image.save("teapot.png");
 
 ## Install
 
-| Platform                          | Install                                                               | Requires                     |
-| --------------------------------- | --------------------------------------------------------------------- | ---------------------------- |
-| [TypeScript](clients/typescript/) | `npm install @shiwano/ggen`                                           | Node.js 22+                  |
-| [Python](clients/python/)         | `pip install ggen-py`                                                 | Python 3.11+                 |
-| [Ruby](clients/ruby/)             | `gem install ggen`                                                    | Ruby 3.3+                    |
-| [PHP](clients/php/)               | `composer require shiwano/ggen`                                       | PHP 8.3+                     |
-| [Go](clients/go/)                 | `go get github.com/shiwano/ggen/clients/go`                           | Go 1.27+                     |
-| [Rust](clients/rust/)             | `cargo add ggen-rs`                                                   | Rust 1.89+                   |
-| [C#](clients/csharp/)             | `dotnet add package GGen`                                             | .NET 8+ or .NET Standard 2.1 |
-| [C++](clients/cpp/)               | CMake `FetchContent`                                                  | C++20, CMake 3.21+           |
-| [Java](clients/java/)             | `io.github.shiwano:ggen` from Maven Central                           | Java 21+                     |
-| [Unity](clients/unity/)           | `io.github.shiwano.ggen.unity` from npm                               | Unity 6000.0+                |
-| [Unreal](clients/unreal/)         | `GGen` plugin from the releases                                       | Unreal Engine 5.6+           |
-| [Docker](#docker)                 | `docker pull ghcr.io/shiwano/ggen:<version>-cuda`                     | x86_64                       |
-| [Shell](#shell)                   | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
+| Platform                                 | Install                                                               | Requires                     |
+| ---------------------------------------- | --------------------------------------------------------------------- | ---------------------------- |
+| [TypeScript](clients/typescript/#readme) | `npm install @shiwano/ggen`                                           | Node.js 22+                  |
+| [Python](clients/python/#readme)         | `pip install ggen-py`                                                 | Python 3.11+                 |
+| [Ruby](clients/ruby/#readme)             | `gem install ggen`                                                    | Ruby 3.3+                    |
+| [PHP](clients/php/#readme)               | `composer require shiwano/ggen`                                       | PHP 8.3+                     |
+| [Go](clients/go/#readme)                 | `go get github.com/shiwano/ggen/clients/go`                           | Go 1.27+                     |
+| [Rust](clients/rust/#readme)             | `cargo add ggen-rs`                                                   | Rust 1.89+                   |
+| [C#](clients/csharp/#readme)             | `dotnet add package GGen`                                             | .NET 8+ or .NET Standard 2.1 |
+| [C++](clients/cpp/#readme)               | CMake `FetchContent`                                                  | C++20, CMake 3.21+           |
+| [Java](clients/java/#readme)             | `io.github.shiwano:ggen` from Maven Central                           | Java 21+                     |
+| [Unity](clients/unity/#readme)           | `io.github.shiwano.ggen.unity` from npm                               | Unity 6000.0+                |
+| [Unreal](clients/unreal/#readme)         | `GGen` plugin from the releases                                       | Unreal Engine 5.6+           |
+| [Docker](#docker)                        | `docker pull ghcr.io/shiwano/ggen:<version>-cuda`                     | x86_64                       |
+| [Shell](#shell)                          | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
 
 ## Hardware
 
