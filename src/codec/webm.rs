@@ -13,7 +13,7 @@ use std::{
 const TIMEBASE: i32 = 1_000_000;
 const THREADS: u32 = 4;
 const CQ_LEVEL: i32 = 10;
-const CPU_USED: i32 = 4;
+const CPU_USED: i32 = 1;
 
 mod ffi {
     #[repr(C)]

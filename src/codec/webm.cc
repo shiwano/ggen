@@ -83,7 +83,8 @@ ggen_vp8_encoder* ggen_vp8_encoder_new(unsigned width, unsigned height, int time
   cfg.g_timebase.den = timebase_den;
   cfg.g_threads = threads;
   cfg.g_lag_in_frames = 0;
-  cfg.rc_end_usage = VPX_Q;
+  cfg.rc_end_usage = VPX_CQ;
+  cfg.rc_target_bitrate = 50000;
   cfg.rc_min_quantizer = 0;
   cfg.rc_max_quantizer = 63;
   cfg.kf_mode = VPX_KF_AUTO;
