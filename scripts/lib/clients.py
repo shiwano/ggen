@@ -294,7 +294,9 @@ def languages(root: Path) -> list[str]:
     return sorted(path.name for path in (root / "clients").iterdir() if path.is_dir())
 
 
-def check_release(root: Path, tag: str, published=None) -> list[str]:
+def check_release(
+    root: Path, tag: str, published=None, registry: bool = True
+) -> list[str]:
     if not tag.startswith("v"):
         return [f"{tag} is not a server tag v<version>"]
     version = tag[1:]
@@ -306,14 +308,14 @@ def check_release(root: Path, tag: str, published=None) -> list[str]:
         if language not in CLIENTS:
             errors.append(f"clients/{language} has no entry in scripts/lib/clients.py")
             continue
-        read, registry = CLIENTS[language]
+        read, published_in = CLIENTS[language]
         package = read(root)
         if package.version != version or package.server != version:
             errors.append(
                 f"clients/{language} is {package.version} for server {package.server}; "
                 f"the release commit moves both to {version}"
             )
-        elif version in (published or registry)(package.name):
+        elif registry and version in (published or published_in)(package.name):
             errors.append(
                 f"{package.name} {version} is already published; release a version above every client's"
             )

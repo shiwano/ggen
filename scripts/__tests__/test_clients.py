@@ -64,6 +64,12 @@ class ClientsTest(unittest.TestCase):
             ],
         )
 
+    def test_release_without_registry(self):
+        self.assertEqual(
+            check_release(self.root, "v0.2.0", self.published("0.2.0"), registry=False),
+            [],
+        )
+
     def test_release_refuses_unknown_client(self):
         (self.root / "clients/swift").mkdir()
         self.assertEqual(
