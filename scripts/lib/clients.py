@@ -19,7 +19,9 @@ class Package:
 
 
 def typescript(root: Path) -> Package:
-    package = json.loads((root / "clients/typescript/package.json").read_text(encoding="utf-8"))
+    package = json.loads(
+        (root / "clients/typescript/package.json").read_text(encoding="utf-8")
+    )
     source = (root / "clients/typescript/src/version.ts").read_text(encoding="utf-8")
     server = re.search(r'^export const SERVER_VERSION = "([^"]+)";', source, re.M)
     if server is None:
@@ -32,7 +34,9 @@ def ruby(root: Path) -> Package:
     version = re.search(r'^\s*VERSION = "([^"]+)"', source, re.M)
     server = re.search(r'^\s*SERVER_VERSION = "([^"]+)"', source, re.M)
     if version is None or server is None:
-        raise ValueError("clients/ruby/lib/ggen/version.rb lacks VERSION or SERVER_VERSION")
+        raise ValueError(
+            "clients/ruby/lib/ggen/version.rb lacks VERSION or SERVER_VERSION"
+        )
     return Package("ggen", version[1], server[1])
 
 
@@ -50,12 +54,16 @@ def python(root: Path) -> Package:
     version = re.search(r'^__version__ = "([^"]+)"', source, re.M)
     server = re.search(r'^SERVER_VERSION = "([^"]+)"', source, re.M)
     if version is None or server is None:
-        raise ValueError("clients/python/src/ggen/_version.py lacks __version__ or SERVER_VERSION")
+        raise ValueError(
+            "clients/python/src/ggen/_version.py lacks __version__ or SERVER_VERSION"
+        )
     return Package("ggen-py", version[1], server[1])
 
 
 def rust(root: Path) -> Package:
-    manifest = tomllib.loads((root / "clients/rust/Cargo.toml").read_text(encoding="utf-8"))
+    manifest = tomllib.loads(
+        (root / "clients/rust/Cargo.toml").read_text(encoding="utf-8")
+    )
     source = (root / "clients/rust/src/version.rs").read_text(encoding="utf-8")
     server = re.search(r'^pub const SERVER_VERSION: &str = "([^"]+)";', source, re.M)
     if server is None:
@@ -69,44 +77,64 @@ def csharp(root: Path) -> Package:
     version = re.search(r"<Version>([^<]+)</Version>", project)
     server = re.search(r'^\s*public const string Server = "([^"]+)";', source, re.M)
     if version is None or server is None:
-        raise ValueError("clients/csharp lacks <Version> in GGen.csproj or Server in Version.cs")
+        raise ValueError(
+            "clients/csharp lacks <Version> in GGen.csproj or Server in Version.cs"
+        )
     return Package("GGen", version[1], server[1])
 
 
 def cpp(root: Path) -> Package:
     source = (root / "clients/cpp/include/ggen/version.hpp").read_text(encoding="utf-8")
-    version = re.search(r'^inline constexpr const char\* version = "([^"]+)";', source, re.M)
-    server = re.search(r'^inline constexpr const char\* server_version = "([^"]+)";', source, re.M)
+    version = re.search(
+        r'^inline constexpr const char\* version = "([^"]+)";', source, re.M
+    )
+    server = re.search(
+        r'^inline constexpr const char\* server_version = "([^"]+)";', source, re.M
+    )
     if version is None or server is None:
-        raise ValueError("clients/cpp/include/ggen/version.hpp lacks version or server_version")
+        raise ValueError(
+            "clients/cpp/include/ggen/version.hpp lacks version or server_version"
+        )
     readme = (root / "clients/cpp/README.md").read_text(encoding="utf-8")
     fetched = re.search(r"/tags/clients/cpp/v([^/]+)\.tar\.gz", readme)
     if fetched is None or fetched[1] != version[1]:
-        raise ValueError(f"clients/cpp/README.md does not fetch clients/cpp/v{version[1]}")
+        raise ValueError(
+            f"clients/cpp/README.md does not fetch clients/cpp/v{version[1]}"
+        )
     return Package("ggen", version[1], server[1])
 
 
 def java(root: Path) -> Package:
     path = "clients/java/src/main/java/io/github/shiwano/ggen/GGenVersion.java"
     source = (root / path).read_text(encoding="utf-8")
-    version = re.search(r'^\s*public static final String VERSION = "([^"]+)";', source, re.M)
-    server = re.search(r'^\s*public static final String SERVER = "([^"]+)";', source, re.M)
+    version = re.search(
+        r'^\s*public static final String VERSION = "([^"]+)";', source, re.M
+    )
+    server = re.search(
+        r'^\s*public static final String SERVER = "([^"]+)";', source, re.M
+    )
     if version is None or server is None:
         raise ValueError(f"{path} lacks VERSION or SERVER")
     readme = (root / "clients/java/README.md").read_text(encoding="utf-8")
     dependency = re.search(r'"io\.github\.shiwano:ggen:([^"]+)"', readme)
     if dependency is None or dependency[1] != version[1]:
-        raise ValueError(f"clients/java/README.md does not depend on io.github.shiwano:ggen:{version[1]}")
+        raise ValueError(
+            f"clients/java/README.md does not depend on io.github.shiwano:ggen:{version[1]}"
+        )
     return Package("io.github.shiwano:ggen", version[1], server[1])
 
 
 def unity(root: Path) -> Package:
-    package = json.loads((root / "clients/unity/package.json").read_text(encoding="utf-8"))
+    package = json.loads(
+        (root / "clients/unity/package.json").read_text(encoding="utf-8")
+    )
     return Package(package["name"], package["version"], csharp(root).server)
 
 
 def unreal(root: Path) -> Package:
-    plugin = json.loads((root / "clients/unreal/GGen.uplugin").read_text(encoding="utf-8"))
+    plugin = json.loads(
+        (root / "clients/unreal/GGen.uplugin").read_text(encoding="utf-8")
+    )
     return Package("GGen", plugin["VersionName"], cpp(root).server)
 
 
@@ -131,7 +159,11 @@ def git_tags_published(name: str) -> set[str]:
         capture_output=True,
         text=True,
     ).stdout
-    return {line.split(prefix, 1)[1].removesuffix("^{}") for line in listed.splitlines() if prefix in line}
+    return {
+        line.split(prefix, 1)[1].removesuffix("^{}")
+        for line in listed.splitlines()
+        if prefix in line
+    }
 
 
 def unreal_published(name: str) -> set[str]:
@@ -144,7 +176,11 @@ def unreal_published(name: str) -> set[str]:
             releases = json.load(response)
         if not releases:
             return versions
-        versions |= {r["tag_name"].removeprefix(prefix) for r in releases if r["tag_name"].startswith(prefix)}
+        versions |= {
+            r["tag_name"].removeprefix(prefix)
+            for r in releases
+            if r["tag_name"].startswith(prefix)
+        }
         page += 1
 
 
@@ -185,7 +221,11 @@ def go_published(name: str) -> set[str]:
     url = f"https://proxy.golang.org/{name}/@v/list"
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
-            return {line.strip().removeprefix("v") for line in response.read().decode().splitlines() if line.strip()}
+            return {
+                line.strip().removeprefix("v")
+                for line in response.read().decode().splitlines()
+                if line.strip()
+            }
     except urllib.error.HTTPError as error:
         if error.code in (404, 410):
             return set()
@@ -196,7 +236,11 @@ def crates_published(name: str) -> set[str]:
     url = f"https://index.crates.io/{name[:2]}/{name[2:4]}/{name}"
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
-            return {json.loads(line)["vers"] for line in response.read().decode().splitlines() if line.strip()}
+            return {
+                json.loads(line)["vers"]
+                for line in response.read().decode().splitlines()
+                if line.strip()
+            }
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return set()
@@ -219,7 +263,9 @@ def maven_published(name: str) -> set[str]:
     url = f"https://repo1.maven.org/maven2/{group.replace('.', '/')}/{artifact}/maven-metadata.xml"
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
-            return set(re.findall(r"<version>([^<]+)</version>", response.read().decode()))
+            return set(
+                re.findall(r"<version>([^<]+)</version>", response.read().decode())
+            )
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return set()
@@ -252,6 +298,9 @@ def check_release(root: Path, tag: str, published=None) -> list[str]:
     if not tag.startswith("v"):
         return [f"{tag} is not a server tag v<version>"]
     version = tag[1:]
+    parsed = VERSION.fullmatch(version)
+    if parsed is None or parsed[3] != "0":
+        return [f"{tag} is not <major>.<minor>.0"]
     errors = []
     for language in languages(root):
         if language not in CLIENTS:
@@ -265,11 +314,15 @@ def check_release(root: Path, tag: str, published=None) -> list[str]:
                 f"the release commit moves both to {version}"
             )
         elif version in (published or registry)(package.name):
-            errors.append(f"{package.name} {version} is already published; release a version above every client's")
+            errors.append(
+                f"{package.name} {version} is already published; release a version above every client's"
+            )
     return errors
 
 
-def check_client(root: Path, tag: str, published=None, registry: bool = True) -> list[str]:
+def check_client(
+    root: Path, tag: str, published=None, registry: bool = True
+) -> list[str]:
     match = re.fullmatch(r"clients/([^/]+)/v(.+)", tag)
     if match is None:
         return [f"{tag} is not a client tag clients/<language>/v<version>"]
@@ -277,14 +330,18 @@ def check_client(root: Path, tag: str, published=None, registry: bool = True) ->
     if language not in CLIENTS:
         return [f"clients/{language} has no entry in scripts/lib/clients.py"]
     if language in SERVER_TAGGED:
-        return [f"clients/{language} is released by the server tag v<version>, not {tag}"]
+        return [
+            f"clients/{language} is released by the server tag v<version>, not {tag}"
+        ]
     read, published_in = CLIENTS[language]
     package = read(root)
     if package.version != version:
         return [f"{tag} does not match clients/{language} version {package.version}"]
     client, server = VERSION.fullmatch(version), VERSION.fullmatch(package.server)
     if client is None or server is None:
-        return [f"clients/{language} is {version} for server {package.server}; both are <major>.<minor>.<patch>"]
+        return [
+            f"clients/{language} is {version} for server {package.server}; both are <major>.<minor>.<patch>"
+        ]
     if client.groups()[:2] != server.groups()[:2] or int(client[3]) < int(server[3]):
         return [
             f"clients/{language} {version} must keep the major and minor of server {package.server} "

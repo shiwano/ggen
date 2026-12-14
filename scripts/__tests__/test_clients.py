@@ -3,8 +3,20 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.clients import (check_client, check_release, cpp, csharp, go,
-                                 java, php, python, ruby, rust, unity, unreal)
+from scripts.lib.clients import (
+    check_client,
+    check_release,
+    cpp,
+    csharp,
+    go,
+    java,
+    php,
+    python,
+    ruby,
+    rust,
+    unity,
+    unreal,
+)
 
 
 class ClientsTest(unittest.TestCase):
@@ -12,82 +24,125 @@ class ClientsTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.addCleanup(self.temp.cleanup)
-        self.typescript("0.1.3", "0.1.3")
+        self.typescript("0.2.0", "0.2.0")
 
     def typescript(self, version, server):
         path = self.root / "clients/typescript/package.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"name": "@shiwano/ggen", "version": version}))
         (path.parent / "src").mkdir(exist_ok=True)
-        (path.parent / "src/version.ts").write_text(f'export const SERVER_VERSION = "{server}";\n')
+        (path.parent / "src/version.ts").write_text(
+            f'export const SERVER_VERSION = "{server}";\n'
+        )
 
     def published(self, *versions):
         return lambda name: set(versions) if name == "@shiwano/ggen" else set()
 
     def test_release_moves_every_client(self):
-        self.assertEqual(check_release(self.root, "v0.1.3", self.published("0.1.2")), [])
-        self.typescript("0.1.3", "0.1.2")
         self.assertEqual(
-            check_release(self.root, "v0.1.3", self.published()),
-            ["clients/typescript is 0.1.3 for server 0.1.2; the release commit moves both to 0.1.3"],
+            check_release(self.root, "v0.2.0", self.published("0.1.2")), []
+        )
+        self.typescript("0.2.0", "0.1.0")
+        self.assertEqual(
+            check_release(self.root, "v0.2.0", self.published()),
+            [
+                "clients/typescript is 0.2.0 for server 0.1.0; the release commit moves both to 0.2.0"
+            ],
+        )
+
+    def test_release_patch_is_0(self):
+        self.assertEqual(
+            check_release(self.root, "v0.2.1", self.published()),
+            ["v0.2.1 is not <major>.<minor>.0"],
         )
 
     def test_release_above_published_clients(self):
         self.assertEqual(
-            check_release(self.root, "v0.1.3", self.published("0.1.3")),
-            ["@shiwano/ggen 0.1.3 is already published; release a version above every client's"],
+            check_release(self.root, "v0.2.0", self.published("0.2.0")),
+            [
+                "@shiwano/ggen 0.2.0 is already published; release a version above every client's"
+            ],
         )
 
     def test_release_refuses_unknown_client(self):
         (self.root / "clients/swift").mkdir()
         self.assertEqual(
-            check_release(self.root, "v0.1.3", self.published()),
+            check_release(self.root, "v0.2.0", self.published()),
             ["clients/swift has no entry in scripts/lib/clients.py"],
         )
 
     def test_client_patch(self):
-        self.typescript("0.1.4", "0.1.3")
-        self.assertEqual(check_client(self.root, "clients/typescript/v0.1.4", self.published("0.1.3")), [])
+        self.typescript("0.2.1", "0.2.0")
         self.assertEqual(
-            check_client(self.root, "clients/typescript/v0.1.4", self.published("0.1.4")),
-            ["@shiwano/ggen 0.1.4 is already published"],
+            check_client(
+                self.root, "clients/typescript/v0.2.1", self.published("0.2.0")
+            ),
+            [],
+        )
+        self.assertEqual(
+            check_client(
+                self.root, "clients/typescript/v0.2.1", self.published("0.2.1")
+            ),
+            ["@shiwano/ggen 0.2.1 is already published"],
         )
 
     def test_client_tag_that_is_the_release_skips_the_registry(self):
-        self.typescript("0.1.4", "0.1.3")
+        self.typescript("0.2.1", "0.2.0")
         self.assertEqual(
-            check_client(self.root, "clients/typescript/v0.1.4", self.published("0.1.4"), registry=False), []
+            check_client(
+                self.root,
+                "clients/typescript/v0.2.1",
+                self.published("0.2.1"),
+                registry=False,
+            ),
+            [],
         )
 
     def test_client_tag_matches_package(self):
         self.assertEqual(
-            check_client(self.root, "clients/typescript/v0.1.4", self.published()),
-            ["clients/typescript/v0.1.4 does not match clients/typescript version 0.1.3"],
+            check_client(self.root, "clients/typescript/v0.2.1", self.published()),
+            [
+                "clients/typescript/v0.2.1 does not match clients/typescript version 0.2.0"
+            ],
         )
         self.assertEqual(
-            check_client(self.root, "clients/swift/v0.1.3", self.published()),
+            check_client(self.root, "clients/swift/v0.2.0", self.published()),
             ["clients/swift has no entry in scripts/lib/clients.py"],
         )
 
     def test_client_keeps_server_major_and_minor(self):
-        for version, server in (("0.2.0", "0.1.3"), ("0.1.2", "0.1.3")):
+        for version, server in (("0.3.0", "0.2.0"), ("0.1.2", "0.2.0")):
             self.typescript(version, server)
-            self.assertEqual(len(check_client(self.root, f"clients/typescript/v{version}", self.published())), 1)
+            self.assertEqual(
+                len(
+                    check_client(
+                        self.root, f"clients/typescript/v{version}", self.published()
+                    )
+                ),
+                1,
+            )
 
     def test_ruby_reads_the_version_file(self):
         path = self.root / "clients/ruby/lib/ggen/version.rb"
         path.parent.mkdir(parents=True)
-        path.write_text('class GGen\n  VERSION = "0.1.4"\n  SERVER_VERSION = "0.1.3"\nend\n')
+        path.write_text(
+            'class GGen\n  VERSION = "0.1.4"\n  SERVER_VERSION = "0.1.3"\nend\n'
+        )
         package = ruby(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3")
+        )
 
     def test_go_reads_the_version_file(self):
         path = self.root / "clients/go/version.go"
         path.parent.mkdir(parents=True)
-        path.write_text('package ggen\n\nconst Version = "0.1.4"\n\nconst ServerVersion = "0.1.3"\n')
+        path.write_text(
+            'package ggen\n\nconst Version = "0.1.4"\n\nconst ServerVersion = "0.1.3"\n'
+        )
         package = go(self.root)
         self.assertEqual(
-            (package.name, package.version, package.server), ("github.com/shiwano/ggen/clients/go", "0.1.4", "0.1.3")
+            (package.name, package.version, package.server),
+            ("github.com/shiwano/ggen/clients/go", "0.1.4", "0.1.3"),
         )
 
     def test_python_reads_the_version_file(self):
@@ -95,23 +150,39 @@ class ClientsTest(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_text('__version__ = "0.1.4"\nSERVER_VERSION = "0.1.3"\n')
         package = python(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("ggen-py", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server),
+            ("ggen-py", "0.1.4", "0.1.3"),
+        )
 
     def test_rust_reads_the_manifest_and_the_version_file(self):
         path = self.root / "clients/rust/src/version.rs"
         path.parent.mkdir(parents=True)
-        path.write_text('pub const VERSION: &str = env!("CARGO_PKG_VERSION");\n\npub const SERVER_VERSION: &str = "0.1.3";\n')
-        (self.root / "clients/rust/Cargo.toml").write_text('[package]\nname = "ggen-rs"\nversion = "0.1.4"\n')
+        path.write_text(
+            'pub const VERSION: &str = env!("CARGO_PKG_VERSION");\n\npub const SERVER_VERSION: &str = "0.1.3";\n'
+        )
+        (self.root / "clients/rust/Cargo.toml").write_text(
+            '[package]\nname = "ggen-rs"\nversion = "0.1.4"\n'
+        )
         package = rust(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("ggen-rs", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server),
+            ("ggen-rs", "0.1.4", "0.1.3"),
+        )
 
     def test_csharp_reads_the_project_and_the_version_file(self):
         path = self.root / "clients/csharp/src/GGen/Version.cs"
         path.parent.mkdir(parents=True)
-        path.write_text('public static class GGenVersion\n{\n    public const string Server = "0.1.3";\n}\n')
-        (path.parent / "GGen.csproj").write_text("<Project>\n  <PropertyGroup>\n    <Version>0.1.4</Version>\n  </PropertyGroup>\n</Project>\n")
+        path.write_text(
+            'public static class GGenVersion\n{\n    public const string Server = "0.1.3";\n}\n'
+        )
+        (path.parent / "GGen.csproj").write_text(
+            "<Project>\n  <PropertyGroup>\n    <Version>0.1.4</Version>\n  </PropertyGroup>\n</Project>\n"
+        )
         package = csharp(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3")
+        )
 
     def cpp_package(self, readme_version):
         path = self.root / "clients/cpp/include/ggen/version.hpp"
@@ -128,60 +199,95 @@ class ClientsTest(unittest.TestCase):
     def test_cpp_reads_the_version_header(self):
         self.cpp_package("0.1.4")
         package = cpp(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server), ("ggen", "0.1.4", "0.1.3")
+        )
 
     def test_cpp_readme_fetches_the_version(self):
         self.cpp_package("0.1.3")
-        with self.assertRaisesRegex(ValueError, r"clients/cpp/README\.md does not fetch clients/cpp/v0\.1\.4"):
+        with self.assertRaisesRegex(
+            ValueError, r"clients/cpp/README\.md does not fetch clients/cpp/v0\.1\.4"
+        ):
             cpp(self.root)
 
     def java_package(self, readme_version):
-        path = self.root / "clients/java/src/main/java/io/github/shiwano/ggen/GGenVersion.java"
+        path = (
+            self.root
+            / "clients/java/src/main/java/io/github/shiwano/ggen/GGenVersion.java"
+        )
         path.parent.mkdir(parents=True)
         path.write_text(
             'public final class GGenVersion {\n  public static final String VERSION = "0.1.4";\n\n'
             '  public static final String SERVER = "0.1.3";\n}\n'
         )
-        (self.root / "clients/java/README.md").write_text(f'implementation("io.github.shiwano:ggen:{readme_version}")\n')
+        (self.root / "clients/java/README.md").write_text(
+            f'implementation("io.github.shiwano:ggen:{readme_version}")\n'
+        )
 
     def test_java_reads_the_version_class(self):
         self.java_package("0.1.4")
         package = java(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("io.github.shiwano:ggen", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server),
+            ("io.github.shiwano:ggen", "0.1.4", "0.1.3"),
+        )
 
     def test_java_readme_depends_on_the_version(self):
         self.java_package("0.1.3")
-        with self.assertRaisesRegex(ValueError, r"clients/java/README\.md does not depend on io\.github\.shiwano:ggen:0\.1\.4"):
+        with self.assertRaisesRegex(
+            ValueError,
+            r"clients/java/README\.md does not depend on io\.github\.shiwano:ggen:0\.1\.4",
+        ):
             java(self.root)
 
     def test_unity_reads_the_package_and_the_csharp_server(self):
         path = self.root / "clients/csharp/src/GGen/Version.cs"
         path.parent.mkdir(parents=True)
-        path.write_text('public static class GGenVersion\n{\n    public const string Server = "0.1.3";\n}\n')
-        (path.parent / "GGen.csproj").write_text("<Project>\n  <PropertyGroup>\n    <Version>0.1.3</Version>\n  </PropertyGroup>\n</Project>\n")
+        path.write_text(
+            'public static class GGenVersion\n{\n    public const string Server = "0.1.3";\n}\n'
+        )
+        (path.parent / "GGen.csproj").write_text(
+            "<Project>\n  <PropertyGroup>\n    <Version>0.1.3</Version>\n  </PropertyGroup>\n</Project>\n"
+        )
         (self.root / "clients/unity").mkdir(parents=True)
-        (self.root / "clients/unity/package.json").write_text('{"name": "io.github.shiwano.ggen.unity", "version": "0.1.4"}\n')
+        (self.root / "clients/unity/package.json").write_text(
+            '{"name": "io.github.shiwano.ggen.unity", "version": "0.1.4"}\n'
+        )
         package = unity(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("io.github.shiwano.ggen.unity", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server),
+            ("io.github.shiwano.ggen.unity", "0.1.4", "0.1.3"),
+        )
 
     def test_unreal_reads_the_plugin_and_the_cpp_server(self):
         self.cpp_package("0.1.4")
         (self.root / "clients/unreal").mkdir(parents=True)
-        (self.root / "clients/unreal/GGen.uplugin").write_text('{"VersionName": "0.1.4"}\n')
+        (self.root / "clients/unreal/GGen.uplugin").write_text(
+            '{"VersionName": "0.1.4"}\n'
+        )
         package = unreal(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server), ("GGen", "0.1.4", "0.1.3")
+        )
 
     def test_php_reads_the_version_file(self):
         path = self.root / "clients/php/src/Version.php"
         path.parent.mkdir(parents=True)
-        path.write_text("<?php\n\nnamespace GGen;\n\nfinal class Version\n{\n    public const SERVER = '0.1.3';\n}\n")
+        path.write_text(
+            "<?php\n\nnamespace GGen;\n\nfinal class Version\n{\n    public const SERVER = '0.1.3';\n}\n"
+        )
         package = php(self.root)
-        self.assertEqual((package.name, package.version, package.server), ("shiwano/ggen", "0.1.3", "0.1.3"))
+        self.assertEqual(
+            (package.name, package.version, package.server),
+            ("shiwano/ggen", "0.1.3", "0.1.3"),
+        )
 
     def test_php_has_no_client_tag(self):
         self.assertEqual(
             check_client(self.root, "clients/php/v0.1.3", self.published()),
-            ["clients/php is released by the server tag v<version>, not clients/php/v0.1.3"],
+            [
+                "clients/php is released by the server tag v<version>, not clients/php/v0.1.3"
+            ],
         )
 
 
