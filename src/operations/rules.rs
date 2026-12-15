@@ -272,9 +272,11 @@ fn minimax_h3_ref2va(request: &Value) -> Result<(), Error> {
     let params = &request["params"];
     let items = |key: &str| inputs[key].as_array().into_iter().flatten();
     let beyond = |frame: &Value| {
-        params["length"]
-            .as_i64()
-            .is_some_and(|length| frame.as_i64().is_some_and(|frame| frame >= length))
+        params["length"].as_i64().is_some_and(|length| {
+            frame
+                .as_i64()
+                .is_some_and(|frame| frame >= h3_frame_count(length))
+        })
     };
     for key in ["guideImages", "guideAudios"] {
         if items(key).any(|guide| beyond(&guide["frame"])) {

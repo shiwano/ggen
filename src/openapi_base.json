@@ -1423,7 +1423,7 @@
           "frame": {
             "type": "integer",
             "minimum": 0,
-            "description": "Must be less than `params.length`."
+            "description": "Must be less than the frame count: `params.length` rounded up to 5 + 17n."
           },
           "upload": {
             "$ref": "#/components/schemas/UploadId"

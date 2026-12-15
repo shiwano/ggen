@@ -493,22 +493,19 @@ fn h3_rejects_unusable_references_before_loading() {
     .unwrap();
     let frames = |count: usize| vec![json!({"upload": "frame"}); count];
     let guide = |frame: i64| json!([{"upload": "guide", "frame": frame}]);
-    let length = validate(&example, &[]).unwrap()["params"]["length"]
-        .as_i64()
-        .unwrap();
     for (group, key, value, field) in [
         ("params", "fps", json!(30), Some("params.fps")),
-        ("inputs", "guideImages", guide(length - 1), None),
+        ("inputs", "guideImages", guide(21), None),
         (
             "inputs",
             "guideImages",
-            guide(length),
+            guide(22),
             Some("inputs.guideImages"),
         ),
         (
             "inputs",
             "guideAudios",
-            guide(length),
+            guide(22),
             Some("inputs.guideAudios"),
         ),
         (
@@ -533,6 +530,7 @@ fn h3_rejects_unusable_references_before_loading() {
         let mut body = example.clone();
         body["inputs"]["guideImages"] = guide(0);
         body["inputs"]["videos"] = json!([]);
+        body["params"]["length"] = json!(6);
         body[group][key] = value;
         let field = field.map(str::to_owned);
         assert_eq!(validate(&body, &[]).err().and_then(|e| e.field), field);

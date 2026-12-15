@@ -795,7 +795,7 @@ export interface components {
             };
         };
         GuideMedia: {
-            /** @description Must be less than `params.length`. */
+            /** @description Must be less than the frame count: `params.length` rounded up to 5 + 17n. */
             frame: number;
             /** @description As in `MediaRef`. */
             path?: string;

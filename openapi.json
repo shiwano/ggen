@@ -1307,7 +1307,7 @@
         ],
         "properties": {
           "frame": {
-            "description": "Must be less than `params.length`.",
+            "description": "Must be less than the frame count: `params.length` rounded up to 5 + 17n.",
             "minimum": 0,
             "type": "integer"
           },
