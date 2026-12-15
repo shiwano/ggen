@@ -347,10 +347,20 @@ extern "C" fn request_stop(signal: libc::c_int) {
     }
 }
 
-/// Handles the first console event; the next one ends the process.
+/// Handles the first Ctrl+C or Ctrl+Break; the next one ends the process.
+/// A close, logoff or shutdown event ends the process once the handler
+/// returns, so the handler never returns and the cleanup ends the process.
 #[cfg(windows)]
-unsafe extern "system" fn request_stop(_event: u32) -> windows_sys::core::BOOL {
-    i32::from(!STOP.swap(true, Ordering::AcqRel))
+unsafe extern "system" fn request_stop(event: u32) -> windows_sys::core::BOOL {
+    use windows_sys::Win32::System::Console::{CTRL_BREAK_EVENT, CTRL_C_EVENT};
+
+    let first = !STOP.swap(true, Ordering::AcqRel);
+    if event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT {
+        return i32::from(first);
+    }
+    loop {
+        std::thread::park();
+    }
 }
 
 type Body = BoxBody<Bytes, io::Error>;
