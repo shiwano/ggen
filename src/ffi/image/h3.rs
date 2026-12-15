@@ -455,7 +455,7 @@ pub(super) fn generate(
         "negative = positive".to_owned()
     } else {
         format!(
-            "negative = encode_prompt(text, negative_prompt, width = width, height = height, clip_skip = 0{media})"
+            "negative = encode_prompt(text, \"\", width = width, height = height, clip_skip = 0{media})"
         )
     };
     let mut reference_outputs = String::new();
@@ -474,24 +474,13 @@ pub(super) fn generate(
             ("reference_outputs", &reference_outputs),
         ],
     )?;
-    let requested_seed = params["seed"].as_i64().unwrap();
-    let seed = if requested_seed < 0 {
-        use std::hash::BuildHasher;
-        (std::hash::RandomState::new().hash_one(()) >> 1) as i64
-    } else {
-        requested_seed
-    };
     let mut source = format!("var {{\nframes = {frames}\n");
     for (name, value) in [
         ("width", &inputs["width"]),
         ("height", &inputs["height"]),
         ("prompt", &inputs["prompt"]),
-        (
-            "negative_prompt",
-            &Value::from(inputs["negativePrompt"].as_str().unwrap_or("")),
-        ),
         ("cfg_scale", &params["cfgScale"]),
-        ("seed", &Value::from(seed)),
+        ("seed", &params["seed"]),
         ("steps", &params["steps"]),
         ("method", &params["sampler"]),
         ("scheduler", &params["scheduler"]),
