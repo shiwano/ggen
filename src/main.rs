@@ -1581,6 +1581,7 @@ fn bundle(args: BundleArgs) -> Result<(), Box<dyn std::error::Error + Send + Syn
     if let Some(binary_dir) = &args.binary_dir {
         let manifest = ggen::bundle::read_manifest(&args.manifest)?;
         let binary_dir = &ggen::bundle::version_dir(&manifest, binary_dir)?;
+        let _lock = ggen::bundle::lock(binary_dir)?;
         let reserved = ggen::bundle::reserve_manifest(&manifest, binary_dir)?;
         for (i, backend) in args.backends.iter().enumerate() {
             match ggen::bundle::install(&manifest, &args.platform, backend, binary_dir) {

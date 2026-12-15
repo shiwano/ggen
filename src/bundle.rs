@@ -85,6 +85,35 @@ pub fn version_dir(manifest: &Value, binary_dir: &Path) -> Result<PathBuf, Strin
     }
 }
 
+/// Takes `<binary_dir>/.bundle.lock`, held until the returned file is dropped; waits while another
+/// process holds it.
+pub fn lock(binary_dir: &Path) -> Result<File, String> {
+    let path = binary_dir.join(".bundle.lock");
+    let error = |e: io::Error| format!("{}: {e}", path.display());
+    fs::create_dir_all(binary_dir).map_err(error)?;
+    let file = match fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+    {
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => File::open(&path),
+        opened => opened,
+    }
+    .map_err(error)?;
+    match file.try_lock() {
+        Ok(()) => return Ok(file),
+        Err(fs::TryLockError::WouldBlock) => {}
+        Err(fs::TryLockError::Error(e)) => return Err(error(e)),
+    }
+    eprintln!(
+        "waiting for another ggen bundle in {}",
+        binary_dir.display()
+    );
+    file.lock().map_err(error)?;
+    Ok(file)
+}
+
 /// The `manifest.json` in `binary_dir` when it parses, refused when it names another version.
 fn saved_manifest(
     text: &str,

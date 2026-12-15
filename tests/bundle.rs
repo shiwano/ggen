@@ -5,6 +5,10 @@ use std::{
     net::TcpListener,
     path::Path,
     process::{Command, Output, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -285,4 +289,130 @@ fn bundle_fails_on_a_server_that_never_answers() {
     let output = child.wait_with_output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("timeout"));
+}
+
+/// Serves `body` to every request once `open` is set; returns the URL and the count of requests.
+fn serve_held(body: Vec<u8>, open: Arc<AtomicBool>) -> (String, Arc<AtomicUsize>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/ggen.zip", listener.local_addr().unwrap());
+    let count = Arc::new(AtomicUsize::new(0));
+    let counted = count.clone();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            counted.fetch_add(1, Ordering::SeqCst);
+            let (body, open) = (body.clone(), open.clone());
+            std::thread::spawn(move || {
+                let mut reader = BufReader::new(&mut stream);
+                let mut line = String::new();
+                while reader.read_line(&mut line).unwrap() > 2 {
+                    line.clear();
+                }
+                while !open.load(Ordering::SeqCst) {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                )
+                .unwrap();
+                let _ = stream.write_all(&body);
+            });
+        }
+    });
+    (url, count)
+}
+
+fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !done() {
+        assert!(Instant::now() < deadline, "{what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn bundle_runs_side_by_side_in_one_binary_dir() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = zip(&[("bin/ggen", b"#!/bin/sh\n", 0o100755, false)]);
+    let digest = format!("{:x}", Sha256::digest(&archive));
+    let root = dir.path().join("bin");
+    let binary_dir = root.join("0.1.0");
+    let spawn = |backend: &str, url: &str| {
+        let key = format!("linux-x86_64-{backend}");
+        let manifest = dir.path().join(format!("{backend}.json"));
+        std::fs::write(
+            &manifest,
+            json!({"version": "0.1.0", "archives": {
+                key: {"url": url, "sha256": digest, "size": 0}}})
+            .to_string(),
+        )
+        .unwrap();
+        Command::new(env!("CARGO_BIN_EXE_ggen"))
+            .args([
+                "bundle",
+                "--binary-dir",
+                root.to_str().unwrap(),
+                "--platform",
+                "linux-x86_64",
+                "--backend",
+                backend,
+                "--manifest",
+                manifest.to_str().unwrap(),
+            ])
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap()
+    };
+    let run_both = |backends: [&str; 2]| {
+        let open = Arc::new(AtomicBool::new(false));
+        let (url, requests) = serve_held(archive.clone(), open.clone());
+        let first = spawn(backends[0], &url);
+        wait_until("the first run requests its archive", || {
+            requests.load(Ordering::SeqCst) == 1
+        });
+        let mut second = spawn(backends[1], &url);
+        let mut stderr = second.stderr.take().unwrap();
+        let (sender, lines) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(&mut stderr).lines() {
+                let _ = sender.send(line.unwrap());
+            }
+        });
+        let mut line = None;
+        wait_until("the second run waits or downloads", || {
+            line = line.take().or_else(|| lines.try_recv().ok());
+            line.is_some() || requests.load(Ordering::SeqCst) > 1
+        });
+        assert_eq!(requests.load(Ordering::SeqCst), 1, "the second run waits");
+        assert!(line.unwrap().starts_with("waiting for another ggen bundle"));
+        open.store(true, Ordering::SeqCst);
+        let mut first = first.wait_with_output().unwrap();
+        let second = second.wait().unwrap();
+        first
+            .stderr
+            .extend(lines.try_iter().flat_map(String::into_bytes));
+        assert!(
+            first.status.success() && second.success(),
+            "{}",
+            String::from_utf8_lossy(&first.stderr)
+        );
+        requests.load(Ordering::SeqCst)
+    };
+
+    assert_eq!(
+        run_both(["cpu", "cpu"]),
+        1,
+        "the later run finds the archive placed"
+    );
+    std::fs::remove_dir_all(&root).unwrap();
+    assert_eq!(run_both(["cpu", "cuda"]), 2);
+    let saved: Value =
+        serde_json::from_slice(&std::fs::read(binary_dir.join("manifest.json")).unwrap()).unwrap();
+    for key in ["linux-x86_64-cpu", "linux-x86_64-cuda"] {
+        assert!(binary_dir.join(key).join("bin/ggen").is_file());
+        assert_eq!(saved["archives"][key]["sha256"], digest.as_str(), "{key}");
+    }
 }
