@@ -77,6 +77,28 @@ namespace GGen
         }
 
         [Test]
+        public void HasBundledBackendOnlyForABackendOfThisPlatform()
+        {
+            var binaryDir = Path.Combine(TestDir, "bundle");
+            if (Directory.Exists(binaryDir))
+            {
+                Directory.Delete(binaryDir, recursive: true);
+            }
+            var versionDir = Path.Combine(binaryDir, GGenVersion.Server);
+            var windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+            var own = windows ? "windows-x86_64-cpu"
+                : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "darwin-arm64-metal"
+                : "linux-x86_64-cpu";
+            var other = windows ? "linux-x86_64-cpu" : "windows-x86_64-cpu";
+            Directory.CreateDirectory(Path.Combine(versionDir, other, "bin"));
+            File.WriteAllText(Path.Combine(versionDir, other, "bin", windows ? "ggen" : "ggen.exe"), "");
+            Assert.IsFalse(GGenUnity.HasBundledBackend(binaryDir));
+            Directory.CreateDirectory(Path.Combine(versionDir, own, "bin"));
+            File.WriteAllText(Path.Combine(versionDir, own, "bin", windows ? "ggen.exe" : "ggen"), "");
+            Assert.IsTrue(GGenUnity.HasBundledBackend(binaryDir));
+        }
+
+        [Test]
         public async Task OpenStartsASessionOnTheFakeEngine()
         {
             var session = await Open();

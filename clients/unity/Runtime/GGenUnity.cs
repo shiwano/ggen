@@ -47,9 +47,9 @@ namespace GGen
 
         /// <summary>
         /// Opens a session with <see cref="GGenSession.OpenAsync(GGenOptions, CancellationToken)"/>.
-        /// In a player, when <see cref="BundledBinaryDir"/> holds <c>GGenVersion.Server</c> and <paramref name="options"/> sets neither
-        /// <c>BinaryDir</c>, <c>Url</c> nor <c>Runpod</c>, it runs the bundle without downloading, with
-        /// <see cref="BundledModelDir"/> when <c>ModelDirs</c> is empty. A session opened in play
+        /// In a player whose <paramref name="options"/> sets neither <c>Url</c> nor <c>Runpod</c>, it runs the bundle without
+        /// downloading when <see cref="BundledBinaryDir"/> holds a backend of this platform for <c>GGenVersion.Server</c> and
+        /// <c>BinaryDir</c> is unset, and uses <see cref="BundledModelDir"/> when it exists and <c>ModelDirs</c> is empty. A session opened in play
         /// mode is disposed when play mode ends, and every session before an assembly reload; an
         /// open still running then is cancelled.
         /// </summary>
@@ -58,11 +58,9 @@ namespace GGen
             var playing = Application.isPlaying;
             var ending = playing ? PlayMode.Token : Domain.Token;
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ending);
-            var binaryDir = BundledBinaryDir;
-            if (!Application.isEditor && options.BinaryDir == null && options.Url == null && options.Runpod == null && Directory.Exists(Path.Combine(binaryDir, GGenVersion.Server)))
+            if (!Application.isEditor && options.Url == null && options.Runpod == null)
             {
-                options = Bundled(options, binaryDir, BundledModelDir);
-                MarkExecutable(binaryDir);
+                options = Bundled(options, BundledBinaryDir, BundledModelDir);
             }
             var session = await GGenSession.OpenAsync(options, linked.Token).ConfigureAwait(false);
             lock (Sessions)
@@ -78,20 +76,52 @@ namespace GGen
             throw new OperationCanceledException(ending);
         }
 
-        private static GGenOptions Bundled(GGenOptions options, string binaryDir, string modelDir) => new GGenOptions
+        /// <summary>Whether <c>&lt;binaryDir&gt;/&lt;GGenVersion.Server&gt;</c> holds the ggen executable of a backend of this platform.</summary>
+        internal static bool HasBundledBackend(string binaryDir)
         {
-            ModelDirs = options.ModelDirs.Count > 0 || !Directory.Exists(modelDir) ? options.ModelDirs.ToList() : new List<string> { modelDir },
-            BinaryDir = binaryDir,
-            PruneBinaries = options.PruneBinaries,
-            Backend = options.Backend,
-            Device = options.Device,
-            Download = false,
-            Engine = options.Engine,
-            HfToken = options.HfToken,
-            CivitaiToken = options.CivitaiToken,
-            ApiKey = options.ApiKey,
-            DownloadProgress = options.DownloadProgress,
-        };
+            var os = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "windows"
+                : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "darwin"
+                : RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "linux"
+                : null;
+            var arch = RuntimeInformation.ProcessArchitecture switch
+            {
+                Architecture.X64 => "x86_64",
+                Architecture.Arm64 => "arm64",
+                _ => null,
+            };
+            if (os == null || arch == null)
+            {
+                return false;
+            }
+            var executable = os == "windows" ? "ggen.exe" : "ggen";
+            var versionDir = Path.Combine(binaryDir, GGenVersion.Server);
+            return new[] { "cuda", "rocm", "vulkan", "metal", "cpu" }
+                .Any(backend => File.Exists(Path.Combine(versionDir, $"{os}-{arch}-{backend}", "bin", executable)));
+        }
+
+        private static GGenOptions Bundled(GGenOptions options, string binaryDir, string modelDir)
+        {
+            var bundled = options.BinaryDir == null && HasBundledBackend(binaryDir);
+            if (bundled)
+            {
+                MarkExecutable(binaryDir);
+            }
+            return new GGenOptions
+            {
+                ModelDirs = options.ModelDirs.Count > 0 || !Directory.Exists(modelDir) ? options.ModelDirs.ToList() : new List<string> { modelDir },
+                BinaryDir = bundled ? binaryDir : options.BinaryDir,
+                PruneBinaries = options.PruneBinaries,
+                Backend = options.Backend,
+                Device = options.Device,
+                Download = !bundled && options.Download,
+                Engine = options.Engine,
+                HfToken = options.HfToken,
+                CivitaiToken = options.CivitaiToken,
+                ApiKey = options.ApiKey,
+                ProvisionProgress = options.ProvisionProgress,
+                DownloadProgress = options.DownloadProgress,
+            };
+        }
 
         private static bool Exited(GGenSession session)
         {
