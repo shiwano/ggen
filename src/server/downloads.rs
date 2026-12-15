@@ -216,6 +216,11 @@ fn fetch_with_agent(
                 hash.update(&buf[..size]);
                 remaining -= size as u64;
             }
+            if expected.is_some_and(|expected| {
+                expected.eq_ignore_ascii_case(&format!("{:x}", hash.clone().finalize()))
+            }) {
+                return check(Event::Check);
+            }
         }
     } else {
         temp.set_len(0)?;

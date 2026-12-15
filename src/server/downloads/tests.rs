@@ -182,6 +182,11 @@ fn resumes_a_partial_file_from_an_earlier_process() {
 }
 
 #[test]
+fn keeps_a_complete_partial_file_whose_checksum_matches() {
+    download_from(b"abcdef", false, None, vec![], true);
+}
+
+#[test]
 fn restarts_if_range_is_ignored() {
     download(
         vec![
