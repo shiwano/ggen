@@ -1157,6 +1157,7 @@
             ],
             "entries": {
               "{version}": [
+                ".bundle.lock",
                 "manifest.json",
                 "{platform}-cpu"
               ]
@@ -1207,7 +1208,9 @@
               "message": "SHA-256"
             },
             "entries": {
-              "{version}": []
+              "{version}": [
+                ".bundle.lock"
+              ]
             }
           }
         }
