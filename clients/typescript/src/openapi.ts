@@ -3271,7 +3271,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid bearer token, or a Host other than `localhost` or an IP address on a loopback address. */
+            /** @description Invalid bearer token, or on a loopback address a Host other than `localhost` or an IP address, or an Origin header. */
             401: {
                 headers: {
                     [name: string]: unknown;

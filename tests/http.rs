@@ -392,6 +392,15 @@ fn answers_only_local_hosts(address: &str) {
     ] {
         assert_eq!(status(host), "401", "{host:?}");
     }
+    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port as u16)).unwrap();
+    write!(
+        stream,
+        "POST /v1/unload HTTP/1.1\r\nHost: localhost\r\nOrigin: https://attacker.example\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
+    let mut status = String::new();
+    BufReader::new(stream).read_line(&mut status).unwrap();
+    assert_eq!(status.split(' ').nth(1), Some("401"));
     drop(server.0.stdin.take());
     assert!(server.0.wait().unwrap().success());
 }

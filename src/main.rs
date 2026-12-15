@@ -16,7 +16,7 @@ use http_body_util::{BodyExt, Full, combinators::BoxBody};
 use hyper::{
     Method, Request, Response, StatusCode,
     body::{Body as _, Frame, Incoming, SizeHint},
-    header::{AUTHORIZATION, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, HeaderValue},
+    header::{AUTHORIZATION, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, HeaderValue, ORIGIN},
     service::service_fn,
 };
 use hyper_util::rt::{TokioIo, TokioTimer};
@@ -897,6 +897,10 @@ fn same_secret(given: &str, key: &KeyDigest) -> bool {
 async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Body> {
     if context.loopback && !local_host(header(&req, HOST)) {
         let message = "Host must be localhost or an IP address";
+        return fail(&Error::new(Code::Unauthorized, message));
+    }
+    if context.loopback && req.headers().contains_key(ORIGIN) {
+        let message = "a request from a web page is not accepted";
         return fail(&Error::new(Code::Unauthorized, message));
     }
     if context.key.as_ref().is_some_and(|key| {
