@@ -70,7 +70,12 @@ private:
 	static void CloseAll();
 	static void Shutdown();
 
+	/** Closes the session on a worker, without waiting for the process to exit. */
+	void Release();
+
 	TSharedPtr<FGGenClient> Client;
+	/** The client Release closes, which Close waits for. */
+	TSharedPtr<FGGenClient> Releasing;
 	FString Backend;
 	bool bPlaying = false;
 };

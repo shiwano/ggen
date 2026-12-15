@@ -377,6 +377,25 @@ void FGGenSpec::Define()
 			                          });
 		             });
 
+		    LatentIt("cancels a running job when the session is garbage collected",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             Session->Generate(FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
+			                               [this, Done](UGGenSession::FGenerateResult&& Result)
+			                               {
+				                               TestTrue(TEXT("failed"), Result.HasError());
+				                               if (Result.HasError())
+				                               {
+					                               TestEqual(TEXT("Code"), Result.GetError().Code, TEXT("CANCELLED"));
+				                               }
+				                               Done.Execute();
+			                               });
+			             TWeakObjectPtr<UGGenSession> Collected = Session.Get();
+			             Session.Reset();
+			             CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+			             TestFalse(TEXT("the session is collected"), Collected.IsValid());
+		             });
+
 		    LatentIt("GGen Generate Image fires OnProgress and OnSucceeded with a texture",
 		             [this](const FDoneDelegate& Done)
 		             {

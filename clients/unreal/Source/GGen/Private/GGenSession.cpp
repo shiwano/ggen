@@ -156,6 +156,24 @@ void CloseClient(FGGenClient& Client)
 	}
 }
 
+/** Closes Client on a worker, or here once the module has shut down. */
+void CloseInBackground(TSharedPtr<FGGenClient> Client)
+{
+	{
+		FScopeLock Lock(&PostLock);
+		if (!bShutDown)
+		{
+			RunWorker(
+			    [Client = MoveTemp(Client)]
+			    {
+				    CloseClient(*Client);
+			    });
+			return;
+		}
+	}
+	CloseClient(*Client);
+}
+
 ggen::Options Convert(const FGGenOptions& Options)
 {
 	ggen::Options Converted;
@@ -261,7 +279,7 @@ FGGenCancellation UGGenSession::Open(const FGGenOptions& InOptions, TFunction<vo
 			        }
 			        if (Stop->Source.stop_requested())
 			        {
-				        CloseClient(*Client);
+				        CloseInBackground(MoveTemp(Client));
 				        OnDone(MakeError(NewError(TEXT("CANCELLED"), TEXT("the open was cancelled"))));
 				        return;
 			        }
@@ -440,6 +458,21 @@ void UGGenSession::Close()
 	{
 		CloseClient(*Closing);
 	}
+	if (TSharedPtr<FGGenClient> Released = MoveTemp(Releasing))
+	{
+		Releasing.Reset();
+		CloseClient(*Released);
+	}
+}
+
+void UGGenSession::Release()
+{
+	if (Client)
+	{
+		Releasing = MoveTemp(Client);
+		Client.Reset();
+		CloseInBackground(Releasing);
+	}
 }
 
 bool UGGenSession::IsOpen() const
@@ -469,7 +502,7 @@ FString UGGenSession::BundledModelDir()
 
 void UGGenSession::BeginDestroy()
 {
-	Close();
+	Release();
 	Super::BeginDestroy();
 }
 
@@ -493,7 +526,7 @@ void UGGenSession::EndPlay()
 	{
 		if (UGGenSession* Session = Open.Get(); Session && Session->bPlaying)
 		{
-			Session->Close();
+			Session->Release();
 		}
 	}
 	Sessions.RemoveAll(
