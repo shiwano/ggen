@@ -504,6 +504,44 @@ fn a_job_or_an_upload_keeps_an_idle_server_running() {
 }
 
 #[test]
+fn refused_outputs_and_uploads_do_not_keep_an_idle_server_running() {
+    let models = tempfile::tempdir().unwrap();
+    let started = Instant::now();
+    let (mut server, port) = idle_server("2", models.path());
+    let base = format!("http://127.0.0.1:{port}/v1");
+    let agent = local_agent();
+    let mut refused = (0, 0);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.0.try_wait().unwrap().is_none() && Instant::now() < deadline {
+        if let Ok(response) = agent
+            .get(format!("{base}/jobs/missing/outputs/image"))
+            .call()
+        {
+            match response.status().as_u16() {
+                404 => refused.0 += 1,
+                503 => {}
+                status => panic!("{status}"),
+            }
+        }
+        if let Ok(response) = agent
+            .put(format!("{base}/uploads/invalid"))
+            .header("Content-Type", "image/png")
+            .send(&b"x"[..])
+        {
+            match response.status().as_u16() {
+                422 => refused.1 += 1,
+                503 => {}
+                status => panic!("{status}"),
+            }
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert!(exited_within(&mut server, models.path(), Duration::ZERO));
+    assert!(refused.0 > 0 && refused.1 > 0, "{refused:?}");
+    assert!(started.elapsed() < Duration::from_secs(8));
+}
+
+#[test]
 fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
     let models = tempfile::tempdir().unwrap();
     let (mut server, port) = idle_server("1", models.path());

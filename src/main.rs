@@ -502,10 +502,15 @@ struct Transfers(std::sync::Mutex<TransferCount>);
 struct TransferCount {
     active: usize,
     started: u64,
+    /// Transfers not yet accepted, which hold off closing but are not use.
+    pending: usize,
     closed: bool,
 }
 
-struct Transfer(Arc<Transfers>);
+struct Transfer {
+    transfers: Arc<Transfers>,
+    accepted: bool,
+}
 
 impl Transfers {
     fn begin(self: &Arc<Self>) -> Result<Transfer, Error> {
@@ -513,9 +518,11 @@ impl Transfers {
         if count.closed {
             return Err(Error::stopping());
         }
-        count.started += 1;
-        count.active += 1;
-        Ok(Transfer(self.clone()))
+        count.pending += 1;
+        Ok(Transfer {
+            transfers: self.clone(),
+            accepted: false,
+        })
     }
 
     fn count(&self) -> (usize, u64) {
@@ -526,7 +533,8 @@ impl Transfers {
     /// Refuses transfers from now on if none started after the `started`th and `stop` succeeds.
     fn close_if(&self, started: u64, stop: impl FnOnce() -> bool) -> bool {
         let mut count = self.0.lock().unwrap();
-        count.closed = count.closed || (count.active == 0 && count.started == started && stop());
+        count.closed = count.closed
+            || (count.active == 0 && count.pending == 0 && count.started == started && stop());
         count.closed
     }
 }
@@ -590,9 +598,26 @@ impl Leases {
     }
 }
 
+impl Transfer {
+    fn accept(mut self) -> Self {
+        let mut count = self.transfers.0.lock().unwrap();
+        count.pending -= 1;
+        count.active += 1;
+        count.started += 1;
+        drop(count);
+        self.accepted = true;
+        self
+    }
+}
+
 impl Drop for Transfer {
     fn drop(&mut self) {
-        self.0.0.lock().unwrap().active -= 1;
+        let mut count = self.transfers.0.lock().unwrap();
+        if self.accepted {
+            count.active -= 1;
+        } else {
+            count.pending -= 1;
+        }
     }
 }
 
@@ -761,7 +786,7 @@ async fn job_route(
             };
             match output {
                 Ok((reader, size, media_type)) => {
-                    let body = stream(reader, size, transfer);
+                    let body = stream(reader, size, transfer.accept());
                     let mut response = with_type(200, media_type, body);
                     response
                         .headers_mut()
@@ -780,7 +805,7 @@ async fn put_upload(
     context: Arc<Context>,
     id: String,
 ) -> Response<Body> {
-    let _transfer = match context.transfers.begin() {
+    let transfer = match context.transfers.begin() {
         Ok(transfer) => transfer,
         Err(error) => return closing(&error),
     };
@@ -792,6 +817,7 @@ async fn put_upload(
     let mut pending = match blocking(move || store.uploads.begin(&id, &media)).await {
         Ok(uploads::Started::New(pending)) => pending,
         Ok(uploads::Started::Existing(metadata)) => {
+            let _transfer = transfer.accept();
             let mut response = reply(200, metadata);
             response
                 .headers_mut()
@@ -800,6 +826,7 @@ async fn put_upload(
         }
         Err(error) => return closing(&error),
     };
+    let _transfer = transfer.accept();
     loop {
         let chunk = match next_chunk(req.body_mut()).await {
             Ok(Some(chunk)) => chunk,
