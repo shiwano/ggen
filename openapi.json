@@ -4828,6 +4828,7 @@
                 "type": "integer"
               },
               "temporalChunkSize": {
+                "default": 5,
                 "description": "Must be 4n + 1.",
                 "maximum": 2147483641,
                 "minimum": 1,

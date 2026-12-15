@@ -2184,7 +2184,10 @@ export interface components {
                 resolution?: number;
                 /** Format: int64 */
                 seed?: number;
-                /** @description Must be 4n + 1. */
+                /**
+                 * @description Must be 4n + 1.
+                 * @default 5
+                 */
                 temporalChunkSize?: number;
             };
         };

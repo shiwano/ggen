@@ -25,4 +25,4 @@ Model: https://huggingface.co/ByteDance-Seed/SeedVR2-3B
 | ------------------- | --------- | -------- | ------- | ------------------ | --------------- |
 | `resolution`        | `integer` |          | `1080`  | 1–8192             |                 |
 | `seed`              | `integer` |          |         | 0–9007199254740991 |                 |
-| `temporalChunkSize` | `integer` |          |         | 1–2147483641       | Must be 4n + 1. |
+| `temporalChunkSize` | `integer` |          | `5`     | 1–2147483641       | Must be 4n + 1. |

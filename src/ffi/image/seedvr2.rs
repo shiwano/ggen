@@ -120,7 +120,7 @@ impl VideoUpscaler {
         )
         .ok_or_else(|| Error::internal("invalid upscale dimensions"))?;
 
-        let chunk = params["temporalChunkSize"].as_i64().unwrap_or(5);
+        let chunk = params["temporalChunkSize"].as_i64().unwrap();
         let seed = params["seed"].as_i64().unwrap();
         let binding = input.dgl_input(c"frames");
         let ctx = self.ctx.as_ptr();
