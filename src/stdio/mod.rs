@@ -301,7 +301,11 @@ impl<B: Backend> Shared<B> {
         for output in outputs.as_array().into_iter().flatten() {
             let mut output = output.as_object().cloned().unwrap_or_default();
             output.remove("path");
-            let name = output["name"].as_str().unwrap_or_default().to_owned();
+            let name = output
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
             if name.is_empty()
                 || !name
                     .chars()
@@ -309,13 +313,22 @@ impl<B: Backend> Shared<B> {
             {
                 return Err(Error::internal(format!("invalid output name {name:?}")));
             }
-            let ext = extension(output["mediaType"].as_str().unwrap_or_default()).to_owned();
-            if output["type"] == "images" {
+            let field = |key| {
+                output
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| Error::internal(format!("output {name:?} has no string {key}")))
+            };
+            let ext = extension(field("mediaType")?).to_owned();
+            if field("type")? == "images" {
                 let items = output.get_mut("items").and_then(Value::as_array_mut);
                 for (index, item) in items.into_iter().flatten().enumerate() {
+                    let item = item.as_object_mut().ok_or_else(|| {
+                        Error::internal(format!("invalid item {index} of output {name:?}"))
+                    })?;
                     let path = directory.join(&name).join(format!("{index}.{ext}"));
                     self.save(id, &name, Some(index), &path)?;
-                    item["file"] = json!(path);
+                    item.insert("file".into(), json!(path));
                 }
             } else {
                 let path = directory.join(format!("{name}.{ext}"));
@@ -857,4 +870,62 @@ fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
     assert_eq!(messages.lock().unwrap().pop().unwrap(), succeeded);
     assert_eq!(backend.reads.load(Ordering::Relaxed), 2);
     assert_eq!(backend.submits.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn malformed_outputs_fail_the_job() {
+    struct Fixed(Value);
+    impl Backend for Fixed {
+        fn health(&self) -> Result<Value, Error> {
+            Ok(json!({}))
+        }
+        fn upload(&self, _: &str, _: &str, _: &Path) -> Result<(), Error> {
+            Ok(())
+        }
+        fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
+            Ok(json!({"status": "succeeded", "outputs": self.0}))
+        }
+        fn cancel(&self, _: &str) -> Result<Value, Error> {
+            unreachable!()
+        }
+        fn wait(&self, _: &str, _: u64) -> Result<Option<Value>, Error> {
+            unreachable!()
+        }
+        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
+            Ok(Box::new(io::Cursor::new(b"\x89PNG".to_vec())))
+        }
+        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
+            Ok(vec![])
+        }
+        fn delete(&self, _: &str) {}
+    }
+    for outputs in [
+        json!([{"type": "audio", "mediaType": "audio/wav"}]),
+        json!([{"name": 1, "type": "audio", "mediaType": "audio/wav"}]),
+        json!([{"name": "audio", "mediaType": "audio/wav"}]),
+        json!([{"name": "audio", "type": "audio"}]),
+        json!([{"name": "images", "type": "images", "mediaType": "image/png", "items": [1]}]),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let messages = Arc::new(Mutex::new(Vec::new()));
+        let shared = Arc::new(Shared {
+            backend: Fixed(outputs.clone()),
+            output: Box::new({
+                let messages = messages.clone();
+                move |message| messages.lock().unwrap().push(message.clone())
+            }),
+            dir: dir.path().to_owned(),
+            entries: Mutex::default(),
+            watchers: Mutex::default(),
+            closing: AtomicBool::new(false),
+        });
+        shared.submit("a", &json!({"kind": "a/image.generate"}));
+        let message = messages.lock().unwrap().pop().unwrap();
+        assert_eq!(message["type"], "failed", "{outputs}: {message}");
+        assert_eq!(
+            message["error"]["code"],
+            Code::Internal.as_str(),
+            "{outputs}: {message}"
+        );
+    }
 }
