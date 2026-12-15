@@ -47,6 +47,8 @@ struct Entry {
     request: Value,
     body: Value,
     finished: Option<Value>,
+    /// The final info of a job whose outputs failed to save; a resubmit saves them again.
+    unsaved: Option<Value>,
     /// The revision of the last `status` event sent.
     revision: u64,
 }
@@ -278,10 +280,18 @@ impl<B: Backend> Shared<B> {
     }
 
     fn save(&self, id: &str, name: &str, index: Option<usize>, path: &Path) -> Result<(), Error> {
-        std::fs::create_dir_all(path.parent().unwrap())?;
+        let dir = path.parent().unwrap();
+        std::fs::create_dir_all(dir)?;
         let mut source = self.backend.output(id, name, index)?;
-        let mut file = File::create(path)?;
+        #[cfg(unix)]
+        let file = tempfile::Builder::new()
+            .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666))
+            .tempfile_in(dir);
+        #[cfg(not(unix))]
+        let file = tempfile::NamedTempFile::new_in(dir);
+        let mut file = file?;
         io::copy(&mut source, &mut file)?;
+        file.persist(path).map_err(io::Error::from)?;
         Ok(())
     }
 
@@ -322,11 +332,13 @@ impl<B: Backend> Shared<B> {
             let log = self.backend.log(id, 0).unwrap_or_default();
             json!({"type": "failed", "id": id, "error": error, "log": log})
         };
+        let mut unsaved = false;
         let message = match info["status"].as_str() {
             Some("succeeded") => match self.materialize(id, &info["outputs"]) {
                 Ok(outputs) => json!({"type": "succeeded", "id": id,
                     "request": info["request"], "outputs": outputs}),
                 Err(error) => {
+                    unsaved = true;
                     failed(json!({"code": error.code.as_str(), "message": error.message}))
                 }
             },
@@ -334,9 +346,16 @@ impl<B: Backend> Shared<B> {
             _ => json!({"type": "cancelled", "id": id}),
         };
         let mut entries = self.entries.lock().unwrap();
-        let Some(entry) = entries.get_mut(id).filter(|entry| entry.finished.is_none()) else {
+        let Some(entry) = entries
+            .get_mut(id)
+            .filter(|entry| entry.finished.is_none() && entry.unsaved.is_none())
+        else {
             return;
         };
+        if unsaved {
+            entry.unsaved = Some(info.clone());
+            return self.emit(message);
+        }
         entry.finished = Some(message.clone());
         self.emit(message);
         drop(entries);
@@ -381,6 +400,11 @@ impl<B: Backend> Shared<B> {
                 self.reject(Some(id), &Error::new(Code::JobConflict, "job conflict"));
             } else if let Some(finished) = &entry.finished {
                 self.emit(finished.clone());
+            } else if let Some(info) = entry.unsaved.take() {
+                drop(entries);
+                let (shared, id) = (self.clone(), id.to_owned());
+                let watcher = std::thread::spawn(move || shared.finish(&id, &info));
+                self.watchers.lock().unwrap().push(watcher);
             } else {
                 match self.backend.submit(id, &entry.body) {
                     Ok(info) if !terminal(&info) => {
@@ -421,6 +445,7 @@ impl<B: Backend> Shared<B> {
                 request: original,
                 body,
                 finished: None,
+                unsaved: None,
                 revision: 0,
             },
         );
@@ -443,7 +468,7 @@ impl<B: Backend> Shared<B> {
             .lock()
             .unwrap()
             .get(id)
-            .map(|e| e.finished.is_some());
+            .map(|e| e.finished.is_some() || e.unsaved.is_some());
         match finished {
             None => self.reject(Some(id), &Error::new(Code::NotFound, "job not found")),
             Some(true) => {}
@@ -493,7 +518,7 @@ impl<B: Backend> Shared<B> {
             .lock()
             .unwrap()
             .iter()
-            .filter(|(_, entry)| entry.finished.is_none())
+            .filter(|(_, entry)| entry.finished.is_none() && entry.unsaved.is_none())
             .map(|(id, _)| id.clone())
             .collect();
         for id in pending {
@@ -737,4 +762,99 @@ fn media_types_are_detected_from_content() {
     assert_eq!(media_type(b"RIFF\0\0\0\0WAVE"), Some("audio/wav"));
     assert_eq!(media_type(b"\x1a\x45\xdf\xa3\x01"), Some("video/webm"));
     assert_eq!(media_type(b"GIF89a"), None);
+}
+
+#[test]
+fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
+    use std::sync::atomic::AtomicUsize;
+    struct Broken;
+    impl Read for Broken {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::other("connection reset"))
+        }
+    }
+    #[derive(Default)]
+    struct Flaky {
+        submits: AtomicUsize,
+        reads: AtomicUsize,
+        deleted: AtomicUsize,
+    }
+    impl Backend for Arc<Flaky> {
+        fn health(&self) -> Result<Value, Error> {
+            Ok(json!({}))
+        }
+        fn upload(&self, _: &str, _: &str, _: &Path) -> Result<(), Error> {
+            Ok(())
+        }
+        fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
+            self.submits.fetch_add(1, Ordering::Relaxed);
+            Ok(json!({"status": "succeeded", "outputs":
+                [{"name": "audio", "type": "audio", "mediaType": "audio/wav"}]}))
+        }
+        fn cancel(&self, _: &str) -> Result<Value, Error> {
+            unreachable!()
+        }
+        fn wait(&self, _: &str, _: u64) -> Result<Option<Value>, Error> {
+            unreachable!()
+        }
+        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
+            let data = io::Cursor::new(b"RIFF".to_vec());
+            if self.reads.fetch_add(1, Ordering::Relaxed) == 0 {
+                Ok(Box::new(data.chain(Broken)))
+            } else {
+                Ok(Box::new(data))
+            }
+        }
+        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
+            Ok(vec![])
+        }
+        fn delete(&self, _: &str) {
+            self.deleted.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    let backend = Arc::new(Flaky::default());
+    let dir = tempfile::tempdir().unwrap();
+    let messages = Arc::new(Mutex::new(Vec::new()));
+    let shared = Arc::new(Shared {
+        backend: backend.clone(),
+        output: Box::new({
+            let messages = messages.clone();
+            move |message| messages.lock().unwrap().push(message.clone())
+        }),
+        dir: dir.path().to_owned(),
+        entries: Mutex::default(),
+        watchers: Mutex::default(),
+        closing: AtomicBool::new(false),
+    });
+    let request = json!({"kind": "a/audio.speech"});
+    let files = || std::fs::read_dir(dir.path().join("a")).unwrap().count();
+
+    shared.submit("a", &request);
+    assert_eq!(messages.lock().unwrap().pop().unwrap()["type"], "failed");
+    assert_eq!(backend.deleted.load(Ordering::Relaxed), 0);
+    assert_eq!(files(), 0);
+
+    shared.submit("a", &request);
+    for watcher in std::mem::take(&mut *shared.watchers.lock().unwrap()) {
+        watcher.join().unwrap();
+    }
+    let succeeded = messages.lock().unwrap().pop().unwrap();
+    assert_eq!(succeeded["type"], "succeeded", "{succeeded}");
+    let file = succeeded["outputs"][0]["file"].as_str().unwrap();
+    assert_eq!(std::fs::read(file).unwrap(), b"RIFF");
+    assert_eq!(backend.deleted.load(Ordering::Relaxed), 1);
+    assert_eq!(files(), 1);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |path| std::fs::metadata(path).unwrap().permissions().mode();
+        let created = dir.path().join("created");
+        File::create(&created).unwrap();
+        assert_eq!(mode(Path::new(file)), mode(&created));
+    }
+
+    shared.submit("a", &request);
+    assert_eq!(messages.lock().unwrap().pop().unwrap(), succeeded);
+    assert_eq!(backend.reads.load(Ordering::Relaxed), 2);
+    assert_eq!(backend.submits.load(Ordering::Relaxed), 1);
 }
