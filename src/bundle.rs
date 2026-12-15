@@ -4,6 +4,7 @@ use std::{
     fs::{self, File},
     io::{self, Read, Seek, SeekFrom},
     path::{Component, Path, PathBuf},
+    time::Duration,
 };
 
 pub fn default_manifest() -> String {
@@ -34,7 +35,13 @@ fn get(url: &str) -> Result<impl Read, String> {
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err(format!("{url}: not an HTTP URL"));
     }
-    let response = ureq::get(url).call().map_err(|e| format!("{url}: {e}"))?;
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .build()
+        .new_agent();
+    let response = agent.get(url).call().map_err(|e| format!("{url}: {e}"))?;
     Ok(response.into_body().into_reader())
 }
 

@@ -4,7 +4,8 @@ use std::{
     io::{BufRead, BufReader, Write},
     net::TcpListener,
     path::Path,
-    process::{Command, Output},
+    process::{Command, Output, Stdio},
+    time::{Duration, Instant},
 };
 
 fn ggen(args: &[&str]) -> Output {
@@ -247,4 +248,41 @@ fn bundle_refuses_an_unknown_platform_or_backend() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("invalid value"));
     }
     assert!(outside.is_dir());
+}
+
+#[test]
+fn bundle_fails_on_a_server_that_never_answers() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/manifest.json", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let _held: Vec<_> = listener.incoming().collect();
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_ggen"))
+        .args([
+            "bundle",
+            "--binary-dir",
+            dir.path().to_str().unwrap(),
+            "--platform",
+            "linux-x86_64",
+            "--backend",
+            "cpu",
+            "--manifest",
+            &url,
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while child.try_wait().unwrap().is_none() {
+        if Instant::now() > deadline {
+            child.kill().unwrap();
+            panic!("ggen bundle still waits after 60 seconds");
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let output = child.wait_with_output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("timeout"));
 }
