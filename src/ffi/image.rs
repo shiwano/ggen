@@ -480,10 +480,8 @@ fn artifacts(
     if request["operation"] == "video.generate" {
         let formats = &request["formats"];
         if formats["audio"].is_string() {
-            return audio
-                .map(|audio| encode_wav(&mut out, audio))
-                .into_iter()
-                .collect();
+            let audio = audio.ok_or_else(|| Error::internal("engine returned no audio"))?;
+            return Ok(vec![encode_wav(&mut out, audio)?]);
         }
         let frames: Vec<&[u8]> = pixels.chunks_exact(frame_size).collect();
         if let Some(index) = formats["frame"].as_u64() {
