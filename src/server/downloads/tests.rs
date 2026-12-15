@@ -311,7 +311,7 @@ fn fails_a_client_error_without_retrying() {
         save: &mut |_, _| {},
     };
     let error = fetch_with_agent(&client, &url, &mut file, None, partial, |_| Ok(())).unwrap_err();
-    assert!(error.starts_with("HTTP status 404"), "{error}");
+    assert_eq!(error, crate::error::Error::unavailable("HTTP status 404"));
     server.join().unwrap();
 }
 
@@ -391,12 +391,12 @@ fn rehashing_a_partial_file_can_be_cancelled() {
         |_| {
             checks += 1;
             if checks == 2 {
-                Err("cancelled".into())
+                Err(crate::error::Error::cancelled())
             } else {
                 Ok(())
             }
         },
     )
     .unwrap_err();
-    assert_eq!((error.as_str(), checks), ("cancelled", 2));
+    assert_eq!((error, checks), (crate::error::Error::cancelled(), 2));
 }

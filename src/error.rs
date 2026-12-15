@@ -107,6 +107,10 @@ impl Error {
         Self::invalid(message)
     }
 
+    pub fn unavailable(message: impl Into<String>) -> Self {
+        Self::new(Code::ModelUnavailable, message)
+    }
+
     pub fn internal(message: impl Into<String>) -> Self {
         Self::new(Code::Internal, message)
     }

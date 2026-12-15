@@ -1,3 +1,4 @@
+use crate::error::Error;
 use flate2::read::MultiGzDecoder;
 use sha2::{Digest, Sha256};
 use std::{
@@ -63,8 +64,8 @@ pub(super) fn fetch(
     temp: &mut File,
     expected: Option<&str>,
     partial: Partial,
-    check: impl FnMut(Event) -> Result<(), String>,
-) -> Result<(), String> {
+    check: impl FnMut(Event) -> Result<(), Error>,
+) -> Result<(), Error> {
     fetch_with_agent(&agent(), url, temp, expected, partial, check)
 }
 
@@ -188,10 +189,10 @@ fn fetch_with_agent(
     temp: &mut File,
     expected: Option<&str>,
     partial: Partial,
-    mut check: impl FnMut(Event) -> Result<(), String>,
-) -> Result<(), String> {
+    mut check: impl FnMut(Event) -> Result<(), Error>,
+) -> Result<(), Error> {
     let token = hub_token(url);
-    let mut completed = temp.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
+    let mut completed = temp.seek(SeekFrom::End(0))?;
     let mut total = None;
     let mut etag = partial
         .etag
@@ -206,20 +207,19 @@ fn fetch_with_agent(
     let mut resumed = completed > 0 && (expected.is_some() || (etag.is_some() && source.is_some()));
     if resumed {
         if let Some(hash) = &mut hash {
-            temp.rewind().map_err(|e| e.to_string())?;
+            temp.rewind()?;
             let mut remaining = completed;
             while remaining > 0 {
                 check(Event::Hashed(completed - remaining))?;
                 let size = remaining.min(buf.len() as u64) as usize;
-                temp.read_exact(&mut buf[..size])
-                    .map_err(|e| e.to_string())?;
+                temp.read_exact(&mut buf[..size])?;
                 hash.update(&buf[..size]);
                 remaining -= size as u64;
             }
         }
     } else {
-        temp.set_len(0).map_err(|e| e.to_string())?;
-        temp.rewind().map_err(|e| e.to_string())?;
+        temp.set_len(0)?;
+        temp.rewind()?;
         completed = 0;
     }
     let mut furthest = completed;
@@ -259,15 +259,17 @@ fn fetch_with_agent(
                     match status.as_u16() {
                         416 if resume => total = None,
                         408 | 429 | 500..=599 => resumed = initial,
-                        _ => return Err(refused(url, status.as_u16(), headers)),
+                        _ => {
+                            return Err(Error::unavailable(refused(url, status.as_u16(), headers)));
+                        }
                     }
                     attempt = retry(attempt, &format!("HTTP status {status}"))?;
                     continue;
                 }
                 if status == 200 {
                     if completed > 0 {
-                        temp.set_len(0).map_err(|e| e.to_string())?;
-                        temp.rewind().map_err(|e| e.to_string())?;
+                        temp.set_len(0)?;
+                        temp.rewind()?;
                         completed = 0;
                         hash = expected.map(|_| Sha256::new());
                     }
@@ -315,7 +317,9 @@ fn fetch_with_agent(
                     }
                     check(Event::Resumed(completed))?;
                 } else {
-                    return Err(format!("unexpected HTTP status {status}"));
+                    return Err(Error::unavailable(format!(
+                        "unexpected HTTP status {status}"
+                    )));
                 }
                 let mut raw = response.body_mut().as_reader();
                 let mut decoded;
@@ -342,7 +346,7 @@ fn fetch_with_agent(
                                     total = None;
                                     break "SHA-256 mismatch".into();
                                 }
-                                return Err("SHA-256 mismatch".into());
+                                return Err(Error::unavailable("SHA-256 mismatch"));
                             }
                             return check(Event::Check);
                         }
@@ -351,7 +355,7 @@ fn fetch_with_agent(
                                 total = None;
                                 break "download exceeds expected length".into();
                             }
-                            temp.write_all(&buf[..count]).map_err(|e| e.to_string())?;
+                            temp.write_all(&buf[..count])?;
                             if let Some(hash) = &mut hash {
                                 hash.update(&buf[..count]);
                             }
@@ -373,7 +377,7 @@ fn fetch_with_agent(
                     | ureq::Error::Timeout(_)
                     | ureq::Error::ConnectionFailed
                     | ureq::Error::HostNotFound => {}
-                    _ => return Err(error.to_string()),
+                    _ => return Err(Error::unavailable(error.to_string())),
                 }
                 error.to_string()
             }
@@ -410,9 +414,9 @@ fn refused(url: &str, status: u16, headers: &ureq::http::HeaderMap) -> String {
     }
 }
 
-fn retry(attempt: u64, error: &str) -> Result<u64, String> {
+fn retry(attempt: u64, error: &str) -> Result<u64, Error> {
     if attempt == MAX_ATTEMPTS {
-        return Err(error.into());
+        return Err(Error::unavailable(error));
     }
     std::thread::sleep(Duration::from_millis(250 * attempt));
     Ok(attempt + 1)

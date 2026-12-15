@@ -1,3 +1,4 @@
+use crate::error::Error;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -148,26 +149,26 @@ fn write_stamped(path: &Path, mut record: Value, sample: &str, digest: &str) -> 
 
 pub fn rehash(
     path: &Path,
-    mut check: impl FnMut(u64, u64) -> Result<(), String>,
-) -> Result<String, String> {
-    let before = stamp(path).map_err(|e| e.to_string())?;
-    let mut file = File::open(path).map_err(|e| e.to_string())?;
+    mut check: impl FnMut(u64, u64) -> Result<(), Error>,
+) -> Result<String, Error> {
+    let before = stamp(path)?;
+    let mut file = File::open(path)?;
     let total = before["size"].as_u64().unwrap();
     let mut hash = Sha256::new();
     let mut buf = vec![0; 1 << 20];
     let mut completed = 0;
     loop {
         check(completed, total)?;
-        let count = file.read(&mut buf).map_err(|e| e.to_string())?;
+        let count = file.read(&mut buf)?;
         if count == 0 {
             break;
         }
         hash.update(&buf[..count]);
         completed += count as u64;
     }
-    let sample = sample(path, total).map_err(|e| e.to_string())?;
-    if stamp(path).map_err(|e| e.to_string())? != before {
-        return Err("changed while verifying".into());
+    let sample = sample(path, total)?;
+    if stamp(path)? != before {
+        return Err(Error::internal("changed while verifying"));
     }
     let digest = format!("{:x}", hash.finalize());
     let _ = write_stamped(path, before, &sample, &digest);
@@ -314,8 +315,8 @@ mod tests {
         std::fs::write(record_path(&path), "{").unwrap();
         assert!(matches!(read_record(&path).unwrap(), Record::Stale));
         assert_eq!(
-            rehash(&path, |_, _| Err("cancelled".into())).unwrap_err(),
-            "cancelled"
+            rehash(&path, |_, _| Err(Error::cancelled())).unwrap_err(),
+            Error::cancelled()
         );
     }
 }

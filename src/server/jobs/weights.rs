@@ -1,5 +1,5 @@
 use super::{Jobs, Meter, Transfer};
-use crate::error::{Code, Error};
+use crate::error::Error;
 use crate::joblog::Level;
 use crate::models::Record;
 use crate::server::downloads;
@@ -26,19 +26,8 @@ impl Jobs {
         component: &Value,
         download: bool,
     ) -> Result<Option<PathBuf>, Error> {
-        self.locate(meter, name, component, download)
-            .map_err(|message| Error::new(Code::ModelUnavailable, message))
-    }
-
-    fn locate(
-        &self,
-        meter: &Meter,
-        name: &str,
-        component: &Value,
-        download: bool,
-    ) -> Result<Option<PathBuf>, String> {
         let file = component["file"].as_str().unwrap();
-        let local = crate::models::find_model(&self.dirs, file).map_err(|e| e.to_string())?;
+        let local = crate::models::find_model(&self.dirs, file)?;
         if let Some(path) = local {
             if let Some(expected) = component["sha256"].as_str() {
                 self.verify(meter, file, &path, expected, meter.verify)?;
@@ -47,24 +36,28 @@ impl Jobs {
         }
         let url = component["url"]
             .as_str()
-            .ok_or_else(|| format!("{file}: model unavailable"))?;
+            .ok_or_else(|| Error::unavailable(format!("{file}: model unavailable")))?;
         if !download {
             return Ok(None);
         }
         if self.offline.load(Ordering::Relaxed) {
-            return Err(format!("{file}: not in the model dir and --offline is set"));
+            return Err(Error::unavailable(format!(
+                "{file}: not in the model dir and --offline is set"
+            )));
         }
-        let root = self.dirs.first().ok_or("model dir missing")?;
-        let path = crate::models::model_path(root, file).map_err(|e| e.to_string())?;
+        let root = self
+            .dirs
+            .first()
+            .ok_or_else(|| Error::unavailable("model dir missing"))?;
+        let path = crate::models::model_path(root, file)?;
         let parent = path.parent().unwrap_or(Path::new("."));
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(parent)?;
         let lock_path = crate::models::lock_path(&path);
         let lock = std::fs::OpenOptions::new()
             .create(true)
             .truncate(false)
             .write(true)
-            .open(&lock_path)
-            .map_err(|e| e.to_string())?;
+            .open(&lock_path)?;
         loop {
             match lock.try_lock() {
                 Ok(()) => break,
@@ -72,12 +65,12 @@ impl Jobs {
                     self.report(meter, Transfer::Wait)?;
                     std::thread::sleep(Duration::from_millis(200));
                 }
-                Err(std::fs::TryLockError::Error(error)) => return Err(error.to_string()),
+                Err(std::fs::TryLockError::Error(error)) => return Err(error.into()),
             }
         }
         if path.is_file() {
             drop(lock);
-            return self.locate(meter, name, component, download);
+            return self.resolve(meter, name, component, download);
         }
         let part = crate::models::partial_path(&path);
         let (etag, source) = crate::models::partial_record(&part, url);
@@ -86,8 +79,7 @@ impl Jobs {
             .write(true)
             .create(true)
             .truncate(false)
-            .open(&part)
-            .map_err(|e| e.to_string())?;
+            .open(&part)?;
         let partial = downloads::Partial {
             etag: etag.as_deref(),
             source: source.as_deref(),
@@ -118,17 +110,17 @@ impl Jobs {
         let size = temp.metadata().map(|m| m.len()).unwrap_or_default();
         drop(temp);
         crate::models::remove_partial_record(&part);
-        let temp = tempfile::TempPath::try_from_path(&part).map_err(|e| e.to_string())?;
+        let temp = tempfile::TempPath::try_from_path(&part)?;
         match temp.persist_noclobber(&path) {
             Ok(()) => {}
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists && path.is_file() => {
                 drop(e.path);
                 drop(lock);
-                return self.locate(meter, name, component, download);
+                return self.resolve(meter, name, component, download);
             }
             Err(e) => {
                 let _ = e.path.keep();
-                return Err(e.error.to_string());
+                return Err(e.error.into());
             }
         }
         if let Some(expected) = component["sha256"].as_str() {
@@ -147,20 +139,21 @@ impl Jobs {
         path: &Path,
         expected: &str,
         rehash: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), Error> {
+        let named = |e: Error| Error::new(e.code, format!("{file}: {}", e.message));
         let record = match rehash {
             true => Record::Stale,
-            false => crate::models::read_record(path).map_err(|e| format!("{file}: {e}"))?,
+            false => crate::models::read_record(path).map_err(|e| named(e.into()))?,
         };
         let digest = match record {
             Record::Current(digest) => digest,
             Record::Missing | Record::Stale => crate::models::rehash(path, |done, total| {
                 self.report(meter, Transfer::Count(done, Some(total)))
             })
-            .map_err(|e| format!("{file}: {e}"))?,
+            .map_err(named)?,
         };
         if !digest.eq_ignore_ascii_case(expected) {
-            return Err(format!("{file}: SHA-256 mismatch"));
+            return Err(Error::unavailable(format!("{file}: SHA-256 mismatch")));
         }
         Ok(())
     }

@@ -1233,10 +1233,10 @@ impl Jobs {
         self.notify_changed();
     }
 
-    fn report(&self, meter: &Meter, transfer: Transfer) -> Result<(), String> {
+    fn report(&self, meter: &Meter, transfer: Transfer) -> Result<(), Error> {
         let mut state = self.state.lock().unwrap();
         let Some(j) = state.proceed(meter.id, meter.seq) else {
-            return Err("cancelled".into());
+            return Err(Error::cancelled());
         };
         let Tracker::Bytes(bytes) = &mut j.tracker else {
             return Ok(());
@@ -1385,6 +1385,38 @@ fn offline_locate_never_downloads() {
         .message;
     assert!(error.contains("--offline"), "{error}");
     assert!(!dir.path().join("127.0.0.1").exists());
+}
+
+#[test]
+fn locate_tells_a_stop_and_a_local_error_from_an_unavailable_model() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("model.gguf"), b"weights").unwrap();
+    let jobs = |dir: &std::path::Path| Jobs {
+        dirs: vec![dir.into()],
+        download_hosts: vec!["127.0.0.1".into()],
+        offline: AtomicBool::new(false),
+        weights: true,
+        state: Mutex::default(),
+        changed: Condvar::new(),
+        ttl: AtomicU64::new(0),
+    };
+    let meter = Meter {
+        id: "job",
+        seq: 0,
+        index: None,
+        sizes: None,
+        verify: true,
+    };
+
+    let stopped = jobs(dir.path());
+    stopped.stop();
+    let component = json!({"file": "model.gguf", "sha256": "0".repeat(64)});
+    let error = stopped.resolve(&meter, "model", &component, true);
+    assert_eq!(error.unwrap_err().code, Code::Cancelled);
+
+    let component = json!({"file": "127.0.0.1/model.gguf", "url": "http://127.0.0.1:9/model.gguf"});
+    let error = jobs(&dir.path().join("model.gguf")).resolve(&meter, "model", &component, true);
+    assert_eq!(error.unwrap_err().code, Code::Internal);
 }
 
 #[test]
