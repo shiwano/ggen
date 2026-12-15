@@ -2,6 +2,8 @@
 
 using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -96,6 +98,41 @@ namespace GGen
             Directory.CreateDirectory(Path.Combine(versionDir, own, "bin"));
             File.WriteAllText(Path.Combine(versionDir, own, "bin", windows ? "ggen.exe" : "ggen"), "");
             Assert.IsTrue(GGenUnity.HasBundledBackend(binaryDir));
+        }
+
+        [Test]
+        public void BundledKeepsEveryOptionWithoutABundle()
+        {
+            var options = new GGenOptions
+            {
+                ModelDirs = { "models" },
+                BinaryDir = "bin",
+                PruneBinaries = false,
+                Backend = GGenBackend.Vulkan,
+                Device = 1,
+                Download = false,
+                Engine = "fake",
+                HfToken = "hf",
+                CivitaiToken = "civitai",
+                Url = "http://localhost:1",
+                ApiKey = "key",
+                Runpod = new GGenRunpodOptions(),
+                ProvisionProgress = new Progress<GGenProvision>(),
+                DownloadProgress = new Progress<GGenDownloadProgress>(),
+            };
+            var properties = typeof(GGenOptions).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            properties.Single(p => p.Name == "Releases").SetValue(options, "https://releases.invalid");
+            var defaults = new GGenOptions();
+            var missing = Path.Combine(TestDir, "missing");
+            var bundled = GGenUnity.Bundled(options, missing, missing);
+            Assert.AreNotSame(options, bundled);
+            Assert.AreNotSame(options.ModelDirs, bundled.ModelDirs);
+            CollectionAssert.AreEqual(options.ModelDirs, bundled.ModelDirs);
+            foreach (var property in properties.Where(p => p.Name != nameof(GGenOptions.ModelDirs)))
+            {
+                Assert.AreNotEqual(property.GetValue(defaults), property.GetValue(options), $"{property.Name} is not set");
+                Assert.AreEqual(property.GetValue(options), property.GetValue(bundled), property.Name);
+            }
         }
 
         [Test]

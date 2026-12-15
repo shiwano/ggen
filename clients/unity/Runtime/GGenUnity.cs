@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +25,8 @@ namespace GGen
         private static readonly List<(GGenSession Session, bool Playing)> Sessions = new List<(GGenSession, bool)>();
         private static CancellationTokenSource PlayMode = new CancellationTokenSource();
         private static CancellationTokenSource Domain = new CancellationTokenSource();
+        private static readonly MethodInfo CloneMethod =
+            typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
         static GGenUnity()
         {
@@ -99,28 +102,17 @@ namespace GGen
                 .Any(backend => File.Exists(Path.Combine(versionDir, $"{os}-{arch}-{backend}", "bin", executable)));
         }
 
-        private static GGenOptions Bundled(GGenOptions options, string binaryDir, string modelDir)
+        internal static GGenOptions Bundled(GGenOptions options, string binaryDir, string modelDir)
         {
-            var bundled = options.BinaryDir == null && HasBundledBackend(binaryDir);
-            if (bundled)
+            var copy = (GGenOptions)CloneMethod.Invoke(options, null)!;
+            copy.ModelDirs = options.ModelDirs.Count > 0 || !Directory.Exists(modelDir) ? options.ModelDirs.ToList() : new List<string> { modelDir };
+            if (options.BinaryDir == null && HasBundledBackend(binaryDir))
             {
                 MarkExecutable(binaryDir);
+                copy.BinaryDir = binaryDir;
+                copy.Download = false;
             }
-            return new GGenOptions
-            {
-                ModelDirs = options.ModelDirs.Count > 0 || !Directory.Exists(modelDir) ? options.ModelDirs.ToList() : new List<string> { modelDir },
-                BinaryDir = bundled ? binaryDir : options.BinaryDir,
-                PruneBinaries = options.PruneBinaries,
-                Backend = options.Backend,
-                Device = options.Device,
-                Download = !bundled && options.Download,
-                Engine = options.Engine,
-                HfToken = options.HfToken,
-                CivitaiToken = options.CivitaiToken,
-                ApiKey = options.ApiKey,
-                ProvisionProgress = options.ProvisionProgress,
-                DownloadProgress = options.DownloadProgress,
-            };
+            return copy;
         }
 
         private static bool Exited(GGenSession session)
