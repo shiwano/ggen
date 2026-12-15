@@ -553,6 +553,10 @@ func (g *GGen) Generate[R any](ctx context.Context, req Request[R], opts ...JobO
 	if err != nil {
 		return zero, err
 	}
+	request, err = absolutePaths(request)
+	if err != nil {
+		return zero, err
+	}
 	done, err := g.run(ctx, request, opts)
 	if err != nil {
 		return zero, err

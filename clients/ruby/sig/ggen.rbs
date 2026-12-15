@@ -113,6 +113,8 @@ class GGen
 
   def media_ref: (json value) -> json
 
+  def media_hash: (Hash[untyped, untyped] value) -> Hash[untyped, untyped]
+
   def result_class: (String kind, json request) -> singleton(Result)
 
   class Progress < Data

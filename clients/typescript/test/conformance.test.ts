@@ -27,6 +27,7 @@ interface Case {
   params?: Record<string, unknown>;
   formats?: Record<string, unknown>;
   cancel?: "onProgress";
+  cwd?: string;
   expect: {
     outputs?: Record<string, Record<string, unknown>>;
     request?: unknown;
@@ -63,10 +64,21 @@ function resolveMedia(value: unknown): unknown {
   if (value !== null && typeof value === "object") {
     const object = value as Record<string, unknown>;
     if (typeof object.$media === "string") return join(dir, "media", object.$media);
+    if (typeof object.$relative === "string") return object.$relative;
     if (typeof object.$nested === "number") return nest(object.$nested);
     return Object.fromEntries(Object.entries(object).map(([k, v]) => [k, resolveMedia(v)]));
   }
   return value;
+}
+
+async function generate(c: Case, options: Record<string, unknown>): Promise<unknown> {
+  const cwd = process.cwd();
+  if (c.cwd !== undefined) process.chdir(join(dir, c.cwd));
+  try {
+    return await ggen.generate(c.kind as GGenKind, options as never);
+  } finally {
+    process.chdir(cwd);
+  }
 }
 
 function typeOf(output: unknown): string | undefined {
@@ -106,7 +118,7 @@ for (const c of cases) {
           onLog,
           signal: controller.signal,
         })
-      : ggen.generate(c.kind as GGenKind, {
+      : generate(c, {
           inputs: resolveMedia(c.inputs) as never,
           params: c.params as never,
           formats: c.formats as never,

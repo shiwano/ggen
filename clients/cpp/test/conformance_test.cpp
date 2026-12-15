@@ -1,6 +1,8 @@
 #include <exception>
+#include <filesystem>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 #include "sha256.hpp"
 #include "support.hpp"
@@ -30,6 +32,7 @@ json resolve_media(const json& value) {
     if (value.contains("$media") && value["$media"].is_string()) {
       return ggen::detail::to_utf8(dir() / "media" / value["$media"].get<std::string>());
     }
+    if (value.contains("$relative") && value["$relative"].is_string()) return value["$relative"];
     if (value.contains("$nested") && value["$nested"].is_number_integer()) {
       json nested = json::array();
       for (int i = 1; i < value["$nested"].get<int>(); ++i) nested = json::array({nested});
@@ -69,7 +72,18 @@ void check_file(const ggen::Output& file) {
   CHECK_EQ(digest.hex(), file.sha256);
 }
 
+struct CurrentPath {
+  fs::path saved = fs::current_path();
+  ~CurrentPath() { fs::current_path(saved); }
+};
+
 void run_case(const json& c) {
+  auto& g = session();
+  std::optional<CurrentPath> cwd;
+  if (c.contains("cwd")) {
+    cwd.emplace();
+    fs::current_path(dir() / c["cwd"].get<std::string>());
+  }
   std::mutex lock;
   std::vector<ggen::Progress> progress;
   std::vector<ggen::LogRecord> logged;
@@ -84,7 +98,6 @@ void run_case(const json& c) {
     std::lock_guard guard(lock);
     logged.push_back(record);
   };
-  auto& g = session();
   std::exception_ptr submit_error;
   try {
     std::lock_guard guard(lock);

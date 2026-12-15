@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
+	"path/filepath"
 )
 
 // Request is a job request whose result is R: a generated kind such as Krea2ImageGenerate, or Raw.
@@ -122,6 +123,51 @@ type VideoInput struct {
 	Frames []Media `json:"frames,omitempty"`
 	FPS    float64 `json:"fps,omitempty"`
 	Audio  *Media  `json:"audio,omitempty"`
+}
+
+// absolutePaths makes each path in the media inputs of request absolute against the current
+// directory.
+func absolutePaths(request json.RawMessage) (json.RawMessage, error) {
+	var decoded map[string]any
+	d := json.NewDecoder(bytes.NewReader(request))
+	d.UseNumber()
+	if err := d.Decode(&decoded); err != nil {
+		return nil, err
+	}
+	kind, _ := decoded["kind"].(string)
+	inputs, _ := decoded["inputs"].(map[string]any)
+	for _, key := range mediaInputs[kind] {
+		if value, ok := inputs[key]; ok {
+			if err := absolutePath(value); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return json.Marshal(decoded)
+}
+
+func absolutePath(value any) error {
+	switch v := value.(type) {
+	case []any:
+		for _, item := range v {
+			if err := absolutePath(item); err != nil {
+				return err
+			}
+		}
+	case map[string]any:
+		for key, item := range v {
+			if path, ok := item.(string); ok && key == "path" && path != "" {
+				abs, err := filepath.Abs(path)
+				if err != nil {
+					return err
+				}
+				v[key] = abs
+			} else if err := absolutePath(item); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // AudioFormats are the output formats of an audio operation. Audio is "wav", the default, or "ogg".

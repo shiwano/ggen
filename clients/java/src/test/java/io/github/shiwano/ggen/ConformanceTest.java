@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -83,6 +84,7 @@ class ConformanceTest {
 
   @SuppressWarnings("unchecked")
   private static void run(JsonNode c) throws Exception {
+    assumeFalse(c.has("cwd"), "the JVM cannot change its current directory");
     List<GGenProgress> progress = Collections.synchronizedList(new ArrayList<>());
     List<GGenLogRecord> logged = Collections.synchronizedList(new ArrayList<>());
     CompletableFuture<GGenJob<?>> submitted = new CompletableFuture<>();

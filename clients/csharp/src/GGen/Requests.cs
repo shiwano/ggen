@@ -92,12 +92,16 @@ public sealed class GGenRawRequest : GGenRequest<GGenRawResult>
                 }
                 w.WriteEndArray();
                 break;
-            case JsonObject video when video.ContainsKey("frames"):
+            case JsonObject media:
                 w.WriteStartObject();
-                foreach (var (key, field) in video)
+                foreach (var (key, field) in media)
                 {
                     w.WritePropertyName(key);
-                    if ((key == "frames" || key == "audio") && field != null)
+                    if (key == "path" && field is JsonValue p && p.TryGetValue<string>(out var path) && path.Length > 0)
+                    {
+                        w.WriteStringValue(System.IO.Path.GetFullPath(path));
+                    }
+                    else if ((key == "frames" || key == "audio") && field != null)
                     {
                         WriteMedia(w, field);
                     }

@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::{self, Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -128,6 +128,62 @@ fn media_ref(value: Value) -> Value {
         }
         value => value,
     }
+}
+
+/// Makes each `path` in the media inputs of `request` absolute against the current directory.
+pub(crate) fn absolute_paths(request: &mut Value) -> Result<()> {
+    let kind = request["kind"].as_str().unwrap_or_default().to_owned();
+    let Some(inputs) = request.get_mut("inputs").and_then(Value::as_object_mut) else {
+        return Ok(());
+    };
+    for key in crate::kinds::media_inputs(&kind) {
+        if let Some(value) = inputs.get_mut(*key) {
+            absolute_path(value)?;
+        }
+    }
+    Ok(())
+}
+
+fn absolute_path(value: &mut Value) -> Result<()> {
+    match value {
+        Value::Array(items) => items.iter_mut().try_for_each(absolute_path),
+        Value::Object(object) => {
+            for (key, value) in object.iter_mut() {
+                match value {
+                    Value::String(path) if key == "path" && !path.is_empty() => {
+                        let absolute = std::path::absolute(&*path)
+                            .map_err(|e| Error::new(Code::InputInvalid, format!("{path}: {e}")))?;
+                        *path = normalize(&absolute)
+                            .into_os_string()
+                            .into_string()
+                            .map_err(|p| {
+                                Error::new(
+                                    Code::InputInvalid,
+                                    format!("{}: not UTF-8", p.display()),
+                                )
+                            })?;
+                    }
+                    _ => absolute_path(value)?,
+                }
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+fn normalize(path: &Path) -> PathBuf {
+    let mut normal = PathBuf::new();
+    for component in path.components() {
+        match component {
+            path::Component::CurDir => {}
+            path::Component::ParentDir => {
+                normal.pop();
+            }
+            component => normal.push(component),
+        }
+    }
+    normal
 }
 
 /// A kind with the components that replace its defaults.

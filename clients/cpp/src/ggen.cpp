@@ -85,18 +85,26 @@ void Job::cancel() const {
 
 namespace {
 
+json absolute_path(const json& value) {
+  if (value.get_ref<const std::string&>().empty()) return value;
+  std::error_code error;
+  auto path = fs::absolute(detail::from_utf8(value.get<std::string>()), error);
+  return error ? value : json(detail::to_utf8(path.lexically_normal()));
+}
+
 json media_ref(const json& value) {
-  if (value.is_string()) return json{{"path", value}};
+  if (value.is_string()) return json{{"path", absolute_path(value)}};
   if (value.is_array()) {
     json refs = json::array();
     for (const auto& v : value) refs.push_back(media_ref(v));
     return refs;
   }
-  if (value.is_object() && value.contains("frames")) {
-    json video = value;
-    video["frames"] = media_ref(value["frames"]);
-    if (value.contains("audio") && !value["audio"].is_null()) video["audio"] = media_ref(value["audio"]);
-    return video;
+  if (value.is_object()) {
+    json ref = value;
+    if (value.contains("path") && value["path"].is_string()) ref["path"] = absolute_path(value["path"]);
+    if (value.contains("frames")) ref["frames"] = media_ref(value["frames"]);
+    if (value.contains("audio") && !value["audio"].is_null()) ref["audio"] = media_ref(value["audio"]);
+    return ref;
   }
   return value;
 }

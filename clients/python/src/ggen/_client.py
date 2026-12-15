@@ -223,12 +223,15 @@ def _media_ref(value: Any) -> Any:
         return {"path": os.path.abspath(os.fspath(value))}
     if isinstance(value, list | tuple):
         return [_media_ref(v) for v in value]
-    if isinstance(value, Mapping) and "frames" in value:
-        video = dict(value)
-        video["frames"] = _media_ref(video["frames"])
-        if video.get("audio") is not None:
-            video["audio"] = _media_ref(video["audio"])
-        return video
+    if isinstance(value, Mapping):
+        ref = dict(value)
+        if isinstance(ref.get("path"), str) and ref["path"]:
+            ref["path"] = os.path.abspath(ref["path"])
+        if "frames" in ref:
+            ref["frames"] = _media_ref(ref["frames"])
+        if ref.get("audio") is not None:
+            ref["audio"] = _media_ref(ref["audio"])
+        return ref
     return value
 
 

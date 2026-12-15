@@ -553,10 +553,12 @@ final class GGen
         if (array_is_list($value)) {
             return array_map(self::mediaRef(...), $value);
         }
-        if (!\array_key_exists('frames', $value)) {
-            return $value;
+        if (\is_string($value['path'] ?? null) && $value['path'] !== '') {
+            $value['path'] = Paths::absolute($value['path']);
         }
-        $value['frames'] = self::mediaRef($value['frames']);
+        if (\array_key_exists('frames', $value)) {
+            $value['frames'] = self::mediaRef($value['frames']);
+        }
         if (isset($value['audio'])) {
             $value['audio'] = self::mediaRef($value['audio']);
         }

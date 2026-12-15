@@ -13,14 +13,33 @@ public class ConformanceTests
         using var file = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Support.Root, "tests/conformance/cases.json")));
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), TestContext.Current.CancellationToken);
-        var runs = file.RootElement.GetProperty("cases").EnumerateArray()
+        var cases = file.RootElement.GetProperty("cases").EnumerateArray().ToLookup(c => c.TryGetProperty("cwd", out _));
+        var failed = new List<string>();
+        foreach (var c in cases[true])
+        {
+            var cwd = Directory.GetCurrentDirectory();
+            Directory.SetCurrentDirectory(Path.Combine(Support.Root, "tests/conformance", c.GetProperty("cwd").GetString()!));
+            try
+            {
+                var failures = await RunCase(ggen, c);
+                if (failures.Count > 0)
+                {
+                    failed.Add($"{c.GetProperty("name").GetString()}: {string.Join("; ", failures)}");
+                }
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(cwd);
+            }
+        }
+        var runs = cases[false]
             .Select(async c =>
             {
                 var failures = await RunCase(ggen, c);
                 return failures.Count == 0 ? null : $"{c.GetProperty("name").GetString()}: {string.Join("; ", failures)}";
             })
             .ToList();
-        var failed = (await Task.WhenAll(runs)).OfType<string>().ToList();
+        failed.AddRange((await Task.WhenAll(runs)).OfType<string>());
         Assert.True(failed.Count == 0, string.Join("\n", failed));
     }
 
@@ -28,6 +47,7 @@ public class ConformanceTests
     {
         JsonValueKind.Array => new JsonArray([.. value.EnumerateArray().Select(ResolveMedia)]),
         JsonValueKind.Object when value.TryGetProperty("$media", out var name) => JsonValue.Create(Support.Media(name.GetString()!)),
+        JsonValueKind.Object when value.TryGetProperty("$relative", out var path) => JsonValue.Create(path.GetString()),
         JsonValueKind.Object when value.TryGetProperty("$nested", out var depth) => Enumerable.Range(1, depth.GetInt32() - 1).Aggregate(new JsonArray(), (inner, _) => new JsonArray(inner)),
         JsonValueKind.Object => new JsonObject(value.EnumerateObject().Select(p => KeyValuePair.Create(p.Name, ResolveMedia(p.Value)))),
         _ => JsonNode.Parse(value.GetRawText()),

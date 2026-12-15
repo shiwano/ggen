@@ -398,6 +398,18 @@ class GGenTest {
   }
 
   @Test
+  void relativeMediaPathsAreSentAbsolute() {
+    var request =
+        GGenRequest.absolutePaths(
+            new GGenRawRequest("ltx2/video.generate")
+                .inputs(Map.of("images", List.of("a/../teapot.png")))
+                .encode());
+    assertEquals(
+        Path.of("teapot.png").toAbsolutePath().toString(),
+        request.get("inputs").get("images").get(0).get("path").asText());
+  }
+
+  @Test
   void theRequestOfAResultHasTheUploadOfEachMediaInput() throws Exception {
     try (GGen g = Support.openFake(temp)) {
       var res =

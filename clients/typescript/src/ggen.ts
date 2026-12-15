@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import {
   type BinaryOptions,
   type GGenBackend,
@@ -604,13 +605,14 @@ function toMediaRefs(kind: string, inputs: Record<string, unknown>): Record<stri
 }
 
 function toMediaRef(value: unknown): unknown {
-  if (typeof value === "string") return { path: value };
+  if (typeof value === "string") return { path: resolve(value) };
   if (Array.isArray(value)) return value.map(toMediaRef);
-  if (value !== null && typeof value === "object" && "frames" in value) {
-    const video = { ...(value as Record<string, unknown>) };
-    video.frames = toMediaRef(video.frames);
-    if (video.audio !== undefined) video.audio = toMediaRef(video.audio);
-    return video;
+  if (value !== null && typeof value === "object") {
+    const ref = { ...(value as Record<string, unknown>) };
+    if (typeof ref.path === "string" && ref.path !== "") ref.path = resolve(ref.path);
+    if ("frames" in ref) ref.frames = toMediaRef(ref.frames);
+    if (ref.audio !== undefined && ref.audio !== null) ref.audio = toMediaRef(ref.audio);
+    return ref;
   }
   return value;
 }

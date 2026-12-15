@@ -71,6 +71,10 @@ final class ConformanceTest extends TestCase
         $expect = $case['expect'];
         $result = null;
         $error = null;
+        $cwd = (string) getcwd();
+        if (isset($case['cwd'])) {
+            chdir(Support::root() . '/tests/conformance/' . $case['cwd']);
+        }
         try {
             if (isset($case['fetch'])) {
                 $ggen->fetch($case['fetch'], $case['components'] ?? null, onProgress: $onProgress, onLog: $onLog, cancellation: $cancellation, verify: $case['verify'] ?? false);
@@ -87,6 +91,8 @@ final class ConformanceTest extends TestCase
             }
         } catch (GGenException $e) {
             $error = $e;
+        } finally {
+            chdir($cwd);
         }
         if (isset($expect['error']) || isset($expect['cancelled'])) {
             self::assertNotNull($error, 'the job succeeded');
@@ -111,6 +117,9 @@ final class ConformanceTest extends TestCase
         }
         if (\is_string($value['$media'] ?? null)) {
             return Support::media($value['$media']);
+        }
+        if (\is_string($value['$relative'] ?? null)) {
+            return $value['$relative'];
         }
         if (\is_int($value['$nested'] ?? null)) {
             $nested = [];

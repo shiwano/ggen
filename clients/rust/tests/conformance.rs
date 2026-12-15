@@ -16,11 +16,31 @@ async fn conformance() {
     .unwrap();
     let mut dirs = support::Dirs::default();
     let ggen = Arc::new(dirs.fake().open().await.unwrap());
-    let runs: Vec<_> = file["cases"]
+    let (in_dir, cases): (Vec<_>, Vec<_>) = file["cases"]
         .as_array()
         .unwrap()
         .iter()
         .cloned()
+        .partition(|case| case.get("cwd").is_some());
+    let mut failures = Vec::new();
+    for case in in_dir {
+        let cwd = std::env::current_dir().unwrap();
+        let dir = support::root()
+            .join("tests/conformance")
+            .join(case["cwd"].as_str().unwrap());
+        std::env::set_current_dir(dir).unwrap();
+        let result = run_case(&ggen, &case).await;
+        std::env::set_current_dir(cwd).unwrap();
+        if let Err(f) = result {
+            failures.push(format!(
+                "{}: {}",
+                case["name"].as_str().unwrap(),
+                f.join("; ")
+            ));
+        }
+    }
+    let runs: Vec<_> = cases
+        .into_iter()
         .map(|case| {
             let ggen = ggen.clone();
             tokio::spawn(async move {
@@ -31,7 +51,6 @@ async fn conformance() {
             })
         })
         .collect();
-    let mut failures = Vec::new();
     for run in runs {
         if let Err(failure) = run.await.unwrap() {
             failures.push(failure);
@@ -48,6 +67,7 @@ fn resolve_media(value: &Value) -> Value {
             let depth = object["$nested"].as_u64().unwrap();
             (1..depth).fold(json!([]), |inner, _| json!([inner]))
         }
+        Value::Object(object) if object.contains_key("$relative") => object["$relative"].clone(),
         Value::Object(object) => match object.get("$media").and_then(Value::as_str) {
             Some(name) => json!(support::media(name)),
             None => object

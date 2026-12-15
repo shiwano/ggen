@@ -269,6 +269,64 @@
       }
     },
     {
+      "name": "a relative media path is resolved against the current directory of the call",
+      "kind": "ltx2/video.generate",
+      "cwd": "media",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "images": [
+          {
+            "$relative": "teapot.png"
+          }
+        ],
+        "width": 64,
+        "height": 64
+      },
+      "params": {
+        "length": 9,
+        "steps": 2
+      },
+      "expect": {
+        "outputs": {
+          "video": {
+            "type": "video",
+            "width": 64,
+            "height": 64
+          }
+        }
+      }
+    },
+    {
+      "name": "a relative path in a media object is resolved against the current directory of the call",
+      "kind": "ltx2/video.generate",
+      "cwd": "media",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "images": [
+          {
+            "path": {
+              "$relative": "teapot.png"
+            }
+          }
+        ],
+        "width": 64,
+        "height": 64
+      },
+      "params": {
+        "length": 9,
+        "steps": 2
+      },
+      "expect": {
+        "outputs": {
+          "video": {
+            "type": "video",
+            "width": 64,
+            "height": 64
+          }
+        }
+      }
+    },
+    {
       "name": "a missing media file is rejected",
       "kind": "ltx2/video.generate",
       "inputs": {

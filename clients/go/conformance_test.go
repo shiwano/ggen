@@ -24,6 +24,7 @@ type conformanceCase struct {
 	Params     map[string]any                `json:"params"`
 	Formats    map[string]any                `json:"formats"`
 	Cancel     string                        `json:"cancel"`
+	Cwd        string                        `json:"cwd"`
 	Expect     struct {
 		Outputs  map[string]map[string]any `json:"outputs"`
 		Request  map[string]any            `json:"request"`
@@ -52,7 +53,11 @@ func TestConformance(t *testing.T) {
 	g := openFake(t)
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {
-			t.Parallel()
+			if c.Cwd == "" {
+				t.Parallel()
+			} else {
+				t.Chdir(filepath.Join(root, "tests", "conformance", c.Cwd))
+			}
 			runCase(t, g, c)
 		})
 	}
@@ -69,6 +74,9 @@ func resolveMedia(value any) any {
 	case map[string]any:
 		if name, ok := v["$media"].(string); ok {
 			return filepath.Join(mediaDir, name)
+		}
+		if path, ok := v["$relative"].(string); ok {
+			return path
 		}
 		if depth, ok := v["$nested"].(float64); ok {
 			nested := []any{}

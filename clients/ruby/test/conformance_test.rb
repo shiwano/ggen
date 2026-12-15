@@ -25,6 +25,7 @@ class ConformanceTest < Minitest::Test
     when Array then value.map { |v| resolve_media(v) }
     when Hash
       return File.join(DIR, "media", value["$media"]) if value["$media"].is_a?(String)
+      return value["$relative"] if value["$relative"].is_a?(String)
       return (value["$nested"] - 1).times.reduce([]) { |inner, _| [inner] } if value["$nested"].is_a?(Integer)
 
       value.transform_values { |v| resolve_media(v) }
@@ -78,6 +79,8 @@ class ConformanceTest < Minitest::Test
 
   CASES.each do |c|
     define_method("test_#{c['name']}") do
+      cwd = Dir.pwd if c["cwd"]
+      Dir.chdir(File.join(DIR, c["cwd"])) if cwd
       progress = []
       logged = []
       job = nil
@@ -105,6 +108,8 @@ class ConformanceTest < Minitest::Test
       end
       result = start.call.result
       check_result(result, expect, progress) unless c["fetch"]
+    ensure
+      Dir.chdir(cwd) if cwd
     end
   end
 end

@@ -412,19 +412,22 @@ class GGen
 
   def media_ref(value)
     case value
-    when String then { path: value }
+    when String then { path: File.absolute_path(value) }
     when Array then value.map { |v| media_ref(v) }
-    when Hash
-      frames = value.key?(:frames) ? :frames : "frames"
-      return value unless value.key?(frames)
-
-      video = value.dup
-      video[frames] = media_ref(video[frames])
-      audio = value.key?(:audio) ? :audio : "audio"
-      video[audio] = media_ref(video[audio]) unless video[audio].nil?
-      video
+    when Hash then media_hash(value)
     else
-      value.respond_to?(:to_path) ? { path: value.to_path } : value
+      value.respond_to?(:to_path) ? { path: File.absolute_path(value.to_path) } : value
     end
+  end
+
+  def media_hash(value)
+    ref = value.dup
+    path = value.key?(:path) ? :path : "path"
+    ref[path] = File.absolute_path(ref[path]) if ref[path].is_a?(String) && !ref[path].empty?
+    frames = value.key?(:frames) ? :frames : "frames"
+    ref[frames] = media_ref(ref[frames]) if ref.key?(frames)
+    audio = value.key?(:audio) ? :audio : "audio"
+    ref[audio] = media_ref(ref[audio]) unless ref[audio].nil?
+    ref
   end
 end

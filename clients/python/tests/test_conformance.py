@@ -53,6 +53,8 @@ def resolve_media(value: Any) -> Any:
     if isinstance(value, dict):
         if isinstance(value.get("$media"), str):
             return os.path.join(DIR, "media", value["$media"])
+        if isinstance(value.get("$relative"), str):
+            return value["$relative"]
         if isinstance(value.get("$nested"), int):
             nested: list[Any] = []
             for _ in range(value["$nested"] - 1):
@@ -107,7 +109,9 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_sync(session: ggen.GGen, case: dict[str, Any]) -> None:
+def test_sync(session: ggen.GGen, case: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    if "cwd" in case:
+        monkeypatch.chdir(os.path.join(DIR, case["cwd"]))
     progress: list[ggen.Progress] = []
     logged: list[ggen.LogRecord] = []
     job: Any = None
@@ -153,7 +157,11 @@ def test_sync(session: ggen.GGen, case: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_async(async_session: tuple[asyncio.Runner, ggen.AsyncGGen], case: dict[str, Any]) -> None:
+def test_async(
+    async_session: tuple[asyncio.Runner, ggen.AsyncGGen], case: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if "cwd" in case:
+        monkeypatch.chdir(os.path.join(DIR, case["cwd"]))
     runner, g = async_session
     runner.run(_run_async(g, case))
 

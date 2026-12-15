@@ -756,8 +756,9 @@ impl<'a, R: Request + 'a> Job<'a, R> {
             mut on_progress,
             mut on_log,
         } = self;
-        let encoded = request.encode()?;
+        let mut encoded = request.encode()?;
         drop(request);
+        request::absolute_paths(&mut encoded)?;
         let id = id.unwrap_or_else(new_id);
         let (serial, mut events) = ggen.session.submit(&id, &encoded)?;
         drop(encoded);
