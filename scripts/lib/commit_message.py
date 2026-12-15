@@ -11,7 +11,11 @@ PR_SUFFIX = re.compile(r" \(#[0-9]+\)$")
 TYPE_PREFIX = re.compile(r"[A-Za-z]+(?:\([^)]*\))?!?: ")
 SCOPE = re.compile(r"([a-z][a-z0-9./-]*): ")
 ENGINES = "engines/"
-CLIENTS = sorted(path.name for path in (Path(__file__).resolve().parents[2] / "clients").iterdir() if path.is_dir())
+CLIENTS = sorted(
+    path.name
+    for path in (Path(__file__).resolve().parents[2] / "clients").iterdir()
+    if path.is_dir()
+)
 SCOPES = ("ggen", "engine", *CLIENTS)
 CLIENT_FILES = {"composer.json": "php"}
 SHARED = (
@@ -24,7 +28,10 @@ SHARED = (
     "flake.nix",
     "tests/docs.rs",
 )
-ATTRIBUTION = re.compile(r"(?:co-authored-by:|generated[- ](?:by|with)\b)", re.I | re.ASCII)
+ATTRIBUTION = re.compile(
+    r"(?:co-authored-by:|claude-session:|generated[- ](?:by|with)\b)", re.I | re.ASCII
+)
+SESSION_LINK = re.compile(r"claude\.ai/code/session_\w", re.I | re.ASCII)
 SCISSORS = re.compile(r"# -+ >8 -+")
 
 # Unicode Extended_Pictographic ranges.
@@ -76,14 +83,18 @@ def strip_git_comments(message):
 
 
 def in_scope(path, roots):
-    return any(path == root or (root.endswith("/") and path.startswith(root)) for root in roots)
+    return any(
+        path == root or (root.endswith("/") and path.startswith(root)) for root in roots
+    )
 
 
 def path_scope(path):
     if in_scope(path, (ENGINES, ".gitmodules")):
         return "engine"
     for name in CLIENTS:
-        if in_scope(path, (f"clients/{name}/", f".github/workflows/release-{name}.yml")):
+        if in_scope(
+            path, (f"clients/{name}/", f".github/workflows/release-{name}.yml")
+        ):
             return name
     if path in CLIENT_FILES:
         return CLIENT_FILES[path]
@@ -97,7 +108,9 @@ def commit_scope(paths):
     engine = next((path for path, scope in scopes.items() if scope == "engine"), None)
     other = next((path for path, scope in scopes.items() if scope != "engine"), None)
     if engine and other:
-        raise ValueError(f'{engine} and {other} change together — commit engine changes alone under "engine: "')
+        raise ValueError(
+            f'{engine} and {other} change together — commit engine changes alone under "engine: "'
+        )
     owners = set(scopes.values()) - {None}
     return owners.pop() if len(owners) == 1 else "ggen"
 
@@ -125,7 +138,11 @@ def check_commit_message(message, *, version=None, previous_version=None, paths=
     if GIT_AUTHORED.match(subject):
         return []
 
-    moves = version is not None and previous_version is not None and version != previous_version
+    moves = (
+        version is not None
+        and previous_version is not None
+        and version != previous_version
+    )
     if subject.startswith(RELEASE_MARK):
         return check_release(subject, body, version, previous_version, moves, paths)
     if moves:
@@ -147,13 +164,19 @@ def check_commit_message(message, *, version=None, previous_version=None, paths=
         if prefix:
             errors.append(f'the subject has a type prefix — drop "{prefix[0]}"')
         elif not text or not "A" <= text[0] <= "Z":
-            errors.append(f'the subject starts lowercase after "{scope}: " — capitalize its first word')
+            errors.append(
+                f'the subject starts lowercase after "{scope}: " — capitalize its first word'
+            )
     elif prefix := TYPE_PREFIX.match(reverted):
-        errors.append(f'the subject has a type prefix — replace "{prefix[0]}" with a scope')
+        errors.append(
+            f'the subject has a type prefix — replace "{prefix[0]}" with a scope'
+        )
     elif scoped:
         errors.append(f'"{scoped[1]}" is not a scope — use one of {", ".join(SCOPES)}')
     else:
-        errors.append(f'the subject has no scope — start it with one of {", ".join(SCOPES)}')
+        errors.append(
+            f"the subject has no scope — start it with one of {', '.join(SCOPES)}"
+        )
     if subject.endswith("."):
         errors.append("the subject ends with a period")
     if EMOJI.search(subject):
@@ -164,6 +187,8 @@ def check_commit_message(message, *, version=None, previous_version=None, paths=
     for number, line in enumerate(body, start=2):
         if ATTRIBUTION.match(line):
             errors.append(f"line {number} is an attribution trailer — remove it")
+        elif SESSION_LINK.search(line):
+            errors.append(f"line {number} links a Claude session — remove it")
     errors.extend(check_paths(scope, paths))
     return errors
 
@@ -175,7 +200,9 @@ def check_release(subject, body, version, previous_version, moves, paths):
     client = CLIENT_RELEASE.fullmatch(subject)
     if client:
         if client[1] not in CLIENTS:
-            errors.append(f'"{client[1]}" is not a client — use one of {", ".join(CLIENTS)}')
+            errors.append(
+                f'"{client[1]}" is not a client — use one of {", ".join(CLIENTS)}'
+            )
         else:
             errors.extend(check_paths(client[1], paths))
         if moves:
