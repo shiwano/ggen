@@ -44,7 +44,7 @@ A **family** is a model as its engine names it (`krea2`, `qwen_image_2_1`); an *
 
 ### Errors
 
-An error that reaches a job or a response is a `crate::error::Error` carrying a `Code`; `Code::http_status` gives its HTTP status. `tests/conventions.rs` fails on an error code or an error body written by hand outside `src/error.rs`, and on `Error::invalid` under `src/ffi/`; an input that only the engine can reject uses `Error::rejected_after_load`.
+An error that reaches a job or a response is a `crate::error::Error` carrying a `Code`; `Code::http_status` gives its HTTP status. `tests/conventions.rs` fails on an error code or an error body written by hand outside `src/error.rs`, and on `Error::invalid` under `src/ffi/` or in `src/codec.rs`, whose readers also run after load; an input that only the engine can reject uses `Error::rejected_after_load`.
 
 ### Jobs and sessions
 

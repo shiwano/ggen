@@ -39,6 +39,10 @@ pub(super) fn missing(field: &str) -> Error {
     Error::invalid("media upload not found").at(field)
 }
 
+fn unreadable(error: std::io::Error, field: &str) -> Error {
+    Error::invalid(error.to_string()).at(field)
+}
+
 struct Resolver<'a> {
     store: Option<&'a Uploads>,
     retained: HashMap<(String, &'static str), (Arc<Upload>, String)>,
@@ -123,13 +127,13 @@ impl Resolver<'_> {
 
     fn image(&mut self, item: &Value, field: &str) -> Result<(PathBuf, (u32, u32)), Error> {
         let path = self.upload(item, "image/png", field)?;
-        let (width, height, _) = read_png(&path).map_err(|e| e.at(field))?;
+        let (width, height, _) = read_png(&path).map_err(|e| unreadable(e, field))?;
         Ok((path, (width, height)))
     }
 
     fn audio(&mut self, item: &Value, field: &str) -> Result<PathBuf, Error> {
         let path = self.upload(item, "audio/wav", field)?;
-        read_wav(&path).map_err(|e| e.at(field))?;
+        read_wav(&path).map_err(|e| unreadable(e, field))?;
         Ok(path)
     }
 

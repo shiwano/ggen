@@ -4,24 +4,23 @@ pub mod webm;
 use crate::error::Error;
 use std::{io, path::Path};
 
-fn unreadable(error: impl ToString) -> Error {
-    Error::invalid(error.to_string())
+fn unreadable(error: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, error)
 }
 
-pub fn read_png(path: &Path) -> Result<(u32, u32, Vec<u8>), Error> {
-    let file = std::fs::File::open(path).map_err(unreadable)?;
-    decode_png(io::BufReader::new(file))
+pub fn read_png(path: &Path) -> io::Result<(u32, u32, Vec<u8>)> {
+    decode_png(io::BufReader::new(std::fs::File::open(path)?))
 }
 
-pub fn decode_png(reader: impl io::BufRead + io::Seek) -> Result<(u32, u32, Vec<u8>), Error> {
+pub fn decode_png(reader: impl io::BufRead + io::Seek) -> io::Result<(u32, u32, Vec<u8>)> {
     let mut decoder = png::Decoder::new(reader);
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().map_err(unreadable)?;
     let size = reader
         .output_buffer_size()
-        .ok_or_else(|| Error::invalid("image dimensions overflow"))?;
+        .ok_or_else(|| unreadable("image dimensions overflow"))?;
     if size > png::Limits::default().bytes {
-        return Err(Error::invalid("PNG exceeds decoder memory limit"));
+        return Err(unreadable("PNG exceeds decoder memory limit"));
     }
     let mut bytes = vec![0; size];
     let info = reader.next_frame(&mut bytes).map_err(unreadable)?;
@@ -37,7 +36,7 @@ pub fn decode_png(reader: impl io::BufRead + io::Seek) -> Result<(u32, u32, Vec<
             png::ColorType::Grayscale | png::ColorType::GrayscaleAlpha => {
                 rgb.extend_from_slice(&[pixel[0]; 3])
             }
-            _ => return Err(Error::invalid("unsupported PNG color type")),
+            _ => return Err(unreadable("unsupported PNG color type")),
         }
     }
     Ok((info.width, info.height, rgb))
@@ -62,11 +61,11 @@ pub fn write_png(
         .map_err(|e| Error::internal(e.to_string()))
 }
 
-pub fn read_wav(path: &Path) -> Result<(u16, u32, Vec<f32>), Error> {
+pub fn read_wav(path: &Path) -> io::Result<(u16, u32, Vec<f32>)> {
     let mut reader = hound::WavReader::open(path).map_err(unreadable)?;
     let spec = reader.spec();
     if spec.channels == 0 || spec.sample_rate == 0 || spec.bits_per_sample == 0 {
-        return Err(Error::invalid("invalid WAV format"));
+        return Err(unreadable("invalid WAV format"));
     }
     let samples: Result<Vec<f32>, _> = match spec.sample_format {
         hound::SampleFormat::Float => reader.samples::<f32>().collect(),
@@ -83,7 +82,7 @@ pub fn read_wav(path: &Path) -> Result<(u16, u32, Vec<f32>), Error> {
         || samples.len() % usize::from(spec.channels) != 0
         || !samples.iter().all(|s| s.is_finite())
     {
-        return Err(Error::invalid("invalid WAV sample data"));
+        return Err(unreadable("invalid WAV sample data"));
     }
     Ok((spec.channels, spec.sample_rate, samples))
 }

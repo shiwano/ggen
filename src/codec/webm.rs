@@ -254,7 +254,7 @@ fn xiph_unlace(data: &[u8]) -> Option<Vec<Vec<u8>>> {
 fn read_frame(file: &Artifact) -> Result<(u32, u32, Vec<u8>), Error> {
     let mut bytes = Vec::with_capacity(file.size as usize);
     file.reader()?.read_to_end(&mut bytes)?;
-    super::decode_png(Cursor::new(bytes)).map_err(|e| Error::internal(e.message))
+    Ok(super::decode_png(Cursor::new(bytes))?)
 }
 
 fn frame_size(file: &Artifact) -> Result<(u32, u32), Error> {

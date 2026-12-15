@@ -34,11 +34,16 @@ fn sources_keep_errors_and_family_rules_in_their_modules() {
                     "src/{name}:{line_number}: error body built by hand; use Error::to_json"
                 ));
             }
-            if name.starts_with("ffi")
-                && (compact.contains("Error::invalid(") || compact.contains("Code::InputInvalid"))
-            {
+            let rejects_input =
+                compact.contains("Error::invalid") || compact.contains("Code::InputInvalid");
+            if name.starts_with("ffi") && rejects_input {
                 violations.push(format!(
                     "src/{name}:{line_number}: input rejected after load; validate at submission"
+                ));
+            }
+            if name == "codec.rs" && rejects_input {
+                violations.push(format!(
+                    "src/{name}:{line_number}: codec reader also runs after load; return io::Error"
                 ));
             }
             if (name.starts_with("ffi") || name.starts_with("operations"))
