@@ -51,6 +51,8 @@ struct Entry {
     unsaved: Option<Value>,
     /// The revision of the last `status` event sent.
     revision: u64,
+    /// The `backend.submit` calls in flight; the job is deleted only once none is.
+    submitting: usize,
 }
 
 #[derive(Default)]
@@ -371,8 +373,30 @@ impl<B: Backend> Shared<B> {
         }
         entry.finished = Some(message.clone());
         self.emit(message);
+        if entry.submitting > 0 {
+            return;
+        }
         drop(entries);
         self.backend.delete(id);
+    }
+
+    /// Ends a `backend.submit` of a job, deleting it if it finished meanwhile and
+    /// no other submit is in flight. Returns the entries, still locked, while it runs.
+    fn end_submit(&self, id: &str) -> Option<std::sync::MutexGuard<'_, HashMap<String, Entry>>> {
+        let mut entries = self.entries.lock().unwrap();
+        let entry = entries.get_mut(id)?;
+        entry.submitting -= 1;
+        if entry.finished.is_some() {
+            if entry.submitting == 0 {
+                drop(entries);
+                self.backend.delete(id);
+            }
+            return None;
+        }
+        if entry.unsaved.is_some() {
+            return None;
+        }
+        Some(entries)
     }
 
     fn watch(self: Arc<Self>, id: String, mut info: Value, mut reported: Reported) {
@@ -419,8 +443,16 @@ impl<B: Backend> Shared<B> {
                 let watcher = std::thread::spawn(move || shared.finish(&id, &info));
                 self.watchers.lock().unwrap().push(watcher);
             } else {
-                match self.backend.submit(id, &entry.body) {
+                entry.submitting += 1;
+                let body = entry.body.clone();
+                drop(entries);
+                let result = self.backend.submit(id, &body);
+                let Some(mut entries) = self.end_submit(id) else {
+                    return;
+                };
+                match result {
                     Ok(info) if !terminal(&info) => {
+                        let entry = entries.get_mut(id).unwrap();
                         let revision = info["revision"].as_u64().unwrap_or(0);
                         if revision >= entry.revision {
                             entry.revision = revision;
@@ -445,24 +477,27 @@ impl<B: Backend> Shared<B> {
             return self.reject(Some(id), &error);
         }
         let body = crate::server::jobs::integral_numbers(body);
-        let mut entries = self.entries.lock().unwrap();
+        self.entries.lock().unwrap().insert(
+            id.into(),
+            Entry {
+                request: original,
+                body: body.clone(),
+                finished: None,
+                unsaved: None,
+                revision: 0,
+                submitting: 1,
+            },
+        );
         let result = self.backend.submit(id, &body);
         self.backend.submitted(&uploads);
         let info = match result {
             Ok(info) => info,
-            Err(error) => return self.reject(Some(id), &error),
+            Err(error) => {
+                self.entries.lock().unwrap().remove(id);
+                return self.reject(Some(id), &error);
+            }
         };
-        entries.insert(
-            id.into(),
-            Entry {
-                request: original,
-                body,
-                finished: None,
-                unsaved: None,
-                revision: 0,
-            },
-        );
-        drop(entries);
+        self.end_submit(id);
         let mut reported = Reported::default();
         if terminal(&info) {
             self.report_final_log(id, &info, &mut reported);
@@ -928,4 +963,164 @@ fn malformed_outputs_fail_the_job() {
             "{outputs}: {message}"
         );
     }
+}
+
+/// Calls its function on each `submit`, `wait` and `delete` with the method and job id.
+#[cfg(test)]
+struct Gated<F>(F);
+
+#[cfg(test)]
+impl<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static> Backend for Gated<F> {
+    fn health(&self) -> Result<Value, Error> {
+        Ok(json!({}))
+    }
+    fn upload(&self, _: &str, _: &str, _: &Path) -> Result<(), Error> {
+        Ok(())
+    }
+    fn submit(&self, id: &str, _: &Value) -> Result<Value, Error> {
+        Ok((self.0)("submit", id).unwrap())
+    }
+    fn cancel(&self, _: &str) -> Result<Value, Error> {
+        Ok(json!({}))
+    }
+    fn wait(&self, id: &str, _: u64) -> Result<Option<Value>, Error> {
+        Ok((self.0)("wait", id))
+    }
+    fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
+        unreachable!()
+    }
+    fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
+        Ok(vec![])
+    }
+    fn delete(&self, id: &str) {
+        (self.0)("delete", id);
+    }
+}
+
+#[cfg(test)]
+fn gated<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static>(
+    on: F,
+) -> (Arc<Shared<Gated<F>>>, mpsc::Receiver<Value>) {
+    let (send, messages) = mpsc::channel();
+    let send = Mutex::new(send);
+    let shared = Arc::new(Shared {
+        backend: Gated(on),
+        output: Box::new(move |message| {
+            let _ = send.lock().unwrap().send(message.clone());
+        }),
+        dir: PathBuf::new(),
+        entries: Mutex::default(),
+        watchers: Mutex::default(),
+        closing: AtomicBool::new(false),
+    });
+    (shared, messages)
+}
+
+#[test]
+fn other_jobs_report_while_a_submit_waits_for_the_backend() {
+    let (entered, entering) = mpsc::channel();
+    let (release, released) = mpsc::channel::<()>();
+    let (advance, advancing) = mpsc::channel::<()>();
+    let (entered, released, advancing) = (
+        Mutex::new(entered),
+        Mutex::new(released),
+        Mutex::new(advancing),
+    );
+    let progressed = AtomicBool::new(false);
+    let (shared, messages) = gated(move |method, id| match (method, id) {
+        ("submit", "slow") => {
+            entered.lock().unwrap().send(()).unwrap();
+            released.lock().unwrap().recv().unwrap();
+            Some(json!({"status": "queued", "revision": 1}))
+        }
+        ("submit", _) => Some(json!({"status": "running", "revision": 1})),
+        ("wait", "fast") if !progressed.swap(true, Ordering::Relaxed) => {
+            advancing.lock().unwrap().recv().unwrap();
+            Some(json!({"status": "running", "revision": 2, "fraction": 0.5}))
+        }
+        ("wait", _) => Some(json!({"status": "cancelled", "revision": 3})),
+        _ => None,
+    });
+    let request = json!({"kind": "a/audio.speech"});
+    let timeout = Duration::from_secs(10);
+    shared.submit("fast", &request);
+    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "status");
+    let slow = std::thread::spawn({
+        let shared = shared.clone();
+        move || shared.submit("slow", &request)
+    });
+    entering.recv_timeout(timeout).unwrap();
+    advance.send(()).unwrap();
+    let status = messages.recv_timeout(timeout).unwrap();
+    assert_eq!(
+        (&status["type"], &status["id"], &status["fraction"]),
+        (&json!("status"), &json!("fast"), &json!(0.5))
+    );
+    let cancelled = messages.recv_timeout(timeout).unwrap();
+    assert_eq!(
+        (&cancelled["type"], &cancelled["id"]),
+        (&json!("cancelled"), &json!("fast"))
+    );
+    release.send(()).unwrap();
+    slow.join().unwrap();
+    shared.close();
+}
+
+#[test]
+fn a_job_that_ends_during_a_resubmit_is_deleted_after_it() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let submits = AtomicBool::new(false);
+    let (entered, entering) = mpsc::channel();
+    let (release, released) = mpsc::channel::<()>();
+    let (finish, finishing) = mpsc::channel::<()>();
+    let (entered, released, finishing) = (
+        Mutex::new(entered),
+        Mutex::new(released),
+        Mutex::new(finishing),
+    );
+    let (shared, messages) = gated({
+        let calls = calls.clone();
+        move |method, _| {
+            if method != "wait" {
+                calls.lock().unwrap().push(method.to_owned());
+            }
+            match method {
+                "submit" if !submits.swap(true, Ordering::Relaxed) => {
+                    Some(json!({"status": "running", "revision": 1}))
+                }
+                "submit" => {
+                    entered.lock().unwrap().send(()).unwrap();
+                    released.lock().unwrap().recv().unwrap();
+                    calls.lock().unwrap().push("submitted".into());
+                    Some(json!({"status": "cancelled", "revision": 2}))
+                }
+                "wait" => {
+                    finishing.lock().unwrap().recv().unwrap();
+                    Some(json!({"status": "cancelled", "revision": 2}))
+                }
+                _ => None,
+            }
+        }
+    });
+    let request = json!({"kind": "a/audio.speech"});
+    shared.submit("a", &request);
+    let timeout = Duration::from_secs(10);
+    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "status");
+    let resubmit = std::thread::spawn({
+        let shared = shared.clone();
+        move || shared.submit("a", &request)
+    });
+    entering.recv_timeout(timeout).unwrap();
+    finish.send(()).unwrap();
+    let cancelled = messages.recv_timeout(timeout).unwrap();
+    assert_eq!(cancelled["type"], "cancelled");
+    assert!(!calls.lock().unwrap().contains(&"delete".to_owned()));
+    release.send(()).unwrap();
+    resubmit.join().unwrap();
+    shared.close();
+    assert_eq!(
+        *calls.lock().unwrap(),
+        ["submit", "submit", "submitted", "delete"]
+    );
+    assert!(messages.try_recv().is_err());
 }
