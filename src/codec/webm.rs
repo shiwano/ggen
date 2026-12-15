@@ -54,6 +54,7 @@ mod ffi {
     pub const NO_VIDEO: i32 = -2;
     pub const VIDEO_CODEC: i32 = -3;
     pub const AUDIO_CODEC: i32 = -4;
+    pub const NO_MEMORY: i32 = -5;
 
     pub type WriteFn = unsafe extern "C" fn(*mut std::ffi::c_void, *const u8, usize) -> i32;
     pub type SeekFn = unsafe extern "C" fn(*mut std::ffi::c_void, u64) -> i32;
@@ -618,9 +619,14 @@ fn decode_within<R: Read + Seek>(
         match status {
             0 => break,
             1 => {}
+            ffi::NO_MEMORY => return Err(Error::internal("WebM frame does not fit in memory")),
             _ => return Err(invalid()),
         }
-        let data = unsafe { std::slice::from_raw_parts(data, len) };
+        let data = if len == 0 {
+            &[][..]
+        } else {
+            unsafe { std::slice::from_raw_parts(data, len) }
+        };
         if is_audio != 0 {
             audio.push(data.to_vec());
             audio_start.get_or_insert(timestamp);

@@ -253,3 +253,57 @@ fn mux(
     }
     muxer.finish(duration_ms)
 }
+
+#[test]
+fn empty_frames_are_rejected() {
+    for audio in [false, true] {
+        let error = decode(Cursor::new(with_empty_frame(audio)), |_, _, _| Ok(()))
+            .err()
+            .unwrap();
+        assert_eq!(error.code, crate::error::Code::InputInvalid);
+        assert_eq!(error.message, "invalid WebM file");
+    }
+}
+
+fn with_empty_frame(audio: bool) -> Vec<u8> {
+    const MARKER: [u8; 2] = [0xab, 0xcd];
+    let frames = artifacts(4, false);
+    let (width, height, mut packets) = video_packets(&frames);
+    let samples: Vec<f32> = (0..12000)
+        .map(|i| ((i as f32) * 0.05).sin() * 0.5)
+        .collect();
+    let encoded = vorbis::encode(1, 24000, &samples).unwrap();
+    for (i, packet) in encoded.packets.into_iter().enumerate() {
+        packets.push(Packet {
+            data: packet.data,
+            timestamp_ns: i as u64,
+            key: true,
+            audio: true,
+            discard_padding_ns: 0,
+        });
+    }
+    packets.push(Packet {
+        data: MARKER.to_vec(),
+        timestamp_ns: 4_000_000_000 / 12,
+        key: true,
+        audio,
+        discard_padding_ns: 0,
+    });
+    let mut webm = Cursor::new(Vec::new());
+    mux(
+        &mut webm,
+        (width, height, 12.0, 400.),
+        packets,
+        (1, 24000),
+        &xiph_lace(&encoded.headers),
+    )
+    .unwrap();
+    let mut webm = webm.into_inner();
+    let at = webm
+        .windows(8)
+        .position(|w| w[..2] == [0xa3, 0x86] && w[6..] == MARKER)
+        .unwrap();
+    webm[at + 1] = 0x84;
+    webm[at + 6..at + 8].copy_from_slice(&[0xec, 0x80]);
+    webm
+}

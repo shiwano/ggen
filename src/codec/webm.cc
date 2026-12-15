@@ -299,6 +299,7 @@ enum {
   GGEN_WEBM_NO_VIDEO = -2,
   GGEN_WEBM_VIDEO_CODEC = -3,
   GGEN_WEBM_AUDIO_CODEC = -4,
+  GGEN_WEBM_NO_MEMORY = -5,
 };
 
 int ggen_webm_demuxer_new(ggen_read_fn read, void* context, uint64_t size, ggen_webm_info* info,
@@ -388,7 +389,13 @@ int ggen_webm_demuxer_next(ggen_webm_demuxer* demuxer, int* audio, const uint8_t
     }
     const mkvparser::Block::Frame& frame = block->GetFrame(demuxer->frame++);
     if (frame.len < 0) return -1;
-    demuxer->buffer.resize(static_cast<size_t>(frame.len));
+    try {
+      demuxer->buffer.resize(static_cast<size_t>(frame.len));
+    } catch (const std::bad_alloc&) {
+      return GGEN_WEBM_NO_MEMORY;
+    } catch (...) {
+      return GGEN_WEBM_INVALID;
+    }
     if (frame.len > 0 && frame.Read(&demuxer->reader, demuxer->buffer.data()) != 0) return -1;
     *audio = track == demuxer->audio;
     *data = demuxer->buffer.data();
