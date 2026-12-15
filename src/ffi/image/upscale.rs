@@ -5,6 +5,7 @@ pub struct Upscaler {
     loaders: String,
     program: &'static str,
     video: bool,
+    scale: Option<i64>,
 }
 
 impl Drop for Upscaler {
@@ -27,7 +28,7 @@ impl Upscaler {
         let model = Value::from(model);
         let vae = Value::from(vae);
         let backend = Value::from(backend);
-        let session = Self {
+        let mut session = Self {
             ctx: NonNull::new(unsafe { sd_dgl_ctx_create() })
                 .ok_or_else(|| Error::out_of_memory("context allocation failed"))?,
             loaders: format!(
@@ -36,12 +37,9 @@ impl Upscaler {
             ),
             program,
             video,
+            scale: None,
         };
-        let preload = CString::new(format!(
-            "{}\nfn main() {{ return {{ dit = dit_model(), vae = vae_model() }} }}",
-            session.loaders
-        ))
-        .map_err(|_| Error::internal("invalid model path"))?;
+        let preload = preload(&session.loaders, video)?;
         let mut result = DglOutput(ptr::null_mut());
         check(unsafe {
             sd_dgl_run(
@@ -52,6 +50,13 @@ impl Upscaler {
                 &mut result.0,
             )
         })?;
+        if video {
+            let latent =
+                unsafe { sd_dgl_value_field(sd_dgl_result_root(result.0), c"latent".as_ptr()) };
+            let width = unsafe { first_i64(sd_dgl_value_tensor(latent)) }
+                .ok_or_else(|| Error::internal("invalid RelayVSR latent shape"))?;
+            session.scale = Some(width * 16 / SCALE_PROBE_EDGE);
+        }
         Ok(session)
     }
 
@@ -121,6 +126,33 @@ impl Upscaler {
     }
 }
 
+/// The edge of the frame whose RelayVSR latent width gives the diffusion model's scale.
+const SCALE_PROBE_EDGE: i64 = 32;
+
+fn preload(loaders: &str, video: bool) -> Result<CString, Error> {
+    let main = if video {
+        format!(
+            "fn main() {{\n\
+             dit = dit_model()\n\
+             probe = tensor::zeros([3, {SCALE_PROBE_EDGE}, {SCALE_PROBE_EDGE}, 1], dtype = \"u8\")\n\
+             return {{ dit = dit, vae = vae_model(), latent = relayvsr::latent_shape(dit, keyframes = probe) }}\n\
+             }}"
+        )
+    } else {
+        "fn main() { return { dit = dit_model(), vae = vae_model() } }".into()
+    };
+    CString::new(format!("{loaders}\n{main}")).map_err(|_| Error::internal("invalid model path"))
+}
+
+unsafe fn first_i64(tensor: *const sd_tensor_t) -> Option<i64> {
+    unsafe {
+        if tensor.is_null() || sd_tensor_type(tensor) != 3 || sd_tensor_byte_size(tensor) < 8 {
+            return None;
+        }
+        Some(*sd_tensor_data(tensor).cast::<i64>())
+    }
+}
+
 /// The tiles `kandinsky_imagesr.dgl` samples one by one.
 fn tiles(width: i64, height: i64, scale: i64) -> i64 {
     let side = 1024 / scale;
@@ -181,6 +213,14 @@ impl crate::session::Session for Upscaler {
         request: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
+        if let Some(scale) = self.scale
+            && request["params"]["scale"].as_i64() != Some(scale)
+        {
+            return Err(Error::rejected_after_load(format!(
+                "must be {scale} to match the weights"
+            ))
+            .at("params.scale"));
+        }
         if !notify("encode", 0, 0) {
             return Err(Error::cancelled());
         }
@@ -212,9 +252,13 @@ fn programs_pass_the_engine_check() {
             serde_json::json!({"scale": 4}),
         ),
     ] {
-        let source = source(loaders, program, video, &params).unwrap();
-        let status = unsafe { sd_dgl_check(source.as_ptr(), true) };
-        let error = unsafe { CStr::from_ptr(sd_dgl_error()) };
-        assert_eq!(status, sd_status_t_SD_STATUS_OK, "{error:?}");
+        for source in [
+            source(loaders, program, video, &params).unwrap(),
+            preload(loaders, video).unwrap(),
+        ] {
+            let status = unsafe { sd_dgl_check(source.as_ptr(), true) };
+            let error = unsafe { CStr::from_ptr(sd_dgl_error()) };
+            assert_eq!(status, sd_status_t_SD_STATUS_OK, "{error:?}");
+        }
     }
 }

@@ -112,19 +112,21 @@ pub(crate) fn check_output_size(
                 .as_array()
                 .map_or(0, Vec::len) as u64;
             let window = request["params"]["windowSize"].as_u64().unwrap();
-            let (window_bytes, video_bytes) = relay_vsr_output_bytes(width, height, frames, window);
+            let scale = request["params"]["scale"].as_u64().unwrap();
+            let (window_bytes, video_bytes) =
+                relay_vsr_output_bytes(width, height, scale, frames, window);
             if window_bytes > RELAY_VSR_WINDOW_LIMIT {
                 return Err(error(
                     Code::InputInvalid,
                     "params.windowSize",
-                    "a 2x upscaled window exceeds the engine's 1 GiB tensor limit",
+                    &format!("a {scale}x upscaled window exceeds the engine's 1 GiB tensor limit"),
                 ));
             }
             if video_bytes > RELAY_VSR_VIDEO_LIMIT {
                 return Err(error(
                     Code::InputInvalid,
                     "inputs.videos[0].frames",
-                    "the 2x upscaled video exceeds the engine's 4 GiB limit",
+                    &format!("the {scale}x upscaled video exceeds the engine's 4 GiB limit"),
                 ));
             }
         }
@@ -137,8 +139,14 @@ const WEBM_MAX_EDGE: u32 = 16383;
 const RELAY_VSR_WINDOW_LIMIT: u64 = 1 << 30;
 const RELAY_VSR_VIDEO_LIMIT: u64 = 4 << 30;
 
-fn relay_vsr_output_bytes(width: u32, height: u32, frames: u64, window: u64) -> (u64, u64) {
-    let frame = u64::from(width) * 2 * u64::from(height) * 2 * 3;
+fn relay_vsr_output_bytes(
+    width: u32,
+    height: u32,
+    scale: u64,
+    frames: u64,
+    window: u64,
+) -> (u64, u64) {
+    let frame = u64::from(width) * scale * u64::from(height) * scale * 3;
     (frame * window.min(frames), frame * frames)
 }
 
@@ -350,15 +358,21 @@ fn kandinsky_imagesr_canvas_pads_to_one_tile() {
 }
 
 #[test]
-fn relay_vsr_output_is_bounded_at_the_minimum_scale() {
+fn relay_vsr_output_is_bounded_at_the_scale() {
     assert_eq!(
-        relay_vsr_output_bytes(320, 192, 3, 16),
+        relay_vsr_output_bytes(320, 192, 2, 3, 16),
         (737_280 * 3, 737_280 * 3)
     );
-    let (window, video) = relay_vsr_output_bytes(3840, 2160, 100, 16);
+    assert_eq!(
+        relay_vsr_output_bytes(320, 192, 4, 3, 16),
+        (737_280 * 4 * 3, 737_280 * 4 * 3)
+    );
+    let (window, video) = relay_vsr_output_bytes(3840, 2160, 2, 100, 16);
     assert!(window > RELAY_VSR_WINDOW_LIMIT && video > RELAY_VSR_VIDEO_LIMIT);
-    let (window, video) = relay_vsr_output_bytes(1920, 1080, 100, 16);
+    let (window, video) = relay_vsr_output_bytes(1920, 1080, 2, 100, 16);
     assert!(window <= RELAY_VSR_WINDOW_LIMIT && video <= RELAY_VSR_VIDEO_LIMIT);
+    let (window, video) = relay_vsr_output_bytes(1920, 1080, 4, 100, 16);
+    assert!(window > RELAY_VSR_WINDOW_LIMIT && video > RELAY_VSR_VIDEO_LIMIT);
 }
 
 #[test]
