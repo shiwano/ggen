@@ -40,7 +40,7 @@ class GGen
     # Asks the session to cancel the job; `result` then raises a `GGen::Error` of code `CANCELLED`.
     # Does nothing once the job ended. Callable from a signal handler.
     def cancel
-      @session.cancel(@id) unless done?
+      @session.cancel(self) unless done?
       nil
     end
 

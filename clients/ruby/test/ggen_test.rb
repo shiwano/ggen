@@ -106,6 +106,38 @@ class GGenTest < Minitest::Test
     end
   end
 
+  def test_a_timeout_while_generating_cancels_the_job
+    start do |ggen|
+      generate = lambda do
+        ggen.generate("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }, id: "interrupted")
+      end
+      assert_raises(Timeout::Error) { Timeout.timeout(0.5) { generate.call } }
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+      error = loop do
+        resubmitted = assert_raises(GGen::Error) { generate.call }
+        break resubmitted unless resubmitted.code == "JOB_CONFLICT"
+
+        assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC), :<, deadline
+        sleep 0.05
+      end
+      assert_equal "CANCELLED", error.code
+    end
+  end
+
+  def test_a_cancel_reaches_only_the_job_it_was_for
+    session = GGen::Session.allocate
+    stdin = StringIO.new
+    ended, resubmitted = Array.new(2) { GGen::Job.new("same", session, on_progress: nil, on_log: nil) { nil } }
+    { lock: Mutex.new, stdin: stdin, outbox: Queue.new, pending: { "same" => resubmitted } }.each do |name, value|
+      session.instance_variable_set(:"@#{name}", value)
+    end
+    session.cancel(ended)
+    session.cancel(resubmitted)
+    session.instance_variable_get(:@outbox) << :close
+    session.send(:write_lines)
+    assert_equal %({"type":"cancel","id":"same"}\n), stdin.string
+  end
+
   def test_close_cancels_running_jobs
     ggen = start
     job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 })

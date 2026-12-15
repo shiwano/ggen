@@ -104,6 +104,8 @@ class GGen
   @moves: Moves
   @backend: String
 
+  def wait: [T] (Job[T] job) -> T
+
   def run: [T] (json_object request, id: String?, on_progress: progress_block?, on_log: log_block?)
            { (json_object) -> T } -> Job[T]
 
@@ -496,7 +498,7 @@ class GGen
     def submit: [T] (String id, json_object request, on_progress: progress_block?, on_log: log_block?)
                 { (json_object) -> T } -> Job[T]
 
-    def cancel: (String id) -> void
+    def cancel: (Job[untyped] job) -> void
 
     def health: () -> json_object
 
@@ -547,7 +549,7 @@ class GGen
     @owner: Integer
     @stderr: String
     @started: Thread::Queue[Exception?]
-    @outbox: Thread::Queue[String | :close]
+    @outbox: Thread::Queue[String | Job[untyped] | :close]
     @stdin: IO
     @stdout: IO
     @stderr_io: IO

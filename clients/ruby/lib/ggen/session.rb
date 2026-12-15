@@ -136,8 +136,8 @@ class GGen
       job
     end
 
-    def cancel(id)
-      @outbox << JSON.generate({ type: "cancel", id: id }) unless @closed
+    def cancel(job)
+      @outbox << job unless @closed
     end
 
     # Asks the process for the server state now.
@@ -241,8 +241,13 @@ class GGen
     end
 
     def write_lines
-      while (line = @outbox.pop) != :close
-        @stdin.write("#{line}\n")
+      while (item = @outbox.pop) != :close
+        if item.is_a?(Job)
+          next unless @lock.synchronize { @pending[item.id].equal?(item) }
+
+          item = JSON.generate({ type: "cancel", id: item.id })
+        end
+        @stdin.write("#{item}\n")
       end
     rescue IOError, SystemCallError
       nil
@@ -361,7 +366,7 @@ class GGen
       yield
     rescue Exception => e # rubocop:disable Lint/RescueException
       job.failure = e
-      cancel(job.id)
+      cancel(job)
     end
 
     def settle(id)

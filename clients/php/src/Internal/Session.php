@@ -148,6 +148,13 @@ final class Session
         if (\strlen($line) + 1 > self::MAX_LINE_BYTES) {
             throw new GGenException('PAYLOAD_TOO_LARGE', 'the request exceeds ' . self::MAX_LINE_BYTES . ' bytes');
         }
+        $abandoned = $this->jobs[$job->id] ?? null;
+        while ($abandoned !== null && $abandoned->abandoned && !$abandoned->done && !$this->eof) {
+            if ($job->cancellation?->isCancelled() ?? false) {
+                throw Job::cancelled($job->id);
+            }
+            $this->pump();
+        }
         $this->checkOpen();
         if (isset($this->jobs[$job->id])) {
             throw new GGenException('JOB_CONFLICT', "job {$job->id} is already running");
@@ -164,12 +171,24 @@ final class Session
     public function wait(Job $job): array
     {
         $this->checkWaiting();
-        while (!$job->done) {
-            if (!$job->cancelSent && $job->cancelRequested()) {
-                $job->cancelSent = true;
-                $this->send(Json::encode(['type' => 'cancel', 'id' => $job->id]));
+        try {
+            while (!$job->done) {
+                if (!$job->cancelSent && $job->cancelRequested()) {
+                    $this->cancel($job);
+                }
+                $this->pump();
             }
-            $this->pump();
+        } catch (\Throwable $e) {
+            if (!$job->done) {
+                $job->abandoned = true;
+                if (!$job->cancelSent) {
+                    try {
+                        $this->cancel($job);
+                    } catch (\Throwable) {
+                    }
+                }
+            }
+            throw $e;
         }
         if ($job->error !== null) {
             throw $job->error;
@@ -260,6 +279,12 @@ final class Session
         }
 
         return $this->startError ?? $this->exitError;
+    }
+
+    private function cancel(Job $job): void
+    {
+        $job->cancelSent = true;
+        $this->send(Json::encode(['type' => 'cancel', 'id' => $job->id]));
     }
 
     private function send(string $line): void
@@ -459,7 +484,7 @@ final class Session
         switch ($type) {
             case 'status':
             case 'log':
-                if ($job->failure === null) {
+                if ($job->failure === null && !$job->abandoned) {
                     $this->notify($job, $message);
                 }
                 break;

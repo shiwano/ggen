@@ -320,7 +320,7 @@ class GGen
   # Runs a job and waits for it; returns a `GGen::Result`. Takes the arguments of `submit`.
   def generate(kind, **, &)
     @session.check_waiting
-    submit_any(kind, **, &).result
+    wait(submit_any(kind, **, &))
   end
 
   # Submits a job and returns its `GGen::Job` at once. `inputs`, `params`, `formats` and `components`
@@ -347,7 +347,7 @@ class GGen
   # its record.
   def fetch(kind, **, &)
     @session.check_waiting
-    submit_fetch_any(kind, **, &).result
+    wait(submit_fetch_any(kind, **, &))
     nil
   end
 
@@ -376,6 +376,12 @@ class GGen
   def closed? = @session.closed?
 
   private
+
+  def wait(job)
+    job.result
+  ensure
+    job.cancel
+  end
 
   def run(request, id:, on_progress:, on_log:, &)
     @session.submit(id.nil? ? SecureRandom.uuid : id, request, on_progress: on_progress, on_log: on_log, &)

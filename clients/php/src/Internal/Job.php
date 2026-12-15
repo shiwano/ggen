@@ -20,6 +20,8 @@ final class Job
     /** What a callback threw; the job is cancelled and then fails with it. */
     public ?\Throwable $failure = null;
     public bool $cancelSent = false;
+    /** Its wait ended by an exception; a submit of its ID reads the session until it ends. */
+    public bool $abandoned = false;
 
     /**
      * @param (callable(Progress): void)|null  $onProgress

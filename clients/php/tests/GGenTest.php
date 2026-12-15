@@ -225,6 +225,35 @@ final class GGenTest extends TestCase
         $ggen->close();
     }
 
+    public function testAnExceptionWhileWaitingCancelsTheJob(): void
+    {
+        if (!\function_exists('pcntl_alarm')) {
+            self::markTestSkipped('pcntl is not available');
+        }
+        $ggen = $this->start();
+        $async = pcntl_async_signals(true);
+        pcntl_signal(SIGALRM, static fn() => throw new \DomainException('alarm'));
+        try {
+            pcntl_alarm(1);
+            try {
+                $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], id: 'interrupted');
+                self::fail('the alarm did not interrupt the wait');
+            } catch (\DomainException $e) {
+                self::assertSame('alarm', $e->getMessage());
+            }
+        } finally {
+            pcntl_alarm(0);
+            pcntl_signal(SIGALRM, SIG_DFL);
+            pcntl_async_signals($async);
+        }
+        $conflict = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', ['prompt' => 'Wind.'], ['steps' => 1000], id: 'interrupted'));
+        self::assertSame('JOB_CONFLICT', $conflict->errorCode);
+        $error = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], id: 'interrupted'));
+        self::assertSame('CANCELLED', $error->errorCode);
+        self::image($ggen);
+        $ggen->close();
+    }
+
     public function testWaitingInACallbackIsRefusedAndLeavesTheSessionOpen(): void
     {
         $ggen = $this->start();
