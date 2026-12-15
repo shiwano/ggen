@@ -255,6 +255,11 @@ fn mux(
 }
 
 #[test]
+fn an_empty_frame_from_the_demuxer_needs_no_data() {
+    assert!(unsafe { frame_data(std::ptr::null(), 0) }.is_empty());
+}
+
+#[test]
 fn empty_frames_are_rejected() {
     for audio in [false, true] {
         let error = decode(Cursor::new(with_empty_frame(audio)), |_, _, _| Ok(()))

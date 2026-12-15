@@ -622,11 +622,7 @@ fn decode_within<R: Read + Seek>(
             ffi::NO_MEMORY => return Err(Error::internal("WebM frame does not fit in memory")),
             _ => return Err(invalid()),
         }
-        let data = if len == 0 {
-            &[][..]
-        } else {
-            unsafe { std::slice::from_raw_parts(data, len) }
-        };
+        let data = unsafe { frame_data(data, len) };
         if is_audio != 0 {
             audio.push(data.to_vec());
             audio_start.get_or_insert(timestamp);
@@ -717,6 +713,17 @@ fn decode_within<R: Read + Seek>(
         frames: count,
         audio,
     })
+}
+
+/// # Safety
+///
+/// `data` points to `len` readable bytes that outlive `'a`, or `len` is 0.
+unsafe fn frame_data<'a>(data: *const u8, len: usize) -> &'a [u8] {
+    if len == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(data, len) }
+    }
 }
 
 #[cfg(test)]
