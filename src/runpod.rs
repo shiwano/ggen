@@ -1,12 +1,11 @@
 use crate::{
     error::{Code, Error},
-    stdio::{Backend, Relay},
+    stdio::{Backend, Relay, Upload},
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     io::Read,
-    path::Path,
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
@@ -782,7 +781,7 @@ impl Backend for PodRelay {
     fn health(&self) -> Result<Value, Error> {
         self.relay.health()
     }
-    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
+    fn upload(&self, id: &str, media_type: &str, file: &Upload) -> Result<(), Error> {
         self.retried(|| self.relay.upload(id, media_type, file))
     }
     fn submit(&self, id: &str, body: &Value) -> Result<Value, Error> {

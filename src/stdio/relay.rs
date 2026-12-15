@@ -1,8 +1,8 @@
-use super::Backend;
+use super::{Backend, Upload};
 use crate::error::{Code, Error};
 use serde_json::Value;
-use std::{fs::File, io::Read, path::Path, time::Duration};
-use ureq::{Agent, Body, http::Response};
+use std::{io::Read, time::Duration};
+use ureq::{Agent, Body, SendBody, http::Response};
 
 pub struct Relay {
     agent: Agent,
@@ -118,17 +118,25 @@ impl Backend for Relay {
         }
         Ok(health)
     }
-    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
+    fn upload(&self, id: &str, media_type: &str, file: &Upload) -> Result<(), Error> {
+        if file.closing() {
+            return Err(Error::cancelled());
+        }
         let path = format!("uploads/{id}");
         let existing = self.request("HEAD", &path).call().map_err(unreachable)?;
         if existing.status().is_success() {
             return Ok(());
         }
-        let file = File::open(file)?;
+        let (mut body, length) = file.open()?;
         let request = self
             .with_body("PUT", &path)
-            .header("Content-Type", media_type);
-        self.checked(request.send(file)).map(|_| ())
+            .header("Content-Type", media_type)
+            .header("Content-Length", length);
+        let sent = self.checked(request.send(SendBody::from_reader(&mut body)));
+        if sent.is_err() && file.closing() {
+            return Err(Error::cancelled());
+        }
+        sent.map(|_| ())
     }
     fn submit(&self, id: &str, body: &Value) -> Result<Value, Error> {
         let request = self

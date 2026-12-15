@@ -26,7 +26,7 @@ const CANCEL_WAIT: Duration = Duration::from_secs(10);
 
 pub trait Backend: Send + Sync + 'static {
     fn health(&self) -> Result<Value, Error>;
-    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error>;
+    fn upload(&self, id: &str, media_type: &str, file: &Upload) -> Result<(), Error>;
     fn submitted(&self, _uploads: &[String]) {}
     fn submit(&self, id: &str, body: &Value) -> Result<Value, Error>;
     fn cancel(&self, id: &str) -> Result<Value, Error>;
@@ -35,6 +35,45 @@ pub trait Backend: Send + Sync + 'static {
     /// The log records from `start`.
     fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error>;
     fn delete(&self, _id: &str) {}
+}
+
+/// A file to upload, whose reads fail once the session is closing.
+pub struct Upload<'a> {
+    path: &'a Path,
+    closing: &'a AtomicBool,
+}
+
+impl<'a> Upload<'a> {
+    pub fn closing(&self) -> bool {
+        self.closing.load(Ordering::Relaxed)
+    }
+
+    /// The file and its length.
+    pub fn open(&self) -> io::Result<(impl Read + 'a, u64)> {
+        let file = File::open(self.path)?;
+        let length = file.metadata()?.len();
+        Ok((
+            Closable {
+                inner: file,
+                closing: self.closing,
+            },
+            length,
+        ))
+    }
+}
+
+struct Closable<'a, R> {
+    inner: R,
+    closing: &'a AtomicBool,
+}
+
+impl<R: Read> Read for Closable<'_, R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self.closing.load(Ordering::Relaxed) {
+            return Err(io::Error::other("the session is closing"));
+        }
+        self.inner.read(buffer)
+    }
 }
 
 pub struct Options {
@@ -53,6 +92,8 @@ struct Entry {
     revision: u64,
     /// The `backend.submit` calls in flight; the job is deleted only once none is.
     submitting: usize,
+    /// Whether closing sent its cancel.
+    cancelled: bool,
 }
 
 #[derive(Default)]
@@ -231,7 +272,11 @@ impl<B: Backend> Shared<B> {
 
     fn upload_file(&self, path: &str, field: &str) -> Result<String, Error> {
         let unreadable = |e: io::Error| Error::invalid(format!("{field}: {e}")).at(field);
-        let mut file = File::open(path).map_err(unreadable)?;
+        let upload = Upload {
+            path: Path::new(path),
+            closing: &self.closing,
+        };
+        let (mut file, _) = upload.open().map_err(unreadable)?;
         let mut header = Vec::new();
         (&mut file)
             .take(12)
@@ -245,7 +290,7 @@ impl<B: Backend> Shared<B> {
         io::copy(&mut file, &mut hash).map_err(unreadable)?;
         let id = format!("sha256:{:x}", hash.finalize());
         self.backend
-            .upload(&id, media_type, Path::new(path))
+            .upload(&id, media_type, &upload)
             .map_err(|e| at(e, field))?;
         Ok(id)
     }
@@ -396,6 +441,12 @@ impl<B: Backend> Shared<B> {
         if entry.unsaved.is_some() {
             return None;
         }
+        if entry.submitting == 0 && !entry.cancelled && self.closing.load(Ordering::Relaxed) {
+            entry.cancelled = true;
+            drop(entries);
+            let _ = self.backend.cancel(id);
+            return None;
+        }
         Some(entries)
     }
 
@@ -466,12 +517,20 @@ impl<B: Backend> Shared<B> {
             return;
         }
         drop(entries);
+        let cancelled = || self.emit(json!({"type": "cancelled", "id": id}));
+        if self.closing.load(Ordering::Relaxed) {
+            return cancelled();
+        }
         let mut body = request.clone();
         let mut uploads = Vec::new();
         let resolved = match body.get_mut("inputs") {
             Some(inputs) => self.resolve_media(inputs, "inputs", &mut uploads),
             None => Ok(()),
         };
+        if self.closing.load(Ordering::Relaxed) {
+            self.backend.submitted(&uploads);
+            return cancelled();
+        }
         if let Err(error) = resolved {
             self.backend.submitted(&uploads);
             return self.reject(Some(id), &error);
@@ -486,6 +545,7 @@ impl<B: Backend> Shared<B> {
                 unsaved: None,
                 revision: 0,
                 submitting: 1,
+                cancelled: false,
             },
         );
         let result = self.backend.submit(id, &body);
@@ -559,19 +619,33 @@ impl<B: Backend> Shared<B> {
         }
     }
 
-    fn close(&self) {
+    /// Cancels the jobs not yet finished and fails the uploads in flight; a job
+    /// whose submit is in flight is cancelled by `end_submit`.
+    fn cancel_pending(&self) {
         self.closing.store(true, Ordering::Relaxed);
         let pending: Vec<_> = self
             .entries
             .lock()
             .unwrap()
-            .iter()
-            .filter(|(_, entry)| entry.finished.is_none() && entry.unsaved.is_none())
-            .map(|(id, _)| id.clone())
+            .iter_mut()
+            .filter(|(_, entry)| {
+                entry.finished.is_none()
+                    && entry.unsaved.is_none()
+                    && entry.submitting == 0
+                    && !entry.cancelled
+            })
+            .map(|(id, entry)| {
+                entry.cancelled = true;
+                id.clone()
+            })
             .collect();
         for id in pending {
             let _ = self.backend.cancel(&id);
         }
+    }
+
+    fn close(&self) {
+        self.cancel_pending();
         let watchers = std::mem::take(&mut *self.watchers.lock().unwrap());
         for watcher in watchers {
             let _ = watcher.join();
@@ -584,7 +658,7 @@ enum Line {
     TooLarge,
 }
 
-fn read_lines(mut input: impl BufRead, max: u64, lines: mpsc::SyncSender<Line>) {
+fn read_lines(mut input: impl BufRead, max: u64, lines: mpsc::Sender<Line>) {
     loop {
         let mut line = Vec::new();
         let mut too_large = false;
@@ -679,12 +753,27 @@ pub fn run(
         closing: AtomicBool::new(false),
     });
     shared.emit(json!({"type": "ready", "health": health}));
-    let (send, lines) = mpsc::sync_channel(4);
+    let (send, lines) = mpsc::channel();
     let max = options.max_line_bytes;
-    let closing = options.closing;
-    std::thread::spawn(move || {
-        read_lines(input, max, send);
-        closing();
+    let closing = {
+        let (shared, closing) = (Arc::downgrade(&shared), options.closing);
+        move || {
+            let shared = shared.upgrade();
+            if let Some(shared) = &shared {
+                shared.closing.store(true, Ordering::Relaxed);
+            }
+            closing();
+            if let Some(shared) = shared {
+                shared.cancel_pending();
+            }
+        }
+    };
+    std::thread::spawn({
+        let closing = closing.clone();
+        move || {
+            read_lines(input, max, send);
+            closing();
+        }
     });
     let stopped = Arc::new(stopped);
     let finished = Arc::new(AtomicBool::new(false));
@@ -792,7 +881,7 @@ fn directory_names_differ_by_case_and_stay_inside_the_output_directory() {
 
 #[test]
 fn lines_longer_than_the_limit_are_reported_and_skipped() {
-    let (send, lines) = mpsc::sync_channel(16);
+    let (send, lines) = mpsc::channel();
     read_lines(&b"{}\n0123456789\n\r\n{\"a\":1}"[..], 8, send);
     let lines: Vec<_> = lines
         .into_iter()
@@ -831,7 +920,7 @@ fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
         fn health(&self) -> Result<Value, Error> {
             Ok(json!({}))
         }
-        fn upload(&self, _: &str, _: &str, _: &Path) -> Result<(), Error> {
+        fn upload(&self, _: &str, _: &str, _: &Upload) -> Result<(), Error> {
             Ok(())
         }
         fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
@@ -914,7 +1003,7 @@ fn malformed_outputs_fail_the_job() {
         fn health(&self) -> Result<Value, Error> {
             Ok(json!({}))
         }
-        fn upload(&self, _: &str, _: &str, _: &Path) -> Result<(), Error> {
+        fn upload(&self, _: &str, _: &str, _: &Upload) -> Result<(), Error> {
             Ok(())
         }
         fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
@@ -974,7 +1063,7 @@ impl<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static> Backend for Gat
     fn health(&self) -> Result<Value, Error> {
         Ok(json!({}))
     }
-    fn upload(&self, _: &str, _: &str, _: &Path) -> Result<(), Error> {
+    fn upload(&self, _: &str, _: &str, _: &Upload) -> Result<(), Error> {
         Ok(())
     }
     fn submit(&self, id: &str, _: &Value) -> Result<Value, Error> {
@@ -1123,4 +1212,118 @@ fn a_job_that_ends_during_a_resubmit_is_deleted_after_it() {
         ["submit", "submit", "submitted", "delete"]
     );
     assert!(messages.try_recv().is_err());
+}
+
+#[test]
+fn closing_stdin_during_an_upload_cancels_the_pending_jobs() {
+    #[derive(Default)]
+    struct Slow {
+        submitted: Mutex<Vec<String>>,
+        cancelled: Mutex<Vec<String>>,
+        uploading: Mutex<Option<mpsc::Sender<()>>>,
+    }
+    impl Backend for Arc<Slow> {
+        fn health(&self) -> Result<Value, Error> {
+            Ok(json!({}))
+        }
+        fn upload(&self, _: &str, _: &str, file: &Upload) -> Result<(), Error> {
+            let (mut file, _) = file.open()?;
+            if let Some(uploading) = self.uploading.lock().unwrap().take() {
+                uploading.send(()).unwrap();
+            }
+            loop {
+                io::copy(&mut (&mut file).take(1), &mut io::sink())?;
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        fn submit(&self, id: &str, _: &Value) -> Result<Value, Error> {
+            self.submitted.lock().unwrap().push(id.into());
+            Ok(json!({"status": "running", "revision": 1}))
+        }
+        fn cancel(&self, id: &str) -> Result<Value, Error> {
+            self.cancelled.lock().unwrap().push(id.into());
+            Ok(json!({}))
+        }
+        fn wait(&self, id: &str, _: u64) -> Result<Option<Value>, Error> {
+            if self.cancelled.lock().unwrap().iter().any(|c| c == id) {
+                return Ok(Some(json!({"status": "cancelled", "revision": 2})));
+            }
+            std::thread::sleep(Duration::from_millis(10));
+            Ok(Some(json!({"status": "running", "revision": 1})))
+        }
+        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
+            unreachable!()
+        }
+        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
+            Ok(vec![])
+        }
+    }
+    #[derive(Clone, Default)]
+    struct Captured(Arc<Mutex<Vec<u8>>>);
+    impl Write for Captured {
+        fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buffer);
+            Ok(buffer.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    let (uploading, uploaded) = mpsc::channel();
+    let backend = Arc::new(Slow {
+        uploading: Mutex::new(Some(uploading)),
+        ..Default::default()
+    });
+    let image = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(image.path(), b"\x89PNG\r\n\x1a\n....").unwrap();
+    let (input, mut stdin) = io::pipe().unwrap();
+    let output = Captured::default();
+    let (send, ended) = mpsc::channel();
+    std::thread::spawn({
+        let (backend, output) = (backend.clone(), output.clone());
+        move || {
+            let options = Options {
+                output_dir: None,
+                max_line_bytes: 1 << 20,
+                closing: || {},
+            };
+            let status = run(
+                backend,
+                options,
+                io::BufReader::new(input),
+                Box::new(output),
+                || false,
+            );
+            send.send(status).unwrap();
+        }
+    });
+    let submit = |id: &str, inputs: Value| {
+        json!({"type": "submit", "id": id,
+            "request": {"kind": "a/image.edit", "inputs": inputs}})
+    };
+    writeln!(stdin, "{}", submit("a", json!({}))).unwrap();
+    writeln!(
+        stdin,
+        "{}",
+        submit("b", json!({"image": {"path": image.path()}}))
+    )
+    .unwrap();
+    let timeout = Duration::from_secs(10);
+    uploaded.recv_timeout(timeout).unwrap();
+    for i in 0..8 {
+        writeln!(stdin, "{}", submit(&format!("c{i}"), json!({}))).unwrap();
+    }
+    drop(stdin);
+    assert_eq!(ended.recv_timeout(timeout).unwrap(), 0);
+    assert_eq!(*backend.submitted.lock().unwrap(), ["a"]);
+    assert_eq!(*backend.cancelled.lock().unwrap(), ["a"]);
+    let output = String::from_utf8(output.0.lock().unwrap().clone()).unwrap();
+    let cancelled: Vec<_> = output
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .filter(|message| message["type"] == "cancelled")
+        .map(|message| message["id"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(cancelled.len(), 10, "{output}");
+    assert!(cancelled.contains(&"a".into()) && cancelled.contains(&"b".into()));
 }

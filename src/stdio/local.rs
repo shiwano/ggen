@@ -1,10 +1,10 @@
-use super::Backend;
+use super::{Backend, Upload};
 use crate::{
     error::Error,
     server::{health, jobs::Jobs, uploads::Uploads},
 };
 use serde_json::Value;
-use std::{fs::File, io::Read, path::Path, sync::Arc};
+use std::{io::Read, sync::Arc};
 
 pub struct Local {
     jobs: Arc<Jobs>,
@@ -28,10 +28,8 @@ impl Backend for Local {
     fn health(&self) -> Result<Value, Error> {
         Ok(health(&self.backend, self.device, &self.jobs))
     }
-    fn upload(&self, id: &str, media_type: &str, file: &Path) -> Result<(), Error> {
-        self.uploads
-            .put(id, media_type, File::open(file)?)
-            .map(|_| ())
+    fn upload(&self, id: &str, media_type: &str, file: &Upload) -> Result<(), Error> {
+        self.uploads.put(id, media_type, file.open()?.0).map(|_| ())
     }
     fn submitted(&self, uploads: &[String]) {
         for id in uploads {
