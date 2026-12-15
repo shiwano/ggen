@@ -14,10 +14,10 @@ Model: https://huggingface.co/stabilityai/stable-audio-3-medium
 
 ### Inputs
 
-| Name             | Type     | Required | Default | Constraints | Description |
-| ---------------- | -------- | -------- | ------- | ----------- | ----------- |
-| `negativePrompt` | `string` |          | `""`    |             |             |
-| `prompt`         | `string` | yes      |         |             |             |
+| Name             | Type     | Required | Default | Constraints | Description            |
+| ---------------- | -------- | -------- | ------- | ----------- | ---------------------- |
+| `negativePrompt` | `string` |          | `""`    |             | Must not contain `\|`. |
+| `prompt`         | `string` | yes      |         | not blank   | Must not contain `\|`. |
 
 ### Params
 

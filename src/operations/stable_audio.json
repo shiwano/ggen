@@ -19,11 +19,14 @@
   "inputs": {
     "prompt": {
       "type": "string",
-      "required": true
+      "required": true,
+      "nonBlank": true,
+      "description": "Must not contain `|`."
     },
     "negativePrompt": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "description": "Must not contain `|`."
     }
   },
   "params": {

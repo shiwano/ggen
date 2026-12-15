@@ -143,6 +143,31 @@ fn blank_required_text_is_rejected() {
 }
 
 #[test]
+fn stable_audio_prompts_are_single_and_non_empty() {
+    let example: Value = serde_json::from_str(include_str!(
+        "../examples/requests/stable_audio-audio-generate.json"
+    ))
+    .unwrap();
+    for (key, value, valid) in [
+        ("prompt", "", false),
+        ("prompt", " ", false),
+        ("prompt", "rain | thunder", false),
+        ("negativePrompt", "rain|", false),
+        ("negativePrompt", "", true),
+        ("negativePrompt", "rain", true),
+    ] {
+        let mut body = example.clone();
+        body["inputs"][key] = json!(value);
+        let field = format!("inputs.{key}");
+        assert_eq!(
+            validate(&body, &[]).err().map(|e| (e.code, e.field)),
+            (!valid).then_some((Code::InputInvalid, Some(field))),
+            "{key}: {value:?}"
+        );
+    }
+}
+
+#[test]
 fn zonos3_guidance_requires_a_speaker() {
     let mut request: Value = serde_json::from_str(include_str!(
         "../examples/requests/zonos3-audio-speech.json"

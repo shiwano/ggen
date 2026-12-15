@@ -2433,8 +2433,12 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                /** @default  */
+                /**
+                 * @description Must not contain `|`.
+                 * @default
+                 */
                 negativePrompt?: string;
+                /** @description Must not contain `|`. */
                 prompt: string;
             };
             /**

@@ -28,6 +28,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
     }
     match family {
         "seedvr2" => seedvr2(request),
+        "stable_audio" => stable_audio(request),
         "fibo2" => fibo2(request),
         "ideogram4" => ideogram4(request),
         "ltx2" => ltx2(request),
@@ -214,6 +215,22 @@ fn seedvr2(request: &Value) -> Result<(), Error> {
         .is_some_and(|n| (n - 1) % 4 != 0)
     {
         return Err(invalid("params.temporalChunkSize"));
+    }
+    Ok(())
+}
+
+fn stable_audio(request: &Value) -> Result<(), Error> {
+    for key in ["prompt", "negativePrompt"] {
+        if request["inputs"][key]
+            .as_str()
+            .is_some_and(|s| s.contains('|'))
+        {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("inputs.{key}"),
+                "must not contain |",
+            ));
+        }
     }
     Ok(())
 }

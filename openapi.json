@@ -5564,9 +5564,12 @@
             "properties": {
               "negativePrompt": {
                 "default": "",
+                "description": "Must not contain `|`.",
                 "type": "string"
               },
               "prompt": {
+                "description": "Must not contain `|`.",
+                "pattern": "\\S",
                 "type": "string"
               }
             },
