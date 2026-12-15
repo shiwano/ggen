@@ -481,7 +481,7 @@ impl<B: Backend> Shared<B> {
                 &Error::invalid("request: expected an object").at("request"),
             );
         }
-        let original = crate::server::jobs::integral_numbers(request.clone());
+        let original = crate::operations::integral_numbers(request.clone());
         let mut entries = self.entries.lock().unwrap();
         if let Some(entry) = entries.get_mut(id) {
             if entry.request != original {
@@ -535,7 +535,7 @@ impl<B: Backend> Shared<B> {
             self.backend.submitted(&uploads);
             return self.reject(Some(id), &error);
         }
-        let body = crate::server::jobs::integral_numbers(body);
+        let body = crate::operations::integral_numbers(body);
         self.entries.lock().unwrap().insert(
             id.into(),
             Entry {

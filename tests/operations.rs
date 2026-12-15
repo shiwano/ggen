@@ -296,6 +296,9 @@ fn request_schemas_agree_with_validation() {
                             set("above max", json!(max));
                         }
                         set("fractional", json!(1.5));
+                        if let Some(n) = example[group][key].as_i64().or(field["min"].as_i64()) {
+                            set("integral float", json!(n as f64));
+                        }
                     }
                     Some("number") => {
                         if let Some(min) = field["min"].as_f64() {
@@ -314,6 +317,10 @@ fn request_schemas_agree_with_validation() {
                             json!([{"upload": upload["upload"], "fps": 24}]),
                         );
                         set(
+                            "integral float fps",
+                            json!([{"fps": 24.0, "frames": vec![upload.clone(); 5]}]),
+                        );
+                        set(
                             "frames with an unknown key",
                             json!([{"fps": 24, "frames": [upload], "unknown": 1}]),
                         );
@@ -329,6 +336,7 @@ fn request_schemas_agree_with_validation() {
             json!({"images": "png", "frame": 1}),
             json!({"image": "png"}),
             json!({"image": "png", "frame": 1}),
+            json!({"image": "png", "frame": 1.0}),
             json!({"frame": 1}),
             json!({"video": "png"}),
             json!({"video": "webm", "audio": "wav"}),

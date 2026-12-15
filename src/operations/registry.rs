@@ -343,6 +343,23 @@ pub fn validate_with_hosts(
     validate_with(body, model_dirs, Some(download_hosts))
 }
 
+pub(crate) fn integral_numbers(value: Value) -> Value {
+    match value {
+        Value::Number(n) if n.is_f64() => n
+            .as_f64()
+            .filter(|f| f.fract() == 0.0 && (-(2f64.powi(63))..2f64.powi(63)).contains(f))
+            .map_or(Value::Number(n), |f| json!(f as i64)),
+        Value::Array(items) => Value::Array(items.into_iter().map(integral_numbers).collect()),
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .map(|(key, value)| (key, integral_numbers(value)))
+                .collect(),
+        ),
+        value => value,
+    }
+}
+
 /// `download_hosts` of `None` accepts only components already in `model_dirs`.
 pub fn validate_with(
     body: &Value,
@@ -356,7 +373,7 @@ pub fn validate_with(
     let operation =
         lookup(kind).ok_or_else(|| error(Code::Unsupported, "kind", "unregistered value"))?;
     let family = operation["family"].as_str().unwrap();
-    let mut body = body.clone();
+    let mut body = integral_numbers(body.clone());
     let fields = body.as_object_mut().unwrap();
     if let Some(key) = fields.keys().find(|key| {
         !matches!(

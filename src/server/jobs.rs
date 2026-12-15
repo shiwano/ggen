@@ -1,7 +1,7 @@
 use super::progress::{Bytes, Count, Segments};
 use crate::error::{Code, Error, string_enum};
 use crate::joblog::{JobLog, Level};
-use crate::operations::{FETCH, lookup, rules, validate_with};
+use crate::operations::{FETCH, integral_numbers, lookup, rules, validate_with};
 use crate::output::Artifact;
 use crate::session::Session;
 use chrono::{SecondsFormat, Utc};
@@ -25,22 +25,6 @@ fn missing() -> Error {
 }
 fn conflict() -> Error {
     Error::new(Code::JobConflict, "job conflict")
-}
-pub(crate) fn integral_numbers(value: Value) -> Value {
-    match value {
-        Value::Number(n) if n.is_f64() => n
-            .as_f64()
-            .filter(|f| f.fract() == 0.0 && (-(2f64.powi(63))..2f64.powi(63)).contains(f))
-            .map_or(Value::Number(n), |f| json!(f as i64)),
-        Value::Array(items) => Value::Array(items.into_iter().map(integral_numbers).collect()),
-        Value::Object(fields) => Value::Object(
-            fields
-                .into_iter()
-                .map(|(key, value)| (key, integral_numbers(value)))
-                .collect(),
-        ),
-        value => value,
-    }
 }
 fn now() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
