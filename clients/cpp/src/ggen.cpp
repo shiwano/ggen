@@ -80,7 +80,7 @@ bool Job::done() const {
 
 void Job::cancel() const {
   if (done()) return;
-  if (auto session = state_->session.lock()) session->cancel(state_->id);
+  if (auto session = state_->session.lock()) session->cancel(state_);
 }
 
 namespace {

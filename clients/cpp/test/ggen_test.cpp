@@ -655,6 +655,45 @@ TEST("a server that exits on its own fails wait", "server", "posix") {
   CHECK_EQ(error_of([&] { server.wait(); }).code(), std::string("PROCESS_EXITED"));
 }
 
+TEST("a cancel of an ended job does not reach a later job of its ID", "posix") {
+  support::TempDir dir("cancel");
+  support::write_script(ggen::detail::executable(dir / ggen::server_version, "cpu"),
+                        "#!/bin/sh\n[ \"$1\" = --version ] && { echo \"ggen " + std::string(ggen::server_version) +
+                            "\"; exit; }\n" + R"(d=$(dirname "$0")/../../..
+echo '{"type":"ready","health":{"backend":"cpu"}}'
+read -r first
+i=0; until [ -e "$d/fail" ] || [ $i -ge 1000 ]; do sleep 0.01; i=$((i+1)); done
+echo '{"type":"failed","id":"same","error":{"code":"INTERNAL","message":"x"},"log":[]}'
+i=0; until [ -e "$d/read" ] || [ $i -ge 1000 ]; do sleep 0.01; i=$((i+1)); done
+exec cat >"$d/stdin.log"
+)");
+  ggen::Options options;
+  options.binary_dir = dir.path();
+  options.backend = "cpu";
+  options.download = false;
+  auto g = ggen::GGen::open(options);
+  auto with_id = [](const std::string& id) {
+    auto o = rain();
+    o.id = id;
+    return o;
+  };
+  auto ended = g.submit("stable_audio/audio.generate", with_id("same"));
+  auto blocking = with_id("blocking");
+  blocking.inputs["prompt"] = std::string(1 << 20, 'x');
+  auto blocked = g.submit("stable_audio/audio.generate", blocking);
+  ended.cancel();
+  support::write_file(dir / "fail", "");
+  CHECK_EQ(error_of([&] { ended.result(); }).code(), std::string("INTERNAL"));
+  auto later = g.submit("stable_audio/audio.generate", with_id("same"));
+  support::write_file(dir / "read", "");
+  g.close();
+  CHECK_EQ(error_of([&] { later.result(); }).code(), std::string("CANCELLED"));
+  CHECK_EQ(error_of([&] { blocked.result(); }).code(), std::string("CANCELLED"));
+  auto written = support::read_file(dir / "stdin.log");
+  CHECK(written.find(R"("type":"cancel")") == std::string::npos);
+  CHECK(written.find(R"("id":"same")") != std::string::npos);
+}
+
 TEST("an event of the wrong types fails what waits for it", "posix") {
   auto options_of = [](const support::TempDir& dir, const std::string& body) {
     support::write_script(ggen::detail::executable(dir / ggen::server_version, "cpu"),

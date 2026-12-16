@@ -80,7 +80,8 @@ class Session : public std::enable_shared_from_this<Session> {
                                    std::function<void(const Progress&)> on_progress,
                                    std::function<void(const LogRecord&)> on_log,
                                    std::function<Result(const json&)> convert, std::stop_token stop);
-  void cancel(const std::string& id);
+  // Cancels `job` unless it has ended, so that a later job of its ID is not cancelled.
+  void cancel(const std::shared_ptr<JobState>& job);
   json health();
   // Stops the jobs left and waits for the process to exit.
   void close();
@@ -130,9 +131,15 @@ class Session : public std::enable_shared_from_this<Session> {
   std::promise<void> started_;
   bool started_set_ = false;
 
+  // A line to write, or the job to cancel when the writer reaches it; none ends stdin.
+  struct Outgoing {
+    std::optional<std::string> line;
+    std::optional<std::pair<std::string, std::weak_ptr<JobState>>> cancel;
+  };
+
   std::mutex outbox_lock_;
   std::condition_variable outbox_ready_;
-  std::deque<std::optional<std::string>> outbox_;
+  std::deque<Outgoing> outbox_;
 
   std::thread reader_;
   std::thread writer_;

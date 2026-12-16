@@ -120,7 +120,7 @@ void CancelOnStop::operator()() const noexcept {
       std::lock_guard guard(state->lock);
       if (state->done) return;
     }
-    if (auto session = state->session.lock()) session->cancel(state->id);
+    if (auto session = state->session.lock()) session->cancel(state);
   }
 }
 
@@ -222,7 +222,7 @@ void Session::check_open() {
 void Session::send(std::optional<std::string> line) {
   {
     std::lock_guard guard(outbox_lock_);
-    outbox_.push_back(std::move(line));
+    outbox_.push_back(Outgoing{std::move(line), {}});
   }
   outbox_ready_.notify_one();
 }
@@ -273,12 +273,16 @@ std::shared_ptr<JobState> Session::submit(const std::string& id, const json& req
   return job;
 }
 
-void Session::cancel(const std::string& id) {
+void Session::cancel(const std::shared_ptr<JobState>& job) {
   {
     std::lock_guard guard(lock_);
     if (closed_) return;
   }
-  send(json{{"type", "cancel"}, {"id", id}}.dump() + "\n");
+  {
+    std::lock_guard guard(outbox_lock_);
+    outbox_.push_back(Outgoing{std::nullopt, std::pair{job->id, std::weak_ptr{job}}});
+  }
+  outbox_ready_.notify_one();
 }
 
 json Session::health() {
@@ -337,12 +341,22 @@ void Session::read_stderr() {
 void Session::write_lines() {
   bool broken = false;
   for (;;) {
-    std::optional<std::string> line;
+    Outgoing next;
     {
       std::unique_lock guard(outbox_lock_);
       outbox_ready_.wait(guard, [&] { return !outbox_.empty(); });
-      line = std::move(outbox_.front());
+      next = std::move(outbox_.front());
       outbox_.pop_front();
+    }
+    auto& line = next.line;
+    if (next.cancel) {
+      const auto& [id, job] = *next.cancel;
+      std::lock_guard guard(lock_);
+      auto running = pending_.find(id);
+      if (running == pending_.end() || running->second.owner_before(job) || job.owner_before(running->second)) {
+        continue;
+      }
+      line = json{{"type", "cancel"}, {"id", id}}.dump() + "\n";
     }
     if (!line) break;
     if (!broken && !child_->write_stdin(*line)) broken = true;
@@ -402,7 +416,7 @@ void Session::refuse(const json& message, const json::exception& thrown) {
   if (!job) return;
   if (!job->failure) {
     job->failure = error;
-    if (!terminal) cancel(id);
+    if (!terminal) cancel(job);
   }
   job->reject(job->failure);
 }
@@ -524,7 +538,7 @@ void Session::receive(const json& message) {
       callback();
     } catch (...) {
       job->failure = std::current_exception();
-      cancel(id);
+      cancel(job);
     }
     return;
   }
