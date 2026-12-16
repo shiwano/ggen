@@ -29,8 +29,8 @@ jobs:
           go vet ./...
       - name: Binary of the released server
         run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" go test -run '^TestResolveTheReleasedBinary$' -count=1 -v . |
-            grep '^GGEN_BIN=' >> "$GITHUB_ENV"
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            go test -run '^TestResolveTheReleasedBinary$' -count=1 -v .
       - run: cargo build --locked -p ggen-fake-providers
         working-directory: .
       - run: go test -race ./...

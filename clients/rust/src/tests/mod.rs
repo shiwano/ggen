@@ -1,6 +1,6 @@
 mod binaries;
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::Path;
 use std::time::Duration;
@@ -104,8 +104,8 @@ async fn an_unknown_backend_is_refused() {
     assert_eq!(e.field.as_deref(), Some("backend"));
 }
 
-/// Downloads the CPU binary of SERVER_VERSION into `$GGEN_RESOLVE_DIR` and prints
-/// `GGEN_BIN=<its path>`, for testing a release against it.
+/// Downloads the CPU binary of SERVER_VERSION into `$GGEN_RESOLVE_DIR` and appends
+/// `GGEN_BIN=<its path>` to `$GGEN_RESOLVE_ENV`, for testing a release against it.
 #[tokio::test(flavor = "multi_thread")]
 async fn resolve_the_released_binary() {
     let Some(dir) = std::env::var_os("GGEN_RESOLVE_DIR") else {
@@ -119,7 +119,12 @@ async fn resolve_the_released_binary() {
         releases: None,
     };
     let resolved = resolve_binary(options, Some(Backend::Cpu)).await.unwrap();
-    println!("GGEN_BIN={}", resolved.path.display());
+    let mut env = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(std::env::var_os("GGEN_RESOLVE_ENV").unwrap())
+        .unwrap();
+    writeln!(env, "GGEN_BIN={}", resolved.path.display()).unwrap();
 }
 
 #[test]

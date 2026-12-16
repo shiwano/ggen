@@ -8,7 +8,7 @@ import (
 )
 
 // TestResolveTheReleasedBinary downloads the CPU binary of ServerVersion into $GGEN_RESOLVE_DIR and
-// prints GGEN_BIN=<its path>, for testing a release against it.
+// appends GGEN_BIN=<its path> to $GGEN_RESOLVE_ENV, for testing a release against it.
 func TestResolveTheReleasedBinary(t *testing.T) {
 	dir := os.Getenv("GGEN_RESOLVE_DIR")
 	if dir == "" {
@@ -18,5 +18,12 @@ func TestResolveTheReleasedBinary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fmt.Println("GGEN_BIN=" + res.path)
+	f, err := os.OpenFile(os.Getenv("GGEN_RESOLVE_ENV"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := fmt.Fprintf(f, "GGEN_BIN=%s\n", res.path); err != nil {
+		t.Fatal(err)
+	}
 }

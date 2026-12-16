@@ -30,8 +30,8 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
       - name: Binary of the released server
         run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" cargo test --locked --lib tests::resolve_the_released_binary -- --exact --nocapture |
-            grep '^GGEN_BIN=' >> "$GITHUB_ENV"
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            cargo test --locked --lib tests::resolve_the_released_binary -- --exact
       - run: cargo build --locked -p ggen-fake-providers
         working-directory: .
       - run: cargo test --locked
