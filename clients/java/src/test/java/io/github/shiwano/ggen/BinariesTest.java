@@ -1,6 +1,7 @@
 package io.github.shiwano.ggen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -494,6 +496,68 @@ class BinariesTest {
         "VERSION "
             + GGenVersion.VERSION
             + " must keep the major and minor of SERVER and a patch not below it");
+  }
+
+  @Test
+  void anInterruptDuringTheArchiveBodyIsInterruptedExceptionAndClearsTheFlag() throws Exception {
+    CountDownLatch release = new CountDownLatch(1);
+    HttpServer stalled =
+        HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    String url = "http://127.0.0.1:" + stalled.getAddress().getPort();
+    ObjectNode manifest = Json.MAPPER.createObjectNode().put("version", GGenVersion.SERVER);
+    manifest
+        .putObject("archives")
+        .putObject(Binaries.platform() + "-cpu")
+        .put("url", url + "/archive.zip")
+        .put("sha256", "0".repeat(64))
+        .put("size", 100);
+    byte[] manifestBytes = Json.MAPPER.writeValueAsBytes(manifest);
+    stalled.createContext(
+        "/",
+        exchange -> {
+          if (exchange.getRequestURI().getPath().endsWith("/manifest.json")) {
+            exchange.sendResponseHeaders(200, manifestBytes.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+              out.write(manifestBytes);
+            }
+            return;
+          }
+          exchange.sendResponseHeaders(200, 100);
+          exchange.getResponseBody().write('x');
+          exchange.getResponseBody().flush();
+          try {
+            release.await();
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+          exchange.close();
+        });
+    stalled.start();
+    try {
+      AtomicReference<Throwable> outcome = new AtomicReference<>();
+      AtomicReference<Boolean> stillInterrupted = new AtomicReference<>();
+      Thread thread =
+          Thread.ofPlatform()
+              .start(() -> {
+                try {
+                  Resolver.resolve(
+                      new BinaryOptions(
+                          temp, true, true, p -> Thread.currentThread().interrupt(), url),
+                      GGenBackend.CPU);
+                  outcome.set(new AssertionError("resolved"));
+                } catch (Throwable t) {
+                  outcome.set(t);
+                  stillInterrupted.set(Thread.currentThread().isInterrupted());
+                }
+              });
+      thread.join(Duration.ofSeconds(30));
+      assertFalse(thread.isAlive(), "the resolve ended");
+      assertInstanceOf(InterruptedException.class, outcome.get(), String.valueOf(outcome.get()));
+      assertFalse(stillInterrupted.get(), "the interrupt flag is cleared");
+    } finally {
+      release.countDown();
+      stalled.stop(0);
+    }
   }
 
   @Test

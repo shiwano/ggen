@@ -260,7 +260,7 @@ final class Binaries {
         throw new IOException("version " + manifest.version() + ", expected " + version);
       }
     } catch (IOException e) {
-      if (Thread.currentThread().isInterrupted()) {
+      if (Thread.interrupted()) {
         throw new InterruptedException();
       }
       throw GGenException.unavailable(url + ": " + describe(e));
@@ -523,7 +523,7 @@ final class Binaries {
     try {
       step.run();
     } catch (IOException e) {
-      if (Thread.currentThread().isInterrupted()) {
+      if (Thread.interrupted()) {
         throw new InterruptedException();
       }
       throw GGenException.unavailable(entry.url() + ": " + describe(e));
