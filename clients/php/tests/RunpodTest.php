@@ -154,6 +154,34 @@ final class RunpodTest extends TestCase
         self::assertSame([], $this->pods());
     }
 
+    public function testAnInterruptedOpenStopsThePodItCreated(): void
+    {
+        if (!\function_exists('pcntl_alarm')) {
+            self::markTestSkipped('pcntl is not available');
+        }
+        $this->call('PATCH', 'state', ['placeable' => ['A'], 'startingReads' => 1000]);
+        $interrupt = new \RuntimeException('interrupted');
+        $async = pcntl_async_signals(true);
+        pcntl_signal(\SIGALRM, static function () use ($interrupt): void {
+            throw $interrupt;
+        });
+        try {
+            GGen::open(binaryDir: $this->bin, runpod: new Runpod(gpu: 'A'), onProvision: static function (Provision $p): void {
+                if ($p->status === 'starting') {
+                    pcntl_alarm(1);
+                }
+            });
+            self::fail('open succeeded');
+        } catch (\RuntimeException $e) {
+            self::assertSame($interrupt, $e);
+        } finally {
+            pcntl_alarm(0);
+            pcntl_signal(\SIGALRM, \SIG_DFL);
+            pcntl_async_signals($async);
+        }
+        self::assertSame([], $this->pods());
+    }
+
     public function testOptionsOfAnotherModeOrOutOfRangeAreInvalidOnTheirField(): void
     {
         $models = Support::temp('models');

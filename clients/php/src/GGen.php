@@ -107,7 +107,7 @@ final class GGen
         $resolved = Binary::resolve($binaryDir, $mode === 'local' ? $backend : Binary::relayBackend(), $download, $onDownload, pruneBinaries: $pruneBinaries);
         $env = [];
         if ($runpod !== null) {
-            return new self(Session::start($resolved['path'], self::runpodArgs($runpod, $hfToken, $civitaiToken, $env), $env, $onProvision));
+            return new self(Session::start($resolved['path'], self::runpodArgs($runpod, $hfToken, $civitaiToken, $env), $env, $onProvision, killOnInterrupt: false));
         }
         if ($url !== null) {
             $args = ['--url', $url];

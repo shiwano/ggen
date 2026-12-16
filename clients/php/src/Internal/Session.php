@@ -37,7 +37,7 @@ final class Session
     private bool $eof = false;
     private bool $ready = false;
     private ?GGenException $startError = null;
-    /** What `onProvision` threw; the session is ending. */
+    /** What `onProvision` threw, or what interrupted the start; the session is ending, without calling `onProvision` again. */
     private ?\Throwable $provisionError = null;
     /** @var array<string, Job> */
     private array $jobs = [];
@@ -51,17 +51,23 @@ final class Session
     public readonly int $pid;
 
     /**
+     * `killOnInterrupt: false` ends an interrupted start by closing stdin, which lets the process stop
+     * what it started, such as a Pod.
+     *
      * @param list<string>                     $args
      * @param array<string, string>            $env
      * @param (callable(Provision): void)|null $onProvision
      */
-    public static function start(string $binary, array $args, array $env, ?callable $onProvision = null): self
+    public static function start(string $binary, array $args, array $env, ?callable $onProvision = null, bool $killOnInterrupt = true): self
     {
         $session = new self($binary, $args, $env, $onProvision);
         try {
             $error = $session->awaitReady();
         } catch (\Throwable $e) {
-            $session->kill();
+            $session->provisionError = $e;
+            if ($killOnInterrupt) {
+                $session->kill();
+            }
             $session->close();
             throw $e;
         }
