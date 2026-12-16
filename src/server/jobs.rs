@@ -139,7 +139,8 @@ impl Job {
     fn flush_at(&self) -> Option<Instant> {
         self.pending.then(|| self.bumped + BATCH)
     }
-    fn change(&mut self, status: Status) {
+    /// Returns the uploads a terminal status releases, for the caller to drop after unlocking.
+    fn change(&mut self, status: Status) -> super::media::Retained {
         self.status = status;
         self.queue_position = None;
         self.tracker = if status == Status::Running {
@@ -161,11 +162,13 @@ impl Job {
                 let at = at.to_rfc3339_opts(SecondsFormat::Millis, true);
                 (Instant::now() + self.ttl, at)
             });
+            return std::mem::take(&mut self.uploads);
         }
+        Default::default()
     }
-    fn fail(&mut self, error: Error) {
+    fn fail(&mut self, error: Error) -> super::media::Retained {
         self.error = Some(error);
-        self.change(Status::Failed);
+        self.change(Status::Failed)
     }
     fn set_queue_position(&mut self, position: usize) {
         if self.queue_position != Some(position) {
@@ -682,11 +685,11 @@ impl Jobs {
     pub fn cancel(&self, id: &str) -> Result<Value, Error> {
         let mut state = self.state.lock().unwrap();
         let j = state.jobs.get_mut(id).ok_or_else(missing)?;
+        let mut uploads = super::media::Retained::default();
         if !j.status.terminal() {
             j.log.end();
-            j.change(Status::Cancelled);
+            uploads = j.change(Status::Cancelled);
         }
-        let uploads = std::mem::take(&mut j.uploads);
         let info = j.info();
         state.positions();
         self.notify_changed();
@@ -894,15 +897,9 @@ impl Jobs {
             state = self.state.lock().unwrap();
             if let Some(j) = state.unfinished(&id, seq) {
                 match result {
-                    Ok(()) if j.fetch => {
-                        j.change(Status::Succeeded);
-                        uploads = std::mem::take(&mut j.uploads);
-                    }
-                    Ok(()) => j.change(Status::Queued),
-                    Err(error) => {
-                        j.fail(error);
-                        uploads = std::mem::take(&mut j.uploads);
-                    }
+                    Ok(()) if j.fetch => uploads = j.change(Status::Succeeded),
+                    Ok(()) => uploads = j.change(Status::Queued),
+                    Err(error) => uploads = j.fail(error),
                 }
             }
             state.positions();
@@ -1191,28 +1188,29 @@ impl Jobs {
             Outcome::Finished(Err(error)) => Some(Err(error)),
             Outcome::Download => None,
         };
+        let mut uploads = super::media::Retained::default();
         let mut state = self.state.lock().unwrap();
         if let Some(j) = state.unfinished(&task.id, task.seq) {
             j.log.end();
-            match outcome {
+            uploads = match outcome {
                 None => j.change(Status::Downloading),
                 Some(Ok((files, outputs))) => {
-                    j.uploads = Default::default();
                     j.outputs = outputs;
                     j.artifacts = files;
-                    j.change(Status::Succeeded);
+                    j.change(Status::Succeeded)
                 }
                 Some(Err(error)) => {
-                    j.uploads = Default::default();
                     j.log.write(Some(Level::Error), &error.message);
                     j.log.end();
-                    j.fail(error);
+                    j.fail(error)
                 }
-            }
+            };
         }
         state.active = None;
         state.positions();
         self.notify_changed();
+        drop(state);
+        drop(uploads);
     }
 
     fn report(&self, meter: &Meter, transfer: Transfer) -> Result<(), Error> {
