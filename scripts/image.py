@@ -24,7 +24,10 @@ WORKDIR = "/out"
 GPU = {"docker": ["--gpus", "all"], "podman": ["--device", "nvidia.com/gpu=all"]}
 BACKEND_ENV = {
     "cpu": {},
-    "cuda": {"NVIDIA_VISIBLE_DEVICES": "all", "NVIDIA_DRIVER_CAPABILITIES": "compute,utility"},
+    "cuda": {
+        "NVIDIA_VISIBLE_DEVICES": "all",
+        "NVIDIA_DRIVER_CAPABILITIES": "compute,utility",
+    },
 }
 
 
@@ -53,20 +56,65 @@ def fetch(backend):
     archive = archive_path(backend)
     tag = f"v{version()}"
     head = git("rev-parse", "HEAD")
-    tagged = subprocess.run(["git", "rev-parse", "-q", "--verify", f"{tag}^{{commit}}"],
-                            capture_output=True, text=True).stdout.strip()
+    tagged = subprocess.run(
+        ["git", "rev-parse", "-q", "--verify", f"{tag}^{{commit}}"],
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
     if tagged == head:
-        subprocess.run(["gh", "release", "download", tag, "--pattern", f"{archive.name}*",
-                        "--dir", str(archive.parent)], check=True)
+        subprocess.run(
+            [
+                "gh",
+                "release",
+                "download",
+                tag,
+                "--pattern",
+                f"{archive.name}*",
+                "--dir",
+                str(archive.parent),
+            ],
+            check=True,
+        )
     else:
-        runs = json.loads(subprocess.check_output(
-            ["gh", "run", "list", "--workflow", "release.yml", "--event", "workflow_dispatch",
-             "--commit", head, "--status", "completed", "--limit", "1", "--json", "databaseId"]))
+        runs = json.loads(
+            subprocess.check_output(
+                [
+                    "gh",
+                    "run",
+                    "list",
+                    "--workflow",
+                    "release.yml",
+                    "--event",
+                    "workflow_dispatch",
+                    "--commit",
+                    head,
+                    "--status",
+                    "success",
+                    "--limit",
+                    "1",
+                    "--json",
+                    "databaseId",
+                ]
+            )
+        )
         if not runs:
-            raise SystemExit(f"{archive} is missing and no completed workflow_dispatch run of "
-                             f"release.yml is on {head}: run one, or put the archive in dist/")
-        subprocess.run(["gh", "run", "download", str(runs[0]["databaseId"]),
-                        "--name", f"ggen-ubuntu-24.04-{backend}", "--dir", str(archive.parent)], check=True)
+            raise SystemExit(
+                f"{archive} is missing and no successful workflow_dispatch run of "
+                f"release.yml is on {head}: run one, or put the archive in dist/"
+            )
+        subprocess.run(
+            [
+                "gh",
+                "run",
+                "download",
+                str(runs[0]["databaseId"]),
+                "--name",
+                f"ggen-ubuntu-24.04-{backend}",
+                "--dir",
+                str(archive.parent),
+            ],
+            check=True,
+        )
     expected = archive.with_suffix(".zip.sha256").read_text().split()[0]
     with archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
@@ -90,7 +138,10 @@ def layer(archive, licenses, license_file, out):
             files[f"{PREFIX}/{entry.filename}"] = (mode, packed.read(entry))
     for file in licenses.rglob("*"):
         if file.is_file():
-            files[f"{PREFIX}/licenses/{file.relative_to(licenses).as_posix()}"] = (0o644, file.read_bytes())
+            files[f"{PREFIX}/licenses/{file.relative_to(licenses).as_posix()}"] = (
+                0o644,
+                file.read_bytes(),
+            )
     files[f"{PREFIX}/LICENSE"] = (0o644, license_file.read_bytes())
     directories = {"models", "out"}
     for name in files:
@@ -102,7 +153,13 @@ def layer(archive, licenses, license_file, out):
                 mode, data = files[name]
                 tar.addfile(tar_info(name, mode, len(data)), io.BytesIO(data))
             else:
-                tar.addfile(tar_info(name, 0o777 if name in ("models", "out") else 0o755, directory=True))
+                tar.addfile(
+                    tar_info(
+                        name,
+                        0o777 if name in ("models", "out") else 0o755,
+                        directory=True,
+                    )
+                )
 
 
 def build(backend):
@@ -114,12 +171,29 @@ def build(backend):
         layer_tar = Path(temp) / "layer.tar"
         layer(archive_path(backend), Path("licenses"), Path("LICENSE"), layer_tar)
         env = {"PATH": PATH, "GGEN_MODEL_DIR": "/models", **BACKEND_ENV[backend]}
-        command = ["crane", "mutate", BASE, "--append", str(layer_tar),
-                   "--entrypoint", ",".join(ENTRYPOINT), "--cmd", ",".join(CMD),
-                   "--workdir", WORKDIR, "--exposed-ports", "8080/tcp",
-                   "--label", "org.opencontainers.image.source=https://github.com/shiwano/ggen",
-                   "--label", f"org.opencontainers.image.version={version()}",
-                   "--tag", ref, "--output", str(out)]
+        command = [
+            "crane",
+            "mutate",
+            BASE,
+            "--append",
+            str(layer_tar),
+            "--entrypoint",
+            ",".join(ENTRYPOINT),
+            "--cmd",
+            ",".join(CMD),
+            "--workdir",
+            WORKDIR,
+            "--exposed-ports",
+            "8080/tcp",
+            "--label",
+            "org.opencontainers.image.source=https://github.com/shiwano/ggen",
+            "--label",
+            f"org.opencontainers.image.version={version()}",
+            "--tag",
+            ref,
+            "--output",
+            str(out),
+        ]
         for key, value in env.items():
             command += ["--env", f"{key}={value}"]
         subprocess.run(command, check=True)
@@ -132,13 +206,19 @@ def load(container, backend):
 def requirements(container, backend):
     lines = []
     if Path(container).name == "podman":
-        lines += ["rootless podman needs newuidmap and newgidmap (the distro's uidmap package),",
-                  "ranges for the user in /etc/subuid and /etc/subgid, and a signature policy in",
-                  "~/.config/containers/policy.json or /etc/containers/policy.json."]
+        lines += [
+            "rootless podman needs newuidmap and newgidmap (the distro's uidmap package),",
+            "ranges for the user in /etc/subuid and /etc/subgid, and a signature policy in",
+            "~/.config/containers/policy.json or /etc/containers/policy.json.",
+        ]
     if backend == "cuda":
         lines.append("The cuda image needs the NVIDIA Container Toolkit,")
-        lines.append("and a CDI spec that lists nvidia.com/gpu (nvidia-ctk cdi generate) in a directory"
-                     " of cdi_spec_dirs." if Path(container).name == "podman" else "set up for docker's --gpus.")
+        lines.append(
+            "and a CDI spec that lists nvidia.com/gpu (nvidia-ctk cdi generate) in a directory"
+            " of cdi_spec_dirs."
+            if Path(container).name == "podman"
+            else "set up for docker's --gpus."
+        )
     return lines
 
 
@@ -153,8 +233,20 @@ def health(port, key):
 def check(container, backend):
     key = "image-check"
     gpu = GPU[Path(container).name] if backend == "cuda" else []
-    name = subprocess.check_output([container, "run", "-d", "-p", "127.0.0.1::8080", *gpu,
-                                    "-e", f"GGEN_API_KEY={key}", image_ref(backend)], text=True).strip()
+    name = subprocess.check_output(
+        [
+            container,
+            "run",
+            "-d",
+            "-p",
+            "127.0.0.1::8080",
+            *gpu,
+            "-e",
+            f"GGEN_API_KEY={key}",
+            image_ref(backend),
+        ],
+        text=True,
+    ).strip()
     try:
         mapped = subprocess.check_output([container, "port", name, "8080"], text=True)
         port = mapped.splitlines()[0].rsplit(":", 1)[1]
@@ -172,10 +264,16 @@ def check(container, backend):
                     raise
                 time.sleep(1)
         body = health(port, key)
-        if body["status"] != "ready" or body["version"] != version() or body["backend"] != backend:
+        if (
+            body["status"] != "ready"
+            or body["version"] != version()
+            or body["backend"] != backend
+        ):
             raise RuntimeError(f"unexpected health: {body}")
         subprocess.run([container, "stop", "-t", "30", name], check=True)
-        code = subprocess.check_output([container, "inspect", "-f", "{{.State.ExitCode}}", name], text=True)
+        code = subprocess.check_output(
+            [container, "inspect", "-f", "{{.State.ExitCode}}", name], text=True
+        )
         if int(code) != 0:
             raise RuntimeError(f"server exited with {code.strip()} on SIGTERM")
     finally:
@@ -187,8 +285,14 @@ def clean(container):
     for backend in BACKEND_ENV:
         image_path(backend).unlink(missing_ok=True)
         ref = image_ref(backend)
-        loaded = subprocess.run([container, "image", "inspect", ref],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        loaded = (
+            subprocess.run(
+                [container, "image", "inspect", ref],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ).returncode
+            == 0
+        )
         if loaded:
             subprocess.run([container, "rmi", ref], check=True)
 
@@ -209,7 +313,10 @@ def main():
         try:
             (load if args.command == "load" else check)(args.container, args.backend)
         except (subprocess.CalledProcessError, FileNotFoundError) as error:
-            print("\n".join([str(error), *requirements(args.container, args.backend)]), file=sys.stderr)
+            print(
+                "\n".join([str(error), *requirements(args.container, args.backend)]),
+                file=sys.stderr,
+            )
             sys.exit(1)
 
 
