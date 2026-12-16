@@ -127,6 +127,11 @@ export class Session {
     if (typeof id !== "string") {
       return refused(new GGenError("INPUT_INVALID", "id: expected a string", { field: "id" }));
     }
+    if (/[\uD800-\uDFFF]/u.test(id)) {
+      return refused(
+        new GGenError("INPUT_INVALID", "id: not convertible to UTF-8", { field: "id" }),
+      );
+    }
     if (this.#pending.has(id)) {
       return refused(new GGenError("JOB_CONFLICT", `job ${id} is already running`));
     }

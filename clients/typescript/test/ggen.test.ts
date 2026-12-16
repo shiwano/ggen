@@ -177,14 +177,15 @@ test("a job ID resubmitted while running is a conflict", async (t) => {
   assert.ok((await first).image);
 });
 
-test("a job ID that is not a string is refused before sending", async (t) => {
+test("a job ID that is not a well-formed string is refused before sending", async (t) => {
   const ggen = await open();
   t.after(() => ggen.close());
-  const error = await rejection(
-    ggen.generate("krea2/image.generate", { inputs: image, id: 1 as unknown as string }),
-  );
-  assert.equal((error as GGenError).code, "INPUT_INVALID");
-  assert.equal((error as GGenError).field, "id");
+  for (const id of [1 as unknown as string, "\ud800"]) {
+    const error = await rejection(ggen.generate("krea2/image.generate", { inputs: image, id }));
+    assert.equal((error as GGenError).code, "INPUT_INVALID");
+    assert.equal((error as GGenError).field, "id");
+  }
+  assert.ok((await ggen.generate("krea2/image.generate", { inputs: image })).image);
 });
 
 test("a progress handler that throws fails only its own job", async (t) => {
