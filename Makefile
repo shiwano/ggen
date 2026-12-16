@@ -64,11 +64,13 @@ ab:
 engine:
 	$(if $(filter sd.cpp audio.cpp,$(ENGINE)),,$(error ENGINE must be sd.cpp or audio.cpp))
 	$(if $(REF),,$(error REF is required))
+	$(if $(filter audio.cpp,$(ENGINE)),git diff --quiet HEAD -- build.rs)
 	$(if $(URL),git submodule set-url $(ENGINE_DIR) $(URL))
 	git -C $(ENGINE_DIR) fetch --tags
 	git -C $(ENGINE_DIR) checkout $(REF)
 	git -C $(ENGINE_DIR) submodule update --init --recursive
-	git commit $(ENGINE_DIR) $(if $(URL),.gitmodules) -m "engine: $(if $(URL),Switch $(ENGINE) to $(ENGINE_REPO) at,Update $(ENGINE) to) $(REF)"
+	$(if $(filter audio.cpp,$(ENGINE)),sed -i.bak "s:-DAUDIOCPP_VERSION=[^\"]*:-DAUDIOCPP_VERSION=$$(git -C $(ENGINE_DIR) describe --tags --match 'v*' --always):" build.rs && rm build.rs.bak)
+	git commit $(ENGINE_DIR) $(if $(URL),.gitmodules) $(if $(filter audio.cpp,$(ENGINE)),build.rs) -m "engine: $(if $(URL),Switch $(ENGINE) to $(ENGINE_REPO) at,Update $(ENGINE) to) $(REF)"
 
 clean:
 	cargo clean
