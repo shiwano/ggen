@@ -542,6 +542,8 @@ class GGen
 
     def receive: (json_object message) -> void
 
+    def refuse: (json_object message, StandardError thrown) -> void
+
     def notify: (Job[untyped] job) { () -> void } -> void
 
     def settle: (String id) -> void

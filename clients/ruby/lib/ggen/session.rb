@@ -274,7 +274,11 @@ class GGen
         next unless message.is_a?(Hash)
 
         if ready
-          receive(message)
+          begin
+            receive(message)
+          rescue StandardError => e
+            refuse(message, e)
+          end
         elsif failed
           next
         elsif message[:type] == "provision"
@@ -351,8 +355,8 @@ class GGen
         settle(id)
         job.succeed(message)
       when "failed"
-        settle(id)
         log = message[:log].map { |record| GGen.log_record(record) }
+        settle(id)
         job.reject(Error.from_detail(message[:error], log: log))
       when "cancelled"
         settle(id)
@@ -361,6 +365,25 @@ class GGen
         settle(id)
         job.reject(Error.from_detail(message[:error]))
       end
+    end
+
+    # Fails what waits for an event that cannot be read; a job that has not ended is cancelled.
+    def refuse(message, thrown)
+      error = Error.new("INTERNAL", "an unreadable event: #{thrown.message}")
+      id = message[:id]
+      terminal = %w[succeeded failed cancelled error].include?(message[:type])
+      answer = @lock.synchronize { @queries.delete(id) }
+      return answer << error if answer
+
+      job = @lock.synchronize { terminal ? @pending.delete(id) : @pending[id] }
+      return unless job
+
+      failure = job.failure
+      unless failure
+        failure = job.failure = error
+        cancel(job) unless terminal
+      end
+      job.reject(failure)
     end
 
     # A block that raises cancels its own job, which then fails with that exception.

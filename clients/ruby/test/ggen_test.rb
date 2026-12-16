@@ -369,6 +369,35 @@ class GGenTest < Minitest::Test
     FileUtils.rm_rf(dir)
   end
 
+  def test_an_unreadable_event_fails_its_job_and_the_session_serves_the_next
+    skip "shell script binaries" if Gem.win_platform?
+    dir = Support.temp("unreadable")
+    bin = File.join(dir, GGen::SERVER_VERSION, "#{GGen::Binary.platform}-cpu", "bin")
+    FileUtils.mkdir_p(bin)
+    File.write(File.join(bin, "ggen"), <<~SH)
+      #!/bin/sh
+      [ "$1" = --version ] && { echo "ggen #{GGen::SERVER_VERSION}"; exit; }
+      echo '{"type":"ready","health":{"backend":"cpu"}}'
+      read -r line
+      echo '{"type":"failed","id":"job","error":{"code":"INTERNAL","message":"x"}}'
+      read -r line
+      echo '{"type":"failed","id":"job","error":{"code":"INTERNAL","message":"next"},"log":[]}'
+      exec cat >/dev/null
+    SH
+    File.chmod(0o755, File.join(bin, "ggen"))
+    Timeout.timeout(10) do
+      GGen.open(binary_dir: dir, backend: "cpu") do |ggen|
+        messages = 2.times.map do
+          assert_raises(GGen::Error) { ggen.generate("krea2/image.generate", inputs: IMAGE, id: "job") }.message
+        end
+        assert_match(/\Aan unreadable event: /, messages[0])
+        assert_equal "next", messages[1]
+      end
+    end
+  ensure
+    FileUtils.rm_rf(dir) if dir
+  end
+
   def test_a_binary_dir_that_is_a_file_is_binary_unavailable
     file = File.join(@out, "file")
     File.write(file, "")
