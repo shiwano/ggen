@@ -419,20 +419,6 @@ export interface components {
              */
             url?: string;
         };
-        Device: {
-            index: number;
-            /**
-             * Format: int64
-             * @description Bytes.
-             */
-            memoryFree: number;
-            /**
-             * Format: int64
-             * @description Bytes.
-             */
-            memoryTotal: number;
-            name: string;
-        };
         Error: {
             error: components["schemas"]["ErrorDetail"];
         };
@@ -806,11 +792,25 @@ export interface components {
             backend: "cuda" | "rocm" | "vulkan" | "metal" | "cpu";
             /** @description `index` of the device in `devices` that runs jobs. */
             device: number;
-            devices: components["schemas"]["Device"][];
+            devices: components["schemas"]["HealthDevice"][];
             loaded: null | components["schemas"]["LoadedSession"];
             /** @enum {string} */
             status: "ready";
             version: string;
+        };
+        HealthDevice: {
+            index: number;
+            /**
+             * Format: int64
+             * @description Bytes.
+             */
+            memoryFree: number;
+            /**
+             * Format: int64
+             * @description Bytes.
+             */
+            memoryTotal: number;
+            name: string;
         };
         Ideogram4ImageGenerateRequest: {
             components?: {
@@ -1413,11 +1413,7 @@ export interface components {
                 images?: components["schemas"]["MediaRef"][];
                 prompt: string;
                 /** @default [] */
-                videos?: (components["schemas"]["MediaRef"] | {
-                    audio?: components["schemas"]["MediaRef"];
-                    fps: number;
-                    frames: components["schemas"]["MediaRef"][];
-                })[];
+                videos?: components["schemas"]["VideoInput"][];
                 width: number;
             };
             /**
@@ -2099,11 +2095,7 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                videos: (components["schemas"]["MediaRef"] | {
-                    audio?: components["schemas"]["MediaRef"];
-                    fps: number;
-                    frames: components["schemas"]["MediaRef"][];
-                })[];
+                videos: components["schemas"]["VideoInput"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -2170,11 +2162,7 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                videos: (components["schemas"]["MediaRef"] | {
-                    audio?: components["schemas"]["MediaRef"];
-                    fps: number;
-                    frames: components["schemas"]["MediaRef"][];
-                })[];
+                videos: components["schemas"]["VideoInput"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -2472,6 +2460,11 @@ export interface components {
             upload: components["schemas"]["UploadId"];
         };
         UploadId: string;
+        VideoInput: components["schemas"]["MediaRef"] | {
+            audio?: components["schemas"]["MediaRef"];
+            fps: number;
+            frames: components["schemas"]["MediaRef"][];
+        };
         VideoOutput: {
             audio?: {
                 channels: number;

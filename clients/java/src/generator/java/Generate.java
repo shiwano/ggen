@@ -358,8 +358,7 @@ public final class Generate {
         if (ref.equals("GuideMedia")) {
           return new String[] {"List<GGenGuideMedia>", "List<GGenGuideMedia>"};
         }
-        JsonNode oneOf = items.path("oneOf");
-        if (oneOf.size() == 2 && oneOf.get(1).path("properties").has("frames")) {
+        if (ref.equals("VideoInput")) {
           return new String[] {"List<GGenVideoInput>", "List<GGenVideoInput>"};
         }
         break;

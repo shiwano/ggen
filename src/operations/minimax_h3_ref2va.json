@@ -84,7 +84,6 @@
     },
     "videos": {
       "type": "video[]",
-      "fps": "integer",
       "maxItems": 3,
       "default": []
     },

@@ -463,33 +463,6 @@
         },
         "type": "object"
       },
-      "Device": {
-        "properties": {
-          "index": {
-            "type": "integer"
-          },
-          "memoryFree": {
-            "description": "Bytes.",
-            "format": "int64",
-            "type": "integer"
-          },
-          "memoryTotal": {
-            "description": "Bytes.",
-            "format": "int64",
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "index",
-          "name",
-          "memoryFree",
-          "memoryTotal"
-        ],
-        "type": "object"
-      },
       "Error": {
         "properties": {
           "error": {
@@ -1342,7 +1315,7 @@
           },
           "devices": {
             "items": {
-              "$ref": "#/components/schemas/Device"
+              "$ref": "#/components/schemas/HealthDevice"
             },
             "type": "array"
           },
@@ -1373,6 +1346,33 @@
           "device",
           "devices",
           "loaded"
+        ],
+        "type": "object"
+      },
+      "HealthDevice": {
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "memoryFree": {
+            "description": "Bytes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "memoryTotal": {
+            "description": "Bytes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "memoryFree",
+          "memoryTotal"
         ],
         "type": "object"
       },
@@ -2981,38 +2981,7 @@
               "videos": {
                 "default": [],
                 "items": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/MediaRef",
-                      "description": "WebM file: VP8 or VP9 video, Vorbis audio or none.",
-                      "maxProperties": 1
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "audio": {
-                          "$ref": "#/components/schemas/MediaRef"
-                        },
-                        "fps": {
-                          "maximum": 240,
-                          "minimum": 1,
-                          "type": "integer"
-                        },
-                        "frames": {
-                          "items": {
-                            "$ref": "#/components/schemas/MediaRef"
-                          },
-                          "minItems": 1,
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "fps",
-                        "frames"
-                      ],
-                      "type": "object"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/VideoInput"
                 },
                 "maxItems": 3,
                 "minItems": 0,
@@ -4538,38 +4507,7 @@
             "properties": {
               "videos": {
                 "items": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/MediaRef",
-                      "description": "WebM file: VP8 or VP9 video, Vorbis audio or none.",
-                      "maxProperties": 1
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "audio": {
-                          "$ref": "#/components/schemas/MediaRef"
-                        },
-                        "fps": {
-                          "maximum": 240,
-                          "minimum": 1,
-                          "type": "number"
-                        },
-                        "frames": {
-                          "items": {
-                            "$ref": "#/components/schemas/MediaRef"
-                          },
-                          "minItems": 1,
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "fps",
-                        "frames"
-                      ],
-                      "type": "object"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/VideoInput"
                 },
                 "maxItems": 1,
                 "minItems": 1,
@@ -4767,38 +4705,7 @@
             "properties": {
               "videos": {
                 "items": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/MediaRef",
-                      "description": "WebM file: VP8 or VP9 video, Vorbis audio or none.",
-                      "maxProperties": 1
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "audio": {
-                          "$ref": "#/components/schemas/MediaRef"
-                        },
-                        "fps": {
-                          "maximum": 240,
-                          "minimum": 1,
-                          "type": "number"
-                        },
-                        "frames": {
-                          "items": {
-                            "$ref": "#/components/schemas/MediaRef"
-                          },
-                          "minItems": 1,
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "fps",
-                        "frames"
-                      ],
-                      "type": "object"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/VideoInput"
                 },
                 "maxItems": 1,
                 "minItems": 1,
@@ -5665,6 +5572,40 @@
       "UploadId": {
         "pattern": "^sha256:[0-9a-f]{64}$",
         "type": "string"
+      },
+      "VideoInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MediaRef",
+            "description": "WebM file: VP8 or VP9 video, Vorbis audio or none.",
+            "maxProperties": 1
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "audio": {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              "fps": {
+                "maximum": 240.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "frames": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "fps",
+              "frames"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "VideoOutput": {
         "properties": {

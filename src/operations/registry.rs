@@ -197,7 +197,7 @@ fn component(
 pub const FETCH: &str = "fetch";
 
 pub const VIDEO_ITEMS: RangeInclusive<u64> = 0..=3;
-pub const VIDEO_FPS: RangeInclusive<u64> = 1..=240;
+pub const VIDEO_FPS: RangeInclusive<f64> = 1.0..=240.0;
 
 pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'static str])> {
     let video = operation["operation"]
@@ -447,19 +447,16 @@ pub fn validate_with(
                                 as usize
                         && videos.iter().all(|v| {
                             (v["upload"].is_string() && v.as_object().is_some_and(|v| v.len() == 1))
-                                || (if definition["fps"] == "number" {
-                                    v["fps"].as_f64().is_some_and(|fps| {
-                                        (*VIDEO_FPS.start() as f64..=*VIDEO_FPS.end() as f64)
-                                            .contains(&fps)
+                                || v["fps"]
+                                    .as_f64()
+                                    .is_some_and(|fps| VIDEO_FPS.contains(&fps))
+                                    && v["frames"].as_array().is_some_and(|frames| {
+                                        !frames.is_empty()
+                                            && frames
+                                                .iter()
+                                                .all(|frame| frame["upload"].is_string())
                                     })
-                                } else {
-                                    v["fps"]
-                                        .as_u64()
-                                        .is_some_and(|fps| VIDEO_FPS.contains(&fps))
-                                }) && v["frames"].as_array().is_some_and(|frames| {
-                                    !frames.is_empty()
-                                        && frames.iter().all(|frame| frame["upload"].is_string())
-                                }) && v.get("audio").is_none_or(|a| a["upload"].is_string())
+                                    && v.get("audio").is_none_or(|a| a["upload"].is_string())
                                     && v.as_object().is_some_and(|v| {
                                         v.keys().all(|key| {
                                             matches!(key.as_str(), "fps" | "frames" | "audio")

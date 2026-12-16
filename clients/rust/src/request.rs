@@ -352,39 +352,38 @@ pub struct GuideMedia {
     pub frame: u32,
 }
 
-/// A WebM file, or frames with their frame rate and an optional audio track. `Fps` is `u32` for
-/// an operation that takes a whole frame rate.
+/// A WebM file, or frames with their frame rate and an optional audio track.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum VideoInput<Fps = f64> {
+pub enum VideoInput {
     Frames {
         frames: Vec<Media>,
-        fps: Fps,
+        fps: f64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         audio: Option<Media>,
     },
     File(Media),
 }
 
-impl<Fps> From<Media> for VideoInput<Fps> {
+impl From<Media> for VideoInput {
     fn from(file: Media) -> Self {
         Self::File(file)
     }
 }
 
-impl<Fps, P: AsRef<Path> + ?Sized> From<&P> for VideoInput<Fps> {
+impl<P: AsRef<Path> + ?Sized> From<&P> for VideoInput {
     fn from(path: &P) -> Self {
         Self::File(path.into())
     }
 }
 
-impl<Fps> From<PathBuf> for VideoInput<Fps> {
+impl From<PathBuf> for VideoInput {
     fn from(path: PathBuf) -> Self {
         Self::File(path.into())
     }
 }
 
-impl<Fps> From<String> for VideoInput<Fps> {
+impl From<String> for VideoInput {
     fn from(path: String) -> Self {
         Self::File(path.into())
     }

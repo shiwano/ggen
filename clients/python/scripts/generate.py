@@ -43,13 +43,8 @@ def field_type(path: str, schema: dict[str, Any]) -> str:
             return "list[Media]"
         if ref == "GuideMedia":
             return "list[GuideMedia]"
-        one_of = items.get("oneOf", [])
-        if len(one_of) == 2 and "frames" in one_of[1].get("properties", {}):
-            fps = one_of[1]["properties"]["fps"]["type"]
-            if fps == "number":
-                return "list[VideoInput]"
-            if fps == "integer":
-                return "list[IntegerFpsVideoInput]"
+        if ref == "VideoInput":
+            return "list[VideoInput]"
     raise SystemExit(f"{path}: unsupported schema {schema}")
 
 
@@ -229,8 +224,6 @@ def main() -> None:
         "Component",
         "ComponentWithLoras",
         "ErrorCode",
-        "IntegerFpsVideoFrames",
-        "IntegerFpsVideoInput",
         "GuideMedia",
         "Kind",
         "Lora",
@@ -292,16 +285,6 @@ class VideoFrames(TypedDict):
 
 VideoInput = Media | VideoFrames
 """A WebM file, or a video given as frames."""
-
-
-class IntegerFpsVideoFrames(TypedDict):
-    frames: list[Media]
-    fps: int
-    audio: NotRequired[Media]
-
-
-IntegerFpsVideoInput = Media | IntegerFpsVideoFrames
-"""A WebM file, or a video given as frames at a whole fps."""
 
 
 class Lora(TypedDict):

@@ -29,7 +29,6 @@
   "inputs": {
     "videos": {
       "type": "video[]",
-      "fps": "number",
       "required": true,
       "minItems": 1,
       "maxItems": 1

@@ -376,8 +376,8 @@ fn video_inputs_encode_a_file_or_frames() {
     );
     let decoded: Vec<VideoInput> = serde_json::from_str(&data).unwrap();
     assert_eq!(decoded, inputs);
-    let whole: VideoInput<u32> = serde_json::from_str(r#"{"frames":[],"fps":24}"#).unwrap();
-    assert!(matches!(whole, VideoInput::Frames { fps: 24, .. }));
+    let whole: VideoInput = serde_json::from_str(r#"{"frames":[],"fps":24}"#).unwrap();
+    assert!(matches!(whole, VideoInput::Frames { fps: 24.0, .. }));
     let uploaded: VideoInput = serde_json::from_str(r#"{"upload":"sha256:00"}"#).unwrap();
     assert_eq!(
         uploaded,

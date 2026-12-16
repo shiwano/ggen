@@ -29,6 +29,7 @@ function fieldType(string $path, array $schema): string
         return match (refName($schema['$ref'])) {
             'MediaRef' => 'Media',
             'GuideMedia' => 'GuideMedia',
+            'VideoInput' => 'VideoInput',
             'Component' => 'Component',
             'ComponentWithLoras' => 'ComponentWithLoras',
             default => throw new RuntimeException("{$path}: unsupported {$schema['$ref']}"),
@@ -40,23 +41,9 @@ function fieldType(string $path, array $schema): string
         'number' => 'float|int',
         'string' => 'string',
         'boolean' => 'bool',
-        'array' => 'list<' . itemType($path, $schema['items']) . '>',
+        'array' => 'list<' . fieldType($path, $schema['items']) . '>',
         default => throw new RuntimeException("{$path}: unsupported schema " . json_encode($schema)),
     };
-}
-
-/** @param array<string, mixed> $items */
-function itemType(string $path, array $items): string
-{
-    $oneOf = $items['oneOf'] ?? [];
-    if (count($oneOf) === 2 && isset($oneOf[1]['properties']['frames'])) {
-        return match ($oneOf[1]['properties']['fps']['type']) {
-            'number' => 'VideoInput',
-            'integer' => 'IntegerFpsVideoInput',
-        };
-    }
-
-    return fieldType($path, $items);
 }
 
 /**
@@ -166,7 +153,6 @@ namespace GGen;
  * @phpstan-type Media string|\SplFileInfo|array{path: string}|array{upload: string}
  * @phpstan-type GuideMedia array{frame: int, path: string}|array{frame: int, upload: string}
  * @phpstan-type VideoInput Media|array{frames: list<Media>, fps: float|int, audio?: Media}
- * @phpstan-type IntegerFpsVideoInput Media|array{frames: list<Media>, fps: int, audio?: Media}
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
  * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}

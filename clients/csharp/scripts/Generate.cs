@@ -392,13 +392,9 @@ static class Generator
                     {
                         "MediaRef" => new("", "", "", "GGenMedia"),
                         "GuideMedia" => new("", "", "", "GGenGuideMedia"),
+                        "VideoInput" => new("", "", "", "GGenVideoInput"),
                         _ => throw new InvalidOperationException($"{path}: unsupported schema"),
                     };
-                }
-                if (items.TryGetProperty("oneOf", out var oneOf) && oneOf.GetArrayLength() == 2
-                    && oneOf[1].TryGetProperty("properties", out var vp) && vp.TryGetProperty("frames", out _))
-                {
-                    return new("", "", "", "GGenVideoInput");
                 }
                 throw new InvalidOperationException($"{path}: unsupported schema");
             default:

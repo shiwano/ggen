@@ -8,7 +8,7 @@ CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video
 JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
 STRING_KEYS = "Hash[String, json]"
 REFS = {
-  "MediaRef" => "media", "GuideMedia" => "guide_media",
+  "MediaRef" => "media", "GuideMedia" => "guide_media", "VideoInput" => "video_input",
   "Component" => "component", "ComponentWithLoras" => "component_with_loras"
 }.freeze
 
@@ -25,19 +25,9 @@ def field_type(path, schema)
   when "number" then "(Integer | Float)"
   when "string" then "String"
   when "boolean" then "bool"
-  when "array" then "Array[#{item_type(path, schema.fetch('items'))}]"
+  when "array" then "Array[#{field_type(path, schema.fetch('items'))}]"
   else raise "#{path}: unsupported schema #{schema.to_json}"
   end
-end
-
-def item_type(path, items)
-  one_of = items.fetch("oneOf", [])
-  if one_of.size == 2 && one_of[1].dig("properties", "frames")
-    return { "number" => "video_input", "integer" => "integer_fps_video_input" }
-           .fetch(one_of[1].dig("properties", "fps", "type"))
-  end
-
-  field_type(path, items)
 end
 
 def record(path, schema, optional: false)
@@ -183,7 +173,6 @@ File.write(File.join(__dir__, "../sig/ggen/kinds.rbs"), <<~RBS)
       type media = String | _ToPath | { path: String } | { upload: String }
       type guide_media = { frame: Integer, path: String } | { frame: Integer, upload: String }
       type video_input = media | { frames: Array[media], fps: Integer | Float, ?audio: media }
-      type integer_fps_video_input = media | { frames: Array[media], fps: Integer, ?audio: media }
       type lora = { file: String, ?sha256: String, ?strength: Integer | Float, ?url: String }
       type component = { } | { file: String, ?sha256: String, ?url: String }
       type component_with_loras = { ?loras: Array[lora] } | { file: String, ?loras: Array[lora], ?sha256: String, ?url: String }

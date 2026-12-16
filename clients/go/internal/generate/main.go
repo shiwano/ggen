@@ -224,7 +224,7 @@ func fieldType(path string, s *schema) (string, bool) {
 			return "[]Media", true
 		case refName(s.Items.Ref) == "GuideMedia":
 			return "[]GuideMedia", true
-		case len(s.Items.OneOf) == 2 && s.Items.OneOf[1].Properties["frames"] != nil:
+		case refName(s.Items.Ref) == "VideoInput":
 			return "[]VideoInput", true
 		}
 	}

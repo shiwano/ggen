@@ -768,7 +768,7 @@
           "devices": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Device"
+              "$ref": "#/components/schemas/HealthDevice"
             }
           },
           "loaded": {
@@ -783,7 +783,7 @@
           }
         }
       },
-      "Device": {
+      "HealthDevice": {
         "type": "object",
         "required": [
           "index",

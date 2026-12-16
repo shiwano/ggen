@@ -68,9 +68,8 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
 
 def frames(g: ggen.GGen) -> None:
     g.generate("seedvr2/video.upscale", inputs={"videos": [{"frames": ["0.png"], "fps": 29.97}]})
-    whole: list[ggen.IntegerFpsVideoInput] = [{"frames": ["0.png"], "fps": 30}]
-    g.generate("minimax_h3:ref2va/video.generate", inputs={"prompt": "x", "width": 64, "height": 64, "videos": whole})
-    whole.append({"frames": ["0.png"], "fps": 29.97})  # type: ignore[arg-type]
+    videos: list[ggen.VideoInput] = [{"frames": ["0.png"], "fps": 29.97}]
+    g.generate("minimax_h3:ref2va/video.generate", inputs={"prompt": "x", "width": 64, "height": 64, "videos": videos})
 
 
 async def asynchronous(g: ggen.AsyncGGen) -> None:

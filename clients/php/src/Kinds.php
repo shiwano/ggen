@@ -16,7 +16,6 @@ namespace GGen;
  * @phpstan-type Media string|\SplFileInfo|array{path: string}|array{upload: string}
  * @phpstan-type GuideMedia array{frame: int, path: string}|array{frame: int, upload: string}
  * @phpstan-type VideoInput Media|array{frames: list<Media>, fps: float|int, audio?: Media}
- * @phpstan-type IntegerFpsVideoInput Media|array{frames: list<Media>, fps: int, audio?: Media}
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
  * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}
@@ -91,7 +90,7 @@ namespace GGen;
  * @phpstan-type MinimaxH3VideoGenerateFramesResult Result<array{frames: Images}>
  * @phpstan-type MinimaxH3VideoGenerateFrameResult Result<array{image: Image}>
  * @phpstan-type MinimaxH3VideoGenerateAudioResult Result<array{audio: Audio}>
- * @phpstan-type MinimaxH3Ref2vaVideoGenerateInputs array{audios?: list<Media>, guideAudios?: list<GuideMedia>, guideImages?: list<GuideMedia>, height: int, images?: list<Media>, prompt: string, videos?: list<IntegerFpsVideoInput>, width: int}
+ * @phpstan-type MinimaxH3Ref2vaVideoGenerateInputs array{audios?: list<Media>, guideAudios?: list<GuideMedia>, guideImages?: list<GuideMedia>, height: int, images?: list<Media>, prompt: string, videos?: list<VideoInput>, width: int}
  * @phpstan-type MinimaxH3Ref2vaVideoGenerateParams array{cfgScale?: float|int, fps?: int, length?: int, refImageSize?: 'match'|'max', sampler?: 'res_multistep'|'euler', scheduler?: 'beta'|'simple', seed?: int, steps?: int}
  * @phpstan-type MinimaxH3Ref2vaVideoGenerateFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
  * @phpstan-type MinimaxH3Ref2vaVideoGenerateComponents array{audioVae?: Component, diffusionModel?: ComponentWithLoras, llm?: ComponentWithLoras, vae?: Component}

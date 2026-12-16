@@ -68,6 +68,26 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
             "discriminator": {"propertyName": "kind", "mapping": mapping},
         }),
     );
+    schemas.insert(
+        "VideoInput".into(),
+        json!({"oneOf": [
+            {
+                "$ref": "#/components/schemas/MediaRef",
+                "maxProperties": 1,
+                "description": "WebM file: VP8 or VP9 video, Vorbis audio or none.",
+            },
+            {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["fps", "frames"],
+                "properties": {
+                    "fps": {"type": "number", "minimum": VIDEO_FPS.start(), "maximum": VIDEO_FPS.end()},
+                    "frames": {"type": "array", "minItems": 1, "items": {"$ref": "#/components/schemas/MediaRef"}},
+                    "audio": {"$ref": "#/components/schemas/MediaRef"},
+                },
+            },
+        ]}),
+    );
     let session_output = session_output(schemas);
     schemas.extend(session_output);
     let codes: Vec<_> = Code::ALL.iter().map(|code| code.as_str()).collect();
@@ -289,31 +309,12 @@ fn field(definition: &Value) -> Value {
     let mut schema = match definition["type"].as_str().unwrap() {
         "image[]" | "audio[]" => json!({"type": "array", "items": media}),
         "guideImage[]" | "guideAudio[]" => json!({"type": "array", "items": guide}),
-        "video[]" => {
-            let fps = definition["fps"].as_str().unwrap_or("integer");
-            json!({
-                "type": "array",
-                "minItems": VIDEO_ITEMS.start(),
-                "maxItems": VIDEO_ITEMS.end(),
-                "items": {"oneOf": [
-                    {
-                        "$ref": "#/components/schemas/MediaRef",
-                        "maxProperties": 1,
-                        "description": "WebM file: VP8 or VP9 video, Vorbis audio or none.",
-                    },
-                    {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["fps", "frames"],
-                        "properties": {
-                            "fps": {"type": fps, "minimum": VIDEO_FPS.start(), "maximum": VIDEO_FPS.end()},
-                            "frames": {"type": "array", "minItems": 1, "items": media},
-                            "audio": media,
-                        },
-                    },
-                ]},
-            })
-        }
+        "video[]" => json!({
+            "type": "array",
+            "minItems": VIDEO_ITEMS.start(),
+            "maxItems": VIDEO_ITEMS.end(),
+            "items": {"$ref": "#/components/schemas/VideoInput"},
+        }),
         kind @ ("integer" | "number" | "boolean" | "string") => json!({"type": kind}),
         kind => panic!("unsupported type {kind}"),
     };

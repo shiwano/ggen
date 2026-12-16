@@ -43,16 +43,6 @@ VideoInput = Media | VideoFrames
 """A WebM file, or a video given as frames."""
 
 
-class IntegerFpsVideoFrames(TypedDict):
-    frames: list[Media]
-    fps: int
-    audio: NotRequired[Media]
-
-
-IntegerFpsVideoInput = Media | IntegerFpsVideoFrames
-"""A WebM file, or a video given as frames at a whole fps."""
-
-
 class Lora(TypedDict):
     file: str
     sha256: NotRequired[str]
@@ -733,7 +723,7 @@ class MinimaxH3Ref2vaVideoGenerateInputs(TypedDict):
     height: int
     images: NotRequired[list[Media]]
     prompt: str
-    videos: NotRequired[list[IntegerFpsVideoInput]]
+    videos: NotRequired[list[VideoInput]]
     width: int
 
 
@@ -2085,8 +2075,6 @@ __all__ = [
     "Ideogram4ImageGenerateParams",
     "Ideogram4ImageGenerateResult",
     "ImageFormats",
-    "IntegerFpsVideoFrames",
-    "IntegerFpsVideoInput",
     "IrodoriTtsAudioSpeechComponents",
     "IrodoriTtsAudioSpeechInputs",
     "IrodoriTtsAudioSpeechModel",

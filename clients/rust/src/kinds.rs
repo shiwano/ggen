@@ -1091,7 +1091,7 @@ pub struct MinimaxH3Ref2vaVideoGenerateInputs {
     pub images: Vec<Media>,
     pub prompt: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub videos: Vec<VideoInput<u32>>,
+    pub videos: Vec<VideoInput>,
     pub width: u32,
 }
 
@@ -1765,7 +1765,7 @@ pub struct RelayVsrVideoUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RelayVsrVideoUpscaleInputs {
     #[serde(default)]
-    pub videos: Vec<VideoInput<f64>>,
+    pub videos: Vec<VideoInput>,
 }
 
 /// The params of `relay_vsr/video.upscale`; `None` takes the default.
@@ -1839,7 +1839,7 @@ pub struct Seedvr2VideoUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Seedvr2VideoUpscaleInputs {
     #[serde(default)]
-    pub videos: Vec<VideoInput<f64>>,
+    pub videos: Vec<VideoInput>,
 }
 
 /// The params of `seedvr2/video.upscale`; `None` takes the default.

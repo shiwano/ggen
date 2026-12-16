@@ -372,16 +372,7 @@ fn field_type(path: &str, s: &Value) -> (String, bool) {
             let t = match items["$ref"].as_str().map(ref_name) {
                 Some("MediaRef") => "Media",
                 Some("GuideMedia") => "GuideMedia",
-                _ if items["oneOf"]
-                    .as_array()
-                    .is_some_and(|o| o.len() == 2 && !o[1]["properties"]["frames"].is_null()) =>
-                {
-                    match items["oneOf"][1]["properties"]["fps"]["type"].as_str() {
-                        Some("integer") => "VideoInput<u32>",
-                        Some("number") => "VideoInput<f64>",
-                        _ => panic!("{path}: unsupported fps"),
-                    }
-                }
+                Some("VideoInput") => "VideoInput",
                 _ => panic!("{path}: unsupported schema"),
             };
             return (format!("Vec<{t}>"), true);
