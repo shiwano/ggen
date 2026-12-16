@@ -19,7 +19,7 @@
               vulkan = backend == "vulkan";
             in pkgs.rustPlatform.buildRustPackage {
               pname = "ggen";
-              version = "0.2.0";
+              version = (lib.importTOML ./Cargo.toml).package.version;
               src = lib.fileset.toSource {
                 root = ./.;
                 fileset = lib.fileset.difference ./. (lib.fileset.unions [
