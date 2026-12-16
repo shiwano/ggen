@@ -183,6 +183,16 @@ class GGenTest < Minitest::Test
     end
   end
 
+  def test_a_request_that_is_not_json_is_input_invalid
+    start do |ggen|
+      [{ prompt: "\xff".b.force_encoding(Encoding::UTF_8) }, { prompt: "x", width: Float::NAN }].each do |inputs|
+        error = assert_raises(GGen::Error) { ggen.submit("krea2/image.generate", inputs: inputs) }
+        assert_equal "INPUT_INVALID", error.code
+      end
+      assert ggen.generate("krea2/image.generate", inputs: IMAGE)[:image]
+    end
+  end
+
   def test_a_result_is_the_class_of_its_kind_and_formats
     start do |ggen|
       assert_instance_of GGen::Kinds::Krea2ImageGenerate, ggen.generate("krea2/image.generate", inputs: IMAGE)

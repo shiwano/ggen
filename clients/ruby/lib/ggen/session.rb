@@ -120,6 +120,8 @@ class GGen
         line = JSON.generate({ type: "submit", id: id, request: request }, max_nesting: MAX_DEPTH)
       rescue JSON::NestingError
         raise Error.new("INPUT_INVALID", "the request nests deeper than #{MAX_DEPTH} levels")
+      rescue JSON::GeneratorError => e
+        raise Error.new("INPUT_INVALID", "request: #{e.message}")
       end
       if line.bytesize + 1 > MAX_LINE_BYTES
         raise Error.new("PAYLOAD_TOO_LARGE", "the request exceeds #{MAX_LINE_BYTES} bytes")
