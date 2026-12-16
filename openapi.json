@@ -1844,6 +1844,10 @@
           "code": {
             "$ref": "#/components/schemas/ErrorCode"
           },
+          "field": {
+            "description": "Request field that caused the error, such as `formats.frame`.",
+            "type": "string"
+          },
           "message": {
             "type": "string"
           }

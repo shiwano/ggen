@@ -166,6 +166,11 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     assert_eq!(image_messages[0]["type"], "status");
     let image_done = image_messages.last().unwrap().clone();
     let video_done = video_messages.last().unwrap().clone();
+    let mut rejected = image_request();
+    rejected["inputs"]["prompt"] = json!("reject: too long");
+    session.send(submit("rejected", rejected));
+    let rejected = session.until("rejected", "failed").pop().unwrap();
+    assert_eq!(rejected["error"]["field"], "inputs.prompt", "{rejected}");
     let mut random = image_request();
     random["params"].as_object_mut().unwrap().remove("seed");
     session.send(submit("random", random));

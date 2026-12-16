@@ -29,9 +29,12 @@ fn sources_keep_errors_and_family_rules_in_their_modules() {
         for (index, line) in fs::read_to_string(&path).unwrap().lines().enumerate() {
             let line_number = index + 1;
             let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
-            if compact.contains("{\"error\":") {
+            if ["{\"error\":", "{\"code\":", "\"type\":\"error\""]
+                .iter()
+                .any(|built| compact.contains(built))
+            {
                 violations.push(format!(
-                    "src/{name}:{line_number}: error body built by hand; use Error::to_json"
+                    "src/{name}:{line_number}: error built by hand; use Error::to_json, Error::detail or Error::event"
                 ));
             }
             let rejects_input =

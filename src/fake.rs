@@ -60,6 +60,12 @@ impl Session for FakeSession {
             {
                 return Err(Error::internal(message.trim()));
             }
+            if let Some(message) = inputs["prompt"]
+                .as_str()
+                .and_then(|p| p.strip_prefix("reject:"))
+            {
+                return Err(Error::rejected_after_load(message.trim()).at("inputs.prompt"));
+            }
         }
         let seed = params["seed"].as_u64().unwrap_or(0);
         let (width, height) = input_size(request).unwrap_or((64, 64));

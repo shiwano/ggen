@@ -197,9 +197,7 @@ impl Job {
             "startedAt": self.started_at,
             "finishedAt": self.finished_at,
             "expiresAt": self.expires.as_ref().map(|(_, at)| at),
-            "error": self.error.as_ref().map(|e| {
-                json!({"code": e.code.as_str(), "message": e.message})
-            }),
+            "error": self.error.as_ref().map(Error::detail),
             "outputs": self.outputs,
         })
     }

@@ -146,12 +146,20 @@ impl Error {
         Some(parsed)
     }
 
-    pub fn to_json(&self) -> Value {
-        let mut error = json!({"code": self.code.as_str(), "message": self.message});
+    pub fn detail(&self) -> Value {
+        let mut detail = json!({"code": self.code.as_str(), "message": self.message});
         if let Some(field) = &self.field {
-            error["field"] = json!(field);
+            detail["field"] = json!(field);
         }
-        json!({ "error": error })
+        detail
+    }
+
+    pub fn to_json(&self) -> Value {
+        json!({ "error": self.detail() })
+    }
+
+    pub fn event(&self) -> Value {
+        json!({"type": "error", "error": self.detail()})
     }
 }
 
@@ -181,4 +189,8 @@ fn field_is_reported_only_when_set() {
     );
     let error = Error::invalid("bad").at("inputs.prompt");
     assert_eq!(Error::from_json(&error.to_json()), Some(error));
+    assert_eq!(
+        Error::invalid("bad").at("id").event(),
+        json!({"type": "error", "error": {"code": "INPUT_INVALID", "message": "bad", "field": "id"}})
+    );
 }

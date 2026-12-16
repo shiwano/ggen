@@ -999,6 +999,8 @@ export interface components {
         };
         JobError: {
             code: components["schemas"]["ErrorCode"];
+            /** @description Request field that caused the error, such as `formats.frame`. */
+            field?: string;
             message: string;
         };
         JobLog: {

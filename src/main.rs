@@ -431,10 +431,7 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
 fn session(args: SessionArgs) -> i32 {
     let fail = |message: String| {
         let error = Error::internal(message);
-        println!(
-            "{}",
-            json!({"type": "error", "error": error.to_json()["error"]})
-        );
+        println!("{}", error.event());
         1
     };
     let parent = match parent::Parent::current() {
@@ -596,7 +593,7 @@ fn runpod_session(
     stopped: impl Fn() -> bool + Send + Sync + 'static,
 ) -> i32 {
     let fail = |error: Error| {
-        let event = json!({"type": "error", "error": error.to_json()["error"]});
+        let event = error.event();
         let _ = writeln!(io::stdout(), "{event}");
         1
     };

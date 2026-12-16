@@ -210,7 +210,7 @@ impl<B: Backend> Shared<B> {
     }
 
     fn reject(&self, id: Option<&str>, error: &Error) {
-        let mut message = json!({"type": "error", "error": error.to_json()["error"]});
+        let mut message = error.event();
         if let Some(id) = id {
             message["id"] = json!(id);
         }
@@ -399,7 +399,7 @@ impl<B: Backend> Shared<B> {
                     "request": info["request"], "outputs": outputs}),
                 Err(error) => {
                     unsaved = true;
-                    failed(json!({"code": error.code.as_str(), "message": error.message}))
+                    failed(error.detail())
                 }
             },
             Some("failed") => failed(info["error"].clone()),
@@ -465,8 +465,7 @@ impl<B: Backend> Shared<B> {
                     delay = (delay * 2).min(Duration::from_secs(5));
                     continue;
                 }
-                Err(error) => json!({"status": "failed",
-                    "error": {"code": error.code.as_str(), "message": error.message}}),
+                Err(error) => json!({"status": "failed", "error": error.detail()}),
             };
             self.report(&id, &info, &mut reported);
         }
@@ -718,11 +717,7 @@ pub fn run(
 ) -> i32 {
     let fail = |output: Box<dyn Write + Send>, error: Error| {
         let mut output = output;
-        let _ = writeln!(
-            output,
-            "{}",
-            json!({"type": "error", "error": error.to_json()["error"]})
-        );
+        let _ = writeln!(output, "{}", error.event());
         let _ = output.flush();
         1
     };
@@ -818,7 +813,7 @@ pub fn run_once(
     stopped: impl Fn() -> bool,
 ) -> Value {
     if let Err(error) = backend.health() {
-        return json!({"type": "error", "error": error.to_json()["error"]});
+        return error.event();
     }
     if stopped() {
         return json!({"type": "cancelled"});
