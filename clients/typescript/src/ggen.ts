@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import {
@@ -10,6 +9,7 @@ import {
   listDevices,
   placeBinaries,
   platform,
+  run,
   withBinary,
 } from "./binary.ts";
 import { GGenError, type GGenLogRecord } from "./errors.ts";
@@ -18,7 +18,7 @@ import type { Health } from "./client.ts";
 import type { components } from "./openapi.ts";
 import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
 import { GGenServer } from "./server.ts";
-import { fromDetail, Session } from "./session.ts";
+import { Session } from "./session.ts";
 
 type S = components["schemas"];
 type MediaRef = S["MediaRef"];
@@ -553,30 +553,6 @@ function checkRunpod(runpod: GGenRunpodOptions): void {
   }
 }
 
-/** Runs `binary` and gives its stdout, or the error it printed there. */
-async function run(binary: string, args: string[], env: NodeJS.ProcessEnv): Promise<string> {
-  const child = spawn(binary, args, { env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
-  let stdout = "";
-  let stderr = "";
-  child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
-  child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
-  const command = `${binary} ${args.join(" ")}`;
-  const code = await new Promise<number | null>((resolve, reject) => {
-    child.once("error", reject);
-    child.once("close", resolve);
-  }).catch((cause: unknown) => {
-    throw new GGenError("PROCESS_EXITED", `${command}: ${String(cause)}`, { cause });
-  });
-  if (code === 0) return stdout;
-  stderr = stderr.slice(-8192);
-  let printed: { error?: Parameters<typeof fromDetail>[0] } | undefined;
-  try {
-    printed = JSON.parse(stdout) as typeof printed;
-  } catch {}
-  if (printed?.error) throw fromDetail(printed.error, { stderr });
-  throw new GGenError("PROCESS_EXITED", `${command} exited with ${code}`, { stderr });
-}
-
 function instancesCommand(args: string[], options: GGenInstancesOptions): Promise<GGenInstance[]> {
   const binary = {
     binaryDir: options.binaryDir,
@@ -588,7 +564,7 @@ function instancesCommand(args: string[], options: GGenInstancesOptions): Promis
   return withBinary(binary, async ({ path }) => {
     const env = childEnv();
     if (options.runpod?.apiKey !== undefined) env.RUNPOD_API_KEY = options.runpod.apiKey;
-    return JSON.parse(await run(path, ["instances", ...args], env)) as GGenInstance[];
+    return JSON.parse(await run(path, ["instances", ...args], { env })) as GGenInstance[];
   });
 }
 

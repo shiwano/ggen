@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { GGenError } from "./errors.ts";
+import { fromDetail } from "./session.ts";
 import { SERVER_VERSION } from "./version.ts";
 import { extractZip } from "./zip.ts";
 
@@ -510,7 +511,7 @@ export async function placeBinaries(
   args.push("--manifest", manifest);
   await withBinary(runner, async ({ path }) => {
     try {
-      await run(path, args, signal);
+      await run(path, args, { signal });
     } catch (error) {
       if (signal?.aborted) throw signal.reason;
       if (error instanceof GGenError && error.stderr !== undefined) {
@@ -529,11 +530,17 @@ export async function placeBinaries(
   });
 }
 
-async function run(binary: string, args: string[], signal?: AbortSignal): Promise<string> {
+/** Runs `binary` and gives its stdout, or the error it printed there. */
+export async function run(
+  binary: string,
+  args: string[],
+  options: { env?: NodeJS.ProcessEnv; signal?: AbortSignal } = {},
+): Promise<string> {
   const child = spawn(binary, args, {
+    env: options.env,
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
-    signal,
+    signal: options.signal,
   });
   let stdout = "";
   let stderr = "";
@@ -546,12 +553,14 @@ async function run(binary: string, args: string[], signal?: AbortSignal): Promis
   }).catch((cause: unknown) => {
     throw new GGenError("PROCESS_EXITED", `${command}: ${String(cause)}`, { cause });
   });
-  if (code !== 0) {
-    throw new GGenError("PROCESS_EXITED", `${command} exited with ${code}`, {
-      stderr: stderr.slice(-8192),
-    });
-  }
-  return stdout;
+  if (code === 0) return stdout;
+  stderr = stderr.slice(-8192);
+  let printed: { error?: Parameters<typeof fromDetail>[0] } | undefined;
+  try {
+    printed = JSON.parse(stdout) as typeof printed;
+  } catch {}
+  if (printed?.error) throw fromDetail(printed.error, { stderr });
+  throw new GGenError("PROCESS_EXITED", `${command} exited with ${code}`, { stderr });
 }
 
 async function devices(binary: string): Promise<GGenDevice[]> {
