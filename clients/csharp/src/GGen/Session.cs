@@ -271,7 +271,7 @@ internal sealed class Session
                     message = new JobEvent(type, e);
                     break;
                 case "failed":
-                    message = new JobEvent(type, e, Errors.Read(e).WithLog(Json.List(e, "log", Errors.ReadRecord)));
+                    message = new JobEvent(type, e, Errors.Read(e).WithLog(Json.List(e, "log", GGenLogRecord.Read)));
                     break;
                 case "error":
                     message = new JobEvent(type, e, Errors.Read(e));
@@ -411,6 +411,4 @@ internal static class Errors
         Json.TryGet(e, "error", out var error)
             ? new GGenException(ErrorCodes.Parse(Json.String(error, "code")), Json.String(error, "message"), Json.OptString(error, "field"))
             : new GGenException(GGenErrorCode.Internal, "an error event without an error");
-
-    public static GGenLogRecord ReadRecord(JsonElement e) => new(Json.String(e, "level"), Json.String(e, "message"));
 }

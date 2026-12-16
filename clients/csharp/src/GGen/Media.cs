@@ -2,11 +2,7 @@ using System.Text.Json;
 
 namespace GGen;
 
-/// <summary>
-/// An input file: <see cref="Path"/> in a request. The request of a result has <see cref="Upload"/>,
-/// the uploaded content the session ran with, in its place.
-/// </summary>
-public sealed record GGenMedia
+public sealed partial record GGenMedia
 {
     public GGenMedia()
     {
@@ -14,36 +10,10 @@ public sealed record GGenMedia
 
     public GGenMedia(string path) => Path = path;
 
-    public string? Path { get; set; }
-
-    public string? Upload { get; set; }
-
     public static implicit operator GGenMedia(string path) => new(path);
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        WriteFields(w, Path, Upload);
-        w.WriteEndObject();
-    }
-
-    internal static void WriteFields(Utf8JsonWriter w, string? path, string? upload)
-    {
-        if (path != null)
-        {
-            w.WriteString("path", System.IO.Path.GetFullPath(path));
-        }
-        if (upload != null)
-        {
-            w.WriteString("upload", upload);
-        }
-    }
-
-    internal static GGenMedia Read(JsonElement e) => new() { Path = Json.OptString(e, "path"), Upload = Json.OptString(e, "upload") };
 }
 
-/// <summary>An input file placed at a frame.</summary>
-public sealed record GGenGuideMedia
+public sealed partial record GGenGuideMedia
 {
     public GGenGuideMedia()
     {
@@ -54,68 +24,16 @@ public sealed record GGenGuideMedia
         Path = path;
         Frame = frame;
     }
-
-    public string? Path { get; set; }
-
-    public string? Upload { get; set; }
-
-    public int Frame { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        GGenMedia.WriteFields(w, Path, Upload);
-        w.WriteNumber("frame", Frame);
-        w.WriteEndObject();
-    }
-
-    internal static GGenGuideMedia Read(JsonElement e) =>
-        new() { Path = Json.OptString(e, "path"), Upload = Json.OptString(e, "upload"), Frame = Json.Int(e, "frame") };
 }
 
-/// <summary>
-/// A WebM file (<see cref="File"/>), or <see cref="Frames"/> with their frame rate and an optional
-/// audio track.
-/// </summary>
-public sealed record GGenVideoInput
+public sealed partial record GGenVideoInput
 {
-    public GGenMedia? File { get; set; }
-
-    public List<GGenMedia>? Frames { get; set; }
-
-    public double Fps { get; set; }
-
-    public GGenMedia? Audio { get; set; }
-
     public static GGenVideoInput FromFrames(IEnumerable<GGenMedia> frames, double fps, GGenMedia? audio = null) =>
         new() { Frames = [.. frames], Fps = fps, Audio = audio };
 
     public static implicit operator GGenVideoInput(string path) => new() { File = path };
 
     public static implicit operator GGenVideoInput(GGenMedia file) => new() { File = file };
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        if (Frames == null)
-        {
-            (File ?? new GGenMedia()).Write(w);
-            return;
-        }
-        w.WriteStartObject();
-        Json.List(w, "frames", Frames, (w, f) => f.Write(w));
-        w.WriteNumber("fps", Fps);
-        if (Audio != null)
-        {
-            w.WritePropertyName("audio");
-            Audio.Write(w);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static GGenVideoInput Read(JsonElement e) =>
-        Json.TryGet(e, "frames", out _)
-            ? new() { Frames = Json.List(e, "frames", GGenMedia.Read), Fps = Json.Double(e, "fps"), Audio = Json.Object(e, "audio", GGenMedia.Read) }
-            : new() { File = GGenMedia.Read(e) };
 }
 
 public enum GGenAudioFormat

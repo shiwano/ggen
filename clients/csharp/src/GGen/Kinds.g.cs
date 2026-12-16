@@ -77,6 +77,201 @@ internal static class ErrorCodes
     };
 }
 
+/// <summary>The state of the server.</summary>
+public sealed partial record GGenHealth
+{
+    public GGenBackend Backend { get; init; }
+
+    /// <summary><c>index</c> of the device in <c>devices</c> that runs jobs.</summary>
+    public int Device { get; init; }
+
+    public IReadOnlyList<GGenHealthDevice> Devices { get; init; } = [];
+
+    public GGenLoadedSession? Loaded { get; init; }
+
+    public string Status { get; init; } = "";
+
+    public string Version { get; init; } = "";
+
+    internal static GGenHealth Read(JsonElement e) => new()
+    {
+        Backend = Backends.Parse(Json.OptString(e, "backend")) ?? GGenBackend.Cpu,
+        Device = Json.Int(e, "device"),
+        Devices = Json.List(e, "devices", GGenHealthDevice.Read),
+        Loaded = Json.Object(e, "loaded", GGenLoadedSession.Read),
+        Status = Json.String(e, "status"),
+        Version = Json.String(e, "version"),
+    };
+}
+
+/// <summary>A device of the session's backend.</summary>
+public sealed partial record GGenHealthDevice
+{
+    public int Index { get; init; }
+
+    /// <summary>Bytes.</summary>
+    public long MemoryFree { get; init; }
+
+    /// <summary>Bytes.</summary>
+    public long MemoryTotal { get; init; }
+
+    public string Name { get; init; } = "";
+
+    internal static GGenHealthDevice Read(JsonElement e) => new()
+    {
+        Index = Json.Int(e, "index"),
+        MemoryFree = Json.Long(e, "memoryFree"),
+        MemoryTotal = Json.Long(e, "memoryTotal"),
+        Name = Json.String(e, "name"),
+    };
+}
+
+/// <summary>The model configuration a session holds.</summary>
+public sealed partial record GGenLoadedSession
+{
+    public string ConfigId { get; init; } = "";
+
+    public string Family { get; init; } = "";
+
+    /// <summary>Null for the family's default variant.</summary>
+    public string? Variant { get; init; }
+
+    internal static GGenLoadedSession Read(JsonElement e) => new()
+    {
+        ConfigId = Json.String(e, "configId"),
+        Family = Json.String(e, "family"),
+        Variant = Json.OptString(e, "variant"),
+    };
+}
+
+/// <summary>One line of a job log.</summary>
+public sealed partial record GGenLogRecord
+{
+    public string Level { get; init; } = "";
+
+    public string Message { get; init; } = "";
+
+    internal static GGenLogRecord Read(JsonElement e) => new()
+    {
+        Level = Json.String(e, "level"),
+        Message = Json.String(e, "message"),
+    };
+}
+
+/// <summary>An input file: <see cref="Path"/> in a request. The request of a result has <see cref="Upload"/>, the uploaded content the session ran with, in its place.</summary>
+public sealed partial record GGenMedia
+{
+    /// <summary>A file, made absolute against the current directory when the request is written.</summary>
+    public string? Path { get; set; }
+
+    public string? Upload { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Path != null)
+        {
+            w.WriteString("path", System.IO.Path.GetFullPath(Path));
+        }
+        if (Upload != null)
+        {
+            w.WriteString("upload", Upload);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenMedia Read(JsonElement e) => new()
+    {
+        Path = Json.OptString(e, "path"),
+        Upload = Json.OptString(e, "upload"),
+    };
+}
+
+/// <summary>An input file placed at a frame.</summary>
+public sealed partial record GGenGuideMedia
+{
+    /// <summary>Must be less than the frame count: <c>params.length</c> rounded up to 5 + 17n.</summary>
+    public int Frame { get; set; }
+
+    /// <summary>A file, made absolute against the current directory when the request is written.</summary>
+    public string? Path { get; set; }
+
+    public string? Upload { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteNumber("frame", Frame);
+        if (Path != null)
+        {
+            w.WriteString("path", System.IO.Path.GetFullPath(Path));
+        }
+        if (Upload != null)
+        {
+            w.WriteString("upload", Upload);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenGuideMedia Read(JsonElement e) => new()
+    {
+        Frame = Json.Int(e, "frame"),
+        Path = Json.OptString(e, "path"),
+        Upload = Json.OptString(e, "upload"),
+    };
+}
+
+/// <summary>A WebM file (<see cref="File"/>), or <see cref="Frames"/> with their frame rate and an optional audio track.</summary>
+public sealed partial record GGenVideoInput
+{
+    /// <summary>WebM file: VP8 or VP9 video, Vorbis audio or none.</summary>
+    public GGenMedia? File { get; set; }
+
+    public GGenMedia? Audio { get; set; }
+
+    public double? Fps { get; set; }
+
+    public List<GGenMedia>? Frames { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        if (File != null)
+        {
+            File.Write(w);
+            return;
+        }
+        w.WriteStartObject();
+        if (Audio != null)
+        {
+            w.WritePropertyName("audio");
+            Audio.Write(w);
+        }
+        if (Fps != null)
+        {
+            w.WriteNumber("fps", Fps.Value);
+        }
+        if (Frames != null)
+        {
+            Json.List(w, "frames", Frames, (w, x) => x.Write(w));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenVideoInput Read(JsonElement e)
+    {
+        if (!(Json.TryGet(e, "fps", out _) || Json.TryGet(e, "frames", out _)))
+        {
+            return new() { File = GGenMedia.Read(e) };
+        }
+        return new()
+        {
+            Audio = Json.Object(e, "audio", GGenMedia.Read),
+            Fps = Json.OptDouble(e, "fps"),
+            Frames = Json.OptList(e, "frames", GGenMedia.Read),
+        };
+    }
+}
+
 internal static class MediaInputs
 {
     /// <summary>The input keys of <paramref name="kind"/> that hold files.</summary>

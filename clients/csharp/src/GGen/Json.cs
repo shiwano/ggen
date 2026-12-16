@@ -54,6 +54,9 @@ internal static class Json
         return list;
     }
 
+    public static List<T>? OptList<T>(JsonElement e, string key, Func<JsonElement, T> read) =>
+        TryGet(e, key, out var v) && v.ValueKind == JsonValueKind.Array ? List(e, key, read) : null;
+
     public static T? Object<T>(JsonElement e, string key, Func<JsonElement, T> read)
         where T : class =>
         TryGet(e, key, out var v) && v.ValueKind == JsonValueKind.Object ? read(v) : null;

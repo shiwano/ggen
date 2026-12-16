@@ -5,6 +5,7 @@
 #:property NoWarn=CS1591
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 var root = Directory.GetCurrentDirectory();
 while (!File.Exists(Path.Combine(root, "openapi.json")))
@@ -25,6 +26,35 @@ static class Generator
         ["audio"] = "GGenAudio",
         ["video"] = "GGenVideo",
     };
+
+    /// <summary>
+    /// The schemas generated as types, each a partial record whose constructors and conversions are
+    /// hand-written. An input type is mutable and written to requests.
+    /// </summary>
+    static readonly (string Schema, string Type, bool Input, string? Doc)[] SchemaTypes =
+    [
+        ("Health", "GGenHealth", false, "The state of the server."),
+        ("HealthDevice", "GGenHealthDevice", false, "A device of the session's backend."),
+        ("LoadedSession", "GGenLoadedSession", false, "The model configuration a session holds."),
+        ("LogRecord", "GGenLogRecord", false, null),
+        ("MediaRef", "GGenMedia", true,
+            "An input file: <see cref=\"Path\"/> in a request. The request of a result has <see cref=\"Upload\"/>, the uploaded content the session ran with, in its place."),
+        ("GuideMedia", "GGenGuideMedia", true, "An input file placed at a frame."),
+        ("VideoInput", "GGenVideoInput", true,
+            "A WebM file (<see cref=\"File\"/>), or <see cref=\"Frames\"/> with their frame rate and an optional audio track."),
+    ];
+
+    /// <summary>The property that holds a <c>oneOf</c> branch that is a <c>$ref</c>, by the schema it refers to.</summary>
+    static readonly Dictionary<string, string> RefBranchNames = new() { ["MediaRef"] = "File" };
+
+    static readonly Dictionary<string, string> PropertyDocs = new()
+    {
+        ["LoadedSession.variant"] = "Null for the family's default variant.",
+        ["MediaRef.path"] = "A file, made absolute against the current directory when the request is written.",
+        ["GuideMedia.path"] = "A file, made absolute against the current directory when the request is written.",
+    };
+
+    static readonly string[] BackendValues = ["cuda", "rocm", "vulkan", "metal", "cpu"];
 
     /// <summary>
     /// The value of each <c>GGenErrorCode</c> is its index here, so that a caller compiled
@@ -97,6 +127,11 @@ static class Generator
             b.Append($"        \"{code}\" => GGenErrorCode.{Pascal(code.ToLowerInvariant(), '_')},\n");
         }
         b.Append("        _ => GGenErrorCode.Internal,\n    };\n}\n");
+
+        foreach (var (schema, type, input, doc) in SchemaTypes)
+        {
+            WriteSchemaType(b, schema, type, input, doc, schemas);
+        }
 
         var kinds = schemas.GetProperty("JobRequest").GetProperty("discriminator").GetProperty("mapping").EnumerateObject()
             .Where(p => p.Name != "fetch")
@@ -386,20 +421,182 @@ static class Generator
                 return new("bool", "WriteBoolean", "Bool");
             case "array":
                 var items = s.GetProperty("items");
-                if (items.TryGetProperty("$ref", out var r))
+                if (items.TryGetProperty("$ref", out var r) && TypeOf(RefName(r.GetString()!)) is { } item)
                 {
-                    return RefName(r.GetString()!) switch
-                    {
-                        "MediaRef" => new("", "", "", "GGenMedia"),
-                        "GuideMedia" => new("", "", "", "GGenGuideMedia"),
-                        "VideoInput" => new("", "", "", "GGenVideoInput"),
-                        _ => throw new InvalidOperationException($"{path}: unsupported schema"),
-                    };
+                    return new("", "", "", item);
                 }
                 throw new InvalidOperationException($"{path}: unsupported schema");
             default:
                 throw new InvalidOperationException($"{path}: unsupported schema");
         }
+    }
+
+    static string? TypeOf(string schema) => SchemaTypes.FirstOrDefault(t => t.Schema == schema).Type;
+
+    /// <summary>A property of a generated schema type: <see cref="Read"/> reads it from <c>e</c>, <see cref="Write"/> writes it to <c>w</c>.</summary>
+    record Property(string Key, string Name, string Type, bool Nullable, string Read, string Write, string? Doc);
+
+    /// <summary>
+    /// Writes the record of <paramref name="schema"/>. A <c>oneOf</c> of objects becomes one record with
+    /// each branch's properties nullable; a branch that is a <c>$ref</c> is a property, written in place
+    /// of the object when set.
+    /// </summary>
+    static void WriteSchemaType(StringBuilder b, string schema, string type, bool input, string? doc, JsonElement schemas)
+    {
+        var s = schemas.GetProperty(schema);
+        var required = Required(s);
+        var properties = Sorted(s.TryGetProperty("properties", out var p) ? p : default)
+            .Select(q => ReadProperty(schema, q.Name, q.Value, required.Contains(q.Name), input, schemas))
+            .ToList();
+        Property? inline = null;
+        var discriminators = new List<string>();
+        foreach (var branch in s.TryGetProperty("oneOf", out var oneOf) ? oneOf.EnumerateArray().ToList() : [])
+        {
+            if (branch.TryGetProperty("$ref", out var r))
+            {
+                var target = RefName(r.GetString()!);
+                if (inline != null || !RefBranchNames.TryGetValue(target, out var name) || TypeOf(target) is not { } t)
+                {
+                    throw new InvalidOperationException($"{schema}: unsupported oneOf branch {target}");
+                }
+                inline = new(name, name, $"{t}?", true, $"{t}.Read(e)", $"{name}.Write(w);", Doc(branch));
+                continue;
+            }
+            foreach (var q in Sorted(branch.TryGetProperty("properties", out var bp) ? bp : default))
+            {
+                if (properties.Any(x => x.Key == q.Name))
+                {
+                    throw new InvalidOperationException($"{schema}: {q.Name} in more than one oneOf branch");
+                }
+                properties.Add(ReadProperty(schema, q.Name, q.Value, false, input, schemas));
+            }
+            discriminators.AddRange(Required(branch));
+        }
+        properties = [.. properties.OrderBy(x => x.Key, StringComparer.Ordinal)];
+
+        var summary = doc ?? Doc(s) ?? throw new InvalidOperationException($"{schema}: no doc");
+        b.Append($"\n/// <summary>{summary}</summary>\npublic sealed partial record {type}\n{{\n");
+        var accessor = input ? "set" : "init";
+        foreach (var x in inline is null ? properties : [inline, .. properties])
+        {
+            if (x.Doc != null)
+            {
+                b.Append($"    /// <summary>{x.Doc}</summary>\n");
+            }
+            var init = x.Nullable ? "" : x.Type == "string" ? " = \"\";" : x.Type.StartsWith("IReadOnlyList<", StringComparison.Ordinal) || x.Type.StartsWith("List<", StringComparison.Ordinal) ? " = [];" : "";
+            b.Append($"    public {x.Type} {x.Name} {{ get; {accessor}; }}{init}\n\n");
+        }
+
+        if (input)
+        {
+            b.Append("    internal void Write(Utf8JsonWriter w)\n    {\n");
+            if (inline != null)
+            {
+                b.Append($"        if ({inline.Name} != null)\n        {{\n            {inline.Write}\n            return;\n        }}\n");
+            }
+            b.Append("        w.WriteStartObject();\n");
+            foreach (var x in properties)
+            {
+                var write = x.Write.Replace("\n", x.Nullable ? "\n            " : "\n        ");
+                b.Append(x.Nullable ? $"        if ({x.Name} != null)\n        {{\n            {write}\n        }}\n" : $"        {write}\n");
+            }
+            b.Append("        w.WriteEndObject();\n    }\n\n");
+        }
+
+        string Fields(string indent) => string.Concat(properties.Select(x => $"{indent}{x.Name} = {x.Read},\n"));
+        if (inline != null)
+        {
+            if (discriminators.Count == 0)
+            {
+                throw new InvalidOperationException($"{schema}: no required key tells the branches apart");
+            }
+            var test = string.Join(" || ", discriminators.Distinct().Select(k => $"Json.TryGet(e, \"{k}\", out _)"));
+            b.Append($"    internal static {type} Read(JsonElement e)\n    {{\n        if (!({test}))\n        {{\n");
+            b.Append($"            return new() {{ {inline.Name} = {inline.Read} }};\n        }}\n");
+            b.Append($"        return new()\n        {{\n{Fields("            ")}        }};\n    }}\n}}\n");
+        }
+        else
+        {
+            b.Append($"    internal static {type} Read(JsonElement e) => new()\n    {{\n{Fields("        ")}    }};\n}}\n");
+        }
+    }
+
+    static HashSet<string> Required(JsonElement s) =>
+        s.TryGetProperty("required", out var r) ? r.EnumerateArray().Select(k => k.GetString()!).ToHashSet() : [];
+
+    static Property ReadProperty(string schema, string key, JsonElement s, bool required, bool input, JsonElement schemas)
+    {
+        var path = $"{schema}.{key}";
+        var name = Pascal(key, '_');
+        var doc = PropertyDocs.TryGetValue(path, out var d) ? d : Doc(s);
+        var nullable = !required;
+        while (true)
+        {
+            if (s.TryGetProperty("oneOf", out var oneOf))
+            {
+                var branches = oneOf.EnumerateArray().Where(x => !(x.TryGetProperty("type", out var t) && t.GetString() == "null")).ToList();
+                if (branches.Count != 1 || branches.Count == oneOf.GetArrayLength())
+                {
+                    throw new InvalidOperationException($"{path}: unsupported oneOf");
+                }
+                nullable = true;
+                s = branches[0];
+            }
+            else if (s.TryGetProperty("$ref", out var r) && TypeOf(RefName(r.GetString()!)) is null)
+            {
+                s = schemas.GetProperty(RefName(r.GetString()!));
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        if (s.TryGetProperty("$ref", out var reference))
+        {
+            var t = TypeOf(RefName(reference.GetString()!))!;
+            if (!nullable)
+            {
+                throw new InvalidOperationException($"{path}: unsupported required object");
+            }
+            return new(key, name, $"{t}?", true, $"Json.Object(e, \"{key}\", {t}.Read)", $"w.WritePropertyName(\"{key}\");\n{name}.Write(w);", doc);
+        }
+        if (s.TryGetProperty("enum", out var values)
+            && values.EnumerateArray().Select(v => v.GetString()).OrderBy(v => v).SequenceEqual(BackendValues.OrderBy(v => v)))
+        {
+            if (input)
+            {
+                throw new InvalidOperationException($"{path}: unsupported backend in an input");
+            }
+            var parse = $"Backends.Parse(Json.OptString(e, \"{key}\"))";
+            return new(key, name, nullable ? "GGenBackend?" : "GGenBackend", nullable, nullable ? parse : $"{parse} ?? GGenBackend.Cpu", "", doc);
+        }
+        var field = Field(path, s);
+        if (field.Item is not null)
+        {
+            var list = input ? $"List<{field.Item}>" : $"IReadOnlyList<{field.Item}>";
+            return new(key, name, nullable ? $"{list}?" : list, nullable,
+                $"Json.{(nullable ? "OptList" : "List")}(e, \"{key}\", {field.Item}.Read)",
+                $"Json.List(w, \"{key}\", {name}, (w, x) => x.Write(w));", doc);
+        }
+        var value = field.Type == "string" || !nullable ? name : $"{name}.Value";
+        if (key == "path" && field.Type == "string")
+        {
+            value = $"System.IO.Path.GetFullPath({value})";
+        }
+        return new(key, name, nullable ? $"{field.Type}?" : field.Type, nullable,
+            $"Json.{(nullable ? "Opt" : "")}{field.Reader}(e, \"{key}\")",
+            $"w.{field.Writer}(\"{key}\", {value});", doc);
+    }
+
+    static string? Doc(JsonElement s)
+    {
+        if (!s.TryGetProperty("description", out var d))
+        {
+            return null;
+        }
+        var text = d.GetString()!.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+        return Regex.Replace(text, "`([^`]*)`", "<c>$1</c>");
     }
 
     static IEnumerable<JsonProperty> Sorted(JsonElement s) =>

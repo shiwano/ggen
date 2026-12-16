@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace GGen;
 
 /// <summary>The options that <see cref="GGenOptions"/> and <see cref="GGenServeOptions"/> share: the binary and a local server.</summary>
@@ -412,7 +410,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
                         options.Progress?.Report(new GGenProgress(Json.String(e, "status"), Json.OptInt(e, "queuePosition"), Json.OptDouble(e, "fraction")));
                         break;
                     case "log" when Json.TryGet(e, "record", out var record):
-                        options.Log?.Report(Errors.ReadRecord(record));
+                        options.Log?.Report(GGenLogRecord.Read(record));
                         break;
                     case "succeeded":
                         var outputs = new SortedDictionary<string, GGenOutput>(StringComparer.Ordinal);
@@ -457,21 +455,3 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     /// <summary>Ends the process's input, so that it cancels its jobs and exits, without waiting.</summary>
     public void Dispose() => _session.End();
 }
-
-/// <summary>The state of the server.</summary>
-public sealed record GGenHealth(string Status, string Version, GGenBackend Backend, int Device, IReadOnlyList<GGenHealthDevice> Devices, GGenLoadedSession? Loaded)
-{
-    internal static GGenHealth Read(JsonElement e) => new(
-        Json.String(e, "status"),
-        Json.String(e, "version"),
-        Backends.Parse(Json.OptString(e, "backend")) ?? GGenBackend.Cpu,
-        Json.Int(e, "device"),
-        Json.List(e, "devices", d => new GGenHealthDevice(Json.Int(d, "index"), Json.String(d, "name"), Json.Long(d, "memoryFree"), Json.Long(d, "memoryTotal"))),
-        Json.Object(e, "loaded", l => new GGenLoadedSession(Json.String(l, "family"), Json.OptString(l, "variant"), Json.String(l, "configId"))));
-}
-
-/// <summary>A device of the session's backend. Memory is in bytes.</summary>
-public sealed record GGenHealthDevice(int Index, string Name, long MemoryFree, long MemoryTotal);
-
-/// <summary>The model configuration a session holds. <c>Variant</c> is null for the family's default variant.</summary>
-public sealed record GGenLoadedSession(string Family, string? Variant, string ConfigId);

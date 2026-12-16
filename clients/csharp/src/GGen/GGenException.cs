@@ -1,8 +1,5 @@
 namespace GGen;
 
-/// <summary>One line of a job log.</summary>
-public sealed record GGenLogRecord(string Level, string Message);
-
 /// <summary>
 /// Every failure of this package but a cancellation through a <see cref="CancellationToken"/>,
 /// which is an <see cref="OperationCanceledException"/>.

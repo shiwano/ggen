@@ -80,9 +80,7 @@ public sealed class GGenRawRequest : GGenRequest<GGenRawResult>
         switch (value)
         {
             case JsonValue v when v.TryGetValue<string>(out var path):
-                w.WriteStartObject();
-                GGenMedia.WriteFields(w, path, null);
-                w.WriteEndObject();
+                new GGenMedia(path).Write(w);
                 break;
             case JsonArray items:
                 w.WriteStartArray();
