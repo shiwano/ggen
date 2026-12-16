@@ -11,8 +11,16 @@ import zlib
 from datetime import datetime
 from pathlib import Path
 
-from client import (MEDIA_TYPES, MODEL_DIR, TERMINAL, cuda_gpu_id, memory,
-                    reserve_cuda_memory, server, upload_id)
+from client import (
+    MEDIA_TYPES,
+    MODEL_DIR,
+    TERMINAL,
+    cuda_gpu_id,
+    memory,
+    reserve_cuda_memory,
+    server,
+    upload_id,
+)
 from compare import compare_sessions, mismatches
 
 ROOT = Path(__file__).resolve().parent
@@ -40,12 +48,19 @@ def uploads(value):
 
 def select(names):
     root = ROOT / "cases"
-    cases = sorted(path.relative_to(root).with_suffix("").as_posix() for path in root.glob("*/*.json"))
+    cases = sorted(
+        path.relative_to(root).with_suffix("").as_posix()
+        for path in root.glob("*/*.json")
+    )
     cases.append(CROSS_ENGINE)
     if not names:
         return cases
     chosen = [case for case in cases if case in names or case.split("/")[0] in names]
-    missing = [name for name in names if not any(name in (case, case.split("/")[0]) for case in cases)]
+    missing = [
+        name
+        for name in names
+        if not any(name in (case, case.split("/")[0]) for case in cases)
+    ]
     if missing:
         raise SystemExit(f"unknown case: {', '.join(missing)}")
     return chosen
@@ -70,19 +85,30 @@ def fraction_problems(timeline, audio):
             previous, highest = status, None
         if fraction is None:
             continue
-        if highest is not None and fraction < highest and f"{status} decreases" not in problems:
+        if (
+            highest is not None
+            and fraction < highest
+            and f"{status} decreases" not in problems
+        ):
             problems.append(f"{status} decreases")
         highest = max(fraction, highest or 0)
-    running = [(at, fraction) for at, status, fraction in timeline if status == "running"]
+    running = [
+        (at, fraction) for at, status, fraction in timeline if status == "running"
+    ]
     if not running:
         return problems
     start = running[0][0]
     end = next((at for at, status, _ in timeline if status in TERMINAL), running[-1][0])
     if not audio and all(fraction is None for _, fraction in running):
         problems.append("running stays null")
-    early = next((at for at, fraction in running if fraction is not None and fraction > 0.95), None)
+    early = next(
+        (at for at, fraction in running if fraction is not None and fraction > 0.95),
+        None,
+    )
     if early is not None and end > start and (early - start) / (end - start) < 0.5:
-        problems.append(f"running passes 0.95 at {(early - start) / (end - start):.0%} of its time")
+        problems.append(
+            f"running passes 0.95 at {(early - start) / (end - start):.0%} of its time"
+        )
     return problems
 
 
@@ -113,13 +139,22 @@ def submit(client, request, media, out):
             file = out / (name + EXTENSIONS[output["mediaType"]])
         file.write_bytes(data)
         outputs.setdefault(name, []).append(file)
-    return {"outputs": outputs, "seconds": seconds(job, "createdAt", "finishedAt"), "timeline": timeline}
+    return {
+        "outputs": outputs,
+        "seconds": seconds(job, "createdAt", "finishedAt"),
+        "timeline": timeline,
+    }
 
 
 def execute(binary, args, request, media, out):
-    with server(binary, args.backend, args.model_dir) as client, memory(client.pid, args.backend) as peak:
+    with (
+        server(binary, args.backend, args.model_dir) as client,
+        memory(client.pid, args.backend) as peak,
+    ):
         result = submit(client, request, media, out)
-    result["peak"] = peak.get("deviceUsedBytes" if args.backend == "cuda" else "rssBytes")
+    result["peak"] = peak.get(
+        "deviceUsedBytes" if args.backend == "cuda" else "rssBytes"
+    )
     return result
 
 
@@ -127,8 +162,8 @@ def png_pixels(path):
     data = path.read_bytes()
     pos, chunks, header = 8, [], None
     while pos < len(data):
-        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
-        body = data[pos + 8:pos + 8 + length]
+        length, kind = struct.unpack(">I4s", data[pos : pos + 8])
+        body = data[pos + 8 : pos + 8 + length]
         if kind == b"IHDR":
             header = struct.unpack(">IIBBBBB", body)
         elif kind == b"IDAT":
@@ -145,7 +180,7 @@ def png_pixels(path):
     previous = bytearray(stride)
     for y in range(height):
         kind = raw[y * (stride + 1)]
-        line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        line = bytearray(raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)])
         for x in range(stride):
             left = line[x - channels] if x >= channels else 0
             up = previous[x]
@@ -159,8 +194,11 @@ def png_pixels(path):
             elif kind == 4:
                 p = left + up - corner
                 pa, pb, pc = abs(p - left), abs(p - up), abs(p - corner)
-                line[x] = (line[x] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 255
-        pixels[y * stride:(y + 1) * stride] = line
+                line[x] = (
+                    line[x]
+                    + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)
+                ) & 255
+        pixels[y * stride : (y + 1) * stride] = line
         previous = line
     return (width, height, channels), pixels
 
@@ -171,14 +209,17 @@ def psnr(a, b):
     if shape_a != shape_b:
         return None
     error = sum((x - y) ** 2 for x, y in zip(pixels_a, pixels_b)) / len(pixels_a)
-    return math.inf if error == 0 else 10 * math.log10(255 ** 2 / error)
+    return math.inf if error == 0 else 10 * math.log10(255**2 / error)
 
 
 def snr(a, b):
     def samples(path):
         with wave.open(str(path)) as reader:
             frames = reader.readframes(reader.getnframes())
-            return (reader.getnchannels(), reader.getframerate()), struct.unpack(f"<{len(frames) // 2}h", frames)
+            return (reader.getnchannels(), reader.getframerate()), struct.unpack(
+                f"<{len(frames) // 2}h", frames
+            )
+
     shape_a, base = samples(a)
     shape_b, head = samples(b)
     if shape_a != shape_b or len(base) != len(head):
@@ -197,22 +238,37 @@ def compare(base, head):
         return f"{len(base)} → {len(head)} items"
     if all(digest(a) == digest(b) for a, b in zip(base, head)):
         return "identical"
+    if any(a.suffix != b.suffix for a, b in zip(base, head)):
+        return f"{base[0].suffix[1:]} → {head[0].suffix[1:]}"
     if base[0].suffix == ".png":
         values = [psnr(a, b) for a, b in zip(base, head)]
         finite = [v for v in values if v is not None and math.isfinite(v)]
         if any(v is None for v in values):
             return "size differs"
         text = f"PSNR {min(finite):.1f} dB" if finite else "identical pixels"
-        return text + (f" (mean {sum(finite) / len(finite):.1f})" if len(finite) > 1 else "")
-    value = snr(base[0], head[0])
-    return "length differs" if value is None else f"SNR {value:.1f} dB"
+        return text + (
+            f" (mean {sum(finite) / len(finite):.1f})" if len(finite) > 1 else ""
+        )
+    if base[0].suffix == ".wav":
+        value = snr(base[0], head[0])
+        return "length differs" if value is None else f"SNR {value:.1f} dB"
+    sizes = lambda files: sum(path.stat().st_size for path in files)
+    return f"bytes differ ({sizes(base)} → {sizes(head)} B)"
 
 
 def environment(backend):
     if backend != "cuda":
         return backend
-    query = subprocess.run(["nvidia-smi", f"--id={cuda_gpu_id()}", "--query-gpu=name,driver_version", "--format=csv,noheader"],
-                           capture_output=True, text=True)
+    query = subprocess.run(
+        [
+            "nvidia-smi",
+            f"--id={cuda_gpu_id()}",
+            "--query-gpu=name,driver_version",
+            "--format=csv,noheader",
+        ],
+        capture_output=True,
+        text=True,
+    )
     header = subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout
     found = re.search(r"CUDA (?:UMD )?Version: (\S+)", header)
     cuda = found.group(1) if found else "?"
@@ -221,40 +277,85 @@ def environment(backend):
 
 
 def amount(value, unit=""):
-    return "—" if value is None else f"{value:.0f}{unit}" if unit == "s" else f"{value / 2**30:.1f}{unit}"
+    return (
+        "—"
+        if value is None
+        else f"{value:.0f}{unit}"
+        if unit == "s"
+        else f"{value / 2**30:.1f}{unit}"
+    )
 
 
 def cross_engine(args, binaries, media):
-    audio, image = (json.loads((ROOT / "cases" / family / "generate.json").read_text())
-                   for family in ("stable_audio", "krea2"))
-    files = [media[key] for key in sorted({key for request in (audio, image) for key in uploads(request["inputs"])})]
+    audio, image = (
+        json.loads((ROOT / "cases" / family / "generate.json").read_text())
+        for family in ("stable_audio", "krea2")
+    )
+    files = [
+        media[key]
+        for key in sorted(
+            {key for request in (audio, image) for key in uploads(request["inputs"])}
+        )
+    ]
     peak_key = "deviceUsedBytes" if args.backend == "cuda" else "rssBytes"
     peak_label = "peak VRAM (device)" if args.backend == "cuda" else "peak RSS"
-    rows = [f"### {CROSS_ENGINE}", "",
-            f"| build | job | SHA-256 vs fresh | free VRAM after drop | {peak_label} | fresh peak |",
-            "|---|---|---|---|---|---|"]
+    rows = [
+        f"### {CROSS_ENGINE}",
+        "",
+        f"| build | job | SHA-256 vs fresh | free VRAM after drop | {peak_label} | fresh peak |",
+        "|---|---|---|---|---|---|",
+    ]
     failed = False
     for label, binary in binaries:
         out = args.out / CROSS_ENGINE / label
         out.mkdir(parents=True, exist_ok=True)
         print(f"{CROSS_ENGINE} {label}", flush=True)
         try:
-            result = compare_sessions(binary, args.backend, args.model_dir, audio, image, files, out / "runs.json")
-        except (RuntimeError, OSError, SystemExit, AssertionError, subprocess.TimeoutExpired) as error:
+            result = compare_sessions(
+                binary,
+                args.backend,
+                args.model_dir,
+                audio,
+                image,
+                files,
+                out / "runs.json",
+            )
+        except (
+            RuntimeError,
+            OSError,
+            SystemExit,
+            AssertionError,
+            subprocess.TimeoutExpired,
+        ) as error:
             (out / "failure.log").write_text(str(error))
-            rows.append(f"| {label} | failed | [log]({CROSS_ENGINE}/{label}/failure.log) | — | — | — |")
+            rows.append(
+                f"| {label} | failed | [log]({CROSS_ENGINE}/{label}/failure.log) | — | — | — |"
+            )
             failed = True
             continue
         errors = mismatches(result)
         failed |= bool(errors)
-        for phase, family, fresh in (("switch", "krea2", "fresh_switch"), ("restored", "stable_audio", "fresh")):
+        for phase, family, fresh in (
+            ("switch", "krea2", "fresh_switch"),
+            ("restored", "stable_audio", "fresh"),
+        ):
             run = result[phase]
-            free = next((int(match[1]) for line in run["vram"]
-                         if (match := re.search(r"^VRAM after_drop .*?freeBytes=(\d+)", line))), None)
+            free = next(
+                (
+                    int(match[1])
+                    for line in run["vram"]
+                    if (
+                        match := re.search(r"^VRAM after_drop .*?freeBytes=(\d+)", line)
+                    )
+                ),
+                None,
+            )
             verdict = "differs" if phase in errors else "identical"
             peak = amount(run["peakMemory"].get(peak_key), " GiB")
             baseline = amount(result[fresh]["peakMemory"].get(peak_key), " GiB")
-            rows.append(f"| {label} | {family} | {verdict} | {amount(free, ' GiB')} | {peak} | {baseline} |")
+            rows.append(
+                f"| {label} | {family} | {verdict} | {amount(free, ' GiB')} | {peak} | {baseline} |"
+            )
         if errors:
             rows.append(f"| {label} | failed | {', '.join(errors)} | — | — | — |")
     return rows, failed
@@ -274,7 +375,9 @@ def main():
     args = parser.parse_args()
     args.model_dir = args.model_dir or [MODEL_DIR]
     if args.reserve_mib < 0 or (args.reserve_mib and args.backend != "cuda"):
-        parser.error("--reserve-mib requires a nonnegative size and CUDA for nonzero sizes")
+        parser.error(
+            "--reserve-mib requires a nonnegative size and CUDA for nonzero sizes"
+        )
     cases = select(args.case)
     with reserve_cuda_memory(args.reserve_mib * 1024**2):
         run_cases(args, cases)
@@ -298,9 +401,15 @@ def run_cases(args, cases):
         for label, binary in binaries:
             print(f"{name} {label}", flush=True)
             runs[label] = execute(binary, args, request, media, args.out / name / label)
-        new = runs["base"].get("error", {}).get("code") == "UNSUPPORTED" and "error" not in runs["head"]
-        errors = [f"{label}: {run['error']['message']}" for label, run in runs.items()
-                  if "error" in run and not (new and label == "base")]
+        new = (
+            runs["base"].get("error", {}).get("code") == "UNSUPPORTED"
+            and "error" not in runs["head"]
+        )
+        errors = [
+            f"{label}: {run['error']['message']}"
+            for label, run in runs.items()
+            if "error" in run and not (new and label == "base")
+        ]
         if errors:
             failed = True
             rows.append(f"| {name} | — | failed ({'; '.join(errors)}) | | |")
@@ -314,23 +423,56 @@ def run_cases(args, cases):
         if problems:
             fractions.append(f"| {name} | {'; '.join(problems)} |")
         if new:
-            rows.append(f"| {name} | {', '.join(head['outputs'])} | new in {args.head_label} "
-                        f"| {amount(head['seconds'], 's')} | {amount(head['peak'], ' GiB')} |")
+            rows.append(
+                f"| {name} | {', '.join(head['outputs'])} | new in {args.head_label} "
+                f"| {amount(head['seconds'], 's')} | {amount(head['peak'], ' GiB')} |"
+            )
             continue
-        for i, output in enumerate(base["outputs"]):
-            result = compare(base["outputs"][output], head["outputs"].get(output, []))
-            time_cell = f"{amount(base['seconds'], 's')} → {amount(head['seconds'], 's')}" if i == 0 else ""
-            memory_cell = f"{amount(base['peak'], ' GiB')} → {amount(head['peak'], ' GiB')}" if i == 0 else ""
-            rows.append(f"| {name if i == 0 else ''} | {output} | {result} | {time_cell} | {memory_cell} |")
+        names = [
+            *base["outputs"],
+            *(output for output in head["outputs"] if output not in base["outputs"]),
+        ]
+        for i, output in enumerate(names):
+            result = compare(
+                base["outputs"].get(output, []), head["outputs"].get(output, [])
+            )
+            time_cell = (
+                f"{amount(base['seconds'], 's')} → {amount(head['seconds'], 's')}"
+                if i == 0
+                else ""
+            )
+            memory_cell = (
+                f"{amount(base['peak'], ' GiB')} → {amount(head['peak'], ' GiB')}"
+                if i == 0
+                else ""
+            )
+            rows.append(
+                f"| {name if i == 0 else ''} | {output} | {result} | {time_cell} | {memory_cell} |"
+            )
     label = "peak VRAM (device)" if args.backend == "cuda" else "peak RSS"
     report = [f"{args.base_label} → {args.head_label}, {environment(args.backend)}"]
     if args.reserve_mib:
         report.append(f"Reserved CUDA memory: {args.reserve_mib} MiB")
     if rows:
-        report.extend(["", f"| case | output | {args.base_label} → {args.head_label} | time | {label} |",
-                       "|---|---|---|---|---|", *rows])
+        report.extend(
+            [
+                "",
+                f"| case | output | {args.base_label} → {args.head_label} | time | {label} |",
+                "|---|---|---|---|---|",
+                *rows,
+            ]
+        )
     if fractions:
-        report.extend(["", f"Fraction of {args.head_label}:", "", "| case | problem |", "|---|---|", *fractions])
+        report.extend(
+            [
+                "",
+                f"Fraction of {args.head_label}:",
+                "",
+                "| case | problem |",
+                "|---|---|",
+                *fractions,
+            ]
+        )
     report.extend(sections)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "report.md").write_text("\n".join(report) + "\n")
