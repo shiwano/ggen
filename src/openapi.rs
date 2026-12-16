@@ -1,4 +1,5 @@
 use crate::error::Code;
+use crate::operations::{VIDEO_FPS, VIDEO_ITEMS};
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
 
@@ -292,8 +293,8 @@ fn field(definition: &Value) -> Value {
             let fps = definition["fps"].as_str().unwrap_or("integer");
             json!({
                 "type": "array",
-                "minItems": 0,
-                "maxItems": 3,
+                "minItems": VIDEO_ITEMS.start(),
+                "maxItems": VIDEO_ITEMS.end(),
                 "items": {"oneOf": [
                     {
                         "$ref": "#/components/schemas/MediaRef",
@@ -305,7 +306,7 @@ fn field(definition: &Value) -> Value {
                         "additionalProperties": false,
                         "required": ["fps", "frames"],
                         "properties": {
-                            "fps": {"type": fps, "minimum": 1, "maximum": 240},
+                            "fps": {"type": fps, "minimum": VIDEO_FPS.start(), "maximum": VIDEO_FPS.end()},
                             "frames": {"type": "array", "minItems": 1, "items": media},
                             "audio": media,
                         },

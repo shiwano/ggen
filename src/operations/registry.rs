@@ -1,6 +1,7 @@
 use crate::error::{Code, Error};
 use serde_json::{Value, json};
 use std::{
+    ops::RangeInclusive,
     path::{Component, Path, PathBuf},
     sync::LazyLock,
 };
@@ -194,6 +195,9 @@ fn component(
 }
 
 pub const FETCH: &str = "fetch";
+
+pub const VIDEO_ITEMS: RangeInclusive<u64> = 0..=3;
+pub const VIDEO_FPS: RangeInclusive<u64> = 1..=240;
 
 pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'static str])> {
     let video = operation["operation"]
@@ -432,18 +436,26 @@ pub fn validate_with(
                         && items.iter().all(|item| item["upload"].as_str().is_some())
                 }),
                 Some("video[]") => value.as_array().is_some_and(|videos| {
-                    videos.len() >= definition["minItems"].as_u64().unwrap_or(0) as usize
-                        && videos.len() <= definition["maxItems"].as_u64().unwrap_or(3) as usize
+                    videos.len()
+                        >= definition["minItems"]
+                            .as_u64()
+                            .unwrap_or(*VIDEO_ITEMS.start()) as usize
+                        && videos.len()
+                            <= definition["maxItems"]
+                                .as_u64()
+                                .unwrap_or(*VIDEO_ITEMS.end())
+                                as usize
                         && videos.iter().all(|v| {
                             (v["upload"].is_string() && v.as_object().is_some_and(|v| v.len() == 1))
                                 || (if definition["fps"] == "number" {
-                                    v["fps"]
-                                        .as_f64()
-                                        .is_some_and(|fps| (1.0..=240.0).contains(&fps))
+                                    v["fps"].as_f64().is_some_and(|fps| {
+                                        (*VIDEO_FPS.start() as f64..=*VIDEO_FPS.end() as f64)
+                                            .contains(&fps)
+                                    })
                                 } else {
                                     v["fps"]
-                                        .as_i64()
-                                        .is_some_and(|fps| (1..=240).contains(&fps))
+                                        .as_u64()
+                                        .is_some_and(|fps| VIDEO_FPS.contains(&fps))
                                 }) && v["frames"].as_array().is_some_and(|frames| {
                                     !frames.is_empty()
                                         && frames.iter().all(|frame| frame["upload"].is_string())

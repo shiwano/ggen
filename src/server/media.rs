@@ -2,6 +2,7 @@ use super::uploads::{Upload, Uploads};
 use crate::{
     codec::{read_png, read_wav, webm, write_png},
     error::Error,
+    operations::VIDEO_FPS,
 };
 use serde_json::{Value, json};
 use std::{
@@ -66,7 +67,7 @@ fn decode_webm(path: &Path, directory: &Path) -> Result<(Value, (u32, u32)), Err
         Ok(())
     })?;
     let fps = decoded.fps;
-    if !(1.0..=240.0).contains(&fps) {
+    if !(*VIDEO_FPS.start() as f64..=*VIDEO_FPS.end() as f64).contains(&fps) {
         return Err(Error::invalid(format!(
             "frame rate {} is out of range",
             decoded.fps
