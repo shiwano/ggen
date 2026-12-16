@@ -506,6 +506,21 @@ TEST("a probe whose path has a space runs without arguments", "posix") {
   CHECK_EQ(devices[0].backend, std::string("cpu"));
 }
 
+TEST("a device list that is not valid is BINARY_UNAVAILABLE", "posix") {
+  support::TempDir dir("devices");
+  auto probe = dir / "probe";
+  for (const std::string printed : {"not json", R"({"devices":[{"backend":1,"index":0,"name":"x"}]})", "{}"}) {
+    support::write_script(probe, "#!/bin/sh\necho '" + printed + "'\n");
+    std::string code;
+    try {
+      detail::probe_devices(probe);
+    } catch (const ggen::GGenError& e) {
+      code = e.code();
+    }
+    CHECK_EQ(code, std::string("BINARY_UNAVAILABLE"));
+  }
+}
+
 TEST("a saved manifest with invalid UTF-8 is unreadable", "posix") {
   support::TempDir dir("manifest");
   auto entry =

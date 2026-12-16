@@ -199,19 +199,23 @@ void check_version(const fs::path& binary, const std::string& release, std::stop
 }
 
 std::vector<Device> parse_devices(const std::string& text) {
-  auto parsed = json::parse(text);
-  std::vector<Device> devices;
-  for (const auto& d : parsed.at("devices")) {
-    Device device;
-    device.backend = d.at("backend").get<std::string>();
-    device.index = d.at("index").get<int>();
-    device.name = d.at("name").get<std::string>();
-    if (d.contains("memoryTotal") && d["memoryTotal"].is_number()) {
-      device.memory_total = d["memoryTotal"].get<std::int64_t>();
+  try {
+    auto parsed = json::parse(text);
+    std::vector<Device> devices;
+    for (const auto& d : parsed.at("devices")) {
+      Device device;
+      device.backend = d.at("backend").get<std::string>();
+      device.index = d.at("index").get<int>();
+      device.name = d.at("name").get<std::string>();
+      if (d.contains("memoryTotal") && d["memoryTotal"].is_number()) {
+        device.memory_total = d["memoryTotal"].get<std::int64_t>();
+      }
+      devices.push_back(std::move(device));
     }
-    devices.push_back(std::move(device));
+    return devices;
+  } catch (const json::exception& e) {
+    throw unavailable(std::string("the device list is not valid: ") + e.what());
   }
-  return devices;
 }
 
 std::vector<Device> devices_of(const fs::path& binary, std::stop_token stop) {
