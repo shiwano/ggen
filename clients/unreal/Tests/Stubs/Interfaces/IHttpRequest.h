@@ -28,6 +28,8 @@ public:
 	virtual void SetURL(const FString& URL) = 0;
 	virtual void SetVerb(const FString& Verb) = 0;
 	virtual void SetDelegateThreadPolicy(EHttpRequestDelegateThreadPolicy InThreadPolicy) = 0;
+	virtual void SetTimeout(float InTimeoutSecs) = 0;
+	virtual void SetActivityTimeout(float InTimeoutSecs) = 0;
 	virtual bool SetResponseBodyReceiveStream(TSharedRef<FArchive> Stream) = 0;
 	virtual FHttpRequestCompleteDelegate& OnProcessRequestComplete() = 0;
 	virtual bool ProcessRequest() = 0;

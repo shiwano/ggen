@@ -586,7 +586,7 @@ final class Binaries {
     } catch (IllegalArgumentException e) {
       throw new IOException(e.getMessage(), e);
     }
-    try (InputStream body = response.body()) {
+    try (InputStream body = new IdleBody(response.body())) {
       int status = response.statusCode();
       if (status < 200 || status > 299) {
         throw new IOException("HTTP " + status);

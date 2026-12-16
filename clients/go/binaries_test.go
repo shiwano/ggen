@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -499,6 +500,60 @@ func TestThePackageRunsTheServerOfThisTreeAndSharesItsMajorAndMinor(t *testing.T
 	serverPatch, _ := strconv.Atoi(server[2])
 	if !slices.Equal(client[:2], server[:2]) || clientPatch < serverPatch {
 		t.Fatalf("Version %s must keep the major and minor of ServerVersion %s and a patch not below it", Version, ServerVersion)
+	}
+}
+
+func TestABodyFailsOnlyWhenItSendsNothingForTheIdleTimeout(t *testing.T) {
+	defer func(previous time.Duration) { bodyIdleTimeout = previous }(bodyIdleTimeout)
+	bodyIdleTimeout = 300 * time.Millisecond
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for range 8 {
+			_, _ = w.Write([]byte("x"))
+			w.(http.Flusher).Flush()
+			select {
+			case <-time.After(100 * time.Millisecond):
+			case <-r.Context().Done():
+				return
+			}
+		}
+		if r.URL.Path == "/stall" {
+			<-r.Context().Done()
+		}
+	}))
+	defer server.Close()
+	var body []byte
+	err := httpGet(context.Background(), server.URL+"/trickle", func(r io.Reader) (err error) {
+		body, err = io.ReadAll(r)
+		return err
+	})
+	if err != nil || string(body) != "xxxxxxxx" {
+		t.Fatalf("a body slower in total than the idle timeout: %q, %v", body, err)
+	}
+	body = nil
+	err = httpGet(context.Background(), server.URL+"/trickle", func(r io.Reader) error {
+		for {
+			time.Sleep(400 * time.Millisecond)
+			b := make([]byte, 64)
+			n, err := r.Read(b)
+			body = append(body, b[:n]...)
+			if err == io.EOF {
+				return nil
+			} else if err != nil {
+				return err
+			}
+		}
+	})
+	if err != nil || string(body) != "xxxxxxxx" {
+		t.Fatalf("a reader slower between reads than the idle timeout: %q, %v", body, err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err = httpGet(ctx, server.URL+"/stall", func(r io.Reader) error {
+		_, err := io.Copy(io.Discard, r)
+		return err
+	})
+	if err == nil || !strings.Contains(err.Error(), "no data for 300ms") {
+		t.Fatalf("a stalled body: want no data for 300ms, got %v", err)
 	}
 }
 

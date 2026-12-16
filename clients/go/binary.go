@@ -523,9 +523,14 @@ var httpClient = &http.Client{
 	},
 }
 
+// bodyIdleTimeout is how long a read of a response body may wait for data.
+var bodyIdleTimeout = 60 * time.Second
+
 // httpGet passes the body of a successful GET to read, following redirects.
 func httpGet(ctx context.Context, url string, read func(io.Reader) error) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	bodyCtx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	req, err := http.NewRequestWithContext(bodyCtx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
@@ -541,7 +546,26 @@ func httpGet(ctx context.Context, url string, read func(io.Reader) error) error 
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		return fmt.Errorf("HTTP %d", res.StatusCode)
 	}
-	return read(res.Body)
+	idle := fmt.Errorf("no data for %s", bodyIdleTimeout)
+	timer := time.AfterFunc(bodyIdleTimeout, func() { cancel(idle) })
+	timer.Stop()
+	err = read(&idleReader{res.Body, timer})
+	if ctx.Err() == nil && context.Cause(bodyCtx) == idle {
+		return idle
+	}
+	return err
+}
+
+// idleReader runs timer during each read.
+type idleReader struct {
+	r     io.Reader
+	timer *time.Timer
+}
+
+func (r *idleReader) Read(p []byte) (int, error) {
+	r.timer.Reset(bodyIdleTimeout)
+	defer r.timer.Stop()
+	return r.r.Read(p)
 }
 
 func extract(archive, dest string) error {

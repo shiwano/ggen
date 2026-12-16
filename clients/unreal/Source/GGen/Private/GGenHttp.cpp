@@ -6,6 +6,7 @@
 #include "Serialization/Archive.h"
 
 THIRD_PARTY_INCLUDES_START
+#include <chrono>
 #include <condition_variable>
 #include <functional>
 #include <mutex>
@@ -36,6 +37,7 @@ public:
 			Failure = std::current_exception();
 			Changed.notify_all();
 		}
+		LastData = std::chrono::steady_clock::now();
 	}
 
 	void Complete(bool bInConnected, int32 InStatus)
@@ -47,15 +49,28 @@ public:
 		Changed.notify_all();
 	}
 
-	// Waits until the request completes, the sink fails or `Stop` is requested.
-	void Wait(std::stop_token Stop)
+	// Waits until the request completes, the sink fails, `Stop` is requested or no data came for `Idle`; returns
+	// false for the last.
+	bool Wait(std::stop_token Stop, std::chrono::steady_clock::duration Idle)
 	{
 		std::unique_lock Lock(Mutex);
-		Changed.wait(Lock, Stop,
-		             [this]
-		             {
-			             return bDone || Failure;
-		             });
+		LastData = std::chrono::steady_clock::now();
+		while (!Changed.wait_until(Lock, Stop, LastData + Idle,
+		                           [this]
+		                           {
+			                           return bDone || Failure;
+		                           }))
+		{
+			if (Stop.stop_requested())
+			{
+				return true;
+			}
+			if (std::chrono::steady_clock::now() >= LastData + Idle)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// After this, nothing reaches the sink, which may then go away.
@@ -77,7 +92,10 @@ private:
 	bool bDone = false;
 	bool bConnected = false;
 	int32 Status = 0;
+	std::chrono::steady_clock::time_point LastData;
 };
+
+constexpr std::chrono::seconds IdleTimeout(60);
 } // namespace
 
 namespace ggen::detail
@@ -93,6 +111,8 @@ void http_get(const std::string& url, const std::function<void(std::string_view)
 	Request->SetURL(GGenDetail::FromUtf8(url));
 	Request->SetVerb(TEXT("GET"));
 	Request->SetDelegateThreadPolicy(EHttpRequestDelegateThreadPolicy::CompleteOnHttpThread);
+	Request->SetTimeout(0);
+	Request->SetActivityTimeout(0);
 	if (!Request->SetResponseBodyReceiveStream(Transfer))
 	{
 		throw HttpError("the HTTP module cannot stream a response body");
@@ -106,7 +126,7 @@ void http_get(const std::string& url, const std::function<void(std::string_view)
 	{
 		throw HttpError("cannot start a request to " + url);
 	}
-	Transfer->Wait(stop);
+	const bool bActive = Transfer->Wait(stop, IdleTimeout);
 
 	bool bDone;
 	bool bConnected;
@@ -120,6 +140,10 @@ void http_get(const std::string& url, const std::function<void(std::string_view)
 	if (Failure)
 	{
 		std::rethrow_exception(Failure);
+	}
+	if (!bDone && !bActive)
+	{
+		throw HttpError("no data for " + std::to_string(IdleTimeout.count()) + " s");
 	}
 	if (!bDone)
 	{

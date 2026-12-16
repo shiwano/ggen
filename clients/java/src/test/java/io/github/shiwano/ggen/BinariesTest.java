@@ -4,12 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
@@ -31,7 +33,10 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -496,6 +501,72 @@ class BinariesTest {
         "VERSION "
             + GGenVersion.VERSION
             + " must keep the major and minor of SERVER and a patch not below it");
+  }
+
+  @Test
+  void aBodyFailsOnlyWhenItSendsNothingForTheIdleTimeout() throws Exception {
+    Duration previous = IdleBody.timeout;
+    IdleBody.timeout = Duration.ofSeconds(1);
+    CountDownLatch release = new CountDownLatch(1);
+    HttpServer server =
+        HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    ExecutorService handlers = Executors.newCachedThreadPool();
+    server.setExecutor(handlers);
+    server.createContext(
+        "/",
+        exchange -> {
+          exchange.sendResponseHeaders(200, 0);
+          OutputStream out = exchange.getResponseBody();
+          try {
+            for (int i = 0; i < 6; ++i) {
+              out.write('x');
+              out.flush();
+              Thread.sleep(400);
+            }
+            if (exchange.getRequestURI().getPath().equals("/stall")) {
+              release.await(10, TimeUnit.SECONDS);
+            }
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          } catch (IOException e) {
+            // The client went away.
+          }
+          exchange.close();
+        });
+    server.start();
+    String url = "http://127.0.0.1:" + server.getAddress().getPort();
+    try {
+      ByteArrayOutputStream body = new ByteArrayOutputStream();
+      Binaries.httpGet(url + "/trickle", in -> in.transferTo(body));
+      assertEquals("xxxxxx", body.toString(StandardCharsets.UTF_8));
+      ByteArrayOutputStream slow = new ByteArrayOutputStream();
+      Binaries.httpGet(
+          url + "/trickle",
+          in -> {
+            byte[] buffer = new byte[64];
+            for (int n = 0; n >= 0; n = in.read(buffer)) {
+              slow.write(buffer, 0, n);
+              try {
+                Thread.sleep(1500);
+              } catch (InterruptedException e) {
+                throw new AssertionError(e);
+              }
+            }
+          });
+      assertEquals("xxxxxx", slow.toString(StandardCharsets.UTF_8));
+      IOException stalled =
+          assertThrows(
+              IOException.class,
+              () ->
+                  Binaries.httpGet(
+                      url + "/stall", in -> in.transferTo(OutputStream.nullOutputStream())));
+      assertEquals("no data for 1 s", stalled.getMessage());
+    } finally {
+      IdleBody.timeout = previous;
+      release.countDown();
+      server.stop(0);
+      handlers.shutdownNow();
+    }
   }
 
   @Test
