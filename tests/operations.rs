@@ -678,3 +678,28 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
     }
     assert_eq!(checked, 15);
 }
+
+#[test]
+fn operations_of_a_variant_share_component_defaults() {
+    let registry = operations();
+    let operations = registry["operations"].as_array().unwrap();
+    for (i, a) in operations.iter().enumerate() {
+        for b in &operations[i + 1..] {
+            if a["family"] != b["family"] || a["variant"] != b["variant"] {
+                continue;
+            }
+            for (key, component) in a["components"].as_object().unwrap() {
+                let Some(other) = b["components"].get(key) else {
+                    continue;
+                };
+                for field in ["default", "license"] {
+                    assert_eq!(
+                        component[field], other[field],
+                        "{} and {}: components.{key}.{field}",
+                        a["kind"], b["kind"]
+                    );
+                }
+            }
+        }
+    }
+}
