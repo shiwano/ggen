@@ -534,6 +534,35 @@ class GGenTest {
   }
 
   @Test
+  void anEventOfTheWrongTypesFailsWhatWaitsForIt() throws Exception {
+    Assumptions.assumeFalse(Binaries.isWindows(), "a shell script binary");
+    Path unready =
+        scriptBinary(
+            "echo '{\"type\":\"ready\",\"health\":{\"backend\":1}}'\nexec cat >/dev/null\n");
+    expectCode(
+        GGenErrorCode.INTERNAL,
+        () -> GGen.open(new GGenOptions().binaryDir(unready).backend(GGenBackend.CPU)));
+    Path dir =
+        scriptBinary(
+            """
+            echo '{"type":"ready","health":{"backend":"cpu"}}'
+            while read -r line; do
+              id=$(printf '%s' "$line" | sed 's/.*"id":"\\([^"]*\\)".*/\\1/')
+              case "$line" in
+                *'"type":"health"'*) echo "{\\"type\\":\\"health\\",\\"id\\":\\"$id\\",\\"health\\":1}" ;;
+                *'"type":"submit"'*) echo "{\\"type\\":\\"failed\\",\\"id\\":\\"$id\\",\\"log\\":[1]}" ;;
+              esac
+            done
+            """);
+    try (GGen g =
+        GGen.open(new GGenOptions().binaryDir(dir).backend(GGenBackend.CPU).download(false))) {
+      expectCode(GGenErrorCode.INTERNAL, g::health);
+      expectCode(GGenErrorCode.INTERNAL, () -> g.generate(rain(), new GGenJobOptions().id("log")));
+      expectCode(GGenErrorCode.INTERNAL, () -> g.generate(rain(), new GGenJobOptions().id("log")));
+    }
+  }
+
+  @Test
   void anInterruptedStartEndsTheProcess() throws Exception {
     Assumptions.assumeFalse(Binaries.isWindows(), "a shell script binary");
     Path pidFile = temp.resolve("pid");

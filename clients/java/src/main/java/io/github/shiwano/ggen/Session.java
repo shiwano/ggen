@@ -192,17 +192,25 @@ final class Session {
           continue;
         }
         String type = Json.text(e, "type");
-        if (isReady) {
-          receive(e, type);
-        } else if ("provision".equals(type)) {
-          provision(e);
-        } else if ("ready".equals(type)) {
-          isReady = true;
-          backend = GGenBackend.of(Json.text(e.get("health"), "backend"));
-          ready.complete(null);
-        } else if ("error".equals(type) && e.has("error")) {
-          GGenException failure = errorOf(e.get("error"), null, stderr.toString());
-          ready.completeExceptionally(failure);
+        try {
+          if (isReady) {
+            receive(e, type);
+          } else if ("provision".equals(type)) {
+            provision(e);
+          } else if ("ready".equals(type)) {
+            backend = backendOf(e.get("health"));
+            isReady = true;
+            ready.complete(null);
+          } else if ("error".equals(type) && e.has("error")) {
+            GGenException failure = errorOf(e.get("error"), null, stderr.toString());
+            ready.completeExceptionally(failure);
+          }
+        } catch (GGenException failure) {
+          if (isReady) {
+            refuse(e, type, failure);
+          } else {
+            ready.completeExceptionally(failure);
+          }
         }
       }
     } catch (IOException e) {
@@ -210,6 +218,50 @@ final class Session {
     } finally {
       exited();
     }
+  }
+
+  private static GGenBackend backendOf(JsonNode health) {
+    JsonNode name = health == null ? null : health.get("backend");
+    if (name != null && !name.isTextual()) {
+      throw new GGenException(GGenErrorCode.INTERNAL, "unexpected backend: " + name);
+    }
+    return GGenBackend.of(Json.text(health, "backend"));
+  }
+
+  /**
+   * Fails what waits for {@code e}. A job's ID stays taken until its terminal event arrives, unless
+   * {@code e} is a terminal one.
+   */
+  private void refuse(JsonNode e, String type, GGenException failure) {
+    String id = Json.text(e, "id");
+    if (id == null) {
+      return;
+    }
+    boolean terminal =
+        "succeeded".equals(type)
+            || "failed".equals(type)
+            || "cancelled".equals(type)
+            || "error".equals(type);
+    CompletableFuture<GGenHealth> query;
+    Job job;
+    synchronized (lock) {
+      query = queries.remove(id);
+      job = query == null ? pending.get(id) : null;
+      if (job != null && terminal) {
+        pending.remove(id);
+      }
+    }
+    if (query != null) {
+      query.completeExceptionally(failure);
+      return;
+    }
+    if (job == null) {
+      return;
+    }
+    if (!terminal) {
+      cancel(job);
+    }
+    job.finish(new End(null, failure, false));
   }
 
   private void provision(JsonNode e) {
@@ -280,11 +332,21 @@ final class Session {
     if ("health".equals(type) || "error".equals(type)) {
       CompletableFuture<GGenHealth> query;
       synchronized (lock) {
-        query = queries.remove(id);
+        query = queries.get(id);
       }
       if (query != null) {
+        GGenHealth health = null;
         if ("health".equals(type)) {
-          query.complete(Json.convert(e.get("health"), GGenHealth.class));
+          health = Json.convert(e.get("health"), GGenHealth.class);
+          if (health == null) {
+            throw new GGenException(GGenErrorCode.INTERNAL, "a health event without health");
+          }
+        }
+        synchronized (lock) {
+          queries.remove(id);
+        }
+        if (health != null) {
+          query.complete(health);
         } else {
           query.completeExceptionally(errorOf(e.get("error"), null, null));
         }
@@ -305,7 +367,6 @@ final class Session {
         job.finish(new End(e, null, false));
       }
       case "failed" -> {
-        settle(id);
         List<GGenLogRecord> log = new ArrayList<>();
         JsonNode records = e.get("log");
         if (records != null && records.isArray()) {
@@ -313,6 +374,7 @@ final class Session {
             log.add(Json.convert(record, GGenLogRecord.class));
           }
         }
+        settle(id);
         job.finish(new End(null, errorOf(e.get("error"), List.copyOf(log), null), false));
       }
       case "cancelled" -> {
