@@ -15,7 +15,7 @@ use std::{
     env,
     io::{self, Read, Write},
     net::{IpAddr, TcpListener},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -202,10 +202,25 @@ struct RunArgs {
 }
 
 struct Started {
-    jobs: Arc<Jobs>,
-    worker: std::thread::JoinHandle<()>,
+    engine: Engine,
     backend: String,
     device: usize,
+}
+
+struct Engine {
+    jobs: Arc<Jobs>,
+    worker: std::thread::JoinHandle<()>,
+}
+
+impl Engine {
+    /// Ends the process with `status` if the worker is still running after
+    /// the grace period.
+    fn stop(self, status: i32) -> Result<(), &'static str> {
+        exit_with_after_grace_period(status);
+        self.jobs.stop();
+        ggen::output::remove_directory();
+        self.worker.join().map_err(|_| "job worker panicked")
+    }
 }
 
 fn model_dirs(dirs: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
@@ -229,8 +244,7 @@ impl EngineArgs {
             }
             let backend = "cpu".into();
             return Ok(Started {
-                jobs,
-                worker,
+                engine: Engine { jobs, worker },
                 backend,
                 device: 0,
             });
@@ -259,8 +273,7 @@ impl EngineArgs {
             jobs.set_offline();
         }
         Ok(Started {
-            jobs,
-            worker,
+            engine: Engine { jobs, worker },
             backend,
             device: self.device,
         })
@@ -355,17 +368,24 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
     let listener = TcpListener::bind((args.host, args.port))?;
     listener.set_nonblocking(true)?;
     let port = listener.local_addr()?.port();
+    let uploads =
+        Uploads::with_limit(args.max_upload_bytes)?.with_ttl(Duration::from_secs(args.upload_ttl));
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let listener = {
+        let _guard = runtime.enter();
+        tokio::net::TcpListener::from_std(listener)?
+    };
     let Started {
-        jobs,
-        worker,
+        engine,
         backend,
         device,
     } = args.engine.start()?;
-    jobs.set_ttl(Duration::from_secs(args.job_ttl));
+    engine.jobs.set_ttl(Duration::from_secs(args.job_ttl));
     let context = Arc::new(Context::new(http::Options {
-        uploads: Uploads::with_limit(args.max_upload_bytes)?
-            .with_ttl(Duration::from_secs(args.upload_ttl)),
-        jobs: jobs.clone(),
+        uploads,
+        jobs: engine.jobs.clone(),
         backend,
         device,
         api_key: key,
@@ -376,44 +396,36 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
         shutdown: Box::new(|| STOP.store(true, Ordering::Release)),
     }));
     let watched = context.clone();
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()?;
-    let listener = {
-        let _guard = runtime.enter();
-        tokio::net::TcpListener::from_std(listener)?
-    };
     context.sweep_uploads();
     runtime.spawn(http::serve(listener, context));
     println!(
         "{}",
         json!({"event":"listening","host":args.host,"port":port})
     );
-    io::stdout().flush()?;
-    watch_stop_signals();
-    if args.exit_on_stdin_eof {
-        std::thread::spawn(move || {
-            let mut buffer = [0; 4096];
-            while matches!(io::stdin().read(&mut buffer), Ok(n) if n > 0) {}
-            STOP.store(true, Ordering::Release);
-        });
-    }
-    let unused_limit = args.exit_when_unused.map(Duration::from_secs);
-    let mut unused = Unused::default();
-    while parent.alive() && !STOP.load(Ordering::Acquire) {
-        std::thread::sleep(Duration::from_millis(100));
-        if unused_limit.is_some_and(|limit| unused.close_after(limit, &watched)) {
-            eprintln!("exiting: unused for {}s", args.exit_when_unused.unwrap());
-            break;
+    let flushed = io::stdout().flush();
+    if flushed.is_ok() {
+        watch_stop_signals();
+        if args.exit_on_stdin_eof {
+            std::thread::spawn(move || {
+                let mut buffer = [0; 4096];
+                while matches!(io::stdin().read(&mut buffer), Ok(n) if n > 0) {}
+                STOP.store(true, Ordering::Release);
+            });
+        }
+        let unused_limit = args.exit_when_unused.map(Duration::from_secs);
+        let mut unused = Unused::default();
+        while parent.alive() && !STOP.load(Ordering::Acquire) {
+            std::thread::sleep(Duration::from_millis(100));
+            if unused_limit.is_some_and(|limit| unused.close_after(limit, &watched)) {
+                eprintln!("exiting: unused for {}s", args.exit_when_unused.unwrap());
+                break;
+            }
         }
     }
     drop(watched);
-    exit_after_grace_period();
-    jobs.stop();
     runtime.shutdown_background();
-    ggen::output::remove_directory();
-    worker.join().map_err(|_| "job worker panicked")?;
-    Ok(())
+    engine.stop(i32::from(flushed.is_err()))?;
+    Ok(flushed?)
 }
 
 fn session(args: SessionArgs) -> i32 {
@@ -462,23 +474,18 @@ fn session(args: SessionArgs) -> i32 {
         );
     }
     let Started {
-        jobs,
-        worker,
+        engine,
         backend,
         device,
     } = match args.engine.start() {
         Ok(started) => started,
         Err(error) => return fail(error),
     };
-    let local = match stdio::Local::new(jobs.clone(), backend, device) {
-        Ok(local) => local,
-        Err(error) => return fail(error.to_string()),
+    let status = match stdio::Local::new(engine.jobs.clone(), backend, device) {
+        Ok(local) => stdio::run(local, options, input, output, stopped),
+        Err(error) => fail(error.to_string()),
     };
-    let status = stdio::run(local, options, input, output, stopped);
-    exit_after_grace_period();
-    jobs.stop();
-    ggen::output::remove_directory();
-    let _ = worker.join();
+    let _ = engine.stop(status);
     status
 }
 
@@ -774,41 +781,60 @@ fn run_job(args: RunArgs, matches: &ArgMatches) -> i32 {
     let reported = std::sync::Mutex::default();
     let report = move |message: &Value| report_progress(message, &reported);
     let staged = staging.path().to_owned();
-    let mut shutdown = None;
+    let mut engine = None;
     let message = if let Some(url) = args.url {
         let key = match api_key() {
             Ok(key) => key,
             Err(error) => return fail(error),
         };
-        stdio::run_once(
+        Ok(stdio::run_once(
             stdio::Relay::new(&url, key),
             &request,
             staged,
             report,
             stopped,
-        )
+        ))
     } else {
         let Started {
-            jobs,
-            worker,
+            engine: started,
             backend,
             device,
         } = match args.engine.start() {
             Ok(started) => started,
             Err(error) => return fail(error),
         };
-        let local = match stdio::Local::new(jobs.clone(), backend, device) {
-            Ok(local) => local,
-            Err(error) => return fail(error.to_string()),
-        };
-        shutdown = Some((jobs, worker));
-        stdio::run_once(local, &request, staged, report, stopped)
+        let local = stdio::Local::new(started.jobs.clone(), backend, device);
+        engine = Some(started);
+        local.map(|local| stdio::run_once(local, &request, staged, report, stopped))
     };
-    let status = match message["type"].as_str() {
+    let status = match message {
+        Err(error) => fail(error.to_string()),
+        Ok(message) => run_status(
+            message,
+            args.output.as_deref(),
+            staging.path(),
+            &dir,
+            keep_existing,
+        ),
+    };
+    drop(staging);
+    if let Some(engine) = engine {
+        let _ = engine.stop(status);
+    }
+    status
+}
+
+fn run_status(
+    message: Value,
+    output: Option<&Path>,
+    staging: &Path,
+    dir: &Path,
+    keep_existing: bool,
+) -> i32 {
+    match message["type"].as_str() {
         Some("succeeded") => {
             let mut outputs = message["outputs"].clone();
-            let output = args.output.as_deref();
-            match run::place(&mut outputs, staging.path(), output, &dir, keep_existing) {
+            match run::place(&mut outputs, staging, output, dir, keep_existing) {
                 Ok(()) => {
                     println!(
                         "{}",
@@ -816,7 +842,10 @@ fn run_job(args: RunArgs, matches: &ArgMatches) -> i32 {
                     );
                     0
                 }
-                Err(error) => fail(error),
+                Err(error) => {
+                    eprintln!("Error: {error}");
+                    1
+                }
             }
         }
         Some("cancelled") => {
@@ -829,15 +858,7 @@ fn run_job(args: RunArgs, matches: &ArgMatches) -> i32 {
             eprintln!("{}", error.to_json());
             1
         }
-    };
-    drop(staging);
-    if let Some((jobs, worker)) = shutdown {
-        exit_with_after_grace_period(status);
-        jobs.stop();
-        ggen::output::remove_directory();
-        let _ = worker.join();
     }
-    status
 }
 
 fn fetch(args: FetchArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
