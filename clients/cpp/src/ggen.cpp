@@ -452,4 +452,6 @@ void GGen::close() { session_->close(); }
 
 bool GGen::closed() const { return session_->closed(); }
 
+bool GGen::exited() const { return session_->has_exited(); }
+
 }  // namespace ggen

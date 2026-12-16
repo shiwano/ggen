@@ -171,6 +171,7 @@ TEST("close cancels running jobs", "server") {
   g.close();
   CHECK_EQ(error_of([&] { job.result(); }).code(), std::string("CANCELLED"));
   CHECK(g.closed());
+  CHECK(g.exited());
   g.close();
   CHECK_EQ(error_of([&] { g.generate("krea2/image.generate", image_options(1)); }).code(),
            std::string("PROCESS_EXITED"));
@@ -180,10 +181,13 @@ TEST("close cancels running jobs", "server") {
 TEST("a process that died fails jobs with PROCESS_EXITED and its stderr", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
+  CHECK(!g.exited());
   auto job = g.submit("stable_audio/audio.generate", rain());
   std::this_thread::sleep_for(std::chrono::milliseconds(100));
   ::kill(static_cast<pid_t>(g.pid()), SIGKILL);
   auto running = error_of([&] { job.result(); });
+  CHECK(g.exited());
+  CHECK(!g.closed());
   auto after = error_of([&] { g.generate("krea2/image.generate", image_options(1)); });
   for (const auto& e : {running, after}) {
     CHECK_EQ(e.code(), std::string("PROCESS_EXITED"));

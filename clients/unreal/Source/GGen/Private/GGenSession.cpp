@@ -477,7 +477,7 @@ void UGGenSession::Release()
 
 bool UGGenSession::IsOpen() const
 {
-	return Client && !Client->GGen.closed();
+	return Client && !Client->GGen.closed() && !Client->GGen.exited();
 }
 
 FString UGGenSession::GetBackend() const

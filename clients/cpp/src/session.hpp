@@ -88,6 +88,7 @@ class Session : public std::enable_shared_from_this<Session> {
   // Closes the process's stdin without waiting; for a destructor that runs where it cannot wait.
   void abandon();
   bool closed();
+  bool has_exited();
   // Refuses to wait in a progress or log callback.
   void check_waiting() const;
   bool on_reader_thread() const;

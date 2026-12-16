@@ -329,6 +329,11 @@ bool Session::closed() {
   return closed_;
 }
 
+bool Session::has_exited() {
+  std::lock_guard guard(lock_);
+  return exit_error_ != nullptr;
+}
+
 void Session::read_stderr() {
   char buffer[4096];
   while (auto n = child_->read_stderr(buffer, sizeof buffer)) {

@@ -400,6 +400,8 @@ class GGen {
   // Cancels unfinished jobs, removes unsaved outputs and waits for the process to exit.
   void close();
   bool closed() const;
+  // Whether the process has exited; after that, every job fails.
+  bool exited() const;
 
  private:
   explicit GGen(std::shared_ptr<detail::Session> session);
