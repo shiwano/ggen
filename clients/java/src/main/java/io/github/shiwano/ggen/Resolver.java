@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -47,6 +48,11 @@ final class Resolver {
    * The ggen executable of {@code backend}, auto for null, downloading it unless download is off.
    */
   static Resolved resolve(BinaryOptions options, GGenBackend backend) throws InterruptedException {
+    return unwrapped(() -> resolveWrapped(options, backend));
+  }
+
+  private static Resolved resolveWrapped(BinaryOptions options, GGenBackend backend)
+      throws InterruptedException {
     Resolver r = new Resolver(options);
     return r.settled(() -> r.choose(backend));
   }
@@ -57,8 +63,34 @@ final class Resolver {
    * fallback: Metal on macOS arm64, CPU elsewhere.
    */
   static List<GGenDevice> listDevices(BinaryOptions options) throws InterruptedException {
-    Resolver r = new Resolver(options);
-    return r.settled(r::findDevices);
+    return unwrapped(() -> {
+      Resolver r = new Resolver(options);
+      return r.settled(r::findDevices);
+    });
+  }
+
+  private interface Wrapped<T> {
+    T call() throws InterruptedException;
+  }
+
+  private static <T> T unwrapped(Wrapped<T> call) throws InterruptedException {
+    try {
+      return call.call();
+    } catch (HandlerFailure e) {
+      throw e.thrown;
+    }
+  }
+
+  /** What onDownload threw, carried past the catches that try the next backend. */
+  private static final class HandlerFailure extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    final transient RuntimeException thrown;
+
+    HandlerFailure(RuntimeException thrown) {
+      super(null, null, false, false);
+      this.thrown = thrown;
+    }
   }
 
   private interface Call<T> {
@@ -154,7 +186,21 @@ final class Resolver {
     if (source == null || !source.archives().containsKey(key)) {
       source = mergedManifest();
     }
-    Binaries.install(source, binaryDir, platform, backend, options.onDownload());
+    Consumer<GGenDownloadProgress> onDownload = options.onDownload();
+    Binaries.install(
+        source,
+        binaryDir,
+        platform,
+        backend,
+        onDownload == null
+            ? null
+            : p -> {
+              try {
+                onDownload.accept(p);
+              } catch (RuntimeException e) {
+                throw new HandlerFailure(e);
+              }
+            });
     if (options.pruneBinaries()) {
       Binaries.pruneVersions(root, version);
     }
@@ -327,7 +373,7 @@ final class Resolver {
     if (probe == null && options.download() && !installed.contains(fallback)) {
       tried.add(fallback.value());
       try {
-        return Binaries.devices(resolve(options, fallback).path());
+        return Binaries.devices(resolveWrapped(options, fallback).path());
       } catch (GGenException e) {
         errors.add(e);
       }

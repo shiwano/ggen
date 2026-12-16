@@ -359,7 +359,7 @@ final class BinariesTest extends TestCase
         $at = [];
         $value = null;
         $error = null;
-        $thrown = new \LogicException('thrown by onDownload');
+        $thrown = new GGenException('INTERNAL', 'thrown by onDownload');
         try {
             $value = $this->call($step, $binaryDir, $reports, $at, $thrown, $sessions);
         } catch (\Throwable $e) {

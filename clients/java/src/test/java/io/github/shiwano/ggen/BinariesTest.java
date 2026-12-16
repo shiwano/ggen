@@ -319,7 +319,7 @@ class BinariesTest {
 
     List<GGenDownloadProgress> reports = Collections.synchronizedList(new ArrayList<>());
     List<Long> reportedAt = Collections.synchronizedList(new ArrayList<>());
-    RuntimeException thrown = new RuntimeException("thrown by onDownload");
+    RuntimeException thrown = new GGenException(GGenErrorCode.INTERNAL, "thrown by onDownload");
     boolean throwing =
         s.path("resolve").path("throw").asBoolean()
             || s.path("listDevices").path("throw").asBoolean();

@@ -316,7 +316,7 @@ public class BinariesTests
         var reports = new List<GGenDownloadProgress>();
         var reportedAt = new List<double>();
         var clock = Stopwatch.StartNew();
-        var thrown = new InvalidTimeZoneException("thrown by onDownload");
+        var thrown = new GGenException(GGenErrorCode.Internal, "thrown by onDownload");
         BinaryOptions Options(JsonElement s) => new(
             dir,
             !s.TryGetProperty("pruneBinaries", out var prune) || prune.ValueKind != JsonValueKind.False,
@@ -404,10 +404,11 @@ public class BinariesTests
         JsonElement Expect(string key) => expect.ValueKind == JsonValueKind.Object && expect.TryGetProperty(key, out var v) ? v : default;
         if (Expect("thrown").ValueKind == JsonValueKind.True)
         {
-            if (!ReferenceEquals(other, thrown))
+            if (!ReferenceEquals((object?)other ?? error, thrown))
             {
                 return $"thrown: want what onDownload threw, got {(object?)other ?? error?.ToString() ?? "success"}";
             }
+            error = null;
         }
         else if (other != null)
         {

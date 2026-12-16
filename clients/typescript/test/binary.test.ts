@@ -263,7 +263,7 @@ async function run(step: Step, binaryDir: string, sessions: GGen[]): Promise<voi
 
   requests = [];
   const reports: { completed: number; total: number; at: number }[] = [];
-  const thrown = new Error("thrown by onDownload");
+  const thrown = new GGenError("INTERNAL", "thrown by onDownload");
   const throws = step.resolve?.throw ?? step.listDevices?.throw ?? false;
   const options = {
     binaryDir,

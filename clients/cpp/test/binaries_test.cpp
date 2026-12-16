@@ -354,9 +354,9 @@ class EnvScope {
   std::vector<std::pair<std::string, std::optional<std::string> > > saved_;
 };
 
-// What the download progress callback of a step throws; a std::exception, as the resolution catches those.
-struct Thrown : std::runtime_error {
-  explicit Thrown(int n) : std::runtime_error("thrown by on_download"), nonce(n) {}
+// What the download progress callback of a step throws.
+struct Thrown : ggen::GGenError {
+  explicit Thrown(int n) : ggen::GGenError("INTERNAL", "thrown by on_download"), nonce(n) {}
   int nonce;
 };
 

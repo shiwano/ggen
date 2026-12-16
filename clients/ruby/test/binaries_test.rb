@@ -199,7 +199,7 @@ class BinariesTest < Minitest::Test
     prepare(step, binary_dir)
     RELEASE.requests.clear
     reports = []
-    thrown = RuntimeError.new("thrown by on_download")
+    thrown = GGen::Error.new("INTERNAL", "thrown by on_download")
     value = nil
     error = nil
     begin

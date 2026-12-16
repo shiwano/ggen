@@ -37,18 +37,18 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 
 `{platform}`, `{version}` and `{binaryDir}` in a case stand for the running platform, the client's server version and the case's `binaryDir`. A case is skipped on a platform that starts with one of `skip`. Steps run in order:
 
-| step               | does                                                                                                                                                                        |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `release`          | serves this manifest, or responds with `{"status"}`                                                                                                                         |
-| `save`             | writes this manifest as `<binaryDir>/<version>/manifest.json`                                                                                                               |
-| `write`            | writes each text at its path under `binaryDir`, creating its directories                                                                                                    |
-| `remove`           | removes this path under `binaryDir`                                                                                                                                         |
-| `resolve`          | resolves the binary with `backend` (`auto` when absent), `download` and `pruneBinaries`; with `"throw": true`, the download progress callback throws at its first call      |
-| `listDevices`      | lists the devices with `download`, and `throw` as for `resolve`                                                                                                             |
-| `bundle`           | bundles `models` with `verify`, and with `backends` their binaries for `platform` into `binaryDir`, run by the binary under test with `--engine fake` and a fresh model dir |
-| `defaultBinaryDir` | gives the default `binaryDir` with `env` set; `null` unsets one                                                                                                             |
-| `open`             | opens a local session with `backend`                                                                                                                                        |
-| `generate`         | generates `kind` with `inputs` and the job ID `id` on the session opened last                                                                                               |
+| step               | does                                                                                                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release`          | serves this manifest, or responds with `{"status"}`                                                                                                                                                                                    |
+| `save`             | writes this manifest as `<binaryDir>/<version>/manifest.json`                                                                                                                                                                          |
+| `write`            | writes each text at its path under `binaryDir`, creating its directories                                                                                                                                                               |
+| `remove`           | removes this path under `binaryDir`                                                                                                                                                                                                    |
+| `resolve`          | resolves the binary with `backend` (`auto` when absent), `download` and `pruneBinaries`; with `"throw": true`, the download progress callback throws an error of the client's error class at its first call, or panics where it cannot |
+| `listDevices`      | lists the devices with `download`, and `throw` as for `resolve`                                                                                                                                                                        |
+| `bundle`           | bundles `models` with `verify`, and with `backends` their binaries for `platform` into `binaryDir`, run by the binary under test with `--engine fake` and a fresh model dir                                                            |
+| `defaultBinaryDir` | gives the default `binaryDir` with `env` set; `null` unsets one                                                                                                                                                                        |
+| `open`             | opens a local session with `backend`                                                                                                                                                                                                   |
+| `generate`         | generates `kind` with `inputs` and the job ID `id` on the session opened last                                                                                                                                                          |
 
 `expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds.
 

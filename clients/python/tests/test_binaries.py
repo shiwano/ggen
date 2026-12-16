@@ -250,7 +250,7 @@ def run_step(release: Release, step: dict[str, Any], binary_dir: str, runner: st
     prepare(release, step, binary_dir)
     release.requests.clear()
     reports: list[tuple[ggen.DownloadProgress, float]] = []
-    thrown = LookupError("thrown by on_download")
+    thrown = ggen.GGenError("INTERNAL", "thrown by on_download")
     throws = step.get("resolve", step.get("listDevices", {})).get("throw", False)
 
     def on_download(progress: ggen.DownloadProgress) -> None:

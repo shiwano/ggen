@@ -723,6 +723,42 @@
       ]
     },
     {
+      "name": "what onDownload throws while listing the devices reaches the caller as it is after an installed binary fails",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu",
+              "cuda": "failing"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cuda"
+          },
+          "expect": {
+            "backend": "cuda"
+          }
+        },
+        {
+          "listDevices": {
+            "throw": true
+          },
+          "expect": {
+            "thrown": true,
+            "requests": [
+              "/archives/cpu.zip"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "auto fails when no binary can report devices",
       "skip": [
         "windows",
