@@ -412,7 +412,7 @@ class Session:
                 elif message.get("type") == "provision":
                     self._provision(message)
                 elif message.get("type") == "error":
-                    self._started.put(GGenError.from_detail(message["error"], stderr=self.stderr))
+                    self._started.put(GGenError.from_detail(message.get("error"), stderr=self.stderr))
         except (OSError, ValueError):
             pass
         finally:
@@ -454,7 +454,7 @@ class Session:
             with self._lock:
                 answer = self._queries.pop(job_id, None)
             if answer is not None:
-                answer(message["health"] if kind == "health" else GGenError.from_detail(message["error"]))
+                answer(message["health"] if kind == "health" else GGenError.from_detail(message.get("error")))
                 return
         with self._lock:
             job = self._pending.get(job_id)
@@ -473,11 +473,11 @@ class Session:
         elif kind == "succeeded":
             job.succeed(message)
         elif kind == "failed":
-            job.reject(GGenError.from_detail(message["error"], log=[log_record(r) for r in message.get("log", [])]))
+            job.reject(GGenError.from_detail(message.get("error"), log=[log_record(r) for r in message.get("log", [])]))
         elif kind == "cancelled":
             job.reject(Cancelled())
         else:
-            job.reject(GGenError.from_detail(message["error"]))
+            job.reject(GGenError.from_detail(message.get("error")))
 
 
 __all__ = ["Cancelled", "JobState", "Progress", "Provision", "ProvisionHandler", "Session", "Stopped"]

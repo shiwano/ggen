@@ -433,7 +433,7 @@ final class Session
             $backend = $health['backend'] ?? null;
             $this->backend = \is_string($backend) ? $backend : null;
         } elseif ($type === 'error' && $this->startError === null) {
-            $error = \is_array($message['error'] ?? null) ? $message['error'] : [];
+            $error = $message['error'] ?? null;
             $this->startError = GGenException::fromDetail($error, stderr: $this->stderr());
         }
     }
@@ -468,7 +468,7 @@ final class Session
 
             return;
         }
-        $error = \is_array($message['error'] ?? null) ? $message['error'] : [];
+        $error = $message['error'] ?? null;
         if (($type === 'health' || $type === 'error') && \array_key_exists($id, $this->answers)) {
             $health = $message['health'] ?? null;
             $this->answers[$id] = $type === 'health'
@@ -519,7 +519,7 @@ final class Session
      */
     private function rejectUnmatched(array $message): void
     {
-        $error = GGenException::fromDetail(\is_array($message['error'] ?? null) ? $message['error'] : []);
+        $error = GGenException::fromDetail($message['error'] ?? null);
         $jobs = $this->jobs;
         $this->jobs = [];
         foreach ($jobs as $job) {

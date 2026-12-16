@@ -27,11 +27,13 @@ final class GGenException extends \RuntimeException
     /**
      * @internal
      *
-     * @param array<mixed> $detail
      * @param list<LogRecord>|null $log
      */
-    public static function fromDetail(array $detail, ?array $log = null, ?string $stderr = null): self
+    public static function fromDetail(mixed $detail, ?array $log = null, ?string $stderr = null): self
     {
+        if (!\is_array($detail)) {
+            return new self('INTERNAL', 'an error event without an error', null, $log, $stderr);
+        }
         $field = $detail['field'] ?? null;
 
         return new self(

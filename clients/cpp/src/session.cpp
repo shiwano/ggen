@@ -9,6 +9,10 @@ namespace fs = std::filesystem;
 namespace ggen::detail {
 
 GGenError error_of(const json& detail, std::vector<LogRecord> log, std::string process_stderr) {
+  if (!detail.is_object()) {
+    return GGenError("INTERNAL", "an error event without an error", std::nullopt, std::move(log),
+                     std::move(process_stderr));
+  }
   std::optional<std::string> field;
   if (detail.contains("field") && detail["field"].is_string()) field = detail["field"].get<std::string>();
   auto text = [&](const char* key) {
@@ -430,7 +434,7 @@ void Session::dispatch(const json& message) {
     started_.set_value();
   } else if (type == "error") {
     started_set_ = true;
-    started_.set_exception(failure_of(message.value("error", json::object()), {}, stderr_tail()));
+    started_.set_exception(failure_of(message.value("error", json()), {}, stderr_tail()));
   }
 }
 
@@ -483,7 +487,7 @@ void Session::receive(const json& message) {
       if (type == "health") {
         answer->set_value(message.value("health", json::object()));
       } else {
-        answer->set_exception(failure_of(message.value("error", json::object())));
+        answer->set_exception(failure_of(message.value("error", json())));
       }
       return;
     }
@@ -533,13 +537,13 @@ void Session::receive(const json& message) {
       for (const auto& record : message["log"]) log.push_back(log_record(record));
     }
     settle(id);
-    job->reject(failure_of(message.value("error", json::object()), std::move(log)));
+    job->reject(failure_of(message.value("error", json()), std::move(log)));
   } else if (type == "cancelled") {
     settle(id);
     job->reject(std::make_exception_ptr(GGenError("CANCELLED", "job " + id + " was cancelled")));
   } else if (type == "error") {
     settle(id);
-    job->reject(failure_of(message.value("error", json::object())));
+    job->reject(failure_of(message.value("error", json())));
   }
 }
 

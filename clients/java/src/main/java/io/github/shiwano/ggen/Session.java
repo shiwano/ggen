@@ -201,7 +201,7 @@ final class Session {
             backend = backendOf(e.get("health"));
             isReady = true;
             ready.complete(null);
-          } else if ("error".equals(type) && e.has("error")) {
+          } else if ("error".equals(type)) {
             GGenException failure = errorOf(e.get("error"), null, stderr.toString());
             ready.completeExceptionally(failure);
           }
@@ -397,7 +397,8 @@ final class Session {
 
   static GGenException errorOf(JsonNode error, List<GGenLogRecord> log, String stderr) {
     if (error == null || !error.isObject()) {
-      return new GGenException(GGenErrorCode.INTERNAL, "an error event without an error");
+      return new GGenException(
+          GGenErrorCode.INTERNAL, "an error event without an error", null, log, stderr);
     }
     GGenErrorCode code = GGenErrorCode.of(Json.text(error, "code"));
     String message = Json.text(error, "message");

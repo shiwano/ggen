@@ -464,7 +464,6 @@ async fn read(mut r: Reader, stdout: ChildStdout) {
                 let _ = started.send(Ok(backend));
             }
         } else if event.kind == "error"
-            && event.error.is_some()
             && let Some(started) = r.ready.take()
         {
             let failure = ErrorDetail::into_error(event.error).with_stderr(tail_text(&r.tail));

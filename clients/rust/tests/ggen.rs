@@ -707,6 +707,7 @@ async fn an_event_of_the_wrong_types_fails_what_waits_for_it() {
     for ready in [
         r#"{"type":1}"#,
         r#"{"type":"ready","health":{"backend":1}}"#,
+        r#"{"type":"error"}"#,
     ] {
         let open = script_binary(&format!("echo '{ready}'\nexec cat >/dev/null\n"))
             .open()
@@ -723,6 +724,8 @@ while read -r line; do
     '{"id":"status",'*) echo '{"type":"status","id":"status","status":1}' ;;
     '{"id":"release",'*) echo '{"type":"cancelled","id":"status"}'; echo '{"type":"cancelled","id":"release"}' ;;
     '{"id":"done",'*) echo '{"type":"succeeded","id":"done","outputs":1}' ;;
+    '{"id":"failed",'*) echo '{"type":"failed","id":"failed","log":[]}' ;;
+    '{"id":"error",'*) echo '{"type":"error","id":"error"}' ;;
   esac
 done
 "#,
@@ -737,6 +740,10 @@ done
     code(ggen.generate(rain()).id("status").await, Code::Internal);
     code(ggen.generate(rain()).id("done").await, Code::Internal);
     code(ggen.generate(rain()).id("done").await, Code::Internal);
+    for id in ["failed", "error"] {
+        let error = ggen.generate(rain()).id(id).await.unwrap_err();
+        assert_eq!(error.message, "an error event without an error");
+    }
     ggen.close().await;
 }
 

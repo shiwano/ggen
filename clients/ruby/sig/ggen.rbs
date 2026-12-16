@@ -185,7 +185,7 @@ class GGen
     def initialize: (String code, String message, ?field: String?, ?log: Array[LogRecord]?,
                      ?stderr: String?) -> void
 
-    def self.from_detail: (json_object detail, ?log: Array[LogRecord]?, ?stderr: String?) -> Error
+    def self.from_detail: (untyped detail, ?log: Array[LogRecord]?, ?stderr: String?) -> Error
   end
 
   class Job[T]

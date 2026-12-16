@@ -364,7 +364,7 @@ internal sealed class Session
                 {
                     Provision(e);
                 }
-                else if (type == "error" && Json.TryGet(e, "error", out _))
+                else if (type == "error")
                 {
                     _ready.TrySetException(Errors.Read(e).WithStderr(Tail()));
                 }

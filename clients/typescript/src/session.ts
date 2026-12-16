@@ -98,6 +98,7 @@ export class Session {
         settle.resolve(session);
       } else if (message.type === "error") {
         settle.reject(fromDetail(message.error, { stderr }));
+        child.stdin.end();
       }
     });
     const exited = new Promise<void>((resolve) => {
@@ -288,8 +289,11 @@ export class Session {
 }
 
 export function fromDetail(
-  detail: { code: S["ErrorCode"]; message: string; field?: string },
+  detail: { code: S["ErrorCode"]; message: string; field?: string } | undefined,
   extra: { log?: S["LogRecord"][]; stderr?: string } = {},
 ): GGenError {
+  if (typeof detail !== "object" || detail === null) {
+    return new GGenError("INTERNAL", "an error event without an error", extra);
+  }
   return new GGenError(detail.code, detail.message, { field: detail.field, ...extra });
 }

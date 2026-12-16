@@ -34,9 +34,9 @@ class GGenError(Exception):
         self.stderr = stderr
 
     @classmethod
-    def from_detail(
-        cls, detail: Mapping[str, Any], *, log: list[LogRecord] | None = None, stderr: str | None = None
-    ) -> GGenError:
+    def from_detail(cls, detail: object, *, log: list[LogRecord] | None = None, stderr: str | None = None) -> GGenError:
+        if not isinstance(detail, Mapping):
+            return cls("INTERNAL", "an error event without an error", log=log, stderr=stderr)
         return cls(
             str(detail.get("code")), str(detail.get("message")), field=detail.get("field"), log=log, stderr=stderr
         )

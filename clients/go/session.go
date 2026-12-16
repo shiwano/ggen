@@ -246,7 +246,7 @@ func (s *session) read(stdout io.Reader) {
 						s.backend = e.Health.Backend
 					}
 					s.started(nil)
-				case e.Type == "error" && e.Error != nil:
+				case e.Type == "error":
 					failure := e.Error.err()
 					failure.Stderr = s.stderr.String()
 					s.started(failure)

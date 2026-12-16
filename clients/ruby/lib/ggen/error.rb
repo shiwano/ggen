@@ -18,6 +18,8 @@ class GGen
     end
 
     def self.from_detail(detail, log: nil, stderr: nil)
+      return new("INTERNAL", "an error event without an error", log: log, stderr: stderr) unless detail.is_a?(Hash)
+
       new(detail[:code], detail[:message], field: detail[:field], log: log, stderr: stderr)
     end
   end

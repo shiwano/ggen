@@ -571,4 +571,12 @@ final class GGenTest extends TestCase
         self::assertNotSame('', self::error(static fn() => $ggen->generate('constructor', self::IMAGE))->errorCode);
         $ggen->close();
     }
+
+    public function testAnErrorEventWithoutAnErrorIsInternal(): void
+    {
+        foreach ([null, 'oops'] as $detail) {
+            $error = GGenException::fromDetail($detail, []);
+            self::assertSame(['INTERNAL', 'an error event without an error', []], [$error->errorCode, $error->getMessage(), $error->log]);
+        }
+    }
 }
