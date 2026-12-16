@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
 use crate::SERVER_VERSION;
 use crate::binary::{
@@ -159,6 +160,7 @@ impl Resolver {
             self.platform,
             self.on_download.clone(),
         );
+        let (root, version) = (self.prune_binaries.then(|| self.root.clone()), self.version);
         blocking(move |cancel| {
             install(
                 &source,
@@ -167,12 +169,15 @@ impl Resolver {
                 backend,
                 on_download.as_ref(),
                 cancel,
-            )
+            )?;
+            if let Some(root) = root
+                && !cancel.load(Ordering::Relaxed)
+            {
+                prune_versions(&root, version);
+            }
+            Ok::<(), Fail>(())
         })
         .await?;
-        if self.prune_binaries {
-            prune_versions(&self.root, self.version);
-        }
         Ok(path)
     }
 
