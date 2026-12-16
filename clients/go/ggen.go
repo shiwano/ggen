@@ -641,34 +641,6 @@ func (g *GGen) run(ctx context.Context, request json.RawMessage, opts []JobOptio
 	}
 }
 
-// Health is the state of the server.
-type Health struct {
-	Status  string `json:"status"`
-	Version string `json:"version"`
-	Backend string `json:"backend"`
-	// Device is the Index of the device in Devices that runs jobs.
-	Device  int            `json:"device"`
-	Devices []HealthDevice `json:"devices"`
-	// Loaded is the loaded model, or nil.
-	Loaded *LoadedSession `json:"loaded"`
-}
-
-// HealthDevice is a device of the session's backend. Memory is in bytes.
-type HealthDevice struct {
-	Index       int    `json:"index"`
-	Name        string `json:"name"`
-	MemoryFree  int64  `json:"memoryFree"`
-	MemoryTotal int64  `json:"memoryTotal"`
-}
-
-// LoadedSession is the model configuration a session holds.
-type LoadedSession struct {
-	Family string `json:"family"`
-	// Variant is empty for the family's default variant.
-	Variant  string `json:"variant,omitempty"`
-	ConfigID string `json:"configId"`
-}
-
 // Health returns the backend, the device that runs jobs, the devices with their free memory, and the
 // loaded model.
 func (g *GGen) Health(ctx context.Context) (*Health, error) {

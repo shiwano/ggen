@@ -22,6 +22,64 @@ const (
 	CodeInternal         Code = "INTERNAL"
 )
 
+// GuideMedia is an input file placed at a frame.
+type GuideMedia struct {
+	Frame  int    `json:"frame"`
+	Path   string `json:"path,omitempty"`
+	Upload string `json:"upload,omitempty"`
+}
+
+// Health is the state of the server.
+type Health struct {
+	Backend string `json:"backend"`
+	// Device is the Index of the device in Devices that runs jobs.
+	Device  int            `json:"device"`
+	Devices []HealthDevice `json:"devices"`
+	// Loaded is the loaded model, or nil.
+	Loaded  *LoadedSession `json:"loaded"`
+	Status  string         `json:"status"`
+	Version string         `json:"version"`
+}
+
+// HealthDevice is a device of the session's backend. Memory is in bytes.
+type HealthDevice struct {
+	Index       int    `json:"index"`
+	MemoryFree  int64  `json:"memoryFree"`
+	MemoryTotal int64  `json:"memoryTotal"`
+	Name        string `json:"name"`
+}
+
+// LoadedSession is the model configuration a session holds.
+type LoadedSession struct {
+	ConfigID string `json:"configId"`
+	Family   string `json:"family"`
+	// Variant is empty for the family's default variant.
+	Variant string `json:"variant,omitempty"`
+}
+
+// LogRecord is one line of a job log.
+type LogRecord struct {
+	Level   string `json:"level"`
+	Message string `json:"message"`
+}
+
+// Media is an input file: Path in a request. The request of a result has Upload, the uploaded
+// content the session ran with, in its place.
+type Media struct {
+	Path   string `json:"path,omitempty"`
+	Upload string `json:"upload,omitempty"`
+}
+
+// VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload
+// like a Media's.
+type VideoInput struct {
+	Audio  *Media  `json:"audio,omitempty"`
+	FPS    float64 `json:"fps,omitempty"`
+	Frames []Media `json:"frames,omitempty"`
+	Path   string  `json:"path,omitempty"`
+	Upload string  `json:"upload,omitempty"`
+}
+
 // The input keys of each kind that hold files.
 var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":            {},

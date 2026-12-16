@@ -101,30 +101,6 @@ type Model struct {
 	Components map[string]ComponentWithLoras `json:"components,omitempty"`
 }
 
-// Media is an input file: Path in a request. The request of a result has Upload, the uploaded
-// content the session ran with, in its place.
-type Media struct {
-	Path   string `json:"path,omitempty"`
-	Upload string `json:"upload,omitempty"`
-}
-
-// GuideMedia is an input file placed at a frame.
-type GuideMedia struct {
-	Path   string `json:"path,omitempty"`
-	Upload string `json:"upload,omitempty"`
-	Frame  int    `json:"frame"`
-}
-
-// VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload
-// like a Media's.
-type VideoInput struct {
-	Path   string  `json:"path,omitempty"`
-	Upload string  `json:"upload,omitempty"`
-	Frames []Media `json:"frames,omitempty"`
-	FPS    float64 `json:"fps,omitempty"`
-	Audio  *Media  `json:"audio,omitempty"`
-}
-
 // absolutePaths makes each path in the media inputs of request absolute against the current
 // directory.
 func absolutePaths(request json.RawMessage) (json.RawMessage, error) {

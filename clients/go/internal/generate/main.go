@@ -53,6 +53,26 @@ var initialisms = map[string]string{
 	"llm": "LLM", "rvq": "RVQ", "sha256": "SHA256", "url": "URL", "vae": "VAE",
 }
 
+// componentTypes maps the schemas generated as Go types to their names.
+var componentTypes = map[string]string{
+	"Health": "Health", "HealthDevice": "HealthDevice", "LoadedSession": "LoadedSession", "LogRecord": "LogRecord",
+	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
+}
+
+// docs documents the component types, by Go name, and their fields, by Go name and JSON key.
+var docs = map[string]string{
+	"Health":                "Health is the state of the server.",
+	"Health.device":         "Device is the Index of the device in Devices that runs jobs.",
+	"Health.loaded":         "Loaded is the loaded model, or nil.",
+	"HealthDevice":          "HealthDevice is a device of the session's backend. Memory is in bytes.",
+	"LoadedSession":         "LoadedSession is the model configuration a session holds.",
+	"LoadedSession.variant": "Variant is empty for the family's default variant.",
+	"LogRecord":             "LogRecord is one line of a job log.",
+	"Media":                 "Media is an input file: Path in a request. The request of a result has Upload, the uploaded\ncontent the session ran with, in its place.",
+	"GuideMedia":            "GuideMedia is an input file placed at a frame.",
+	"VideoInput":            "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
+}
+
 var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video"}
 
 func main() {
@@ -83,6 +103,10 @@ func main() {
 		fmt.Fprintf(&b, "\tCode%s Code = %q\n", goName(strings.ToLower(code), "_"), code)
 	}
 	b.WriteString(")\n\n")
+
+	for _, key := range sortedKeys(componentTypes) {
+		writeComponent(&b, schemas, componentTypes[key], schemas[key])
+	}
 
 	mapping := schemas["JobRequest"].Discriminator.Mapping
 	kinds := make([]string, 0, len(mapping))
@@ -219,17 +243,81 @@ func fieldType(path string, s *schema) (string, bool) {
 	case "boolean":
 		return "bool", false
 	case "array":
-		switch {
-		case refName(s.Items.Ref) == "MediaRef":
-			return "[]Media", true
-		case refName(s.Items.Ref) == "GuideMedia":
-			return "[]GuideMedia", true
-		case refName(s.Items.Ref) == "VideoInput":
-			return "[]VideoInput", true
+		if name, ok := componentTypes[refName(s.Items.Ref)]; ok {
+			return "[]" + name, true
 		}
 	}
 	log.Fatalf("%s: unsupported schema", path)
 	return "", false
+}
+
+// writeComponent writes a struct with the properties of s and of each branch of its oneOf; a
+// property that is not required by s itself is omitted when empty.
+func writeComponent(b *bytes.Buffer, schemas map[string]*schema, name string, s *schema) {
+	props := map[string]*schema{}
+	mergeProperties(schemas, name, s, props)
+	doc, ok := docs[name]
+	if !ok {
+		log.Fatalf("%s: no doc", name)
+	}
+	fmt.Fprintf(b, "\n// %s\ntype %s struct {\n", strings.ReplaceAll(doc, "\n", "\n// "), name)
+	for _, key := range sortedKeys(props) {
+		if doc, ok := docs[name+"."+key]; ok {
+			fmt.Fprintf(b, "\t// %s\n", doc)
+		}
+		goType, nullable := componentFieldType(schemas, name+"."+key, props[key])
+		tag := key
+		if !slices.Contains(s.Required, key) {
+			if nullable {
+				log.Fatalf("%s.%s: optional and nullable", name, key)
+			}
+			tag += ",omitempty"
+			if _, ok := componentTypes[refName(props[key].Ref)]; ok {
+				goType = "*" + goType
+			}
+		}
+		fmt.Fprintf(b, "\t%s %s `json:\"%s\"`\n", goName(key, ""), goType, tag)
+	}
+	b.WriteString("}\n")
+}
+
+func mergeProperties(schemas map[string]*schema, path string, s *schema, props map[string]*schema) {
+	if s.Ref != "" {
+		mergeProperties(schemas, path, schemas[refName(s.Ref)], props)
+		return
+	}
+	for key, p := range s.Properties {
+		if prev, ok := props[key]; ok && prev != p {
+			log.Fatalf("%s.%s: defined by more than one branch", path, key)
+		}
+		props[key] = p
+	}
+	for _, branch := range s.OneOf {
+		mergeProperties(schemas, path, branch, props)
+	}
+}
+
+// componentFieldType returns the Go type of a property of a component type, and whether it may be
+// null.
+func componentFieldType(schemas map[string]*schema, path string, s *schema) (string, bool) {
+	if s.Ref != "" {
+		if name, ok := componentTypes[refName(s.Ref)]; ok {
+			return name, false
+		}
+		return componentFieldType(schemas, path, schemas[refName(s.Ref)])
+	}
+	if len(s.OneOf) == 2 && string(s.OneOf[0].Type) == `"null"` {
+		goType, _ := componentFieldType(schemas, path, s.OneOf[1])
+		return "*" + goType, true
+	}
+	var typ string
+	_ = json.Unmarshal(s.Type, &typ)
+	if typ == "array" {
+		goType, _ := componentFieldType(schemas, path, s.Items)
+		return "[]" + goType, false
+	}
+	goType, _ := fieldType(path, s)
+	return goType, false
 }
 
 func formatsType(kind string, s *schema) string {

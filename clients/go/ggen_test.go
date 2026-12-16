@@ -410,8 +410,8 @@ func TestVideoInputsEncodeAFileOrFrames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `[{"path":"clip.webm"},{"frames":[{"path":"0.png"},{"path":"1.png"}],"fps":24},` +
-		`{"frames":[{"path":"0.png"}],"fps":12.5,"audio":{"path":"voice.wav"}}]`
+	want := `[{"path":"clip.webm"},{"fps":24,"frames":[{"path":"0.png"},{"path":"1.png"}]},` +
+		`{"audio":{"path":"voice.wav"},"fps":12.5,"frames":[{"path":"0.png"}]}]`
 	if string(data) != want {
 		t.Fatalf("got %s", data)
 	}

@@ -12,12 +12,6 @@ const (
 	CodeProcessExited Code = "PROCESS_EXITED"
 )
 
-// LogRecord is one line of a job log.
-type LogRecord struct {
-	Level   string `json:"level"`
-	Message string `json:"message"`
-}
-
 // Error is every failure of this package but a cancellation by a context.
 type Error struct {
 	Code    Code
