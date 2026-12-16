@@ -121,7 +121,10 @@ jobs:
           $version = '1.4.328.1'
           $installer = "$env:RUNNER_TEMP/VulkanSDK.exe"
           curl.exe -fL "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe" -o $installer
-          Start-Process -Wait $installer -ArgumentList '--accept-licenses --default-answer --confirm-command install'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash $installer).Hash -ne 'a8675df6d538079c2a719a9373994948091db785b48f142e024254e76348d16c') { exit 1 }
+          $process = Start-Process -Wait -PassThru $installer -ArgumentList '--accept-licenses --default-answer --confirm-command install'
+          if ($process.ExitCode) { exit $process.ExitCode }
           "VULKAN_SDK=C:\VulkanSDK\$version" >> $env:GITHUB_ENV
           "C:\VulkanSDK\$version\Bin" >> $env:GITHUB_PATH
       - if: matrix.backend == 'rocm'
@@ -266,6 +269,8 @@ jobs:
         run: |
           $name = 'VulkanRT-X64-1.4.328.1-Components'
           curl.exe -fL "https://sdk.lunarg.com/sdk/download/1.4.328.1/windows/$name.zip" -o "$env:RUNNER_TEMP/vulkanrt.zip"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$env:RUNNER_TEMP/vulkanrt.zip").Hash -ne '293efbb2c11e60429df7770f40e3c5c811a7fa42af81de0cc41e8718ddb2b373') { exit 1 }
           Expand-Archive "$env:RUNNER_TEMP/vulkanrt.zip" $env:RUNNER_TEMP
           "$env:RUNNER_TEMP\$name\x64" >> $env:GITHUB_PATH
       - run: python scripts/build_archive.py --smoke
