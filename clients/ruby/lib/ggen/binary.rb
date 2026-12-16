@@ -31,6 +31,16 @@ class GGen
     class ManifestError < StandardError; end
     class HTTPError < StandardError; end
 
+    # What `on_download` raised, which ends the resolution as it is. No `rescue StandardError` catches it.
+    class HandlerFailure < Exception # rubocop:disable Lint/InheritException
+      attr_reader :thrown
+
+      def initialize(thrown)
+        super(thrown.message)
+        @thrown = thrown
+      end
+    end
+
     module_function
 
     def platform
@@ -82,8 +92,10 @@ class GGen
 
     # Returns the `ggen` executable and its backend, downloading it unless `download` is false.
     def resolve(binary_dir: nil, prune_binaries: true, backend: nil, download: true, on_download: nil, releases: nil)
-      Resolver.new(binary_dir: binary_dir, prune_binaries: prune_binaries, download: download,
-                   on_download: on_download, releases: releases).resolve(backend)
+      handler_errors do
+        Resolver.new(binary_dir: binary_dir, prune_binaries: prune_binaries, download: download,
+                     on_download: on_download, releases: releases).resolve(backend)
+      end
     end
 
     # `ggen devices`, run by the first binary in `binary_dir` that runs, the fallback's first,
@@ -92,7 +104,14 @@ class GGen
     def list_devices(binary_dir: nil, prune_binaries: true, download: true, on_download: nil, releases: nil)
       root = binary_dir || default_binary_dir
       dir = File.join(root, SERVER_VERSION)
-      io_unavailable(dir) { find_devices(root, prune_binaries, download, on_download, releases) }
+      handler_errors { io_unavailable(dir) { find_devices(root, prune_binaries, download, on_download, releases) } }
+    end
+
+    # Raises what `on_download` raised in place of its `HandlerFailure`.
+    def handler_errors
+      yield
+    rescue HandlerFailure => e
+      raise e.thrown, cause: e.thrown.cause
     end
 
     # Turns a failure to read or write `binary_dir` into `BINARY_UNAVAILABLE`.
@@ -141,8 +160,8 @@ class GGen
       if !probe && download && !installed.include?(fallback)
         tried << fallback
         begin
-          resolved = resolve(binary_dir: root, prune_binaries: prune_binaries, backend: fallback, download: true,
-                             on_download: on_download, releases: releases)
+          resolved = Resolver.new(binary_dir: root, prune_binaries: prune_binaries, download: true,
+                                  on_download: on_download, releases: releases).resolve(fallback)
           return devices(resolved.path)
         rescue StandardError => e
           errors << e
@@ -355,6 +374,8 @@ class GGen
         unavailable(entry) do
           fetch_archive(entry, archive) do |completed|
             on_download&.call(DownloadProgress.new(backend: backend, completed: completed, total: entry["size"]))
+          rescue StandardError => e
+            raise HandlerFailure, e
           end
           Zip.extract(archive, File.join(temp, key))
         end

@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 namespace GGen;
 
 internal sealed record BinaryOptions(string? BinaryDir, bool PruneBinaries, bool Download, IProgress<GGenDownloadProgress>? OnDownload, string? Releases);
@@ -39,6 +41,11 @@ internal sealed class Resolver
         {
             return await r.Choose(backend).ConfigureAwait(false);
         }
+        catch (HandlerFailure e)
+        {
+            ExceptionDispatchInfo.Capture(e.Thrown).Throw();
+            throw;
+        }
         catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             throw r.AsError(e);
@@ -52,6 +59,11 @@ internal sealed class Resolver
         try
         {
             return await r.FindDevices().ConfigureAwait(false);
+        }
+        catch (HandlerFailure e)
+        {
+            ExceptionDispatchInfo.Capture(e.Thrown).Throw();
+            throw;
         }
         catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -108,7 +120,7 @@ internal sealed class Resolver
             {
                 found = await Detect(remote: false).ConfigureAwait(false);
             }
-            catch (Exception e) when (_download && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
+            catch (Exception e) when (_download && e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
             {
                 found = await Detect(remote: true).ConfigureAwait(false);
             }
@@ -256,7 +268,7 @@ internal sealed class Resolver
                     ? await Binary.Devices(await Ensure(lister).ConfigureAwait(false), _ct).ConfigureAwait(false)
                     : await Binary.ProbeDevices(await Binary.EnsureProbe(_binaryDir, _platform, probeEntry!, _ct).ConfigureAwait(false), _ct).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is not OperationCanceledException || !_ct.IsCancellationRequested)
+            catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
             {
                 failures.Add($"{name}: {e.Message}");
                 continue;
@@ -339,10 +351,19 @@ internal sealed class Resolver
             tried.Add(Backends.Name(fallback));
             try
             {
-                var resolved = await Resolve(Options(true), fallback, _ct).ConfigureAwait(false);
+                var r = new Resolver(Options(true), _ct);
+                Resolved resolved;
+                try
+                {
+                    resolved = await r.Choose(fallback).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
+                {
+                    throw r.AsError(e);
+                }
                 return await Binary.Devices(resolved.Path, _ct).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is not OperationCanceledException || !_ct.IsCancellationRequested)
+            catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
             {
                 errors.Add(e);
             }

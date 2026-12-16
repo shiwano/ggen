@@ -108,6 +108,20 @@ auto io_unavailable(const fs::path& binary_dir, F&& body) {
   }
 }
 
+// What `on_download` threw, which ends the resolution as it is. No `catch (const std::exception&)` catches it.
+struct HandlerFailure {
+  std::exception_ptr thrown;
+};
+
+template <typename F>
+auto handler_errors(F&& body) {
+  try {
+    return body();
+  } catch (const HandlerFailure& failure) {
+    std::rethrow_exception(failure.thrown);
+  }
+}
+
 template <typename F>
 void entry_unavailable(const json& entry, F&& body) {
   try {
@@ -300,7 +314,12 @@ void install(const json& source, const fs::path& binary_dir, const std::string& 
     auto total = (*entry)["size"].get<std::int64_t>();
     entry_unavailable(*entry, [&] {
       fetch_archive(*entry, archive, stop, [&](std::int64_t completed) {
-        if (on_download) on_download(DownloadProgress{backend, completed, total});
+        if (!on_download) return;
+        try {
+          on_download(DownloadProgress{backend, completed, total});
+        } catch (...) {
+          throw HandlerFailure{std::current_exception()};
+        }
       });
       extract(archive, temp / key);
     });
@@ -721,12 +740,13 @@ void place_binaries(const ResolveOptions& runner, const std::string& backend, co
 }
 
 Resolved resolve(const ResolveOptions& options, std::string backend) {
-  return Resolver(options).resolve(std::move(backend));
+  return handler_errors([&] { return Resolver(options).resolve(std::move(backend)); });
 }
 
 std::vector<Device> list_devices(const ResolveOptions& options) {
   auto root = options.binary_dir.empty() ? default_binary_dir() : options.binary_dir;
-  return io_unavailable(root / server_version, [&] { return find_devices(options, root); });
+  return handler_errors(
+      [&] { return io_unavailable(root / server_version, [&] { return find_devices(options, root); }); });
 }
 
 }  // namespace ggen::detail

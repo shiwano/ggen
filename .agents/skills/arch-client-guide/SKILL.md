@@ -63,7 +63,7 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 
 - An installed backend is checked against the `sha256` of `<dir>/manifest.json`, or by `ggen --version` without it. A `<dir>/manifest.json` of another version is refused.
 - A missing archive comes from `<dir>/manifest.json`, else from the release's manifest, which is saved as `<dir>/manifest.json` when none is readable there. It is downloaded into a temporary directory under `<dir>`, verified, extracted and renamed into place. Then, with `pruneBinaries`, each other directory in `binaryDir` named `<major>.<minor>.<patch>`, optionally followed by `-` or `+` and ASCII letters, digits, `.`, `-` and `+`, is removed; a failure to remove one is ignored.
-- Download progress is reported at the first chunk, then at most once per 250 ms, and at the end of the download.
+- Download progress is reported at the first chunk, then at most once per 250 ms, and at the end of the download. What the progress callback throws reaches the caller as it is, and no other backend is tried.
 - `auto` is `metal` on macOS arm64. Elsewhere it is the first of `cuda`, `rocm`, `vulkan` and `cpu` with an installed binary or an archive in the manifest whose backend the devices report; the devices come from the first that runs of these backends' binaries, cpu's first, then the installed ones, then the rest; when the manifest has `ggen-probe` for the platform, from the installed ones, then `ggen-probe` in place of the rest. A failure of that backend is returned; another is not tried.
 
 `tests/conformance/binaries.json` fixes the order of these steps and the errors.

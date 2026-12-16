@@ -101,6 +101,12 @@ internal static class Backends
 /// <summary>A failure while resolving the binary that is not a <see cref="GGenException"/>; it becomes <see cref="GGenErrorCode.BinaryUnavailable"/>.</summary>
 internal sealed class ResolveFailure(string message) : Exception(message);
 
+/// <summary>What onDownload threw, which ends the resolution as it is.</summary>
+internal sealed class HandlerFailure(Exception thrown) : Exception(thrown.Message, thrown)
+{
+    public Exception Thrown => InnerException!;
+}
+
 internal sealed record Entry(string Url, string Sha256, double Size);
 
 internal sealed class Manifest
@@ -573,10 +579,20 @@ internal static class Binary
         var total = (long)entry.Size;
         try
         {
-            await FetchArchive(entry, archive, completed => onDownload?.Report(new GGenDownloadProgress(backend, completed, total)), ct).ConfigureAwait(false);
+            await FetchArchive(entry, archive, completed =>
+            {
+                try
+                {
+                    onDownload?.Report(new GGenDownloadProgress(backend, completed, total));
+                }
+                catch (Exception e)
+                {
+                    throw new HandlerFailure(e);
+                }
+            }, ct).ConfigureAwait(false);
             Extract(archive, Path.Combine(temp, key));
         }
-        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !ct.IsCancellationRequested))
         {
             throw AsError(e, entry.Url);
         }

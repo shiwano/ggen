@@ -384,3 +384,37 @@ test(
     }
   },
 );
+
+test(
+  "what onDownload throws ends the resolution as it is",
+  { skip: process.platform === "win32" || platform() === "darwin-arm64" },
+  async () => {
+    const dir = await temp("download");
+    try {
+      release = {
+        status: 200,
+        body: JSON.stringify(manifest({ archives: { cpu: "cuda-cpu", cuda: "cuda-cpu" } })),
+      };
+      const thrown = new Error("stop");
+      for (const backend of ["auto", "cpu"] as const) {
+        requests = [];
+        const onDownload = () => {
+          throw thrown;
+        };
+        for (const call of [
+          () => resolveBinary({ binaryDir: dir, backend, releases: base, onDownload }),
+          () => listDevices({ binaryDir: dir, releases: base, onDownload }),
+        ]) {
+          const error = await call().then(
+            () => assert.fail("expected a rejection"),
+            (e: unknown) => e,
+          );
+          assert.equal(error, thrown);
+        }
+        assert.equal(requests.filter((url) => url.startsWith("/archives/")).length, 2, backend);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);

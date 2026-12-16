@@ -544,4 +544,36 @@ TEST("a stop request stops the download", "posix") {
   CHECK(entries == std::vector<std::string>{"manifest.json"});
 }
 
+TEST("what on_download throws ends the resolution as it is", "posix") {
+  if (detail::platform() == "darwin-arm64") return;
+  release().set_manifest(200, manifest({{"archives", {{"cpu", "cuda-cpu"}, {"cuda", "cuda-cpu"}}}}).dump());
+  struct Thrown : std::runtime_error {
+    Thrown() : std::runtime_error("stop") {}
+  };
+  support::TempDir dir("download");
+  detail::ResolveOptions options;
+  options.binary_dir = dir.path();
+  options.releases = release().base();
+  options.on_download = [](const ggen::DownloadProgress&) { throw Thrown{}; };
+  auto throws = [](auto&& call) {
+    try {
+      call();
+    } catch (const Thrown&) {
+      return true;
+    } catch (...) {
+    }
+    return false;
+  };
+  for (const std::string backend : {"auto", "cpu"}) {
+    release().take_requests();
+    CHECK(throws([&] { detail::resolve(options, backend); }));
+    CHECK(throws([&] { detail::list_devices(options); }));
+    auto requests = release().take_requests();
+    CHECK_EQ(std::count_if(requests.begin(), requests.end(),
+                           [](const std::string& r) { return r.starts_with("/archives/"); }),
+             std::ptrdiff_t{2});
+  }
+  release().set_manifest(404);
+}
+
 #endif

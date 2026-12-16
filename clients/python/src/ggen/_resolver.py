@@ -49,7 +49,7 @@ class Resolver:
         if backend is None or backend == "auto":
             try:
                 chosen = self._detect(remote=False)
-            except binary.Stopped:
+            except (binary.Stopped, binary.HandlerFailure):
                 raise
             except Exception:
                 if not self._download:
@@ -166,7 +166,7 @@ class Resolver:
         for name, list_devices in listers:
             try:
                 available = [d.backend for d in list_devices()]
-            except binary.Stopped:
+            except (binary.Stopped, binary.HandlerFailure):
                 raise
             except Exception as e:
                 failures.append(f"{name}: {e}")

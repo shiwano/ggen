@@ -20,7 +20,7 @@ import zipfile
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 from ._errors import GGenError
 from ._version import SERVER_VERSION
@@ -70,6 +70,26 @@ class ManifestError(Exception):
 
 class Stopped(Exception):
     """The caller gave up on the resolution."""
+
+
+class HandlerFailure(Exception):
+    """What `on_download` raised, which ends the resolution as it is."""
+
+    def __init__(self, thrown: Exception) -> None:
+        super().__init__(thrown)
+        self.thrown = thrown
+
+
+T = TypeVar("T")
+
+
+def handler_errors(call: Callable[[], T]) -> T:
+    """Returns `call()`, raising what `on_download` raised in place of its `HandlerFailure`."""
+    try:
+        return call()
+    except HandlerFailure as failure:
+        thrown = failure.thrown
+    raise thrown
 
 
 def platform() -> str:
@@ -152,6 +172,18 @@ def resolve(
     stop: threading.Event | None = None,
 ) -> Resolved:
     """Returns the `ggen` executable and its backend, downloading it unless `download` is false."""
+    return handler_errors(lambda: _resolve(binary_dir, prune_binaries, backend, download, on_download, releases, stop))
+
+
+def _resolve(
+    binary_dir: str | None,
+    prune_binaries: bool,
+    backend: str | None,
+    download: bool,
+    on_download: OnDownload | None,
+    releases: str | None,
+    stop: threading.Event | None = None,
+) -> Resolved:
     from ._resolver import Resolver
 
     return Resolver(
@@ -177,8 +209,12 @@ def list_devices(
     by the downloaded fallback: Metal on macOS arm64, CPU elsewhere."""
     root = binary_dir or default_binary_dir()
     binary_dir = os.path.join(root, SERVER_VERSION)
-    with io_unavailable(binary_dir):
-        return _find_devices(root, binary_dir, prune_binaries, download, on_download, releases or RELEASES)
+
+    def find() -> list[Device]:
+        with io_unavailable(binary_dir):
+            return _find_devices(root, binary_dir, prune_binaries, download, on_download, releases or RELEASES)
+
+    return handler_errors(find)
 
 
 def _find_devices(
@@ -216,15 +252,10 @@ def _find_devices(
     if not probe and download and fallback not in installed:
         tried.append(fallback)
         try:
-            resolved = resolve(
-                binary_dir=root,
-                prune_binaries=prune_binaries,
-                backend=fallback,
-                download=True,
-                on_download=on_download,
-                releases=releases,
-            )
+            resolved = _resolve(root, prune_binaries, fallback, True, on_download, releases)
             return devices(resolved.path)
+        except HandlerFailure:
+            raise
         except Exception as e:
             errors.append(e)
     if len(errors) == 1:
@@ -445,8 +476,12 @@ def install(
         size = int(entry["size"])
 
         def progress(completed: int) -> None:
-            if on_download is not None:
+            if on_download is None:
+                return
+            try:
                 on_download(DownloadProgress(backend=backend, completed=completed, total=size))
+            except Exception as e:
+                raise HandlerFailure(e) from None
 
         with unavailable(entry):
             fetch_archive(entry, archive, progress, stop=stop)
@@ -477,7 +512,7 @@ def place(extracted: str, dest: str, binary_dir: str, backend: str, entry: Mappi
 def unavailable(entry: Mapping[str, Any]) -> Iterator[None]:
     try:
         yield
-    except (GGenError, Stopped):
+    except (GGenError, Stopped, HandlerFailure):
         raise
     except Exception as e:
         raise GGenError("BINARY_UNAVAILABLE", f"{entry['url']}: {e}") from e

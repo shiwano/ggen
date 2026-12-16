@@ -233,6 +233,26 @@ public class BinariesTests
         }
     }
 
+    [Fact]
+    public async Task WhatOnDownloadThrowsEndsTheResolutionAsItIs()
+    {
+        Assert.SkipWhen(Support.IsWindows || Support.Platform == "darwin-arm64", "the binaries are shell scripts");
+        using var fixtures = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Support.Root, "tests/conformance/binaries.json")));
+        using var release = new Release(FilesOf(fixtures.RootElement));
+        using var spec = JsonDocument.Parse("""{"archives":{"cpu":"cuda-cpu","cuda":"cuda-cpu"}}""");
+        release.Manifest = (200, Encoding.UTF8.GetBytes(release.ManifestOf(spec.RootElement, Support.Platform).ToJsonString()));
+        using var dirs = new Dirs();
+        var thrown = new InvalidTimeZoneException("stop");
+        var options = new BinaryOptions(dirs.NewDir(), true, true, new Reporter<GGenDownloadProgress>(_ => throw thrown), release.Url);
+        foreach (var backend in new GGenBackend?[] { null, GGenBackend.Cpu })
+        {
+            release.TakeRequests();
+            Assert.Same(thrown, await Assert.ThrowsAsync<InvalidTimeZoneException>(() => Resolver.Resolve(options, backend, CancellationToken.None)));
+            Assert.Same(thrown, await Assert.ThrowsAsync<InvalidTimeZoneException>(() => Resolver.ListDevices(options, CancellationToken.None)));
+            Assert.Equal(2, release.TakeRequests().Count(r => r.StartsWith("/archives/", StringComparison.Ordinal)));
+        }
+    }
+
     private static GGenModel Model(JsonElement m)
     {
         if (m.ValueKind == JsonValueKind.String)

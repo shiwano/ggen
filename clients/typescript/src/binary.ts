@@ -270,8 +270,9 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
   if (!probe && download && !installed.includes(fallback)) {
     tried.push(fallback);
     try {
-      return await withBinary({ ...options, backend: fallback }, ({ path }) => devices(path));
+      return await resolveWith({ ...options, backend: fallback }, ({ path }) => devices(path));
     } catch (error) {
+      if (error instanceof HandlerFailure) throw error.thrown;
       errors.push(error);
     }
   }
@@ -295,6 +296,25 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
  * of cuda, rocm, vulkan and cpu that the devices report.
  */
 export async function withBinary<T>(
+  options: BinaryOptions,
+  start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
+): Promise<T> {
+  try {
+    return await resolveWith(options, start);
+  } catch (error) {
+    throw error instanceof HandlerFailure ? error.thrown : error;
+  }
+}
+
+/** What `onDownload` threw, which ends the resolution as it is. */
+class HandlerFailure {
+  readonly thrown: unknown;
+  constructor(thrown: unknown) {
+    this.thrown = thrown;
+  }
+}
+
+async function resolveWith<T>(
   options: BinaryOptions,
   start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
 ): Promise<T> {
@@ -364,7 +384,7 @@ export async function withBinary<T>(
     try {
       chosen = await plan(false);
     } catch (error) {
-      if (!download) throw error;
+      if (!download || error instanceof HandlerFailure) throw error;
       chosen = await plan(true);
     }
     if (chosen.missing) {
@@ -445,6 +465,7 @@ async function detect(
     try {
       available = new Set((await list()).map((device) => device.backend));
     } catch (error) {
+      if (error instanceof HandlerFailure) throw error;
       failures.push(`${name}: ${(error as Error).message}`);
       continue;
     }
@@ -588,12 +609,16 @@ async function install(
   try {
     const archive = join(temp, "archive.zip");
     try {
-      await fetchArchive(entry, archive, (completed) =>
-        onDownload?.({ backend, completed, total: entry.size }),
-      );
+      await fetchArchive(entry, archive, (completed) => {
+        try {
+          onDownload?.({ backend, completed, total: entry.size });
+        } catch (error) {
+          throw new HandlerFailure(error);
+        }
+      });
       await extractZip(archive, join(temp, key));
     } catch (cause) {
-      if (cause instanceof GGenError) throw cause;
+      if (cause instanceof GGenError || cause instanceof HandlerFailure) throw cause;
       throw new GGenError("BINARY_UNAVAILABLE", `${entry.url}: ${String(cause)}`, { cause });
     }
     if (!(await exists(executable(temp, backend)))) {

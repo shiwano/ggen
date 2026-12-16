@@ -367,6 +367,12 @@ class GGen
     class HTTPError < StandardError
     end
 
+    class HandlerFailure < Exception
+      attr_reader thrown: StandardError
+
+      def initialize: (StandardError thrown) -> void
+    end
+
     def self?.platform: () -> String
 
     def self?.windows?: () -> bool
@@ -386,6 +392,8 @@ class GGen
                              ?on_download: download_block?, ?releases: String?) -> Array[Device]
 
     def self?.io_unavailable: [T] (String binary_dir) { () -> T } -> T
+
+    def self?.handler_errors: [T] () { () -> T } -> T
 
     def self?.find_devices: (String root, bool prune_binaries, bool download, download_block? on_download,
                              String? releases) -> Array[Device]

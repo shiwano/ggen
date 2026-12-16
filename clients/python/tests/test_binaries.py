@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import sys
 import threading
 import time
 import tomllib
@@ -378,3 +379,32 @@ def test_a_bundle_that_fails_without_stderr_is_binary_unavailable() -> None:
         assert raised.value.stderr == ""
     finally:
         support.remove(runner, out)
+
+
+@pytest.mark.skipif(sys.platform == "win32" or PLATFORM == "darwin-arm64", reason="shell script binaries")
+def test_what_on_download_raises_ends_the_resolution_as_it_is(release: Release) -> None:
+    body = json.dumps(manifest(release, {"archives": {"cpu": "cuda-cpu", "cuda": "cuda-cpu"}})).encode()
+    release.manifest = {"status": 200, "body": body}
+    thrown = LookupError("stop")
+    origin = KeyError("origin")
+
+    def on_download(progress: ggen.DownloadProgress) -> None:
+        try:
+            raise origin
+        except KeyError:
+            raise thrown  # noqa: B904
+
+    directory = support.temp("download")
+    try:
+        for backend in ("auto", "cpu"):
+            release.requests = []
+            with pytest.raises(LookupError) as resolving:
+                _binary.resolve(binary_dir=directory, backend=backend, on_download=on_download, releases=release.base)
+            with pytest.raises(LookupError) as listing:
+                _binary.list_devices(binary_dir=directory, on_download=on_download, releases=release.base)
+            assert resolving.value is thrown and listing.value is thrown
+            assert thrown.__context__ is origin and not thrown.__suppress_context__
+            assert len([r for r in release.requests if r.startswith("/archives/")]) == 2, backend
+    finally:
+        release.manifest = {"status": 404}
+        support.remove(directory)

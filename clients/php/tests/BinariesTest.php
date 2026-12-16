@@ -415,6 +415,41 @@ final class BinariesTest extends TestCase
         }
     }
 
+    public function testWhatOnDownloadThrowsEndsTheResolutionAsItIs(): void
+    {
+        if (Paths::windows() || self::platform() === 'darwin-arm64') {
+            self::markTestSkipped('shell script binaries');
+        }
+        self::serveManifest(['status' => 200, 'body' => json_encode($this->manifest(['archives' => ['cpu' => 'cuda-cpu', 'cuda' => 'cuda-cpu']]), JSON_UNESCAPED_SLASHES)]);
+        $thrown = new \LogicException('stop');
+        $onDownload = static function () use ($thrown): void {
+            throw $thrown;
+        };
+        $dir = Support::temp('download');
+        try {
+            foreach (['auto', 'cpu'] as $backend) {
+                @unlink(self::$release . '/requests.log');
+                $calls = [
+                    static fn() => Binary::resolve($dir, $backend, onDownload: $onDownload, releases: self::$base),
+                    static fn() => Binary::listDevices($dir, onDownload: $onDownload, releases: self::$base),
+                ];
+                foreach ($calls as $call) {
+                    try {
+                        $call();
+                        self::fail('expected a throw');
+                    } catch (\LogicException $e) {
+                        self::assertSame($thrown, $e);
+                    }
+                }
+                $archives = array_filter(self::requests(), static fn(string $r): bool => str_starts_with($r, '/archives/'));
+                self::assertCount(2, $archives, $backend);
+            }
+        } finally {
+            self::serveManifest(['status' => 404]);
+            Support::remove($dir);
+        }
+    }
+
     public function testABinaryWhosePathHasASpaceRunsWithoutArguments(): void
     {
         $dir = Support::temp('with space');

@@ -277,4 +277,25 @@ class BinariesTest < Minitest::Test
     assert_equal [server_major, server_minor], [major, minor]
     assert_operator patch, :>=, server_patch
   end
+
+  def test_what_on_download_raises_ends_the_resolution_as_it_is
+    skip "shell script binaries" if GGen::Binary.windows? || PLATFORM == "darwin-arm64"
+    RELEASE.manifest = { status: 200, body: JSON.generate(manifest({ "archives" => { "cpu" => "cuda-cpu",
+                                                                                     "cuda" => "cuda-cpu" } })) }
+    thrown = KeyError.new("stop")
+    on_download = ->(_) { raise thrown }
+    dir = Support.temp("download")
+    begin
+      %w[auto cpu].each do |backend|
+        RELEASE.requests.clear
+        options = { binary_dir: dir, on_download: on_download, releases: RELEASE.base }
+        assert_same thrown, assert_raises(KeyError) { GGen::Binary.resolve(**options, backend: backend) }
+        assert_same thrown, assert_raises(KeyError) { GGen::Binary.list_devices(**options) }
+        assert_equal 2, RELEASE.requests.count { |path| path.start_with?("/archives/") }, backend
+      end
+    ensure
+      RELEASE.manifest = { status: 404 }
+      FileUtils.rm_rf(dir)
+    end
+  end
 end

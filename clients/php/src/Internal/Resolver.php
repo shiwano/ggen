@@ -51,7 +51,7 @@ final class Resolver
             try {
                 $chosen = $this->detect(false);
             } catch (\Throwable $e) {
-                if (!$this->download) {
+                if (!$this->download || $e instanceof HandlerFailure) {
                     throw $e;
                 }
                 $chosen = $this->detect(true);
@@ -189,6 +189,8 @@ final class Resolver
         foreach ($listers as [$name, $list]) {
             try {
                 $available = array_map(static fn(\GGen\Device $d): string => $d->backend, $list());
+            } catch (HandlerFailure $e) {
+                throw $e;
             } catch (\Throwable $e) {
                 $failures[] = "{$name}: {$e->getMessage()}";
                 continue;
