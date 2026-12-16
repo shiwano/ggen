@@ -364,6 +364,46 @@ void Session::read_events() {
 void Session::handle(const std::string& line) {
   auto message = json::parse(line, nullptr, false);
   if (message.is_discarded() || !message.is_object()) return;
+  try {
+    dispatch(message);
+  } catch (const json::exception& e) {
+    refuse(message, e);
+  }
+}
+
+void Session::refuse(const json& message, const json::exception& thrown) {
+  auto error = std::make_exception_ptr(GGenError("INTERNAL", std::string("an unreadable event: ") + thrown.what()));
+  if (!started_set_) {
+    started_set_ = true;
+    started_.set_exception(error);
+    return;
+  }
+  if (!message.contains("id") || !message["id"].is_string()) return;
+  auto id = message["id"].get<std::string>();
+  auto type = message.contains("type") && message["type"].is_string() ? message["type"].get<std::string>() : "";
+  bool terminal = type == "succeeded" || type == "failed" || type == "cancelled" || type == "error";
+  std::shared_ptr<std::promise<json>> answer;
+  std::shared_ptr<JobState> job;
+  {
+    std::lock_guard guard(lock_);
+    if (auto found = queries_.find(id); found != queries_.end()) {
+      answer = found->second;
+      queries_.erase(found);
+    } else if (auto running = pending_.find(id); running != pending_.end()) {
+      job = running->second;
+      if (terminal) pending_.erase(running);
+    }
+  }
+  if (answer) answer->set_exception(error);
+  if (!job) return;
+  if (!job->failure) {
+    job->failure = error;
+    if (!terminal) cancel(id);
+  }
+  job->reject(job->failure);
+}
+
+void Session::dispatch(const json& message) {
   auto type = message.value("type", std::string());
   if (ready_) {
     receive(message);
@@ -372,19 +412,20 @@ void Session::handle(const std::string& line) {
   if (started_set_) return;
   if (type == "provision") {
     if (!on_provision_) return;
+    Provision provision{message.value("name", std::string()), message.value("status", std::string()),
+                        message.value("elapsedMs", std::int64_t{0})};
     try {
-      on_provision_(Provision{message.value("name", std::string()), message.value("status", std::string()),
-                              message.value("elapsedMs", std::int64_t{0})});
+      on_provision_(provision);
     } catch (...) {
       started_set_ = true;
       started_.set_exception(std::current_exception());
       send(std::nullopt);
     }
   } else if (type == "ready") {
-    ready_ = true;
     if (message.contains("health") && message["health"].is_object()) {
       backend_ = message["health"].value("backend", std::string());
     }
+    ready_ = true;
     started_set_ = true;
     started_.set_value();
   } else if (type == "error") {
@@ -462,16 +503,21 @@ void Session::receive(const json& message) {
     return;
   }
   if (event) {
-    try {
-      if (type == "status") {
-        if (job->on_progress) {
-          job->on_progress(Progress{message.value("status", std::string()),
-                                    optional_of<std::int64_t>(message, "queuePosition"),
-                                    optional_of<double>(message, "fraction")});
-        }
-      } else if (job->on_log) {
-        job->on_log(log_record(message.value("record", json::object())));
+    std::function<void()> callback;
+    if (type == "status") {
+      if (job->on_progress) {
+        callback = [&job, progress = Progress{message.value("status", std::string()),
+                                              optional_of<std::int64_t>(message, "queuePosition"),
+                                              optional_of<double>(message, "fraction")}] {
+          job->on_progress(progress);
+        };
       }
+    } else if (job->on_log) {
+      callback = [&job, record = log_record(message.value("record", json::object()))] { job->on_log(record); };
+    }
+    if (!callback) return;
+    try {
+      callback();
     } catch (...) {
       job->failure = std::current_exception();
       cancel(id);
@@ -482,11 +528,11 @@ void Session::receive(const json& message) {
     settle(id);
     job->succeed(message);
   } else if (type == "failed") {
-    settle(id);
     std::vector<LogRecord> log;
     if (message.contains("log") && message["log"].is_array()) {
       for (const auto& record : message["log"]) log.push_back(log_record(record));
     }
+    settle(id);
     job->reject(failure_of(message.value("error", json::object()), std::move(log)));
   } else if (type == "cancelled") {
     settle(id);

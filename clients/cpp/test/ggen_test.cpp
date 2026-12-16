@@ -654,6 +654,51 @@ TEST("a server that exits on its own fails wait", "server", "posix") {
   ::kill(static_cast<pid_t>(server.pid()), SIGKILL);
   CHECK_EQ(error_of([&] { server.wait(); }).code(), std::string("PROCESS_EXITED"));
 }
+
+TEST("an event of the wrong types fails what waits for it", "posix") {
+  auto options_of = [](const support::TempDir& dir, const std::string& body) {
+    support::write_script(ggen::detail::executable(dir / ggen::server_version, "cpu"),
+                          "#!/bin/sh\n[ \"$1\" = --version ] && { echo \"ggen " + std::string(ggen::server_version) +
+                              "\"; exit; }\n" + body);
+    ggen::Options options;
+    options.binary_dir = dir.path();
+    options.backend = "cpu";
+    options.download = false;
+    return options;
+  };
+  for (const std::string ready : {R"({"type":1})", R"({"type":"ready","health":{"backend":1}})"}) {
+    support::TempDir dir("ready");
+    auto options = options_of(dir, "echo '" + ready + "'\nexec cat >/dev/null\n");
+    CHECK_EQ(error_of([&] { ggen::GGen::open(options); }).code(), std::string("INTERNAL"));
+  }
+  support::TempDir dir("job");
+  auto g = ggen::GGen::open(options_of(dir, R"sh(echo '{"type":"ready","health":{"backend":"cpu"}}'
+while read -r line; do
+  case "$line" in
+    '{"id":"status",'*'"type":"submit"}') echo '{"type":"status","id":"status","status":1}' ;;
+    '{"id":"release",'*) echo '{"type":"cancelled","id":"status"}'; echo '{"type":"cancelled","id":"release"}' ;;
+    '{"id":"log",'*) echo '{"type":"failed","id":"log","log":[1]}' ;;
+  esac
+done
+)sh"));
+  auto with_id = [](const std::string& id) {
+    auto options = rain();
+    options.id = id;
+    options.on_progress = [](const ggen::Progress&) {};
+    return options;
+  };
+  auto run = [&](const std::string& id) {
+    return error_of([&] { g.generate("stable_audio/audio.generate", with_id(id)); }).code();
+  };
+  auto job = g.submit("stable_audio/audio.generate", with_id("status"));
+  CHECK_EQ(error_of([&] { job.result(); }).code(), std::string("INTERNAL"));
+  CHECK_EQ(error_of([&] { g.submit("stable_audio/audio.generate", with_id("status")); }).code(),
+           std::string("JOB_CONFLICT"));
+  CHECK_EQ(run("release"), std::string("CANCELLED"));
+  CHECK_EQ(run("status"), std::string("INTERNAL"));
+  CHECK_EQ(run("log"), std::string("INTERNAL"));
+  g.close();
+}
 #endif
 
 TEST("an unknown kind is rejected", "server") {

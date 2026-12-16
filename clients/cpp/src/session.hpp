@@ -105,6 +105,8 @@ class Session : public std::enable_shared_from_this<Session> {
   void read_stderr();
   void write_lines();
   void handle(const std::string& line);
+  void dispatch(const json& message);
+  void refuse(const json& message, const json::exception& error);
   void receive(const json& message);
   void exited();
   void settle(const std::string& id);
