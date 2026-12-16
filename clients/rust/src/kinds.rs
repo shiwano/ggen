@@ -1,13 +1,16 @@
 // Code generated from openapi.json by tests/kinds.rs. DO NOT EDIT.
 
+use std::path::PathBuf;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{Audio, Image, Images, RawResult, Video, take, take_optional};
 use crate::request::{
-    AudioFormats, Component, ComponentWithLoras, GuideMedia, ImageFormats, Media, Request,
-    VideoFormats, VideoInput, decode_request, encode, is_default, sealed,
+    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, VideoFormats,
+    decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -76,6 +79,80 @@ impl Code {
             _ => Code::Internal,
         }
     }
+}
+
+/// The state of the server.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Health {
+    pub backend: Backend,
+    /// The `index` of the device in `devices` that runs jobs.
+    pub device: u32,
+    pub devices: Vec<HealthDevice>,
+    /// The loaded model, if any.
+    pub loaded: Option<LoadedSession>,
+    pub status: String,
+    pub version: String,
+}
+
+/// A device of the session's backend. Memory is in bytes.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct HealthDevice {
+    pub index: u32,
+    #[serde(rename = "memoryFree")]
+    pub memory_free: u64,
+    #[serde(rename = "memoryTotal")]
+    pub memory_total: u64,
+    pub name: String,
+}
+
+/// The model configuration a session holds.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct LoadedSession {
+    #[serde(rename = "configId")]
+    pub config_id: String,
+    pub family: String,
+    /// `None` for the family's default variant.
+    pub variant: Option<String>,
+}
+
+/// One line of a job log.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct LogRecord {
+    pub level: String,
+    pub message: String,
+}
+
+/// An input file: `path` in a request. The request of a result has `upload`, the uploaded content the session ran with, in its place.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Media {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub upload: Option<String>,
+}
+
+/// An input file placed at a frame.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GuideMedia {
+    pub frame: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub upload: Option<String>,
+}
+
+/// A WebM file, or frames with their frame rate and an optional audio track.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum VideoInput {
+    Frames {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        audio: Option<Media>,
+        fps: f64,
+        #[serde(default)]
+        frames: Vec<Media>,
+    },
+    File(Media),
 }
 
 /// The input keys of `kind` that hold files.

@@ -372,7 +372,7 @@ fn video_inputs_encode_a_file_or_frames() {
     let data = serde_json::to_string(&inputs).unwrap();
     assert_eq!(
         data,
-        r#"[{"path":"clip.webm"},{"frames":[{"path":"0.png"},{"path":"1.png"}],"fps":24.0},{"frames":[{"path":"0.png"}],"fps":29.97,"audio":{"path":"voice.wav"}}]"#
+        r#"[{"path":"clip.webm"},{"fps":24.0,"frames":[{"path":"0.png"},{"path":"1.png"}]},{"audio":{"path":"voice.wav"},"fps":29.97,"frames":[{"path":"0.png"}]}]"#
     );
     let decoded: Vec<VideoInput> = serde_json::from_str(&data).unwrap();
     assert_eq!(decoded, inputs);

@@ -3,13 +3,7 @@ use std::fmt;
 use serde::Deserialize;
 
 pub use crate::kinds::Code;
-
-/// One line of a job log.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct LogRecord {
-    pub level: String,
-    pub message: String,
-}
+use crate::kinds::LogRecord;
 
 /// Every failure of this crate. A job whose future is dropped is cancelled and returns nothing.
 #[derive(Clone, Debug)]

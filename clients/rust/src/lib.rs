@@ -43,15 +43,13 @@ use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use serde::Deserialize;
-
 pub use binary::{Backend, Device, DownloadProgress, Platform};
-pub use error::{Code, Error, LogRecord, Result};
+pub use error::{Code, Error, Result};
 pub use kinds::*;
 pub use outputs::{Audio, AudioTrack, File, Image, Images, Output, RawResult, Video};
 pub use request::{
-    AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, GuideMedia,
-    ImageFormat, ImageFormats, Lora, Media, Model, Raw, Request, VideoFormats, VideoInput,
+    AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, ImageFormat,
+    ImageFormats, Lora, Model, Raw, Request, VideoFormats,
 };
 pub use runpod::{Instance, Provision, Runpod};
 pub use server::Server;
@@ -878,40 +876,6 @@ impl Drop for CancelOnDrop<'_> {
             self.session.cancel(self.id, self.serial);
         }
     }
-}
-
-/// The state of the server.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Health {
-    pub status: String,
-    pub version: String,
-    pub backend: Backend,
-    /// The `index` of the device in `devices` that runs jobs.
-    pub device: u32,
-    pub devices: Vec<HealthDevice>,
-    /// The loaded model, if any.
-    pub loaded: Option<LoadedSession>,
-}
-
-/// A device of the session's backend. Memory is in bytes.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HealthDevice {
-    pub index: u32,
-    pub name: String,
-    pub memory_free: u64,
-    pub memory_total: u64,
-}
-
-/// The model configuration a session holds.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LoadedSession {
-    pub family: String,
-    /// `None` for the family's default variant.
-    pub variant: Option<String>,
-    pub config_id: String,
 }
 
 pub(crate) fn new_id() -> String {

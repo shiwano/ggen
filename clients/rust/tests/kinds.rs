@@ -15,6 +15,63 @@ const OUTPUT_TYPES: [(&str, &str); 4] = [
     ("video", "Video"),
 ];
 
+/// The schemas generated as types besides the job requests: the schema, its type, and whether a
+/// request sends it.
+const SCHEMA_TYPES: [(&str, &str, bool); 7] = [
+    ("Health", "Health", false),
+    ("HealthDevice", "HealthDevice", false),
+    ("LoadedSession", "LoadedSession", false),
+    ("LogRecord", "LogRecord", false),
+    ("MediaRef", "Media", true),
+    ("GuideMedia", "GuideMedia", true),
+    ("VideoInput", "VideoInput", true),
+];
+
+const DOCS: [(&str, &str); 9] = [
+    ("Health", "The state of the server."),
+    (
+        "Health.device",
+        "The `index` of the device in `devices` that runs jobs.",
+    ),
+    ("Health.loaded", "The loaded model, if any."),
+    (
+        "HealthDevice",
+        "A device of the session's backend. Memory is in bytes.",
+    ),
+    ("LoadedSession", "The model configuration a session holds."),
+    (
+        "LoadedSession.variant",
+        "`None` for the family's default variant.",
+    ),
+    (
+        "MediaRef",
+        "An input file: `path` in a request. The request of a result has `upload`, the uploaded \
+         content the session ran with, in its place.",
+    ),
+    ("GuideMedia", "An input file placed at a frame."),
+    (
+        "VideoInput",
+        "A WebM file, or frames with their frame rate and an optional audio track.",
+    ),
+];
+
+const FIELD_TYPES: [(&str, &str); 7] = [
+    ("Health.backend", "Backend"),
+    ("Health.device", "u32"),
+    ("HealthDevice.index", "u32"),
+    ("HealthDevice.memoryFree", "u64"),
+    ("HealthDevice.memoryTotal", "u64"),
+    ("MediaRef.path", "PathBuf"),
+    ("GuideMedia.path", "PathBuf"),
+];
+
+/// The variants of a `oneOf` generated as an enum, by schema and branch.
+const VARIANTS: [(&str, usize, &str); 2] = [("VideoInput", 0, "File"), ("VideoInput", 1, "Frames")];
+
+fn lookup<T: Copy>(table: &[(&str, T)], key: &str) -> Option<T> {
+    table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+}
+
 #[test]
 fn kinds_match_openapi() {
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -55,10 +112,12 @@ fn format(source: &str, root: &Path) -> String {
 fn generate(schemas: &Value) -> String {
     let mut b = String::from(
         "// Code generated from openapi.json by tests/kinds.rs. DO NOT EDIT.\n\n\
+         use std::path::PathBuf;\n\n\
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
+         use crate::binary::Backend;\n\
          use crate::error::Result;\n\
          use crate::outputs::{Audio, Image, Images, RawResult, Video, take, take_optional};\n\
-         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, GuideMedia, ImageFormats, Media, Request, VideoFormats,\n    VideoInput,\n    decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, VideoFormats,\n    decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -95,6 +154,10 @@ fn generate(schemas: &Value) -> String {
     }
     b += "_ => Code::Internal,\n}\n}\n}\n";
 
+    for (schema, name, request) in SCHEMA_TYPES {
+        write_schema_type(&mut b, schemas, schema, name, request);
+    }
+
     let mapping = schemas["JobRequest"]["discriminator"]["mapping"]
         .as_object()
         .unwrap();
@@ -122,6 +185,7 @@ fn generate(schemas: &Value) -> String {
     for (kind, schema) in &kinds {
         write_kind(
             &mut b,
+            schemas,
             kind,
             schema.strip_suffix("Request").unwrap(),
             &schemas[schema],
@@ -130,7 +194,7 @@ fn generate(schemas: &Value) -> String {
     b
 }
 
-fn write_kind(b: &mut String, kind: &str, name: &str, s: &Value) {
+fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value) {
     let props = &s["properties"];
     let formats = match &props["formats"] {
         Value::Null => None,
@@ -166,12 +230,14 @@ fn write_kind(b: &mut String, kind: &str, name: &str, s: &Value) {
 
     write_fields(
         b,
+        schemas,
         &format!("{name}Inputs"),
         &format!("The inputs of `{kind}`."),
         &props["inputs"],
     );
     write_fields(
         b,
+        schemas,
         &format!("{name}Params"),
         &format!("The params of `{kind}`; `None` takes the default."),
         &props["params"],
@@ -194,6 +260,7 @@ fn write_kind(b: &mut String, kind: &str, name: &str, s: &Value) {
             key,
             &format!("Option<{r}>"),
             "skip_serializing_if = \"Option::is_none\"",
+            "pub ",
         );
     }
     b.push_str("}\n");
@@ -297,41 +364,155 @@ fn video_formats(kind: &str, f: &Value) -> &'static str {
     "VideoFormats"
 }
 
-fn write_fields(b: &mut String, type_name: &str, doc: &str, s: &Value) {
+fn write_fields(b: &mut String, schemas: &Value, type_name: &str, doc: &str, s: &Value) {
     writeln!(
         b,
         "\n/// {doc}\n#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]\npub struct {type_name} {{"
     )
     .unwrap();
-    let required: Vec<&str> = s["required"]
-        .as_array()
-        .map(|r| r.iter().map(|k| k.as_str().unwrap()).collect())
-        .unwrap_or_default();
-    for (key, field) in sorted(&s["properties"]) {
-        let (t, list) = field_type(&format!("{type_name}.{key}"), field);
-        if required.contains(&key.as_str()) {
-            let attrs = if list { "default" } else { "" };
-            write_field(b, key, &t, attrs);
-        } else if list {
-            write_field(
-                b,
-                key,
-                &t,
-                "default, skip_serializing_if = \"Vec::is_empty\"",
-            );
-        } else {
-            write_field(
-                b,
-                key,
-                &format!("Option<{t}>"),
-                "skip_serializing_if = \"Option::is_none\"",
-            );
-        }
-    }
+    let props = sorted(&s["properties"]);
+    write_body(b, schemas, type_name, &props, &required(s), "pub ", true);
     b.push_str("}\n");
 }
 
-fn write_field(b: &mut String, key: &str, t: &str, attrs: &str) {
+/// The type of `schema`: a struct for an object, whose `oneOf` of objects adds their properties as
+/// optional fields, or an untagged enum for a `oneOf` with a `$ref`, with its objects first.
+fn write_schema_type(b: &mut String, schemas: &Value, schema: &str, name: &str, request: bool) {
+    let s = &schemas[schema];
+    let branches: Vec<&Value> = s["oneOf"].as_array().into_iter().flatten().collect();
+    let doc = lookup(&DOCS, schema)
+        .or(s["description"].as_str())
+        .unwrap_or_else(|| panic!("{schema}: no doc"));
+    let is_enum = branches.iter().any(|v| v["$ref"].is_string());
+
+    let mut body = String::new();
+    if is_enum {
+        let variant = |i: usize| {
+            VARIANTS
+                .iter()
+                .find(|(s, j, _)| *s == schema && *j == i)
+                .unwrap_or_else(|| panic!("{schema}: no variant name for branch {i}"))
+                .2
+        };
+        for (i, v) in branches.iter().enumerate() {
+            if v["$ref"].is_null() {
+                writeln!(body, "{} {{", variant(i)).unwrap();
+                let props = sorted(&v["properties"]);
+                write_body(
+                    &mut body,
+                    schemas,
+                    schema,
+                    &props,
+                    &required(v),
+                    "",
+                    request,
+                );
+                body.push_str("},\n");
+            }
+        }
+        for (i, v) in branches.iter().enumerate() {
+            if let Some(r) = v["$ref"].as_str() {
+                let (t, _) = field_type(schemas, &format!("{schema}/{i}"), &json_ref(r));
+                writeln!(body, "{}({t}),", variant(i)).unwrap();
+            }
+        }
+    } else {
+        let mut props = sorted(&s["properties"]);
+        let mut seen: Vec<&str> = vec![];
+        for v in &branches {
+            for k in required(v) {
+                assert!(
+                    !seen.contains(&k),
+                    "{schema}: {k} is required by two branches"
+                );
+                seen.push(k);
+            }
+            for (k, p) in sorted(&v["properties"]) {
+                let old = props.insert(k, p);
+                assert!(old.is_none_or(|o| o == p), "{schema}: two schemas of {k}");
+            }
+        }
+        write_body(
+            &mut body,
+            schemas,
+            schema,
+            &props,
+            &required(s),
+            "pub ",
+            request,
+        );
+    }
+
+    let mut derives = vec!["Clone", "Debug"];
+    if request && !is_enum {
+        derives.push("Default");
+    }
+    derives.push("PartialEq");
+    if !body.contains("f64") {
+        derives.push("Eq");
+    }
+    if request {
+        derives.push("Serialize");
+    }
+    derives.push("Deserialize");
+    let (keyword, untagged) = if is_enum {
+        ("enum", "#[serde(untagged)]\n")
+    } else {
+        ("struct", "")
+    };
+    writeln!(
+        b,
+        "\n/// {doc}\n#[derive({})]\n{untagged}pub {keyword} {name} {{\n{body}}}",
+        derives.join(", ")
+    )
+    .unwrap();
+}
+
+/// The fields of `props`. With `request`, an optional field or a list is left out when empty.
+fn write_body(
+    b: &mut String,
+    schemas: &Value,
+    base: &str,
+    props: &BTreeMap<&String, &Value>,
+    required: &[&str],
+    vis: &str,
+    request: bool,
+) {
+    for (key, field) in props {
+        let path = format!("{base}.{key}");
+        if let Some(doc) = lookup(&DOCS, &path) {
+            writeln!(b, "/// {doc}").unwrap();
+        }
+        let (t, list) = field_type(schemas, &path, field);
+        let (t, attrs) = if required.contains(&key.as_str()) {
+            (t, if list && request { "default" } else { "" })
+        } else if list {
+            let attrs = if request {
+                "default, skip_serializing_if = \"Vec::is_empty\""
+            } else {
+                "default"
+            };
+            (t, attrs)
+        } else {
+            let attrs = if request {
+                "skip_serializing_if = \"Option::is_none\""
+            } else {
+                ""
+            };
+            (format!("Option<{t}>"), attrs)
+        };
+        write_field(b, key, &t, attrs, vis);
+    }
+}
+
+fn required(s: &Value) -> Vec<&str> {
+    s["required"]
+        .as_array()
+        .map(|r| r.iter().map(|k| k.as_str().unwrap()).collect())
+        .unwrap_or_default()
+}
+
+fn write_field(b: &mut String, key: &str, t: &str, attrs: &str, vis: &str) {
     let name = snake(key);
     let mut attrs: Vec<String> = attrs
         .split(", ")
@@ -344,10 +525,31 @@ fn write_field(b: &mut String, key: &str, t: &str, attrs: &str) {
     if !attrs.is_empty() {
         writeln!(b, "#[serde({})]", attrs.join(", ")).unwrap();
     }
-    writeln!(b, "pub {name}: {t},").unwrap();
+    writeln!(b, "{vis}{name}: {t},").unwrap();
 }
 
-fn field_type(path: &str, s: &Value) -> (String, bool) {
+fn json_ref(r: &str) -> Value {
+    serde_json::json!({ "$ref": r })
+}
+
+/// The type of `s` at `path`, and whether it is a list.
+fn field_type(schemas: &Value, path: &str, s: &Value) -> (String, bool) {
+    if let Some(t) = lookup(&FIELD_TYPES, path) {
+        return (t.into(), false);
+    }
+    if let Some(r) = s["$ref"].as_str().map(ref_name) {
+        return match SCHEMA_TYPES.iter().find(|(schema, ..)| *schema == r) {
+            Some((_, name, _)) => ((*name).into(), false),
+            None => field_type(schemas, path, &schemas[r]),
+        };
+    }
+    if let Some([null, some]) = s["oneOf"].as_array().map(Vec::as_slice)
+        && null["type"] == "null"
+    {
+        let (t, list) = field_type(schemas, path, some);
+        assert!(!list, "{path}: unsupported schema");
+        return (format!("Option<{t}>"), false);
+    }
     let non_negative = s["minimum"].as_f64().is_some_and(|m| m >= 0.0);
     let t = match s["type"].as_str() {
         Some("integer") if s["format"] == "int64" => {
@@ -368,13 +570,8 @@ fn field_type(path: &str, s: &Value) -> (String, bool) {
         Some("string") => "String",
         Some("boolean") => "bool",
         Some("array") => {
-            let items = &s["items"];
-            let t = match items["$ref"].as_str().map(ref_name) {
-                Some("MediaRef") => "Media",
-                Some("GuideMedia") => "GuideMedia",
-                Some("VideoInput") => "VideoInput",
-                _ => panic!("{path}: unsupported schema"),
-            };
+            let (t, list) = field_type(schemas, path, &s["items"]);
+            assert!(!list, "{path}: unsupported schema");
             return (format!("Vec<{t}>"), true);
         }
         _ => panic!("{path}: unsupported schema"),

@@ -11,7 +11,8 @@ use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
 use tokio::sync::{Notify, mpsc, oneshot, watch};
 
 use crate::binary::Backend;
-use crate::error::{Code, Error, ErrorDetail, LogRecord, Result};
+use crate::error::{Code, Error, ErrorDetail, Result};
+use crate::kinds::LogRecord;
 use crate::outputs::SessionOutput;
 use crate::runpod::{OnProvision, Provision};
 use crate::{Health, new_id};

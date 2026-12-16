@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::error::{Code, Error, Result};
+use crate::kinds::{Media, VideoInput};
 use crate::outputs::RawResult;
 
 pub(crate) mod sealed {
@@ -311,16 +312,6 @@ impl Request for FetchRequest {
     }
 }
 
-/// An input file: `path` in a request. The request of a result has `upload`, the uploaded content
-/// the session ran with, in its place.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Media {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub path: Option<PathBuf>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub upload: Option<String>,
-}
-
 impl<P: AsRef<Path> + ?Sized> From<&P> for Media {
     fn from(path: &P) -> Self {
         path.as_ref().to_path_buf().into()
@@ -340,29 +331,6 @@ impl From<String> for Media {
     fn from(path: String) -> Self {
         PathBuf::from(path).into()
     }
-}
-
-/// An input file placed at a frame.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct GuideMedia {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub path: Option<PathBuf>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub upload: Option<String>,
-    pub frame: u32,
-}
-
-/// A WebM file, or frames with their frame rate and an optional audio track.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum VideoInput {
-    Frames {
-        frames: Vec<Media>,
-        fps: f64,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        audio: Option<Media>,
-    },
-    File(Media),
 }
 
 impl From<Media> for VideoInput {
