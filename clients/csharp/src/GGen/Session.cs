@@ -108,11 +108,19 @@ internal sealed class Session
             {
                 await Task.WhenAny(session._ready.Task, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
             }
-            if (ct.IsCancellationRequested && endOnCancel)
+            if (ct.IsCancellationRequested)
             {
-                await session.Close().ConfigureAwait(false);
+                if (endOnCancel)
+                {
+                    await session.Close().ConfigureAwait(false);
+                }
+                else
+                {
+                    Processes.Kill(process);
+                    session.End();
+                }
+                throw new OperationCanceledException(ct);
             }
-            ct.ThrowIfCancellationRequested();
             session.Backend = await session._ready.Task.ConfigureAwait(false);
             return session;
         }
