@@ -1,12 +1,11 @@
 use std::ffi::OsString;
 use std::fmt;
 use std::path::Path;
-use std::process::Stdio;
 use std::sync::Arc;
 
 use serde::Deserialize;
 
-use crate::error::{Code, Error, ErrorDetail, Result};
+use crate::error::{Code, Error, Result};
 
 /// A session on a Runpod Pod, for [`crate::Builder::runpod`]. Its api key also serves
 /// [`crate::Builder::instances`] and [`crate::Builder::stop_instances`].
@@ -167,39 +166,17 @@ pub(crate) async fn instances(
     args: Vec<OsString>,
     env: Option<(&'static str, String)>,
 ) -> Result<Vec<Instance>> {
-    let command = std::iter::once(binary.display().to_string())
-        .chain(std::iter::once("instances".into()))
-        .chain(args.iter().map(|a| a.to_string_lossy().into_owned()))
-        .collect::<Vec<_>>()
-        .join(" ");
-    let output = tokio::process::Command::new(binary)
-        .arg("instances")
-        .args(&args)
-        .env_remove("GGEN_API_KEY")
-        .envs(env)
-        .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output()
-        .await
-        .map_err(|e| Error::new(Code::ProcessExited, format!("{command}: {e}")))?;
-    let stderr = || {
-        let tail = &output.stderr[output.stderr.len().saturating_sub(8192)..];
-        String::from_utf8_lossy(tail).into_owned()
-    };
-    if output.status.success() {
-        return serde_json::from_slice(&output.stdout)
-            .map_err(|e| Error::new(Code::Internal, format!("{command}: {e}")));
-    }
-    #[derive(Deserialize)]
-    struct Printed {
-        error: Option<ErrorDetail>,
-    }
-    if let Ok(Printed { error: Some(error) }) = serde_json::from_slice(&output.stdout) {
-        return Err(ErrorDetail::into_error(Some(error)).with_stderr(stderr()));
-    }
-    let code = output.status.code().unwrap_or(-1);
-    Err(
-        Error::new(Code::ProcessExited, format!("{command} exited with {code}"))
-            .with_stderr(stderr()),
-    )
+    let args: Vec<OsString> = std::iter::once("instances".into()).chain(args).collect();
+    let mut envs = vec![("GGEN_API_KEY", None)];
+    envs.extend(
+        env.as_ref()
+            .map(|(name, value)| (*name, Some(value.as_str()))),
+    );
+    let stdout = crate::binary::run(binary, &args, &envs).await?;
+    serde_json::from_slice(&stdout).map_err(|e| {
+        Error::new(
+            Code::Internal,
+            format!("{} instances: {e}", binary.display()),
+        )
+    })
 }

@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::error::{Code, Error};
+use crate::error::{Code, Error, ErrorDetail};
 use crate::new_id;
 
 pub(crate) const RELEASES_URL: &str = "https://github.com/shiwano/ggen/releases/download";
@@ -377,7 +377,7 @@ fn save_manifest(binary_dir: &Path, text: &[u8]) -> io::Result<()> {
 }
 
 pub(crate) async fn check_version(binary: &Path, version: &str) -> Result<(), Fail> {
-    let out = run(binary, &["--version"]).await?;
+    let out = run(binary, &["--version"], &[]).await?;
     let text = String::from_utf8_lossy(&out);
     let actual = text.split_whitespace().last().unwrap_or_default();
     if actual != version {
@@ -389,7 +389,13 @@ pub(crate) async fn check_version(binary: &Path, version: &str) -> Result<(), Fa
     Ok(())
 }
 
-async fn run(binary: &Path, args: &[impl AsRef<OsStr>]) -> Result<Vec<u8>, Fail> {
+/// Runs `binary` with `env` set, or removed where it is `None`, and gives its stdout, or the
+/// error it printed there.
+pub(crate) async fn run(
+    binary: &Path,
+    args: &[impl AsRef<OsStr>],
+    env: &[(&str, Option<&str>)],
+) -> Result<Vec<u8>, Error> {
     let command = std::iter::once(binary.display().to_string())
         .chain(
             args.iter()
@@ -397,22 +403,38 @@ async fn run(binary: &Path, args: &[impl AsRef<OsStr>]) -> Result<Vec<u8>, Fail>
         )
         .collect::<Vec<_>>()
         .join(" ");
-    let output = tokio::process::Command::new(binary)
+    let mut process = tokio::process::Command::new(binary);
+    process
         .args(args)
         .stdin(std::process::Stdio::null())
-        .kill_on_drop(true)
+        .kill_on_drop(true);
+    for (name, value) in env {
+        match value {
+            Some(value) => process.env(name, value),
+            None => process.env_remove(name),
+        };
+    }
+    let output = process
         .output()
         .await
         .map_err(|e| Error::new(Code::ProcessExited, format!("{command}: {e}")))?;
-    if !output.status.success() {
-        let stderr = &output.stderr[output.stderr.len().saturating_sub(8192)..];
-        let code = output.status.code().unwrap_or(-1);
-        return Err(Fail::GGen(
-            Error::new(Code::ProcessExited, format!("{command} exited with {code}"))
-                .with_stderr(String::from_utf8_lossy(stderr).into_owned()),
-        ));
+    if output.status.success() {
+        return Ok(output.stdout);
     }
-    Ok(output.stdout)
+    let tail = &output.stderr[output.stderr.len().saturating_sub(8192)..];
+    let stderr = String::from_utf8_lossy(tail).into_owned();
+    #[derive(Deserialize)]
+    struct Printed {
+        error: Option<ErrorDetail>,
+    }
+    if let Ok(Printed { error: Some(error) }) = serde_json::from_slice(&output.stdout) {
+        return Err(ErrorDetail::into_error(Some(error)).with_stderr(stderr));
+    }
+    let code = output.status.code().unwrap_or(-1);
+    Err(
+        Error::new(Code::ProcessExited, format!("{command} exited with {code}"))
+            .with_stderr(stderr),
+    )
 }
 
 /// Runs `ggen bundle` with `runner`, taking the archives from the release manifest at `releases`.
@@ -437,29 +459,29 @@ pub(crate) async fn place_binaries(
         "--manifest".into(),
         format!("{releases}/v{}/{MANIFEST_NAME}", crate::SERVER_VERSION).into(),
     ]);
-    match run(runner, &args).await {
+    match run(runner, &args, &[]).await {
         Ok(_) => Ok(()),
-        Err(Fail::GGen(Error {
+        Err(Error {
             message,
             stderr: Some(stderr),
             ..
-        })) => {
+        }) => {
             let message = match stderr.trim().lines().last() {
                 Some(last) => last.strip_prefix("Error: ").unwrap_or(last).to_owned(),
                 None => message,
             };
             Err(Error::new(Code::BinaryUnavailable, message).with_stderr(stderr))
         }
-        Err(fail) => Err(fail.unavailable(&runner.display().to_string())),
+        Err(e) => Err(e),
     }
 }
 
 pub(crate) async fn devices(binary: &Path) -> Result<Vec<Device>, Fail> {
-    parse_devices(&run(binary, &["devices"]).await?)
+    parse_devices(&run(binary, &["devices"], &[]).await?)
 }
 
 pub(crate) async fn probe_devices(probe: &Path) -> Result<Vec<Device>, Fail> {
-    parse_devices(&run(probe, &[] as &[&str]).await?)
+    parse_devices(&run(probe, &[] as &[&str], &[]).await?)
 }
 
 fn parse_devices(text: &[u8]) -> Result<Vec<Device>, Fail> {
