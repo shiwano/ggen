@@ -45,8 +45,8 @@ pub(crate) fn prepare(
     active: &mut dyn FnMut() -> bool,
 ) -> Result<(), Error> {
     let family = request["family"].as_str().unwrap_or("");
-    if crate::operations::rules::prepares_request(family, "asr")
-        && let Some(asr) = paths.get("asr")
+    if let Some(asr) = crate::operations::rules::prepare_component(family)
+        .and_then(|component| paths.get(component))
     {
         let file = request["inputs"]["audios"][0]
             .as_str()

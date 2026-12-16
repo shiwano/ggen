@@ -8,8 +8,12 @@ pub(crate) fn h3_reference_frames(frames: usize, fps: f64) -> i64 {
     (frames as f64 * 24. / fps).round() as i64
 }
 
+pub(crate) fn prepare_component(family: &str) -> Option<&'static str> {
+    matches!(family, "fish_drama3" | "qwen3_tts").then_some("asr")
+}
+
 pub(crate) fn prepares_request(family: &str, component: &str) -> bool {
-    matches!(family, "fish_drama3" | "qwen3_tts") && component == "asr"
+    prepare_component(family) == Some(component)
 }
 
 pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
