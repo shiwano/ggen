@@ -492,7 +492,8 @@ static class Generator
             b.Append("    internal void Write(Utf8JsonWriter w)\n    {\n");
             if (inline != null)
             {
-                b.Append($"        if ({inline.Name} != null)\n        {{\n            {inline.Write}\n            return;\n        }}\n");
+                var unset = string.Concat(properties.Where(x => discriminators.Contains(x.Key)).Select(x => $" && {x.Name} == null"));
+                b.Append($"        if ({inline.Name} != null{unset})\n        {{\n            {inline.Write}\n            return;\n        }}\n");
             }
             b.Append("        w.WriteStartObject();\n");
             foreach (var x in properties)

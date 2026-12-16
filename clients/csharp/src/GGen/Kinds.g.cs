@@ -235,7 +235,7 @@ public sealed partial record GGenVideoInput
 
     internal void Write(Utf8JsonWriter w)
     {
-        if (File != null)
+        if (File != null && Fps == null && Frames == null)
         {
             File.Write(w);
             return;

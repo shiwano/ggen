@@ -276,6 +276,7 @@ public class GGenTests
                     "/clip.webm",
                     GGenVideoInput.FromFrames(["/0.png", "/1.png"], 24),
                     GGenVideoInput.FromFrames(["/0.png"], 29.97, "/voice.wav"),
+                    new GGenVideoInput { File = "/clip.webm", Frames = ["/0.png"], Fps = 30 },
                 ],
             },
         };
@@ -287,7 +288,7 @@ public class GGenTests
         var videos = JsonNode.Parse(buffer.ToArray())!["inputs"]!["videos"]!.ToJsonString();
         var root = Path.GetFullPath("/").Replace("\\", "\\\\", StringComparison.Ordinal);
         Assert.Equal(
-            $$$"""[{"path":"{{{root}}}clip.webm"},{"fps":24,"frames":[{"path":"{{{root}}}0.png"},{"path":"{{{root}}}1.png"}]},{"audio":{"path":"{{{root}}}voice.wav"},"fps":29.97,"frames":[{"path":"{{{root}}}0.png"}]}]""",
+            $$$"""[{"path":"{{{root}}}clip.webm"},{"fps":24,"frames":[{"path":"{{{root}}}0.png"},{"path":"{{{root}}}1.png"}]},{"audio":{"path":"{{{root}}}voice.wav"},"fps":29.97,"frames":[{"path":"{{{root}}}0.png"}]},{"fps":30,"frames":[{"path":"{{{root}}}0.png"}]}]""",
             videos);
         var decoded = MinimaxH3Ref2vaVideoGenerate.Read(System.Text.Json.JsonDocument.Parse(buffer.ToArray()).RootElement).Inputs.Videos;
         Assert.Equal(Path.GetFullPath("/clip.webm"), decoded[0].File!.Path);
