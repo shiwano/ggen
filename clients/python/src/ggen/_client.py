@@ -7,7 +7,6 @@ import functools
 import json
 import os
 import re
-import subprocess
 import threading
 import uuid
 from collections.abc import Callable, Generator, Mapping, Sequence
@@ -1063,28 +1062,8 @@ def _instances_command(
             created_at=i["createdAt"],
             jobs=i.get("jobs"),
         )
-        for i in json.loads(_run(resolved.path, ["instances", *args], env))
+        for i in json.loads(binary.run(resolved.path, ["instances", *args], env))
     ]
-
-
-def _run(path: str, args: list[str], env: Mapping[str, str]) -> str:
-    """Runs `path` and gives its stdout, or raises the error it printed there."""
-    command = " ".join([path, *args])
-    try:
-        completed = subprocess.run([path, *args], input=b"", capture_output=True, env=env, check=False)
-    except OSError as e:
-        raise GGenError("PROCESS_EXITED", f"{command}: {e}") from e
-    stdout = completed.stdout.decode("utf-8", "replace")
-    if completed.returncode == 0:
-        return stdout
-    stderr = completed.stderr.decode("utf-8", "replace")[-8192:]
-    try:
-        printed = json.loads(stdout)
-    except ValueError:
-        printed = None
-    if isinstance(printed, dict) and isinstance(printed.get("error"), dict):
-        raise GGenError.from_detail(printed["error"], stderr=stderr)
-    raise GGenError("PROCESS_EXITED", f"{command} exited with {completed.returncode}", stderr=stderr)
 
 
 def bundle(

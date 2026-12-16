@@ -398,16 +398,24 @@ def place_binaries(
         raise GGenError("BINARY_UNAVAILABLE", message, stderr=e.stderr) from e
 
 
-def run(binary: str, args: list[str]) -> str:
+def run(binary: str, args: list[str], env: Mapping[str, str] | None = None) -> str:
+    """Runs `binary` and gives its stdout, or raises the error it printed there."""
     command = " ".join([binary, *args])
     try:
-        completed = subprocess.run([binary, *args], input=b"", capture_output=True, check=False)
+        completed = subprocess.run([binary, *args], input=b"", capture_output=True, env=env, check=False)
     except OSError as e:
         raise GGenError("PROCESS_EXITED", f"{command}: {e}") from e
-    stderr = completed.stderr.decode("utf-8", "replace")
-    if completed.returncode != 0:
-        raise GGenError("PROCESS_EXITED", f"{command} exited with {completed.returncode}", stderr=stderr[-8192:])
-    return completed.stdout.decode("utf-8", "replace")
+    stdout = completed.stdout.decode("utf-8", "replace")
+    if completed.returncode == 0:
+        return stdout
+    stderr = completed.stderr.decode("utf-8", "replace")[-8192:]
+    try:
+        printed = json.loads(stdout)
+    except ValueError:
+        printed = None
+    if isinstance(printed, dict) and isinstance(printed.get("error"), dict):
+        raise GGenError.from_detail(printed["error"], stderr=stderr)
+    raise GGenError("PROCESS_EXITED", f"{command} exited with {completed.returncode}", stderr=stderr)
 
 
 def devices(binary: str) -> list[Device]:
