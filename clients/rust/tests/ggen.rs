@@ -686,6 +686,60 @@ async fn a_server_whose_first_line_is_not_the_listening_event_is_process_exited(
     code(serve, Code::ProcessExited);
 }
 
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn an_event_of_the_wrong_types_fails_what_waits_for_it() {
+    let mut dirs = Dirs::default();
+    let mut script_binary = |body: &str| {
+        let dir = dirs.new_dir();
+        let exe = support::executable(&dir, "cpu");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        let script = format!(
+            "#!/bin/sh\n[ \"$1\" = --version ] && {{ echo \"ggen {}\"; exit; }}\n{body}",
+            ggen_rs::SERVER_VERSION,
+        );
+        support::write_script(&exe, &script);
+        GGen::builder()
+            .binary_dir(dir)
+            .backend(ggen_rs::Backend::Cpu)
+            .download(false)
+    };
+    for ready in [
+        r#"{"type":1}"#,
+        r#"{"type":"ready","health":{"backend":1}}"#,
+    ] {
+        let open = script_binary(&format!("echo '{ready}'\nexec cat >/dev/null\n"))
+            .open()
+            .await;
+        code(open, Code::Internal);
+    }
+    let ggen = script_binary(
+        r#"echo '{"type":"ready","health":{"status":"ok","version":"","backend":"cpu","device":0,"devices":[]}}'
+while read -r line; do
+  id=$(printf '%s' "$line" | sed 's/.*"id":"\([^"]*\)".*/\1/')
+  case "$line" in
+    *'"type":"health"'*) echo "{\"type\":\"health\",\"id\":\"$id\",\"health\":1}" ;;
+    *'"type":"cancel"'*) ;;
+    '{"id":"status",'*) echo '{"type":"status","id":"status","status":1}' ;;
+    '{"id":"release",'*) echo '{"type":"cancelled","id":"status"}'; echo '{"type":"cancelled","id":"release"}' ;;
+    '{"id":"done",'*) echo '{"type":"succeeded","id":"done","outputs":1}' ;;
+  esac
+done
+"#,
+    )
+    .open()
+    .await
+    .unwrap();
+    code(ggen.health().await, Code::Internal);
+    code(ggen.generate(rain()).id("status").await, Code::Internal);
+    code(ggen.generate(rain()).id("status").await, Code::JobConflict);
+    code(ggen.generate(rain()).id("release").await, Code::Cancelled);
+    code(ggen.generate(rain()).id("status").await, Code::Internal);
+    code(ggen.generate(rain()).id("done").await, Code::Internal);
+    code(ggen.generate(rain()).id("done").await, Code::Internal);
+    ggen.close().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_server_killed_from_outside_fails_wait_with_process_exited() {
     let mut dirs = Dirs::default();

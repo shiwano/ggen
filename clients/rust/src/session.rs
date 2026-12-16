@@ -57,6 +57,7 @@ enum Out {
 struct Pending {
     serial: u64,
     events: mpsc::UnboundedSender<JobEvent>,
+    refused: bool,
 }
 
 #[derive(Default)]
@@ -230,9 +231,14 @@ impl Session {
         }
         state.serial += 1;
         let serial = state.serial;
-        state
-            .pending
-            .insert(id.to_owned(), Pending { serial, events });
+        state.pending.insert(
+            id.to_owned(),
+            Pending {
+                serial,
+                events,
+                refused: false,
+            },
+        );
         let _ = self.inner.out.send(Out::Line(line));
         Ok((serial, receiver))
     }
@@ -330,6 +336,36 @@ impl Inner {
             state.pending.remove(&id);
         }
     }
+
+    fn refuse(&self, event: &Value, failure: Error) {
+        let Some(id) = event.get("id").and_then(Value::as_str) else {
+            return;
+        };
+        let terminal = matches!(
+            event.get("type").and_then(Value::as_str),
+            Some("succeeded" | "failed" | "cancelled" | "error")
+        );
+        let mut state = self.state.lock().unwrap();
+        if let Some(query) = state.queries.remove(id) {
+            let _ = query.send(Err(failure));
+            return;
+        }
+        if terminal {
+            if let Some(pending) = state.pending.remove(id) {
+                let _ = pending.events.send(JobEvent::Failed(failure));
+            }
+            return;
+        }
+        let Some(pending) = state.pending.get_mut(id) else {
+            return;
+        };
+        if !pending.refused {
+            pending.refused = true;
+            let _ = pending.events.send(JobEvent::Failed(failure));
+            let line = serde_json::json!({ "type": "cancel", "id": id }).to_string() + "\n";
+            let _ = self.out.send(Out::Line(line.into_bytes()));
+        }
+    }
 }
 
 async fn write(mut stdin: ChildStdin, mut outbox: mpsc::UnboundedReceiver<Out>) {
@@ -390,8 +426,23 @@ async fn read(mut r: Reader, stdout: ChildStdout) {
             Ok(0) | Err(_) => break,
             Ok(_) => {}
         }
-        let Ok(event) = serde_json::from_slice::<Event>(&line) else {
-            continue;
+        let event = match serde_json::from_slice::<Event>(&line) {
+            Ok(event) => event,
+            Err(e) => {
+                let Ok(value) = serde_json::from_slice::<Value>(&line) else {
+                    continue;
+                };
+                if !value.is_object() {
+                    continue;
+                }
+                let failure = Error::new(Code::Internal, format!("an unreadable event: {e}"));
+                if ready {
+                    r.inner.refuse(&value, failure);
+                } else if let Some(started) = r.ready.take() {
+                    let _ = started.send(Err(failure));
+                }
+                continue;
+            }
         };
         if ready {
             r.inner.receive(event);
