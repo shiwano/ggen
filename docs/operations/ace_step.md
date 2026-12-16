@@ -21,13 +21,13 @@ Model: https://huggingface.co/ACE-Music/acestep-v15-xl-turbo
 
 ### Params
 
-| Name            | Type      | Required | Default     | Constraints  | Description |
-| --------------- | --------- | -------- | ----------- | ------------ | ----------- |
-| `bpm`           | `integer` |          | `95`        | 1–600        |             |
-| `cfgScale`      | `number`  |          | `1`         |              |             |
-| `duration`      | `number`  |          | `30`        | ≥ 0.01       |             |
-| `keyscale`      | `string`  |          | `"E minor"` |              |             |
-| `language`      | `string`  |          | `"en"`      |              |             |
-| `seed`          | `integer` |          |             | 0–4294967295 |             |
-| `steps`         | `integer` |          | `8`         | 1–1000       |             |
-| `timesignature` | `string`  |          | `"4"`       |              |             |
+| Name            | Type      | Required | Default     | Constraints  | Description                           |
+| --------------- | --------- | -------- | ----------- | ------------ | ------------------------------------- |
+| `bpm`           | `integer` |          | `95`        | 1–600        |                                       |
+| `cfgScale`      | `number`  |          | `1`         |              |                                       |
+| `duration`      | `number`  |          | `30`        | ≥ 1          | Whole seconds; a fraction is dropped. |
+| `keyscale`      | `string`  |          | `"E minor"` |              |                                       |
+| `language`      | `string`  |          | `"en"`      |              |                                       |
+| `seed`          | `integer` |          |             | 0–4294967295 |                                       |
+| `steps`         | `integer` |          | `8`         | 1–1000       |                                       |
+| `timesignature` | `string`  |          | `"4"`       |              |                                       |

@@ -79,6 +79,22 @@ fn ace_step_seed_fits_engine_uint32() {
 }
 
 #[test]
+fn ace_step_duration_is_at_least_one_second() {
+    let mut body: Value = serde_json::from_str(include_str!(
+        "../examples/requests/ace_step-audio-generate.json"
+    ))
+    .unwrap();
+    for (duration, valid) in [(1.0, true), (1.5, true), (0.99, false), (0.5, false)] {
+        body["params"]["duration"] = json!(duration);
+        assert_eq!(
+            validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
+            (!valid).then_some("params.duration"),
+            "{duration}"
+        );
+    }
+}
+
+#[test]
 fn drama_asr_is_resolved_only_for_untranscribed_audio() {
     let mut request: Value = serde_json::from_str(include_str!(
         "../examples/requests/fish_drama3-audio-speech.json"

@@ -169,7 +169,8 @@
               },
               "duration": {
                 "default": 30,
-                "minimum": 0.01,
+                "description": "Whole seconds; a fraction is dropped.",
+                "minimum": 1,
                 "type": "number"
               },
               "keyscale": {

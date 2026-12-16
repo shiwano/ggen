@@ -46,7 +46,8 @@
     "duration": {
       "type": "number",
       "default": 30,
-      "min": 0.01
+      "min": 1,
+      "description": "Whole seconds; a fraction is dropped."
     },
     "bpm": {
       "type": "integer",

@@ -297,7 +297,10 @@ export interface components {
                 bpm?: number;
                 /** @default 1 */
                 cfgScale?: number;
-                /** @default 30 */
+                /**
+                 * @description Whole seconds; a fraction is dropped.
+                 * @default 30
+                 */
                 duration?: number;
                 /** @default E minor */
                 keyscale?: string;
