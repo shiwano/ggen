@@ -104,24 +104,16 @@ def path_scope(path):
 
 
 def commit_scope(paths):
-    scopes = {path: path_scope(path) for path in paths}
-    engine = next((path for path, scope in scopes.items() if scope == "engine"), None)
-    other = next((path for path, scope in scopes.items() if scope != "engine"), None)
-    if engine and other:
-        raise ValueError(
-            f'{engine} and {other} change together — commit engine changes alone under "engine: "'
-        )
-    owners = set(scopes.values()) - {None}
+    owners = {path_scope(path) for path in paths} - {None}
+    if "engine" in owners:
+        return "engine"
     return owners.pop() if len(owners) == 1 else "ggen"
 
 
 def check_paths(scope, paths):
     if not scope or not paths:
         return []
-    try:
-        expected = commit_scope(paths)
-    except ValueError as error:
-        return [str(error)]
+    expected = commit_scope(paths)
     if scope != expected:
         return [f'the changes take "{expected}: ", not "{scope}: "']
     return []

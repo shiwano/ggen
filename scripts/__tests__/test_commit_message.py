@@ -88,6 +88,8 @@ class CommitMessageTest(unittest.TestCase):
             ("engine: Switch sd.cpp to a fork", [".gitmodules", *sd]),
             ("engine: Update both engines", [*sd, "engines/audio.cpp"]),
             ("engine: Fetch libvpx from its mirror", [".gitmodules"]),
+            ("engine: Update sd.cpp", [*sd, "src/ffi/image.rs"]),
+            ("engine: Update sd.cpp", [*sd, "README.md"]),
             ("typescript: Retry polling", client),
             (
                 "typescript: Check the kinds in CI",
@@ -116,8 +118,6 @@ class CommitMessageTest(unittest.TestCase):
     def test_invalid_scope_paths(self):
         sd = ["engines/stable-diffusion.cpp"]
         for subject, paths in (
-            ("engine: Update sd.cpp", [*sd, "src/ffi/image.rs"]),
-            ("engine: Update sd.cpp", [*sd, "README.md"]),
             ("engine: Update sd.cpp", ["clients/typescript/src/client.ts"]),
             ("ggen: Patch the diffusion engine", sd),
             ("ggen: Track the engine submodules", [".gitmodules"]),
@@ -154,8 +154,12 @@ class CommitMessageTest(unittest.TestCase):
         self.assertEqual(
             commit_scope(["Cargo.toml", "clients/rust/src/lib.rs"]), "ggen"
         )
-        with self.assertRaises(ValueError):
-            commit_scope(["engines/audio.cpp", "Makefile"])
+        self.assertEqual(
+            commit_scope(
+                ["engines/audio.cpp", "src/ffi/sound.rs", "clients/go/client.go"]
+            ),
+            "engine",
+        )
 
     def test_long_revert_subject(self):
         self.assertEqual(check_commit_message('Revert "ggen: ' + "A" * 72 + '"'), [])
