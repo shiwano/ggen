@@ -39,11 +39,8 @@ jobs:
           uv run --locked ruff format --check .
       - name: Binary of the released server
         run: |
-          uv run --locked python -c '
-          import os
-          from ggen import _binary
-          print(_binary.resolve(backend="cpu", binary_dir=os.path.join(os.environ["RUNNER_TEMP"], "ggen")).path)
-          ' | tail -n1 | sed 's/^/GGEN_BIN=/' >> "$GITHUB_ENV"
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            uv run --locked pytest tests/test_release.py
       - run: cargo build --locked -p ggen-fake-providers
         working-directory: .
       - run: uv run --locked pytest
