@@ -38,4 +38,10 @@ jobs:
           }
           python3 ../../scripts/clients.py check "$TAG"
       - run: python3 'Scripts~/plugins.py'
+      - name: Runtime and Editor compile against the Unity API stubs
+        run: dotnet build 'Tests~'
+      - name: Every asset has a .meta
+        run: |
+          find . -name '*~' -prune -o ! -path . ! -name '.*' ! -name '*.meta' -print |
+            while read -r asset; do [ -f "$asset.meta" ] || { echo "$asset has no .meta" >&2; exit 1; }; done
       - run: npm publish --provenance --access public
