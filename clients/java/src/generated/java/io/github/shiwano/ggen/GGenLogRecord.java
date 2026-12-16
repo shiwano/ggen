@@ -1,3 +1,5 @@
+// Generated from openapi.json by `./gradlew generate`. Do not edit.
+
 package io.github.shiwano.ggen;
 
 /**

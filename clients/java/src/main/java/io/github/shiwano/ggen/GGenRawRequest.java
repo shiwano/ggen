@@ -88,10 +88,10 @@ public final class GGenRawRequest extends GGenRequest<GGenResult> {
 
   private static Object mediaRef(Object value) {
     if (value instanceof String path) {
-      return GGenMedia.of(path);
+      return GGenInputs.media(path);
     }
     if (value instanceof Path path) {
-      return GGenMedia.of(path);
+      return GGenInputs.media(path);
     }
     if (value instanceof List<?> list) {
       List<Object> refs = new ArrayList<>(list.size());

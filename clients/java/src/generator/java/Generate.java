@@ -4,10 +4,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /** Writes the generated sources of the client from openapi.json. */
@@ -26,6 +29,77 @@ public final class Generate {
       Map.of(
           "image", "GGenImage", "images", "GGenImages", "audio", "GGenAudio", "video", "GGenVideo");
 
+  /** The Java record of each schema in components.schemas that is generated as one. */
+  private static final Map<String, String> RECORDS =
+      Map.of(
+          "Health", "GGenHealth",
+          "HealthDevice", "GGenHealthDevice",
+          "LoadedSession", "GGenLoadedSession",
+          "LogRecord", "GGenLogRecord",
+          "MediaRef", "GGenMedia",
+          "GuideMedia", "GGenGuideMedia",
+          "VideoInput", "GGenVideoInput");
+
+  /** The Java enum of a string enum, by its values. */
+  private static final Map<Set<String>, String> ENUMS =
+      Map.of(Set.of("cpu", "cuda", "metal", "rocm", "vulkan"), "GGenBackend");
+
+  /**
+   * The Javadoc of each record: its description, then each component in order with its description.
+   */
+  private static final Map<String, List<String[]>> DOCS =
+      Map.of(
+          "Health",
+          List.of(
+              doc("The state of the server."),
+              doc("status", "{@code ready} while the server runs"),
+              doc("version", "the version of the server"),
+              doc("backend", "the backend the server runs"),
+              doc("device", "the index of the device in {@code devices} that runs jobs"),
+              doc("devices", "the devices of the backend with their free memory"),
+              doc("loaded", "the loaded model, or null")),
+          "HealthDevice",
+          List.of(
+              doc("A device of the session's backend. Memory is in bytes."),
+              doc("index", "the index of the device"),
+              doc("name", "the name of the device"),
+              doc("memoryFree", "the free memory"),
+              doc("memoryTotal", "the memory")),
+          "LoadedSession",
+          List.of(
+              doc("The model configuration a session holds."),
+              doc("family", "the family, such as {@code krea2}"),
+              doc("variant", "the variant, or null for the family's default"),
+              doc("configId", "the ID of the configuration")),
+          "LogRecord",
+          List.of(
+              doc("A line of a job log."),
+              doc("level", "the level, such as {@code info}"),
+              doc("message", "the line")),
+          "MediaRef",
+          List.of(
+              doc(
+                  "An input file: a path in a request. The request of a result has the upload the"
+                      + " session ran with in its place. {@link GGenInputs#media} makes one."),
+              doc("path", "the path of the file, relative to the current directory"),
+              doc("upload", "the uploaded content, {@code sha256:<hex>}")),
+          "GuideMedia",
+          List.of(
+              doc("An input file placed at a frame. {@link GGenInputs#guide} makes one."),
+              doc("path", "the path of the file, relative to the current directory"),
+              doc("upload", "the uploaded content, {@code sha256:<hex>}"),
+              doc("frame", "the 0-based frame")),
+          "VideoInput",
+          List.of(
+              doc(
+                  "An input video: a WebM file, or frames at a frame rate with an optional audio"
+                      + " file. {@link GGenInputs#video} and {@link GGenInputs#frames} make one."),
+              doc("path", "the path of a WebM file"),
+              doc("upload", "the uploaded WebM file, {@code sha256:<hex>}"),
+              doc("frames", "the frames"),
+              doc("fps", "the frame rate of the frames"),
+              doc("audio", "the audio of the frames, or null")));
+
   private Generate() {}
 
   public static void main(String[] args) throws IOException {
@@ -41,6 +115,9 @@ public final class Generate {
 
     Map<String, String> files = new TreeMap<>();
     files.put("GGenErrorCode.java", errorCodes(schemas.get("ErrorCode")));
+    for (var r : RECORDS.entrySet()) {
+      files.put(r.getValue() + ".java", record(schemas, r.getKey(), r.getValue()));
+    }
 
     Map<String, String> kinds = new TreeMap<>();
     schemas
@@ -104,6 +181,104 @@ public final class Generate {
         }
         """);
     return b.toString();
+  }
+
+  private static String[] doc(String... doc) {
+    return doc;
+  }
+
+  /**
+   * A record of an object schema. The components of a oneOf's branches are merged into it, and
+   * those that are required only in a branch are nullable.
+   */
+  private static String record(JsonNode schemas, String name, String type) {
+    Map<String, JsonNode> props = new LinkedHashMap<>();
+    Set<String> required = new HashSet<>();
+    collect(schemas, schemas.get(name), props, required, false);
+    List<String[]> docs = DOCS.get(name);
+    Set<String> documented = new TreeSet<>();
+    docs.subList(1, docs.size()).forEach(d -> documented.add(d[0]));
+    if (!documented.equals(new TreeSet<>(props.keySet()))) {
+      throw new IllegalStateException(name + ": components " + props.keySet() + " are not in DOCS");
+    }
+
+    StringBuilder b = new StringBuilder(HEADER);
+    List<String> components = new ArrayList<>();
+    for (String[] d : docs.subList(1, docs.size())) {
+      String path = name + "." + d[0];
+      components.add(
+          javaType(schemas, path, props.get(d[0]), required.contains(d[0])) + " " + d[0]);
+    }
+    if (components.stream().anyMatch(c -> c.startsWith("List<"))) {
+      b.append("import java.util.List;\n\n");
+    }
+    b.append("/**\n * ").append(docs.get(0)[0]).append("\n *\n");
+    for (String[] d : docs.subList(1, docs.size())) {
+      b.append(" * @param ").append(d[0]).append(" ").append(d[1]).append("\n");
+    }
+    b.append(" */\npublic record ").append(type).append("(");
+    b.append(String.join(", ", components)).append(") {}\n");
+    return b.toString();
+  }
+
+  private static void collect(
+      JsonNode schemas,
+      JsonNode s,
+      Map<String, JsonNode> props,
+      Set<String> required,
+      boolean branch) {
+    if (s.has("$ref")) {
+      collect(schemas, schemas.get(refName(s.get("$ref").asText())), props, required, branch);
+      return;
+    }
+    s.path("properties").properties().forEach(e -> props.putIfAbsent(e.getKey(), e.getValue()));
+    if (!branch) {
+      s.path("required").forEach(r -> required.add(r.asText()));
+    }
+    for (JsonNode one : s.path("oneOf")) {
+      collect(schemas, one, props, required, true);
+    }
+  }
+
+  /** The Java type of a component, primitive when it is required and not nullable. */
+  private static String javaType(JsonNode schemas, String path, JsonNode s, boolean primitive) {
+    if (s.has("$ref")) {
+      String ref = refName(s.get("$ref").asText());
+      String record = RECORDS.get(ref);
+      return record != null ? record : javaType(schemas, path, schemas.get(ref), primitive);
+    }
+    if (s.has("oneOf")) {
+      List<JsonNode> some = new ArrayList<>();
+      s.get("oneOf")
+          .forEach(o -> {
+            if (!o.path("type").asText().equals("null")) {
+              some.add(o);
+            }
+          });
+      if (some.size() == 1) {
+        return javaType(schemas, path, some.get(0), false);
+      }
+    }
+    switch (s.path("type").asText()) {
+      case "string":
+        if (s.has("enum")) {
+          Set<String> values = new TreeSet<>();
+          s.get("enum").forEach(v -> values.add(v.asText()));
+          return ENUMS.getOrDefault(values, "String");
+        }
+        return "String";
+      case "integer":
+        boolean int64 = s.path("format").asText().equals("int64");
+        return primitive ? (int64 ? "long" : "int") : (int64 ? "Long" : "Integer");
+      case "number":
+        return primitive ? "double" : "Double";
+      case "boolean":
+        return primitive ? "boolean" : "Boolean";
+      case "array":
+        return "List<" + javaType(schemas, path, s.get("items"), false) + ">";
+      default:
+        throw new IllegalStateException(path + ": unsupported schema");
+    }
   }
 
   private static String kind(String kind, String name, JsonNode s) {
@@ -300,7 +475,7 @@ public final class Generate {
             .append("(String... paths) {\n");
         b.append("      this.")
             .append(key)
-            .append(" = Stream.of(paths).map(GGenMedia::of).toList();\n");
+            .append(" = Stream.of(paths).map(GGenInputs::media).toList();\n");
         b.append("      return this;\n    }\n");
       } else if (type[0].startsWith("List<")) {
         String item = type[0].substring(5, type[0].length() - 1);
@@ -351,15 +526,10 @@ public final class Generate {
         return new String[] {"Boolean", "boolean"};
       case "array":
         JsonNode items = s.get("items");
-        String ref = refName(items.path("$ref").asText());
-        if (ref.equals("MediaRef")) {
-          return new String[] {"List<GGenMedia>", "List<GGenMedia>"};
-        }
-        if (ref.equals("GuideMedia")) {
-          return new String[] {"List<GGenGuideMedia>", "List<GGenGuideMedia>"};
-        }
-        if (ref.equals("VideoInput")) {
-          return new String[] {"List<GGenVideoInput>", "List<GGenVideoInput>"};
+        String item = RECORDS.get(refName(items.path("$ref").asText()));
+        if (item != null) {
+          String list = "List<" + item + ">";
+          return new String[] {list, list};
         }
         break;
       default:

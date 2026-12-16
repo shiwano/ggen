@@ -98,7 +98,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
 
     /** Sets {@code audios} to the files at {@code paths}. */
     public Inputs audios(String... paths) {
-      this.audios = Stream.of(paths).map(GGenMedia::of).toList();
+      this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
 

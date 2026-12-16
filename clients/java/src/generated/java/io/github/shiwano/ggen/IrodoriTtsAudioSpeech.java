@@ -99,7 +99,7 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
 
     /** Sets {@code audios} to the files at {@code paths}. */
     public Inputs audios(String... paths) {
-      this.audios = Stream.of(paths).map(GGenMedia::of).toList();
+      this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
 

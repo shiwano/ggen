@@ -114,7 +114,7 @@ public final class MinimaxH3VideoGenerate extends GGenRequest<MinimaxH3VideoGene
 
     /** Sets {@code images} to the files at {@code paths}. */
     public Inputs images(String... paths) {
-      this.images = Stream.of(paths).map(GGenMedia::of).toList();
+      this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
 

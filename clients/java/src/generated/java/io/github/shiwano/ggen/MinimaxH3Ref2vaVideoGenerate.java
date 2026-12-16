@@ -108,7 +108,7 @@ public final class MinimaxH3Ref2vaVideoGenerate
 
     /** Sets {@code audios} to the files at {@code paths}. */
     public Inputs audios(String... paths) {
-      this.audios = Stream.of(paths).map(GGenMedia::of).toList();
+      this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
 
@@ -176,7 +176,7 @@ public final class MinimaxH3Ref2vaVideoGenerate
 
     /** Sets {@code images} to the files at {@code paths}. */
     public Inputs images(String... paths) {
-      this.images = Stream.of(paths).map(GGenMedia::of).toList();
+      this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
 

@@ -100,7 +100,7 @@ public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Res
 
     /** Sets {@code audios} to the files at {@code paths}. */
     public Inputs audios(String... paths) {
-      this.audios = Stream.of(paths).map(GGenMedia::of).toList();
+      this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
 

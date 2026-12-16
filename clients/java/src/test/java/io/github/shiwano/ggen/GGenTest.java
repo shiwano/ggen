@@ -385,10 +385,10 @@ class GGenTest {
   void videoInputsEncodeAFileOrFrames() throws Exception {
     List<GGenVideoInput> inputs =
         List.of(
-            GGenVideoInput.of("clip.webm"),
-            GGenVideoInput.fromFrames(List.of(GGenMedia.of("0.png"), GGenMedia.of("1.png")), 29.97),
-            GGenVideoInput.fromFrames(
-                List.of(GGenMedia.of("0.png")), 12, GGenMedia.of("voice.wav")));
+            GGenInputs.video("clip.webm"),
+            GGenInputs.frames(List.of(GGenInputs.media("0.png"), GGenInputs.media("1.png")), 29.97),
+            GGenInputs.frames(
+                List.of(GGenInputs.media("0.png")), 12, GGenInputs.media("voice.wav")));
     String json = Json.MAPPER.writeValueAsString(inputs);
     assertEquals(
         "[{\"path\":\"clip.webm\"},{\"frames\":[{\"path\":\"0.png\"},{\"path\":\"1.png\"}],\"fps\":29.97},"
@@ -418,7 +418,7 @@ class GGenTest {
                   .inputs(
                       new Qwen3TtsAudioSpeech.Inputs()
                           .prompt("Hello.")
-                          .audios(GGenMedia.of(Support.MEDIA.resolve("voice.wav")))));
+                          .audios(GGenInputs.media(Support.MEDIA.resolve("voice.wav")))));
       List<GGenMedia> audios = res.request().inputs().audios();
       assertEquals(1, audios.size());
       assertNull(audios.get(0).path());
