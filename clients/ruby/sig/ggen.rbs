@@ -414,7 +414,7 @@ class GGen
 
     def self?.place_binaries: (runner runner, platform: String, backends: Array[String], binary_dir: String) -> nil
 
-    def self?.run: (String binary, Array[String] args) -> String
+    def self?.run: (String binary, Array[String] args, ?Hash[String, String?] env) -> String
 
     def self?.capture: (String binary, Array[String] args, ?Hash[String, String?] env) -> [String, String, Process::Status]
 

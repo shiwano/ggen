@@ -283,19 +283,25 @@ class GGen
     end
 
     # Kills the process when the calling thread is interrupted.
-    def run(binary, args)
+    # Runs `binary` and gives its stdout, or raises the error it printed there.
+    def run(binary, args, env = {})
       command = [binary, *args].join(" ")
       stdout, stderr, status = begin
-        capture(binary, args)
+        capture(binary, args, env)
       rescue SystemCallError => e
         raise Error.new("PROCESS_EXITED", "#{command}: #{e.message}")
       end
-      unless status.success?
-        raise Error.new("PROCESS_EXITED", "#{command} exited with #{status.exitstatus || status}",
-                        stderr: stderr[-8192..] || stderr)
-      end
+      return stdout if status.success?
 
-      stdout
+      stderr = stderr[-8192..] || stderr
+      printed = begin
+        JSON.parse(stdout, symbolize_names: true)
+      rescue JSON::ParserError
+        nil
+      end
+      raise Error.from_detail(printed[:error], stderr: stderr) if printed.is_a?(Hash) && printed[:error].is_a?(Hash)
+
+      raise Error.new("PROCESS_EXITED", "#{command} exited with #{status.exitstatus || status}", stderr: stderr)
     end
 
     def capture(binary, args, env = {})

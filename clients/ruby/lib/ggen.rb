@@ -284,26 +284,8 @@ class GGen
       inherited = ENV.keys.select { |name| name.casecmp?("GGEN_API_KEY") }
       env = inherited.to_h { |name| [name, nil] } # : Hash[String, String?]
       env["RUNPOD_API_KEY"] = runpod_api_key.to_s unless runpod_api_key.nil?
-      args = ["instances", *args]
-      stdout, stderr, status = begin
-        Binary.capture(resolved.path, args, env)
-      rescue SystemCallError => e
-        raise Error.new("PROCESS_EXITED", "#{resolved.path} #{args.join(' ')}: #{e.message}")
-      end
-      if status.success?
-        return JSON.parse(stdout, symbolize_names: true).map { |instance| Instance.from_json(instance) }
-      end
-
-      stderr = stderr[-8192..] || stderr
-      printed = begin
-        JSON.parse(stdout, symbolize_names: true)
-      rescue JSON::ParserError
-        nil
-      end
-      raise Error.from_detail(printed[:error], stderr: stderr) if printed.is_a?(Hash) && printed[:error].is_a?(Hash)
-
-      raise Error.new("PROCESS_EXITED", "#{resolved.path} #{args.join(' ')} exited with #{status.exitstatus || status}",
-                      stderr: stderr)
+      JSON.parse(Binary.run(resolved.path, ["instances", *args], env), symbolize_names: true)
+          .map { |instance| Instance.from_json(instance) }
     end
   end
 
