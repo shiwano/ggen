@@ -151,11 +151,15 @@ struct ServeArgs {
 struct SessionArgs {
     #[command(flatten)]
     engine: EngineArgs,
-    #[arg(long, conflicts_with_all = ["model_dir", "backend", "device", "allow_download_hosts", "engine", "offline"])]
+    #[arg(long)]
     url: Option<String>,
     /// Run jobs on a Runpod Pod with this GPU, such as "NVIDIA A40"; repeated, the first that can be placed
-    #[arg(long = "runpod-gpu", value_name = "ID", requires = "runpod_name",
-          conflicts_with_all = ["url", "model_dir", "backend", "device", "allow_download_hosts", "engine", "offline"])]
+    #[arg(
+        long = "runpod-gpu",
+        value_name = "ID",
+        requires = "runpod_name",
+        conflicts_with = "url"
+    )]
     runpod_gpus: Vec<String>,
     /// Names the Pod ggen-<NAME>; a session of the same name reuses it
     #[arg(long, value_name = "NAME", requires = "runpod_gpus", value_parser = ggen::runpod::check_name)]
@@ -185,7 +189,7 @@ struct RunArgs {
     kind: String,
     #[command(flatten)]
     engine: EngineArgs,
-    #[arg(long, conflicts_with_all = ["model_dir", "backend", "device", "allow_download_hosts", "engine", "offline"])]
+    #[arg(long)]
     url: Option<String>,
     /// The file for the job's one output
     #[arg(short, long, conflicts_with = "output_dir")]
@@ -976,7 +980,18 @@ fn main() -> std::process::ExitCode {
 }
 
 fn cli_command() -> clap::Command {
+    let engine_args: Vec<_> = <EngineArgs as clap::Args>::augment_args(clap::Command::new(""))
+        .get_arguments()
+        .map(|arg| arg.get_id().clone())
+        .collect();
+    let without_engine = |arg: clap::Arg| arg.conflicts_with_all(engine_args.clone());
     Cli::command()
+        .mut_subcommand("session", |session| {
+            session
+                .mut_arg("url", without_engine)
+                .mut_arg("runpod_gpus", without_engine)
+        })
+        .mut_subcommand("run", |run| run.mut_arg("url", without_engine))
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
