@@ -24,6 +24,7 @@ type conformanceCase struct {
 	Params     map[string]any                `json:"params"`
 	Formats    map[string]any                `json:"formats"`
 	Cancel     string                        `json:"cancel"`
+	ID         *string                       `json:"id"`
 	Cwd        string                        `json:"cwd"`
 	Expect     struct {
 		Outputs  map[string]map[string]any `json:"outputs"`
@@ -107,6 +108,9 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 			}
 		}),
 		WithLog(func(r LogRecord) { logged = append(logged, r) }),
+	}
+	if c.ID != nil {
+		opts = append(opts, WithJobID(*c.ID))
 	}
 	var result *Result
 	var err error

@@ -384,7 +384,8 @@ class GGen
   end
 
   def run(request, id:, on_progress:, on_log:, &)
-    @session.submit(id.nil? ? SecureRandom.uuid : id, request, on_progress: on_progress, on_log: on_log, &)
+    id = SecureRandom.uuid if id.nil? || (id.is_a?(String) && id.empty?)
+    @session.submit(id, request, on_progress: on_progress, on_log: on_log, &)
   end
 
   def result_class(kind, request)

@@ -73,6 +73,7 @@ public class ConformanceTests
                 }
             }),
             Log = new Reporter<GGenLogRecord>(logged.Enqueue),
+            Id = c.TryGetProperty("id", out var id) ? id.GetString() : null,
         };
 
         GGenRawResult? result = null;

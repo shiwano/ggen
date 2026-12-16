@@ -84,6 +84,7 @@ final class ConformanceTest extends TestCase
                     self::resolveMedia($case['inputs']),
                     $case['params'] ?? [],
                     $case['formats'] ?? null,
+                    id: $case['id'] ?? null,
                     onProgress: $onProgress,
                     onLog: $onLog,
                     cancellation: $cancellation,

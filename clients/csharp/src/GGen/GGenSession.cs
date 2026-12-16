@@ -419,7 +419,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     public async Task<TResult> GenerateAsync<TResult>(GGenRequest<TResult> request, GGenJobOptions options, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var id = options.Id ?? Guid.NewGuid().ToString();
+        var id = string.IsNullOrEmpty(options.Id) ? Guid.NewGuid().ToString() : options.Id!;
         byte[] line;
         try
         {

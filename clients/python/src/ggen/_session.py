@@ -247,8 +247,6 @@ class Session:
     def submit(self, job: JobState, request: Mapping[str, Any]) -> None:
         if not isinstance(job.id, str):
             raise GGenError("INPUT_INVALID", "id: expected a str", field="id")
-        if not job.id:
-            raise GGenError("INPUT_INVALID", "id: empty", field="id")
         try:
             job.id.encode("utf-8")
         except UnicodeEncodeError as e:

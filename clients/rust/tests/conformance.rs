@@ -120,11 +120,11 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
                 formats: case["formats"].as_object().cloned(),
                 components: None,
             };
-            ggen.generate(raw)
-                .on_progress(on_progress)
-                .on_log(on_log)
-                .await
-                .map(Some)
+            let mut job = ggen.generate(raw).on_progress(on_progress).on_log(on_log);
+            if let Some(id) = case["id"].as_str() {
+                job = job.id(id);
+            }
+            job.await.map(Some)
         }
     };
     let result = tokio::select! {

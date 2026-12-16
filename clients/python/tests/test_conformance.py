@@ -135,6 +135,7 @@ def test_sync(session: ggen.GGen, case: dict[str, Any], monkeypatch: pytest.Monk
             inputs=resolve_media(case["inputs"]),
             params=case.get("params"),
             formats=case.get("formats"),
+            id=case.get("id"),
             on_progress=on_progress,
             on_log=logged.append,
         )
@@ -195,6 +196,7 @@ async def _run_async(g: ggen.AsyncGGen, case: dict[str, Any]) -> None:
                 inputs=resolve_media(case["inputs"]),
                 params=case.get("params"),
                 formats=case.get("formats"),
+                id=case.get("id"),
                 on_progress=on_progress,
                 on_log=logged.append,
             )

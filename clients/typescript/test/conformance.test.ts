@@ -27,6 +27,7 @@ interface Case {
   params?: Record<string, unknown>;
   formats?: Record<string, unknown>;
   cancel?: "onProgress";
+  id?: string;
   cwd?: string;
   expect: {
     outputs?: Record<string, Record<string, unknown>>;
@@ -122,6 +123,7 @@ for (const c of cases) {
           inputs: resolveMedia(c.inputs) as never,
           params: c.params as never,
           formats: c.formats as never,
+          id: c.id,
           onProgress,
           onLog,
           signal: controller.signal,

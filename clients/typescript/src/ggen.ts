@@ -429,7 +429,7 @@ export class GGen implements AsyncDisposable {
   async #run(request: Record<string, unknown>, options: GGenJobOptions) {
     const { signal, onProgress, onLog } = options;
     signal?.throwIfAborted();
-    const id = options.id ?? randomUUID();
+    const id = options.id === undefined || options.id === "" ? randomUUID() : options.id;
     const job = this.#session.submit(id, request, {
       onStatus: ({ status, queuePosition, fraction }) =>
         onProgress?.({ status, queuePosition, fraction }),

@@ -112,6 +112,7 @@ void run_case(const json& c) {
           g.submit(c["kind"].get<std::string>(), {.inputs = resolve_media(c["inputs"]),
                                                   .params = c.value("params", json::object()),
                                                   .formats = c.value("formats", json(nullptr)),
+                                                  .id = c.value("id", std::string()),
                                                   .on_progress = on_progress,
                                                   .on_log = on_log}));
     }

@@ -96,7 +96,7 @@ class ConformanceTest < Minitest::Test
                                               on_log: on_log, &on_progress)
               else
                 ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]), params: c["params"] || {},
-                                       formats: c["formats"], on_log: on_log, &on_progress)
+                                       formats: c["formats"], id: c["id"], on_log: on_log, &on_progress)
               end
       end
       expect = c["expect"]

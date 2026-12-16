@@ -380,7 +380,9 @@ final class GGen
      */
     private function run(array $request, ?string $id, ?callable $onProgress, ?callable $onLog, ?Cancellation $cancellation): array
     {
-        $id ??= Paths::uuid();
+        if ($id === null || $id === '') {
+            $id = Paths::uuid();
+        }
         if (preg_match('//u', $id) !== 1) {
             throw new GGenException('INPUT_INVALID', 'id: not UTF-8', 'id');
         }

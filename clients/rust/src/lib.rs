@@ -759,7 +759,7 @@ impl<'a, R: Request + 'a> Job<'a, R> {
         let mut encoded = request.encode()?;
         drop(request);
         request::absolute_paths(&mut encoded)?;
-        let id = id.unwrap_or_else(new_id);
+        let id = id.filter(|id| !id.is_empty()).unwrap_or_else(new_id);
         let (serial, mut events) = ggen.session.submit(&id, &encoded)?;
         drop(encoded);
         let mut pending = CancelOnDrop {

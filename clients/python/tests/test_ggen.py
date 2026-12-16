@@ -200,7 +200,7 @@ def test_a_job_id_resubmitted_while_running_is_a_conflict(g: ggen.GGen) -> None:
 
 
 def test_a_job_id_that_is_not_a_utf8_str_is_refused_before_sending(g: ggen.GGen) -> None:
-    for job_id in ("", "\ud800", 1):
+    for job_id in ("\ud800", 1):
         with pytest.raises(ggen.GGenError) as raised:
             g.submit("krea2/image.generate", inputs=IMAGE, id=job_id)  # type: ignore[call-overload]
         assert (raised.value.code, raised.value.field) == ("INPUT_INVALID", "id")

@@ -278,7 +278,7 @@ def _converter(kind: str, moves: Moves) -> Callable[[Mapping[str, Any]], Result]
 
 
 def _job_id(job_id: str | None) -> str:
-    return str(uuid.uuid4()) if job_id is None else job_id
+    return str(uuid.uuid4()) if job_id is None or (isinstance(job_id, str) and not job_id) else job_id
 
 
 class Job(JobState, Generic[R_co]):

@@ -97,7 +97,8 @@ class ConformanceTest {
                 submitted.join().cancel(true);
               }
             })
-            .onLog(logged::add);
+            .onLog(logged::add)
+            .id(c.path("id").asText(null));
     String fetch = c.path("fetch").asText(null);
     GGenJob<?> job;
     if (fetch != null) {
