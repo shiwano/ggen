@@ -644,3 +644,21 @@ def test_a_session_open_while_a_child_lives_ends_at_close(options: dict[str, Any
     finally:
         os.kill(pid, signal.SIGKILL)
         os.waitpid(pid, 0)
+
+
+@FORK
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_a_server_serving_while_a_child_lives_ends_at_close(dirs: dict[str, str]) -> None:
+    server = ggen.serve(binary_dir=dirs["bin"], model_dir=dirs["models"], backend="cpu", engine="fake")
+    pid = os.fork()
+    if pid == 0:
+        time.sleep(30)
+        os._exit(0)
+    try:
+        closer = threading.Thread(target=server.close)
+        closer.start()
+        closer.join(10)
+        assert not closer.is_alive()
+    finally:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)

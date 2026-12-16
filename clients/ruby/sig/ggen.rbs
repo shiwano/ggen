@@ -470,17 +470,17 @@ class GGen
     MAX_LINE_BYTES: Integer
     MAX_DEPTH: Integer
 
-    self.@live: Hash[Session, true]
+    self.@live: Hash[Session | Server, true]
     self.@live_lock: Thread::Mutex
 
     def self.start: (String binary, Array[String] args, Hash[String, String] env, ?on_provision: (^(json_object) -> void)?,
                      ?kill_on_interrupt: bool) -> Session
 
-    def self.register: [T] (Session session) { () -> T } -> T
+    def self.register: [T] (Session | Server owner) { () -> T } -> T
 
     def self.forking: [T] () { () -> T } -> T
 
-    def self.unregister: (Session session) -> void
+    def self.unregister: (Session | Server owner) -> void
 
     def self.after_fork: () -> void
 
@@ -582,6 +582,8 @@ class GGen
 
     def kill: () -> void
 
+    def abandon: () -> void
+
     private
 
     def stderr: () -> String
@@ -595,6 +597,7 @@ class GGen
     @binary: String
     @lock: Thread::Mutex
     @closing: bool
+    @forked: bool
     @stderr: String
     @stdin: IO
     @stdout: IO

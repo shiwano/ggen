@@ -35,12 +35,12 @@ class GGen
         raise outcome
       end
 
-      # Runs `spawn`, which starts a session's process, and registers the session at once,
-      # so that no fork happens in between.
-      def register(session)
+      # Runs the block, which starts the process of `owner`, a session or a server, and registers
+      # `owner` at once, so that no fork happens in between.
+      def register(owner)
         @live_lock.synchronize do
           streams = yield
-          @live[session] = true
+          @live[owner] = true
           streams
         end
       end
@@ -61,15 +61,15 @@ class GGen
         "#{binary} exited#{how}"
       end
 
-      def unregister(session)
-        @live_lock.synchronize { @live.delete(session) }
+      def unregister(owner)
+        @live_lock.synchronize { @live.delete(owner) }
       end
 
       # In a forked child, which has only the calling thread: drops the parent's pipes so that
       # the parent's `close` ends the process.
       def after_fork
         live = @live.keys
-        @live = {} # : Hash[Session, true]
+        @live = {} # : Hash[Session | Server, true]
         @live_lock = Mutex.new
         live.each(&:abandon)
       end

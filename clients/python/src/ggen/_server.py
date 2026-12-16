@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import ipaddress
 import json
+import os
 import subprocess
 import threading
 from collections.abc import Mapping
@@ -11,7 +12,7 @@ from types import TracebackType
 from typing import IO, Any
 
 from ._errors import GGenError
-from ._session import STDERR_TAIL, child_environ, exit_error
+from ._session import STDERR_TAIL, _abandoned, child_environ, exit_error, forget, starting
 
 
 class Server:
@@ -24,19 +25,21 @@ class Server:
         self._stderr = ""
         self._closing = False
         self._error: GGenError | None = None
+        self._forked = False
         try:
-            self._process = subprocess.Popen(
-                [binary, "serve", *args, "--exit-on-stdin-eof"],
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                env={**child_environ(), **env},
-            )
+            with starting(self):
+                self._process = subprocess.Popen(
+                    [binary, "serve", *args, "--exit-on-stdin-eof"],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env={**child_environ(), **env},
+                )
+                self._stdin: IO[bytes] = self._process.stdin  # type: ignore[assignment]
+                self._stdout: IO[bytes] = self._process.stdout  # type: ignore[assignment]
+                self._stderr_io: IO[bytes] = self._process.stderr  # type: ignore[assignment]
         except OSError as e:
             raise GGenError("PROCESS_EXITED", f"{binary}: {e}") from e
-        self._stdin: IO[bytes] = self._process.stdin  # type: ignore[assignment]
-        self._stdout: IO[bytes] = self._process.stdout  # type: ignore[assignment]
-        self._stderr_io: IO[bytes] = self._process.stderr  # type: ignore[assignment]
         self._stderr_reader = threading.Thread(target=self._read_stderr, name="ggen-serve-stderr", daemon=True)
         self._stderr_reader.start()
         try:
@@ -90,7 +93,9 @@ class Server:
                 raise self._error
 
     def close(self) -> None:
-        """Cancels unfinished jobs and ends the process."""
+        """Cancels unfinished jobs and ends the process. Does nothing in a forked child."""
+        if self._forked:
+            return
         with self._lock:
             self._closing = True
         with contextlib.suppress(OSError, ValueError):
@@ -100,6 +105,15 @@ class Server:
     def kill(self) -> None:
         with contextlib.suppress(OSError):
             self._process.kill()
+
+    def abandon(self) -> None:
+        """In a forked child, which has only the calling thread: drops the parent's pipes so that
+        the parent's `close` ends the process."""
+        self._forked = True
+        for io in (self._stdin, self._stdout, self._stderr_io):
+            with contextlib.suppress(OSError, ValueError):
+                os.close(io.fileno())
+        _abandoned.append((self._process, self._stdin, self._stdout, self._stderr_io))
 
     def _listening(self) -> tuple[str, int]:
         line = self._stdout.readline()
@@ -138,6 +152,7 @@ class Server:
     def _end(self) -> GGenError:
         """Waits for the exit, closes the pipes, and records the error of an exit other than with 0."""
         code = self._process.wait()
+        forget(self)
         self._stderr_reader.join(1)
         for io in (self._stdin, self._stdout, self._stderr_io):
             with contextlib.suppress(OSError, ValueError):

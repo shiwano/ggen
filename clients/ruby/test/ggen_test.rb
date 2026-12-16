@@ -560,6 +560,18 @@ class GGenTest < Minitest::Test
     end
   end
 
+  def test_a_server_serving_while_a_child_lives_ends_at_close
+    skip_without_fork
+    server = GGen.serve(binary_dir: @bin, model_dir: @models, backend: "cpu", engine: "fake")
+    child = fork { sleep 30 }
+    begin
+      Timeout.timeout(10) { server.close }
+    ensure
+      Process.kill("KILL", child)
+      Process.wait(child)
+    end
+  end
+
   def test_an_unknown_kind_is_rejected
     start do |ggen|
       error = assert_raises(GGen::Error) { ggen.generate("constructor", inputs: IMAGE) }

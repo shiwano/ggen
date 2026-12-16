@@ -8,7 +8,7 @@ import signal
 import subprocess
 import threading
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import IO, Any
 
@@ -24,9 +24,23 @@ def child_environ() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k != "GGEN_API_KEY"}
 
 
-_live: set[Session] = set()
+_live: set[Any] = set()
+"""What owns a process's pipes: each `abandon`s them in a forked child."""
 _live_lock = threading.Lock()
 _abandoned: list[Any] = []
+
+
+@contextlib.contextmanager
+def starting(owner: Any) -> Iterator[None]:
+    """Holds off a fork while `owner` starts its process; `owner` is abandoned in a forked child after."""
+    with _live_lock:
+        yield
+        _live.add(owner)
+
+
+def forget(owner: Any) -> None:
+    with _live_lock:
+        _live.discard(owner)
 
 
 def _before_fork() -> None:
@@ -202,7 +216,7 @@ class Session:
         self._started: queue.Queue[BaseException | None] = queue.Queue()
         self._outbox: queue.SimpleQueue[str | JobState | None] = queue.SimpleQueue()
         try:
-            with _live_lock:
+            with starting(self):
                 self._process = subprocess.Popen(
                     [binary, "session", *args],
                     stdin=subprocess.PIPE,
@@ -213,7 +227,6 @@ class Session:
                 self._stdin: IO[bytes] = self._process.stdin  # type: ignore[assignment]
                 self._stdout: IO[bytes] = self._process.stdout  # type: ignore[assignment]
                 self._stderr_io: IO[bytes] = self._process.stderr  # type: ignore[assignment]
-                _live.add(self)
         except OSError as e:
             raise GGenError("PROCESS_EXITED", f"{binary}: {e}") from e
         self.pid = self._process.pid
@@ -310,8 +323,7 @@ class Session:
                 thread.join()
             for io in (self._stdout, self._stderr_io):
                 io.close()
-            with _live_lock:
-                _live.discard(self)
+            forget(self)
             self._closed = True
 
     @property

@@ -35,9 +35,12 @@ class GGen
       @backend = backend
       @lock = Mutex.new
       @closing = false
+      @forked = false
       @stderr = +""
       begin
-        @stdin, @stdout, @stderr_io, @wait = Session.popen3(env, binary, "serve", *args, "--exit-on-stdin-eof")
+        Session.register(self) do
+          @stdin, @stdout, @stderr_io, @wait = Session.popen3(env, binary, "serve", *args, "--exit-on-stdin-eof")
+        end
       rescue SystemCallError => e
         raise Error.new("PROCESS_EXITED", "#{binary}: #{e.message}")
       end
@@ -79,8 +82,10 @@ class GGen
       nil
     end
 
-    # Cancels unfinished jobs and ends the process.
+    # Cancels unfinished jobs and ends the process. Does nothing in a forked child.
     def close
+      return if @forked
+
       @lock.synchronize { @closing = true }
       begin
         @stdin.close
@@ -99,6 +104,18 @@ class GGen
       Process.kill("KILL", @pid)
     rescue SystemCallError
       nil
+    end
+
+    # In a forked child, which has only the calling thread: drops the parent's pipes so that
+    # the parent's `close` ends the process.
+    # @api private
+    def abandon
+      @forked = true
+      [@stdin, @stdout, @stderr_io].each do |io|
+        io.close
+      rescue IOError
+        nil
+      end
     end
 
     private
@@ -121,6 +138,7 @@ class GGen
     # The error of the exit, nil for status 0.
     def exited
       status = @wait.value
+      Session.unregister(self)
       @stderr_reader.join(1)
       return nil if status.success?
 
