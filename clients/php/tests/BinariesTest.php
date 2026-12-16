@@ -6,6 +6,7 @@ namespace GGen\Tests;
 
 use GGen\Device;
 use GGen\DownloadProgress;
+use GGen\GGen;
 use GGen\GGenException;
 use GGen\Internal\Binary;
 use GGen\Internal\Bundle;
@@ -116,7 +117,19 @@ final class BinariesTest extends TestCase
         );
         $version = $binary['version'] ?? Version::SERVER;
         $lines[] = "[ \"\$1\" = --version ] && { echo \"ggen {$version}\"; exit; }";
-        $lines[] = "echo '" . json_encode(['devices' => $devices], JSON_UNESCAPED_SLASHES) . "'";
+        if (isset($binary['session'])) {
+            foreach ($binary['session']['start'] as $line) {
+                $lines[] = "printf '%s\\n' " . escapeshellarg((string) json_encode($line, JSON_UNESCAPED_SLASHES));
+            }
+            foreach ($binary['session']['reply'] ?? [] as $answer) {
+                $lines[] = 'read -r line';
+                foreach ($answer as $line) {
+                    $lines[] = "printf '%s\\n' " . escapeshellarg((string) json_encode($line, JSON_UNESCAPED_SLASHES));
+                }
+            }
+        } else {
+            $lines[] = "echo '" . json_encode(['devices' => $devices], JSON_UNESCAPED_SLASHES) . "'";
+        }
 
         return implode("\n", $lines) . "\n";
     }
@@ -257,10 +270,15 @@ final class BinariesTest extends TestCase
      * @param array<string, mixed>        $step
      * @param list<DownloadProgress>      $reports
      * @param list<int>                   $at
+     * @param list<GGen>                  $sessions
      */
-    private function call(array $step, string $binaryDir, array &$reports, array &$at): mixed
+    private function call(array $step, string $binaryDir, array &$reports, array &$at, \Throwable $thrown, array &$sessions): mixed
     {
-        $onDownload = static function (DownloadProgress $p) use (&$reports, &$at): void {
+        $throws = $step['resolve']['throw'] ?? $step['listDevices']['throw'] ?? false;
+        $onDownload = static function (DownloadProgress $p) use (&$reports, &$at, $throws, $thrown): void {
+            if ($throws) {
+                throw $thrown;
+            }
             $reports[] = $p;
             $at[] = hrtime(true);
         };
@@ -276,6 +294,19 @@ final class BinariesTest extends TestCase
         }
         if (isset($step['listDevices'])) {
             return Binary::listDevices($binaryDir, $step['listDevices']['download'] ?? true, $onDownload, self::$base);
+        }
+        if (isset($step['open'])) {
+            $backend = $step['open']['backend'];
+            Binary::resolve($binaryDir, $backend, onDownload: $onDownload, releases: self::$base);
+            $sessions[] = GGen::open(binaryDir: $binaryDir, backend: $backend);
+
+            return null;
+        }
+        if (isset($step['generate'])) {
+            $generate = $step['generate'];
+            self::assertNotSame([], $sessions, 'no session is open');
+
+            return $sessions[\count($sessions) - 1]->generate($generate['kind'], $generate['inputs'], id: $generate['id']);
         }
         if (isset($step['bundle'])) {
             $bundle = $step['bundle'];
@@ -315,8 +346,11 @@ final class BinariesTest extends TestCase
         return null;
     }
 
-    /** @param array<string, mixed> $step */
-    private function runStep(array $step, string $binaryDir): void
+    /**
+     * @param array<string, mixed> $step
+     * @param list<GGen>           $sessions
+     */
+    private function runStep(array $step, string $binaryDir, array &$sessions): void
     {
         $this->prepare($step, $binaryDir);
         @unlink(self::$release . '/requests.log');
@@ -324,13 +358,16 @@ final class BinariesTest extends TestCase
         $at = [];
         $value = null;
         $error = null;
+        $thrown = new \LogicException('thrown by onDownload');
         try {
-            $value = $this->call($step, $binaryDir, $reports, $at);
+            $value = $this->call($step, $binaryDir, $reports, $at, $thrown, $sessions);
         } catch (\Throwable $e) {
             $error = $e;
         }
         $expect = $step['expect'] ?? [];
-        if (isset($expect['error'])) {
+        if ($expect['thrown'] ?? false) {
+            self::assertSame($thrown, $error);
+        } elseif (isset($expect['error'])) {
             self::assertInstanceOf(GGenException::class, $error, 'the step succeeded');
             self::assertSame($expect['error']['code'], $error->errorCode, $error->getMessage());
             if (isset($expect['error']['message'])) {
@@ -406,46 +443,15 @@ final class BinariesTest extends TestCase
         }
         $dir = Support::temp('binaries');
         self::serveManifest(['status' => 404]);
+        $sessions = [];
         try {
             foreach ($case['steps'] as $step) {
-                $this->runStep(self::substitute($step, $dir), $dir);
+                $this->runStep(self::substitute($step, $dir), $dir, $sessions);
             }
         } finally {
-            Support::remove($dir);
-        }
-    }
-
-    public function testWhatOnDownloadThrowsEndsTheResolutionAsItIs(): void
-    {
-        if (Paths::windows() || self::platform() === 'darwin-arm64') {
-            self::markTestSkipped('shell script binaries');
-        }
-        self::serveManifest(['status' => 200, 'body' => json_encode($this->manifest(['archives' => ['cpu' => 'cuda-cpu', 'cuda' => 'cuda-cpu']]), JSON_UNESCAPED_SLASHES)]);
-        $thrown = new \LogicException('stop');
-        $onDownload = static function () use ($thrown): void {
-            throw $thrown;
-        };
-        $dir = Support::temp('download');
-        try {
-            foreach (['auto', 'cpu'] as $backend) {
-                @unlink(self::$release . '/requests.log');
-                $calls = [
-                    static fn() => Binary::resolve($dir, $backend, onDownload: $onDownload, releases: self::$base),
-                    static fn() => Binary::listDevices($dir, onDownload: $onDownload, releases: self::$base),
-                ];
-                foreach ($calls as $call) {
-                    try {
-                        $call();
-                        self::fail('expected a throw');
-                    } catch (\LogicException $e) {
-                        self::assertSame($thrown, $e);
-                    }
-                }
-                $archives = array_filter(self::requests(), static fn(string $r): bool => str_starts_with($r, '/archives/'));
-                self::assertCount(2, $archives, $backend);
+            foreach (array_reverse($sessions) as $session) {
+                $session->close();
             }
-        } finally {
-            self::serveManifest(['status' => 404]);
             Support::remove($dir);
         }
     }

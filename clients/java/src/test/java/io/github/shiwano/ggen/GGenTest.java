@@ -542,10 +542,6 @@ class GGenTest {
     expectCode(
         GGenErrorCode.INTERNAL,
         () -> GGen.open(new GGenOptions().binaryDir(unready).backend(GGenBackend.CPU)));
-    Path bare = scriptBinary("echo '{\"type\":\"error\"}'\nexec cat >/dev/null\n");
-    expectCode(
-        GGenErrorCode.INTERNAL,
-        () -> GGen.open(new GGenOptions().binaryDir(bare).backend(GGenBackend.CPU)));
     Path dir =
         scriptBinary(
             """
@@ -554,8 +550,6 @@ class GGenTest {
               id=$(printf '%s' "$line" | sed 's/.*"id":"\\([^"]*\\)".*/\\1/')
               case "$line" in
                 *'"type":"health"'*) echo "{\\"type\\":\\"health\\",\\"id\\":\\"$id\\",\\"health\\":1}" ;;
-                *'"id":"failed"'*) echo '{"type":"failed","id":"failed","log":[]}' ;;
-                *'"id":"error"'*) echo '{"type":"error","id":"error"}' ;;
                 *'"type":"submit"'*) echo "{\\"type\\":\\"failed\\",\\"id\\":\\"$id\\",\\"log\\":[1]}" ;;
               esac
             done
@@ -565,12 +559,6 @@ class GGenTest {
       expectCode(GGenErrorCode.INTERNAL, g::health);
       expectCode(GGenErrorCode.INTERNAL, () -> g.generate(rain(), new GGenJobOptions().id("log")));
       expectCode(GGenErrorCode.INTERNAL, () -> g.generate(rain(), new GGenJobOptions().id("log")));
-      for (String id : List.of("failed", "error")) {
-        GGenException error =
-            expectCode(
-                GGenErrorCode.INTERNAL, () -> g.generate(rain(), new GGenJobOptions().id(id)));
-        assertEquals("an error event without an error", error.getMessage());
-      }
     }
   }
 

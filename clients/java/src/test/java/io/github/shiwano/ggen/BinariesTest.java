@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -154,6 +156,10 @@ class BinariesTest {
     }
   }
 
+  static String shellQuote(String text) {
+    return "'" + text.replace("'", "'\\''") + "'";
+  }
+
   static byte[] script(JsonNode binary) {
     List<String> lines = new ArrayList<>(List.of("#!/bin/sh"));
     if (binary.path("probe").asBoolean()) {
@@ -177,7 +183,20 @@ class BinariesTest {
         "[ \"$1\" = --version ] && { echo \"ggen "
             + binary.path("version").asText(GGenVersion.SERVER)
             + "\"; exit; }");
-    lines.add("echo '" + listed + "'");
+    JsonNode session = binary.get("session");
+    if (session != null) {
+      for (JsonNode line : session.path("start")) {
+        lines.add("printf '%s\\n' " + shellQuote(line.toString()));
+      }
+      for (JsonNode answer : session.path("reply")) {
+        lines.add("read -r line");
+        for (JsonNode line : answer) {
+          lines.add("printf '%s\\n' " + shellQuote(line.toString()));
+        }
+      }
+    } else {
+      lines.add("echo '" + listed + "'");
+    }
     return (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8);
   }
 
@@ -242,6 +261,7 @@ class BinariesTest {
                   Assumptions.assumeFalse(
                       platform.startsWith(prefix.asText()), "not on " + platform);
                 }
+                List<GGen> sessions = new ArrayList<>();
                 try (Release release = new Release(files)) {
                   for (JsonNode raw : c.get("steps")) {
                     String text =
@@ -249,7 +269,11 @@ class BinariesTest {
                             .replace("{platform}", platform)
                             .replace("{version}", GGenVersion.SERVER)
                             .replace("{binaryDir}", dir.toString().replace('\\', '/'));
-                    step(release, Json.MAPPER.readTree(text), dir, platform, runner);
+                    step(release, Json.MAPPER.readTree(text), dir, platform, runner, sessions);
+                  }
+                } finally {
+                  for (GGen session : sessions.reversed()) {
+                    session.close();
                   }
                 }
               }));
@@ -257,7 +281,8 @@ class BinariesTest {
     return tests.stream();
   }
 
-  private void step(Release release, JsonNode s, Path dir, String platform, Path runner)
+  private void step(
+      Release release, JsonNode s, Path dir, String platform, Path runner, List<GGen> sessions)
       throws Exception {
     if (s.has("release")) {
       JsonNode spec = s.get("release");
@@ -293,8 +318,15 @@ class BinariesTest {
 
     List<GGenDownloadProgress> reports = Collections.synchronizedList(new ArrayList<>());
     List<Long> reportedAt = Collections.synchronizedList(new ArrayList<>());
+    RuntimeException thrown = new RuntimeException("thrown by onDownload");
+    boolean throwing =
+        s.path("resolve").path("throw").asBoolean()
+            || s.path("listDevices").path("throw").asBoolean();
     Consumer<GGenDownloadProgress> onDownload =
         p -> {
+          if (throwing) {
+            throw thrown;
+          }
           reportedAt.add(System.nanoTime());
           reports.add(p);
         };
@@ -302,6 +334,7 @@ class BinariesTest {
     List<GGenDevice> listed = null;
     Path path = null;
     GGenException error = null;
+    Exception failure = null;
     try {
       if (s.has("resolve")) {
         JsonNode r = s.get("resolve");
@@ -325,6 +358,23 @@ class BinariesTest {
                     s.get("listDevices").path("download").asBoolean(true),
                     onDownload,
                     release.url()));
+      } else if (s.has("open")) {
+        sessions.add(
+            GGen.open(
+                new GGenOptions()
+                    .binaryDir(dir)
+                    .backend(GGenBackend.of(s.get("open").get("backend").asText()))
+                    .releases(release.url())));
+      } else if (s.has("generate")) {
+        JsonNode g = s.get("generate");
+        sessions
+            .getLast()
+            .generate(
+                new GGenRawRequest(g.get("kind").asText())
+                    .inputs(
+                        Json.MAPPER.convertValue(
+                            g.get("inputs"), new TypeReference<Map<String, Object>>() {})),
+                new GGenJobOptions().id(g.get("id").asText()));
       } else if (s.has("bundle")) {
         JsonNode b = s.get("bundle");
         GGenBundleOptions options =
@@ -355,12 +405,17 @@ class BinariesTest {
                     ? (env.get(name).isNull() ? null : env.get(name).asText())
                     : System.getenv(name));
       }
-    } catch (GGenException e) {
-      error = e;
+    } catch (Exception x) {
+      failure = x;
+      if (x instanceof GGenException g) {
+        error = g;
+      }
     }
 
     JsonNode e = s.path("expect");
-    if (e.has("error")) {
+    if (e.path("thrown").asBoolean()) {
+      assertSame(thrown, failure);
+    } else if (e.has("error")) {
       JsonNode want = e.get("error");
       assertInstanceOf(GGenException.class, error, "want " + want);
       assertEquals(
@@ -370,8 +425,8 @@ class BinariesTest {
             Pattern.compile(want.get("message").asText()).matcher(error.getMessage()).find(),
             error.getMessage() + " does not match " + want.get("message"));
       }
-    } else if (error != null) {
-      throw error;
+    } else if (failure != null) {
+      throw failure;
     }
     if (e.has("backend")) {
       assertEquals(e.get("backend").asText(), resolved.backend().value());

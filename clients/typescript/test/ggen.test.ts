@@ -8,7 +8,6 @@ import { after, before, test } from "node:test";
 import { platform } from "../src/binary.ts";
 import { SERVER_VERSION } from "../src/version.ts";
 import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
-import { fromDetail } from "../src/session.ts";
 import { binary, binaryDir, port, stop, temp } from "./support.ts";
 
 let bin: string;
@@ -364,14 +363,6 @@ test("an unknown backend is INPUT_INVALID", async () => {
   } finally {
     await rm(empty, { recursive: true, force: true });
   }
-});
-
-test("an error event without an error is INTERNAL", () => {
-  const error = fromDetail(undefined, { log: [] });
-  assert.deepEqual(
-    [error.code, error.message, error.log],
-    ["INTERNAL", "an error event without an error", []],
-  );
 });
 
 test("a session that fails to start reports its error", async () => {

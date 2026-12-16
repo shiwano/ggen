@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shlex
 import sys
 import threading
 import time
@@ -35,7 +36,14 @@ def script(spec: dict[str, Any]) -> str:
         lines.append(f"exit {spec['exit']}")
     devices = [{"backend": b, "index": 0, "name": b, "memoryTotal": 1} for b in spec.get("devices", [])]
     lines.append(f'[ "$1" = --version ] && {{ echo "ggen {spec.get("version", VERSION)}"; exit; }}')
-    lines.append(f"echo '{json.dumps({'devices': devices}, separators=(',', ':'))}'")
+    if "session" in spec:
+        session = spec["session"]
+        lines += [f"printf '%s\\n' {shlex.quote(json.dumps(line, separators=(',', ':')))}" for line in session["start"]]
+        for answer in session.get("reply", []):
+            lines.append("read -r line")
+            lines += [f"printf '%s\\n' {shlex.quote(json.dumps(line, separators=(',', ':')))}" for line in answer]
+    else:
+        lines.append(f"echo '{json.dumps({'devices': devices}, separators=(',', ':'))}'")
     return "\n".join(lines) + "\n"
 
 
@@ -191,6 +199,7 @@ def call(
     binary_dir: str,
     runner: str,
     on_download: Callable[[ggen.DownloadProgress], None],
+    sessions: list[ggen.GGen],
 ) -> Any:
     common: dict[str, Any] = {"binary_dir": binary_dir, "releases": release.base, "on_download": on_download}
     if "resolve" in step:
@@ -203,6 +212,14 @@ def call(
         )
     if "listDevices" in step:
         return _binary.list_devices(**common, download=step["listDevices"].get("download", True))
+    if "open" in step:
+        backend = step["open"]["backend"]
+        _binary.resolve(**common, backend=backend)
+        sessions.append(ggen.open(binary_dir=binary_dir, backend=backend))
+        return None
+    if "generate" in step:
+        generate = step["generate"]
+        return sessions[-1].generate(generate["kind"], inputs=generate["inputs"], id=generate["id"])
     if "bundle" in step:
         spec = step["bundle"]
         models = support.temp("models")
@@ -228,18 +245,28 @@ def call(
     return None
 
 
-def run_step(release: Release, step: dict[str, Any], binary_dir: str, runner: str) -> None:
+def run_step(release: Release, step: dict[str, Any], binary_dir: str, runner: str, sessions: list[ggen.GGen]) -> None:
     prepare(release, step, binary_dir)
     release.requests.clear()
     reports: list[tuple[ggen.DownloadProgress, float]] = []
+    thrown = LookupError("thrown by on_download")
+    throws = step.get("resolve", step.get("listDevices", {})).get("throw", False)
+
+    def on_download(progress: ggen.DownloadProgress) -> None:
+        if throws:
+            raise thrown
+        reports.append((progress, time.perf_counter()))
+
     value: Any = None
     error: Exception | None = None
     try:
-        value = call(release, step, binary_dir, runner, lambda p: reports.append((p, time.perf_counter())))
+        value = call(release, step, binary_dir, runner, on_download, sessions)
     except Exception as e:
         error = e
     expect = step.get("expect", {})
-    if "error" in expect:
+    if expect.get("thrown"):
+        assert error is thrown, error
+    elif "error" in expect:
         assert isinstance(error, ggen.GGenError), error
         assert error.code == expect["error"]["code"]
         if "message" in expect["error"]:
@@ -285,10 +312,13 @@ def test_case(release: Release, runner: str, case: dict[str, Any]) -> None:
         pytest.skip(f"not on {PLATFORM}")
     directory = support.temp("binaries")
     release.manifest = {"status": 404}
+    sessions: list[ggen.GGen] = []
     try:
         for step in case["steps"]:
-            run_step(release, substitute(step, directory), directory, runner)
+            run_step(release, substitute(step, directory), directory, runner, sessions)
     finally:
+        for session in reversed(sessions):
+            session.close()
         support.remove(directory)
 
 
@@ -382,8 +412,8 @@ def test_a_bundle_that_fails_without_stderr_is_binary_unavailable() -> None:
 
 
 @pytest.mark.skipif(sys.platform == "win32" or PLATFORM == "darwin-arm64", reason="shell script binaries")
-def test_what_on_download_raises_ends_the_resolution_as_it_is(release: Release) -> None:
-    body = json.dumps(manifest(release, {"archives": {"cpu": "cuda-cpu", "cuda": "cuda-cpu"}})).encode()
+def test_what_on_download_raises_keeps_its_context(release: Release) -> None:
+    body = json.dumps(manifest(release, {"archives": {"cpu": "cpu"}})).encode()
     release.manifest = {"status": 200, "body": body}
     thrown = LookupError("stop")
     origin = KeyError("origin")
@@ -396,15 +426,20 @@ def test_what_on_download_raises_ends_the_resolution_as_it_is(release: Release) 
 
     directory = support.temp("download")
     try:
-        for backend in ("auto", "cpu"):
-            release.requests = []
-            with pytest.raises(LookupError) as resolving:
-                _binary.resolve(binary_dir=directory, backend=backend, on_download=on_download, releases=release.base)
-            with pytest.raises(LookupError) as listing:
-                _binary.list_devices(binary_dir=directory, on_download=on_download, releases=release.base)
-            assert resolving.value is thrown and listing.value is thrown
+        calls: list[Callable[[], object]] = [
+            lambda: _binary.resolve(
+                binary_dir=directory, backend="cpu", on_download=on_download, releases=release.base
+            ),
+            lambda: _binary.resolve(
+                binary_dir=directory, backend="auto", on_download=on_download, releases=release.base
+            ),
+            lambda: _binary.list_devices(binary_dir=directory, on_download=on_download, releases=release.base),
+        ]
+        for call in calls:
+            with pytest.raises(LookupError) as raised:
+                call()
+            assert raised.value is thrown
             assert thrown.__context__ is origin and not thrown.__suppress_context__
-            assert len([r for r in release.requests if r.startswith("/archives/")]) == 2, backend
     finally:
         release.manifest = {"status": 404}
         support.remove(directory)

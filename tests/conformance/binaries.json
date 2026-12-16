@@ -48,6 +48,80 @@
         "cpu"
       ],
       "probe": true
+    },
+    "session-failed": {
+      "session": {
+        "start": [
+          {
+            "type": "ready",
+            "health": {
+              "backend": "cpu",
+              "device": 0,
+              "devices": [],
+              "loaded": null,
+              "status": "ready",
+              "version": "0.0.0"
+            }
+          }
+        ],
+        "reply": [
+          [
+            {
+              "type": "failed",
+              "id": "job",
+              "log": [],
+              "note": "it's\nquoted"
+            }
+          ],
+          [
+            {
+              "type": "failed",
+              "id": "job",
+              "log": []
+            }
+          ]
+        ]
+      }
+    },
+    "session-error": {
+      "session": {
+        "start": [
+          {
+            "type": "ready",
+            "health": {
+              "backend": "cpu",
+              "device": 0,
+              "devices": [],
+              "loaded": null,
+              "status": "ready",
+              "version": "0.0.0"
+            }
+          }
+        ],
+        "reply": [
+          [
+            {
+              "type": "error",
+              "id": "job"
+            }
+          ],
+          [
+            {
+              "type": "error",
+              "id": "job"
+            }
+          ]
+        ]
+      }
+    },
+    "session-start-error": {
+      "session": {
+        "start": [
+          {
+            "type": "error"
+          }
+        ]
+      }
     }
   },
   "archives": {
@@ -88,6 +162,15 @@
       "lib/padding": {
         "random": 2097152
       }
+    },
+    "session-failed": {
+      "bin/ggen": "session-failed"
+    },
+    "session-error": {
+      "bin/ggen": "session-error"
+    },
+    "session-start-error": {
+      "bin/ggen": "session-start-error"
     }
   },
   "cases": [
@@ -582,6 +665,59 @@
           },
           "expect": {
             "backend": "vulkan"
+          }
+        }
+      ]
+    },
+    {
+      "name": "what onDownload throws reaches the caller as it is, and no other backend is tried",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu",
+              "cuda": "cuda-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu",
+            "throw": true
+          },
+          "expect": {
+            "thrown": true,
+            "requests": [
+              "/v{version}/manifest.json",
+              "/archives/cpu.zip"
+            ]
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto",
+            "throw": true
+          },
+          "expect": {
+            "thrown": true,
+            "requests": [
+              "/archives/cpu.zip"
+            ]
+          }
+        },
+        {
+          "listDevices": {
+            "throw": true
+          },
+          "expect": {
+            "thrown": true,
+            "requests": [
+              "/archives/cpu.zip"
+            ]
           }
         }
       ]
@@ -1300,6 +1436,132 @@
             "requests": [],
             "entries": {
               "{version}": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a failed event without an error fails its job with INTERNAL",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "session-failed"
+            }
+          }
+        },
+        {
+          "open": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "generate": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "INTERNAL",
+              "message": "^an error event without an error$"
+            }
+          }
+        },
+        {
+          "generate": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "INTERNAL",
+              "message": "^an error event without an error$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an error event without an error fails its job with INTERNAL",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "session-error"
+            }
+          }
+        },
+        {
+          "open": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "generate": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "INTERNAL",
+              "message": "^an error event without an error$"
+            }
+          }
+        },
+        {
+          "generate": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "INTERNAL",
+              "message": "^an error event without an error$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an error event without an error before ready fails open with INTERNAL",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "session-start-error"
+            }
+          }
+        },
+        {
+          "open": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "INTERNAL",
+              "message": "^an error event without an error$"
             }
           }
         }

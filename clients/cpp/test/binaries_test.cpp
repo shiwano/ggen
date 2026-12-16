@@ -123,6 +123,12 @@ std::string random_hex(std::size_t length) {
   return out;
 }
 
+std::string shell_quote(const std::string& text) {
+  std::string quoted = "'";
+  for (char c : text) quoted += c == '\'' ? std::string("'\\''") : std::string(1, c);
+  return quoted + "'";
+}
+
 std::string script(const json& binary) {
   std::string lines = "#!/bin/sh\n";
   if (binary.value("probe", false)) lines += "[ $# -eq 0 ] || exit 2\n";
@@ -133,7 +139,15 @@ std::string script(const json& binary) {
   }
   lines += "[ \"$1\" = --version ] && { echo \"ggen " + binary.value("version", std::string(ggen::server_version)) +
            "\"; exit; }\n";
-  lines += "echo '" + json{{"devices", devices}}.dump() + "'\n";
+  if (binary.contains("session")) {
+    for (const auto& line : binary["session"]["start"]) lines += "printf '%s\\n' " + shell_quote(line.dump()) + "\n";
+    for (const auto& answer : binary["session"].value("reply", json::array())) {
+      lines += "read -r line\n";
+      for (const auto& line : answer) lines += "printf '%s\\n' " + shell_quote(line.dump()) + "\n";
+    }
+  } else {
+    lines += "echo '" + json{{"devices", devices}}.dump() + "'\n";
+  }
   return lines;
 }
 
@@ -339,7 +353,34 @@ class EnvScope {
   std::vector<std::pair<std::string, std::optional<std::string> > > saved_;
 };
 
-void run_step(const json& step, const fs::path& binary_dir) {
+// What the download progress callback of a step throws; a std::exception, as the resolution catches those.
+struct Thrown : std::runtime_error {
+  explicit Thrown(int n) : std::runtime_error("thrown by on_download"), nonce(n) {}
+  int nonce;
+};
+
+class Sessions {
+ public:
+  Sessions() = default;
+  Sessions(const Sessions&) = delete;
+  Sessions& operator=(const Sessions&) = delete;
+  ~Sessions() {
+    while (!open_.empty()) {
+      try {
+        open_.back().close();
+      } catch (...) {
+      }
+      open_.pop_back();
+    }
+  }
+  void push(ggen::GGen session) { open_.push_back(std::move(session)); }
+  ggen::GGen& last() { return open_.back(); }
+
+ private:
+  std::vector<ggen::GGen> open_;
+};
+
+void run_step(const json& step, const fs::path& binary_dir, Sessions& sessions) {
   if (step.contains("release")) {
     const auto& r = step["release"];
     if (r.contains("status")) {
@@ -362,7 +403,13 @@ void run_step(const json& step, const fs::path& binary_dir) {
   detail::ResolveOptions options;
   options.binary_dir = binary_dir;
   options.releases = release().base();
+  static int nonces = 0;
+  const Thrown thrown(++nonces);
+  bool throws = false;
+  if (step.contains("resolve")) throws = step["resolve"].value("throw", false);
+  if (step.contains("listDevices")) throws = step["listDevices"].value("throw", false);
   options.on_download = [&](const ggen::DownloadProgress& p) {
+    if (throws) throw thrown;
     reports.push_back(p);
     reported_at.push_back(std::chrono::steady_clock::now());
   };
@@ -377,6 +424,19 @@ void run_step(const json& step, const fs::path& binary_dir) {
     } else if (step.contains("listDevices")) {
       options.download = step["listDevices"].value("download", true);
       value.devices = detail::list_devices(options);
+    } else if (step.contains("open")) {
+      auto backend = step["open"]["backend"].get<std::string>();
+      detail::resolve(options, backend);
+      ggen::Options open;
+      open.binary_dir = binary_dir;
+      open.backend = backend;
+      sessions.push(ggen::GGen::open(open));
+    } else if (step.contains("generate")) {
+      const auto& g = step["generate"];
+      ggen::GenerateOptions generate;
+      generate.inputs = g["inputs"];
+      generate.id = g["id"].get<std::string>();
+      sessions.last().generate(g["kind"].get<std::string>(), generate);
     } else if (step.contains("bundle")) {
       const auto& b = step["bundle"];
       support::TempDir models("models");
@@ -405,7 +465,14 @@ void run_step(const json& step, const fs::path& binary_dir) {
     error = std::current_exception();
   }
   json expect = step.value("expect", json::object());
-  if (expect.contains("error")) {
+  if (expect.value("thrown", false)) {
+    if (!error) throw t::Failure("no error; expected what on_download threw");
+    try {
+      std::rethrow_exception(error);
+    } catch (const Thrown& e) {
+      CHECK_EQ(e.nonce, thrown.nonce);
+    }
+  } else if (expect.contains("error")) {
     if (!error) throw t::Failure("no error; expected " + expect["error"].dump());
     try {
       std::rethrow_exception(error);
@@ -479,7 +546,8 @@ void run_case(const json& c) {
   }
   support::TempDir dir("binaries");
   release().set_manifest(404);
-  for (const auto& step : c["steps"]) run_step(substitute(step, dir.path().string()), dir.path());
+  Sessions sessions;
+  for (const auto& step : c["steps"]) run_step(substitute(step, dir.path().string()), dir.path(), sessions);
 }
 
 }  // namespace
@@ -557,38 +625,6 @@ TEST("a stop request stops the download", "posix") {
     entries.push_back(e.path().filename().string());
   }
   CHECK(entries == std::vector<std::string>{"manifest.json"});
-}
-
-TEST("what on_download throws ends the resolution as it is", "posix") {
-  if (detail::platform() == "darwin-arm64") return;
-  release().set_manifest(200, manifest({{"archives", {{"cpu", "cuda-cpu"}, {"cuda", "cuda-cpu"}}}}).dump());
-  struct Thrown : std::runtime_error {
-    Thrown() : std::runtime_error("stop") {}
-  };
-  support::TempDir dir("download");
-  detail::ResolveOptions options;
-  options.binary_dir = dir.path();
-  options.releases = release().base();
-  options.on_download = [](const ggen::DownloadProgress&) { throw Thrown{}; };
-  auto throws = [](auto&& call) {
-    try {
-      call();
-    } catch (const Thrown&) {
-      return true;
-    } catch (...) {
-    }
-    return false;
-  };
-  for (const std::string backend : {"auto", "cpu"}) {
-    release().take_requests();
-    CHECK(throws([&] { detail::resolve(options, backend); }));
-    CHECK(throws([&] { detail::list_devices(options); }));
-    auto requests = release().take_requests();
-    CHECK_EQ(std::count_if(requests.begin(), requests.end(),
-                           [](const std::string& r) { return r.starts_with("/archives/"); }),
-             std::ptrdiff_t{2});
-  }
-  release().set_manifest(404);
 }
 
 #endif

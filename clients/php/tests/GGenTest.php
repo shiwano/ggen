@@ -572,11 +572,9 @@ final class GGenTest extends TestCase
         $ggen->close();
     }
 
-    public function testAnErrorEventWithoutAnErrorIsInternal(): void
+    public function testAnErrorEventWhoseErrorIsNotAnObjectIsInternal(): void
     {
-        foreach ([null, 'oops'] as $detail) {
-            $error = GGenException::fromDetail($detail, []);
-            self::assertSame(['INTERNAL', 'an error event without an error', []], [$error->errorCode, $error->getMessage(), $error->log]);
-        }
+        $error = GGenException::fromDetail('oops', []);
+        self::assertSame(['INTERNAL', 'an error event without an error', []], [$error->errorCode, $error->getMessage(), $error->log]);
     }
 }

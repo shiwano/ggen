@@ -1,5 +1,6 @@
 //! Runs `tests/conformance/binaries.json` against the binary resolution.
 
+use std::any::Any;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
@@ -13,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::binary::{DownloadProgress, default_binary_dir, executable, hex, platform};
 use crate::resolver::{BinaryOptions, Resolved, list_devices, resolve_binary};
-use crate::{Backend, Device, Error, GGen, Platform, Runner, SERVER_VERSION};
+use crate::{Backend, Device, Error, GGen, Platform, Raw, Runner, SERVER_VERSION};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -140,6 +141,10 @@ impl Release {
     }
 }
 
+fn shell_quote(text: &str) -> String {
+    format!("'{}'", text.replace('\'', r"'\''"))
+}
+
 fn script(binary: &Value) -> Vec<u8> {
     let mut lines = vec!["#!/bin/sh".to_owned()];
     if binary["probe"] == true {
@@ -158,7 +163,19 @@ fn script(binary: &Value) -> Vec<u8> {
     lines.push(format!(
         r#"[ "$1" = --version ] && {{ echo "ggen {version}"; exit; }}"#
     ));
-    lines.push(format!("echo '{}'", json!({ "devices": devices })));
+    if let Some(session) = binary.get("session") {
+        for line in session["start"].as_array().unwrap() {
+            lines.push(format!("printf '%s\\n' {}", shell_quote(&line.to_string())));
+        }
+        for answer in session["reply"].as_array().into_iter().flatten() {
+            lines.push("read -r line".into());
+            for line in answer.as_array().unwrap() {
+                lines.push(format!("printf '%s\\n' {}", shell_quote(&line.to_string())));
+            }
+        }
+    } else {
+        lines.push(format!("echo '{}'", json!({ "devices": devices })));
+    }
     (lines.join("\n") + "\n").into_bytes()
 }
 
@@ -217,6 +234,7 @@ async fn binaries() {
         }
         let release = Release::start(files.clone());
         let dir = tempfile::TempDir::new().unwrap();
+        let mut sessions = Vec::new();
         for (i, step) in case["steps"].as_array().unwrap().iter().enumerate() {
             let text = step
                 .to_string()
@@ -224,9 +242,19 @@ async fn binaries() {
                 .replace("{version}", SERVER_VERSION)
                 .replace("{binaryDir}", &dir.path().to_string_lossy());
             let step: Value = serde_json::from_str(&text).unwrap();
-            run_step(&release, &step, dir.path(), platform, runner.path())
-                .await
-                .unwrap_or_else(|failure| panic!("{name}: step {i}: {failure}"));
+            run_step(
+                &release,
+                &step,
+                dir.path(),
+                platform,
+                runner.path(),
+                &mut sessions,
+            )
+            .await
+            .unwrap_or_else(|failure| panic!("{name}: step {i}: {failure}"));
+        }
+        for session in sessions.iter().rev() {
+            session.close().await;
         }
     }
 }
@@ -237,12 +265,26 @@ enum Outcome {
     Path(PathBuf),
 }
 
+/// What the download progress callback of a step with `"throw": true` panics with.
+struct Thrown;
+
+/// The result of a step, or the payload it panicked with.
+type Caught<T> = Result<Result<T, Error>, Box<dyn Any + Send>>;
+
+/// Runs `call` on a task of its own, so that a panic in it reaches the step as its payload.
+async fn catching<T: Send + 'static>(
+    call: impl Future<Output = Result<T, Error>> + Send + 'static,
+) -> Caught<T> {
+    tokio::spawn(call).await.map_err(|e| e.into_panic())
+}
+
 async fn run_step(
     release: &Release,
     step: &Value,
     dir: &Path,
     platform: &str,
     runner: &Path,
+    sessions: &mut Vec<GGen>,
 ) -> Result<(), String> {
     if let Some(spec) = step.get("release") {
         let served = match spec["status"].as_u64() {
@@ -280,31 +322,54 @@ async fn run_step(
 
     let reports = Arc::new(Mutex::new(Vec::<(DownloadProgress, Instant)>::new()));
     let progress = reports.clone();
+    let throws = step["resolve"]["throw"] == true || step["listDevices"]["throw"] == true;
     let options = |download: &Value, prune: &Value| BinaryOptions {
         binary_dir: Some(dir.to_path_buf()),
         prune_binaries: prune.as_bool().unwrap_or(true),
         download: download.as_bool().unwrap_or(true),
         on_download: Some(Arc::new({
             let progress = progress.clone();
-            move |d: &DownloadProgress| progress.lock().unwrap().push((*d, Instant::now()))
+            move |d: &DownloadProgress| {
+                if throws {
+                    std::panic::panic_any(Thrown);
+                }
+                progress.lock().unwrap().push((*d, Instant::now()))
+            }
         })),
         releases: Some(release.url.clone()),
     };
-    let outcome: Result<Outcome, Error> = if let Some(resolve) = step.get("resolve") {
+    let outcome: Caught<Outcome> = if let Some(resolve) = step.get("resolve") {
         let backend = resolve["backend"]
             .as_str()
             .filter(|b| *b != "auto")
             .map(|b| b.parse::<Backend>().unwrap());
-        resolve_binary(
+        catching(resolve_binary(
             options(&resolve["download"], &resolve["pruneBinaries"]),
             backend,
-        )
+        ))
         .await
-        .map(Outcome::Resolved)
+        .map(|r| r.map(Outcome::Resolved))
     } else if let Some(list) = step.get("listDevices") {
-        list_devices(options(&list["download"], &Value::Null))
+        catching(list_devices(options(&list["download"], &Value::Null)))
             .await
-            .map(Outcome::Devices)
+            .map(|r| r.map(Outcome::Devices))
+    } else if let Some(spec) = step.get("open") {
+        let opened = GGen::builder()
+            .binary_dir(dir)
+            .backend(spec["backend"].as_str().unwrap().parse().unwrap())
+            .releases(release.url.clone())
+            .open()
+            .await;
+        Ok(opened.map(|ggen| {
+            sessions.push(ggen);
+            Outcome::Path(PathBuf::new())
+        }))
+    } else if let Some(spec) = step.get("generate") {
+        let mut request = Raw::new(spec["kind"].as_str().unwrap());
+        request.inputs = spec["inputs"].as_object().unwrap().clone();
+        let id = spec["id"].as_str().unwrap();
+        let generated = sessions.last().unwrap().generate(request).id(id).await;
+        Ok(generated.map(|_| Outcome::Path(PathBuf::new())))
     } else if let Some(spec) = step.get("bundle") {
         let models = tempfile::TempDir::new().unwrap();
         let mut bundle = GGen::bundle()
@@ -337,7 +402,7 @@ async fn run_step(
             }
             bundle = bundle.binary_dir(dir);
         }
-        bundle
+        Ok(bundle
             .run_with(Runner {
                 binary_dir: Some(runner.to_path_buf()),
                 backend: Some(Backend::Cpu),
@@ -345,22 +410,30 @@ async fn run_step(
                 engine: Some("fake".into()),
             })
             .await
-            .map(|()| Outcome::Path(PathBuf::new()))
+            .map(|()| Outcome::Path(PathBuf::new())))
     } else if let Some(spec) = step.get("defaultBinaryDir") {
         let env = spec["env"].clone();
-        default_binary_dir(|name| match env.get(name) {
+        Ok(default_binary_dir(|name| match env.get(name) {
             Some(Value::String(value)) => Some(OsString::from(value)),
             Some(_) => None,
             None => std::env::var_os(name),
         })
-        .map(Outcome::Path)
+        .map(Outcome::Path))
     } else {
-        Ok(Outcome::Path(PathBuf::new()))
+        Ok(Ok(Outcome::Path(PathBuf::new())))
     };
 
     let expect = &step["expect"];
+    let outcome = match (outcome, expect["thrown"] == true) {
+        (Err(payload), true) if payload.is::<Thrown>() => Err(None),
+        (Err(payload), _) => std::panic::resume_unwind(payload),
+        (Ok(Err(e)), true) => return Err(format!("want thrown, got {e}")),
+        (Ok(Ok(_)), true) => return Err("want thrown, got success".into()),
+        (Ok(outcome), false) => outcome.map_err(Some),
+    };
     let outcome = match (outcome, expect.get("error")) {
-        (Err(e), Some(want)) => {
+        (Err(None), _) => None,
+        (Err(Some(e)), Some(want)) => {
             if want["code"] != e.code.as_str() {
                 return Err(format!("code: want {}, got {e}", want["code"]));
             }
@@ -374,7 +447,7 @@ async fn run_step(
             }
             None
         }
-        (Err(e), None) => return Err(e.to_string()),
+        (Err(Some(e)), None) => return Err(e.to_string()),
         (Ok(_), Some(want)) => return Err(format!("want {want}, got success")),
         (Ok(outcome), None) => Some(outcome),
     };

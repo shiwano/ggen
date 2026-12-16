@@ -534,24 +534,6 @@ def test_a_cancel_reaches_only_the_job_it_was_for() -> None:
     assert session._stdin.written == b'{"type": "cancel", "id": "same"}\n'
 
 
-def test_an_error_event_without_an_error_fails_its_job_with_internal() -> None:
-    rejected: list[BaseException] = []
-
-    class Job(JobState):
-        def reject(self, error: BaseException) -> None:
-            rejected.append(error)
-
-    session: Any = object.__new__(Session)
-    session._lock = threading.Lock()
-    session._queries = {}
-    session._pending = {"failed": Job("failed"), "error": Job("error")}
-    session._receive({"type": "failed", "id": "failed", "log": []})
-    session._receive({"type": "error", "id": "error"})
-    assert [(getattr(e, "code", None), str(e)) for e in rejected] == [
-        ("INTERNAL", "an error event without an error")
-    ] * 2
-
-
 def test_a_number_the_session_cannot_read_is_refused_before_sending(g: ggen.GGen) -> None:
     deep: Any = []
     for _ in range(120):

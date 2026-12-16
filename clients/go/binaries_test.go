@@ -31,6 +31,10 @@ type fixtures struct {
 		Probe   bool     `json:"probe"`
 		Exit    *int     `json:"exit"`
 		Version string   `json:"version"`
+		Session *struct {
+			Start []json.RawMessage   `json:"start"`
+			Reply [][]json.RawMessage `json:"reply"`
+		} `json:"session"`
 	} `json:"binaries"`
 	Archives map[string]map[string]json.RawMessage `json:"archives"`
 	Cases    []struct {
@@ -56,10 +60,20 @@ type step struct {
 		Backend       string `json:"backend"`
 		Download      *bool  `json:"download"`
 		PruneBinaries *bool  `json:"pruneBinaries"`
+		Throw         bool   `json:"throw"`
 	} `json:"resolve"`
 	ListDevices *struct {
 		Download *bool `json:"download"`
+		Throw    bool  `json:"throw"`
 	} `json:"listDevices"`
+	Open *struct {
+		Backend string `json:"backend"`
+	} `json:"open"`
+	Generate *struct {
+		Kind   string         `json:"kind"`
+		Inputs map[string]any `json:"inputs"`
+		ID     string         `json:"id"`
+	} `json:"generate"`
 	Bundle *struct {
 		Models   []bundleModel `json:"models"`
 		Platform string        `json:"platform"`
@@ -74,6 +88,7 @@ type step struct {
 			Code    Code   `json:"code"`
 			Message string `json:"message"`
 		} `json:"error"`
+		Thrown     bool                `json:"thrown"`
 		Backend    *string             `json:"backend"`
 		Path       *string             `json:"path"`
 		Devices    []string            `json:"devices"`
@@ -146,10 +161,31 @@ func (f *fixtures) script(name string) []byte {
 		devices = append(devices, map[string]any{"backend": b, "index": 0, "name": b, "memoryTotal": 1})
 	}
 	listed, _ := json.Marshal(map[string]any{"devices": devices})
-	lines = append(lines,
-		fmt.Sprintf(`[ "$1" = --version ] && { echo "ggen %s"; exit; }`, version),
-		fmt.Sprintf("echo '%s'", listed))
+	lines = append(lines, fmt.Sprintf(`[ "$1" = --version ] && { echo "ggen %s"; exit; }`, version))
+	if binary.Session != nil {
+		for _, line := range binary.Session.Start {
+			lines = append(lines, fmt.Sprintf(`printf '%%s\n' %s`, shellQuote(string(compact(line)))))
+		}
+		for _, answer := range binary.Session.Reply {
+			lines = append(lines, "read -r line")
+			for _, line := range answer {
+				lines = append(lines, fmt.Sprintf(`printf '%%s\n' %s`, shellQuote(string(compact(line)))))
+			}
+		}
+	} else {
+		lines = append(lines, fmt.Sprintf("echo '%s'", listed))
+	}
 	return []byte(strings.Join(lines, "\n") + "\n")
+}
+
+func shellQuote(text string) string {
+	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
+}
+
+func compact(data json.RawMessage) []byte {
+	var buf bytes.Buffer
+	_ = json.Compact(&buf, data)
+	return buf.Bytes()
 }
 
 func (f *fixtures) files(t *testing.T) map[string][]byte {
@@ -267,6 +303,12 @@ func TestBinaries(t *testing.T) {
 			r.Server = httptest.NewServer(r)
 			defer r.Close()
 			dir := t.TempDir()
+			var sessions []*GGen
+			defer func() {
+				for _, g := range slices.Backward(sessions) {
+					_ = g.Close()
+				}
+			}()
 			for i, raw := range c.Steps {
 				text := strings.NewReplacer("{platform}", p, "{version}", ServerVersion, "{binaryDir}", filepath.ToSlash(dir)).
 					Replace(string(raw))
@@ -275,13 +317,16 @@ func TestBinaries(t *testing.T) {
 					t.Fatal(err)
 				}
 				t.Logf("step %d", i)
-				runStep(t, r, &s, dir, p, runner)
+				runStep(t, r, &s, dir, p, runner, &sessions)
 			}
 		})
 	}
 }
 
-func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
+// thrownByOnDownload is what onDownload panics with in a step that throws.
+var thrownByOnDownload = errors.New("thrown by onDownload")
+
+func runStep(t *testing.T, r *release, s *step, dir, p, runner string, sessions *[]*GGen) {
 	if s.Release != nil {
 		r.mu.Lock()
 		r.manifest = s.Release
@@ -321,10 +366,14 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 
 	var reports []DownloadProgress
 	var at []time.Time
+	throws := (s.Resolve != nil && s.Resolve.Throw) || (s.ListDevices != nil && s.ListDevices.Throw)
 	o := binaryOptions{
 		binaryDir: dir,
 		releases:  r.URL,
 		onDownload: func(d DownloadProgress) {
+			if throws {
+				panic(thrownByOnDownload)
+			}
 			reports = append(reports, d)
 			at = append(at, time.Now())
 		},
@@ -332,39 +381,57 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string) {
 	var res resolved
 	var listed []Device
 	var err error
+	var thrown any
 	ctx := context.Background()
-	switch {
-	case s.Resolve != nil:
-		o.download = s.Resolve.Download == nil || *s.Resolve.Download
-		o.keepBinaries = s.Resolve.PruneBinaries != nil && !*s.Resolve.PruneBinaries
-		res, err = resolveBinary(ctx, o, s.Resolve.Backend)
-	case s.ListDevices != nil:
-		o.download = s.ListDevices.Download == nil || *s.ListDevices.Download
-		listed, err = listDevices(ctx, o)
-	case s.Bundle != nil:
-		var models []Model
-		for _, m := range s.Bundle.Models {
-			models = append(models, Model(m))
+	func() {
+		if s.Expect.Thrown {
+			defer func() { thrown = recover() }()
 		}
-		o := BundleOptions{Models: models, Platform: s.Bundle.Platform, Backends: s.Bundle.Backends, ModelDirs: []string{t.TempDir()}, Verify: s.Bundle.Verify}
-		if s.Bundle.Backends != nil {
-			o.BinaryDir = dir
-		}
-		err = bundle(ctx, o, bundleRunner{binaryDir: runner, backend: "cpu", releases: r.URL, engine: "fake"})
-	case s.DefaultBinaryDir != nil:
-		for name, value := range s.DefaultBinaryDir.Env {
-			if value == nil {
-				t.Setenv(name, "")
-				os.Unsetenv(name)
-			} else {
-				t.Setenv(name, *value)
+		switch {
+		case s.Resolve != nil:
+			o.download = s.Resolve.Download == nil || *s.Resolve.Download
+			o.keepBinaries = s.Resolve.PruneBinaries != nil && !*s.Resolve.PruneBinaries
+			res, err = resolveBinary(ctx, o, s.Resolve.Backend)
+		case s.ListDevices != nil:
+			o.download = s.ListDevices.Download == nil || *s.ListDevices.Download
+			listed, err = listDevices(ctx, o)
+		case s.Bundle != nil:
+			var models []Model
+			for _, m := range s.Bundle.Models {
+				models = append(models, Model(m))
 			}
+			o := BundleOptions{Models: models, Platform: s.Bundle.Platform, Backends: s.Bundle.Backends, ModelDirs: []string{t.TempDir()}, Verify: s.Bundle.Verify}
+			if s.Bundle.Backends != nil {
+				o.BinaryDir = dir
+			}
+			err = bundle(ctx, o, bundleRunner{binaryDir: runner, backend: "cpu", releases: r.URL, engine: "fake"})
+		case s.DefaultBinaryDir != nil:
+			for name, value := range s.DefaultBinaryDir.Env {
+				if value == nil {
+					t.Setenv(name, "")
+					os.Unsetenv(name)
+				} else {
+					t.Setenv(name, *value)
+				}
+			}
+			res.path, err = defaultBinaryDir()
+		case s.Open != nil:
+			var g *GGen
+			g, err = Open(ctx, WithBinaryDir(dir), WithBackend(s.Open.Backend), withReleases(r.URL))
+			if err == nil {
+				*sessions = append(*sessions, g)
+			}
+		case s.Generate != nil:
+			_, err = (*sessions)[len(*sessions)-1].Generate(ctx, Raw{Kind: s.Generate.Kind, Inputs: s.Generate.Inputs}, WithJobID(s.Generate.ID))
 		}
-		res.path, err = defaultBinaryDir()
-	}
+	}()
 
 	e := s.Expect
-	if e.Error != nil {
+	if e.Thrown {
+		if thrown != thrownByOnDownload {
+			t.Fatalf("want what onDownload threw, got %v (%v)", thrown, err)
+		}
+	} else if e.Error != nil {
 		got := asError(t, err)
 		if got.Code != e.Error.Code {
 			t.Fatalf("code: want %s, got %s (%s)", e.Error.Code, got.Code, got.Message)

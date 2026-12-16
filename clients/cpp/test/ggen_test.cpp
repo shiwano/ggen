@@ -709,8 +709,7 @@ TEST("an event of the wrong types fails what waits for it", "posix") {
     options.download = false;
     return options;
   };
-  for (const std::string ready :
-       {R"({"type":1})", R"({"type":"ready","health":{"backend":1}})", R"({"type":"error"})"}) {
+  for (const std::string ready : {R"({"type":1})", R"({"type":"ready","health":{"backend":1}})"}) {
     support::TempDir dir("ready");
     auto options = options_of(dir, "echo '" + ready + "'\nexec cat >/dev/null\n");
     CHECK_EQ(error_of([&] { ggen::GGen::open(options); }).code(), std::string("INTERNAL"));
@@ -722,8 +721,6 @@ while read -r line; do
     '{"id":"status",'*'"type":"submit"}') echo '{"type":"status","id":"status","status":1}' ;;
     '{"id":"release",'*) echo '{"type":"cancelled","id":"status"}'; echo '{"type":"cancelled","id":"release"}' ;;
     '{"id":"log",'*) echo '{"type":"failed","id":"log","log":[1]}' ;;
-    '{"id":"failed",'*) echo '{"type":"failed","id":"failed","log":[]}' ;;
-    '{"id":"error",'*) echo '{"type":"error","id":"error"}' ;;
   esac
 done
 )sh"));
@@ -743,11 +740,6 @@ done
   CHECK_EQ(run("release"), std::string("CANCELLED"));
   CHECK_EQ(run("status"), std::string("INTERNAL"));
   CHECK_EQ(run("log"), std::string("INTERNAL"));
-  for (const std::string id : {"failed", "error"}) {
-    auto error = error_of([&] { g.generate("stable_audio/audio.generate", with_id(id)); });
-    CHECK_EQ(error.code(), std::string("INTERNAL"));
-    CHECK_EQ(std::string(error.what()), std::string("an error event without an error"));
-  }
   g.close();
 }
 #endif

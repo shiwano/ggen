@@ -66,13 +66,23 @@ class BinariesTest < Minitest::Test
     [*locals, directory, finish].join
   end
 
+  def self.shell_quote(text) = "'#{text.gsub("'") { "'\\''" }}'"
+
   def self.script(binary)
     lines = ["#!/bin/sh"]
     lines << "[ $# -eq 0 ] || exit 2" if binary["probe"]
     lines << "exit #{binary['exit']}" if binary.key?("exit")
     devices = (binary["devices"] || []).map { |b| { backend: b, index: 0, name: b, memoryTotal: 1 } }
     lines << "[ \"$1\" = --version ] && { echo \"ggen #{binary['version'] || VERSION}\"; exit; }"
-    lines << "echo '#{JSON.generate({ devices: devices })}'"
+    if (session = binary["session"])
+      session["start"].each { |line| lines << "printf '%s\\n' #{shell_quote(JSON.generate(line))}" }
+      (session["reply"] || []).each do |answer|
+        lines << "read -r line"
+        answer.each { |line| lines << "printf '%s\\n' #{shell_quote(JSON.generate(line))}" }
+      end
+    else
+      lines << "echo '#{JSON.generate({ devices: devices })}'"
+    end
     "#{lines.join("\n")}\n"
   end
 
@@ -149,8 +159,11 @@ class BinariesTest < Minitest::Test
     FileUtils.rm_rf(File.join(binary_dir, step["remove"])) if step["remove"]
   end
 
-  def call(step, binary_dir, reports)
+  def call(step, binary_dir, reports, sessions, thrown)
+    throws = (step["resolve"] || step["listDevices"] || {})["throw"]
     options = { binary_dir: binary_dir, releases: RELEASE.base, on_download: lambda { |p|
+      raise thrown if throws
+
       reports << [p, Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_millisecond)]
     } }
     if (resolve = step["resolve"])
@@ -158,6 +171,11 @@ class BinariesTest < Minitest::Test
                                       prune_binaries: resolve.fetch("pruneBinaries", true))
     elsif (list = step["listDevices"])
       GGen::Binary.list_devices(**options, download: list.fetch("download", true))
+    elsif (open = step["open"])
+      GGen::Binary.resolve(**options, backend: open["backend"])
+      sessions << GGen.open(binary_dir: binary_dir, backend: open["backend"])
+    elsif (generate = step["generate"])
+      sessions.last.generate(generate["kind"], inputs: generate["inputs"], id: generate["id"])
     elsif (bundle = step["bundle"])
       run_bundle(bundle, binary_dir)
     elsif (default = step["defaultBinaryDir"])
@@ -176,19 +194,22 @@ class BinariesTest < Minitest::Test
     FileUtils.rm_rf(model_dir)
   end
 
-  def run_step(step, binary_dir)
+  def run_step(step, binary_dir, sessions)
     prepare(step, binary_dir)
     RELEASE.requests.clear
     reports = []
+    thrown = RuntimeError.new("thrown by on_download")
     value = nil
     error = nil
     begin
-      value = call(step, binary_dir, reports)
+      value = call(step, binary_dir, reports, sessions, thrown)
     rescue StandardError => e
       error = e
     end
     expect = step["expect"] || {}
-    if expect["error"]
+    if expect["thrown"]
+      assert_same thrown, error
+    elsif expect["error"]
       assert_kind_of GGen::Error, error
       assert_equal expect["error"]["code"], error.code
       assert_match Regexp.new(expect["error"]["message"]), error.message if expect["error"]["message"]
@@ -242,9 +263,11 @@ class BinariesTest < Minitest::Test
       skip "not on #{PLATFORM}" if (c["skip"] || []).any? { |prefix| PLATFORM.start_with?(prefix) }
       dir = Support.temp("binaries")
       RELEASE.manifest = { status: 404 }
+      sessions = []
       begin
-        c["steps"].each { |step| run_step(substitute(step, dir), dir) }
+        c["steps"].each { |step| run_step(substitute(step, dir), dir, sessions) }
       ensure
+        sessions.reverse_each(&:close)
         FileUtils.rm_rf(dir)
       end
     end
@@ -276,26 +299,5 @@ class BinariesTest < Minitest::Test
     server_major, server_minor, server_patch = VERSION.split(".").map(&:to_i)
     assert_equal [server_major, server_minor], [major, minor]
     assert_operator patch, :>=, server_patch
-  end
-
-  def test_what_on_download_raises_ends_the_resolution_as_it_is
-    skip "shell script binaries" if GGen::Binary.windows? || PLATFORM == "darwin-arm64"
-    RELEASE.manifest = { status: 200, body: JSON.generate(manifest({ "archives" => { "cpu" => "cuda-cpu",
-                                                                                     "cuda" => "cuda-cpu" } })) }
-    thrown = KeyError.new("stop")
-    on_download = ->(_) { raise thrown }
-    dir = Support.temp("download")
-    begin
-      %w[auto cpu].each do |backend|
-        RELEASE.requests.clear
-        options = { binary_dir: dir, on_download: on_download, releases: RELEASE.base }
-        assert_same thrown, assert_raises(KeyError) { GGen::Binary.resolve(**options, backend: backend) }
-        assert_same thrown, assert_raises(KeyError) { GGen::Binary.list_devices(**options) }
-        assert_equal 2, RELEASE.requests.count { |path| path.start_with?("/archives/") }, backend
-      end
-    ensure
-      RELEASE.manifest = { status: 404 }
-      FileUtils.rm_rf(dir)
-    end
   end
 end

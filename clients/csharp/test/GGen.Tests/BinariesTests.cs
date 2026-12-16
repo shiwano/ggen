@@ -147,6 +147,8 @@ public class BinariesTests
         public void Dispose() => _listener.Stop();
     }
 
+    private static string ShellQuote(string text) => "'" + text.Replace("'", "'\\''") + "'";
+
     private static byte[] Script(JsonElement binary)
     {
         var lines = new List<string> { "#!/bin/sh" };
@@ -168,7 +170,22 @@ public class BinariesTests
             }
         }
         lines.Add($"[ \"$1\" = --version ] && {{ echo \"ggen {version}\"; exit; }}");
-        lines.Add($"echo '{new JsonObject { ["devices"] = devices }.ToJsonString()}'");
+        if (binary.TryGetProperty("session", out var session))
+        {
+            lines.AddRange(session.GetProperty("start").EnumerateArray().Select(l => $"printf '%s\\n' {ShellQuote(JsonNode.Parse(l.GetRawText())!.ToJsonString())}"));
+            if (session.TryGetProperty("reply", out var reply))
+            {
+                foreach (var answer in reply.EnumerateArray())
+                {
+                    lines.Add("read -r line");
+                    lines.AddRange(answer.EnumerateArray().Select(l => $"printf '%s\\n' {ShellQuote(JsonNode.Parse(l.GetRawText())!.ToJsonString())}"));
+                }
+            }
+        }
+        else
+        {
+            lines.Add($"echo '{new JsonObject { ["devices"] = devices }.ToJsonString()}'");
+        }
         return Encoding.UTF8.GetBytes(string.Join("\n", lines) + "\n");
     }
 
@@ -219,37 +236,28 @@ public class BinariesTests
             using var dirs = new Dirs();
             var dir = dirs.NewDir();
             var i = 0;
-            foreach (var raw in c.GetProperty("steps").EnumerateArray())
+            var sessions = new List<GGenSession>();
+            try
             {
-                var text = raw.GetRawText()
-                    .Replace("{platform}", platform, StringComparison.Ordinal)
-                    .Replace("{version}", GGenVersion.Server, StringComparison.Ordinal)
-                    .Replace("{binaryDir}", JsonEncodedText.Encode(dir).ToString(), StringComparison.Ordinal);
-                using var step = JsonDocument.Parse(text);
-                var failure = await RunStep(release, step.RootElement, dir, platform, runner);
-                Assert.True(failure == null, $"{name}: step {i}: {failure}");
-                i++;
+                foreach (var raw in c.GetProperty("steps").EnumerateArray())
+                {
+                    var text = raw.GetRawText()
+                        .Replace("{platform}", platform, StringComparison.Ordinal)
+                        .Replace("{version}", GGenVersion.Server, StringComparison.Ordinal)
+                        .Replace("{binaryDir}", JsonEncodedText.Encode(dir).ToString(), StringComparison.Ordinal);
+                    using var step = JsonDocument.Parse(text);
+                    var failure = await RunStep(release, step.RootElement, dir, platform, runner, sessions);
+                    Assert.True(failure == null, $"{name}: step {i}: {failure}");
+                    i++;
+                }
             }
-        }
-    }
-
-    [Fact]
-    public async Task WhatOnDownloadThrowsEndsTheResolutionAsItIs()
-    {
-        Assert.SkipWhen(Support.IsWindows || Support.Platform == "darwin-arm64", "the binaries are shell scripts");
-        using var fixtures = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Support.Root, "tests/conformance/binaries.json")));
-        using var release = new Release(FilesOf(fixtures.RootElement));
-        using var spec = JsonDocument.Parse("""{"archives":{"cpu":"cuda-cpu","cuda":"cuda-cpu"}}""");
-        release.Manifest = (200, Encoding.UTF8.GetBytes(release.ManifestOf(spec.RootElement, Support.Platform).ToJsonString()));
-        using var dirs = new Dirs();
-        var thrown = new InvalidTimeZoneException("stop");
-        var options = new BinaryOptions(dirs.NewDir(), true, true, new Reporter<GGenDownloadProgress>(_ => throw thrown), release.Url);
-        foreach (var backend in new GGenBackend?[] { null, GGenBackend.Cpu })
-        {
-            release.TakeRequests();
-            Assert.Same(thrown, await Assert.ThrowsAsync<InvalidTimeZoneException>(() => Resolver.Resolve(options, backend, CancellationToken.None)));
-            Assert.Same(thrown, await Assert.ThrowsAsync<InvalidTimeZoneException>(() => Resolver.ListDevices(options, CancellationToken.None)));
-            Assert.Equal(2, release.TakeRequests().Count(r => r.StartsWith("/archives/", StringComparison.Ordinal)));
+            finally
+            {
+                for (var j = sessions.Count - 1; j >= 0; j--)
+                {
+                    await sessions[j].CloseAsync();
+                }
+            }
         }
     }
 
@@ -267,7 +275,7 @@ public class BinariesTests
         return model;
     }
 
-    private static async Task<string?> RunStep(Release release, JsonElement step, string dir, string platform, string runner)
+    private static async Task<string?> RunStep(Release release, JsonElement step, string dir, string platform, string runner, List<GGenSession> sessions)
     {
         if (step.TryGetProperty("release", out var spec))
         {
@@ -307,18 +315,24 @@ public class BinariesTests
         var reports = new List<GGenDownloadProgress>();
         var reportedAt = new List<double>();
         var clock = Stopwatch.StartNew();
+        var thrown = new InvalidTimeZoneException("thrown by onDownload");
         BinaryOptions Options(JsonElement s) => new(
             dir,
             !s.TryGetProperty("pruneBinaries", out var prune) || prune.ValueKind != JsonValueKind.False,
             !s.TryGetProperty("download", out var d) || d.ValueKind != JsonValueKind.False,
             new Reporter<GGenDownloadProgress>(p =>
             {
+                if (s.TryGetProperty("throw", out var t) && t.ValueKind == JsonValueKind.True)
+                {
+                    throw thrown;
+                }
                 reports.Add(p);
                 reportedAt.Add(clock.Elapsed.TotalMilliseconds);
             }),
             release.Url);
         object? outcome = null;
         GGenException? error = null;
+        Exception? other = null;
         try
         {
             if (step.TryGetProperty("resolve", out var resolve))
@@ -329,6 +343,23 @@ public class BinariesTests
             else if (step.TryGetProperty("listDevices", out var list))
             {
                 outcome = await Resolver.ListDevices(Options(list), CancellationToken.None);
+            }
+            else if (step.TryGetProperty("open", out var open))
+            {
+                sessions.Add(await GGenSession.OpenAsync(new GGenOptions
+                {
+                    BinaryDir = dir,
+                    Backend = Backends.Parse(open.GetProperty("backend").GetString()),
+                    Releases = release.Url,
+                }));
+            }
+            else if (step.TryGetProperty("generate", out var generate))
+            {
+                var request = new GGenRawRequest(generate.GetProperty("kind").GetString()!)
+                {
+                    Inputs = (JsonObject)JsonNode.Parse(generate.GetProperty("inputs").GetRawText())!,
+                };
+                outcome = await sessions[^1].GenerateAsync(request, new GGenJobOptions { Id = generate.GetProperty("id").GetString() });
             }
             else if (step.TryGetProperty("bundle", out var bundle))
             {
@@ -363,15 +394,30 @@ public class BinariesTests
         {
             error = e;
         }
+        catch (Exception e)
+        {
+            other = e;
+        }
 
         var expect = step.TryGetProperty("expect", out var x) ? x : default;
         JsonElement Expect(string key) => expect.ValueKind == JsonValueKind.Object && expect.TryGetProperty(key, out var v) ? v : default;
+        if (Expect("thrown").ValueKind == JsonValueKind.True)
+        {
+            if (!ReferenceEquals(other, thrown))
+            {
+                return $"thrown: want what onDownload threw, got {(object?)other ?? error?.ToString() ?? "success"}";
+            }
+        }
+        else if (other != null)
+        {
+            return other.ToString();
+        }
         var wantError = Expect("error");
         if (error != null && wantError.ValueKind == JsonValueKind.Undefined)
         {
             return error.ToString();
         }
-        if (error == null && wantError.ValueKind != JsonValueKind.Undefined)
+        if (error == null && other == null && wantError.ValueKind != JsonValueKind.Undefined)
         {
             return $"want {wantError}, got success";
         }

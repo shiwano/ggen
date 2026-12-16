@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { dirname, join, normalize } from "node:path";
 import { after, before, test } from "node:test";
 import { deflateRawSync } from "node:zlib";
-import { GGenError } from "../src/index.ts";
+import { GGen, GGenError } from "../src/index.ts";
 import {
   defaultBinaryDir,
   listDevices,
@@ -20,7 +20,13 @@ import { SERVER_VERSION } from "../src/version.ts";
 import { bundle } from "../src/ggen.ts";
 import { binaryDir as runnerDir, root, temp } from "./support.ts";
 
-type Binary = { devices?: string[]; version?: string; exit?: number; probe?: boolean };
+type Binary = {
+  devices?: string[];
+  version?: string;
+  exit?: number;
+  probe?: boolean;
+  session?: { start: object[]; reply?: object[][] };
+};
 type Archive = Record<string, string | { text: string } | { random: number }>;
 type Entry = string | { archive: string; sha256: string } | { status: number };
 type ManifestSpec = { version?: string; archives: Record<string, Entry>; probe?: string };
@@ -34,8 +40,11 @@ interface Step {
     backend?: "cpu" | "cuda" | "rocm" | "vulkan" | "metal" | "auto";
     download?: boolean;
     pruneBinaries?: boolean;
+    throw?: boolean;
   };
-  listDevices?: { download?: boolean };
+  listDevices?: { download?: boolean; throw?: boolean };
+  open?: { backend: "cpu" };
+  generate?: { kind: "stable_audio/audio.generate"; inputs: { prompt: string }; id: string };
   bundle?: {
     models?: (
       | "krea2/image.generate"
@@ -48,6 +57,7 @@ interface Step {
   defaultBinaryDir?: { env: Record<string, string | null> };
   expect?: {
     error?: { code: string; message?: string };
+    thrown?: boolean;
     backend?: string;
     path?: string;
     devices?: string[];
@@ -104,13 +114,26 @@ function zip(entries: [name: string, data: string, mode: number][]): Buffer {
   return Buffer.concat([...locals, directory, end]);
 }
 
-function script({ devices = [], version = SERVER_VERSION, exit, probe }: Binary): string {
+function shellQuote(text: string): string {
+  return `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
+function script({ devices = [], version = SERVER_VERSION, exit, probe, session }: Binary): string {
   const lines = ["#!/bin/sh"];
   if (probe) lines.push("[ $# -eq 0 ] || exit 2");
   if (exit !== undefined) lines.push(`exit ${exit}`);
   const list = devices.map((backend) => ({ backend, index: 0, name: backend, memoryTotal: 1 }));
   lines.push(`[ "$1" = --version ] && { echo "ggen ${version}"; exit; }`);
-  lines.push(`echo '${JSON.stringify({ devices: list })}'`);
+  if (session) {
+    for (const line of session.start)
+      lines.push(`printf '%s\\n' ${shellQuote(JSON.stringify(line))}`);
+    for (const answer of session.reply ?? []) {
+      lines.push("read -r line");
+      for (const line of answer) lines.push(`printf '%s\\n' ${shellQuote(JSON.stringify(line))}`);
+    }
+  } else {
+    lines.push(`echo '${JSON.stringify({ devices: list })}'`);
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -219,7 +242,7 @@ async function withEnv<T>(env: Record<string, string | null>, f: () => T): Promi
   }
 }
 
-async function run(step: Step, binaryDir: string): Promise<void> {
+async function run(step: Step, binaryDir: string, sessions: GGen[]): Promise<void> {
   if (step.release) {
     release =
       "status" in step.release
@@ -239,15 +262,35 @@ async function run(step: Step, binaryDir: string): Promise<void> {
 
   requests = [];
   const reports: { completed: number; total: number; at: number }[] = [];
+  const thrown = new Error("thrown by onDownload");
+  const throws = step.resolve?.throw ?? step.listDevices?.throw ?? false;
   const options = {
     binaryDir,
     releases: base,
-    onDownload: (p: { completed: number; total: number }) =>
-      reports.push({ ...p, at: performance.now() }),
+    onDownload: (p: { completed: number; total: number }) => {
+      if (throws) throw thrown;
+      reports.push({ ...p, at: performance.now() });
+    },
   };
   let call: Promise<unknown> | undefined;
-  if (step.resolve) call = resolveBinary({ ...options, ...step.resolve });
-  if (step.listDevices) call = listDevices({ ...options, ...step.listDevices });
+  if (step.resolve) {
+    const { throw: _, ...resolve } = step.resolve;
+    call = resolveBinary({ ...options, ...resolve });
+  }
+  if (step.listDevices) {
+    const { throw: _, ...list } = step.listDevices;
+    call = listDevices({ ...options, ...list });
+  }
+  if (step.open) {
+    const { backend } = step.open;
+    call = resolveBinary({ ...options, backend })
+      .then(() => GGen.open({ binaryDir, backend }))
+      .then((session) => sessions.push(session));
+  }
+  if (step.generate) {
+    const { kind, inputs, id } = step.generate;
+    call = sessions.at(-1)!.generate(kind, { inputs, id });
+  }
   if (step.bundle) {
     const models = await temp("models");
     const target = step.bundle.backends ? { binaryDir } : {};
@@ -267,7 +310,9 @@ async function run(step: Step, binaryDir: string): Promise<void> {
       )
     : {};
   const expect = step.expect ?? {};
-  if (expect.error) {
+  if (expect.thrown) {
+    assert.equal(outcome.error, thrown);
+  } else if (expect.error) {
     assert.ok(
       outcome.error instanceof GGenError,
       `expected a GGenError, got ${String(outcome.error ?? "success")}`,
@@ -328,9 +373,11 @@ for (const c of fixtures.cases) {
   test(c.name, { skip }, async () => {
     const dir = await temp("binaries");
     release = { status: 404 };
+    const sessions: GGen[] = [];
     try {
-      for (const step of c.steps) await run(substitute(step, dir), dir);
+      for (const step of c.steps) await run(substitute(step, dir), dir, sessions);
     } finally {
+      for (const session of sessions.reverse()) await session.close();
       await rm(dir, { recursive: true, force: true });
     }
   });
@@ -379,40 +426,6 @@ test(
       );
       assert.equal((error as GGenError).code, "PROCESS_EXITED");
       assert.deepEqual(tried, ["cuda"]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  },
-);
-
-test(
-  "what onDownload throws ends the resolution as it is",
-  { skip: process.platform === "win32" || platform() === "darwin-arm64" },
-  async () => {
-    const dir = await temp("download");
-    try {
-      release = {
-        status: 200,
-        body: JSON.stringify(manifest({ archives: { cpu: "cuda-cpu", cuda: "cuda-cpu" } })),
-      };
-      const thrown = new Error("stop");
-      for (const backend of ["auto", "cpu"] as const) {
-        requests = [];
-        const onDownload = () => {
-          throw thrown;
-        };
-        for (const call of [
-          () => resolveBinary({ binaryDir: dir, backend, releases: base, onDownload }),
-          () => listDevices({ binaryDir: dir, releases: base, onDownload }),
-        ]) {
-          const error = await call().then(
-            () => assert.fail("expected a rejection"),
-            (e: unknown) => e,
-          );
-          assert.equal(error, thrown);
-        }
-        assert.equal(requests.filter((url) => url.startsWith("/archives/")).length, 2, backend);
-      }
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

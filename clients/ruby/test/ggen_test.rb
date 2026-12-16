@@ -138,20 +138,6 @@ class GGenTest < Minitest::Test
     assert_equal %({"type":"cancel","id":"same"}\n), stdin.string
   end
 
-  def test_an_error_event_without_an_error_fails_its_job_with_internal
-    session = GGen::Session.allocate
-    jobs = %w[failed error].to_h { |id| [id, GGen::Job.new(id, session, on_progress: nil, on_log: nil) { nil }] }
-    { lock: Mutex.new, queries: {}, pending: jobs.dup }.each do |name, value|
-      session.instance_variable_set(:"@#{name}", value)
-    end
-    session.send(:receive, { type: "failed", id: "failed", log: [] })
-    session.send(:receive, { type: "error", id: "error" })
-    jobs.each_value do |job|
-      error = job.instance_variable_get(:@error)
-      assert_equal ["INTERNAL", "an error event without an error"], [error.code, error.message]
-    end
-  end
-
   def test_close_cancels_running_jobs
     ggen = start
     job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 })

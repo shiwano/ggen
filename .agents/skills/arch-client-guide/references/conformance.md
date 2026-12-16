@@ -20,7 +20,7 @@ A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) o
 
 ## Binaries
 
-Each client runs `tests/conformance/binaries.json` against its own resolution of the `ggen` binary, with a fresh `binaryDir` per case and a local HTTP server as the release. The client takes the release's base URL in place of `https://github.com/shiwano/ggen/releases/download`, and reads `<base>/v<version>/manifest.json`.
+Each client runs `tests/conformance/binaries.json` against its own resolution of the `ggen` binary, with a fresh `binaryDir` per case and a local HTTP server as the release. Sessions left open at the end of a case are closed. The client takes the release's base URL in place of `https://github.com/shiwano/ggen/releases/download`, and reads `<base>/v<version>/manifest.json`.
 
 The server serves:
 
@@ -31,7 +31,7 @@ The server serves:
 | `/binaries/<name>`          | the script of `binaries.<name>`                                                                                                               |
 | `/status/<code>`            | an empty response with that status                                                                                                            |
 
-A binary is a `/bin/sh` script, executable in its archive. With `"probe": true` it exits 2 when given arguments; with `exit` it exits with that code; with `--version` it prints `ggen <version>`, the client's server version unless `version` is given; otherwise it prints `{"devices": [...]}` with `{"backend": b, "index": 0, "name": b, "memoryTotal": 1}` for each `b` of `devices`.
+A binary is a `/bin/sh` script, executable in its archive. With `"probe": true` it exits 2 when given arguments; with `exit` it exits with that code; with `--version` it prints `ggen <version>`, the client's server version unless `version` is given; with `session` it prints each line of `start`, then, for each array of `reply`, reads one line and prints each line of that array, and exits; otherwise it prints `{"devices": [...]}` with `{"backend": b, "index": 0, "name": b, "memoryTotal": 1}` for each `b` of `devices`.
 
 A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to the client's server version. `archives` maps a backend to an archive's name, to `{"archive", "sha256"}` to list it with another digest, or to `{"status"}` for an entry whose URL responds with that status. `probe` names the binary served as `ggen-probe`. Each entry's key, URL, `sha256` and `size` are filled in for the running platform.
 
@@ -43,16 +43,19 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 | `save`             | writes this manifest as `<binaryDir>/<version>/manifest.json`                                                                                                               |
 | `write`            | writes each text at its path under `binaryDir`, creating its directories                                                                                                    |
 | `remove`           | removes this path under `binaryDir`                                                                                                                                         |
-| `resolve`          | resolves the binary with `backend` (`auto` when absent), `download` and `pruneBinaries`                                                                                     |
-| `listDevices`      | lists the devices with `download`                                                                                                                                           |
+| `resolve`          | resolves the binary with `backend` (`auto` when absent), `download` and `pruneBinaries`; with `"throw": true`, the download progress callback throws at its first call      |
+| `listDevices`      | lists the devices with `download`, and `throw` as for `resolve`                                                                                                             |
 | `bundle`           | bundles `models` with `verify`, and with `backends` their binaries for `platform` into `binaryDir`, run by the binary under test with `--engine fake` and a fresh model dir |
 | `defaultBinaryDir` | gives the default `binaryDir` with `env` set; `null` unsets one                                                                                                             |
+| `open`             | opens a local session with `backend`                                                                                                                                        |
+| `generate`         | generates `kind` with `inputs` and the job ID `id` on the session opened last                                                                                               |
 
 `expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds.
 
 | key          | the step                                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `error`      | fails with the client's error of this `code`, whose message matches the regular expression `message`                          |
+| `thrown`     | fails with what the download progress callback threw, as it is                                                                |
 | `backend`    | resolves this backend                                                                                                         |
 | `path`       | resolves this path, an executable for `resolve`                                                                               |
 | `devices`    | lists, in order, `{"backend": b, "index": 0, "name": b, "memoryTotal": 1}` for each `b`                                       |
