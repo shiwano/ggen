@@ -185,6 +185,7 @@ class BinariesTest {
             + "\"; exit; }");
     JsonNode session = binary.get("session");
     if (session != null) {
+      lines.add("[ \"$1\" = session ] || exit 2");
       for (JsonNode line : session.path("start")) {
         lines.add("printf '%s\\n' " + shellQuote(line.toString()));
       }

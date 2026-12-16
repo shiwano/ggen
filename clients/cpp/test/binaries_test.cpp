@@ -140,6 +140,7 @@ std::string script(const json& binary) {
   lines += "[ \"$1\" = --version ] && { echo \"ggen " + binary.value("version", std::string(ggen::server_version)) +
            "\"; exit; }\n";
   if (binary.contains("session")) {
+    lines += "[ \"$1\" = session ] || exit 2\n";
     for (const auto& line : binary["session"]["start"]) lines += "printf '%s\\n' " + shell_quote(line.dump()) + "\n";
     for (const auto& answer : binary["session"].value("reply", json::array())) {
       lines += "read -r line\n";

@@ -38,6 +38,7 @@ def script(spec: dict[str, Any]) -> str:
     lines.append(f'[ "$1" = --version ] && {{ echo "ggen {spec.get("version", VERSION)}"; exit; }}')
     if "session" in spec:
         session = spec["session"]
+        lines.append('[ "$1" = session ] || exit 2')
         lines += [f"printf '%s\\n' {shlex.quote(json.dumps(line, separators=(',', ':')))}" for line in session["start"]]
         for answer in session.get("reply", []):
             lines.append("read -r line")

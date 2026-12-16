@@ -118,6 +118,7 @@ final class BinariesTest extends TestCase
         $version = $binary['version'] ?? Version::SERVER;
         $lines[] = "[ \"\$1\" = --version ] && { echo \"ggen {$version}\"; exit; }";
         if (isset($binary['session'])) {
+            $lines[] = '[ "$1" = session ] || exit 2';
             foreach ($binary['session']['start'] as $line) {
                 $lines[] = "printf '%s\\n' " . escapeshellarg((string) json_encode($line, JSON_UNESCAPED_SLASHES));
             }

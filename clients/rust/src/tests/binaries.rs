@@ -164,6 +164,7 @@ fn script(binary: &Value) -> Vec<u8> {
         r#"[ "$1" = --version ] && {{ echo "ggen {version}"; exit; }}"#
     ));
     if let Some(session) = binary.get("session") {
+        lines.push(r#"[ "$1" = session ] || exit 2"#.into());
         for line in session["start"].as_array().unwrap() {
             lines.push(format!("printf '%s\\n' {}", shell_quote(&line.to_string())));
         }

@@ -163,6 +163,7 @@ func (f *fixtures) script(name string) []byte {
 	listed, _ := json.Marshal(map[string]any{"devices": devices})
 	lines = append(lines, fmt.Sprintf(`[ "$1" = --version ] && { echo "ggen %s"; exit; }`, version))
 	if binary.Session != nil {
+		lines = append(lines, `[ "$1" = session ] || exit 2`)
 		for _, line := range binary.Session.Start {
 			lines = append(lines, fmt.Sprintf(`printf '%%s\n' %s`, shellQuote(string(compact(line)))))
 		}

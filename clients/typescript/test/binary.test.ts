@@ -125,6 +125,7 @@ function script({ devices = [], version = SERVER_VERSION, exit, probe, session }
   const list = devices.map((backend) => ({ backend, index: 0, name: backend, memoryTotal: 1 }));
   lines.push(`[ "$1" = --version ] && { echo "ggen ${version}"; exit; }`);
   if (session) {
+    lines.push('[ "$1" = session ] || exit 2');
     for (const line of session.start)
       lines.push(`printf '%s\\n' ${shellQuote(JSON.stringify(line))}`);
     for (const answer of session.reply ?? []) {

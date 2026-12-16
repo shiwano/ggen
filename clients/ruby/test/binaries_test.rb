@@ -75,6 +75,7 @@ class BinariesTest < Minitest::Test
     devices = (binary["devices"] || []).map { |b| { backend: b, index: 0, name: b, memoryTotal: 1 } }
     lines << "[ \"$1\" = --version ] && { echo \"ggen #{binary['version'] || VERSION}\"; exit; }"
     if (session = binary["session"])
+      lines << '[ "$1" = session ] || exit 2'
       session["start"].each { |line| lines << "printf '%s\\n' #{shell_quote(JSON.generate(line))}" }
       (session["reply"] || []).each do |answer|
         lines << "read -r line"
