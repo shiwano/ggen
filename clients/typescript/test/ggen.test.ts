@@ -352,6 +352,18 @@ test("a missing binary with download false is BINARY_UNAVAILABLE", async () => {
   }
 });
 
+test("an unknown backend is INPUT_INVALID", async () => {
+  const empty = await temp("empty");
+  try {
+    const backend = "opengl" as "cpu";
+    const error = await rejection(GGen.open({ binaryDir: empty, backend, download: false }));
+    assert.equal((error as GGenError).code, "INPUT_INVALID");
+    assert.equal((error as GGenError).field, "backend");
+  } finally {
+    await rm(empty, { recursive: true, force: true });
+  }
+});
+
 test("a session that fails to start reports its error", async () => {
   const closed = createServer().listen(0, "127.0.0.1");
   await once(closed, "listening");

@@ -298,6 +298,15 @@ export async function withBinary<T>(
   options: BinaryOptions,
   start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
 ): Promise<T> {
+  if (
+    options.backend !== undefined &&
+    options.backend !== "auto" &&
+    !BACKENDS.includes(options.backend)
+  ) {
+    throw new GGenError("INPUT_INVALID", `backend: one of auto, ${BACKENDS.join(", ")}`, {
+      field: "backend",
+    });
+  }
   const version = SERVER_VERSION;
   const root = options.binaryDir ?? defaultBinaryDir();
   const binaryDir = join(root, version);
