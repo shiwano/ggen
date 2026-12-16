@@ -1,13 +1,21 @@
+import http.client
+import io
 import json
 import tempfile
 import unittest
+import urllib.error
+from datetime import datetime, timedelta, timezone
+from email.message import Message
+from email.utils import format_datetime
 from pathlib import Path
+from unittest import mock
 
 from scripts.lib.clients import (
     check_client,
     check_release,
     cpp,
     csharp,
+    fetch,
     go,
     java,
     php,
@@ -294,6 +302,90 @@ class ClientsTest(unittest.TestCase):
             [
                 "clients/php is released by the server tag v<version>, not clients/php/v0.1.3"
             ],
+        )
+
+
+def http_error(code, retry_after=None, body=b"", **extra):
+    headers = Message()
+    if retry_after is not None:
+        headers["Retry-After"] = retry_after
+    for key, value in extra.items():
+        headers[key.replace("_", "-")] = value
+    return urllib.error.HTTPError(
+        "https://example.test", code, "", headers, io.BytesIO(body)
+    )
+
+
+class FetchTest(unittest.TestCase):
+    def fetch(self, *answers, **kwargs):
+        sleeps = []
+        with mock.patch(
+            "scripts.lib.clients.urllib.request.urlopen", side_effect=answers
+        ) as urlopen:
+            result = fetch("https://example.test", sleep=sleeps.append, **kwargs)
+        return result, sleeps, urlopen
+
+    def test_retries_a_transient_error(self):
+        body, sleeps, _ = self.fetch(
+            http_error(429, "7"),
+            http_error(403, body=b"You have exceeded a secondary rate limit"),
+            http_error(429),
+            http_error(503),
+            io.BytesIO(b"ok"),
+        )
+        self.assertEqual((body, sleeps), (b"ok", [7.0, 120.0, 240.0, 40.0]))
+
+    def test_does_not_retry_a_forbidden(self):
+        with self.assertRaises(urllib.error.HTTPError):
+            self.fetch(
+                http_error(403, body=b"Resource not accessible"), io.BytesIO(b"ok")
+            )
+
+    def test_waits_until_an_http_date(self):
+        at = datetime.now(timezone.utc) + timedelta(seconds=60)
+        _, sleeps, _ = self.fetch(
+            http_error(503, format_datetime(at, usegmt=True)), io.BytesIO(b"ok")
+        )
+        self.assertAlmostEqual(sleeps[0], 60, delta=2)
+
+    def test_waits_until_the_rate_limit_resets(self):
+        reset = int(datetime.now(timezone.utc).timestamp()) + 60
+        _, sleeps, _ = self.fetch(
+            http_error(403, X_RateLimit_Remaining="0", X_RateLimit_Reset=str(reset)),
+            io.BytesIO(b"ok"),
+        )
+        self.assertAlmostEqual(sleeps[0], 61, delta=2)
+
+    def test_stops_on_a_wait_too_long(self):
+        with self.assertRaisesRegex(RuntimeError, "asks to wait 3600 s"):
+            self.fetch(http_error(429, "3600"))
+
+    def test_retries_a_dropped_connection(self):
+        body, sleeps, _ = self.fetch(
+            http.client.RemoteDisconnected(""),
+            http.client.IncompleteRead(b""),
+            io.BytesIO(b"ok"),
+        )
+        self.assertEqual((body, sleeps), (b"ok", [5.0, 10.0]))
+
+    def test_missing_is_none(self):
+        body, sleeps, _ = self.fetch(http_error(404))
+        self.assertEqual((body, sleeps), (None, []))
+
+    def test_raises_a_lasting_error(self):
+        with self.assertRaises(urllib.error.HTTPError):
+            self.fetch(*[http_error(503) for _ in range(5)])
+
+    def test_does_not_retry_other_errors(self):
+        with self.assertRaises(urllib.error.HTTPError):
+            self.fetch(http_error(400), io.BytesIO(b"ok"))
+
+    def test_sends_the_headers(self):
+        _, _, urlopen = self.fetch(
+            io.BytesIO(b"ok"), headers={"Authorization": "Bearer t"}
+        )
+        self.assertEqual(
+            urlopen.call_args.args[0].unredirected_hdrs, {"Authorization": "Bearer t"}
         )
 
 

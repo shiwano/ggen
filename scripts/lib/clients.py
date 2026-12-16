@@ -1,10 +1,16 @@
+import email.utils
+import http.client
 import json
+import os
 import re
+import ssl
 import subprocess
+import time
 import tomllib
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -166,110 +172,158 @@ def git_tags_published(name: str) -> set[str]:
     }
 
 
+TRANSIENT = {403, 429, 500, 502, 503, 504}
+ATTEMPTS = 5
+MAX_WAIT = 300.0
+
+
+def fetch(
+    url: str,
+    missing: tuple[int, ...] = (404,),
+    headers: dict[str, str] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> bytes | None:
+    for attempt in range(ATTEMPTS):
+        try:
+            request = urllib.request.Request(url)
+            for key, value in (headers or {}).items():
+                request.add_unredirected_header(key, value)
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            with error:
+                if error.code in missing:
+                    return None
+                delay = transient_wait(error, attempt)
+                if delay is None or attempt == ATTEMPTS - 1:
+                    raise
+                if delay > MAX_WAIT:
+                    raise RuntimeError(
+                        f"{url} answered {error.code} and asks to wait {delay:.0f} s"
+                    ) from error
+        except (OSError, http.client.HTTPException) as error:
+            reason = getattr(error, "reason", None)
+            if attempt == ATTEMPTS - 1 or isinstance(
+                reason, ssl.SSLCertVerificationError
+            ):
+                raise
+            delay = 5.0 * 2**attempt
+        sleep(delay)
+    raise AssertionError("unreachable")
+
+
+def transient_wait(error: urllib.error.HTTPError, attempt: int) -> float | None:
+    if error.code not in TRANSIENT:
+        return None
+    told = told_wait(error.headers)
+    if told is not None:
+        return told
+    if error.code == 403:
+        try:
+            body = error.read()
+        except (OSError, http.client.HTTPException):
+            body = b"rate limit"
+        if b"rate limit" not in body.lower():
+            return None
+    if error.code in (403, 429):
+        return min(60.0 * 2**attempt, MAX_WAIT)
+    return 5.0 * 2**attempt
+
+
+def told_wait(headers) -> float | None:
+    now = datetime.now(timezone.utc)
+    header = (headers.get("Retry-After") or "").strip()
+    if re.fullmatch(r"[0-9]+", header):
+        return float(header)
+    if header:
+        try:
+            at = email.utils.parsedate_to_datetime(header)
+        except (TypeError, ValueError):
+            at = None
+        if at is not None:
+            if at.tzinfo is None:
+                at = at.replace(tzinfo=timezone.utc)
+            return max((at - now).total_seconds(), 0.0)
+    reset = (headers.get("X-RateLimit-Reset") or "").strip()
+    if headers.get("X-RateLimit-Remaining") == "0" and re.fullmatch(r"[0-9]+", reset):
+        return max(int(reset) - now.timestamp(), 0.0) + 1.0
+    return None
+
+
+def github_headers() -> dict[str, str]:
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if os.environ.get("GITHUB_ACTIONS") != "true" or not token:
+        return {}
+    return {"Authorization": f"Bearer {token}"}
+
+
 def unreal_published(name: str) -> set[str]:
     prefix = "clients/unreal/v"
     versions = set()
     page = 1
     while True:
         url = f"https://api.github.com/repos/shiwano/ggen/releases?per_page=100&page={page}"
-        with urllib.request.urlopen(url, timeout=30) as response:
-            releases = json.load(response)
+        body = fetch(url, missing=(), headers=github_headers())
+        assert body is not None
+        releases = json.loads(body)
         if not releases:
             return versions
         versions |= {
             r["tag_name"].removeprefix(prefix)
             for r in releases
-            if r["tag_name"].startswith(prefix)
+            if r["tag_name"].startswith(prefix) and not r.get("draft")
         }
         page += 1
 
 
 def npm_published(name: str) -> set[str]:
-    url = "https://registry.npmjs.org/" + name.replace("/", "%2F")
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return set(json.load(response).get("versions", {}))
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return set()
-        raise
+    body = fetch("https://registry.npmjs.org/" + name.replace("/", "%2F"))
+    return set() if body is None else set(json.loads(body).get("versions", {}))
 
 
 def rubygems_published(name: str) -> set[str]:
-    url = f"https://rubygems.org/api/v1/versions/{name}.json"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return {version["number"] for version in json.load(response)}
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return set()
-        raise
+    body = fetch(f"https://rubygems.org/api/v1/versions/{name}.json")
+    return set() if body is None else {v["number"] for v in json.loads(body)}
 
 
 def pypi_published(name: str) -> set[str]:
-    url = f"https://pypi.org/pypi/{name}/json"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return set(json.load(response).get("releases", {}))
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return set()
-        raise
+    body = fetch(f"https://pypi.org/pypi/{name}/json")
+    return set() if body is None else set(json.loads(body).get("releases", {}))
 
 
 def go_published(name: str) -> set[str]:
-    url = f"https://proxy.golang.org/{name}/@v/list"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return {
-                line.strip().removeprefix("v")
-                for line in response.read().decode().splitlines()
-                if line.strip()
-            }
-    except urllib.error.HTTPError as error:
-        if error.code in (404, 410):
-            return set()
-        raise
+    body = fetch(f"https://proxy.golang.org/{name}/@v/list", missing=(404, 410))
+    if body is None:
+        return set()
+    return {
+        line.strip().removeprefix("v")
+        for line in body.decode().splitlines()
+        if line.strip()
+    }
 
 
 def crates_published(name: str) -> set[str]:
-    url = f"https://index.crates.io/{name[:2]}/{name[2:4]}/{name}"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return {
-                json.loads(line)["vers"]
-                for line in response.read().decode().splitlines()
-                if line.strip()
-            }
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return set()
-        raise
+    body = fetch(f"https://index.crates.io/{name[:2]}/{name[2:4]}/{name}")
+    if body is None:
+        return set()
+    return {
+        json.loads(line)["vers"] for line in body.decode().splitlines() if line.strip()
+    }
 
 
 def nuget_published(name: str) -> set[str]:
-    url = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/index.json"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return set(json.load(response)["versions"])
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return set()
-        raise
+    body = fetch(f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/index.json")
+    return set() if body is None else set(json.loads(body)["versions"])
 
 
 def maven_published(name: str) -> set[str]:
     group, artifact = name.split(":")
-    url = f"https://repo1.maven.org/maven2/{group.replace('.', '/')}/{artifact}/maven-metadata.xml"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return set(
-                re.findall(r"<version>([^<]+)</version>", response.read().decode())
-            )
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return set()
-        raise
+    body = fetch(
+        f"https://repo1.maven.org/maven2/{group.replace('.', '/')}/{artifact}/maven-metadata.xml"
+    )
+    if body is None:
+        return set()
+    return set(re.findall(r"<version>([^<]+)</version>", body.decode()))
 
 
 CLIENTS: dict[str, tuple[Callable[[Path], Package], Callable[[str], set[str]]]] = {
