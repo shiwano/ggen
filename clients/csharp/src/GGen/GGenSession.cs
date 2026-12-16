@@ -2,9 +2,11 @@ using System.Text.Json;
 
 namespace GGen;
 
-/// <summary>The options of <see cref="GGenSession.OpenAsync(GGenOptions, CancellationToken)"/>.</summary>
-public sealed class GGenOptions
+/// <summary>The options that <see cref="GGenOptions"/> and <see cref="GGenServeOptions"/> share: the binary and a local server.</summary>
+public abstract class GGenLocalOptions
 {
+    private protected GGenLocalOptions() { }
+
     /// <summary>Each is passed as <c>--model-dir</c>. Empty takes the binary's default.</summary>
     public IList<string> ModelDirs { get; set; } = new List<string>();
 
@@ -23,18 +25,29 @@ public sealed class GGenOptions
     /// <summary>The index of a device of the backend. <c>null</c> is 0.</summary>
     public int? Device { get; set; }
 
-    /// <summary><c>false</c> downloads neither the binary nor weights; with <see cref="Url"/>, only the binary.</summary>
+    /// <summary><c>false</c> downloads neither the binary nor weights; with <see cref="GGenOptions.Url"/>, only the binary.</summary>
     public bool Download { get; set; } = true;
 
     /// <summary>The engine; <c>fake</c> runs jobs without an engine or weights.</summary>
     public string? Engine { get; set; }
 
-    /// <summary>Passed to the process, or the <see cref="Runpod"/> Pod, as <c>HF_TOKEN</c>.</summary>
+    /// <summary>Passed to the process, or the <see cref="GGenOptions.Runpod"/> Pod, as <c>HF_TOKEN</c>.</summary>
     public string? HfToken { get; set; }
 
-    /// <summary>Passed to the process, or the <see cref="Runpod"/> Pod, as <c>CIVITAI_TOKEN</c>.</summary>
+    /// <summary>Passed to the process, or the <see cref="GGenOptions.Runpod"/> Pod, as <c>CIVITAI_TOKEN</c>.</summary>
     public string? CivitaiToken { get; set; }
 
+    /// <summary>Reports the download of the binary.</summary>
+    public IProgress<GGenDownloadProgress>? DownloadProgress { get; set; }
+
+    internal string? Releases { get; set; }
+
+    internal BinaryOptions Binary() => new(BinaryDir, PruneBinaries, Download, DownloadProgress, Releases);
+}
+
+/// <summary>The options of <see cref="GGenSession.OpenAsync(GGenOptions, CancellationToken)"/>.</summary>
+public sealed class GGenOptions : GGenLocalOptions
+{
     /// <summary>Relays jobs to the <c>ggen serve</c> at this URL through the CPU binary, Metal's on macOS arm64.</summary>
     public string? Url { get; set; }
 
@@ -46,51 +59,11 @@ public sealed class GGenOptions
 
     /// <summary>Reports the start of the <see cref="Runpod"/> Pod until its server answers. An exception it throws fails the open.</summary>
     public IProgress<GGenProvision>? ProvisionProgress { get; set; }
-
-    /// <summary>Reports the download of the binary.</summary>
-    public IProgress<GGenDownloadProgress>? DownloadProgress { get; set; }
-
-    internal string? Releases { get; set; }
-
-    internal BinaryOptions Binary() => new(BinaryDir, PruneBinaries, Download, DownloadProgress, Releases);
 }
 
 /// <summary>The options of <see cref="GGenSession.ServeAsync(GGenServeOptions, CancellationToken)"/>: those of a local session, and where to listen.</summary>
-public sealed class GGenServeOptions
+public sealed class GGenServeOptions : GGenLocalOptions
 {
-    /// <summary>Each is passed as <c>--model-dir</c>. Empty takes the binary's default.</summary>
-    public IList<string> ModelDirs { get; set; } = new List<string>();
-
-    /// <summary>The binaries are in <c>&lt;BinaryDir&gt;/&lt;GGenVersion.Server&gt;</c>. <c>null</c> is <c>~/.cache/ggen/bin</c>.</summary>
-    public string? BinaryDir { get; set; }
-
-    /// <summary><c>false</c> keeps the other versions' directories in <see cref="BinaryDir"/> after downloading a binary.</summary>
-    public bool PruneBinaries { get; set; } = true;
-
-    /// <summary>
-    /// The backend. <c>null</c> runs the first of CUDA, ROCm, Vulkan and CPU that
-    /// <see cref="GGenSession.ListDevicesAsync"/> lists, and Metal on macOS arm64.
-    /// </summary>
-    public GGenBackend? Backend { get; set; }
-
-    /// <summary>The index of a device of the backend. <c>null</c> is 0.</summary>
-    public int? Device { get; set; }
-
-    /// <summary><c>false</c> downloads neither the binary nor weights.</summary>
-    public bool Download { get; set; } = true;
-
-    /// <summary>The engine; <c>fake</c> runs jobs without an engine or weights.</summary>
-    public string? Engine { get; set; }
-
-    /// <summary>Passed to the process as <c>HF_TOKEN</c>.</summary>
-    public string? HfToken { get; set; }
-
-    /// <summary>Passed to the process as <c>CIVITAI_TOKEN</c>.</summary>
-    public string? CivitaiToken { get; set; }
-
-    /// <summary>Reports the download of the binary.</summary>
-    public IProgress<GGenDownloadProgress>? DownloadProgress { get; set; }
-
     /// <summary><c>--host</c>: an IP address. <c>null</c> is <c>127.0.0.1</c>.</summary>
     public string? Host { get; set; }
 
@@ -99,20 +72,6 @@ public sealed class GGenServeOptions
 
     /// <summary>The bearer token every request must carry.</summary>
     public string? ApiKey { get; set; }
-
-    internal GGenOptions Local() => new()
-    {
-        ModelDirs = ModelDirs,
-        BinaryDir = BinaryDir,
-        PruneBinaries = PruneBinaries,
-        Backend = Backend,
-        Device = Device,
-        Download = Download,
-        Engine = Engine,
-        HfToken = HfToken,
-        CivitaiToken = CivitaiToken,
-        DownloadProgress = DownloadProgress,
-    };
 }
 
 /// <summary>A kind with the components that replace its defaults.</summary>
@@ -270,10 +229,9 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     /// </summary>
     public static async Task<GGenServer> ServeAsync(GGenServeOptions options, CancellationToken cancellationToken = default)
     {
-        var local = options.Local();
-        var resolved = await Resolver.Resolve(local.Binary(), local.Backend, cancellationToken).ConfigureAwait(false);
+        var resolved = await Resolver.Resolve(options.Binary(), options.Backend, cancellationToken).ConfigureAwait(false);
         var env = new Dictionary<string, string>();
-        var args = LocalArgs(local, resolved.Backend, env);
+        var args = LocalArgs(options, resolved.Backend, env);
         if (options.Host != null)
         {
             args.AddRange(["--host", options.Host]);
@@ -289,7 +247,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         return await GGenServer.Start(resolved.Path, resolved.Backend, args, env, cancellationToken).ConfigureAwait(false);
     }
 
-    private static List<string> LocalArgs(GGenOptions options, GGenBackend backend, Dictionary<string, string> env)
+    private static List<string> LocalArgs(GGenLocalOptions options, GGenBackend backend, Dictionary<string, string> env)
     {
         var args = new List<string>();
         foreach (var dir in options.ModelDirs)
@@ -321,13 +279,13 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Lists the devices of the backends this machine can run, as <c>ggen devices</c>.</summary>
-    /// <param name="options">Takes <see cref="GGenOptions.BinaryDir"/>, <see cref="GGenOptions.PruneBinaries"/>, <see cref="GGenOptions.Download"/> and <see cref="GGenOptions.DownloadProgress"/>.</param>
+    /// <param name="options">Takes <see cref="GGenLocalOptions.BinaryDir"/>, <see cref="GGenLocalOptions.PruneBinaries"/>, <see cref="GGenLocalOptions.Download"/> and <see cref="GGenLocalOptions.DownloadProgress"/>.</param>
     /// <param name="cancellationToken">Stops the download and the listing.</param>
     public static async Task<IReadOnlyList<GGenDevice>> ListDevicesAsync(GGenOptions? options = null, CancellationToken cancellationToken = default) =>
         await Resolver.ListDevices((options ?? new GGenOptions()).Binary(), cancellationToken).ConfigureAwait(false);
 
     /// <summary>Lists the instances that sessions started on GPU clouds, as <c>ggen instances list</c>, with the CPU binary, Metal's on macOS arm64.</summary>
-    /// <param name="options">Takes <see cref="GGenOptions.BinaryDir"/>, <see cref="GGenOptions.PruneBinaries"/>, <see cref="GGenOptions.Download"/>, <see cref="GGenOptions.DownloadProgress"/> and the <see cref="GGenRunpodOptions.ApiKey"/> of <see cref="GGenOptions.Runpod"/>.</param>
+    /// <param name="options">Takes <see cref="GGenLocalOptions.BinaryDir"/>, <see cref="GGenLocalOptions.PruneBinaries"/>, <see cref="GGenLocalOptions.Download"/>, <see cref="GGenLocalOptions.DownloadProgress"/> and the <see cref="GGenRunpodOptions.ApiKey"/> of <see cref="GGenOptions.Runpod"/>.</param>
     /// <param name="cancellationToken">Stops the download and the listing.</param>
     public static Task<IReadOnlyList<GGenInstance>> ListInstancesAsync(GGenOptions? options = null, CancellationToken cancellationToken = default) =>
         Runpod.Instances(options, ["list"], cancellationToken);
