@@ -12,6 +12,10 @@
 #include "Modules/ModuleManager.h"
 #include "UObject/Package.h"
 
+THIRD_PARTY_INCLUDES_START
+#include "src/binary.hpp"
+THIRD_PARTY_INCLUDES_END
+
 #if WITH_EDITOR
 #include "Editor.h"
 #endif
@@ -65,19 +69,10 @@ void Forget(TArray<TWeakPtr<FGGenStop>>& Stops, const TSharedPtr<FGGenStop>& Sto
 /** Whether Dir/<version> holds the executable of a backend of this platform, as Build.cs stages them. */
 bool HasBundledBackend(const FString& Dir)
 {
-#if PLATFORM_WINDOWS
-	const FString Platform = TEXT("windows-x86_64");
-#elif PLATFORM_LINUX
-	const FString Platform = TEXT("linux-x86_64");
-#else
-	const FString Platform = TEXT("darwin-arm64");
-#endif
-	const TCHAR* Executable = PLATFORM_WINDOWS ? TEXT("ggen.exe") : TEXT("ggen");
-	const FString Version = FromUtf8(ggen::server_version);
-	for (const TCHAR* Backend : {TEXT("cuda"), TEXT("rocm"), TEXT("vulkan"), TEXT("metal"), TEXT("cpu")})
+	const std::filesystem::path VersionDir = ToPath(Dir) / ggen::server_version;
+	for (const char* Backend : {"cuda", "rocm", "vulkan", "metal", "cpu"})
 	{
-		if (IFileManager::Get().FileExists(
-		        *FPaths::Combine(Dir, Version, Platform + TEXT("-") + Backend, TEXT("bin"), Executable)))
+		if (IFileManager::Get().FileExists(*FromPath(ggen::detail::executable(VersionDir, Backend))))
 		{
 			return true;
 		}
@@ -233,14 +228,8 @@ FGGenCancellation UGGenSession::Open(const FGGenOptions& InOptions, TFunction<vo
 	TSharedCallback<FGGenDownloadProgress> Progress = Share(MoveTemp(OnProgress));
 	if (Progress)
 	{
-		Arguments.on_download = [Progress, LastPost = -1.0](const ggen::DownloadProgress& Download) mutable
+		Arguments.on_download = [Progress](const ggen::DownloadProgress& Download)
 		{
-			const double Now = FPlatformTime::Seconds();
-			if (Download.completed != Download.total && Now - LastPost < 0.1)
-			{
-				return;
-			}
-			LastPost = Now;
 			FGGenDownloadProgress Downloading;
 			Downloading.Backend = FromUtf8(Download.backend);
 			Downloading.Completed = Download.completed;

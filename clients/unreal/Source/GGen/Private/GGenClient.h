@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Async/Async.h"
 #include "GGenTypes.h"
 
 THIRD_PARTY_INCLUDES_START
@@ -74,16 +73,4 @@ FGGenResult ConvertResult(const ggen::Result& Source);
 ggen::json ParseObject(const FString& Text, const char* Field);
 void LogRecord(const ggen::LogRecord& Record);
 
-/** Runs Fn on the game thread: at once there, else queued. */
-template <typename FnType> void OnGameThread(FnType&& Fn)
-{
-	if (IsInGameThread())
-	{
-		Fn();
-	}
-	else
-	{
-		AsyncTask(ENamedThreads::GameThread, Forward<FnType>(Fn));
-	}
-}
 } // namespace GGenDetail
