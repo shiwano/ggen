@@ -32,6 +32,7 @@ class ClientsTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.addCleanup(self.temp.cleanup)
+        (self.root / "Cargo.toml").write_text('[package]\nversion = "0.2.0"\n')
         self.typescript("0.2.0", "0.2.0")
 
     def typescript(self, version, server):
@@ -62,6 +63,13 @@ class ClientsTest(unittest.TestCase):
         self.assertEqual(
             check_release(self.root, "v0.2.1", self.published()),
             ["v0.2.1 is not <major>.<minor>.0"],
+        )
+
+    def test_release_matches_the_server(self):
+        (self.root / "Cargo.toml").write_text('[package]\nversion = "0.1.0"\n')
+        self.assertEqual(
+            check_release(self.root, "v0.2.0", self.published()),
+            ["v0.2.0 does not match Cargo.toml version 0.1.0"],
         )
 
     def test_release_above_published_clients(self):

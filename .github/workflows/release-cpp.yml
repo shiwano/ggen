@@ -19,12 +19,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Tag matches the package
-        run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
-            echo "tag $TAG is not on main" >&2
-            exit 1
-          }
-          python3 ../../scripts/clients.py check --no-registry "$TAG"
+        run: python3 ../../scripts/clients.py check --no-registry --on-main "$GITHUB_SHA" "$TAG"
       - run: |
           cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON
           cmake --build build -j "$(nproc)"

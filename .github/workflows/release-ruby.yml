@@ -27,12 +27,7 @@ jobs:
           bundler-cache: true
           working-directory: clients/ruby
       - name: Tag matches the package
-        run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
-            echo "tag $TAG is not on main" >&2
-            exit 1
-          }
-          python3 ../../scripts/clients.py check "$TAG"
+        run: python3 ../../scripts/clients.py check --on-main "$GITHUB_SHA" "$TAG"
       - run: |
           bundle exec rake typecheck
           bundle exec rake lint

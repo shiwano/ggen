@@ -23,12 +23,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Tag matches the package
-        run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
-            echo "tag $TAG is not on main" >&2
-            exit 1
-          }
-          python3 ../../scripts/clients.py check "$TAG"
+        run: python3 ../../scripts/clients.py check --on-main "$GITHUB_SHA" "$TAG"
       - run: |
           for _ in 1 2 3; do
             ./gradlew --no-daemon dependencies >/dev/null && exit

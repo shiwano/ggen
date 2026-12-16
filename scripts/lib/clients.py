@@ -348,6 +348,15 @@ def languages(root: Path) -> list[str]:
     return sorted(path.name for path in (root / "clients").iterdir() if path.is_dir())
 
 
+def on_main(root: Path, commit: str) -> bool:
+    return (
+        subprocess.run(
+            ["git", "merge-base", "--is-ancestor", commit, "origin/main"], cwd=root
+        ).returncode
+        == 0
+    )
+
+
 def check_release(
     root: Path, tag: str, published=None, registry: bool = True
 ) -> list[str]:
@@ -358,6 +367,11 @@ def check_release(
     if parsed is None or parsed[3] != "0":
         return [f"{tag} is not <major>.<minor>.0"]
     errors = []
+    server = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
+    if server["package"]["version"] != version:
+        errors.append(
+            f"{tag} does not match Cargo.toml version {server['package']['version']}"
+        )
     for language in languages(root):
         if language not in CLIENTS:
             errors.append(f"clients/{language} has no entry in scripts/lib/clients.py")

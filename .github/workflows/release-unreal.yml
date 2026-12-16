@@ -22,12 +22,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Tag matches the plugin
-        run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
-            echo "tag $TAG is not on main" >&2
-            exit 1
-          }
-          python3 ../../scripts/clients.py check "$TAG"
+        run: python3 ../../scripts/clients.py check --on-main "$GITHUB_SHA" "$TAG"
       - run: python3 Scripts/vendor.py --zip "$RUNNER_TEMP/GGen-${TAG##*/v}.zip"
       - name: Source compiles against the Unreal Engine API stubs
         run: |
