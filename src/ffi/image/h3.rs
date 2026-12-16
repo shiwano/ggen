@@ -413,7 +413,7 @@ fn fill(template: &str, values: &[(&str, &str)]) -> Result<String, Error> {
 }
 
 pub(super) fn generate(
-    ctx: *mut sd_dgl_ctx_t,
+    dgl: &mut Dgl,
     loaders: &Loaders,
     cache: &mut ReferenceCache,
     request: &Value,
@@ -498,26 +498,11 @@ pub(super) fn generate(
     );
     let source = CString::new(source).map_err(|_| Error::internal("invalid DGL string"))?;
     let mut events = Events {
-        cancel: CancelContext::Dgl(ctx),
         progress: notify,
         counting: Counting::Stages,
     };
-    let mut result = DglOutput(ptr::null_mut());
+    let result = dgl.run(&source, &bindings, Some(&mut |event| events.notify(event)))?;
     unsafe {
-        check(sd_dgl_ctx_set_progress_callback(
-            ctx,
-            Some(progress),
-            ptr::from_mut(&mut events).cast(),
-        ))?;
-        let outcome = check(sd_dgl_run(
-            ctx,
-            source.as_ptr(),
-            bindings.as_ptr(),
-            bindings.len(),
-            &mut result.0,
-        ));
-        sd_dgl_ctx_set_progress_callback(ctx, None, ptr::null_mut());
-        outcome?;
         let root = sd_dgl_result_root(result.0);
         let field = |key: &CStr| sd_dgl_value_field(root, key.as_ptr());
         for (key, name) in refs.pending {
@@ -587,7 +572,7 @@ fn still_reference_dimensions() {
 
 #[test]
 fn still_reference_cache_reuses_the_latent_before_noise() {
-    let ctx = NonNull::new(unsafe { sd_dgl_ctx_create() }).unwrap();
+    let mut dgl = Dgl::new().unwrap();
     let vae = tempfile::NamedTempFile::new().unwrap();
     let key = ReferenceKey {
         pixels: [1; 32],
@@ -629,16 +614,8 @@ fn main({inputs}) {{
             .iter()
             .map(|(name, tensor)| tensor.dgl_input(name))
             .collect();
-        let mut result = DglOutput(ptr::null_mut());
+        let result = dgl.run(&source, &bindings, None).unwrap();
         unsafe {
-            check(sd_dgl_run(
-                ctx.as_ptr(),
-                source.as_ptr(),
-                bindings.as_ptr(),
-                bindings.len(),
-                &mut result.0,
-            ))
-            .unwrap();
             let root = sd_dgl_result_root(result.0);
             let tensor = |name: &CStr| sd_dgl_value_tensor(sd_dgl_value_field(root, name.as_ptr()));
             let miss = !refs.pending.is_empty();
@@ -669,7 +646,6 @@ fn main({inputs}) {{
     assert_eq!(run(43, resized), (true, second.clone()));
     std::fs::write(vae.path(), b"updated").unwrap();
     assert_eq!(run(43, resized), (true, second));
-    unsafe { sd_dgl_ctx_free(ctx.as_ptr()) };
 }
 
 #[test]
@@ -709,17 +685,9 @@ fn keyframes_are_cropped_to_the_output_size() {
         .iter()
         .map(|(name, tensor)| tensor.dgl_input(name))
         .collect();
-    let ctx = NonNull::new(unsafe { sd_dgl_ctx_create() }).unwrap();
-    let mut result = DglOutput(ptr::null_mut());
+    let mut dgl = Dgl::new().unwrap();
+    let result = dgl.run(&source, &bindings, None).unwrap();
     unsafe {
-        check(sd_dgl_run(
-            ctx.as_ptr(),
-            source.as_ptr(),
-            bindings.as_ptr(),
-            bindings.len(),
-            &mut result.0,
-        ))
-        .unwrap();
         let root = sd_dgl_result_root(result.0);
         let shape = |name: &CStr| {
             let tensor = sd_dgl_value_tensor(sd_dgl_value_field(root, name.as_ptr()));
@@ -730,8 +698,6 @@ fn keyframes_are_cropped_to_the_output_size() {
         assert_eq!(shape(c"visual"), [32, 1024, 1, 3, 1]);
         assert_eq!(shape(c"media"), [32, 1024, 3, 1]);
     }
-    drop(result);
-    unsafe { sd_dgl_ctx_free(ctx.as_ptr()) };
 }
 
 #[test]

@@ -1,17 +1,11 @@
 use super::*;
 
 pub struct Upscaler {
-    ctx: NonNull<sd_dgl_ctx_t>,
+    dgl: Dgl<'static>,
     loaders: String,
     program: &'static str,
     video: bool,
     scale: Option<i64>,
-}
-
-impl Drop for Upscaler {
-    fn drop(&mut self) {
-        unsafe { sd_dgl_ctx_free(self.ctx.as_ptr()) }
-    }
 }
 
 impl Upscaler {
@@ -29,8 +23,7 @@ impl Upscaler {
         let vae = Value::from(vae);
         let backend = Value::from(backend);
         let mut session = Self {
-            ctx: NonNull::new(unsafe { sd_dgl_ctx_create() })
-                .ok_or_else(|| Error::out_of_memory("context allocation failed"))?,
+            dgl: Dgl::new()?,
             loaders: format!(
                 "fn dit_model() {{ return load_dit({model}, backend = {backend}{dit_options}) }}\n\
                  fn vae_model() {{ return load_vae({vae}, backend = {backend}{vae_options}) }}"
@@ -40,16 +33,7 @@ impl Upscaler {
             scale: None,
         };
         let preload = preload(&session.loaders, video)?;
-        let mut result = DglOutput(ptr::null_mut());
-        check(unsafe {
-            sd_dgl_run(
-                session.ctx.as_ptr(),
-                preload.as_ptr(),
-                ptr::null(),
-                0,
-                &mut result.0,
-            )
-        })?;
+        let result = session.dgl.run(&preload, &[], None)?;
         if video {
             let latent =
                 unsafe { sd_dgl_value_field(sd_dgl_result_root(result.0), c"latent".as_ptr()) };
@@ -77,9 +61,7 @@ impl Upscaler {
         };
         let source = source(&self.loaders, self.program, self.video, &request["params"])?;
         let binding = input.dgl_input(name);
-        let ctx = self.ctx.as_ptr();
         let mut events = Events {
-            cancel: CancelContext::Dgl(ctx),
             progress: notify,
             counting: if self.video {
                 Counting::Frames(Frames::new(count))
@@ -97,19 +79,10 @@ impl Upscaler {
                 }
             },
         };
-        let mut result = DglOutput(ptr::null_mut());
-        unsafe {
-            check(sd_dgl_ctx_set_progress_callback(
-                ctx,
-                Some(progress),
-                ptr::from_mut(&mut events).cast(),
-            ))?;
-            let outcome = check(sd_dgl_run(ctx, source.as_ptr(), &binding, 1, &mut result.0));
-            sd_dgl_ctx_set_progress_callback(ctx, None, ptr::null_mut());
-            outcome?;
-        }
-        let tensor = unsafe { sd_dgl_value_tensor(sd_dgl_result_root(result.0)) };
-        let (width, height, frames) = unsafe { rgb_frames(tensor, count) }?;
+        let result = self
+            .dgl
+            .run(&source, &[binding], Some(&mut |event| events.notify(event)))?;
+        let (width, height, frames) = result.rgb_frames(count)?;
         let mut out = OutputWriter::new()?;
         if !self.video {
             return Ok(vec![out.image("image".into(), |file| {
@@ -174,37 +147,6 @@ fn source(loaders: &str, program: &str, video: bool, params: &Value) -> Result<C
     };
     CString::new(format!("var {{\n{variables}\n}}\n{loaders}\n{program}"))
         .map_err(|_| Error::internal("invalid model path"))
-}
-
-unsafe fn rgb_frames<'a>(
-    tensor: *const sd_tensor_t,
-    count: usize,
-) -> Result<(u32, u32, Vec<&'a [u8]>), Error> {
-    let invalid = || Error::internal("invalid upscaled frames");
-    unsafe {
-        if tensor.is_null()
-            || sd_tensor_type(tensor) != 1
-            || sd_tensor_rank(tensor) != 4
-            || sd_tensor_dim(tensor, 0) != 3
-            || sd_tensor_dim(tensor, 3) != count as i64
-        {
-            return Err(invalid());
-        }
-        let width = u32::try_from(sd_tensor_dim(tensor, 1)).map_err(|_| invalid())?;
-        let height = u32::try_from(sd_tensor_dim(tensor, 2)).map_err(|_| invalid())?;
-        let size = (width as usize)
-            .checked_mul(height as usize)
-            .and_then(|n| n.checked_mul(3))
-            .filter(|n| *n > 0)
-            .ok_or_else(invalid)?;
-        let data = sd_tensor_data(tensor);
-        let bytes = sd_tensor_byte_size(tensor);
-        if data.is_null() || size.checked_mul(count) != Some(bytes) {
-            return Err(invalid());
-        }
-        let pixels = std::slice::from_raw_parts(data.cast::<u8>(), bytes);
-        Ok((width, height, pixels.chunks_exact(size).collect()))
-    }
 }
 
 impl crate::session::Session for Upscaler {

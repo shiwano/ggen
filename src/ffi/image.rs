@@ -64,28 +64,33 @@ pub struct Loras {
     pub text: Vec<(String, f32)>,
 }
 
+struct Context(NonNull<sd_ctx_t>);
+impl Drop for Context {
+    fn drop(&mut self) {
+        unsafe { sd_ctx_free(self.0.as_ptr()) }
+    }
+}
+
 pub struct Session {
-    ctx: NonNull<sd_ctx_t>,
+    ctx: Context,
     h3_loaders: Option<h3::Loaders>,
     h3_references: h3::ReferenceCache,
     loras: Vec<(CString, f32)>,
 }
-impl Drop for Session {
-    fn drop(&mut self) {
-        unsafe { sd_ctx_free(self.ctx.as_ptr()) }
-    }
-}
 
 struct Tensor(NonNull<sd_tensor_t>);
 impl Tensor {
-    fn dgl_input(&self, name: &CStr) -> sd_dgl_input_t {
-        sd_dgl_input_t {
-            name: name.as_ptr(),
-            kind: sd_dgl_input_kind_t_SD_DGL_INPUT_TENSOR,
-            value: sd_dgl_input_t__bindgen_ty_1 {
-                tensor: self.0.as_ptr(),
+    fn dgl_input<'a>(&'a self, name: &'a CStr) -> DglInput<'a> {
+        DglInput(
+            sd_dgl_input_t {
+                name: name.as_ptr(),
+                kind: sd_dgl_input_kind_t_SD_DGL_INPUT_TENSOR,
+                value: sd_dgl_input_t__bindgen_ty_1 {
+                    tensor: self.0.as_ptr(),
+                },
             },
-        }
+            std::marker::PhantomData,
+        )
     }
 }
 impl Drop for Tensor {
@@ -102,10 +107,7 @@ impl Drop for Output {
 }
 
 type Progress<'a> = dyn FnMut(&str, i64, i64) -> bool + 'a;
-enum CancelContext {
-    Generation(*mut sd_ctx_t),
-    Dgl(*mut sd_dgl_ctx_t),
-}
+type EngineProgress<'a> = dyn FnMut(&sd_generation_progress_t) -> bool + 'a;
 
 /// How engine events become work counters.
 enum Counting {
@@ -136,7 +138,6 @@ impl Frames {
 }
 
 struct Events<'a> {
-    cancel: CancelContext,
     progress: &'a mut Progress<'a>,
     counting: Counting,
 }
@@ -185,22 +186,113 @@ impl Events<'_> {
     }
 }
 
-unsafe extern "C" fn progress(event: *const sd_generation_progress_t, data: *mut std::ffi::c_void) {
-    let (Some(event), Some(events)) = (unsafe { event.as_ref() }, unsafe {
-        data.cast::<Events>().as_mut()
+trait Cancel {
+    unsafe fn cancel(ctx: *mut Self);
+}
+impl Cancel for sd_ctx_t {
+    unsafe fn cancel(ctx: *mut Self) {
+        unsafe { sd_cancel_generation(ctx, sd_cancel_mode_t_SD_CANCEL_ALL) }
+    }
+}
+impl Cancel for sd_dgl_ctx_t {
+    unsafe fn cancel(ctx: *mut Self) {
+        unsafe { sd_dgl_ctx_cancel(ctx) };
+    }
+}
+
+struct Watch<'a, C> {
+    ctx: *mut C,
+    notify: &'a mut EngineProgress<'a>,
+}
+
+unsafe extern "C" fn progress<C: Cancel>(
+    event: *const sd_generation_progress_t,
+    data: *mut std::ffi::c_void,
+) {
+    let (Some(event), Some(watch)) = (unsafe { event.as_ref() }, unsafe {
+        data.cast::<Watch<C>>().as_mut()
     }) else {
         return;
     };
-    if !events.notify(event) {
+    if !(watch.notify)(event) {
+        unsafe { C::cancel(watch.ctx) }
+    }
+}
+
+#[repr(transparent)]
+struct DglInput<'a>(sd_dgl_input_t, std::marker::PhantomData<&'a ()>);
+
+/// A DGL context: one of its own, or the one an `sd_ctx_t` keeps.
+struct Dgl<'a> {
+    ctx: NonNull<sd_dgl_ctx_t>,
+    owned: bool,
+    _session: std::marker::PhantomData<&'a sd_ctx_t>,
+}
+
+impl Dgl<'static> {
+    fn new() -> Result<Self, Error> {
+        NonNull::new(unsafe { sd_dgl_ctx_create() })
+            .map(|ctx| Self {
+                ctx,
+                owned: true,
+                _session: std::marker::PhantomData,
+            })
+            .ok_or_else(|| Error::out_of_memory("context allocation failed"))
+    }
+}
+
+impl<'a> Dgl<'a> {
+    fn of(session: &'a Context) -> Result<Self, Error> {
+        NonNull::new(unsafe { sd_ctx_get_dgl_ctx(session.0.as_ptr()) })
+            .map(|ctx| Self {
+                ctx,
+                owned: false,
+                _session: std::marker::PhantomData,
+            })
+            .ok_or_else(|| Error::internal("missing DGL context"))
+    }
+
+    fn run(
+        &mut self,
+        source: &CStr,
+        inputs: &[DglInput],
+        notify: Option<&mut EngineProgress>,
+    ) -> Result<DglOutput, Error> {
+        let ctx = self.ctx.as_ptr();
+        let mut watch = notify.map(|notify| Watch { ctx, notify });
+        let mut result = DglOutput(ptr::null_mut());
         unsafe {
-            match events.cancel {
-                CancelContext::Generation(ctx) => {
-                    sd_cancel_generation(ctx, sd_cancel_mode_t_SD_CANCEL_ALL)
-                }
-                CancelContext::Dgl(ctx) => {
-                    sd_dgl_ctx_cancel(ctx);
-                }
+            if let Some(watch) = &mut watch {
+                check(sd_dgl_ctx_set_progress_callback(
+                    ctx,
+                    Some(progress::<sd_dgl_ctx_t>),
+                    ptr::from_mut(watch).cast(),
+                ))?;
             }
+            let outcome = check(sd_dgl_run(
+                ctx,
+                source.as_ptr(),
+                if inputs.is_empty() {
+                    ptr::null()
+                } else {
+                    inputs.as_ptr().cast()
+                },
+                inputs.len(),
+                &mut result.0,
+            ));
+            if watch.is_some() {
+                sd_dgl_ctx_set_progress_callback(ctx, None, ptr::null_mut());
+            }
+            outcome?;
+        }
+        Ok(result)
+    }
+}
+
+impl Drop for Dgl<'_> {
+    fn drop(&mut self) {
+        if self.owned {
+            unsafe { sd_dgl_ctx_free(self.ctx.as_ptr()) }
         }
     }
 }
@@ -246,7 +338,7 @@ impl Session {
         check(unsafe { sd_ctx_create(opts.0.as_ptr(), &mut ctx) })?;
         NonNull::new(ctx)
             .map(|ctx| Self {
-                ctx,
+                ctx: Context(ctx),
                 h3_loaders,
                 h3_references: h3::ReferenceCache::default(),
                 loras: dit_loras,
@@ -265,7 +357,7 @@ impl Session {
                 .as_ref()
                 .ok_or_else(|| Error::internal("MiniMax-H3 requires audio VAE weights"))?;
             return h3::generate(
-                unsafe { sd_ctx_get_dgl_ctx(self.ctx.as_ptr()) },
+                &mut Dgl::of(&self.ctx)?,
                 loaders,
                 &mut self.h3_references,
                 request,
@@ -378,18 +470,21 @@ impl Session {
             })?;
         }
         let mut result = Output(ptr::null_mut());
-        let ctx = self.ctx.as_ptr();
+        let ctx = self.ctx.0.as_ptr();
         let mut events = Events {
-            cancel: CancelContext::Generation(ctx),
             progress: notify,
             counting: Counting::Stages,
+        };
+        let mut watch = Watch {
+            ctx,
+            notify: &mut |event| events.notify(event),
         };
         let status = unsafe {
             sd_cancel_generation(ctx, sd_cancel_mode_t_SD_CANCEL_RESET);
             sd_set_generation_progress_callback(
                 ctx,
-                Some(progress),
-                std::ptr::from_mut(&mut events).cast(),
+                Some(progress::<sd_ctx_t>),
+                ptr::from_mut(&mut watch).cast(),
             );
             let status = if video {
                 sd_generate_video(ctx, opts.0.as_ptr(), &mut result.0)
@@ -649,6 +744,37 @@ fn frame_tensor(frames: &[&str]) -> Result<Tensor, Error> {
 }
 
 struct DglOutput(*mut sd_dgl_result_t);
+impl DglOutput {
+    /// The frames of a `[3, width, height, count]` u8 tensor at the result's root.
+    fn rgb_frames(&self, count: usize) -> Result<(u32, u32, Vec<&[u8]>), Error> {
+        let invalid = || Error::internal("invalid upscaled frames");
+        unsafe {
+            let tensor = sd_dgl_value_tensor(sd_dgl_result_root(self.0));
+            if tensor.is_null()
+                || sd_tensor_type(tensor) != 1
+                || sd_tensor_rank(tensor) != 4
+                || sd_tensor_dim(tensor, 0) != 3
+                || sd_tensor_dim(tensor, 3) != count as i64
+            {
+                return Err(invalid());
+            }
+            let width = u32::try_from(sd_tensor_dim(tensor, 1)).map_err(|_| invalid())?;
+            let height = u32::try_from(sd_tensor_dim(tensor, 2)).map_err(|_| invalid())?;
+            let size = (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(3))
+                .filter(|n| *n > 0)
+                .ok_or_else(invalid)?;
+            let data = sd_tensor_data(tensor);
+            let bytes = sd_tensor_byte_size(tensor);
+            if data.is_null() || size.checked_mul(count) != Some(bytes) {
+                return Err(invalid());
+            }
+            let pixels = std::slice::from_raw_parts(data.cast::<u8>(), bytes);
+            Ok((width, height, pixels.chunks_exact(size).collect()))
+        }
+    }
+}
 impl Drop for DglOutput {
     fn drop(&mut self) {
         unsafe { sd_dgl_result_free(self.0) }
@@ -666,7 +792,6 @@ fn notified(
         true
     };
     let mut state = Events {
-        cancel: CancelContext::Generation(ptr::null_mut()),
         progress: &mut progress,
         counting,
     };
