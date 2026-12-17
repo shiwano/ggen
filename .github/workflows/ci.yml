@@ -9,6 +9,9 @@ permissions:
 concurrency:
   group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
 jobs:
   changes:
     runs-on: ubuntu-24.04
@@ -75,7 +78,7 @@ jobs:
             client unreal '^clients/unreal/|^clients/cpp/|^README\.md$'
             echo "server=$server"
             echo "markdown=$markdown"
-            if [ "$all" = true ] || grep -q '^scripts/' <<<"$files"; then
+            if [ "$all" = true ] || grep -qE '^scripts/|^\.github/workflows/' <<<"$files"; then
               echo "scripts=true"
             else
               echo "scripts=false"
@@ -99,6 +102,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - run: python3 -m unittest discover -s scripts/__tests__
+      - run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.11/actionlint_1.7.11_linux_amd64.tar.gz -o "$archive"
+          echo "900919a84f2229bac68ca9cd4103ea297abc35e9689ebb842c6e34a3d1b01b0a  $archive" | sha256sum -c
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
   format:
     needs: changes
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.markdown == 'true'

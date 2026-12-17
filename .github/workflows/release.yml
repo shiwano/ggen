@@ -18,6 +18,9 @@ permissions:
 concurrency:
   group: release-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -55,7 +58,6 @@ jobs:
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
           Get-ChildItem env: | Where-Object { $before[$_.Name] -ne $_.Value } | ForEach-Object { "$($_.Name)=$($_.Value)" } | Add-Content $env:GITHUB_ENV
       - if: runner.os == 'Windows'
-        shell: bash
         run: echo 'CMAKE_GENERATOR=Ninja' >> "$GITHUB_ENV"
       - if: runner.os == 'Windows'
         shell: pwsh
@@ -94,7 +96,6 @@ jobs:
           "$env:RUNNER_TEMP\$name" >> $env:GITHUB_PATH
       - if: matrix.backend == 'cuda'
         id: cuda
-        shell: bash
         run: |
           echo "version=$(tr -d '\r\n' < probe/cuda-version)" >> "$GITHUB_OUTPUT"
           echo "CUDAARCHS=$(tr -d '\r\n' < probe/cuda-targets)" >> "$GITHUB_ENV"
@@ -118,7 +119,6 @@ jobs:
           "VULKAN_SDK=C:\VulkanSDK\$version" >> $env:GITHUB_ENV
           "C:\VulkanSDK\$version\Bin" >> $env:GITHUB_PATH
       - if: matrix.backend == 'rocm'
-        shell: bash
         run: |
           targets="$(tr -d '\r\n' < probe/rocm-targets)"
           extras="device-${targets//;/,device-}"
@@ -147,7 +147,6 @@ jobs:
           echo "OpenMP_ROOT=$(brew --prefix libomp)" >> "$GITHUB_ENV"
       - if: matrix.backend == 'cuda' || matrix.backend == 'rocm' || matrix.backend == 'metal'
         id: engines
-        shell: bash
         env:
           CONFIG_HASH: ${{ hashFiles('build.rs', 'scripts/build_archive.py', 'probe/rocm-targets', 'probe/cuda-version', 'probe/cuda-targets', '.github/workflows/release.yml') }}
         run: |

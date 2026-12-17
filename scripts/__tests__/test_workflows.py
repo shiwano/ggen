@@ -1,0 +1,82 @@
+import json
+import re
+import subprocess
+import unittest
+from pathlib import Path
+
+WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
+
+
+def load(path):
+    out = subprocess.run(
+        ["yq", "-o=json", ".", str(path)], check=True, capture_output=True, text=True
+    ).stdout
+    return json.loads(out)
+
+
+def workflows():
+    return {path.name: load(path) for path in sorted(WORKFLOWS.glob("*.yml"))}
+
+
+def ancestors(jobs, name):
+    needs = jobs[name].get("needs", [])
+    pending = [needs] if isinstance(needs, str) else list(needs)
+    seen = set()
+    while pending:
+        job = pending.pop()
+        if job not in seen:
+            seen.add(job)
+            more = jobs[job].get("needs", [])
+            pending.extend([more] if isinstance(more, str) else more)
+    return seen
+
+
+def script(job):
+    return "\n".join(step.get("run", "") for step in job.get("steps", []))
+
+
+class WorkflowsTest(unittest.TestCase):
+    def setUp(self):
+        self.workflows = workflows()
+
+    def test_run_steps_default_to_bash(self):
+        for name, workflow in self.workflows.items():
+            with self.subTest(name):
+                self.assertEqual(
+                    workflow.get("defaults", {}).get("run", {}).get("shell"), "bash"
+                )
+                for job_name, job in workflow["jobs"].items():
+                    self.assertNotIn(
+                        "shell", job.get("defaults", {}).get("run", {}), job_name
+                    )
+                    for step in job.get("steps", []):
+                        if "shell" in step:
+                            self.assertEqual(step["shell"], "pwsh", step.get("run"))
+
+    def test_downloads_are_pinned_by_sha256(self):
+        download = re.compile(r"\b(curl(\.exe)?|wget|Invoke-WebRequest|iwr)\b")
+        verify = re.compile(
+            r"echo \"[0-9a-f]{64}  [^\"]+\" \| sha256sum -c"
+            r"|if \(\(Get-FileHash [^)]+\)\.Hash -ne '[0-9a-fA-F]{64}'\) \{ exit 1 \}"
+        )
+        for name, workflow in self.workflows.items():
+            for job in workflow["jobs"].values():
+                for step in job.get("steps", []):
+                    run = step.get("run", "")
+                    downloads = len(download.findall(run))
+                    if downloads:
+                        with self.subTest(name, run=run.splitlines()[0]):
+                            self.assertGreaterEqual(len(verify.findall(run)), downloads)
+
+    def test_release_pushes_only_after_publish(self):
+        jobs = self.workflows["release.yml"]["jobs"]
+        pushes = re.compile(r"\bcrane push\b|\bgh workflow run\b|\bgit push\b")
+        pushing = [name for name, job in jobs.items() if pushes.search(script(job))]
+        self.assertTrue(pushing)
+        for name in pushing:
+            with self.subTest(name):
+                self.assertIn("publish", ancestors(jobs, name))
+
+
+if __name__ == "__main__":
+    unittest.main()
