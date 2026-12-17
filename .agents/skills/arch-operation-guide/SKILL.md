@@ -17,7 +17,7 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 
 - A default's `file` is its `url` without `https://` and `/resolve/main/`. Every default has `url` and `sha256`.
 - A component key in several operations of a variant has the same default in each.
-- A field without `default` is required unless `required: false`. `params.seed` has `required: false`, no default and `min` 0; `max` is 9007199254740991, or 4294967295 where the engine takes a 32-bit seed.
+- A field without `default` is required unless `required: false`. `params.seed` has `required: false`, no default and `min` 0; `max` is 9007199254740991, or 4294967295 where the engine takes a 32-bit seed. Any other param with `required: false` and no default says in its `description`, in a sentence starting `Omitted`, what omitting it does. `src/ffi/` never supplies a default.
 - `description` says only what the name and constraints do not.
 - A field reuses an existing name where it means the same: `prompt`, `negativePrompt`, `width`, `height`, `images`, `audios`, `referenceText`, `seed`, `steps`, `cfgScale`, `sampler`, `scheduler`, `length`, `fps`, `duration`, `maxTokens`. `src/ffi/` reads these names; a new one needs mapping there.
 

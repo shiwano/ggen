@@ -97,3 +97,84 @@ fn registry_keys_are_camel_case() {
         }
     }
 }
+
+#[test]
+fn optional_params_without_a_default_describe_the_omission() {
+    for operation in ggen::operations::operations()["operations"]
+        .as_array()
+        .unwrap()
+    {
+        for (key, param) in operation["params"].as_object().unwrap() {
+            if key != "seed" && param["required"] == false && param.get("default").is_none() {
+                assert!(
+                    param["description"]
+                        .as_str()
+                        .is_some_and(|d| d.starts_with("Omitted") || d.contains(". Omitted")),
+                    "{}: params.{key} has no default; give one or describe what omitting it does",
+                    operation["kind"]
+                );
+            }
+        }
+    }
+}
+
+fn fields_read(source: &str, group: &str) -> Vec<(usize, String)> {
+    let mut fields = Vec::new();
+    for prefix in [format!("{group}[\""), format!("[\"{group}\"][\"")] {
+        for (at, _) in source.match_indices(&prefix) {
+            let before = source[..at].chars().next_back();
+            if prefix.starts_with('[') || !before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                let rest = &source[at + prefix.len()..];
+                let key = &rest[..rest.find('"').unwrap()];
+                fields.push((at, key.to_owned()));
+            }
+        }
+    }
+    fields
+}
+
+#[test]
+fn ffi_reads_only_fields_its_operations_declare() {
+    let operations = ggen::operations::operations();
+    let operations = operations["operations"].as_array().unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/ffi");
+    let mut files = Vec::new();
+    sources(&root, &mut files);
+    let mut violations = Vec::new();
+    for path in files {
+        let name = path.strip_prefix(&root).unwrap().display().to_string();
+        let serves = |operation: &serde_json::Value| {
+            let family = operation["family"].as_str().unwrap();
+            match name.as_str() {
+                "image/h3.rs" => family == "minimax_h3",
+                "image/seedvr2.rs" => family == "seedvr2",
+                "image/upscale.rs" => matches!(family, "relay_vsr" | "kandinsky_imagesr"),
+                "sound.rs" => operation["operation"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("audio."),
+                _ => true,
+            }
+        };
+        let served: Vec<_> = operations.iter().filter(|o| serves(o)).collect();
+        assert!(!served.is_empty(), "src/ffi/{name} serves no operation");
+        let source = fs::read_to_string(&path).unwrap();
+        for group in ["params", "inputs"] {
+            for (at, key) in fields_read(&source, group) {
+                let line = source[..at].lines().count();
+                if !served.iter().any(|o| o[group].get(&key).is_some()) {
+                    violations.push(format!(
+                        "src/ffi/{name}:{line}: {group}.{key} is in no schema this file serves"
+                    ));
+                }
+                let statement = &source[at..at + source[at..].find(';').unwrap_or(0)];
+                if group == "params" && statement.contains(".unwrap_or") {
+                    violations.push(format!(
+                        "src/ffi/{name}:{line}: param default in ffi; put it in the schema's default"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(violations.is_empty(), "\n{}", violations.join("\n"));
+}

@@ -277,7 +277,7 @@ impl Session for AudioSession {
         let prompt = inputs["prompt"].as_str().unwrap_or("");
         let normalized;
         let prompt = if zonos3 {
-            normalized = zonos3_text(prompt, params["language"].as_str().unwrap_or("en_us"));
+            normalized = zonos3_text(prompt, params["language"].as_str().unwrap());
             &normalized
         } else {
             prompt
@@ -362,7 +362,7 @@ impl Session for AudioSession {
         }
         if yue2 {
             req.option("style", inputs["prompt"].as_str().unwrap_or(""))?;
-            req.option("cot", params["mode"].as_str().unwrap_or("full"))?;
+            req.option("cot", params["mode"].as_str().unwrap())?;
             req.option("stop_after", "abc")?;
             let plan = self.run(&req)?;
             let score = plan.score()?;
