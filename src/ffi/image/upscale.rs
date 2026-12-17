@@ -61,9 +61,9 @@ impl Upscaler {
         };
         let source = source(&self.loaders, self.program, self.video, &request["params"])?;
         let binding = input.dgl_input(name);
-        let mut events = Events {
-            progress: notify,
-            counting: if self.video {
+        let mut events = Events::new(
+            notify,
+            if self.video {
                 Counting::Frames(Frames::new(count))
             } else {
                 let (width, height) = unsafe {
@@ -78,7 +78,7 @@ impl Upscaler {
                     done: 0,
                 }
             },
-        };
+        );
         let result = self
             .dgl
             .run(&source, &[binding], Some(&mut |event| events.notify(event)))?;

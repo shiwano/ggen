@@ -83,14 +83,12 @@ impl LogCapture {
             };
             unsafe { send(data, level, text) };
         }
-        unsafe extern "C" fn progress(_: i32, _: i32, _: f32, _: *mut c_void) {}
         static CALLBACK: Mutex<()> = Mutex::new(());
         let guard = CALLBACK.lock().unwrap();
         let sink = Box::new(sink);
         unsafe {
             let data = (&raw const *sink).cast_mut().cast();
-            sd::sd_set_log_callback(Some(sd_log), data);
-            sd::sd_set_progress_callback(Some(progress), std::ptr::null_mut());
+            sd::sd_set_log_callback(Some(sd_log), data, false);
             audio::audiocpp_log_set(Some(audio_log), data);
         }
         Self {
@@ -104,8 +102,7 @@ impl Drop for LogCapture {
     fn drop(&mut self) {
         unsafe {
             audio::audiocpp_log_set(None, std::ptr::null_mut());
-            sd::sd_set_log_callback(None, std::ptr::null_mut());
-            sd::sd_set_progress_callback(None, std::ptr::null_mut());
+            sd::sd_set_log_callback(None, std::ptr::null_mut(), false);
         }
     }
 }

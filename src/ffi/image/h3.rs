@@ -497,10 +497,7 @@ pub(super) fn generate(
         &format!("Executing DGL program:\n{source}\n"),
     );
     let source = CString::new(source).map_err(|_| Error::internal("invalid DGL string"))?;
-    let mut events = Events {
-        progress: notify,
-        counting: Counting::Stages,
-    };
+    let mut events = Events::new(notify, Counting::Stages);
     let result = dgl.run(&source, &bindings, Some(&mut |event| events.notify(event)))?;
     unsafe {
         let root = sd_dgl_result_root(result.0);

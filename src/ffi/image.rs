@@ -140,6 +140,7 @@ impl Frames {
 struct Events<'a> {
     progress: &'a mut Progress<'a>,
     counting: Counting,
+    pass: i32,
 }
 
 fn c_str<'a>(ptr: *const std::ffi::c_char) -> &'a str {
@@ -149,24 +150,37 @@ fn c_str<'a>(ptr: *const std::ffi::c_char) -> &'a str {
     unsafe { CStr::from_ptr(ptr) }.to_str().unwrap_or("")
 }
 
-impl Events<'_> {
+impl<'a> Events<'a> {
+    fn new(progress: &'a mut Progress<'a>, counting: Counting) -> Self {
+        Self {
+            progress,
+            counting,
+            pass: 0,
+        }
+    }
+
     fn notify(&mut self, event: &sd_generation_progress_t) -> bool {
         let (stage, unit) = (c_str(event.stage), c_str(event.unit));
+        if stage == "sampling"
+            && let Some(sampling) =
+                unsafe { event.stage_data.cast::<sd_sampling_progress_t>().as_ref() }
+        {
+            self.pass = sampling.sample_pass;
+        }
+        let pass = self.pass;
         let counts = unit != "tensors" && event.total > 0;
         match &mut self.counting {
-            Counting::Stages if counts => (self.progress)(
-                &format!("{stage}#{}", event.sample_pass),
-                event.completed,
-                event.total,
-            ),
+            Counting::Stages if counts => {
+                (self.progress)(&format!("{stage}#{pass}"), event.completed, event.total)
+            }
             Counting::Stages => (self.progress)(stage, 0, 0),
             Counting::Frames(frames) => {
                 if counts && unit == "frames" {
-                    if event.sample_pass != frames.pass {
+                    if pass != frames.pass {
                         if frames.window > 0 {
                             frames.base += frames.window - 1;
                         }
-                        frames.pass = event.sample_pass;
+                        frames.pass = pass;
                     }
                     frames.window = event.total;
                     frames.done = frames
@@ -178,7 +192,7 @@ impl Events<'_> {
             }
             Counting::Passes { total, done } => {
                 if counts && unit == "steps" && event.completed >= event.total {
-                    *done = (*done).max(i64::from(event.sample_pass)).min(*total);
+                    *done = (*done).max(i64::from(pass)).min(*total);
                 }
                 (self.progress)("upscale", *done, *total)
             }
@@ -259,16 +273,19 @@ impl<'a> Dgl<'a> {
         notify: Option<&mut EngineProgress>,
     ) -> Result<DglOutput, Error> {
         let ctx = self.ctx.as_ptr();
-        let mut watch = notify.map(|notify| Watch { ctx, notify });
+        let mut ignore = |_: &sd_generation_progress_t| true;
+        let mut watch = Watch {
+            ctx,
+            notify: notify.unwrap_or(&mut ignore),
+        };
         let mut result = DglOutput(ptr::null_mut());
         unsafe {
-            if let Some(watch) = &mut watch {
-                check(sd_dgl_ctx_set_progress_callback(
-                    ctx,
-                    Some(progress::<sd_dgl_ctx_t>),
-                    ptr::from_mut(watch).cast(),
-                ))?;
-            }
+            check(sd_dgl_ctx_set_progress_callback(
+                ctx,
+                Some(progress::<sd_dgl_ctx_t>),
+                ptr::from_mut(&mut watch).cast(),
+                ptr::null(),
+            ))?;
             let outcome = check(sd_dgl_run(
                 ctx,
                 source.as_ptr(),
@@ -280,9 +297,7 @@ impl<'a> Dgl<'a> {
                 inputs.len(),
                 &mut result.0,
             ));
-            if watch.is_some() {
-                sd_dgl_ctx_set_progress_callback(ctx, None, ptr::null_mut());
-            }
+            sd_dgl_ctx_set_progress_callback(ctx, None, ptr::null_mut(), ptr::null());
             outcome?;
         }
         Ok(result)
@@ -471,28 +486,26 @@ impl Session {
         }
         let mut result = Output(ptr::null_mut());
         let ctx = self.ctx.0.as_ptr();
-        let mut events = Events {
-            progress: notify,
-            counting: Counting::Stages,
-        };
+        let mut events = Events::new(notify, Counting::Stages);
         let mut watch = Watch {
             ctx,
             notify: &mut |event| events.notify(event),
         };
         let status = unsafe {
             sd_cancel_generation(ctx, sd_cancel_mode_t_SD_CANCEL_RESET);
-            sd_set_generation_progress_callback(
+            check(sd_ctx_set_progress_callback(
                 ctx,
                 Some(progress::<sd_ctx_t>),
                 ptr::from_mut(&mut watch).cast(),
-            );
+                ptr::null(),
+            ))?;
             let status = if video {
                 sd_generate_video(ctx, opts.0.as_ptr(), &mut result.0)
             } else {
                 sd_generate_image(ctx, opts.0.as_ptr(), &mut result.0)
             };
             let outcome = check(status);
-            sd_set_generation_progress_callback(ctx, None, ptr::null_mut());
+            sd_ctx_set_progress_callback(ctx, None, ptr::null_mut(), ptr::null());
             outcome
         };
         status?;
@@ -791,18 +804,31 @@ fn notified(
         updates.push((stage.to_owned(), completed, total));
         true
     };
-    let mut state = Events {
-        progress: &mut progress,
-        counting,
-    };
+    let mut state = Events::new(&mut progress, counting);
     for &(stage, unit, sample_pass, completed, total) in events {
+        let sampling = sd_sampling_progress_t {
+            sample_pass,
+            step_seconds: 0.0,
+            denoised: sd_progress_frames_t {
+                frame_count: 0,
+                frames: ptr::null(),
+            },
+            noisy: sd_progress_frames_t {
+                frame_count: 0,
+                frames: ptr::null(),
+            },
+        };
         state.notify(&sd_generation_progress_t {
             stage: stage.as_ptr(),
             detail: ptr::null(),
             unit: unit.as_ptr(),
-            sample_pass,
             completed,
             total,
+            stage_data: if stage == c"sampling" {
+                ptr::from_ref(&sampling).cast()
+            } else {
+                ptr::null()
+            },
         });
     }
     updates

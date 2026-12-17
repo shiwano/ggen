@@ -314,6 +314,7 @@ fn main() {
         bindgen::Builder::default()
             .header(header)
             .allowlist_function(prefix)
+            .allowlist_type(prefix)
             .layout_tests(false)
             .generate()
             .unwrap()
