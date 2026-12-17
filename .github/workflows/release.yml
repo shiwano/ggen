@@ -57,6 +57,7 @@ jobs:
           Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
           Get-ChildItem env: | Where-Object { $before[$_.Name] -ne $_.Value } | ForEach-Object { "$($_.Name)=$($_.Value)" } | Add-Content $env:GITHUB_ENV
+          "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$((Get-Command link.exe).Source)" | Add-Content $env:GITHUB_ENV
       - if: runner.os == 'Windows'
         run: echo 'CMAKE_GENERATOR=Ninja' >> "$GITHUB_ENV"
       - if: runner.os == 'Windows'
