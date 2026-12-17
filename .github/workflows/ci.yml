@@ -78,7 +78,7 @@ jobs:
             client unreal '^clients/unreal/|^clients/cpp/|^README\.md$'
             echo "server=$server"
             echo "markdown=$markdown"
-            if [ "$all" = true ] || grep -qE '^scripts/|^\.github/workflows/' <<<"$files"; then
+            if [ "$all" = true ] || grep -qE '^scripts/|^\.github/workflows/|^tests/conformance/|^clients/' <<<"$files"; then
               echo "scripts=true"
             else
               echo "scripts=false"
