@@ -598,7 +598,9 @@ final class Binaries {
   static void extract(Path archive, Path dest) throws IOException {
     try (ZipFile zip = new ZipFile(archive.toFile());
         FileSystem modes =
-            FileSystems.newFileSystem(archive, Map.of("enablePosixFileAttributes", "true"))) {
+            FileSystems.newFileSystem(
+                archive,
+                Map.of("enablePosixFileAttributes", "true", "defaultPermissions", REGULAR))) {
       for (ZipEntry entry : Collections.list(zip.entries())) {
         String name = entry.getName();
         List<String> parts = List.of(name.split("/", -1));

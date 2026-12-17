@@ -44,6 +44,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -508,6 +510,21 @@ class BinariesTest {
     Files.setPosixFilePermissions(probe, PosixFilePermissions.fromString("rwxr-xr-x"));
     assertEquals(
         List.of(new GGenDevice(GGenBackend.CPU, 0, "cpu", 1)), Binaries.probeDevices(probe));
+  }
+
+  @Test
+  void anEntryWithoutAModeIsExtractedAsARegularFile() throws Exception {
+    Assumptions.assumeFalse(Binaries.isWindows(), "POSIX permissions");
+    Path zip = temp.resolve("archive.zip");
+    try (var out = new ZipOutputStream(Files.newOutputStream(zip))) {
+      out.putNextEntry(new ZipEntry("bin/ggen"));
+      out.write(1);
+      out.closeEntry();
+    }
+    Binaries.extract(zip, temp.resolve("out"));
+    assertEquals(
+        "rw-r--r--",
+        PosixFilePermissions.toString(Files.getPosixFilePermissions(temp.resolve("out/bin/ggen"))));
   }
 
   @Test
