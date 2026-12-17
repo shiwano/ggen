@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
+#if !NETCOREAPP2_1_OR_GREATER
+using System.Runtime.InteropServices;
+#endif
 using System.Text;
 
 namespace GGen;
@@ -14,12 +17,17 @@ internal static class Processes
             info.ArgumentList.Add(arg);
         }
 #else
-        info.Arguments = string.Join(" ", args.Select(Quote));
+        info.Arguments = string.Join(" ", args.Select<string, string>(SplitsLikeShell ? ShellQuote : WindowsQuote));
 #endif
     }
 
+    internal static string ShellQuote(string arg) => "'" + arg.Replace("'", "'\\''") + "'";
+
 #if !NETCOREAPP2_1_OR_GREATER
-    private static string Quote(string arg)
+    private static readonly bool SplitsLikeShell =
+        Type.GetType("Mono.Runtime") != null && !RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+
+    private static string WindowsQuote(string arg)
     {
         if (arg.Length > 0 && arg.IndexOfAny([' ', '\t', '\n', '\v', '"']) < 0)
         {
