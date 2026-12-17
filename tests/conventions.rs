@@ -56,6 +56,11 @@ fn sources_keep_errors_and_family_rules_in_their_modules() {
                     "src/{name}:{line_number}: depends on the server layer"
                 ));
             }
+            if name != "raw.rs" && compact.contains("from_raw_parts") {
+                violations.push(format!(
+                    "src/{name}:{line_number}: raw slice; use crate::raw::slice, which takes a null pointer of length 0"
+                ));
+            }
             if name.starts_with("server") && compact.contains("[\"family\"]==") {
                 violations.push(format!(
                     "src/{name}:{line_number}: family branch; use src/operations/rules.rs or src/ffi"

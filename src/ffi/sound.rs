@@ -402,7 +402,7 @@ impl Session for AudioSession {
         if samples.is_null() {
             return Err(Error::internal("missing audio data"));
         }
-        let mut samples = unsafe { std::slice::from_raw_parts(samples, count) };
+        let mut samples = unsafe { crate::raw::slice(samples, count) };
         if let Some(seconds) = params["maxDuration"].as_f64() {
             let limit = ((seconds * rate as f64).round() as usize).saturating_mul(ch as usize);
             samples = &samples[..samples.len().min(limit)];
@@ -461,7 +461,7 @@ impl Output {
                 ))?;
                 if !id.is_null() && CStr::from_ptr(id).to_bytes() == b"score" && !payload.is_null()
                 {
-                    return std::str::from_utf8(std::slice::from_raw_parts(payload.cast(), len))
+                    return std::str::from_utf8(crate::raw::slice(payload.cast(), len))
                         .map(str::to_owned)
                         .map_err(|e| Error::internal(e.to_string()));
                 }

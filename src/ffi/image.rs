@@ -567,7 +567,7 @@ fn artifacts(
             return Err(Error::internal("invalid image storage"));
         }
         (
-            std::slice::from_raw_parts(data.cast::<u8>(), size),
+            crate::raw::slice(data.cast::<u8>(), size),
             frame_size,
             channels,
         )
@@ -638,7 +638,7 @@ fn encode_wav(out: &mut OutputWriter, audio: &sd_audio_t) -> Result<Artifact, Er
         if ptr.is_null() || count == 0 || count.checked_mul(4) != Some(sd_tensor_byte_size(data)) {
             return Err(error());
         }
-        let samples = std::slice::from_raw_parts(ptr.cast::<f32>(), count);
+        let samples = crate::raw::slice(ptr.cast::<f32>(), count);
         crate::output::pcm_wav(out, channels, audio.sample_rate, samples)
             .map_err(|e| Error::internal(e.to_string()))
     }
@@ -770,7 +770,7 @@ impl DglOutput {
             if data.is_null() || size.checked_mul(count) != Some(bytes) {
                 return Err(invalid());
             }
-            let pixels = std::slice::from_raw_parts(data.cast::<u8>(), bytes);
+            let pixels = crate::raw::slice(data.cast::<u8>(), bytes);
             Ok((width, height, pixels.chunks_exact(size).collect()))
         }
     }

@@ -18,7 +18,7 @@ pub struct Encoded {
 }
 
 unsafe fn bytes(packet: &ogg_packet) -> Vec<u8> {
-    unsafe { std::slice::from_raw_parts(packet.packet, packet.bytes as usize).to_vec() }
+    unsafe { crate::raw::slice(packet.packet, packet.bytes as usize).to_vec() }
 }
 
 pub fn supports(channels: u16, sample_rate: u32) -> bool {
@@ -77,7 +77,7 @@ pub fn encode(channels: u16, sample_rate: u32, samples: &[f32]) -> Result<Encode
             let count = frames.len() / channels_usize;
             let buffer = vorbis_analysis_buffer(&mut dsp, count as i32);
             for channel in 0..channels_usize {
-                let target = std::slice::from_raw_parts_mut(*buffer.add(channel), count);
+                let target = crate::raw::slice_mut(*buffer.add(channel), count);
                 for (i, value) in target.iter_mut().enumerate() {
                     *value = frames[i * channels_usize + channel];
                 }
@@ -101,14 +101,8 @@ pub fn write_ogg(encoded: &Encoded, out: &mut impl Write) -> std::io::Result<()>
         ogg_stream_init(&mut stream, SERIAL);
         let mut page = MaybeUninit::<ogg_page>::zeroed().assume_init();
         let mut write_page = |page: &ogg_page| {
-            out.write_all(std::slice::from_raw_parts(
-                page.header,
-                page.header_len as usize,
-            ))?;
-            out.write_all(std::slice::from_raw_parts(
-                page.body,
-                page.body_len as usize,
-            ))
+            out.write_all(crate::raw::slice(page.header, page.header_len as usize))?;
+            out.write_all(crate::raw::slice(page.body, page.body_len as usize))
         };
         let mut result = Ok(());
         let count = encoded.headers.len() + encoded.packets.len();

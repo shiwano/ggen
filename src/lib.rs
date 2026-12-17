@@ -7,6 +7,7 @@ pub mod fake;
 pub mod ffi;
 pub mod joblog;
 pub(crate) mod models;
+pub(crate) mod raw;
 pub use models::default_dir as default_model_dir;
 pub mod openapi;
 pub mod operations;

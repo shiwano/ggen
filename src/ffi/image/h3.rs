@@ -95,7 +95,7 @@ impl ReferenceKey {
     fn new(tensor: &Tensor, width: i64, height: i64) -> Self {
         let source = tensor.0.as_ptr();
         let (pixels, source_size) = unsafe {
-            let bytes = std::slice::from_raw_parts(
+            let bytes = crate::raw::slice(
                 sd_tensor_data(source).cast::<u8>(),
                 sd_tensor_byte_size(source),
             );
@@ -626,10 +626,8 @@ fn main({inputs}) {{
             let data = tensor(c"noised");
             assert!(!data.is_null());
             assert_eq!(sd_tensor_byte_size(data), 4 * size_of::<f32>());
-            let bytes = std::slice::from_raw_parts(
-                sd_tensor_data(data).cast::<u8>(),
-                sd_tensor_byte_size(data),
-            );
+            let bytes =
+                crate::raw::slice(sd_tensor_data(data).cast::<u8>(), sd_tensor_byte_size(data));
             (miss, bytes.to_vec())
         }
     };

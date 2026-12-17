@@ -282,7 +282,7 @@ fn encode_video(
             == 1
         {
             sink(Packet {
-                data: unsafe { std::slice::from_raw_parts(data, len) }.to_vec(),
+                data: unsafe { crate::raw::slice(data, len) }.to_vec(),
                 timestamp_ns: pts as u64 * 1000,
                 key: key != 0,
                 audio: false,
@@ -449,7 +449,7 @@ unsafe extern "C" fn write_to<W: Write + Seek>(
     size: usize,
 ) -> i32 {
     let writer = unsafe { &mut *(context as *mut W) };
-    let data = unsafe { std::slice::from_raw_parts(data, size) };
+    let data = unsafe { crate::raw::slice(data, size) };
     if writer.write_all(data).is_ok() {
         0
     } else {
@@ -560,7 +560,7 @@ unsafe extern "C" fn read_at<R: Read + Seek>(
     buffer: *mut u8,
 ) -> i32 {
     let reader = unsafe { &mut *(context as *mut R) };
-    let buffer = unsafe { std::slice::from_raw_parts_mut(buffer, size) };
+    let buffer = unsafe { crate::raw::slice_mut(buffer, size) };
     match reader
         .seek(SeekFrom::Start(position))
         .and_then(|_| reader.read_exact(buffer))
@@ -622,7 +622,7 @@ fn decode_within<R: Read + Seek>(
             ffi::NO_MEMORY => return Err(Error::internal("WebM frame does not fit in memory")),
             _ => return Err(invalid()),
         }
-        let data = unsafe { frame_data(data, len) };
+        let data = unsafe { crate::raw::slice(data, len) };
         if is_audio != 0 {
             audio.push(data.to_vec());
             audio_start.get_or_insert(timestamp);
@@ -670,7 +670,7 @@ fn decode_within<R: Read + Seek>(
         let private = if info.audio_private.is_null() {
             &[][..]
         } else {
-            unsafe { std::slice::from_raw_parts(info.audio_private, info.audio_private_size) }
+            unsafe { crate::raw::slice(info.audio_private, info.audio_private_size) }
         };
         let headers = xiph_unlace(private)
             .filter(|h| h.len() == 3)
@@ -713,17 +713,6 @@ fn decode_within<R: Read + Seek>(
         frames: count,
         audio,
     })
-}
-
-/// # Safety
-///
-/// `data` points to `len` readable bytes that outlive `'a`, or `len` is 0.
-unsafe fn frame_data<'a>(data: *const u8, len: usize) -> &'a [u8] {
-    if len == 0 {
-        &[]
-    } else {
-        unsafe { std::slice::from_raw_parts(data, len) }
-    }
 }
 
 #[cfg(test)]
