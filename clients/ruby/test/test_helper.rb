@@ -71,6 +71,8 @@ module Support
         expected.each_with_index { |value, index| contains(actual[index], value, "#{path}[#{index}]") }
         return
       end
+      return assert_nil actual, path if expected.nil?
+
       assert_equal expected, actual, path
     end
   end

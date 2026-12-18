@@ -159,6 +159,8 @@ pub enum VideoInput {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct TranscriptSpan {
     pub end: f64,
+    /// The speaker's label, `None` when the family does not tell speakers apart.
+    pub speaker: Option<String>,
     pub start: f64,
     pub text: String,
 }
@@ -168,7 +170,7 @@ pub struct TranscriptSpan {
 pub struct TranscriptContent {
     /// The language's code, `None` when no speech was heard.
     pub language: Option<String>,
-    /// The parts in order, each a word, a character or a tokenizer piece by the family and the language.
+    /// The parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.
     pub spans: Vec<TranscriptSpan>,
     pub text: String,
 }
@@ -189,6 +191,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
             &["audios", "guideAudios", "guideImages", "images", "videos"]
         }
         "minimax_h3_image/image.edit" => &["images"],
+        "moss_transcribe_diarize/audio.transcribe" => &["audios"],
         "qwen3_asr/audio.transcribe" => &["audios"],
         "qwen3_tts/audio.speech" => &["audios"],
         "qwen_image_2_1/image.edit" => &["images"],
@@ -1686,6 +1689,61 @@ impl Request for MossSoundeffectAudioGenerate {
     fn decode(mut result: RawResult) -> Result<MossSoundeffectAudioGenerateResult> {
         Ok(MossSoundeffectAudioGenerateResult {
             audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `moss_transcribe_diarize/audio.transcribe`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MossTranscribeDiarizeAudioTranscribe {
+    pub inputs: MossTranscribeDiarizeAudioTranscribeInputs,
+    #[serde(default)]
+    pub params: MossTranscribeDiarizeAudioTranscribeParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: TranscriptFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: MossTranscribeDiarizeAudioTranscribeComponents,
+}
+
+/// The inputs of `moss_transcribe_diarize/audio.transcribe`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MossTranscribeDiarizeAudioTranscribeInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `moss_transcribe_diarize/audio.transcribe`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MossTranscribeDiarizeAudioTranscribeParams {}
+
+/// The components of `moss_transcribe_diarize/audio.transcribe`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MossTranscribeDiarizeAudioTranscribeComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `moss_transcribe_diarize/audio.transcribe`.
+#[derive(Clone, Debug)]
+pub struct MossTranscribeDiarizeAudioTranscribeResult {
+    pub transcript: Transcript,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: MossTranscribeDiarizeAudioTranscribe,
+}
+
+impl sealed::Sealed for MossTranscribeDiarizeAudioTranscribe {}
+
+impl Request for MossTranscribeDiarizeAudioTranscribe {
+    type Result = MossTranscribeDiarizeAudioTranscribeResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("moss_transcribe_diarize/audio.transcribe", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<MossTranscribeDiarizeAudioTranscribeResult> {
+        Ok(MossTranscribeDiarizeAudioTranscribeResult {
+            transcript: take(&mut result.outputs, "transcript")?,
             request: decode_request(result.request)?,
         })
     }

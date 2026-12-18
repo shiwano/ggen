@@ -87,12 +87,14 @@ struct AudioTrack {
   int channels = 0;
 };
 
-// A part of a transcript: a word, a character or a tokenizer piece by the family and the language.
-// `start` and `end` are seconds from the start of the audio.
+// A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn by the family
+// and the language. `start` and `end` are seconds from the start of the audio. `speaker` is unset
+// when the family does not tell speakers apart.
 struct TranscriptSpan {
   std::string text;
   double start = 0;
   double end = 0;
+  std::optional<std::string> speaker;
 
   bool operator==(const TranscriptSpan&) const = default;
 };

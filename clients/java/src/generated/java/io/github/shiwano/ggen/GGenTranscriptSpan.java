@@ -8,5 +8,6 @@ package io.github.shiwano.ggen;
  * @param text the text
  * @param start the start in seconds from the start of the audio
  * @param end the end in seconds from the start of the audio
+ * @param speaker the speaker's label, or null when the family does not tell speakers apart
  */
-public record GGenTranscriptSpan(String text, double start, double end) {}
+public record GGenTranscriptSpan(String text, double start, double end, String speaker) {}

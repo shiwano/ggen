@@ -155,9 +155,10 @@ struct GGEN_API FGGenRequest
 };
 
 /**
- * A part of a transcript: a word, a character or a tokenizer piece by the
- * family and the language. Start and End are seconds from the start of the
- * audio.
+ * A part of a transcript: a word, a character, a tokenizer piece or a
+ * speaker's turn by the family and the language. Start and End are seconds
+ * from the start of the audio. Speaker is empty when the family does not tell
+ * speakers apart.
  */
 USTRUCT(BlueprintType)
 struct GGEN_API FGGenTranscriptSpan
@@ -172,6 +173,9 @@ struct GGEN_API FGGenTranscriptSpan
 
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	double End = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Speaker;
 };
 
 /** The contents of a transcript output. Language is empty when no speech was heard. */

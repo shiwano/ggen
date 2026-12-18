@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -121,6 +121,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "minimax_music3/audio.generate": (),
     "moss_image/image.generate": (),
     "moss_soundeffect/audio.generate": (),
+    "moss_transcribe_diarize/audio.transcribe": ("audios",),
     "qwen3_asr/audio.transcribe": ("audios",),
     "qwen3_tts/audio.speech": ("audios",),
     "qwen3_tts:voicedesign/audio.speech": (),
@@ -1037,6 +1038,38 @@ class MossSoundeffectAudioGenerateResult(Result):
         return cast(Audio, self["audio"])
 
 
+class MossTranscribeDiarizeAudioTranscribeInputs(TypedDict):
+    """The inputs of "moss_transcribe_diarize/audio.transcribe"."""
+
+    audios: list[Media]
+
+
+class MossTranscribeDiarizeAudioTranscribeParams(TypedDict, total=False):
+    """The params of "moss_transcribe_diarize/audio.transcribe"; an absent key takes the default."""
+
+
+
+class MossTranscribeDiarizeAudioTranscribeComponents(TypedDict, total=False):
+    """The components of "moss_transcribe_diarize/audio.transcribe"; an absent key takes the default."""
+
+    model: Component
+
+
+class MossTranscribeDiarizeAudioTranscribeModel(TypedDict):
+    """The kind "moss_transcribe_diarize/audio.transcribe", with the components that replace its defaults."""
+
+    kind: Literal["moss_transcribe_diarize/audio.transcribe"]
+    components: NotRequired[MossTranscribeDiarizeAudioTranscribeComponents]
+
+
+class MossTranscribeDiarizeAudioTranscribeResult(Result):
+    """The result of "moss_transcribe_diarize/audio.transcribe"."""
+
+    @property
+    def transcript(self) -> Transcript:
+        return cast(Transcript, self["transcript"])
+
+
 class Qwen3AsrAudioTranscribeInputs(TypedDict):
     """The inputs of "qwen3_asr/audio.transcribe"."""
 
@@ -1591,7 +1624,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -1615,6 +1648,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "minimax_music3/audio.generate": (MinimaxMusic3AudioGenerateResult, ()),
     "moss_image/image.generate": (MossImageImageGenerateResult, ()),
     "moss_soundeffect/audio.generate": (MossSoundeffectAudioGenerateResult, ()),
+    "moss_transcribe_diarize/audio.transcribe": (MossTranscribeDiarizeAudioTranscribeResult, ()),
     "qwen3_asr/audio.transcribe": (Qwen3AsrAudioTranscribeResult, ()),
     "qwen3_tts/audio.speech": (Qwen3TtsAudioSpeechResult, ()),
     "qwen3_tts:voicedesign/audio.speech": (Qwen3TtsVoicedesignAudioSpeechResult, ()),
@@ -1728,6 +1762,9 @@ class SyncKinds:
 
     @overload
     def generate(self, kind: Literal["moss_soundeffect/audio.generate"], *, inputs: MossSoundeffectAudioGenerateInputs, params: MossSoundeffectAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossSoundeffectAudioGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, inputs: MossTranscribeDiarizeAudioTranscribeInputs, params: MossTranscribeDiarizeAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossTranscribeDiarizeAudioTranscribeResult: ...
 
     @overload
     def generate(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3AsrAudioTranscribeResult: ...
@@ -1896,6 +1933,9 @@ class SyncKinds:
     def submit(self, kind: Literal["moss_soundeffect/audio.generate"], *, inputs: MossSoundeffectAudioGenerateInputs, params: MossSoundeffectAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MossSoundeffectAudioGenerateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, inputs: MossTranscribeDiarizeAudioTranscribeInputs, params: MossTranscribeDiarizeAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MossTranscribeDiarizeAudioTranscribeResult]: ...
+
+    @overload
     def submit(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Qwen3AsrAudioTranscribeResult]: ...
 
     @overload
@@ -2023,6 +2063,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -2126,6 +2169,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2303,6 +2349,11 @@ __all__ = [
     "MossSoundeffectAudioGenerateModel",
     "MossSoundeffectAudioGenerateParams",
     "MossSoundeffectAudioGenerateResult",
+    "MossTranscribeDiarizeAudioTranscribeComponents",
+    "MossTranscribeDiarizeAudioTranscribeInputs",
+    "MossTranscribeDiarizeAudioTranscribeModel",
+    "MossTranscribeDiarizeAudioTranscribeParams",
+    "MossTranscribeDiarizeAudioTranscribeResult",
     "PathRef",
     "Qwen3AsrAudioTranscribeComponents",
     "Qwen3AsrAudioTranscribeInputs",
@@ -2484,6 +2535,9 @@ class AsyncKinds:
     async def generate(self, kind: Literal["moss_soundeffect/audio.generate"], *, inputs: MossSoundeffectAudioGenerateInputs, params: MossSoundeffectAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossSoundeffectAudioGenerateResult: ...
 
     @overload
+    async def generate(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, inputs: MossTranscribeDiarizeAudioTranscribeInputs, params: MossTranscribeDiarizeAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossTranscribeDiarizeAudioTranscribeResult: ...
+
+    @overload
     async def generate(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3AsrAudioTranscribeResult: ...
 
     @overload
@@ -2610,6 +2664,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

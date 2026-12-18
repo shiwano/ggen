@@ -30,7 +30,7 @@ const SCHEMA_TYPES: [(&str, &str, bool); 9] = [
     ("Transcript", "TranscriptContent", false),
 ];
 
-const DOCS: [(&str, &str); 13] = [
+const DOCS: [(&str, &str); 14] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -66,12 +66,16 @@ const DOCS: [(&str, &str); 13] = [
     ),
     (
         "Transcript.spans",
-        "The parts in order, each a word, a character or a tokenizer piece by the family and the \
-         language.",
+        "The parts in order, each a word, a character, a tokenizer piece or a speaker's turn by \
+         the family and the language.",
     ),
     (
         "TranscriptSpan",
         "A part of a transcript, timed in seconds from the start of the audio.",
+    ),
+    (
+        "TranscriptSpan.speaker",
+        "The speaker's label, `None` when the family does not tell speakers apart.",
     ),
 ];
 

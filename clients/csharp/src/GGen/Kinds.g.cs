@@ -278,7 +278,7 @@ public sealed partial record GGenTranscriptContent
     /// <summary>The language's code, null when no speech was heard or the family did not identify it.</summary>
     public string? Language { get; init; }
 
-    /// <summary>The transcript's parts in order, each a word, a character or a tokenizer piece by the family and the language.</summary>
+    /// <summary>The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.</summary>
     public IReadOnlyList<GGenTranscriptSpan> Spans { get; init; } = [];
 
     public string Text { get; init; } = "";
@@ -291,11 +291,14 @@ public sealed partial record GGenTranscriptContent
     };
 }
 
-/// <summary>A part of a transcript: a word, a character or a tokenizer piece.</summary>
+/// <summary>A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn.</summary>
 public sealed partial record GGenTranscriptSpan
 {
     /// <summary>Seconds from the start of the audio.</summary>
     public double End { get; init; }
+
+    /// <summary>The speaker's label, null when the family does not tell speakers apart.</summary>
+    public string? Speaker { get; init; }
 
     /// <summary>Seconds from the start of the audio.</summary>
     public double Start { get; init; }
@@ -305,6 +308,7 @@ public sealed partial record GGenTranscriptSpan
     internal static GGenTranscriptSpan Read(JsonElement e) => new()
     {
         End = Json.Double(e, "end"),
+        Speaker = Json.OptString(e, "speaker"),
         Start = Json.Double(e, "start"),
         Text = Json.String(e, "text"),
     };
@@ -326,6 +330,7 @@ internal static class MediaInputs
         "minimax_h3/video.generate" => ["images"],
         "minimax_h3:ref2va/video.generate" => ["audios", "guideAudios", "guideImages", "images", "videos"],
         "minimax_h3_image/image.edit" => ["images"],
+        "moss_transcribe_diarize/audio.transcribe" => ["audios"],
         "qwen3_asr/audio.transcribe" => ["audios"],
         "qwen3_tts/audio.speech" => ["audios"],
         "qwen_image_2_1/image.edit" => ["images"],
@@ -3949,6 +3954,122 @@ public sealed class MossSoundeffectAudioGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public MossSoundeffectAudioGenerate Request { get; }
+}
+
+/// <summary>A request of <c>moss_transcribe_diarize/audio.transcribe</c>.</summary>
+public sealed class MossTranscribeDiarizeAudioTranscribe : GGenRequest<MossTranscribeDiarizeAudioTranscribeResult>
+{
+    public MossTranscribeDiarizeAudioTranscribeInputs Inputs { get; set; } = new();
+
+    public MossTranscribeDiarizeAudioTranscribeParams Params { get; set; } = new();
+
+    public GGenTranscriptFormats Formats { get; set; } = new();
+
+    public MossTranscribeDiarizeAudioTranscribeComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "moss_transcribe_diarize/audio.transcribe");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MossTranscribeDiarizeAudioTranscribe Read(JsonElement e) => new()
+    {
+        Inputs = MossTranscribeDiarizeAudioTranscribeInputs.Read(Json.Get(e, "inputs")),
+        Params = MossTranscribeDiarizeAudioTranscribeParams.Read(Json.Get(e, "params")),
+        Formats = GGenTranscriptFormats.Read(Json.Get(e, "formats")),
+        Components = MossTranscribeDiarizeAudioTranscribeComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override MossTranscribeDiarizeAudioTranscribeResult Decode(GGenRawResult result) => new(
+        result.Take<GGenTranscript>("transcript"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>moss_transcribe_diarize/audio.transcribe</c>.</summary>
+public sealed class MossTranscribeDiarizeAudioTranscribeInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static MossTranscribeDiarizeAudioTranscribeInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>moss_transcribe_diarize/audio.transcribe</c>; <c>null</c> takes the default.</summary>
+public sealed class MossTranscribeDiarizeAudioTranscribeParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static MossTranscribeDiarizeAudioTranscribeParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>moss_transcribe_diarize/audio.transcribe</c>; <c>null</c> takes the default.</summary>
+public sealed class MossTranscribeDiarizeAudioTranscribeComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MossTranscribeDiarizeAudioTranscribeComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>moss_transcribe_diarize/audio.transcribe</c>.</summary>
+public sealed class MossTranscribeDiarizeAudioTranscribeResult
+{
+    internal MossTranscribeDiarizeAudioTranscribeResult(GGenTranscript transcript, MossTranscribeDiarizeAudioTranscribe request)
+    {
+        Transcript = transcript;
+        Request = request;
+    }
+
+    public GGenTranscript Transcript { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public MossTranscribeDiarizeAudioTranscribe Request { get; }
 }
 
 /// <summary>A request of <c>qwen3_asr/audio.transcribe</c>.</summary>

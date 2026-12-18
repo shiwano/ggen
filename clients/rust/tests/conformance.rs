@@ -198,7 +198,7 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
                     let view = json!({
                         "text": t.text, "language": t.language,
                         "spans": t.spans.iter().map(|s| json!({
-                            "text": s.text, "start": s.start, "end": s.end,
+                            "text": s.text, "start": s.start, "end": s.end, "speaker": s.speaker,
                         })).collect::<Vec<_>>(),
                     });
                     contains(&mut failures, "transcript", &view, &expect["transcript"]);

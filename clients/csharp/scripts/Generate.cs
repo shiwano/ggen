@@ -44,7 +44,7 @@ static class Generator
         ("VideoInput", "GGenVideoInput", true,
             "A WebM file (<see cref=\"File\"/>), or <see cref=\"Frames\"/> with their frame rate and an optional audio track."),
         ("Transcript", "GGenTranscriptContent", false, "The contents of a <see cref=\"GGenTranscript\"/>."),
-        ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character or a tokenizer piece."),
+        ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn."),
     ];
 
     /// <summary>The property that holds a <c>oneOf</c> branch that is a <c>$ref</c>, by the schema it refers to.</summary>

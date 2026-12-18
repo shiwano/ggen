@@ -57,13 +57,16 @@ Transcript Output::read_transcript() const {
 }
 
 void to_json(json& j, const TranscriptSpan& span) {
-  j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}};
+  j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
+  if (span.speaker) j["speaker"] = *span.speaker;
 }
 
 void from_json(const json& j, TranscriptSpan& span) {
   span.text = j.at("text").get<std::string>();
   span.start = j.at("start").get<double>();
   span.end = j.at("end").get<double>();
+  const auto& speaker = j.at("speaker");
+  span.speaker = speaker.is_null() ? std::nullopt : std::optional(speaker.get<std::string>());
 }
 
 void to_json(json& j, const Transcript& transcript) {

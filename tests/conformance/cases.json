@@ -169,12 +169,52 @@
             {
               "text": "Good",
               "start": 0,
-              "end": 0.4
+              "end": 0.4,
+              "speaker": null
             },
             {
               "text": "morning.",
               "start": 0.4,
-              "end": 1
+              "end": 1,
+              "speaker": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "diarized transcript",
+      "kind": "moss_transcribe_diarize/audio.transcribe",
+      "inputs": {
+        "audios": [
+          {
+            "$media": "voice.wav"
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "transcript": {
+            "type": "transcript",
+            "mediaType": "application/json"
+          }
+        },
+        "transcript": {
+          "text": "Good morning.",
+          "language": "en",
+          "spans": [
+            {
+              "text": "Good",
+              "start": 0,
+              "end": 0.4,
+              "speaker": "S01"
+            },
+            {
+              "text": "morning.",
+              "start": 0.4,
+              "end": 1,
+              "speaker": "S02"
             }
           ]
         }

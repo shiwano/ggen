@@ -107,14 +107,17 @@ public final class Generate {
               doc("language", "the language's code, or null when no speech was heard"),
               doc(
                   "spans",
-                  "the parts in order, each a word, a character or a tokenizer piece by the family"
-                      + " and the language")),
+                  "the parts in order, each a word, a character, a tokenizer piece or a speaker's"
+                      + " turn by the family and the language")),
           "TranscriptSpan",
           List.of(
               doc("A part of a {@link GGenTranscriptContent}."),
               doc("text", "the text"),
               doc("start", "the start in seconds from the start of the audio"),
-              doc("end", "the end in seconds from the start of the audio")),
+              doc("end", "the end in seconds from the start of the audio"),
+              doc(
+                  "speaker",
+                  "the speaker's label, or null when the family does not tell speakers apart")),
           "VideoInput",
           List.of(
               doc(

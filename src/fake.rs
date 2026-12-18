@@ -122,12 +122,20 @@ impl Session for FakeSession {
                     );
                 }
                 "transcript" => {
+                    let speakers = if request["kind"]
+                        .as_str()
+                        .is_some_and(|k| k.starts_with("moss_transcribe_diarize/"))
+                    {
+                        [json!("S01"), json!("S02")]
+                    } else {
+                        [Value::Null, Value::Null]
+                    };
                     let spans = if params["timestamps"] == false {
                         json!([])
                     } else {
                         json!([
-                            {"text": "Good", "start": 0.0, "end": 0.4},
-                            {"text": "morning.", "start": 0.4, "end": 1.0},
+                            {"text": "Good", "start": 0.0, "end": 0.4, "speaker": speakers[0]},
+                            {"text": "morning.", "start": 0.4, "end": 1.0, "speaker": speakers[1]},
                         ])
                     };
                     artifacts.push(out.transcript(&json!({

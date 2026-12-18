@@ -124,14 +124,16 @@ class GGen
 
   class Transcript < Output
     # `start` and `end` are in seconds.
-    Span = Data.define(:text, :start, :end)
+    Span = Data.define(:text, :start, :end, :speaker)
     # `language` is nil when no speech was heard.
     Content = Data.define(:text, :language, :spans)
 
     # The transcript the file holds.
     def read
       content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
-      spans = content[:spans].map { |span| Span.new(text: span[:text], start: span[:start], end: span[:end]) }
+      spans = content[:spans].map do |span|
+        Span.new(text: span[:text], start: span[:start], end: span[:end], speaker: span[:speaker])
+      end
       Content.new(text: content[:text], language: content[:language], spans: spans)
     end
   end

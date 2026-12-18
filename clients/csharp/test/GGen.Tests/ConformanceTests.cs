@@ -246,7 +246,7 @@ public class ConformanceTests
     {
         ["text"] = t.Text,
         ["language"] = t.Language,
-        ["spans"] = new JsonArray([.. t.Spans.Select(s => new JsonObject { ["text"] = s.Text, ["start"] = s.Start, ["end"] = s.End })]),
+        ["spans"] = new JsonArray([.. t.Spans.Select(s => new JsonObject { ["text"] = s.Text, ["start"] = s.Start, ["end"] = s.End, ["speaker"] = s.Speaker })]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

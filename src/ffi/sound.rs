@@ -206,6 +206,9 @@ impl AudioSession {
             "fish_drama3" => include_str!("../../engines/audio.cpp/model_specs/fish_drama3.json"),
             "qwen3_asr" => include_str!("../../engines/audio.cpp/model_specs/qwen3_asr.json"),
             "cohere_asr2" => include_str!("../../engines/audio.cpp/model_specs/cohere_asr2.json"),
+            "moss_transcribe_diarize" => {
+                include_str!("../../engines/audio.cpp/model_specs/moss_transcribe_diarize.json")
+            }
             "bs_roformer" => include_str!("../../engines/audio.cpp/model_specs/bs_roformer.json"),
             "stable_audio" => include_str!("../../engines/audio.cpp/model_specs/stable_audio.json"),
             "zonos2" => include_str!("../../engines/audio.cpp/model_specs/zonos2.json"),
@@ -237,7 +240,7 @@ impl AudioSession {
         let task = match family {
             "zonos2" => c"clon",
             "fish_drama3" | "qwen3_tts" | "zonos3" | "voxcpm2" | "irodori_tts" => c"tts",
-            "qwen3_asr" | "cohere_asr2" => c"asr",
+            "qwen3_asr" | "cohere_asr2" | "moss_transcribe_diarize" => c"asr",
             "bs_roformer" => c"sep",
             _ => c"gen",
         };
@@ -396,9 +399,12 @@ impl AudioSession {
                 },
             )?;
         }
+        let diarize = body["family"] == "moss_transcribe_diarize";
         let timestamps =
             params["timestamps"] == true && (!qwen3 || body["components"]["aligner"].is_object());
-        req.option("return_timestamps", &timestamps.to_string())?;
+        if !diarize {
+            req.option("return_timestamps", &timestamps.to_string())?;
+        }
         if qwen3 {
             req.option("audio_chunk_mode", "fixed")?;
         }
@@ -412,6 +418,9 @@ impl AudioSession {
             return Err(Error::cancelled());
         }
         let result = self.run(&req)?;
+        if diarize {
+            return diarized(&result, rate);
+        }
         let (mut text, mut language) = (ptr::null(), ptr::null());
         let status = unsafe { audiocpp_result_text(result.0, &mut text, &mut language) };
         if status != audiocpp_status_AUDIOCPP_ERR_NOT_AVAILABLE {
@@ -459,6 +468,7 @@ impl AudioSession {
                     "text": word.trim(),
                     "start": seconds(start, rate),
                     "end": seconds(end, rate),
+                    "speaker": null,
                 }));
             }
         }
@@ -673,6 +683,44 @@ impl Session for AudioSession {
             .map_err(|e| Error::internal(e.to_string()))?,
         ])
     }
+}
+
+fn diarized(result: &Output, rate: u32) -> Result<Vec<Artifact>, Error> {
+    let mut spans = Vec::new();
+    let mut lines = Vec::new();
+    for i in 0..unsafe { audiocpp_result_speaker_turn_count(result.0) } {
+        let (mut start, mut end, mut speaker, mut text) = (0, 0, ptr::null(), ptr::null());
+        check(unsafe {
+            audiocpp_result_speaker_turn(
+                result.0,
+                i,
+                &mut start,
+                &mut end,
+                &mut speaker,
+                ptr::null_mut(),
+                &mut text,
+            )
+        })?;
+        if text.is_null() || speaker.is_null() {
+            return Err(Error::internal("speaker turn without text or speaker"));
+        }
+        let text = unsafe { CStr::from_ptr(text) }.to_string_lossy();
+        let text = text.trim();
+        lines.push(text.to_owned());
+        spans.push(serde_json::json!({
+            "text": text,
+            "start": seconds(start, rate),
+            "end": seconds(end, rate),
+            "speaker": unsafe { CStr::from_ptr(speaker) }.to_string_lossy(),
+        }));
+    }
+    let transcript =
+        serde_json::json!({"text": lines.join("\n"), "language": null, "spans": spans});
+    Ok(vec![
+        OutputWriter::new()
+            .map_err(|e| Error::internal(e.to_string()))?
+            .transcript(&transcript)?,
+    ])
 }
 
 fn audio_parts<'a>(

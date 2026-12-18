@@ -81,9 +81,10 @@ type TranscriptContent struct {
 
 // TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.
 type TranscriptSpan struct {
-	End   float64 `json:"end"`
-	Start float64 `json:"start"`
-	Text  string  `json:"text"`
+	End     float64 `json:"end"`
+	Speaker *string `json:"speaker"`
+	Start   float64 `json:"start"`
+	Text    string  `json:"text"`
 }
 
 // VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload
@@ -98,39 +99,40 @@ type VideoInput struct {
 
 // The input keys of each kind that hold files.
 var mediaInputs = map[string][]string{
-	"ace_step/audio.generate":            {},
-	"anima/image.generate":               {},
-	"bs_roformer/audio.separate":         {"audios"},
-	"cohere_asr2/audio.transcribe":       {"audios"},
-	"fibo2/image.edit":                   {"images"},
-	"fibo2/image.generate":               {},
-	"fish_drama3/audio.speech":           {"audios"},
-	"flux3/image.edit":                   {"images"},
-	"flux3/image.generate":               {},
-	"ideogram4/image.generate":           {},
-	"irodori_tts/audio.speech":           {"audios"},
-	"kandinsky_imagesr/image.upscale":    {"images"},
-	"krea2/image.generate":               {},
-	"ltx2/video.generate":                {"images"},
-	"minimax_h3/video.generate":          {"images"},
-	"minimax_h3:ref2va/video.generate":   {"audios", "guideAudios", "guideImages", "images", "videos"},
-	"minimax_h3_image/image.edit":        {"images"},
-	"minimax_music3/audio.generate":      {},
-	"moss_image/image.generate":          {},
-	"moss_soundeffect/audio.generate":    {},
-	"qwen3_asr/audio.transcribe":         {"audios"},
-	"qwen3_tts/audio.speech":             {"audios"},
-	"qwen3_tts:voicedesign/audio.speech": {},
-	"qwen_image_2_1/image.edit":          {"images"},
-	"qwen_image_2_1/image.generate":      {},
-	"relay_vsr/video.upscale":            {"videos"},
-	"seedvr2/video.upscale":              {"videos"},
-	"stable_audio/audio.generate":        {},
-	"voxcpm2/audio.speech":               {"audios"},
-	"yue2/audio.generate":                {},
-	"z_image/image.generate":             {},
-	"zonos2/audio.speech":                {"audios"},
-	"zonos3/audio.speech":                {"audios"},
+	"ace_step/audio.generate":                  {},
+	"anima/image.generate":                     {},
+	"bs_roformer/audio.separate":               {"audios"},
+	"cohere_asr2/audio.transcribe":             {"audios"},
+	"fibo2/image.edit":                         {"images"},
+	"fibo2/image.generate":                     {},
+	"fish_drama3/audio.speech":                 {"audios"},
+	"flux3/image.edit":                         {"images"},
+	"flux3/image.generate":                     {},
+	"ideogram4/image.generate":                 {},
+	"irodori_tts/audio.speech":                 {"audios"},
+	"kandinsky_imagesr/image.upscale":          {"images"},
+	"krea2/image.generate":                     {},
+	"ltx2/video.generate":                      {"images"},
+	"minimax_h3/video.generate":                {"images"},
+	"minimax_h3:ref2va/video.generate":         {"audios", "guideAudios", "guideImages", "images", "videos"},
+	"minimax_h3_image/image.edit":              {"images"},
+	"minimax_music3/audio.generate":            {},
+	"moss_image/image.generate":                {},
+	"moss_soundeffect/audio.generate":          {},
+	"moss_transcribe_diarize/audio.transcribe": {"audios"},
+	"qwen3_asr/audio.transcribe":               {"audios"},
+	"qwen3_tts/audio.speech":                   {"audios"},
+	"qwen3_tts:voicedesign/audio.speech":       {},
+	"qwen_image_2_1/image.edit":                {"images"},
+	"qwen_image_2_1/image.generate":            {},
+	"relay_vsr/video.upscale":                  {"videos"},
+	"seedvr2/video.upscale":                    {"videos"},
+	"stable_audio/audio.generate":              {},
+	"voxcpm2/audio.speech":                     {"audios"},
+	"yue2/audio.generate":                      {},
+	"z_image/image.generate":                   {},
+	"zonos2/audio.speech":                      {"audios"},
+	"zonos3/audio.speech":                      {"audios"},
 }
 
 // AceStepAudioGenerate is a request of "ace_step/audio.generate".
@@ -1185,6 +1187,52 @@ func (MossSoundeffectAudioGenerate) newResult(r *Result) (*MossSoundeffectAudioG
 		return nil, err
 	}
 	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// MossTranscribeDiarizeAudioTranscribe is a request of "moss_transcribe_diarize/audio.transcribe".
+type MossTranscribeDiarizeAudioTranscribe struct {
+	Inputs     MossTranscribeDiarizeAudioTranscribeInputs     `json:"inputs"`
+	Params     MossTranscribeDiarizeAudioTranscribeParams     `json:"params"`
+	Formats    TranscriptFormats                              `json:"formats,omitzero"`
+	Components MossTranscribeDiarizeAudioTranscribeComponents `json:"components,omitzero"`
+}
+
+// MossTranscribeDiarizeAudioTranscribeInputs are the inputs of "moss_transcribe_diarize/audio.transcribe".
+type MossTranscribeDiarizeAudioTranscribeInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// MossTranscribeDiarizeAudioTranscribeParams are the params of "moss_transcribe_diarize/audio.transcribe"; nil takes the default.
+type MossTranscribeDiarizeAudioTranscribeParams struct {
+}
+
+// MossTranscribeDiarizeAudioTranscribeComponents are the components of "moss_transcribe_diarize/audio.transcribe"; nil takes the default.
+type MossTranscribeDiarizeAudioTranscribeComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// MossTranscribeDiarizeAudioTranscribeResult is the result of "moss_transcribe_diarize/audio.transcribe".
+type MossTranscribeDiarizeAudioTranscribeResult struct {
+	Transcript *Transcript
+	// Request is the request as run, with defaults and the seed filled in.
+	Request MossTranscribeDiarizeAudioTranscribe
+}
+
+func (MossTranscribeDiarizeAudioTranscribe) kind() string {
+	return "moss_transcribe_diarize/audio.transcribe"
+}
+
+func (r MossTranscribeDiarizeAudioTranscribe) encode() (json.RawMessage, error) {
+	return withKind(r.kind(), r)
+}
+
+func (MossTranscribeDiarizeAudioTranscribe) newResult(r *Result) (*MossTranscribeDiarizeAudioTranscribeResult, error) {
+	result := &MossTranscribeDiarizeAudioTranscribeResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
 	return result, nil
 }
 

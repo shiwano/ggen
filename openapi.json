@@ -754,6 +754,7 @@
               "minimax_music3/audio.generate",
               "moss_image/image.generate",
               "moss_soundeffect/audio.generate",
+              "moss_transcribe_diarize/audio.transcribe",
               "qwen3_asr/audio.transcribe",
               "qwen3_tts/audio.speech",
               "qwen3_tts:voicedesign/audio.speech",
@@ -2144,6 +2145,7 @@
             "minimax_music3/audio.generate": "#/components/schemas/MinimaxMusic3AudioGenerateRequest",
             "moss_image/image.generate": "#/components/schemas/MossImageImageGenerateRequest",
             "moss_soundeffect/audio.generate": "#/components/schemas/MossSoundeffectAudioGenerateRequest",
+            "moss_transcribe_diarize/audio.transcribe": "#/components/schemas/MossTranscribeDiarizeAudioTranscribeRequest",
             "qwen3_asr/audio.transcribe": "#/components/schemas/Qwen3AsrAudioTranscribeRequest",
             "qwen3_tts/audio.speech": "#/components/schemas/Qwen3TtsAudioSpeechRequest",
             "qwen3_tts:voicedesign/audio.speech": "#/components/schemas/Qwen3TtsVoicedesignAudioSpeechRequest",
@@ -2256,6 +2258,9 @@
           },
           {
             "$ref": "#/components/schemas/CohereAsr2AudioTranscribeRequest"
+          },
+          {
+            "$ref": "#/components/schemas/MossTranscribeDiarizeAudioTranscribeRequest"
           },
           {
             "$ref": "#/components/schemas/BsRoformerAudioSeparateRequest"
@@ -4046,6 +4051,84 @@
           "audio": {
             "required": true,
             "type": "audio"
+          }
+        }
+      },
+      "MossTranscribeDiarizeAudioTranscribeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf",
+                  "sha256": "93eea5865615e270b827752945f2dfd0f522ed673f4f551675e9013170173679",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "transcript": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "moss_transcribe_diarize/audio.transcribe"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "transcript": {
+            "required": true,
+            "type": "transcript"
           }
         }
       },
@@ -5962,7 +6045,7 @@
             ]
           },
           "spans": {
-            "description": "The transcript's parts in order, each a word, a character or a tokenizer piece by the family and the language.",
+            "description": "The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.",
             "items": {
               "$ref": "#/components/schemas/TranscriptSpan"
             },
@@ -6024,6 +6107,13 @@
             "description": "Seconds from the start of the audio.",
             "type": "number"
           },
+          "speaker": {
+            "description": "The speaker's label, null when the family does not tell speakers apart.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "start": {
             "description": "Seconds from the start of the audio.",
             "type": "number"
@@ -6035,7 +6125,8 @@
         "required": [
           "text",
           "start",
-          "end"
+          "end",
+          "speaker"
         ],
         "type": "object"
       },

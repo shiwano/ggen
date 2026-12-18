@@ -1287,7 +1287,7 @@
           },
           "spans": {
             "type": "array",
-            "description": "The transcript's parts in order, each a word, a character or a tokenizer piece by the family and the language.",
+            "description": "The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.",
             "items": {
               "$ref": "#/components/schemas/TranscriptSpan"
             }
@@ -1299,7 +1299,8 @@
         "required": [
           "text",
           "start",
-          "end"
+          "end",
+          "speaker"
         ],
         "properties": {
           "text": {
@@ -1312,6 +1313,13 @@
           "end": {
             "type": "number",
             "description": "Seconds from the start of the audio."
+          },
+          "speaker": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The speaker's label, null when the family does not tell speakers apart."
           }
         }
       },

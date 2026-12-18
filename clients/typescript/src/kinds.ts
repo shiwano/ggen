@@ -117,6 +117,11 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
+  "moss_transcribe_diarize/audio.transcribe": {
+    request: S["MossTranscribeDiarizeAudioTranscribeRequest"];
+    outputs: { transcript: GGenTranscript };
+    formatOutputs: {};
+  };
   "qwen3_asr/audio.transcribe": {
     request: S["Qwen3AsrAudioTranscribeRequest"];
     outputs: { transcript: GGenTranscript };
@@ -213,6 +218,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "minimax_music3/audio.generate": [],
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],
+  "moss_transcribe_diarize/audio.transcribe": ["audios"],
   "qwen3_asr/audio.transcribe": ["audios"],
   "qwen3_tts/audio.speech": ["audios"],
   "qwen3_tts:voicedesign/audio.speech": [],

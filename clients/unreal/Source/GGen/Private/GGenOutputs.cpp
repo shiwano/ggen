@@ -176,6 +176,7 @@ FGGenTranscript UGGenOutputs::ToTranscript(const FGGenOutput& Transcript, FGGenE
 			Added.Text = FromUtf8(Span.text);
 			Added.Start = Span.start;
 			Added.End = Span.end;
+			Added.Speaker = FromUtf8(Span.speaker.value_or(std::string()));
 			Result.Spans.Add(MoveTemp(Added));
 		}
 		return Result;

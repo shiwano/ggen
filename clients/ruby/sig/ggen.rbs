@@ -287,8 +287,9 @@ class GGen
       attr_reader text: String
       attr_reader start: Numeric
       attr_reader `end`: Numeric
+      attr_reader speaker: String?
 
-      def self.new: (text: String, start: Numeric, end: Numeric) -> instance
+      def self.new: (text: String, start: Numeric, end: Numeric, speaker: String?) -> instance
     end
 
     class Content < Data

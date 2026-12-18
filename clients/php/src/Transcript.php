@@ -27,6 +27,7 @@ final class Transcript extends Output
                     \is_array($span) ? Json::string($span, 'text') : '',
                     \is_array($span) ? Json::float($span, 'start') ?? 0.0 : 0.0,
                     \is_array($span) ? Json::float($span, 'end') ?? 0.0 : 0.0,
+                    \is_array($span) && \is_string($span['speaker'] ?? null) ? $span['speaker'] : null,
                 ),
                 $spans,
             )),

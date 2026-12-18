@@ -31,6 +31,7 @@ final class Kinds {
           Map.entry("minimax_music3/audio.generate", List.of()),
           Map.entry("moss_image/image.generate", List.of()),
           Map.entry("moss_soundeffect/audio.generate", List.of()),
+          Map.entry("moss_transcribe_diarize/audio.transcribe", List.of("audios")),
           Map.entry("qwen3_asr/audio.transcribe", List.of("audios")),
           Map.entry("qwen3_tts/audio.speech", List.of("audios")),
           Map.entry("qwen3_tts:voicedesign/audio.speech", List.of()),

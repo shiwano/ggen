@@ -142,12 +142,14 @@ class Video(Output):
 
 @dataclass(frozen=True)
 class TranscriptSpan:
-    """A part of a transcript: a word, a character or a tokenizer piece by the family and the language.
-    `start` and `end` are seconds from the start of the audio."""
+    """A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn by the family
+    and the language. `start` and `end` are seconds from the start of the audio; `speaker` is None when
+    the family does not tell speakers apart."""
 
     text: str
     start: float
     end: float
+    speaker: str | None
 
 
 @dataclass(frozen=True)
@@ -169,7 +171,10 @@ class Transcript(Output):
         return TranscriptContent(
             text=data["text"],
             language=data["language"],
-            spans=[TranscriptSpan(text=s["text"], start=s["start"], end=s["end"]) for s in data["spans"]],
+            spans=[
+                TranscriptSpan(text=s["text"], start=s["start"], end=s["end"], speaker=s["speaker"])
+                for s in data["spans"]
+            ],
         )
 
     async def parse_async(self) -> TranscriptContent:

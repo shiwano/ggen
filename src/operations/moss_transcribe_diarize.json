@@ -1,0 +1,33 @@
+{
+  "family": "moss_transcribe_diarize",
+  "operation": "audio.transcribe",
+  "homepage": "https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize",
+  "components": {
+    "model": {
+      "packageFile": "moss-transcribe-diarize-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf",
+        "sha256": "93eea5865615e270b827752945f2dfd0f522ed673f4f551675e9013170173679"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {},
+  "outputs": {
+    "transcript": {
+      "type": "transcript"
+    }
+  }
+}
