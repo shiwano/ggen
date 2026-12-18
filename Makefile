@@ -7,8 +7,6 @@ BASE ?= main
 CASES ?=
 MODEL_DIR ?= $(CURDIR)/models
 AB_BASE = target/ab-base
-ENGINE_DIR = engines/$(if $(filter sd.cpp,$(ENGINE)),stable-diffusion.cpp,$(ENGINE))
-ENGINE_REPO = $(notdir $(patsubst %/,%,$(dir $(URL:.git=))))/$(notdir $(URL:.git=))
 MARKDOWN = $(shell git ls-files --cached --others --exclude-standard '*.md' ':!:licenses' ':!:clients/typescript')
 CONTAINER ?= $(if $(shell command -v docker),docker,podman)
 OXFMT = clients/typescript/node_modules/.bin/oxfmt -c clients/typescript/.oxfmtrc.json
@@ -62,15 +60,7 @@ ab:
 		$(if $(RESERVE_MIB),--reserve-mib "$(RESERVE_MIB)") --out tests/models/out
 
 engine:
-	$(if $(filter sd.cpp audio.cpp,$(ENGINE)),,$(error ENGINE must be sd.cpp or audio.cpp))
-	$(if $(REF),,$(error REF is required))
-	$(if $(filter audio.cpp,$(ENGINE)),git diff --quiet HEAD -- build.rs)
-	$(if $(URL),git submodule set-url $(ENGINE_DIR) $(URL))
-	git -C $(ENGINE_DIR) fetch --tags
-	git -C $(ENGINE_DIR) checkout $(REF)
-	git -C $(ENGINE_DIR) submodule update --init --recursive
-	$(if $(filter audio.cpp,$(ENGINE)),sed -i.bak "s:-DAUDIOCPP_VERSION=[^\"]*:-DAUDIOCPP_VERSION=$$(git -C $(ENGINE_DIR) describe --tags --match 'v*' --always):" build.rs && rm build.rs.bak)
-	git commit $(ENGINE_DIR) $(if $(URL),.gitmodules) $(if $(filter audio.cpp,$(ENGINE)),build.rs) -m "engine: $(if $(URL),Switch $(ENGINE) to $(ENGINE_REPO) at,Update $(ENGINE) to) $(REF)"
+	python3 scripts/engine.py --engine "$(ENGINE)" --ref "$(REF)" $(if $(URL),--url "$(URL)")
 
 clean:
 	cargo clean
