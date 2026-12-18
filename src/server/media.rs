@@ -207,6 +207,24 @@ pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
+pub(super) fn check_audio_length(request: &Value) -> Result<(), Error> {
+    let family = request["family"].as_str().unwrap_or("");
+    let Some(min) = crate::operations::rules::min_audio_seconds(family) else {
+        return Ok(());
+    };
+    let Some(path) = request["inputs"]["audios"][0].as_str() else {
+        return Ok(());
+    };
+    let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
+    if f64::from(reader.duration()) < min * f64::from(reader.spec().sample_rate) {
+        return Err(
+            Error::invalid(format!("must be at least {} ms long", min * 1000.))
+                .at("inputs.audios[0]"),
+        );
+    }
+    Ok(())
+}
+
 pub(super) fn resolve(
     request: &mut Value,
     definitions: &Value,

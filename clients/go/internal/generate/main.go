@@ -57,23 +57,28 @@ var initialisms = map[string]string{
 var componentTypes = map[string]string{
 	"Health": "Health", "HealthDevice": "HealthDevice", "LoadedSession": "LoadedSession", "LogRecord": "LogRecord",
 	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
+	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
 var docs = map[string]string{
-	"Health":                "Health is the state of the server.",
-	"Health.device":         "Device is the Index of the device in Devices that runs jobs.",
-	"Health.loaded":         "Loaded is the loaded model, or nil.",
-	"HealthDevice":          "HealthDevice is a device of the session's backend. Memory is in bytes.",
-	"LoadedSession":         "LoadedSession is the model configuration a session holds.",
-	"LoadedSession.variant": "Variant is empty for the family's default variant.",
-	"LogRecord":             "LogRecord is one line of a job log.",
-	"Media":                 "Media is an input file: Path in a request. The request of a result has Upload, the uploaded\ncontent the session ran with, in its place.",
-	"GuideMedia":            "GuideMedia is an input file placed at a frame.",
-	"VideoInput":            "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
+	"Health":                     "Health is the state of the server.",
+	"Health.device":              "Device is the Index of the device in Devices that runs jobs.",
+	"Health.loaded":              "Loaded is the loaded model, or nil.",
+	"HealthDevice":               "HealthDevice is a device of the session's backend. Memory is in bytes.",
+	"LoadedSession":              "LoadedSession is the model configuration a session holds.",
+	"LoadedSession.variant":      "Variant is empty for the family's default variant.",
+	"LogRecord":                  "LogRecord is one line of a job log.",
+	"Media":                      "Media is an input file: Path in a request. The request of a result has Upload, the uploaded\ncontent the session ran with, in its place.",
+	"GuideMedia":                 "GuideMedia is an input file placed at a frame.",
+	"TranscriptContent":          "TranscriptContent is the contents of a Transcript.",
+	"TranscriptContent.language": "Language is the language's code, or nil when no speech was heard.",
+	"TranscriptContent.spans":    "Spans are the parts in order: words, characters or tokenizer pieces by family and language.",
+	"TranscriptSpan":             "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
+	"VideoInput":                 "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
 }
 
-var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video"}
+var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript"}
 
 func main() {
 	root := filepath.Join("..", "..")
@@ -310,6 +315,12 @@ func componentFieldType(schemas map[string]*schema, path string, s *schema) (str
 		goType, _ := componentFieldType(schemas, path, s.OneOf[1])
 		return "*" + goType, true
 	}
+	var types []string
+	if json.Unmarshal(s.Type, &types) == nil && len(types) == 2 && types[1] == "null" {
+		typ, _ := json.Marshal(types[0])
+		goType, _ := componentFieldType(schemas, path, &schema{Type: typ})
+		return "*" + goType, true
+	}
 	var typ string
 	_ = json.Unmarshal(s.Type, &typ)
 	if typ == "array" {
@@ -329,6 +340,8 @@ func formatsType(kind string, s *schema) string {
 		return "AudioFormats"
 	case slices.Equal(keys, []string{"image"}):
 		return "ImageFormats"
+	case slices.Equal(keys, []string{"transcript"}):
+		return "TranscriptFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""
@@ -355,7 +368,8 @@ func goName(key, sep string) string {
 		if initialism, ok := initialisms[lower]; ok {
 			name.WriteString(initialism)
 		} else {
-			name.WriteString(strings.ToUpper(lower[:1]) + lower[1:])
+			name.WriteString(strings.ToUpper(lower[:1]))
+			name.WriteString(lower[1:])
 		}
 	}
 	return name.String()

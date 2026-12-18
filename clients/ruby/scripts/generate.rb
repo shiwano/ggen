@@ -4,7 +4,8 @@ require "json"
 
 root = File.expand_path("../../..", __dir__)
 schemas = JSON.parse(File.read(File.join(root, "openapi.json")))["components"]["schemas"]
-CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video" => "Video" }.freeze
+CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video" => "Video",
+            "transcript" => "Transcript" }.freeze
 JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
 STRING_KEYS = "Hash[String, json]"
 REFS = {

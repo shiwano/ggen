@@ -19,6 +19,58 @@ static ZONOS3_TEXTNORM: LazyLock<Normalizer> = LazyLock::new(|| {
     ])
 });
 
+const QWEN3_ASR_LANGUAGES: [(&str, &str); 30] = [
+    ("ar", "Arabic"),
+    ("cs", "Czech"),
+    ("da", "Danish"),
+    ("de", "German"),
+    ("el", "Greek"),
+    ("en", "English"),
+    ("es", "Spanish"),
+    ("fa", "Persian"),
+    ("fi", "Finnish"),
+    ("fil", "Filipino"),
+    ("fr", "French"),
+    ("hi", "Hindi"),
+    ("hu", "Hungarian"),
+    ("id", "Indonesian"),
+    ("it", "Italian"),
+    ("ja", "Japanese"),
+    ("ko", "Korean"),
+    ("mk", "Macedonian"),
+    ("ms", "Malay"),
+    ("nl", "Dutch"),
+    ("pl", "Polish"),
+    ("pt", "Portuguese"),
+    ("ro", "Romanian"),
+    ("ru", "Russian"),
+    ("sv", "Swedish"),
+    ("th", "Thai"),
+    ("tr", "Turkish"),
+    ("vi", "Vietnamese"),
+    ("yue", "Cantonese"),
+    ("zh", "Chinese"),
+];
+
+fn qwen3_asr_language(code: &str) -> Result<&'static str, Error> {
+    QWEN3_ASR_LANGUAGES
+        .iter()
+        .find(|(c, _)| *c == code)
+        .map(|(_, label)| *label)
+        .ok_or_else(|| Error::internal("unknown Qwen3-ASR language"))
+}
+
+fn qwen3_asr_code(label: &str) -> Option<&'static str> {
+    QWEN3_ASR_LANGUAGES
+        .iter()
+        .find(|(_, l)| l.eq_ignore_ascii_case(label))
+        .map(|(code, _)| *code)
+}
+
+fn seconds(sample: i64, rate: u32) -> f64 {
+    (sample as f64 / f64::from(rate) * 1000.).round() / 1000.
+}
+
 fn zonos3_text(text: &str, language: &str) -> String {
     let grammar = match language {
         "en_us" | "en_gb" => "en",
@@ -65,6 +117,30 @@ impl Drop for Request {
         unsafe { audiocpp_request_free(self.0) }
     }
 }
+struct SessionOptions(*mut audiocpp_options);
+impl Drop for SessionOptions {
+    fn drop(&mut self) {
+        unsafe { audiocpp_options_free(self.0) }
+    }
+}
+impl SessionOptions {
+    fn new(options: &[(&str, std::path::PathBuf)]) -> Result<Self, Error> {
+        let created = Self(unsafe { audiocpp_options_create() });
+        if created.0.is_null() {
+            return Err(Error::out_of_memory("options allocation failed"));
+        }
+        for (key, path) in options {
+            let key = string(key)?;
+            let value = string(
+                path.to_str()
+                    .ok_or_else(|| Error::internal("invalid option path"))?,
+            )?;
+            check(unsafe { audiocpp_options_set(created.0, key.as_ptr(), value.as_ptr()) })?;
+        }
+        Ok(created)
+    }
+}
+
 struct Output(*mut audiocpp_result);
 impl Drop for Output {
     fn drop(&mut self) {
@@ -81,7 +157,7 @@ impl AudioSession {
     ) -> Result<Self, Error> {
         let package = tempfile::tempdir().map_err(|e| Error::internal(e.to_string()))?;
         if family == "fish_drama3" {
-            return Self::open(family, &paths["model"], package, backend);
+            return Self::open(family, &paths["model"], package, backend, &[]);
         }
         for (key, definition) in layout {
             let Some(file) = definition["packageFile"].as_str() else {
@@ -112,7 +188,11 @@ impl AudioSession {
         } else {
             main
         };
-        Self::open(family, path.as_path(), package, backend)
+        let mut options = Vec::new();
+        if let Some(aligner) = paths.get("aligner") {
+            options.push(("qwen3_asr.forced_aligner_path", aligner.clone()));
+        }
+        Self::open(family, path.as_path(), package, backend, &options)
     }
 
     fn open(
@@ -120,10 +200,12 @@ impl AudioSession {
         path: &Path,
         package: tempfile::TempDir,
         backend: &str,
+        options: &[(&str, std::path::PathBuf)],
     ) -> Result<Self, Error> {
         let model_spec = match family {
             "fish_drama3" => include_str!("../../engines/audio.cpp/model_specs/fish_drama3.json"),
             "qwen3_asr" => include_str!("../../engines/audio.cpp/model_specs/qwen3_asr.json"),
+            "cohere_asr2" => include_str!("../../engines/audio.cpp/model_specs/cohere_asr2.json"),
             "stable_audio" => include_str!("../../engines/audio.cpp/model_specs/stable_audio.json"),
             "zonos2" => include_str!("../../engines/audio.cpp/model_specs/zonos2.json"),
             "ace_step" => include_str!("../../engines/audio.cpp/model_specs/ace_step.json"),
@@ -154,7 +236,7 @@ impl AudioSession {
         let task = match family {
             "zonos2" => c"clon",
             "fish_drama3" | "qwen3_tts" | "zonos3" | "voxcpm2" | "irodori_tts" => c"tts",
-            "qwen3_asr" => c"asr",
+            "qwen3_asr" | "cohere_asr2" => c"asr",
             _ => c"gen",
         };
         let family = string(family)?;
@@ -187,17 +269,21 @@ impl AudioSession {
                 device,
                 threads: std::thread::available_parallelism().map_or(1, |n| n.get().min(16) as i32),
             };
-            let mut session = ptr::null_mut();
-            let status = check(audiocpp_session_create(
-                model,
-                task.as_ptr(),
-                c"offline".as_ptr(),
-                &settings,
-                ptr::null(),
-                &mut session,
-            ));
+            let session_options = SessionOptions::new(options);
+            let status = session_options.and_then(|session_options| {
+                let mut session = ptr::null_mut();
+                check(audiocpp_session_create(
+                    model,
+                    task.as_ptr(),
+                    c"offline".as_ptr(),
+                    &settings,
+                    session_options.0,
+                    &mut session,
+                ))
+                .map(|()| session)
+            });
             audiocpp_model_free(model);
-            status?;
+            let session = status?;
             Ok(Self {
                 session,
                 _package: package,
@@ -210,6 +296,111 @@ impl AudioSession {
         check(unsafe { audiocpp_session_run(self.session, request.0, &mut result.0) })?;
         Ok(result)
     }
+
+    fn transcribe(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let qwen3 = body["family"] == "qwen3_asr";
+        let params = &body["params"];
+        let file = body["inputs"]["audios"][0]
+            .as_str()
+            .ok_or_else(|| Error::internal("missing audio"))?;
+        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
+        let req = Request::new()?;
+        check(unsafe {
+            audiocpp_request_set_audio(
+                req.0,
+                samples.as_ptr(),
+                samples.len() / usize::from(channels),
+                rate as i32,
+                channels.into(),
+            )
+        })?;
+        if let Some(code) = params["language"].as_str() {
+            req.option(
+                "language",
+                if qwen3 {
+                    qwen3_asr_language(code)?
+                } else {
+                    code
+                },
+            )?;
+        }
+        let timestamps =
+            params["timestamps"] == true && (!qwen3 || body["components"]["aligner"].is_object());
+        req.option("return_timestamps", &timestamps.to_string())?;
+        if qwen3 {
+            req.option("audio_chunk_mode", "fixed")?;
+        }
+        if let Some(mode) = params["transcriptMode"].as_str() {
+            req.option("transcript_mode", mode)?;
+        }
+        if let Some(beams) = params["numBeams"].as_i64() {
+            req.option("num_beams", &beams.to_string())?;
+        }
+        if !notify("sample", 0, 1) {
+            return Err(Error::cancelled());
+        }
+        let result = self.run(&req)?;
+        let (mut text, mut language) = (ptr::null(), ptr::null());
+        let status = unsafe { audiocpp_result_text(result.0, &mut text, &mut language) };
+        if status != audiocpp_status_AUDIOCPP_ERR_NOT_AVAILABLE {
+            check(status)?;
+        }
+        let text = if text.is_null() {
+            String::new()
+        } else {
+            unsafe { CStr::from_ptr(text) }
+                .to_string_lossy()
+                .trim()
+                .to_owned()
+        };
+        let language = (!language.is_null())
+            .then(|| unsafe { CStr::from_ptr(language) }.to_string_lossy())
+            .filter(|l| !l.is_empty());
+        let language = match language {
+            _ if text.is_empty() => None,
+            Some(label) if qwen3 => qwen3_asr_code(&label).map(str::to_owned),
+            language => language.map(|l| l.into_owned()),
+        };
+        let aligned = !qwen3
+            || language.as_deref().is_some_and(|code| {
+                crate::operations::rules::QWEN3_ALIGNER_LANGUAGES.contains(&code)
+            });
+        let mut spans = Vec::new();
+        if timestamps && aligned {
+            for i in 0..unsafe { audiocpp_result_word_count(result.0) } {
+                let (mut word, mut start, mut end) = (ptr::null(), 0, 0);
+                check(unsafe {
+                    audiocpp_result_word(
+                        result.0,
+                        i,
+                        &mut word,
+                        &mut start,
+                        &mut end,
+                        ptr::null_mut(),
+                    )
+                })?;
+                if word.is_null() {
+                    continue;
+                }
+                let word = unsafe { CStr::from_ptr(word) }.to_string_lossy();
+                spans.push(serde_json::json!({
+                    "text": word.trim(),
+                    "start": seconds(start, rate),
+                    "end": seconds(end, rate),
+                }));
+            }
+        }
+        let transcript = serde_json::json!({"text": text, "language": language, "spans": spans});
+        Ok(vec![
+            OutputWriter::new()
+                .map_err(|e| Error::internal(e.to_string()))?
+                .transcript(&transcript)?,
+        ])
+    }
 }
 
 pub fn transcribe(
@@ -220,7 +411,7 @@ pub fn transcribe(
 ) -> Result<String, Error> {
     let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
     let package = tempfile::tempdir().map_err(|e| Error::internal(e.to_string()))?;
-    let mut asr = AudioSession::open("qwen3_asr", model, package, backend)?;
+    let mut asr = AudioSession::open("qwen3_asr", model, package, backend, &[])?;
     let req = Request::new()?;
     check(unsafe {
         audiocpp_request_set_audio(
@@ -269,6 +460,9 @@ impl Session for AudioSession {
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
+        if body["operation"] == "audio.transcribe" {
+            return self.transcribe(body, notify);
+        }
         let req = Request::new()?;
         let inputs = &body["inputs"];
         let params = &body["params"];

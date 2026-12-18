@@ -7,10 +7,10 @@ use serde_json::Value;
 
 use crate::binary::Backend;
 use crate::error::Result;
-use crate::outputs::{Audio, Image, Images, RawResult, Video, take, take_optional};
+use crate::outputs::{Audio, Image, Images, RawResult, Transcript, Video, take, take_optional};
 use crate::request::{
-    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, VideoFormats,
-    decode_request, encode, is_default, sealed,
+    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, TranscriptFormats,
+    VideoFormats, decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -155,9 +155,28 @@ pub enum VideoInput {
     File(Media),
 }
 
+/// A part of a transcript, timed in seconds from the start of the audio.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct TranscriptSpan {
+    pub end: f64,
+    pub start: f64,
+    pub text: String,
+}
+
+/// The contents of a [`Transcript`](crate::Transcript).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct TranscriptContent {
+    /// The language's code, `None` when no speech was heard.
+    pub language: Option<String>,
+    /// The parts in order, each a word, a character or a tokenizer piece by the family and the language.
+    pub spans: Vec<TranscriptSpan>,
+    pub text: String,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
+        "cohere_asr2/audio.transcribe" => &["audios"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["audios"],
         "flux3/image.edit" => &["images"],
@@ -169,6 +188,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
             &["audios", "guideAudios", "guideImages", "images", "videos"]
         }
         "minimax_h3_image/image.edit" => &["images"],
+        "qwen3_asr/audio.transcribe" => &["audios"],
         "qwen3_tts/audio.speech" => &["audios"],
         "qwen_image_2_1/image.edit" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
@@ -321,6 +341,70 @@ impl Request for AnimaImageGenerate {
     fn decode(mut result: RawResult) -> Result<AnimaImageGenerateResult> {
         Ok(AnimaImageGenerateResult {
             image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `cohere_asr2/audio.transcribe`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CohereAsr2AudioTranscribe {
+    pub inputs: CohereAsr2AudioTranscribeInputs,
+    #[serde(default)]
+    pub params: CohereAsr2AudioTranscribeParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: TranscriptFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: CohereAsr2AudioTranscribeComponents,
+}
+
+/// The inputs of `cohere_asr2/audio.transcribe`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CohereAsr2AudioTranscribeInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `cohere_asr2/audio.transcribe`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CohereAsr2AudioTranscribeParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    #[serde(rename = "numBeams", skip_serializing_if = "Option::is_none")]
+    pub num_beams: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timestamps: Option<bool>,
+    #[serde(rename = "transcriptMode", skip_serializing_if = "Option::is_none")]
+    pub transcript_mode: Option<String>,
+}
+
+/// The components of `cohere_asr2/audio.transcribe`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CohereAsr2AudioTranscribeComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `cohere_asr2/audio.transcribe`.
+#[derive(Clone, Debug)]
+pub struct CohereAsr2AudioTranscribeResult {
+    pub transcript: Transcript,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: CohereAsr2AudioTranscribe,
+}
+
+impl sealed::Sealed for CohereAsr2AudioTranscribe {}
+
+impl Request for CohereAsr2AudioTranscribe {
+    type Result = CohereAsr2AudioTranscribeResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("cohere_asr2/audio.transcribe", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<CohereAsr2AudioTranscribeResult> {
+        Ok(CohereAsr2AudioTranscribeResult {
+            transcript: take(&mut result.outputs, "transcript")?,
             request: decode_request(result.request)?,
         })
     }
@@ -1544,6 +1628,68 @@ impl Request for MossSoundeffectAudioGenerate {
     fn decode(mut result: RawResult) -> Result<MossSoundeffectAudioGenerateResult> {
         Ok(MossSoundeffectAudioGenerateResult {
             audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `qwen3_asr/audio.transcribe`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Qwen3AsrAudioTranscribe {
+    pub inputs: Qwen3AsrAudioTranscribeInputs,
+    #[serde(default)]
+    pub params: Qwen3AsrAudioTranscribeParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: TranscriptFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Qwen3AsrAudioTranscribeComponents,
+}
+
+/// The inputs of `qwen3_asr/audio.transcribe`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Qwen3AsrAudioTranscribeInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `qwen3_asr/audio.transcribe`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Qwen3AsrAudioTranscribeParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timestamps: Option<bool>,
+}
+
+/// The components of `qwen3_asr/audio.transcribe`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Qwen3AsrAudioTranscribeComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aligner: Option<Component>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `qwen3_asr/audio.transcribe`.
+#[derive(Clone, Debug)]
+pub struct Qwen3AsrAudioTranscribeResult {
+    pub transcript: Transcript,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Qwen3AsrAudioTranscribe,
+}
+
+impl sealed::Sealed for Qwen3AsrAudioTranscribe {}
+
+impl Request for Qwen3AsrAudioTranscribe {
+    type Result = Qwen3AsrAudioTranscribeResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("qwen3_asr/audio.transcribe", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Qwen3AsrAudioTranscribeResult> {
+        Ok(Qwen3AsrAudioTranscribeResult {
+            transcript: take(&mut result.outputs, "transcript")?,
             request: decode_request(result.request)?,
         })
     }

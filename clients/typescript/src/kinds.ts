@@ -1,6 +1,6 @@
 // Generated from openapi.json by scripts/generate.ts.
 import type { components } from "./openapi.ts";
-import type { GGenAudio, GGenImage, GGenImages, GGenVideo } from "./outputs.ts";
+import type { GGenAudio, GGenImage, GGenImages, GGenTranscript, GGenVideo } from "./outputs.ts";
 
 type S = components["schemas"];
 
@@ -13,6 +13,11 @@ export interface GGenKinds {
   "anima/image.generate": {
     request: S["AnimaImageGenerateRequest"];
     outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
+  "cohere_asr2/audio.transcribe": {
+    request: S["CohereAsr2AudioTranscribeRequest"];
+    outputs: { transcript: GGenTranscript };
     formatOutputs: {};
   };
   "fibo2/image.edit": {
@@ -107,6 +112,11 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
+  "qwen3_asr/audio.transcribe": {
+    request: S["Qwen3AsrAudioTranscribeRequest"];
+    outputs: { transcript: GGenTranscript };
+    formatOutputs: {};
+  };
   "qwen3_tts/audio.speech": {
     request: S["Qwen3TtsAudioSpeechRequest"];
     outputs: { audio: GGenAudio };
@@ -180,6 +190,7 @@ export interface GGenKinds {
 export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "ace_step/audio.generate": [],
   "anima/image.generate": [],
+  "cohere_asr2/audio.transcribe": ["audios"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
   "fish_drama3/audio.speech": ["audios"],
@@ -196,6 +207,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "minimax_music3/audio.generate": [],
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],
+  "qwen3_asr/audio.transcribe": ["audios"],
   "qwen3_tts/audio.speech": ["audios"],
   "qwen3_tts:voicedesign/audio.speech": [],
   "qwen_image_2_1/image.edit": ["images"],

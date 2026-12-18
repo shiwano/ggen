@@ -512,6 +512,7 @@ impl Jobs {
                 rules::check_videos(&request)?;
             }
             super::media::check_vorbis(&request)?;
+            super::media::check_audio_length(&request)?;
             rules::check_frame(&request)?;
             let upscale_factor = rules::upscale_factor(family, &request, media.video_size)?;
             rules::check_output_size(family, &request, media.image_size, media.video_size)?;

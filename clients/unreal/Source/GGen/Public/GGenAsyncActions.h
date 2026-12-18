@@ -19,6 +19,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenImagesPin, const TArray<UTextu
                                              Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenAudioPin, USoundWave*, Sound, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenVideoPin, UFileMediaSource*, MediaSource, const FGGenOutput&, Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTranscriptPin, const FGGenTranscript&, Transcript, const FGGenOutput&,
+                                             Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -174,6 +176,28 @@ public:
 	          Category = "GGen")
 	static UGGenGenerateVideoAction* GenerateVideo(UGGenSession* Session, const FString& Kind, const FString& Inputs,
 	                                               const FString& Params, const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenGenerateTranscriptAction : public UGGenGenerateAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenTranscriptPin OnSucceeded;
+
+	/** Runs a job and reads its transcript output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
+	                  DisplayName = "GGen Generate Transcript"),
+	          Category = "GGen")
+	static UGGenGenerateTranscriptAction* GenerateTranscript(UGGenSession* Session, const FString& Kind,
+	                                                         const FString& Inputs, const FString& Params,
+	                                                         const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

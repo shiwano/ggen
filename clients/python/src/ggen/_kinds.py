@@ -5,7 +5,7 @@ import os
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, cast, overload
 
-from ._outputs import Audio, Image, Images, Result, Video
+from ._outputs import Audio, Image, Images, Result, Transcript, Video
 
 if TYPE_CHECKING:
     from ._client import Job, LogCallback, ProgressCallback
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "cohere_asr2/audio.transcribe", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -71,6 +71,10 @@ class ImageFormats(TypedDict, total=False):
     image: Literal["png"]
 
 
+class TranscriptFormats(TypedDict, total=False):
+    transcript: Literal["json"]
+
+
 class VideoFormats(TypedDict, total=False):
     """The video, with its audio."""
 
@@ -99,6 +103,7 @@ class VideoAudioFormats(TypedDict):
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "ace_step/audio.generate": (),
     "anima/image.generate": (),
+    "cohere_asr2/audio.transcribe": ("audios",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
     "fish_drama3/audio.speech": ("audios",),
@@ -115,6 +120,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "minimax_music3/audio.generate": (),
     "moss_image/image.generate": (),
     "moss_soundeffect/audio.generate": (),
+    "qwen3_asr/audio.transcribe": ("audios",),
     "qwen3_tts/audio.speech": ("audios",),
     "qwen3_tts:voicedesign/audio.speech": (),
     "qwen_image_2_1/image.edit": ("images",),
@@ -212,6 +218,42 @@ class AnimaImageGenerateResult(Result):
     @property
     def image(self) -> Image:
         return cast(Image, self["image"])
+
+
+class CohereAsr2AudioTranscribeInputs(TypedDict):
+    """The inputs of "cohere_asr2/audio.transcribe"."""
+
+    audios: list[Media]
+
+
+class CohereAsr2AudioTranscribeParams(TypedDict, total=False):
+    """The params of "cohere_asr2/audio.transcribe"; an absent key takes the default."""
+
+    language: Literal["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+    numBeams: int
+    timestamps: bool
+    transcriptMode: Literal["verbatim", "clean"]
+
+
+class CohereAsr2AudioTranscribeComponents(TypedDict, total=False):
+    """The components of "cohere_asr2/audio.transcribe"; an absent key takes the default."""
+
+    model: Component
+
+
+class CohereAsr2AudioTranscribeModel(TypedDict):
+    """The kind "cohere_asr2/audio.transcribe", with the components that replace its defaults."""
+
+    kind: Literal["cohere_asr2/audio.transcribe"]
+    components: NotRequired[CohereAsr2AudioTranscribeComponents]
+
+
+class CohereAsr2AudioTranscribeResult(Result):
+    """The result of "cohere_asr2/audio.transcribe"."""
+
+    @property
+    def transcript(self) -> Transcript:
+        return cast(Transcript, self["transcript"])
 
 
 class Fibo2ImageEditInputs(TypedDict):
@@ -958,6 +1000,41 @@ class MossSoundeffectAudioGenerateResult(Result):
         return cast(Audio, self["audio"])
 
 
+class Qwen3AsrAudioTranscribeInputs(TypedDict):
+    """The inputs of "qwen3_asr/audio.transcribe"."""
+
+    audios: list[Media]
+
+
+class Qwen3AsrAudioTranscribeParams(TypedDict, total=False):
+    """The params of "qwen3_asr/audio.transcribe"; an absent key takes the default."""
+
+    language: Literal["ar", "cs", "da", "de", "el", "en", "es", "fa", "fi", "fil", "fr", "hi", "hu", "id", "it", "ja", "ko", "mk", "ms", "nl", "pl", "pt", "ro", "ru", "sv", "th", "tr", "vi", "yue", "zh"]
+    timestamps: bool
+
+
+class Qwen3AsrAudioTranscribeComponents(TypedDict, total=False):
+    """The components of "qwen3_asr/audio.transcribe"; an absent key takes the default."""
+
+    aligner: Component
+    model: Component
+
+
+class Qwen3AsrAudioTranscribeModel(TypedDict):
+    """The kind "qwen3_asr/audio.transcribe", with the components that replace its defaults."""
+
+    kind: Literal["qwen3_asr/audio.transcribe"]
+    components: NotRequired[Qwen3AsrAudioTranscribeComponents]
+
+
+class Qwen3AsrAudioTranscribeResult(Result):
+    """The result of "qwen3_asr/audio.transcribe"."""
+
+    @property
+    def transcript(self) -> Transcript:
+        return cast(Transcript, self["transcript"])
+
+
 class Qwen3TtsAudioSpeechInputs(TypedDict):
     """The inputs of "qwen3_tts/audio.speech"."""
 
@@ -1475,12 +1552,13 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | CohereAsr2AudioTranscribeModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
     "ace_step/audio.generate": (AceStepAudioGenerateResult, ()),
     "anima/image.generate": (AnimaImageGenerateResult, ()),
+    "cohere_asr2/audio.transcribe": (CohereAsr2AudioTranscribeResult, ()),
     "fibo2/image.edit": (Fibo2ImageEditResult, ()),
     "fibo2/image.generate": (Fibo2ImageGenerateResult, ()),
     "fish_drama3/audio.speech": (FishDrama3AudioSpeechResult, ()),
@@ -1497,6 +1575,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "minimax_music3/audio.generate": (MinimaxMusic3AudioGenerateResult, ()),
     "moss_image/image.generate": (MossImageImageGenerateResult, ()),
     "moss_soundeffect/audio.generate": (MossSoundeffectAudioGenerateResult, ()),
+    "qwen3_asr/audio.transcribe": (Qwen3AsrAudioTranscribeResult, ()),
     "qwen3_tts/audio.speech": (Qwen3TtsAudioSpeechResult, ()),
     "qwen3_tts:voicedesign/audio.speech": (Qwen3TtsVoicedesignAudioSpeechResult, ()),
     "qwen_image_2_1/image.edit": (QwenImage21ImageEditResult, ()),
@@ -1519,6 +1598,9 @@ class SyncKinds:
 
     @overload
     def generate(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnimaImageGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
 
     @overload
     def generate(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Fibo2ImageEditResult: ...
@@ -1605,6 +1687,9 @@ class SyncKinds:
     def generate(self, kind: Literal["moss_soundeffect/audio.generate"], *, inputs: MossSoundeffectAudioGenerateInputs, params: MossSoundeffectAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossSoundeffectAudioGenerateResult: ...
 
     @overload
+    def generate(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3AsrAudioTranscribeResult: ...
+
+    @overload
     def generate(self, kind: Literal["qwen3_tts/audio.speech"], *, inputs: Qwen3TtsAudioSpeechInputs, params: Qwen3TtsAudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Qwen3TtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3TtsAudioSpeechResult: ...
 
     @overload
@@ -1676,6 +1761,9 @@ class SyncKinds:
 
     @overload
     def submit(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[AnimaImageGenerateResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[CohereAsr2AudioTranscribeResult]: ...
 
     @overload
     def submit(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Fibo2ImageEditResult]: ...
@@ -1762,6 +1850,9 @@ class SyncKinds:
     def submit(self, kind: Literal["moss_soundeffect/audio.generate"], *, inputs: MossSoundeffectAudioGenerateInputs, params: MossSoundeffectAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MossSoundeffectAudioGenerateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Qwen3AsrAudioTranscribeResult]: ...
+
+    @overload
     def submit(self, kind: Literal["qwen3_tts/audio.speech"], *, inputs: Qwen3TtsAudioSpeechInputs, params: Qwen3TtsAudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Qwen3TtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Qwen3TtsAudioSpeechResult]: ...
 
     @overload
@@ -1832,6 +1923,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -1878,6 +1972,9 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["qwen3_tts/audio.speech"], *, components: Qwen3TtsAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -1928,6 +2025,9 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
+    def submit_fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
     def submit_fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
@@ -1974,6 +2074,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["qwen3_tts/audio.speech"], *, components: Qwen3TtsAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2040,6 +2143,11 @@ __all__ = [
     "AnimaImageGenerateParams",
     "AnimaImageGenerateResult",
     "AudioFormats",
+    "CohereAsr2AudioTranscribeComponents",
+    "CohereAsr2AudioTranscribeInputs",
+    "CohereAsr2AudioTranscribeModel",
+    "CohereAsr2AudioTranscribeParams",
+    "CohereAsr2AudioTranscribeResult",
     "Component",
     "ComponentWithLoras",
     "ErrorCode",
@@ -2139,6 +2247,11 @@ __all__ = [
     "MossSoundeffectAudioGenerateParams",
     "MossSoundeffectAudioGenerateResult",
     "PathRef",
+    "Qwen3AsrAudioTranscribeComponents",
+    "Qwen3AsrAudioTranscribeInputs",
+    "Qwen3AsrAudioTranscribeModel",
+    "Qwen3AsrAudioTranscribeParams",
+    "Qwen3AsrAudioTranscribeResult",
     "Qwen3TtsAudioSpeechComponents",
     "Qwen3TtsAudioSpeechInputs",
     "Qwen3TtsAudioSpeechModel",
@@ -2180,6 +2293,7 @@ __all__ = [
     "StableAudioAudioGenerateModel",
     "StableAudioAudioGenerateParams",
     "StableAudioAudioGenerateResult",
+    "TranscriptFormats",
     "UploadRef",
     "VideoAudioFormats",
     "VideoFormats",
@@ -2221,6 +2335,9 @@ class AsyncKinds:
 
     @overload
     async def generate(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnimaImageGenerateResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
 
     @overload
     async def generate(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Fibo2ImageEditResult: ...
@@ -2307,6 +2424,9 @@ class AsyncKinds:
     async def generate(self, kind: Literal["moss_soundeffect/audio.generate"], *, inputs: MossSoundeffectAudioGenerateInputs, params: MossSoundeffectAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MossSoundeffectAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossSoundeffectAudioGenerateResult: ...
 
     @overload
+    async def generate(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3AsrAudioTranscribeResult: ...
+
+    @overload
     async def generate(self, kind: Literal["qwen3_tts/audio.speech"], *, inputs: Qwen3TtsAudioSpeechInputs, params: Qwen3TtsAudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Qwen3TtsAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3TtsAudioSpeechResult: ...
 
     @overload
@@ -2378,6 +2498,9 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    async def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     async def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -2424,6 +2547,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["moss_soundeffect/audio.generate"], *, components: MossSoundeffectAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["qwen3_tts/audio.speech"], *, components: Qwen3TtsAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

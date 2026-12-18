@@ -16,7 +16,22 @@ pub(crate) fn prepares_request(family: &str, component: &str) -> bool {
     prepare_component(family) == Some(component)
 }
 
+pub(crate) const QWEN3_ALIGNER_LANGUAGES: [&str; 11] = [
+    "de", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "yue", "zh",
+];
+
+pub(crate) fn min_audio_seconds(family: &str) -> Option<f64> {
+    (family == "cohere_asr2").then_some(0.02)
+}
+
 pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
+    if (family, key) == ("qwen3_asr", "aligner") {
+        let params = &body["params"];
+        return params["timestamps"] == false
+            || params["language"]
+                .as_str()
+                .is_some_and(|code| !QWEN3_ALIGNER_LANGUAGES.contains(&code));
+    }
     prepares_request(family, key)
         && !(body["inputs"]["audios"][0].is_object()
             && body["inputs"]["referenceText"]

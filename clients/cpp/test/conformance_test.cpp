@@ -155,6 +155,11 @@ void run_case(const json& c) {
       }
     }
   }
+  if (expect.contains("transcript")) {
+    const auto& output = result.at("transcript");
+    CHECK_EQ(output.type, std::string("transcript"));
+    support::contains(json(output.read_transcript()), expect["transcript"], "transcript");
+  }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {
     std::lock_guard guard(lock);

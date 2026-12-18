@@ -591,6 +591,7 @@ public final class GGen implements AutoCloseable {
             o.path("count").asInt(),
             audio != null && audio.isObject() ? Json.convert(audio, GGenAudioTrack.class) : null);
       }
+      case "transcript" -> new GGenTranscript(name, mediaType, size, sha256, origin, moves);
       case "images" -> {
         List<GGenImage> items = new ArrayList<>();
         JsonNode list = o.get("items");

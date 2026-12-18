@@ -8,6 +8,7 @@ namespace {
 const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"ace_step/audio.generate", {}},
     {"anima/image.generate", {}},
+    {"cohere_asr2/audio.transcribe", {"audios"}},
     {"fibo2/image.edit", {"images"}},
     {"fibo2/image.generate", {}},
     {"fish_drama3/audio.speech", {"audios"}},
@@ -24,6 +25,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"minimax_music3/audio.generate", {}},
     {"moss_image/image.generate", {}},
     {"moss_soundeffect/audio.generate", {}},
+    {"qwen3_asr/audio.transcribe", {"audios"}},
     {"qwen3_tts/audio.speech", {"audios"}},
     {"qwen3_tts:voicedesign/audio.speech", {}},
     {"qwen_image_2_1/image.edit", {"images"}},

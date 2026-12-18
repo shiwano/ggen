@@ -27,7 +27,16 @@ public final class Generate {
           "Audio", "{@link GGenVideoFormats#audio}");
   private static final Map<String, String> OUTPUT_TYPES =
       Map.of(
-          "image", "GGenImage", "images", "GGenImages", "audio", "GGenAudio", "video", "GGenVideo");
+          "image",
+          "GGenImage",
+          "images",
+          "GGenImages",
+          "audio",
+          "GGenAudio",
+          "video",
+          "GGenVideo",
+          "transcript",
+          "GGenTranscript");
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -38,6 +47,8 @@ public final class Generate {
           "LogRecord", "GGenLogRecord",
           "MediaRef", "GGenMedia",
           "GuideMedia", "GGenGuideMedia",
+          "Transcript", "GGenTranscriptContent",
+          "TranscriptSpan", "GGenTranscriptSpan",
           "VideoInput", "GGenVideoInput");
 
   /** The Java enum of a string enum, by its values. */
@@ -89,6 +100,21 @@ public final class Generate {
               doc("path", "the path of the file, relative to the current directory"),
               doc("upload", "the uploaded content, {@code sha256:<hex>}"),
               doc("frame", "the 0-based frame")),
+          "Transcript",
+          List.of(
+              doc("The contents of a {@link GGenTranscript}."),
+              doc("text", "the text"),
+              doc("language", "the language's code, or null when no speech was heard"),
+              doc(
+                  "spans",
+                  "the parts in order, each a word, a character or a tokenizer piece by the family"
+                      + " and the language")),
+          "TranscriptSpan",
+          List.of(
+              doc("A part of a {@link GGenTranscriptContent}."),
+              doc("text", "the text"),
+              doc("start", "the start in seconds from the start of the audio"),
+              doc("end", "the end in seconds from the start of the audio")),
           "VideoInput",
           List.of(
               doc(
@@ -259,7 +285,21 @@ public final class Generate {
         return javaType(schemas, path, some.get(0), false);
       }
     }
-    switch (s.path("type").asText()) {
+    String type = s.path("type").asText();
+    if (s.path("type").isArray()) {
+      List<String> types = new ArrayList<>();
+      s.get("type")
+          .forEach(t -> {
+            if (!t.asText().equals("null")) {
+              types.add(t.asText());
+            }
+          });
+      if (types.size() == 1) {
+        type = types.get(0);
+        primitive = false;
+      }
+    }
+    switch (type) {
       case "string":
         if (s.has("enum")) {
           Set<String> values = new TreeSet<>();
@@ -549,6 +589,9 @@ public final class Generate {
     }
     if (keys.equals(List.of("image"))) {
       return "GGenImageFormats";
+    }
+    if (keys.equals(List.of("transcript"))) {
+      return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");
   }

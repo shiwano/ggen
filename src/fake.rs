@@ -4,7 +4,7 @@ use crate::{
     output::{Artifact, OutputWriter, pcm_wav},
     session::Session,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{path::Path, time::Duration};
 
 const STEP: Duration = Duration::from_millis(20);
@@ -120,6 +120,21 @@ impl Session for FakeSession {
                         pcm_wav(&mut out, 1, SAMPLE_RATE, &samples)
                             .map_err(|e| Error::internal(e.to_string()))?,
                     );
+                }
+                "transcript" => {
+                    let spans = if params["timestamps"] == false {
+                        json!([])
+                    } else {
+                        json!([
+                            {"text": "Good", "start": 0.0, "end": 0.4},
+                            {"text": "morning.", "start": 0.4, "end": 1.0},
+                        ])
+                    };
+                    artifacts.push(out.transcript(&json!({
+                        "text": "Good morning.",
+                        "language": params["language"].as_str().unwrap_or("en"),
+                        "spans": spans,
+                    }))?);
                 }
                 _ => {}
             }

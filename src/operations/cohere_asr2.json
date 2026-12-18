@@ -1,0 +1,76 @@
+{
+  "family": "cohere_asr2",
+  "operation": "audio.transcribe",
+  "homepage": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0",
+  "components": {
+    "model": {
+      "packageFile": "cohere-transcribe-2.0-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+        "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "language": {
+      "description": "Omitted detects the language.",
+      "type": "string",
+      "required": false,
+      "enum": [
+        "ar",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "ja",
+        "ko",
+        "nl",
+        "pl",
+        "pt",
+        "vi",
+        "zh"
+      ]
+    },
+    "timestamps": {
+      "description": "Times the transcript's spans; in ja and zh, a span is a tokenizer piece.",
+      "type": "boolean",
+      "default": true
+    },
+    "transcriptMode": {
+      "description": "clean removes spoken fillers and repetitions.",
+      "type": "string",
+      "enum": [
+        "verbatim",
+        "clean"
+      ],
+      "default": "verbatim"
+    },
+    "numBeams": {
+      "description": "1 decodes greedily.",
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 16
+    }
+  },
+  "outputs": {
+    "transcript": {
+      "type": "transcript"
+    }
+  }
+}

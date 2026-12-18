@@ -50,6 +50,14 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     with contextlib.suppress(concurrent.futures.CancelledError):
         assert_type(job.result().audio.sample_rate, int)
 
+    transcript = g.generate("qwen3_asr/audio.transcribe", inputs={"audios": ["speech.wav"]}, params={"language": "ja"})
+    assert_type(transcript.transcript, ggen.Transcript)
+    content = transcript.transcript.parse()
+    assert_type(content, ggen.TranscriptContent)
+    assert_type(content.language, str | None)
+    assert_type(content.spans[0], ggen.TranscriptSpan)
+    assert_type(content.spans[0].start, float)
+
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
@@ -76,6 +84,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     speech = await g.generate("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
     assert_type(speech, ggen.Qwen3TtsAudioSpeechResult)
     assert_type(await speech.audio.save_async("speech.wav"), str)
+    heard = await g.generate("cohere_asr2/audio.transcribe", inputs={"audios": ["speech.wav"]})
+    assert_type(await heard.transcript.parse_async(), ggen.TranscriptContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

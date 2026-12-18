@@ -14,6 +14,7 @@ use GGen\LogRecord;
 use GGen\Output;
 use GGen\Progress;
 use GGen\Result;
+use GGen\Transcript;
 use GGen\Video;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -166,6 +167,14 @@ final class ConformanceTest extends TestCase
 
             return;
         }
+        if (\is_array($expected) && \is_array($actual) && array_is_list($actual)) {
+            self::assertCount(\count($expected), $actual, $path);
+            foreach ($expected as $i => $value) {
+                $this->contains($actual[$i], $value, "{$path}[{$i}]");
+            }
+
+            return;
+        }
         self::assertEquals($expected, $actual, $path);
     }
 
@@ -176,6 +185,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Image => 'image',
             $output instanceof Audio => 'audio',
             $output instanceof Video => 'video',
+            $output instanceof Transcript => 'transcript',
             default => 'unknown',
         };
     }
@@ -229,6 +239,11 @@ final class ConformanceTest extends TestCase
                     $this->checkFile($file);
                 }
             }
+        }
+        if (isset($expect['transcript'])) {
+            $output = $result['transcript'];
+            self::assertInstanceOf(Transcript::class, $output, 'transcript: type');
+            $this->contains($output->read(), $expect['transcript'], 'transcript');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

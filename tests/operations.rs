@@ -131,6 +131,21 @@ fn qwen3_tts_asr_is_resolved_only_for_untranscribed_audio() {
 }
 
 #[test]
+fn qwen3_asr_aligner_is_resolved_only_for_timed_aligned_languages() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/qwen3_asr-audio-transcribe.json"
+    ))
+    .unwrap();
+    assert!(validate(&request, &[]).unwrap()["components"]["aligner"]["url"].is_string());
+    request["params"]["language"] = json!("th");
+    assert!(validate(&request, &[]).unwrap()["components"]["aligner"].is_null());
+    request["params"]["language"] = json!("ja");
+    assert!(validate(&request, &[]).unwrap()["components"]["aligner"]["url"].is_string());
+    request["params"]["timestamps"] = json!(false);
+    assert!(validate(&request, &[]).unwrap()["components"]["aligner"].is_null());
+}
+
+#[test]
 fn voxcpm2_reference_text_requires_audio() {
     let mut request: Value = serde_json::from_str(include_str!(
         "../examples/requests/voxcpm2-audio-speech.json"
@@ -342,7 +357,7 @@ fn request_schemas_agree_with_validation() {
                         );
                     }
                     Some(_) => set("wrong type", json!("invalid")),
-                    None => {}
+                    _ => {}
                 }
             }
         }

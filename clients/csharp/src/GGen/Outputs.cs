@@ -34,7 +34,7 @@ public sealed class GGenRawResult
         TakeOptional<T>(name) ?? throw new GGenException(GGenErrorCode.Internal, $"the result lacks output {name}");
 }
 
-/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/> or <see cref="GGenVideo"/>.</summary>
+/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/> or <see cref="GGenTranscript"/>.</summary>
 public abstract class GGenOutput
 {
     private protected GGenOutput(string name, string mediaType)
@@ -65,6 +65,7 @@ public abstract class GGenOutput
                 Json.Int(e, "count"),
                 Json.Object(e, "audio", a => new GGenAudioTrack(Json.Int(a, "sampleRate"), Json.Int(a, "channels")))),
             "images" => ReadImages(e, name, mediaType, moves),
+            "transcript" => new GGenTranscript(File()),
             _ => throw new GGenException(GGenErrorCode.Internal, $"output {name} of unknown type \"{type}\""),
         };
     }
@@ -182,6 +183,23 @@ public sealed class GGenVideo : GGenFile
 
     /// <summary>The audio track, if any.</summary>
     public GGenAudioTrack? Audio { get; }
+}
+
+/// <summary>A <see cref="GGenTranscriptContent"/> as a JSON file.</summary>
+public sealed class GGenTranscript : GGenFile
+{
+    internal GGenTranscript(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public async Task<GGenTranscriptContent> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        using var stream = OpenRead();
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return GGenTranscriptContent.Read(doc.RootElement);
+    }
 }
 
 /// <summary>A sequence of images, such as the frames of a video.</summary>

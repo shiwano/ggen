@@ -1,0 +1,13 @@
+{
+  "kind": "qwen3_asr/audio.transcribe",
+  "inputs": {
+    "audios": [
+      {
+        "upload": "sha256:0f464b7506ca09f9b06068b8dc78cf52a2ec4fff78bb585cfd3c26c5b87b09c7"
+      }
+    ]
+  },
+  "params": {
+    "language": "ja"
+  }
+}

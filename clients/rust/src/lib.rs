@@ -46,10 +46,10 @@ use std::sync::Arc;
 pub use binary::{Backend, Device, DownloadProgress, Platform};
 pub use error::{Code, Error, Result};
 pub use kinds::*;
-pub use outputs::{Audio, AudioTrack, File, Image, Images, Output, RawResult, Video};
+pub use outputs::{Audio, AudioTrack, File, Image, Images, Output, RawResult, Transcript, Video};
 pub use request::{
     AudioFormat, AudioFormats, Component, ComponentWithLoras, FetchRequest, ImageFormat,
-    ImageFormats, Lora, Model, Raw, Request, VideoFormats,
+    ImageFormats, Lora, Model, Raw, Request, TranscriptFormat, TranscriptFormats, VideoFormats,
 };
 pub use runpod::{Instance, Provision, Runpod};
 pub use server::Server;

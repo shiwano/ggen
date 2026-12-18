@@ -176,6 +176,17 @@ public class ConformanceTests
                 }
             }
         }
+        if (expect.TryGetProperty("transcript", out var wantTranscript))
+        {
+            if (result.Outputs.GetValueOrDefault("transcript") is GGenTranscript transcript)
+            {
+                Contains(failures, "transcript", View(await transcript.ReadAsync()), wantTranscript);
+            }
+            else
+            {
+                failures.Add("transcript: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -218,6 +229,7 @@ public class ConformanceTests
             ["count"] = o.Count,
             ["audio"] = o.Audio == null ? null : new JsonObject { ["sampleRate"] = o.Audio.SampleRate, ["channels"] = o.Audio.Channels },
         },
+        GGenTranscript o => new() { ["type"] = "transcript", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -228,6 +240,13 @@ public class ConformanceTests
             ["fps"] = o.Fps,
         },
         _ => [],
+    };
+
+    private static JsonObject View(GGenTranscriptContent t) => new()
+    {
+        ["text"] = t.Text,
+        ["language"] = t.Language,
+        ["spans"] = new JsonArray([.. t.Spans.Select(s => new JsonObject { ["text"] = s.Text, ["start"] = s.Start, ["end"] = s.End })]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

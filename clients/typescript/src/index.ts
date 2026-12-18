@@ -37,6 +37,8 @@ export {
   GGenImage,
   GGenImages,
   type GGenOutput,
+  GGenTranscript,
+  type GGenTranscriptContent,
   GGenVideo,
 } from "./outputs.ts";
 export type { GGenBackend, GGenDevice, GGenDownloadProgress, GGenPlatform } from "./binary.ts";

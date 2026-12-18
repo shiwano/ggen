@@ -705,6 +705,11 @@
               "type": "string",
               "format": "binary"
             }
+          },
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Transcript"
+            }
           }
         }
       },
@@ -1114,6 +1119,9 @@
           },
           {
             "$ref": "#/components/schemas/VideoOutput"
+          },
+          {
+            "$ref": "#/components/schemas/TranscriptOutput"
           }
         ],
         "discriminator": {
@@ -1122,7 +1130,8 @@
             "image": "#/components/schemas/ImageOutput",
             "audio": "#/components/schemas/AudioOutput",
             "images": "#/components/schemas/ImagesOutput",
-            "video": "#/components/schemas/VideoOutput"
+            "video": "#/components/schemas/VideoOutput",
+            "transcript": "#/components/schemas/TranscriptOutput"
           }
         }
       },
@@ -1216,6 +1225,93 @@
           },
           "channels": {
             "type": "integer"
+          }
+        }
+      },
+      "TranscriptOutput": {
+        "type": "object",
+        "description": "A `Transcript` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "transcript"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Transcript": {
+        "type": "object",
+        "required": [
+          "text",
+          "language",
+          "spans"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The language's code, null when no speech was heard or the family did not identify it."
+          },
+          "spans": {
+            "type": "array",
+            "description": "The transcript's parts in order, each a word, a character or a tokenizer piece by the family and the language.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptSpan"
+            }
+          }
+        }
+      },
+      "TranscriptSpan": {
+        "type": "object",
+        "required": [
+          "text",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number",
+            "description": "Seconds from the start of the audio."
+          },
+          "end": {
+            "type": "number",
+            "description": "Seconds from the start of the audio."
           }
         }
       },

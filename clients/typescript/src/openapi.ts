@@ -396,6 +396,57 @@ export interface components {
              */
             type: "audio";
         };
+        CohereAsr2AudioTranscribeRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+                 *       "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default json
+                 * @enum {string}
+                 */
+                transcript?: "json";
+            };
+            inputs: {
+                audios: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "cohere_asr2/audio.transcribe";
+            params: {
+                /**
+                 * @description Omitted detects the language.
+                 * @enum {string}
+                 */
+                language?: "ar" | "de" | "el" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt" | "vi" | "zh";
+                /**
+                 * @description 1 decodes greedily.
+                 * @default 1
+                 */
+                numBeams?: number;
+                /**
+                 * @description Times the transcript's spans; in ja and zh, a span is a tokenizer piece.
+                 * @default true
+                 */
+                timestamps?: boolean;
+                /**
+                 * @description clean removes spoken fillers and repetitions.
+                 * @default verbatim
+                 * @enum {string}
+                 */
+                transcriptMode?: "verbatim" | "clean";
+            };
+        };
         /** @description Omit `file` to use the registered default. */
         Component: {
             /** @description Path relative to a `--model-dir`. */
@@ -456,7 +507,7 @@ export interface components {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            kind: "ace_step/audio.generate" | "anima/image.generate" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image_2_1/image.edit" | "qwen_image_2_1/image.generate" | "relay_vsr/video.upscale" | "seedvr2/video.upscale" | "stable_audio/audio.generate" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+            kind: "ace_step/audio.generate" | "anima/image.generate" | "cohere_asr2/audio.transcribe" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image_2_1/image.edit" | "qwen_image_2_1/image.generate" | "relay_vsr/video.upscale" | "seedvr2/video.upscale" | "stable_audio/audio.generate" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
         };
         /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without generating. */
         FetchRequest: {
@@ -1014,8 +1065,8 @@ export interface components {
             nextOffset: number;
             records: components["schemas"]["LogRecord"][];
         };
-        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["FetchRequest"];
+        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -1827,6 +1878,54 @@ export interface components {
             /** @description The incompatible version of the operation within its family; absent for the default. */
             variant?: string;
         };
+        Qwen3AsrAudioTranscribeRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
+                 *       "sha256": "d37d7be5f34ee71a495fe7f391267f1cab88e91b7b7b257df07061eecdea936e",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf"
+                 *     }
+                 */
+                aligner?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+                 *       "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default json
+                 * @enum {string}
+                 */
+                transcript?: "json";
+            };
+            inputs: {
+                audios: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "qwen3_asr/audio.transcribe";
+            params: {
+                /**
+                 * @description Omitted detects the language.
+                 * @enum {string}
+                 */
+                language?: "ar" | "cs" | "da" | "de" | "el" | "en" | "es" | "fa" | "fi" | "fil" | "fr" | "hi" | "hu" | "id" | "it" | "ja" | "ko" | "mk" | "ms" | "nl" | "pl" | "pt" | "ro" | "ru" | "sv" | "th" | "tr" | "vi" | "yue" | "zh";
+                /**
+                 * @description Times the transcript's spans in de, en, es, fr, it, ja, ko, pt, ru, yue and zh; in another language, spans is empty.
+                 * @default true
+                 */
+                timestamps?: boolean;
+            };
+        };
         Qwen3TtsAudioSpeechRequest: {
             components?: {
                 /**
@@ -2320,7 +2419,7 @@ export interface components {
              */
             type: "log";
         };
-        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionVideoOutput"];
+        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionTranscriptOutput"] | components["schemas"]["SessionVideoOutput"];
         /** @description Before `ready`, while the instance of `--runpod-gpu` starts. */
         SessionProvision: {
             /** @description Since the session started. */
@@ -2384,6 +2483,22 @@ export interface components {
              * @enum {string}
              */
             type: "succeeded";
+        };
+        /** @description A `Transcript` as JSON. */
+        SessionTranscriptOutput: {
+            /** @description Absolute path of the output file. */
+            file: string;
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "transcript";
         };
         SessionVideoOutput: {
             audio?: {
@@ -2452,6 +2567,35 @@ export interface components {
                 /** @default 8 */
                 steps?: number;
             };
+        };
+        Transcript: {
+            /** @description The language's code, null when no speech was heard or the family did not identify it. */
+            language: string | null;
+            /** @description The transcript's parts in order, each a word, a character or a tokenizer piece by the family and the language. */
+            spans: components["schemas"]["TranscriptSpan"][];
+            text: string;
+        };
+        /** @description A `Transcript` as JSON. */
+        TranscriptOutput: {
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            path: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "transcript";
+        };
+        TranscriptSpan: {
+            /** @description Seconds from the start of the audio. */
+            end: number;
+            /** @description Seconds from the start of the audio. */
+            start: number;
+            text: string;
         };
         Upload: {
             /** Format: date-time */
@@ -2839,6 +2983,7 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
+                "application/json": components["schemas"]["Transcript"];
                 "audio/ogg": string;
                 "audio/wav": string;
                 "image/png": string;

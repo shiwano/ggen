@@ -28,6 +28,10 @@ final class Usage
             formats: ['audio' => 'ogg'],
         );
         $rate = $speech['audio']->sampleRate;
+        $transcript = $ggen->generate('qwen3_asr/audio.transcribe', inputs: ['audios' => ['speech.wav']], params: ['language' => 'ja'])['transcript']->read();
+        foreach ($transcript->spans as $span) {
+            echo $span->text, $span->end - $span->start;
+        }
 
         $steam = ['prompt' => 'Steam.', 'width' => 768, 'height' => 448];
         $video = $ggen->generate('ltx2/video.generate', inputs: $steam, params: ['length' => 49]);

@@ -13,13 +13,13 @@ import (
 
 // Result is the outputs of a job by name, and the request as run.
 type Result struct {
-	// Outputs holds an *Image, *Images, *Audio or *Video by output name.
+	// Outputs holds an *Image, *Images, *Audio, *Video or *Transcript by output name.
 	Outputs map[string]Output
 	// Request is the request as run, with defaults and the seed filled in.
 	Request json.RawMessage
 }
 
-// Output is an *Image, *Images, *Audio or *Video.
+// Output is an *Image, *Images, *Audio, *Video or *Transcript.
 type Output interface {
 	output()
 }
@@ -196,6 +196,24 @@ type Video struct {
 	Audio *AudioTrack
 }
 
+// Transcript is a JSON file of a TranscriptContent.
+type Transcript struct {
+	File
+}
+
+// Read reads and parses the file.
+func (t *Transcript) Read() (*TranscriptContent, error) {
+	data, err := t.Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var content TranscriptContent
+	if err := json.Unmarshal(data, &content); err != nil {
+		return nil, err
+	}
+	return &content, nil
+}
+
 // AudioTrack is the audio track of a Video.
 type AudioTrack struct {
 	SampleRate int `json:"sampleRate"`
@@ -214,10 +232,11 @@ type Images struct {
 	Items []*Image
 }
 
-func (*Image) output()  {}
-func (*Audio) output()  {}
-func (*Video) output()  {}
-func (*Images) output() {}
+func (*Image) output()      {}
+func (*Audio) output()      {}
+func (*Video) output()      {}
+func (*Images) output()     {}
+func (*Transcript) output() {}
 
 type sessionOutput struct {
 	Name       string      `json:"name"`
@@ -249,14 +268,14 @@ func (o *sessionOutput) toOutput(m *moves) (Output, error) {
 		return &Audio{File: file, SampleRate: o.SampleRate, Channels: o.Channels}, nil
 	case "video":
 		return &Video{File: file, Width: o.Width, Height: o.Height, FPS: o.FPS, Count: o.Count, Audio: o.Audio}, nil
+	case "transcript":
+		return &Transcript{File: file}, nil
 	case "images":
 		images := &Images{Name: o.Name, MediaType: o.MediaType, Count: o.Count, Width: o.Width, Height: o.Height, FPS: o.FPS}
 		for i, item := range o.Items {
 			images.Items = append(images.Items, &Image{
-				File: File{
-					Name: fmt.Sprintf("%s/%d", o.Name, i), MediaType: o.MediaType, Size: item.Size,
-					SHA256: item.SHA256, origin: item.File, moves: m,
-				},
+				Name: fmt.Sprintf("%s/%d", o.Name, i), MediaType: o.MediaType, Size: item.Size,
+				SHA256: item.SHA256, origin: item.File, moves: m,
 				Width:  o.Width,
 				Height: o.Height,
 			})

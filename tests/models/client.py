@@ -11,7 +11,13 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-MEDIA_TYPES = {".png": "image/png", ".wav": "audio/wav", ".ogg": "audio/ogg", ".webm": "video/webm"}
+MEDIA_TYPES = {
+    ".png": "image/png",
+    ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
+    ".webm": "video/webm",
+    ".json": "application/json",
+}
 TERMINAL = {"succeeded", "failed", "cancelled"}
 MODEL_DIR = Path(__file__).resolve().parents[2] / "models"
 
@@ -28,8 +34,9 @@ class Client:
         self.legacy = legacy
 
     def call(self, method, path, data=None, media="application/json"):
-        request = urllib.request.Request(self.base + path, data=data, method=method,
-                                         headers={"Content-Type": media})
+        request = urllib.request.Request(
+            self.base + path, data=data, method=method, headers={"Content-Type": media}
+        )
         with urllib.request.urlopen(request, timeout=75) as reply:
             return reply.read()
 
@@ -43,7 +50,12 @@ class Client:
     def upload(self, file):
         data = Path(file).read_bytes()
         identifier = upload_id(data)
-        self.call("PUT", "/uploads/" + identifier, data, MEDIA_TYPES[Path(file).suffix.lower()])
+        self.call(
+            "PUT",
+            "/uploads/" + identifier,
+            data,
+            MEDIA_TYPES[Path(file).suffix.lower()],
+        )
         return identifier
 
     def submit(self, job_id, request):
@@ -56,10 +68,14 @@ class Client:
         start = time.monotonic()
         while True:
             if timeline is not None:
-                timeline.append((time.monotonic() - start, job["status"], job.get("fraction")))
+                timeline.append(
+                    (time.monotonic() - start, job["status"], job.get("fraction"))
+                )
             if job["status"] in until or job["status"] in TERMINAL:
                 return job
-            job = self.json("GET", f"/jobs/{job['id']}?since={job['revision']}&waitMs=30000")
+            job = self.json(
+                "GET", f"/jobs/{job['id']}?since={job['revision']}&waitMs=30000"
+            )
 
     def log(self, job_id):
         body = self.call("GET", f"/jobs/{job_id}/log")
@@ -87,7 +103,10 @@ class Client:
     def outputs(self, job):
         for output in job["outputs"]:
             if output["type"] == "images":
-                items = [(f"{output['name']}/{i}", item) for i, item in enumerate(output["items"])]
+                items = [
+                    (f"{output['name']}/{i}", item)
+                    for i, item in enumerate(output["items"])
+                ]
             else:
                 items = [(output["name"], output)]
             for path, item in items:
@@ -97,7 +116,12 @@ class Client:
 
 
 def legacy(binary):
-    return "Commands:" not in subprocess.run([str(binary), "--help"], capture_output=True, text=True).stdout
+    return (
+        "Commands:"
+        not in subprocess.run(
+            [str(binary), "--help"], capture_output=True, text=True
+        ).stdout
+    )
 
 
 def command(binary, backend, model_dirs):
@@ -115,8 +139,11 @@ def listening(proc, old=False):
 
 @contextlib.contextmanager
 def server(binary, backend, model_dirs, check=False):
-    proc = subprocess.Popen([*command(binary, backend, model_dirs), "--exit-on-stdin-eof"],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    proc = subprocess.Popen(
+        [*command(binary, backend, model_dirs), "--exit-on-stdin-eof"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    )
     assert proc.stdin is not None
     try:
         yield listening(proc, legacy(binary))
@@ -133,7 +160,11 @@ def check_cuda(code):
 
 
 def cuda_device():
-    library = "nvcuda.dll" if os.name == "nt" else ctypes.util.find_library("cuda") or "libcuda.so.1"
+    library = (
+        "nvcuda.dll"
+        if os.name == "nt"
+        else ctypes.util.find_library("cuda") or "libcuda.so.1"
+    )
     cuda = ctypes.CDLL(library)
     device = ctypes.c_int()
     check_cuda(cuda.cuInit(0))
@@ -158,15 +189,26 @@ def memory(pid, backend):
         while not stop.is_set():
             try:
                 status = Path(f"/proc/{pid}/status").read_text().splitlines()
-                rss = next(line.split()[1] for line in status if line.startswith("VmRSS:"))
+                rss = next(
+                    line.split()[1] for line in status if line.startswith("VmRSS:")
+                )
                 peak["rssBytes"] = max(peak.get("rssBytes", 0), int(rss) * 1024)
                 if gpu is not None:
-                    used = subprocess.check_output(["nvidia-smi", f"--id={gpu}", "--query-gpu=memory.used",
-                                                   "--format=csv,noheader,nounits"], text=True)
-                    peak["deviceUsedBytes"] = max(peak.get("deviceUsedBytes", 0), int(used) * 1024**2)
+                    used = subprocess.check_output(
+                        [
+                            "nvidia-smi",
+                            f"--id={gpu}",
+                            "--query-gpu=memory.used",
+                            "--format=csv,noheader,nounits",
+                        ],
+                        text=True,
+                    )
+                    peak["deviceUsedBytes"] = max(
+                        peak.get("deviceUsedBytes", 0), int(used) * 1024**2
+                    )
             except (ValueError, StopIteration, OSError, subprocess.CalledProcessError):
                 pass
-            stop.wait(.5)
+            stop.wait(0.5)
 
     monitor = threading.Thread(target=measure)
     monitor.start()
@@ -175,6 +217,7 @@ def memory(pid, backend):
     finally:
         stop.set()
         monitor.join()
+
 
 @contextlib.contextmanager
 def reserve_cuda_memory(size):

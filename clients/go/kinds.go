@@ -70,6 +70,22 @@ type Media struct {
 	Upload string `json:"upload,omitempty"`
 }
 
+// TranscriptContent is the contents of a Transcript.
+type TranscriptContent struct {
+	// Language is the language's code, or nil when no speech was heard.
+	Language *string `json:"language"`
+	// Spans are the parts in order: words, characters or tokenizer pieces by family and language.
+	Spans []TranscriptSpan `json:"spans"`
+	Text  string           `json:"text"`
+}
+
+// TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.
+type TranscriptSpan struct {
+	End   float64 `json:"end"`
+	Start float64 `json:"start"`
+	Text  string  `json:"text"`
+}
+
 // VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload
 // like a Media's.
 type VideoInput struct {
@@ -84,6 +100,7 @@ type VideoInput struct {
 var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":            {},
 	"anima/image.generate":               {},
+	"cohere_asr2/audio.transcribe":       {"audios"},
 	"fibo2/image.edit":                   {"images"},
 	"fibo2/image.generate":               {},
 	"fish_drama3/audio.speech":           {"audios"},
@@ -100,6 +117,7 @@ var mediaInputs = map[string][]string{
 	"minimax_music3/audio.generate":      {},
 	"moss_image/image.generate":          {},
 	"moss_soundeffect/audio.generate":    {},
+	"qwen3_asr/audio.transcribe":         {"audios"},
 	"qwen3_tts/audio.speech":             {"audios"},
 	"qwen3_tts:voicedesign/audio.speech": {},
 	"qwen_image_2_1/image.edit":          {"images"},
@@ -214,6 +232,52 @@ func (AnimaImageGenerate) newResult(r *Result) (*AnimaImageGenerateResult, error
 		return nil, err
 	}
 	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// CohereAsr2AudioTranscribe is a request of "cohere_asr2/audio.transcribe".
+type CohereAsr2AudioTranscribe struct {
+	Inputs     CohereAsr2AudioTranscribeInputs     `json:"inputs"`
+	Params     CohereAsr2AudioTranscribeParams     `json:"params"`
+	Formats    TranscriptFormats                   `json:"formats,omitzero"`
+	Components CohereAsr2AudioTranscribeComponents `json:"components,omitzero"`
+}
+
+// CohereAsr2AudioTranscribeInputs are the inputs of "cohere_asr2/audio.transcribe".
+type CohereAsr2AudioTranscribeInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// CohereAsr2AudioTranscribeParams are the params of "cohere_asr2/audio.transcribe"; nil takes the default.
+type CohereAsr2AudioTranscribeParams struct {
+	Language       *string `json:"language,omitempty"`
+	NumBeams       *int    `json:"numBeams,omitempty"`
+	Timestamps     *bool   `json:"timestamps,omitempty"`
+	TranscriptMode *string `json:"transcriptMode,omitempty"`
+}
+
+// CohereAsr2AudioTranscribeComponents are the components of "cohere_asr2/audio.transcribe"; nil takes the default.
+type CohereAsr2AudioTranscribeComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// CohereAsr2AudioTranscribeResult is the result of "cohere_asr2/audio.transcribe".
+type CohereAsr2AudioTranscribeResult struct {
+	Transcript *Transcript
+	// Request is the request as run, with defaults and the seed filled in.
+	Request CohereAsr2AudioTranscribe
+}
+
+func (CohereAsr2AudioTranscribe) kind() string { return "cohere_asr2/audio.transcribe" }
+
+func (r CohereAsr2AudioTranscribe) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscribeResult, error) {
+	result := &CohereAsr2AudioTranscribeResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
 	return result, nil
 }
 
@@ -1076,6 +1140,51 @@ func (MossSoundeffectAudioGenerate) newResult(r *Result) (*MossSoundeffectAudioG
 		return nil, err
 	}
 	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// Qwen3AsrAudioTranscribe is a request of "qwen3_asr/audio.transcribe".
+type Qwen3AsrAudioTranscribe struct {
+	Inputs     Qwen3AsrAudioTranscribeInputs     `json:"inputs"`
+	Params     Qwen3AsrAudioTranscribeParams     `json:"params"`
+	Formats    TranscriptFormats                 `json:"formats,omitzero"`
+	Components Qwen3AsrAudioTranscribeComponents `json:"components,omitzero"`
+}
+
+// Qwen3AsrAudioTranscribeInputs are the inputs of "qwen3_asr/audio.transcribe".
+type Qwen3AsrAudioTranscribeInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// Qwen3AsrAudioTranscribeParams are the params of "qwen3_asr/audio.transcribe"; nil takes the default.
+type Qwen3AsrAudioTranscribeParams struct {
+	Language   *string `json:"language,omitempty"`
+	Timestamps *bool   `json:"timestamps,omitempty"`
+}
+
+// Qwen3AsrAudioTranscribeComponents are the components of "qwen3_asr/audio.transcribe"; nil takes the default.
+type Qwen3AsrAudioTranscribeComponents struct {
+	Aligner *Component `json:"aligner,omitempty"`
+	Model   *Component `json:"model,omitempty"`
+}
+
+// Qwen3AsrAudioTranscribeResult is the result of "qwen3_asr/audio.transcribe".
+type Qwen3AsrAudioTranscribeResult struct {
+	Transcript *Transcript
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Qwen3AsrAudioTranscribe
+}
+
+func (Qwen3AsrAudioTranscribe) kind() string { return "qwen3_asr/audio.transcribe" }
+
+func (r Qwen3AsrAudioTranscribe) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Qwen3AsrAudioTranscribe) newResult(r *Result) (*Qwen3AsrAudioTranscribeResult, error) {
+	result := &Qwen3AsrAudioTranscribeResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
 	return result, nil
 }
 

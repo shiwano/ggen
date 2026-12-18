@@ -8,16 +8,17 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 4] = [
+const OUTPUT_TYPES: [(&str, &str); 5] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
     ("video", "Video"),
+    ("transcript", "Transcript"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 7] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 9] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -25,9 +26,11 @@ const SCHEMA_TYPES: [(&str, &str, bool); 7] = [
     ("MediaRef", "Media", true),
     ("GuideMedia", "GuideMedia", true),
     ("VideoInput", "VideoInput", true),
+    ("TranscriptSpan", "TranscriptSpan", false),
+    ("Transcript", "TranscriptContent", false),
 ];
 
-const DOCS: [(&str, &str); 9] = [
+const DOCS: [(&str, &str); 13] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -52,6 +55,23 @@ const DOCS: [(&str, &str); 9] = [
     (
         "VideoInput",
         "A WebM file, or frames with their frame rate and an optional audio track.",
+    ),
+    (
+        "Transcript",
+        "The contents of a [`Transcript`](crate::Transcript).",
+    ),
+    (
+        "Transcript.language",
+        "The language's code, `None` when no speech was heard.",
+    ),
+    (
+        "Transcript.spans",
+        "The parts in order, each a word, a character or a tokenizer piece by the family and the \
+         language.",
+    ),
+    (
+        "TranscriptSpan",
+        "A part of a transcript, timed in seconds from the start of the audio.",
     ),
 ];
 
@@ -116,8 +136,8 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{Audio, Image, Images, RawResult, Video, take, take_optional};\n\
-         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, VideoFormats,\n    decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::outputs::{Audio, Image, Images, RawResult, Transcript, Video, take, take_optional};\n\
+         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -154,8 +174,9 @@ fn generate(schemas: &Value) -> String {
     }
     b += "_ => Code::Internal,\n}\n}\n}\n";
 
+    let mut not_eq = vec![];
     for (schema, name, request) in SCHEMA_TYPES {
-        write_schema_type(&mut b, schemas, schema, name, request);
+        write_schema_type(&mut b, schemas, schema, name, request, &mut not_eq);
     }
 
     let mapping = schemas["JobRequest"]["discriminator"]["mapping"]
@@ -205,6 +226,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
         {
             Some(keys) if keys == ["audio"] => Some("AudioFormats"),
             Some(keys) if keys == ["image"] => Some("ImageFormats"),
+            Some(keys) if keys == ["transcript"] => Some("TranscriptFormats"),
             _ => panic!("{kind}: unsupported formats"),
         },
     };
@@ -377,7 +399,14 @@ fn write_fields(b: &mut String, schemas: &Value, type_name: &str, doc: &str, s: 
 
 /// The type of `schema`: a struct for an object, whose `oneOf` of objects adds their properties as
 /// optional fields, or an untagged enum for a `oneOf` with a `$ref`, with its objects first.
-fn write_schema_type(b: &mut String, schemas: &Value, schema: &str, name: &str, request: bool) {
+fn write_schema_type(
+    b: &mut String,
+    schemas: &Value,
+    schema: &str,
+    name: &str,
+    request: bool,
+    not_eq: &mut Vec<String>,
+) {
     let s = &schemas[schema];
     let branches: Vec<&Value> = s["oneOf"].as_array().into_iter().flatten().collect();
     let doc = lookup(&DOCS, schema)
@@ -448,7 +477,9 @@ fn write_schema_type(b: &mut String, schemas: &Value, schema: &str, name: &str, 
         derives.push("Default");
     }
     derives.push("PartialEq");
-    if !body.contains("f64") {
+    if body.contains("f64") || not_eq.iter().any(|t| body.contains(&format!("<{t}>"))) {
+        not_eq.push(name.into());
+    } else {
         derives.push("Eq");
     }
     if request {
@@ -547,6 +578,13 @@ fn field_type(schemas: &Value, path: &str, s: &Value) -> (String, bool) {
         && null["type"] == "null"
     {
         let (t, list) = field_type(schemas, path, some);
+        assert!(!list, "{path}: unsupported schema");
+        return (format!("Option<{t}>"), false);
+    }
+    if let Some([t, null]) = s["type"].as_array().map(Vec::as_slice)
+        && null == "null"
+    {
+        let (t, list) = field_type(schemas, path, &serde_json::json!({ "type": t }));
         assert!(!list, "{path}: unsupported schema");
         return (format!("Option<{t}>"), false);
     }

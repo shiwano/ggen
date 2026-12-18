@@ -27,10 +27,11 @@ type conformanceCase struct {
 	ID         *string                       `json:"id"`
 	Cwd        string                        `json:"cwd"`
 	Expect     struct {
-		Outputs  map[string]map[string]any `json:"outputs"`
-		Request  map[string]any            `json:"request"`
-		Progress map[string]any            `json:"progress"`
-		Error    *struct {
+		Outputs    map[string]map[string]any `json:"outputs"`
+		Transcript map[string]any            `json:"transcript"`
+		Request    map[string]any            `json:"request"`
+		Progress   map[string]any            `json:"progress"`
+		Error      *struct {
 			Code    Code    `json:"code"`
 			Field   *string `json:"field"`
 			Message *string `json:"message"`
@@ -176,6 +177,17 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 			}
 		}
 	}
+	if expect.Transcript != nil {
+		output, ok := result.Outputs["transcript"].(*Transcript)
+		if !ok {
+			t.Fatalf("transcript: got %T", result.Outputs["transcript"])
+		}
+		content, err := output.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "transcript", normalize(content), normalize(expect.Transcript))
+	}
 	if expect.Request != nil {
 		var request any
 		if err := json.Unmarshal(result.Request, &request); err != nil {
@@ -221,6 +233,8 @@ func outputView(o Output) any {
 			"type": "video", "mediaType": o.MediaType, "width": o.Width, "height": o.Height,
 			"fps": o.FPS, "count": o.Count, "audio": o.Audio,
 		}
+	case *Transcript:
+		view = map[string]any{"type": "transcript", "mediaType": o.MediaType}
 	case *Images:
 		view = map[string]any{
 			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
@@ -237,6 +251,8 @@ func outputFiles(o Output) []*File {
 	case *Audio:
 		return []*File{&o.File}
 	case *Video:
+		return []*File{&o.File}
+	case *Transcript:
 		return []*File{&o.File}
 	case *Images:
 		files := make([]*File, len(o.Items))

@@ -13,6 +13,7 @@ import {
   type GGenKind,
   type GGenLogRecord,
   type GGenProgress,
+  GGenTranscript,
   GGenVideo,
 } from "../src/index.ts";
 import { binaryDir, contains, root, temp } from "./support.ts";
@@ -31,6 +32,7 @@ interface Case {
   cwd?: string;
   expect: {
     outputs?: Record<string, Record<string, unknown>>;
+    transcript?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -87,6 +89,7 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenImage) return "image";
   if (output instanceof GGenAudio) return "audio";
   if (output instanceof GGenVideo) return "video";
+  if (output instanceof GGenTranscript) return "transcript";
   return undefined;
 }
 
@@ -161,6 +164,11 @@ for (const c of cases) {
           await checkFile(file);
         }
       }
+    }
+    if (expect.transcript) {
+      const output = result!.transcript;
+      assert.ok(output instanceof GGenTranscript, "transcript: type");
+      contains(await output.read(), expect.transcript, "transcript");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {

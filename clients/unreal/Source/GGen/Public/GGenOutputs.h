@@ -35,6 +35,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static UFileMediaSource* ToMediaSource(const FGGenOutput& Video, FGGenError& Error);
 
+	/** The transcript a transcript output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenTranscript ToTranscript(const FGGenOutput& Transcript, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

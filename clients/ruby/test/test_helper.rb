@@ -66,6 +66,11 @@ module Support
         expected.each { |key, value| contains(attribute(actual, key), value, "#{path}.#{key}") }
         return
       end
+      if expected.is_a?(Array) && actual.is_a?(Array)
+        assert_equal expected.size, actual.size, "#{path}: size"
+        expected.each_with_index { |value, index| contains(actual[index], value, "#{path}[#{index}]") }
+        return
+      end
       assert_equal expected, actual, path
     end
   end

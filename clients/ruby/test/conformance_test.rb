@@ -34,7 +34,8 @@ class ConformanceTest < Minitest::Test
   end
 
   def type_of(output)
-    { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video" }
+    { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video",
+      GGen::Transcript => "transcript" }
       .find { |klass, _| output.instance_of?(klass) }&.last
   end
 
@@ -64,6 +65,11 @@ class ConformanceTest < Minitest::Test
         contains(output, rest, name)
         (output.is_a?(GGen::Images) ? output.items : [output]).each { |file| check_file(file) }
       end
+    end
+    if expect["transcript"]
+      output = result[:transcript]
+      assert_instance_of GGen::Transcript, output, "transcript: type"
+      contains(output.read, expect["transcript"], "transcript")
     end
     contains(result.request, expect["request"], "request") if expect["request"]
     return unless expect["progress"]

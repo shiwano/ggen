@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "json"
 require "securerandom"
 
 class GGen
@@ -121,6 +122,20 @@ class GGen
     end
   end
 
+  class Transcript < Output
+    # `start` and `end` are in seconds.
+    Span = Data.define(:text, :start, :end)
+    # `language` is nil when no speech was heard.
+    Content = Data.define(:text, :language, :spans)
+
+    # The transcript the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      spans = content[:spans].map { |span| Span.new(text: span[:text], start: span[:start], end: span[:end]) }
+      Content.new(text: content[:text], language: content[:language], spans: spans)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -171,7 +186,8 @@ class GGen
     def to_h = @outputs.dup
   end
 
-  OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video }.freeze
+  OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
+                     "transcript" => Transcript }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

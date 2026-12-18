@@ -153,6 +153,7 @@ fn extension(media_type: &str) -> &str {
         "audio/wav" => "wav",
         "audio/ogg" => "ogg",
         "video/webm" => "webm",
+        "application/json" => "json",
         _ => "bin",
     }
 }

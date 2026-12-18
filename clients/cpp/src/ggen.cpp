@@ -50,6 +50,35 @@ fs::path Output::save(const fs::path& path) const {
   return moves_->save(origin_, name, path);
 }
 
+Transcript Output::read_transcript() const {
+  if (type != "transcript") throw std::logic_error(name + " is not a transcript");
+  auto in = open();
+  return json::parse(in).get<Transcript>();
+}
+
+void to_json(json& j, const TranscriptSpan& span) {
+  j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}};
+}
+
+void from_json(const json& j, TranscriptSpan& span) {
+  span.text = j.at("text").get<std::string>();
+  span.start = j.at("start").get<double>();
+  span.end = j.at("end").get<double>();
+}
+
+void to_json(json& j, const Transcript& transcript) {
+  j = json{{"text", transcript.text},
+           {"language", transcript.language ? json(*transcript.language) : json(nullptr)},
+           {"spans", transcript.spans}};
+}
+
+void from_json(const json& j, Transcript& transcript) {
+  transcript.text = j.at("text").get<std::string>();
+  const auto& language = j.at("language");
+  transcript.language = language.is_null() ? std::nullopt : std::optional(language.get<std::string>());
+  transcript.spans = j.at("spans").get<std::vector<TranscriptSpan>>();
+}
+
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}
 

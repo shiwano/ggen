@@ -25,6 +25,7 @@ static class Generator
         ["images"] = "GGenImages",
         ["audio"] = "GGenAudio",
         ["video"] = "GGenVideo",
+        ["transcript"] = "GGenTranscript",
     };
 
     /// <summary>
@@ -42,6 +43,8 @@ static class Generator
         ("GuideMedia", "GGenGuideMedia", true, "An input file placed at a frame."),
         ("VideoInput", "GGenVideoInput", true,
             "A WebM file (<see cref=\"File\"/>), or <see cref=\"Frames\"/> with their frame rate and an optional audio track."),
+        ("Transcript", "GGenTranscriptContent", false, "The contents of a <see cref=\"GGenTranscript\"/>."),
+        ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character or a tokenizer piece."),
     ];
 
     /// <summary>The property that holds a <c>oneOf</c> branch that is a <c>$ref</c>, by the schema it refers to.</summary>
@@ -176,6 +179,10 @@ static class Generator
             else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["image"]))
             {
                 formats = "GGenImageFormats";
+            }
+            else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["transcript"]))
+            {
+                formats = "GGenTranscriptFormats";
             }
             else
             {
@@ -405,7 +412,9 @@ static class Generator
 
     static FieldType Field(string path, JsonElement s)
     {
-        var type = s.TryGetProperty("type", out var t) ? t.GetString() : null;
+        var type = !s.TryGetProperty("type", out var t) ? null
+            : t.ValueKind == JsonValueKind.Array ? NonNullTypes(t).SingleOrDefault()
+            : t.GetString();
         var format = s.TryGetProperty("format", out var f) ? f.GetString() : null;
         switch (type)
         {
@@ -430,6 +439,9 @@ static class Generator
                 throw new InvalidOperationException($"{path}: unsupported schema");
         }
     }
+
+    static IEnumerable<string?> NonNullTypes(JsonElement types) =>
+        types.EnumerateArray().Select(x => x.GetString()).Where(x => x != "null");
 
     static string? TypeOf(string schema) => SchemaTypes.FirstOrDefault(t => t.Schema == schema).Type;
 
@@ -571,6 +583,11 @@ static class Generator
             }
             var parse = $"Backends.Parse(Json.OptString(e, \"{key}\"))";
             return new(key, name, nullable ? "GGenBackend?" : "GGenBackend", nullable, nullable ? parse : $"{parse} ?? GGenBackend.Cpu", "", doc);
+        }
+        if (s.TryGetProperty("type", out var types) && types.ValueKind == JsonValueKind.Array
+            && NonNullTypes(types).Count() < types.GetArrayLength())
+        {
+            nullable = true;
         }
         var field = Field(path, s);
         if (field.Item is not null)

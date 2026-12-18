@@ -171,6 +171,12 @@ class ConformanceTest {
         Conformance.checkFiles(output);
       }
     }
+    if (expect.has("transcript")) {
+      GGenTranscript transcript =
+          assertInstanceOf(GGenTranscript.class, r.get("transcript"), "transcript: type");
+      Conformance.contains(
+          "transcript", Json.MAPPER.valueToTree(transcript.read()), expect.get("transcript"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

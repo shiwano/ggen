@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import errno
+import json
 import os
 import shutil
 import threading
@@ -139,6 +140,42 @@ class Video(Output):
         self.audio: Track | None = Track(sample_rate=audio["sampleRate"], channels=audio["channels"]) if audio else None
 
 
+@dataclass(frozen=True)
+class TranscriptSpan:
+    """A part of a transcript: a word, a character or a tokenizer piece by the family and the language.
+    `start` and `end` are seconds from the start of the audio."""
+
+    text: str
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
+class TranscriptContent:
+    """`language` is the language's code, or None when no speech was heard; `spans` are the parts of `text` in order."""
+
+    text: str
+    language: str | None
+    spans: list[TranscriptSpan]
+
+
+class Transcript(Output):
+    """A transcript as JSON; `parse` reads it."""
+
+    def parse(self) -> TranscriptContent:
+        """The transcript in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return TranscriptContent(
+            text=data["text"],
+            language=data["language"],
+            spans=[TranscriptSpan(text=s["text"], start=s["start"], end=s["end"]) for s in data["spans"]],
+        )
+
+    async def parse_async(self) -> TranscriptContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -199,7 +236,13 @@ class Result(Mapping[str, OutputValue]):
         return f"<{type(self).__name__} {self._outputs!r}>"
 
 
-_CLASSES: dict[str, type[Output] | type[Images]] = {"image": Image, "images": Images, "audio": Audio, "video": Video}
+_CLASSES: dict[str, type[Output] | type[Images]] = {
+    "image": Image,
+    "images": Images,
+    "audio": Audio,
+    "video": Video,
+    "transcript": Transcript,
+}
 
 
 def to_output(output: Mapping[str, Any], moves: Moves) -> OutputValue:

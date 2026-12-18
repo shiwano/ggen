@@ -90,6 +90,16 @@ TEST("sha256 digests the standard vectors") {
   CHECK_EQ(split.hex(), std::string("cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"));
 }
 
+TEST("a transcript without speech has no language, and only a transcript output reads as one") {
+  auto silent = json::parse(R"({"text": "", "language": null, "spans": []})").get<ggen::Transcript>();
+  CHECK(!silent.language);
+  CHECK_EQ(json(silent), json::parse(R"({"text": "", "language": null, "spans": []})"));
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_transcript());
+  CHECK(std::string(error.what()).find("not a transcript") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

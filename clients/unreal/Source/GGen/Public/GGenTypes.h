@@ -155,6 +155,42 @@ struct GGEN_API FGGenRequest
 };
 
 /**
+ * A part of a transcript: a word, a character or a tokenizer piece by the
+ * family and the language. Start and End are seconds from the start of the
+ * audio.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenTranscriptSpan
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Text;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Start = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double End = 0;
+};
+
+/** The contents of a transcript output. Language is empty when no speech was heard. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenTranscript
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Text;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Language;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenTranscriptSpan> Spans;
+};
+
+/**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
  * are 0.
@@ -167,7 +203,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio or video. */
+	/** image, images, audio, video or transcript. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

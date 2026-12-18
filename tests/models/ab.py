@@ -233,6 +233,25 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def transcripts(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8")) for path in (a, b))
+    if a["text"] != b["text"]:
+        return "text differs"
+    if a["language"] != b["language"]:
+        return f"language {a['language']} → {b['language']}"
+    if [s["text"] for s in a["spans"]] != [s["text"] for s in b["spans"]]:
+        return "spans differ"
+    shift = max(
+        (
+            abs(x[key] - y[key])
+            for x, y in zip(a["spans"], b["spans"])
+            for key in ("start", "end")
+        ),
+        default=0,
+    )
+    return f"same text, spans shift up to {shift * 1000:.0f} ms"
+
+
 def compare(base, head):
     if len(base) != len(head):
         return f"{len(base)} → {len(head)} items"
@@ -252,6 +271,8 @@ def compare(base, head):
     if base[0].suffix == ".wav":
         value = snr(base[0], head[0])
         return "length differs" if value is None else f"SNR {value:.1f} dB"
+    if base[0].suffix == ".json":
+        return transcripts(base[0], head[0])
     sizes = lambda files: sum(path.stat().st_size for path in files)
     return f"bytes differ ({sizes(base)} → {sizes(head)} B)"
 

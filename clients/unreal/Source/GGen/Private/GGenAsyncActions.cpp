@@ -228,6 +228,30 @@ void UGGenGenerateVideoAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenGenerateTranscriptAction*
+UGGenGenerateTranscriptAction::GenerateTranscript(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                  const FString& Params, const FString& Formats)
+{
+	UGGenGenerateTranscriptAction* Action = NewObject<UGGenGenerateTranscriptAction>();
+	Action->Type = TEXT("transcript");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenGenerateTranscriptAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenTranscript Transcript = UGGenOutputs::ToTranscript(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Transcript, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

@@ -272,11 +272,50 @@ public sealed partial record GGenVideoInput
     }
 }
 
+/// <summary>The contents of a <see cref="GGenTranscript"/>.</summary>
+public sealed partial record GGenTranscriptContent
+{
+    /// <summary>The language's code, null when no speech was heard or the family did not identify it.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>The transcript's parts in order, each a word, a character or a tokenizer piece by the family and the language.</summary>
+    public IReadOnlyList<GGenTranscriptSpan> Spans { get; init; } = [];
+
+    public string Text { get; init; } = "";
+
+    internal static GGenTranscriptContent Read(JsonElement e) => new()
+    {
+        Language = Json.OptString(e, "language"),
+        Spans = Json.List(e, "spans", GGenTranscriptSpan.Read),
+        Text = Json.String(e, "text"),
+    };
+}
+
+/// <summary>A part of a transcript: a word, a character or a tokenizer piece.</summary>
+public sealed partial record GGenTranscriptSpan
+{
+    /// <summary>Seconds from the start of the audio.</summary>
+    public double End { get; init; }
+
+    /// <summary>Seconds from the start of the audio.</summary>
+    public double Start { get; init; }
+
+    public string Text { get; init; } = "";
+
+    internal static GGenTranscriptSpan Read(JsonElement e) => new()
+    {
+        End = Json.Double(e, "end"),
+        Start = Json.Double(e, "start"),
+        Text = Json.String(e, "text"),
+    };
+}
+
 internal static class MediaInputs
 {
     /// <summary>The input keys of <paramref name="kind"/> that hold files.</summary>
     public static string[] Of(string kind) => kind switch
     {
+        "cohere_asr2/audio.transcribe" => ["audios"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["audios"],
         "flux3/image.edit" => ["images"],
@@ -286,6 +325,7 @@ internal static class MediaInputs
         "minimax_h3/video.generate" => ["images"],
         "minimax_h3:ref2va/video.generate" => ["audios", "guideAudios", "guideImages", "images", "videos"],
         "minimax_h3_image/image.edit" => ["images"],
+        "qwen3_asr/audio.transcribe" => ["audios"],
         "qwen3_tts/audio.speech" => ["audios"],
         "qwen_image_2_1/image.edit" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
@@ -656,6 +696,150 @@ public sealed class AnimaImageGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public AnimaImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>cohere_asr2/audio.transcribe</c>.</summary>
+public sealed class CohereAsr2AudioTranscribe : GGenRequest<CohereAsr2AudioTranscribeResult>
+{
+    public CohereAsr2AudioTranscribeInputs Inputs { get; set; } = new();
+
+    public CohereAsr2AudioTranscribeParams Params { get; set; } = new();
+
+    public GGenTranscriptFormats Formats { get; set; } = new();
+
+    public CohereAsr2AudioTranscribeComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "cohere_asr2/audio.transcribe");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static CohereAsr2AudioTranscribe Read(JsonElement e) => new()
+    {
+        Inputs = CohereAsr2AudioTranscribeInputs.Read(Json.Get(e, "inputs")),
+        Params = CohereAsr2AudioTranscribeParams.Read(Json.Get(e, "params")),
+        Formats = GGenTranscriptFormats.Read(Json.Get(e, "formats")),
+        Components = CohereAsr2AudioTranscribeComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override CohereAsr2AudioTranscribeResult Decode(GGenRawResult result) => new(
+        result.Take<GGenTranscript>("transcript"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>cohere_asr2/audio.transcribe</c>.</summary>
+public sealed class CohereAsr2AudioTranscribeInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static CohereAsr2AudioTranscribeInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>cohere_asr2/audio.transcribe</c>; <c>null</c> takes the default.</summary>
+public sealed class CohereAsr2AudioTranscribeParams
+{
+    public string? Language { get; set; }
+
+    public int? NumBeams { get; set; }
+
+    public bool? Timestamps { get; set; }
+
+    public string? TranscriptMode { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Language != null)
+        {
+            w.WriteString("language", Language);
+        }
+        if (NumBeams != null)
+        {
+            w.WriteNumber("numBeams", NumBeams.Value);
+        }
+        if (Timestamps != null)
+        {
+            w.WriteBoolean("timestamps", Timestamps.Value);
+        }
+        if (TranscriptMode != null)
+        {
+            w.WriteString("transcriptMode", TranscriptMode);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static CohereAsr2AudioTranscribeParams Read(JsonElement e) => new()
+    {
+        Language = Json.OptString(e, "language"),
+        NumBeams = Json.OptInt(e, "numBeams"),
+        Timestamps = Json.OptBool(e, "timestamps"),
+        TranscriptMode = Json.OptString(e, "transcriptMode"),
+    };
+}
+
+/// <summary>The components of <c>cohere_asr2/audio.transcribe</c>; <c>null</c> takes the default.</summary>
+public sealed class CohereAsr2AudioTranscribeComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static CohereAsr2AudioTranscribeComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>cohere_asr2/audio.transcribe</c>.</summary>
+public sealed class CohereAsr2AudioTranscribeResult
+{
+    internal CohereAsr2AudioTranscribeResult(GGenTranscript transcript, CohereAsr2AudioTranscribe request)
+    {
+        Transcript = transcript;
+        Request = request;
+    }
+
+    public GGenTranscript Transcript { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public CohereAsr2AudioTranscribe Request { get; }
 }
 
 /// <summary>A request of <c>fibo2/image.edit</c>.</summary>
@@ -3644,6 +3828,144 @@ public sealed class MossSoundeffectAudioGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public MossSoundeffectAudioGenerate Request { get; }
+}
+
+/// <summary>A request of <c>qwen3_asr/audio.transcribe</c>.</summary>
+public sealed class Qwen3AsrAudioTranscribe : GGenRequest<Qwen3AsrAudioTranscribeResult>
+{
+    public Qwen3AsrAudioTranscribeInputs Inputs { get; set; } = new();
+
+    public Qwen3AsrAudioTranscribeParams Params { get; set; } = new();
+
+    public GGenTranscriptFormats Formats { get; set; } = new();
+
+    public Qwen3AsrAudioTranscribeComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "qwen3_asr/audio.transcribe");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Qwen3AsrAudioTranscribe Read(JsonElement e) => new()
+    {
+        Inputs = Qwen3AsrAudioTranscribeInputs.Read(Json.Get(e, "inputs")),
+        Params = Qwen3AsrAudioTranscribeParams.Read(Json.Get(e, "params")),
+        Formats = GGenTranscriptFormats.Read(Json.Get(e, "formats")),
+        Components = Qwen3AsrAudioTranscribeComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Qwen3AsrAudioTranscribeResult Decode(GGenRawResult result) => new(
+        result.Take<GGenTranscript>("transcript"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>qwen3_asr/audio.transcribe</c>.</summary>
+public sealed class Qwen3AsrAudioTranscribeInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static Qwen3AsrAudioTranscribeInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>qwen3_asr/audio.transcribe</c>; <c>null</c> takes the default.</summary>
+public sealed class Qwen3AsrAudioTranscribeParams
+{
+    public string? Language { get; set; }
+
+    public bool? Timestamps { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Language != null)
+        {
+            w.WriteString("language", Language);
+        }
+        if (Timestamps != null)
+        {
+            w.WriteBoolean("timestamps", Timestamps.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Qwen3AsrAudioTranscribeParams Read(JsonElement e) => new()
+    {
+        Language = Json.OptString(e, "language"),
+        Timestamps = Json.OptBool(e, "timestamps"),
+    };
+}
+
+/// <summary>The components of <c>qwen3_asr/audio.transcribe</c>; <c>null</c> takes the default.</summary>
+public sealed class Qwen3AsrAudioTranscribeComponents
+{
+    public GGenComponent? Aligner { get; set; }
+
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Aligner == null && Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Aligner != null)
+        {
+            w.WritePropertyName("aligner");
+            Aligner.Write(w);
+        }
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Qwen3AsrAudioTranscribeComponents Read(JsonElement e) => new()
+    {
+        Aligner = Json.Object(e, "aligner", GGenComponent.Read),
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>qwen3_asr/audio.transcribe</c>.</summary>
+public sealed class Qwen3AsrAudioTranscribeResult
+{
+    internal Qwen3AsrAudioTranscribeResult(GGenTranscript transcript, Qwen3AsrAudioTranscribe request)
+    {
+        Transcript = transcript;
+        Request = request;
+    }
+
+    public GGenTranscript Transcript { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Qwen3AsrAudioTranscribe Request { get; }
 }
 
 /// <summary>A request of <c>qwen3_tts/audio.speech</c>.</summary>

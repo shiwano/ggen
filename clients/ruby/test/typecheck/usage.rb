@@ -14,6 +14,9 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   end
   speech.result[:audio].sample_rate
 
+  transcript = ggen.generate("qwen3_asr/audio.transcribe", inputs: { audios: ["speech.wav"] })[:transcript].read
+  transcript.spans.each { |span| puts span.text, span.start, span.end } if transcript.language
+
   video = ggen.generate("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 })
   video[:video].audio&.channels
 

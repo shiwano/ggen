@@ -163,14 +163,23 @@ pub fn view(output: &Output) -> Value {
             "type": "images", "mediaType": o.media_type, "count": o.count, "width": o.width,
             "height": o.height, "fps": o.fps,
         }),
+        Output::Transcript(o) => json!({ "type": "transcript", "mediaType": o.media_type }),
     }
 }
 
 /// Whether `actual` equals `expected`, numbers by value.
 fn same(actual: &Value, expected: &Value) -> bool {
-    match (actual.as_f64(), expected.as_f64()) {
-        (Some(a), Some(e)) => a == e,
-        _ => actual == expected,
+    match (actual, expected) {
+        (Value::Array(a), Value::Array(e)) => {
+            a.len() == e.len() && a.iter().zip(e).all(|(a, e)| same(a, e))
+        }
+        (Value::Object(a), Value::Object(e)) => {
+            a.len() == e.len() && e.iter().all(|(k, e)| a.get(k).is_some_and(|a| same(a, e)))
+        }
+        _ => match (actual.as_f64(), expected.as_f64()) {
+            (Some(a), Some(e)) => a == e,
+            _ => actual == expected,
+        },
     }
 }
 

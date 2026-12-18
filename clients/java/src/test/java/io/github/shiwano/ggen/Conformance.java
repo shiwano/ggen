@@ -45,7 +45,7 @@ final class Conformance {
           return path + ": want an array ending with " + suffix + ", got " + actual;
         }
         for (int i = 0; i < suffix.size(); i++) {
-          if (!suffix.get(i).equals(actual.get(actual.size() - suffix.size() + i))) {
+          if (!same(actual.get(actual.size() - suffix.size() + i), suffix.get(i))) {
             return path + ": want an array ending with " + suffix + ", got " + actual;
           }
         }
@@ -63,12 +63,18 @@ final class Conformance {
       }
       return null;
     }
-    if (expected.isNumber() && actual != null && actual.isNumber()) {
-      return expected.decimalValue().compareTo(actual.decimalValue()) == 0
-          ? null
-          : path + ": want " + expected + ", got " + actual;
+    return same(actual, expected) ? null : path + ": want " + expected + ", got " + actual;
+  }
+
+  private static boolean same(JsonNode actual, JsonNode expected) {
+    return actual != null && expected.equals(Conformance::compare, actual);
+  }
+
+  private static int compare(JsonNode a, JsonNode b) {
+    if (a.isNumber() && b.isNumber()) {
+      return a.decimalValue().compareTo(b.decimalValue());
     }
-    return expected.equals(actual) ? null : path + ": want " + expected + ", got " + actual;
+    return a.equals(b) ? 0 : 1;
   }
 
   private static boolean isIntegral(BigDecimal value) {
@@ -90,6 +96,7 @@ final class Conformance {
             .put("count", o.count());
         view.set("audio", Json.MAPPER.valueToTree(o.audio()));
       }
+      case GGenTranscript o -> view.put("type", "transcript");
       case GGenImages o ->
           view.put("type", "images")
               .put("count", o.count())

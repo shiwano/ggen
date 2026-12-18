@@ -206,6 +206,15 @@ impl OutputWriter {
     ) -> Result<Artifact, E> {
         self.create("audio".into(), None, "audio", "audio/wav", write)
     }
+    pub fn transcript(&mut self, transcript: &Value) -> Result<Artifact, Error> {
+        self.create(
+            "transcript".into(),
+            None,
+            "transcript",
+            "application/json",
+            |file| serde_json::to_writer(file, transcript).map_err(|e| io::Error::from(e).into()),
+        )
+    }
 }
 
 fn png_size(file: &Artifact) -> Result<(u32, u32), Error> {
@@ -258,7 +267,7 @@ pub fn describe(job_id: &str, files: &[Artifact], fps: Option<&Value>) -> Result
                 .map_err(|e| Error::internal(e.to_string()))?;
             entry["sampleRate"] = json!(wav.spec().sample_rate);
             entry["channels"] = json!(wav.spec().channels);
-        } else {
+        } else if file.kind == "image" {
             let (width, height) = png_size(file)?;
             entry["width"] = json!(width);
             entry["height"] = json!(height);
@@ -324,6 +333,9 @@ pub fn apply_formats(
         image.name = "image".into();
         image.index = None;
         return Ok(vec![image]);
+    }
+    if formats["transcript"].is_string() {
+        return Ok(files);
     }
     let files: Vec<_> = files.into_iter().filter(|f| f.kind == "audio").collect();
     if formats["audio"] != "ogg" {

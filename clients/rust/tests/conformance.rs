@@ -191,6 +191,23 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
             }
         }
     }
+    if expect["transcript"].is_object() {
+        match result.outputs.get("transcript") {
+            Some(Output::Transcript(o)) => match o.read().await {
+                Ok(t) => {
+                    let view = json!({
+                        "text": t.text, "language": t.language,
+                        "spans": t.spans.iter().map(|s| json!({
+                            "text": s.text, "start": s.start, "end": s.end,
+                        })).collect::<Vec<_>>(),
+                    });
+                    contains(&mut failures, "transcript", &view, &expect["transcript"]);
+                }
+                Err(e) => failures.push(format!("transcript: {e}")),
+            },
+            other => failures.push(format!("transcript: want a transcript, got {other:?}")),
+        }
+    }
     if expect["request"].is_object() {
         contains(
             &mut failures,
@@ -229,6 +246,7 @@ fn files(output: &Output) -> Vec<&ggen_rs::File> {
         Output::Image(o) => vec![&o.file],
         Output::Audio(o) => vec![&o.file],
         Output::Video(o) => vec![&o.file],
+        Output::Transcript(o) => vec![&o.file],
         Output::Images(o) => o.items.iter().map(|i| &i.file).collect(),
     }
 }

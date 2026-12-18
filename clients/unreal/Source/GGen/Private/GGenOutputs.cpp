@@ -146,6 +146,47 @@ UFileMediaSource* UGGenOutputs::ToMediaSource(const FGGenOutput& Video, FGGenErr
 	return Source;
 }
 
+FGGenTranscript UGGenOutputs::ToTranscript(const FGGenOutput& Transcript, FGGenError& Error)
+{
+	FGGenTranscript Result;
+	if (Transcript.Type != TEXT("transcript"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Transcript.Name + TEXT(" is not a transcript output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Transcript, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Transcript Source = ggen::json::parse(In).get<ggen::Transcript>();
+		Result.Text = FromUtf8(Source.text);
+		Result.Language = FromUtf8(Source.language.value_or(std::string()));
+		for (const ggen::TranscriptSpan& Span : Source.spans)
+		{
+			FGGenTranscriptSpan Added;
+			Added.Text = FromUtf8(Span.text);
+			Added.Start = Span.start;
+			Added.End = Span.end;
+			Result.Spans.Add(MoveTemp(Added));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenTranscript();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

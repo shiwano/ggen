@@ -6,6 +6,7 @@ class GGen
   MEDIA_INPUTS = {
     "ace_step/audio.generate" => [].freeze,
     "anima/image.generate" => [].freeze,
+    "cohere_asr2/audio.transcribe" => ["audios"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
     "fibo2/image.generate" => [].freeze,
     "fish_drama3/audio.speech" => ["audios"].freeze,
@@ -22,6 +23,7 @@ class GGen
     "minimax_music3/audio.generate" => [].freeze,
     "moss_image/image.generate" => [].freeze,
     "moss_soundeffect/audio.generate" => [].freeze,
+    "qwen3_asr/audio.transcribe" => ["audios"].freeze,
     "qwen3_tts/audio.speech" => ["audios"].freeze,
     "qwen3_tts:voicedesign/audio.speech" => [].freeze,
     "qwen_image_2_1/image.edit" => ["images"].freeze,
@@ -40,6 +42,7 @@ class GGen
   module Kinds
     class AceStepAudioGenerate < Result; end
     class AnimaImageGenerate < Result; end
+    class CohereAsr2AudioTranscribe < Result; end
     class Fibo2ImageEdit < Result; end
     class Fibo2ImageGenerate < Result; end
     class FishDrama3AudioSpeech < Result; end
@@ -65,6 +68,7 @@ class GGen
     class MinimaxMusic3AudioGenerate < Result; end
     class MossImageImageGenerate < Result; end
     class MossSoundeffectAudioGenerate < Result; end
+    class Qwen3AsrAudioTranscribe < Result; end
     class Qwen3TtsAudioSpeech < Result; end
     class Qwen3TtsVoicedesignAudioSpeech < Result; end
     class QwenImage21ImageEdit < Result; end
@@ -90,6 +94,7 @@ class GGen
   RESULTS = {
     "ace_step/audio.generate" => { default: Kinds::AceStepAudioGenerate }.freeze,
     "anima/image.generate" => { default: Kinds::AnimaImageGenerate }.freeze,
+    "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,
     "fibo2/image.generate" => { default: Kinds::Fibo2ImageGenerate }.freeze,
     "fish_drama3/audio.speech" => { default: Kinds::FishDrama3AudioSpeech }.freeze,
@@ -106,6 +111,7 @@ class GGen
     "minimax_music3/audio.generate" => { default: Kinds::MinimaxMusic3AudioGenerate }.freeze,
     "moss_image/image.generate" => { default: Kinds::MossImageImageGenerate }.freeze,
     "moss_soundeffect/audio.generate" => { default: Kinds::MossSoundeffectAudioGenerate }.freeze,
+    "qwen3_asr/audio.transcribe" => { default: Kinds::Qwen3AsrAudioTranscribe }.freeze,
     "qwen3_tts/audio.speech" => { default: Kinds::Qwen3TtsAudioSpeech }.freeze,
     "qwen3_tts:voicedesign/audio.speech" => { default: Kinds::Qwen3TtsVoicedesignAudioSpeech }.freeze,
     "qwen_image_2_1/image.edit" => { default: Kinds::QwenImage21ImageEdit }.freeze,

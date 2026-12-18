@@ -87,12 +87,36 @@ struct AudioTrack {
   int channels = 0;
 };
 
-// An output of a job. `image`, `audio` and `video` are files, removed at `close` unless saved;
-// `images` holds one `image` per frame in `items`.
+// A part of a transcript: a word, a character or a tokenizer piece by the family and the language.
+// `start` and `end` are seconds from the start of the audio.
+struct TranscriptSpan {
+  std::string text;
+  double start = 0;
+  double end = 0;
+
+  bool operator==(const TranscriptSpan&) const = default;
+};
+
+// The contents of a `transcript` output. `language` is unset when no speech was heard.
+struct Transcript {
+  std::string text;
+  std::optional<std::string> language;
+  std::vector<TranscriptSpan> spans;
+
+  bool operator==(const Transcript&) const = default;
+};
+
+void to_json(json& j, const TranscriptSpan& span);
+void from_json(const json& j, TranscriptSpan& span);
+void to_json(json& j, const Transcript& transcript);
+void from_json(const json& j, Transcript& transcript);
+
+// An output of a job. `image`, `audio`, `video` and `transcript` are files, removed at `close`
+// unless saved; `images` holds one `image` per frame in `items`.
 class Output {
  public:
   std::string name;
-  // `image`, `images`, `audio` or `video`.
+  // `image`, `images`, `audio`, `video` or `transcript`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -116,6 +140,8 @@ class Output {
   // Moves the file to `path`, copying it across file systems, and returns its absolute path.
   // `file()` returns it afterwards, also in the result of a resubmitted job.
   std::filesystem::path save(const std::filesystem::path& path) const;
+  // Parses the file of a `transcript`.
+  Transcript read_transcript() const;
 
  private:
   friend class detail::Session;

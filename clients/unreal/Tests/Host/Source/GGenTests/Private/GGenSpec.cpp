@@ -27,6 +27,7 @@ const TCHAR* VideoParams = TEXT(R"({"length": 9, "fps": 24})");
 const TCHAR* AudioKind = TEXT("stable_audio/audio.generate");
 const TCHAR* AudioInputs = TEXT(R"({"prompt": "Rain."})");
 const TCHAR* AudioParams = TEXT(R"({"duration": 0.5})");
+const TCHAR* TranscriptKind = TEXT("qwen3_asr/audio.transcribe");
 
 #if PLATFORM_MAC
 const TCHAR* Backend = TEXT("metal");
@@ -277,6 +278,43 @@ void FGGenSpec::Define()
 				                          TestTrue(TEXT("Validate"), Source->Validate());
 			                          });
 		             });
+
+		    LatentIt(
+		        "reads a transcript output's text, language and spans",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Generate(
+			            FGGenRequest(AudioKind, AudioInputs, AudioParams),
+			            [this, Done](UGGenSession::FGenerateResult&& Audio)
+			            {
+				            if (Audio.HasError())
+				            {
+					            AddError(ErrorText(Audio.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Audio.GetValue().Outputs.FindChecked(TEXT("audio")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(TEXT(R"({"audios": ["%s"]})"), *Path);
+				            ExpectResult(FGGenRequest(TranscriptKind, Inputs, TEXT(R"({"language": "ja"})")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenTranscript Transcript = UGGenOutputs::ToTranscript(
+					                             Result.Outputs.FindChecked(TEXT("transcript")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         TestEqual(TEXT("Text"), Transcript.Text, TEXT("Good morning."));
+					                         TestEqual(TEXT("Language"), Transcript.Language, TEXT("ja"));
+					                         if (TestEqual(TEXT("Spans"), Transcript.Spans.Num(), 2))
+					                         {
+						                         TestEqual(TEXT("Spans[1].Text"), Transcript.Spans[1].Text,
+						                                   TEXT("morning."));
+						                         TestEqual(TEXT("Spans[1].Start"), Transcript.Spans[1].Start, 0.4);
+						                         TestEqual(TEXT("Spans[1].End"), Transcript.Spans[1].End, 1.0);
+					                         }
+				                         });
+			            });
+		        });
 
 		    LatentIt("refuses to convert an output to another type",
 		             [this](const FDoneDelegate& Done)

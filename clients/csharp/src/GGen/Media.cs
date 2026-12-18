@@ -54,6 +54,12 @@ public enum GGenImageFormat
     Png,
 }
 
+/// <summary>A transcript output format.</summary>
+public enum GGenTranscriptFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -61,6 +67,8 @@ internal static class Formats
     public static string Name(GGenVideoFormat format) => "webm";
 
     public static string Name(GGenImageFormat format) => "png";
+
+    public static string Name(GGenTranscriptFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -78,6 +86,12 @@ internal static class Formats
     public static GGenImageFormat? Image(string? name) => name switch
     {
         "png" => GGenImageFormat.Png,
+        _ => null,
+    };
+
+    public static GGenTranscriptFormat? Transcript(string? name) => name switch
+    {
+        "json" => GGenTranscriptFormat.Json,
         _ => null,
     };
 }
@@ -120,6 +134,26 @@ public sealed record GGenImageFormats
     }
 
     internal static GGenImageFormats Read(JsonElement e) => new() { Image = Formats.Image(Json.OptString(e, "image")) };
+}
+
+/// <summary>The output formats of a transcription operation. <c>null</c> is JSON.</summary>
+public sealed record GGenTranscriptFormats
+{
+    public GGenTranscriptFormat? Transcript { get; set; }
+
+    internal bool IsDefault => Transcript == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Transcript is { } transcript)
+        {
+            w.WriteString("transcript", Formats.Name(transcript));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenTranscriptFormats Read(JsonElement e) => new() { Transcript = Formats.Transcript(Json.OptString(e, "transcript")) };
 }
 
 /// <summary>

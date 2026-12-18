@@ -11,6 +11,7 @@ final class Kinds {
       Map.ofEntries(
           Map.entry("ace_step/audio.generate", List.of()),
           Map.entry("anima/image.generate", List.of()),
+          Map.entry("cohere_asr2/audio.transcribe", List.of("audios")),
           Map.entry("fibo2/image.edit", List.of("images")),
           Map.entry("fibo2/image.generate", List.of()),
           Map.entry("fish_drama3/audio.speech", List.of("audios")),
@@ -29,6 +30,7 @@ final class Kinds {
           Map.entry("minimax_music3/audio.generate", List.of()),
           Map.entry("moss_image/image.generate", List.of()),
           Map.entry("moss_soundeffect/audio.generate", List.of()),
+          Map.entry("qwen3_asr/audio.transcribe", List.of("audios")),
           Map.entry("qwen3_tts/audio.speech", List.of("audios")),
           Map.entry("qwen3_tts:voicedesign/audio.speech", List.of()),
           Map.entry("qwen_image_2_1/image.edit", List.of("images")),

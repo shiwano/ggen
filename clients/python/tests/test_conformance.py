@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import dataclasses
 import hashlib
 import json
 import os
@@ -72,7 +73,13 @@ def matches(actual: Any, expected: Any) -> bool:
     return True
 
 
-TYPES = {ggen.Images: "images", ggen.Image: "image", ggen.Audio: "audio", ggen.Video: "video"}
+TYPES = {
+    ggen.Images: "images",
+    ggen.Image: "image",
+    ggen.Audio: "audio",
+    ggen.Video: "video",
+    ggen.Transcript: "transcript",
+}
 
 
 def check_file(file: ggen.Output) -> None:
@@ -102,6 +109,10 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
             support.contains(output, {k: v for k, v in metadata.items() if k != "type"}, name)
             for file in output.items if isinstance(output, ggen.Images) else [output]:
                 check_file(file)
+    if "transcript" in expect:
+        output = result["transcript"]
+        assert isinstance(output, ggen.Transcript), "transcript: type"
+        support.contains(dataclasses.asdict(output.parse()), expect["transcript"], "transcript")
     if "request" in expect:
         support.contains(result.request, expect["request"], "request")
     if "progress" in expect:

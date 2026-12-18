@@ -372,6 +372,13 @@ pub enum ImageFormat {
     Png,
 }
 
+/// A transcript output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TranscriptFormat {
+    Json,
+}
+
 /// The output formats of an audio operation. `None` is WAV.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioFormats {
@@ -384,6 +391,13 @@ pub struct AudioFormats {
 pub struct ImageFormats {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<ImageFormat>,
+}
+
+/// The output formats of a transcription. `None` is JSON.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranscriptFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transcript: Option<TranscriptFormat>,
 }
 
 /// The output of a video operation.

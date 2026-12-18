@@ -70,6 +70,11 @@
       },
       "Media": {
         "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Transcript"
+            }
+          },
           "audio/ogg": {
             "schema": {
               "format": "binary",
@@ -401,6 +406,126 @@
         ],
         "type": "object"
       },
+      "CohereAsr2AudioTranscribeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+                  "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "transcript": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "cohere_asr2/audio.transcribe"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "language": {
+                "description": "Omitted detects the language.",
+                "enum": [
+                  "ar",
+                  "de",
+                  "el",
+                  "en",
+                  "es",
+                  "fr",
+                  "it",
+                  "ja",
+                  "ko",
+                  "nl",
+                  "pl",
+                  "pt",
+                  "vi",
+                  "zh"
+                ],
+                "type": "string"
+              },
+              "numBeams": {
+                "default": 1,
+                "description": "1 decodes greedily.",
+                "maximum": 16,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "timestamps": {
+                "default": true,
+                "description": "Times the transcript's spans; in ja and zh, a span is a tokenizer piece.",
+                "type": "boolean"
+              },
+              "transcriptMode": {
+                "default": "verbatim",
+                "description": "clean removes spoken fillers and repetitions.",
+                "enum": [
+                  "verbatim",
+                  "clean"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "transcript": {
+            "required": true,
+            "type": "transcript"
+          }
+        }
+      },
       "Component": {
         "dependentRequired": {
           "sha256": [
@@ -527,6 +652,7 @@
             "enum": [
               "ace_step/audio.generate",
               "anima/image.generate",
+              "cohere_asr2/audio.transcribe",
               "fibo2/image.edit",
               "fibo2/image.generate",
               "fish_drama3/audio.speech",
@@ -543,6 +669,7 @@
               "minimax_music3/audio.generate",
               "moss_image/image.generate",
               "moss_soundeffect/audio.generate",
+              "qwen3_asr/audio.transcribe",
               "qwen3_tts/audio.speech",
               "qwen3_tts:voicedesign/audio.speech",
               "qwen_image_2_1/image.edit",
@@ -1885,6 +2012,7 @@
             "audio": "#/components/schemas/AudioOutput",
             "image": "#/components/schemas/ImageOutput",
             "images": "#/components/schemas/ImagesOutput",
+            "transcript": "#/components/schemas/TranscriptOutput",
             "video": "#/components/schemas/VideoOutput"
           },
           "propertyName": "type"
@@ -1901,6 +2029,9 @@
           },
           {
             "$ref": "#/components/schemas/VideoOutput"
+          },
+          {
+            "$ref": "#/components/schemas/TranscriptOutput"
           }
         ]
       },
@@ -1909,6 +2040,7 @@
           "mapping": {
             "ace_step/audio.generate": "#/components/schemas/AceStepAudioGenerateRequest",
             "anima/image.generate": "#/components/schemas/AnimaImageGenerateRequest",
+            "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
             "fibo2/image.generate": "#/components/schemas/Fibo2ImageGenerateRequest",
@@ -1926,6 +2058,7 @@
             "minimax_music3/audio.generate": "#/components/schemas/MinimaxMusic3AudioGenerateRequest",
             "moss_image/image.generate": "#/components/schemas/MossImageImageGenerateRequest",
             "moss_soundeffect/audio.generate": "#/components/schemas/MossSoundeffectAudioGenerateRequest",
+            "qwen3_asr/audio.transcribe": "#/components/schemas/Qwen3AsrAudioTranscribeRequest",
             "qwen3_tts/audio.speech": "#/components/schemas/Qwen3TtsAudioSpeechRequest",
             "qwen3_tts:voicedesign/audio.speech": "#/components/schemas/Qwen3TtsVoicedesignAudioSpeechRequest",
             "qwen_image_2_1/image.edit": "#/components/schemas/QwenImage21ImageEditRequest",
@@ -2031,6 +2164,12 @@
           },
           {
             "$ref": "#/components/schemas/MossSoundeffectAudioGenerateRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Qwen3AsrAudioTranscribeRequest"
+          },
+          {
+            "$ref": "#/components/schemas/CohereAsr2AudioTranscribeRequest"
           },
           {
             "$ref": "#/components/schemas/FetchRequest"
@@ -3883,6 +4022,134 @@
         ],
         "type": "object"
       },
+      "Qwen3AsrAudioTranscribeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "aligner": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
+                  "sha256": "d37d7be5f34ee71a495fe7f391267f1cab88e91b7b7b257df07061eecdea936e",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf"
+                }
+              },
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+                  "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "transcript": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "qwen3_asr/audio.transcribe"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "language": {
+                "description": "Omitted detects the language.",
+                "enum": [
+                  "ar",
+                  "cs",
+                  "da",
+                  "de",
+                  "el",
+                  "en",
+                  "es",
+                  "fa",
+                  "fi",
+                  "fil",
+                  "fr",
+                  "hi",
+                  "hu",
+                  "id",
+                  "it",
+                  "ja",
+                  "ko",
+                  "mk",
+                  "ms",
+                  "nl",
+                  "pl",
+                  "pt",
+                  "ro",
+                  "ru",
+                  "sv",
+                  "th",
+                  "tr",
+                  "vi",
+                  "yue",
+                  "zh"
+                ],
+                "type": "string"
+              },
+              "timestamps": {
+                "default": true,
+                "description": "Times the transcript's spans in de, en, es, fr, it, ja, ko, pt, ru, yue and zh; in another language, spans is empty.",
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "transcript": {
+            "required": true,
+            "type": "transcript"
+          }
+        }
+      },
       "Qwen3TtsAudioSpeechRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5197,6 +5464,7 @@
             "audio": "#/components/schemas/SessionAudioOutput",
             "image": "#/components/schemas/SessionImageOutput",
             "images": "#/components/schemas/SessionImagesOutput",
+            "transcript": "#/components/schemas/SessionTranscriptOutput",
             "video": "#/components/schemas/SessionVideoOutput"
           },
           "propertyName": "type"
@@ -5210,6 +5478,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionImagesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionTranscriptOutput"
           },
           {
             "$ref": "#/components/schemas/SessionVideoOutput"
@@ -5365,6 +5636,46 @@
           "id",
           "request",
           "outputs"
+        ],
+        "type": "object"
+      },
+      "SessionTranscriptOutput": {
+        "description": "A `Transcript` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "transcript"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
         ],
         "type": "object"
       },
@@ -5539,6 +5850,93 @@
             "type": "audio"
           }
         }
+      },
+      "Transcript": {
+        "properties": {
+          "language": {
+            "description": "The language's code, null when no speech was heard or the family did not identify it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spans": {
+            "description": "The transcript's parts in order, each a word, a character or a tokenizer piece by the family and the language.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptSpan"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "language",
+          "spans"
+        ],
+        "type": "object"
+      },
+      "TranscriptOutput": {
+        "description": "A `Transcript` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "transcript"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "TranscriptSpan": {
+        "properties": {
+          "end": {
+            "description": "Seconds from the start of the audio.",
+            "type": "number"
+          },
+          "start": {
+            "description": "Seconds from the start of the audio.",
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "start",
+          "end"
+        ],
+        "type": "object"
       },
       "Upload": {
         "properties": {
