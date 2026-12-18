@@ -1159,6 +1159,7 @@ class QwenImage21ImageEditInputs(TypedDict):
 class QwenImage21ImageEditParams(TypedDict, total=False):
     """The params of "qwen_image_2_1/image.edit"; an absent key takes the default."""
 
+    alpha: bool
     cfgScale: float
     sampler: Literal["euler"]
     scheduler: Literal["simple"]
@@ -1201,6 +1202,7 @@ class QwenImage21ImageGenerateInputs(TypedDict):
 class QwenImage21ImageGenerateParams(TypedDict, total=False):
     """The params of "qwen_image_2_1/image.generate"; an absent key takes the default."""
 
+    alpha: bool
     cfgScale: float
     sampler: Literal["euler"]
     scheduler: Literal["simple"]

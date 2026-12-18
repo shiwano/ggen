@@ -1348,6 +1348,7 @@ type QwenImage21ImageEditInputs struct {
 
 // QwenImage21ImageEditParams are the params of "qwen_image_2_1/image.edit"; nil takes the default.
 type QwenImage21ImageEditParams struct {
+	Alpha     *bool    `json:"alpha,omitempty"`
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
@@ -1400,6 +1401,7 @@ type QwenImage21ImageGenerateInputs struct {
 
 // QwenImage21ImageGenerateParams are the params of "qwen_image_2_1/image.generate"; nil takes the default.
 type QwenImage21ImageGenerateParams struct {
+	Alpha     *bool    `json:"alpha,omitempty"`
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`

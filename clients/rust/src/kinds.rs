@@ -1909,6 +1909,8 @@ pub struct QwenImage21ImageEditInputs {
 /// The params of `qwen_image_2_1/image.edit`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageEditParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alpha: Option<bool>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1982,6 +1984,8 @@ pub struct QwenImage21ImageGenerateInputs {
 /// The params of `qwen_image_2_1/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageGenerateParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alpha: Option<bool>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]

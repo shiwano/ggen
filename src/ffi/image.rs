@@ -521,9 +521,10 @@ impl Session {
 }
 
 fn image_tensor(path: &str) -> Result<Tensor, Error> {
-    let (w, h, rgb) = crate::codec::read_png(std::path::Path::new(path))?;
-    let shape = [3, i64::from(w), i64::from(h)];
-    let ptr = unsafe { sd_tensor_create(1, 3, shape.as_ptr(), rgb.as_ptr().cast(), rgb.len()) };
+    let (w, h, channels, pixels) = crate::codec::read_png_with_alpha(std::path::Path::new(path))?;
+    let shape = [i64::from(channels), i64::from(w), i64::from(h)];
+    let ptr =
+        unsafe { sd_tensor_create(1, 3, shape.as_ptr(), pixels.as_ptr().cast(), pixels.len()) };
     NonNull::new(ptr)
         .map(Tensor)
         .ok_or_else(|| Error::out_of_memory("reference allocation failed"))
@@ -614,6 +615,14 @@ fn artifacts(
         return Ok(files);
     }
     let frame = &pixels[..frame_size];
+    if request["params"]["alpha"] == true {
+        if channels != 4 {
+            return Err(Error::internal("engine returned no alpha channel"));
+        }
+        return Ok(vec![out.image("image".into(), |file| {
+            crate::codec::write_rgba_png(file, width, height, frame)
+        })?]);
+    }
     let rgb: Vec<u8>;
     let frame = if channels == 4 {
         rgb = frame

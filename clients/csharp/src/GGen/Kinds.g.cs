@@ -4471,6 +4471,8 @@ public sealed class QwenImage21ImageEditInputs
 /// <summary>The params of <c>qwen_image_2_1/image.edit</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageEditParams
 {
+    public bool? Alpha { get; set; }
+
     public double? CfgScale { get; set; }
 
     public string? Sampler { get; set; }
@@ -4484,6 +4486,10 @@ public sealed class QwenImage21ImageEditParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (Alpha != null)
+        {
+            w.WriteBoolean("alpha", Alpha.Value);
+        }
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
@@ -4509,6 +4515,7 @@ public sealed class QwenImage21ImageEditParams
 
     internal static QwenImage21ImageEditParams Read(JsonElement e) => new()
     {
+        Alpha = Json.OptBool(e, "alpha"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
@@ -4653,6 +4660,8 @@ public sealed class QwenImage21ImageGenerateInputs
 /// <summary>The params of <c>qwen_image_2_1/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageGenerateParams
 {
+    public bool? Alpha { get; set; }
+
     public double? CfgScale { get; set; }
 
     public string? Sampler { get; set; }
@@ -4666,6 +4675,10 @@ public sealed class QwenImage21ImageGenerateParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (Alpha != null)
+        {
+            w.WriteBoolean("alpha", Alpha.Value);
+        }
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
@@ -4691,6 +4704,7 @@ public sealed class QwenImage21ImageGenerateParams
 
     internal static QwenImage21ImageGenerateParams Read(JsonElement e) => new()
     {
+        Alpha = Json.OptBool(e, "alpha"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),

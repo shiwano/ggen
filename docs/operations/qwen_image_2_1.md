@@ -16,22 +16,23 @@ Model: https://huggingface.co/Qwen/Qwen-Image-2.1
 
 ### Inputs
 
-| Name             | Type      | Required | Default | Constraints              | Description |
-| ---------------- | --------- | -------- | ------- | ------------------------ | ----------- |
-| `height`         | `integer` | yes      |         | 256–4096; multiple of 32 |             |
-| `negativePrompt` | `string`  |          | `""`    |                          |             |
-| `prompt`         | `string`  | yes      |         |                          |             |
-| `width`          | `integer` | yes      |         | 256–4096; multiple of 32 |             |
+| Name             | Type      | Required | Default | Constraints              | Description                                                                                                                                                                                          |
+| ---------------- | --------- | -------- | ------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `height`         | `integer` | yes      |         | 256–4096; multiple of 32 |                                                                                                                                                                                                      |
+| `negativePrompt` | `string`  |          | `""`    |                          |                                                                                                                                                                                                      |
+| `prompt`         | `string`  | yes      |         |                          | `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. |
+| `width`          | `integer` | yes      |         | 256–4096; multiple of 32 |                                                                                                                                                                                                      |
 
 ### Params
 
-| Name        | Type      | Required | Default    | Constraints        | Description |
-| ----------- | --------- | -------- | ---------- | ------------------ | ----------- |
-| `cfgScale`  | `number`  |          | `4`        | 0–1000             |             |
-| `sampler`   | `string`  |          | `"euler"`  | `"euler"`          |             |
-| `scheduler` | `string`  |          | `"simple"` | `"simple"`         |             |
-| `seed`      | `integer` |          |            | 0–9007199254740991 |             |
-| `steps`     | `integer` |          | `40`       | 1–10000            |             |
+| Name        | Type      | Required | Default    | Constraints        | Description                                         |
+| ----------- | --------- | -------- | ---------- | ------------------ | --------------------------------------------------- |
+| `alpha`     | `boolean` |          | `false`    |                    | Gives an RGBA image with the model's alpha channel. |
+| `cfgScale`  | `number`  |          | `4`        | 0–1000             |                                                     |
+| `sampler`   | `string`  |          | `"euler"`  | `"euler"`          |                                                     |
+| `scheduler` | `string`  |          | `"simple"` | `"simple"`         |                                                     |
+| `seed`      | `integer` |          |            | 0–9007199254740991 |                                                     |
+| `steps`     | `integer` |          | `40`       | 1–10000            |                                                     |
 
 ## qwen_image_2_1/image.edit
 
@@ -47,20 +48,21 @@ Model: https://huggingface.co/Qwen/Qwen-Image-2.1
 
 ### Inputs
 
-| Name             | Type      | Required | Default | Constraints              | Description |
-| ---------------- | --------- | -------- | ------- | ------------------------ | ----------- |
-| `height`         | `integer` | yes      |         | 256–4096; multiple of 32 |             |
-| `images`         | `image[]` | yes      |         | 1–3 items                |             |
-| `negativePrompt` | `string`  |          | `""`    |                          |             |
-| `prompt`         | `string`  | yes      |         |                          |             |
-| `width`          | `integer` | yes      |         | 256–4096; multiple of 32 |             |
+| Name             | Type      | Required | Default | Constraints              | Description                                                                                                                                                                                          |
+| ---------------- | --------- | -------- | ------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `height`         | `integer` | yes      |         | 256–4096; multiple of 32 |                                                                                                                                                                                                      |
+| `images`         | `image[]` | yes      |         | 1–3 items                |                                                                                                                                                                                                      |
+| `negativePrompt` | `string`  |          | `""`    |                          |                                                                                                                                                                                                      |
+| `prompt`         | `string`  | yes      |         |                          | `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. |
+| `width`          | `integer` | yes      |         | 256–4096; multiple of 32 |                                                                                                                                                                                                      |
 
 ### Params
 
-| Name        | Type      | Required | Default    | Constraints        | Description |
-| ----------- | --------- | -------- | ---------- | ------------------ | ----------- |
-| `cfgScale`  | `number`  |          | `4`        | 0–1000             |             |
-| `sampler`   | `string`  |          | `"euler"`  | `"euler"`          |             |
-| `scheduler` | `string`  |          | `"simple"` | `"simple"`         |             |
-| `seed`      | `integer` |          |            | 0–9007199254740991 |             |
-| `steps`     | `integer` |          | `40`       | 1–10000            |             |
+| Name        | Type      | Required | Default    | Constraints        | Description                                         |
+| ----------- | --------- | -------- | ---------- | ------------------ | --------------------------------------------------- |
+| `alpha`     | `boolean` |          | `false`    |                    | Gives an RGBA image with the model's alpha channel. |
+| `cfgScale`  | `number`  |          | `4`        | 0–1000             |                                                     |
+| `sampler`   | `string`  |          | `"euler"`  | `"euler"`          |                                                     |
+| `scheduler` | `string`  |          | `"simple"` | `"simple"`         |                                                     |
+| `seed`      | `integer` |          |            | 0–9007199254740991 |                                                     |
+| `steps`     | `integer` |          | `40`       | 1–10000            |                                                     |

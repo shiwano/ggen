@@ -2086,6 +2086,7 @@ export interface components {
                 images: components["schemas"]["MediaRef"][];
                 /** @default  */
                 negativePrompt?: string;
+                /** @description `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. */
                 prompt: string;
                 width: number;
             };
@@ -2095,6 +2096,11 @@ export interface components {
              */
             kind: "qwen_image_2_1/image.edit";
             params: {
+                /**
+                 * @description Gives an RGBA image with the model's alpha channel.
+                 * @default false
+                 */
+                alpha?: boolean;
                 /** @default 4 */
                 cfgScale?: number;
                 /**
@@ -2152,6 +2158,7 @@ export interface components {
                 height: number;
                 /** @default  */
                 negativePrompt?: string;
+                /** @description `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. */
                 prompt: string;
                 width: number;
             };
@@ -2161,6 +2168,11 @@ export interface components {
              */
             kind: "qwen_image_2_1/image.generate";
             params: {
+                /**
+                 * @description Gives an RGBA image with the model's alpha channel.
+                 * @default false
+                 */
+                alpha?: boolean;
                 /** @default 4 */
                 cfgScale?: number;
                 /**

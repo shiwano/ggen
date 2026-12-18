@@ -12,7 +12,16 @@ pub fn read_png(path: &Path) -> io::Result<(u32, u32, Vec<u8>)> {
     decode_png(io::BufReader::new(std::fs::File::open(path)?))
 }
 
+pub fn read_png_with_alpha(path: &Path) -> io::Result<(u32, u32, u8, Vec<u8>)> {
+    decode(io::BufReader::new(std::fs::File::open(path)?), true)
+}
+
 pub fn decode_png(reader: impl io::BufRead + io::Seek) -> io::Result<(u32, u32, Vec<u8>)> {
+    let (width, height, _, pixels) = decode(reader, false)?;
+    Ok((width, height, pixels))
+}
+
+fn decode(reader: impl io::BufRead + io::Seek, alpha: bool) -> io::Result<(u32, u32, u8, Vec<u8>)> {
     let mut decoder = png::Decoder::new(reader);
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().map_err(unreadable)?;
@@ -25,21 +34,30 @@ pub fn decode_png(reader: impl io::BufRead + io::Seek) -> io::Result<(u32, u32, 
     let mut bytes = vec![0; size];
     let info = reader.next_frame(&mut bytes).map_err(unreadable)?;
     bytes.truncate(info.buffer_size());
-    if info.color_type == png::ColorType::Rgb {
-        return Ok((info.width, info.height, bytes));
+    let channels = if alpha && info.color_type.samples() % 2 == 0 {
+        4
+    } else {
+        3
+    };
+    if info.color_type.samples() == channels {
+        return Ok((info.width, info.height, channels as u8, bytes));
     }
-    let channels = info.color_type.samples();
-    let mut rgb = Vec::with_capacity(bytes.len() / channels * 3);
-    for pixel in bytes.chunks_exact(channels) {
+    let samples = info.color_type.samples();
+    let mut pixels = Vec::with_capacity(bytes.len() / samples * channels);
+    for pixel in bytes.chunks_exact(samples) {
         match info.color_type {
-            png::ColorType::Rgba => rgb.extend_from_slice(&pixel[..3]),
-            png::ColorType::Grayscale | png::ColorType::GrayscaleAlpha => {
-                rgb.extend_from_slice(&[pixel[0]; 3])
+            png::ColorType::Rgba => pixels.extend_from_slice(&pixel[..3]),
+            png::ColorType::Grayscale => pixels.extend_from_slice(&[pixel[0]; 3]),
+            png::ColorType::GrayscaleAlpha => {
+                pixels.extend_from_slice(&[pixel[0]; 3]);
+                if channels == 4 {
+                    pixels.push(pixel[1]);
+                }
             }
             _ => return Err(unreadable("unsupported PNG color type")),
         }
     }
-    Ok((info.width, info.height, rgb))
+    Ok((info.width, info.height, channels as u8, pixels))
 }
 
 pub fn write_png(
@@ -48,8 +66,27 @@ pub fn write_png(
     height: u32,
     pixels: &[u8],
 ) -> Result<(), Error> {
+    encode_png(file, width, height, png::ColorType::Rgb, pixels)
+}
+
+pub fn write_rgba_png(
+    file: impl io::Write,
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+) -> Result<(), Error> {
+    encode_png(file, width, height, png::ColorType::Rgba, pixels)
+}
+
+fn encode_png(
+    file: impl io::Write,
+    width: u32,
+    height: u32,
+    color: png::ColorType,
+    pixels: &[u8],
+) -> Result<(), Error> {
     let mut encoder = png::Encoder::new(file, width, height);
-    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_color(color);
     encoder.set_depth(png::BitDepth::Eight);
     encoder.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
     encoder
@@ -108,4 +145,39 @@ pub fn resample(channels: u16, from: u32, to: u32, samples: Vec<f32>) -> Result<
             .map_err(|e| Error::internal(e.to_string()))?
             .take_data(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alpha_is_kept_only_when_asked_and_present() {
+        let dir = tempfile::tempdir().unwrap();
+        let rgba = dir.path().join("rgba.png");
+        let rgb = dir.path().join("rgb.png");
+        write_rgba_png(
+            std::fs::File::create(&rgba).unwrap(),
+            2,
+            1,
+            &[1, 2, 3, 0, 4, 5, 6, 255],
+        )
+        .unwrap();
+        write_png(
+            std::fs::File::create(&rgb).unwrap(),
+            2,
+            1,
+            &[1, 2, 3, 4, 5, 6],
+        )
+        .unwrap();
+        assert_eq!(
+            read_png_with_alpha(&rgba).unwrap(),
+            (2, 1, 4, vec![1, 2, 3, 0, 4, 5, 6, 255])
+        );
+        assert_eq!(read_png(&rgba).unwrap(), (2, 1, vec![1, 2, 3, 4, 5, 6]));
+        assert_eq!(
+            read_png_with_alpha(&rgb).unwrap(),
+            (2, 1, 3, vec![1, 2, 3, 4, 5, 6])
+        );
+    }
 }

@@ -104,11 +104,11 @@ class GGen
     type qwen3_tts_voicedesign_audio_speech_formats = { ?audio: "wav" | "ogg" }
     type qwen3_tts_voicedesign_audio_speech_components = { ?model: component }
     type qwen_image_2_1_image_edit_inputs = { height: Integer, images: Array[media], ?negativePrompt: String, prompt: String, width: Integer }
-    type qwen_image_2_1_image_edit_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
+    type qwen_image_2_1_image_edit_params = { ?alpha: bool, ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type qwen_image_2_1_image_edit_formats = { ?image: "png" }
     type qwen_image_2_1_image_edit_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
     type qwen_image_2_1_image_generate_inputs = { height: Integer, ?negativePrompt: String, prompt: String, width: Integer }
-    type qwen_image_2_1_image_generate_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
+    type qwen_image_2_1_image_generate_params = { ?alpha: bool, ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type qwen_image_2_1_image_generate_formats = { ?image: "png" }
     type qwen_image_2_1_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
     type relay_vsr_video_upscale_inputs = { videos: Array[video_input] }

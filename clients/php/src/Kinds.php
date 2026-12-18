@@ -144,12 +144,12 @@ namespace GGen;
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechComponents array{model?: Component}
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechResult Result<array{audio: Audio}>
  * @phpstan-type QwenImage21ImageEditInputs array{height: int, images: list<Media>, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type QwenImage21ImageEditParams array{cfgScale?: float|int, sampler?: 'euler', scheduler?: 'simple', seed?: int, steps?: int}
+ * @phpstan-type QwenImage21ImageEditParams array{alpha?: bool, cfgScale?: float|int, sampler?: 'euler', scheduler?: 'simple', seed?: int, steps?: int}
  * @phpstan-type QwenImage21ImageEditFormats array{image?: 'png'}
  * @phpstan-type QwenImage21ImageEditComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type QwenImage21ImageEditResult Result<array{image: Image}>
  * @phpstan-type QwenImage21ImageGenerateInputs array{height: int, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type QwenImage21ImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler', scheduler?: 'simple', seed?: int, steps?: int}
+ * @phpstan-type QwenImage21ImageGenerateParams array{alpha?: bool, cfgScale?: float|int, sampler?: 'euler', scheduler?: 'simple', seed?: int, steps?: int}
  * @phpstan-type QwenImage21ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type QwenImage21ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type QwenImage21ImageGenerateResult Result<array{image: Image}>

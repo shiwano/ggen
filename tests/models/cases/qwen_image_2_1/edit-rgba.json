@@ -1,0 +1,17 @@
+{
+  "kind": "qwen_image_2_1/image.edit",
+  "inputs": {
+    "width": 512,
+    "height": 512,
+    "prompt": "This is an RGBA image with transparency. Make the apple green. The image has alpha channel and the background is transparent.",
+    "images": [
+      {
+        "upload": "sha256:f897877f7fdf026d60328c0546ce1ab2612804eb87c3fa76b61d845bf024af76"
+      }
+    ]
+  },
+  "params": {
+    "seed": 123,
+    "alpha": true
+  }
+}

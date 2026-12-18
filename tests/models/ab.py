@@ -422,9 +422,14 @@ def run_cases(args, cases):
         for label, binary in binaries:
             print(f"{name} {label}", flush=True)
             runs[label] = execute(binary, args, request, media, args.out / name / label)
-        new = (
-            runs["base"].get("error", {}).get("code") == "UNSUPPORTED"
-            and "error" not in runs["head"]
+        base_error = runs["base"].get("error", {})
+        field = base_error.get("field") or ""
+        new = "error" not in runs["head"] and (
+            base_error.get("code") == "UNSUPPORTED"
+            or (
+                base_error.get("code") == "INPUT_INVALID"
+                and field.removeprefix("params.") in request.get("params", {})
+            )
         )
         errors = [
             f"{label}: {run['error']['message']}"

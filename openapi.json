@@ -4543,6 +4543,7 @@
                 "type": "string"
               },
               "prompt": {
+                "description": "`This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`.",
                 "type": "string"
               },
               "width": {
@@ -4569,6 +4570,11 @@
           "params": {
             "additionalProperties": false,
             "properties": {
+              "alpha": {
+                "default": false,
+                "description": "Gives an RGBA image with the model's alpha channel.",
+                "type": "boolean"
+              },
               "cfgScale": {
                 "default": 4,
                 "maximum": 1000,
@@ -4684,6 +4690,7 @@
                 "type": "string"
               },
               "prompt": {
+                "description": "`This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`.",
                 "type": "string"
               },
               "width": {
@@ -4709,6 +4716,11 @@
           "params": {
             "additionalProperties": false,
             "properties": {
+              "alpha": {
+                "default": false,
+                "description": "Gives an RGBA image with the model's alpha channel.",
+                "type": "boolean"
+              },
               "cfgScale": {
                 "default": 4,
                 "maximum": 1000,

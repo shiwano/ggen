@@ -125,6 +125,7 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
 
   /** The params of {@code qwen_image_2_1/image.generate}; null takes the default. */
   public static final class Params {
+    private Boolean alpha;
     private Double cfgScale;
     private String sampler;
     private String scheduler;
@@ -133,6 +134,17 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code alpha}, or null. */
+    public Boolean alpha() {
+      return alpha;
+    }
+
+    /** Sets {@code alpha}. */
+    public Params alpha(boolean alpha) {
+      this.alpha = alpha;
+      return this;
+    }
 
     /** The value of {@code cfgScale}, or null. */
     public Double cfgScale() {

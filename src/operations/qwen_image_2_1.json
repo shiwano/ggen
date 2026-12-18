@@ -41,7 +41,8 @@
   "inputs": {
     "prompt": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "`This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`."
     },
     "width": {
       "type": "integer",
@@ -100,6 +101,11 @@
         "simple"
       ],
       "default": "simple"
+    },
+    "alpha": {
+      "type": "boolean",
+      "default": false,
+      "description": "Gives an RGBA image with the model's alpha channel."
     }
   },
   "outputs": {
