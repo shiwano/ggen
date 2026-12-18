@@ -207,19 +207,31 @@ pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-pub(super) fn check_audio_length(request: &Value) -> Result<(), Error> {
+pub(super) fn check_audio(request: &Value) -> Result<(), Error> {
+    use crate::operations::rules::{max_audio_channels, min_audio_seconds};
     let family = request["family"].as_str().unwrap_or("");
-    let Some(min) = crate::operations::rules::min_audio_seconds(family) else {
+    let (min, max) = (min_audio_seconds(family), max_audio_channels(family));
+    if min.is_none() && max.is_none() {
         return Ok(());
-    };
+    }
     let Some(path) = request["inputs"]["audios"][0].as_str() else {
         return Ok(());
     };
     let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
-    if f64::from(reader.duration()) < min * f64::from(reader.spec().sample_rate) {
+    let spec = reader.spec();
+    if let Some(min) = min
+        && f64::from(reader.duration()) < min * f64::from(spec.sample_rate)
+    {
         return Err(
             Error::invalid(format!("must be at least {} ms long", min * 1000.))
                 .at("inputs.audios[0]"),
+        );
+    }
+    if let Some(max) = max
+        && spec.channels > max
+    {
+        return Err(
+            Error::invalid(format!("must have at most {max} channels")).at("inputs.audios[0]")
         );
     }
     Ok(())

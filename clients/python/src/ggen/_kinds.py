@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "cohere_asr2/audio.transcribe", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -103,6 +103,7 @@ class VideoAudioFormats(TypedDict):
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "ace_step/audio.generate": (),
     "anima/image.generate": (),
+    "bs_roformer/audio.separate": ("audios",),
     "cohere_asr2/audio.transcribe": ("audios",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
@@ -218,6 +219,42 @@ class AnimaImageGenerateResult(Result):
     @property
     def image(self) -> Image:
         return cast(Image, self["image"])
+
+
+class BsRoformerAudioSeparateInputs(TypedDict):
+    """The inputs of "bs_roformer/audio.separate"."""
+
+    audios: list[Media]
+
+
+class BsRoformerAudioSeparateParams(TypedDict, total=False):
+    """The params of "bs_roformer/audio.separate"; an absent key takes the default."""
+
+
+
+class BsRoformerAudioSeparateComponents(TypedDict, total=False):
+    """The components of "bs_roformer/audio.separate"; an absent key takes the default."""
+
+    model: Component
+
+
+class BsRoformerAudioSeparateModel(TypedDict):
+    """The kind "bs_roformer/audio.separate", with the components that replace its defaults."""
+
+    kind: Literal["bs_roformer/audio.separate"]
+    components: NotRequired[BsRoformerAudioSeparateComponents]
+
+
+class BsRoformerAudioSeparateResult(Result):
+    """The result of "bs_roformer/audio.separate"."""
+
+    @property
+    def instrumental(self) -> Audio:
+        return cast(Audio, self["instrumental"])
+
+    @property
+    def vocals(self) -> Audio:
+        return cast(Audio, self["vocals"])
 
 
 class CohereAsr2AudioTranscribeInputs(TypedDict):
@@ -1552,12 +1589,13 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | CohereAsr2AudioTranscribeModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
     "ace_step/audio.generate": (AceStepAudioGenerateResult, ()),
     "anima/image.generate": (AnimaImageGenerateResult, ()),
+    "bs_roformer/audio.separate": (BsRoformerAudioSeparateResult, ()),
     "cohere_asr2/audio.transcribe": (CohereAsr2AudioTranscribeResult, ()),
     "fibo2/image.edit": (Fibo2ImageEditResult, ()),
     "fibo2/image.generate": (Fibo2ImageGenerateResult, ()),
@@ -1598,6 +1636,9 @@ class SyncKinds:
 
     @overload
     def generate(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnimaImageGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, params: BsRoformerAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BsRoformerAudioSeparateResult: ...
 
     @overload
     def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
@@ -1763,6 +1804,9 @@ class SyncKinds:
     def submit(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[AnimaImageGenerateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, params: BsRoformerAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[BsRoformerAudioSeparateResult]: ...
+
+    @overload
     def submit(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[CohereAsr2AudioTranscribeResult]: ...
 
     @overload
@@ -1923,6 +1967,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -2023,6 +2070,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2143,6 +2193,11 @@ __all__ = [
     "AnimaImageGenerateParams",
     "AnimaImageGenerateResult",
     "AudioFormats",
+    "BsRoformerAudioSeparateComponents",
+    "BsRoformerAudioSeparateInputs",
+    "BsRoformerAudioSeparateModel",
+    "BsRoformerAudioSeparateParams",
+    "BsRoformerAudioSeparateResult",
     "CohereAsr2AudioTranscribeComponents",
     "CohereAsr2AudioTranscribeInputs",
     "CohereAsr2AudioTranscribeModel",
@@ -2337,6 +2392,9 @@ class AsyncKinds:
     async def generate(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnimaImageGenerateResult: ...
 
     @overload
+    async def generate(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, params: BsRoformerAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BsRoformerAudioSeparateResult: ...
+
+    @overload
     async def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
 
     @overload
@@ -2496,6 +2554,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

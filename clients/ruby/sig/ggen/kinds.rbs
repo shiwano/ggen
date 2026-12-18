@@ -19,6 +19,10 @@ class GGen
     type anima_image_generate_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type anima_image_generate_formats = { ?image: "png" }
     type anima_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
+    type bs_roformer_audio_separate_inputs = { audios: Array[media] }
+    type bs_roformer_audio_separate_params = { }
+    type bs_roformer_audio_separate_formats = { ?audio: "wav" | "ogg" }
+    type bs_roformer_audio_separate_components = { ?model: component }
     type cohere_asr2_audio_transcribe_inputs = { audios: Array[media] }
     type cohere_asr2_audio_transcribe_params = { ?language: "ar" | "de" | "el" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt" | "vi" | "zh", ?numBeams: Integer, ?timestamps: bool, ?transcriptMode: "verbatim" | "clean" }
     type cohere_asr2_audio_transcribe_formats = { ?transcript: "json" }
@@ -142,6 +146,7 @@ class GGen
 
     type kind = "ace_step/audio.generate" | :"ace_step/audio.generate"
               | "anima/image.generate" | :"anima/image.generate"
+              | "bs_roformer/audio.separate" | :"bs_roformer/audio.separate"
               | "cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe"
               | "fibo2/image.edit" | :"fibo2/image.edit"
               | "fibo2/image.generate" | :"fibo2/image.generate"
@@ -181,6 +186,13 @@ class GGen
     class AnimaImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+    end
+
+    class BsRoformerAudioSeparate < Result
+      def []: (:instrumental | "instrumental") -> Audio
+            | (:vocals | "vocals") -> Audio
+      def fetch: (:instrumental | "instrumental") -> Audio
+               | (:vocals | "vocals") -> Audio
     end
 
     class CohereAsr2AudioTranscribe < Result
@@ -413,6 +425,7 @@ class GGen
 
   def generate: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, inputs: (Kinds::ace_step_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::ace_step_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::ace_step_audio_generate_params | Hash[String, json])?, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::AceStepAudioGenerate
              | ("anima/image.generate" | :"anima/image.generate" kind, inputs: (Kinds::anima_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::anima_image_generate_formats | Hash[String, json])?, ?params: (Kinds::anima_image_generate_params | Hash[String, json])?, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::AnimaImageGenerate
+             | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BsRoformerAudioSeparate
              | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::CohereAsr2AudioTranscribe
              | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageEdit
              | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageGenerate
@@ -466,6 +479,7 @@ class GGen
 
   def submit: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, inputs: (Kinds::ace_step_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::ace_step_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::ace_step_audio_generate_params | Hash[String, json])?, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::AceStepAudioGenerate]
            | ("anima/image.generate" | :"anima/image.generate" kind, inputs: (Kinds::anima_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::anima_image_generate_formats | Hash[String, json])?, ?params: (Kinds::anima_image_generate_params | Hash[String, json])?, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::AnimaImageGenerate]
+           | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BsRoformerAudioSeparate]
            | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::CohereAsr2AudioTranscribe]
            | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageEdit]
            | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageGenerate]
@@ -519,6 +533,7 @@ class GGen
 
   def fetch: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("anima/image.generate" | :"anima/image.generate" kind, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -553,6 +568,7 @@ class GGen
 
   def submit_fetch: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("anima/image.generate" | :"anima/image.generate" kind, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

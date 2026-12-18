@@ -24,6 +24,10 @@ pub(crate) fn min_audio_seconds(family: &str) -> Option<f64> {
     (family == "cohere_asr2").then_some(0.02)
 }
 
+pub(crate) fn max_audio_channels(family: &str) -> Option<u16> {
+    (family == "bs_roformer").then_some(2)
+}
+
 pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
     if (family, key) == ("qwen3_asr", "aligner") {
         let params = &body["params"];

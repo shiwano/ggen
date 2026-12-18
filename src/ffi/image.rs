@@ -652,7 +652,7 @@ fn encode_wav(out: &mut OutputWriter, audio: &sd_audio_t) -> Result<Artifact, Er
             return Err(error());
         }
         let samples = crate::raw::slice(ptr.cast::<f32>(), count);
-        crate::output::pcm_wav(out, channels, audio.sample_rate, samples)
+        crate::output::pcm_wav(out, "audio", channels, audio.sample_rate, samples)
             .map_err(|e| Error::internal(e.to_string()))
     }
 }
@@ -661,10 +661,12 @@ fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact, Error> {
     let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
     let spec = reader.spec();
     if spec.bits_per_sample == 16 && spec.sample_format == hound::SampleFormat::Int {
-        return Ok(out.audio(|file| io::copy(&mut File::open(path)?, file).map(drop))?);
+        return Ok(out.audio("audio", |file| {
+            io::copy(&mut File::open(path)?, file).map(drop)
+        })?);
     }
     let (channels, rate, samples) = crate::codec::read_wav(std::path::Path::new(path))?;
-    crate::output::pcm_wav(out, channels, rate, &samples)
+    crate::output::pcm_wav(out, "audio", channels, rate, &samples)
         .map_err(|e| Error::internal(e.to_string()))
 }
 

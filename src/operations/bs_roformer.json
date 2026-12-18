@@ -1,0 +1,37 @@
+{
+  "family": "bs_roformer",
+  "operation": "audio.separate",
+  "homepage": "https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/BS-RoFormer-ep368-GGUF",
+  "components": {
+    "model": {
+      "packageFile": "bs-roformer-ep368-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf",
+        "sha256": "c3d3fc0ebf20a21f6dec38df66f919c892efed680dd006de367ec462611200bc"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/main/README.md"
+      }
+    }
+  },
+  "inputs": {
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Resampled to 44.1 kHz."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "vocals": {
+      "type": "audio"
+    },
+    "instrumental": {
+      "type": "audio"
+    }
+  }
+}

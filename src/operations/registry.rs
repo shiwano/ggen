@@ -40,6 +40,7 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("moss_soundeffect.json"),
         include_str!("qwen3_asr.json"),
         include_str!("cohere_asr2.json"),
+        include_str!("bs_roformer.json"),
     ]
     .iter()
     .map(|source| {

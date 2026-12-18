@@ -32,7 +32,7 @@ fn artifacts(count: usize, audio: bool) -> Vec<Artifact> {
                 [v, -v]
             })
             .collect();
-        files.push(pcm_wav(&mut out, 2, 48000, &samples).unwrap());
+        files.push(pcm_wav(&mut out, "audio", 2, 48000, &samples).unwrap());
     }
     files
 }

@@ -315,6 +315,7 @@ internal static class MediaInputs
     /// <summary>The input keys of <paramref name="kind"/> that hold files.</summary>
     public static string[] Of(string kind) => kind switch
     {
+        "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["audios"],
@@ -696,6 +697,126 @@ public sealed class AnimaImageGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public AnimaImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>bs_roformer/audio.separate</c>.</summary>
+public sealed class BsRoformerAudioSeparate : GGenRequest<BsRoformerAudioSeparateResult>
+{
+    public BsRoformerAudioSeparateInputs Inputs { get; set; } = new();
+
+    public BsRoformerAudioSeparateParams Params { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public BsRoformerAudioSeparateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "bs_roformer/audio.separate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static BsRoformerAudioSeparate Read(JsonElement e) => new()
+    {
+        Inputs = BsRoformerAudioSeparateInputs.Read(Json.Get(e, "inputs")),
+        Params = BsRoformerAudioSeparateParams.Read(Json.Get(e, "params")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = BsRoformerAudioSeparateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override BsRoformerAudioSeparateResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("instrumental"),
+        result.Take<GGenAudio>("vocals"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>bs_roformer/audio.separate</c>.</summary>
+public sealed class BsRoformerAudioSeparateInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static BsRoformerAudioSeparateInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>bs_roformer/audio.separate</c>; <c>null</c> takes the default.</summary>
+public sealed class BsRoformerAudioSeparateParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static BsRoformerAudioSeparateParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>bs_roformer/audio.separate</c>; <c>null</c> takes the default.</summary>
+public sealed class BsRoformerAudioSeparateComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static BsRoformerAudioSeparateComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>bs_roformer/audio.separate</c>.</summary>
+public sealed class BsRoformerAudioSeparateResult
+{
+    internal BsRoformerAudioSeparateResult(GGenAudio instrumental, GGenAudio vocals, BsRoformerAudioSeparate request)
+    {
+        Instrumental = instrumental;
+        Vocals = vocals;
+        Request = request;
+    }
+
+    public GGenAudio Instrumental { get; }
+
+    public GGenAudio Vocals { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public BsRoformerAudioSeparate Request { get; }
 }
 
 /// <summary>A request of <c>cohere_asr2/audio.transcribe</c>.</summary>

@@ -86,3 +86,26 @@ pub fn read_wav(path: &Path) -> io::Result<(u16, u32, Vec<f32>)> {
     }
     Ok((spec.channels, spec.sample_rate, samples))
 }
+
+pub fn resample(channels: u16, from: u32, to: u32, samples: Vec<f32>) -> Result<Vec<f32>, Error> {
+    use rubato::{
+        Async, FixedAsync, Resampler, SincInterpolationParameters, WindowFunction,
+        audioadapter_buffers::direct::InterleavedSlice,
+    };
+    if from == to {
+        return Ok(samples);
+    }
+    let channels = usize::from(channels);
+    let frames = samples.len() / channels;
+    let input = InterleavedSlice::new(&samples, channels, frames)
+        .map_err(|e| Error::internal(e.to_string()))?;
+    let parameters = SincInterpolationParameters::new(256, WindowFunction::BlackmanHarris2);
+    let ratio = f64::from(to) / f64::from(from);
+    Ok(
+        Async::<f32>::new_sinc(ratio, 1., &parameters, 1024, channels, FixedAsync::Input)
+            .map_err(|e| Error::internal(e.to_string()))?
+            .process_all(&input, frames, None)
+            .map_err(|e| Error::internal(e.to_string()))?
+            .take_data(),
+    )
+}

@@ -202,9 +202,10 @@ impl OutputWriter {
     }
     pub fn audio<E: From<io::Error>>(
         &mut self,
+        name: &str,
         write: impl FnOnce(&mut BufWriter<Segment>) -> Result<(), E>,
     ) -> Result<Artifact, E> {
-        self.create("audio".into(), None, "audio", "audio/wav", write)
+        self.create(name.into(), None, "audio", "audio/wav", write)
     }
     pub fn transcript(&mut self, transcript: &Value) -> Result<Artifact, Error> {
         self.create(
@@ -358,6 +359,7 @@ pub fn apply_formats(
 
 pub fn pcm_wav(
     out: &mut OutputWriter,
+    name: &str,
     channels: u16,
     sample_rate: u32,
     samples: &[f32],
@@ -368,7 +370,7 @@ pub fn pcm_wav(
         bits_per_sample: 16,
         sample_format: hound::SampleFormat::Int,
     };
-    out.audio(|file| {
+    out.audio(name, |file| {
         let mut writer = hound::WavWriter::new(file, spec)?;
         for sample in samples {
             writer.write_sample((sample.clamp(-1.0, 1.0) * 32768.0).round() as i16)?;
@@ -395,7 +397,7 @@ fn video_has_indexed_frames_and_pcm_metadata() {
     let mut out = OutputWriter::new().unwrap();
     let png = test_png(4, 2);
     let first = out.image_item("frames", 0, |f| f.write_all(&png)).unwrap();
-    let wav = pcm_wav(&mut out, 2, 32000, &[-1.0, 1.0]).unwrap();
+    let wav = pcm_wav(&mut out, "audio", 2, 32000, &[-1.0, 1.0]).unwrap();
     let second = out.image_item("frames", 1, |f| f.write_all(&png)).unwrap();
     let mut bytes = Vec::new();
     second.reader().unwrap().read_to_end(&mut bytes).unwrap();

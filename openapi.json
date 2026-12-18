@@ -406,6 +406,90 @@
         ],
         "type": "object"
       },
+      "BsRoformerAudioSeparateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf",
+                  "sha256": "c3d3fc0ebf20a21f6dec38df66f919c892efed680dd006de367ec462611200bc",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "Resampled to 44.1 kHz.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "bs_roformer/audio.separate"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "instrumental": {
+            "required": true,
+            "type": "audio"
+          },
+          "vocals": {
+            "required": true,
+            "type": "audio"
+          }
+        }
+      },
       "CohereAsr2AudioTranscribeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -652,6 +736,7 @@
             "enum": [
               "ace_step/audio.generate",
               "anima/image.generate",
+              "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
               "fibo2/image.edit",
               "fibo2/image.generate",
@@ -2040,6 +2125,7 @@
           "mapping": {
             "ace_step/audio.generate": "#/components/schemas/AceStepAudioGenerateRequest",
             "anima/image.generate": "#/components/schemas/AnimaImageGenerateRequest",
+            "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
@@ -2170,6 +2256,9 @@
           },
           {
             "$ref": "#/components/schemas/CohereAsr2AudioTranscribeRequest"
+          },
+          {
+            "$ref": "#/components/schemas/BsRoformerAudioSeparateRequest"
           },
           {
             "$ref": "#/components/schemas/FetchRequest"

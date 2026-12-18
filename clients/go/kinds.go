@@ -100,6 +100,7 @@ type VideoInput struct {
 var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":            {},
 	"anima/image.generate":               {},
+	"bs_roformer/audio.separate":         {"audios"},
 	"cohere_asr2/audio.transcribe":       {"audios"},
 	"fibo2/image.edit":                   {"images"},
 	"fibo2/image.generate":               {},
@@ -232,6 +233,50 @@ func (AnimaImageGenerate) newResult(r *Result) (*AnimaImageGenerateResult, error
 		return nil, err
 	}
 	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// BsRoformerAudioSeparate is a request of "bs_roformer/audio.separate".
+type BsRoformerAudioSeparate struct {
+	Inputs     BsRoformerAudioSeparateInputs     `json:"inputs"`
+	Params     BsRoformerAudioSeparateParams     `json:"params"`
+	Formats    AudioFormats                      `json:"formats,omitzero"`
+	Components BsRoformerAudioSeparateComponents `json:"components,omitzero"`
+}
+
+// BsRoformerAudioSeparateInputs are the inputs of "bs_roformer/audio.separate".
+type BsRoformerAudioSeparateInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// BsRoformerAudioSeparateParams are the params of "bs_roformer/audio.separate"; nil takes the default.
+type BsRoformerAudioSeparateParams struct {
+}
+
+// BsRoformerAudioSeparateComponents are the components of "bs_roformer/audio.separate"; nil takes the default.
+type BsRoformerAudioSeparateComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// BsRoformerAudioSeparateResult is the result of "bs_roformer/audio.separate".
+type BsRoformerAudioSeparateResult struct {
+	Instrumental *Audio
+	Vocals       *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request BsRoformerAudioSeparate
+}
+
+func (BsRoformerAudioSeparate) kind() string { return "bs_roformer/audio.separate" }
+
+func (r BsRoformerAudioSeparate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (BsRoformerAudioSeparate) newResult(r *Result) (*BsRoformerAudioSeparateResult, error) {
+	result := &BsRoformerAudioSeparateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Instrumental, _ = r.Outputs["instrumental"].(*Audio)
+	result.Vocals, _ = r.Outputs["vocals"].(*Audio)
 	return result, nil
 }
 

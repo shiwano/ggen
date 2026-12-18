@@ -512,7 +512,7 @@ impl Jobs {
                 rules::check_videos(&request)?;
             }
             super::media::check_vorbis(&request)?;
-            super::media::check_audio_length(&request)?;
+            super::media::check_audio(&request)?;
             rules::check_frame(&request)?;
             let upscale_factor = rules::upscale_factor(family, &request, media.video_size)?;
             rules::check_output_size(family, &request, media.image_size, media.video_size)?;
@@ -1420,6 +1420,7 @@ fn drama_queue_prioritizes_only_jobs_that_can_reuse_the_speech_session() {
     std::io::Read::read_to_end(
         &mut crate::output::pcm_wav(
             &mut crate::output::OutputWriter::new().unwrap(),
+            "audio",
             1,
             16000,
             &[0.0; 16],

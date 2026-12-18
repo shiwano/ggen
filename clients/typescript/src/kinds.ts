@@ -15,6 +15,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
+  "bs_roformer/audio.separate": {
+    request: S["BsRoformerAudioSeparateRequest"];
+    outputs: { instrumental: GGenAudio; vocals: GGenAudio };
+    formatOutputs: {};
+  };
   "cohere_asr2/audio.transcribe": {
     request: S["CohereAsr2AudioTranscribeRequest"];
     outputs: { transcript: GGenTranscript };
@@ -190,6 +195,7 @@ export interface GGenKinds {
 export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "ace_step/audio.generate": [],
   "anima/image.generate": [],
+  "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],

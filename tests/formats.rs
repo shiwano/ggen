@@ -324,20 +324,20 @@ fn input_audio_that_vorbis_cannot_encode_is_rejected_at_submission() {
 }
 
 #[test]
-fn input_audio_too_short_to_transcribe_is_rejected_at_submission() {
+fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
     let dir = tempfile::tempdir().unwrap();
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let uploads = Uploads::new().unwrap();
-    let wav = |frames: usize| {
+    let wav = |channels: u16, frames: usize| {
         let mut wav = std::io::Cursor::new(Vec::new());
         let spec = hound::WavSpec {
-            channels: 1,
+            channels,
             sample_rate: 16_000,
             bits_per_sample: 16,
             sample_format: hound::SampleFormat::Int,
         };
         let mut writer = hound::WavWriter::new(&mut wav, spec).unwrap();
-        for _ in 0..frames {
+        for _ in 0..frames * usize::from(channels) {
             writer.write_sample(0i16).unwrap();
         }
         writer.finalize().unwrap();
@@ -351,12 +351,23 @@ fn input_audio_too_short_to_transcribe_is_rejected_at_submission() {
             "inputs": {"audios": [{"upload": audio}]}, "params": {}})
     };
     let error = jobs
-        .submit_with_uploads("short", request(wav(160)), Some(&uploads))
+        .submit_with_uploads("short", request(wav(1, 160)), Some(&uploads))
         .unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.audios[0]"));
-    jobs.submit_with_uploads("long", request(wav(320)), Some(&uploads))
+    jobs.submit_with_uploads("long", request(wav(1, 320)), Some(&uploads))
         .unwrap();
     finished(&jobs, "long");
+    let separate = |audio: String| {
+        json!({"kind": "bs_roformer/audio.separate",
+            "inputs": {"audios": [{"upload": audio}]}, "params": {}})
+    };
+    let error = jobs
+        .submit_with_uploads("surround", separate(wav(3, 300)), Some(&uploads))
+        .unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.audios[0]"));
+    jobs.submit_with_uploads("stereo", separate(wav(2, 300)), Some(&uploads))
+        .unwrap();
+    finished(&jobs, "stereo");
     jobs.stop();
     worker.join().unwrap();
 }

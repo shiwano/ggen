@@ -176,6 +176,7 @@ pub struct TranscriptContent {
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
+        "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["audios"],
@@ -341,6 +342,63 @@ impl Request for AnimaImageGenerate {
     fn decode(mut result: RawResult) -> Result<AnimaImageGenerateResult> {
         Ok(AnimaImageGenerateResult {
             image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `bs_roformer/audio.separate`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BsRoformerAudioSeparate {
+    pub inputs: BsRoformerAudioSeparateInputs,
+    #[serde(default)]
+    pub params: BsRoformerAudioSeparateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: BsRoformerAudioSeparateComponents,
+}
+
+/// The inputs of `bs_roformer/audio.separate`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BsRoformerAudioSeparateInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `bs_roformer/audio.separate`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BsRoformerAudioSeparateParams {}
+
+/// The components of `bs_roformer/audio.separate`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BsRoformerAudioSeparateComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `bs_roformer/audio.separate`.
+#[derive(Clone, Debug)]
+pub struct BsRoformerAudioSeparateResult {
+    pub instrumental: Audio,
+    pub vocals: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: BsRoformerAudioSeparate,
+}
+
+impl sealed::Sealed for BsRoformerAudioSeparate {}
+
+impl Request for BsRoformerAudioSeparate {
+    type Result = BsRoformerAudioSeparateResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("bs_roformer/audio.separate", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<BsRoformerAudioSeparateResult> {
+        Ok(BsRoformerAudioSeparateResult {
+            instrumental: take(&mut result.outputs, "instrumental")?,
+            vocals: take(&mut result.outputs, "vocals")?,
             request: decode_request(result.request)?,
         })
     }

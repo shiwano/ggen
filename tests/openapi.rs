@@ -50,7 +50,7 @@ fn described_outputs_match_the_schema() {
                 out.image_item("frames", 1, |f| f.write_all(&frame))
                     .unwrap(),
                 out.image("image".into(), |f| f.write_all(&image)).unwrap(),
-                pcm_wav(&mut out, 2, 32000, &[0.0, 0.5]).unwrap(),
+                pcm_wav(&mut out, "audio", 2, 32000, &[0.0, 0.5]).unwrap(),
             ],
             fps.as_ref(),
         )

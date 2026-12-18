@@ -117,7 +117,7 @@ impl Session for FakeSession {
                         })
                         .collect();
                     artifacts.push(
-                        pcm_wav(&mut out, 1, SAMPLE_RATE, &samples)
+                        pcm_wav(&mut out, name, 1, SAMPLE_RATE, &samples)
                             .map_err(|e| Error::internal(e.to_string()))?,
                     );
                 }

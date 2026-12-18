@@ -206,6 +206,7 @@ impl AudioSession {
             "fish_drama3" => include_str!("../../engines/audio.cpp/model_specs/fish_drama3.json"),
             "qwen3_asr" => include_str!("../../engines/audio.cpp/model_specs/qwen3_asr.json"),
             "cohere_asr2" => include_str!("../../engines/audio.cpp/model_specs/cohere_asr2.json"),
+            "bs_roformer" => include_str!("../../engines/audio.cpp/model_specs/bs_roformer.json"),
             "stable_audio" => include_str!("../../engines/audio.cpp/model_specs/stable_audio.json"),
             "zonos2" => include_str!("../../engines/audio.cpp/model_specs/zonos2.json"),
             "ace_step" => include_str!("../../engines/audio.cpp/model_specs/ace_step.json"),
@@ -237,6 +238,7 @@ impl AudioSession {
             "zonos2" => c"clon",
             "fish_drama3" | "qwen3_tts" | "zonos3" | "voxcpm2" | "irodori_tts" => c"tts",
             "qwen3_asr" | "cohere_asr2" => c"asr",
+            "bs_roformer" => c"sep",
             _ => c"gen",
         };
         let family = string(family)?;
@@ -295,6 +297,72 @@ impl AudioSession {
         let mut result = Output(ptr::null_mut());
         check(unsafe { audiocpp_session_run(self.session, request.0, &mut result.0) })?;
         Ok(result)
+    }
+
+    fn separate(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        const RATE: u32 = 44_100;
+        let file = body["inputs"]["audios"][0]
+            .as_str()
+            .ok_or_else(|| Error::internal("missing audio"))?;
+        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
+        let samples = crate::codec::resample(channels, rate, RATE, samples)?;
+        let req = Request::new()?;
+        check(unsafe {
+            audiocpp_request_set_audio(
+                req.0,
+                samples.as_ptr(),
+                samples.len() / usize::from(channels),
+                RATE as i32,
+                channels.into(),
+            )
+        })?;
+        if !notify("sample", 0, 1) {
+            return Err(Error::cancelled());
+        }
+        let result = self.run(&req)?;
+        let mut out = OutputWriter::new()?;
+        let mut artifacts = Vec::new();
+        for i in 0..unsafe { audiocpp_result_named_audio_count(result.0) } {
+            let (mut id, mut samples, mut frames, mut rate, mut channels) =
+                (ptr::null(), ptr::null(), 0, 0, 0);
+            check(unsafe {
+                audiocpp_result_named_audio(
+                    result.0,
+                    i,
+                    &mut id,
+                    &mut samples,
+                    &mut frames,
+                    &mut rate,
+                    &mut channels,
+                )
+            })?;
+            if id.is_null() {
+                return Err(Error::internal("missing output name"));
+            }
+            let name = unsafe { CStr::from_ptr(id) }.to_string_lossy();
+            if !["vocals", "instrumental"].contains(&&*name) {
+                return Err(Error::rejected_after_load(format!(
+                    "must give vocals and instrumental, not {name}"
+                ))
+                .at("components.model"));
+            }
+            let (ch, rate, samples) = audio_parts(samples, frames, rate, channels)?;
+            artifacts.push(
+                pcm_wav(&mut out, &name, ch, rate, samples)
+                    .map_err(|e| Error::internal(e.to_string()))?,
+            );
+        }
+        if artifacts.len() != 2 {
+            return Err(
+                Error::rejected_after_load("must give vocals and instrumental")
+                    .at("components.model"),
+            );
+        }
+        Ok(artifacts)
     }
 
     fn transcribe(
@@ -463,6 +531,9 @@ impl Session for AudioSession {
         if body["operation"] == "audio.transcribe" {
             return self.transcribe(body, notify);
         }
+        if body["operation"] == "audio.separate" {
+            return self.separate(body, notify);
+        }
         let req = Request::new()?;
         let inputs = &body["inputs"];
         let params = &body["params"];
@@ -581,22 +652,7 @@ impl Session for AudioSession {
                 &mut channels,
             )
         })?;
-        let ch = u16::try_from(channels)
-            .ok()
-            .filter(|n| *n > 0)
-            .ok_or_else(|| Error::internal("invalid channel count"))?;
-        let rate = u32::try_from(rate)
-            .ok()
-            .filter(|n| *n > 0)
-            .ok_or_else(|| Error::internal("invalid sample rate"))?;
-        let count = frames
-            .checked_mul(usize::from(ch))
-            .filter(|n| *n > 0 && *n <= isize::MAX as usize / 4)
-            .ok_or_else(|| Error::internal("invalid audio size"))?;
-        if samples.is_null() {
-            return Err(Error::internal("missing audio data"));
-        }
-        let mut samples = unsafe { crate::raw::slice(samples, count) };
+        let (ch, rate, mut samples) = audio_parts(samples, frames, rate, channels)?;
         if let Some(seconds) = params["maxDuration"].as_f64() {
             let limit = ((seconds * rate as f64).round() as usize).saturating_mul(ch as usize);
             samples = &samples[..samples.len().min(limit)];
@@ -609,6 +665,7 @@ impl Session for AudioSession {
         Ok(vec![
             pcm_wav(
                 &mut OutputWriter::new().map_err(|e| Error::internal(e.to_string()))?,
+                "audio",
                 ch,
                 rate,
                 samples,
@@ -616,6 +673,30 @@ impl Session for AudioSession {
             .map_err(|e| Error::internal(e.to_string()))?,
         ])
     }
+}
+
+fn audio_parts<'a>(
+    samples: *const f32,
+    frames: usize,
+    rate: i32,
+    channels: i32,
+) -> Result<(u16, u32, &'a [f32]), Error> {
+    let ch = u16::try_from(channels)
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Error::internal("invalid channel count"))?;
+    let rate = u32::try_from(rate)
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Error::internal("invalid sample rate"))?;
+    let count = frames
+        .checked_mul(usize::from(ch))
+        .filter(|n| *n > 0 && *n <= isize::MAX as usize / 4)
+        .ok_or_else(|| Error::internal("invalid audio size"))?;
+    if samples.is_null() {
+        return Err(Error::internal("missing audio data"));
+    }
+    Ok((ch, rate, unsafe { crate::raw::slice(samples, count) }))
 }
 
 fn shorten_pauses(samples: &[f32], rate: usize, channels: usize) -> Vec<f32> {
