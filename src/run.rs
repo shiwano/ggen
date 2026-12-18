@@ -396,7 +396,8 @@ pub fn place(
         let top = parts.next().ok_or_else(unexpected)?;
         let rest: PathBuf = parts.collect();
         let target = match (keep_existing, rest.as_os_str().is_empty()) {
-            (false, _) => dir.join(top).join(&rest),
+            (false, true) => dir.join(top),
+            (false, false) => dir.join(top).join(&rest),
             (true, true) => claim(dir, top, false)?,
             (true, false) => match claimed.get(top) {
                 Some(base) => base.join(&rest),
@@ -447,4 +448,27 @@ fn every_kind_takes_its_inputs_and_params_as_flags() {
     let request = request(kind, matches, None, &[], None).unwrap();
     assert_eq!(request["params"]["cfgScale"], -1.0);
     assert_eq!(flag("negativePrompt"), "negative-prompt");
+}
+
+#[test]
+fn placed_files_keep_their_names_under_the_output_directory() {
+    let root = tempfile::tempdir().unwrap();
+    let staging = root.path().join("staging");
+    let dir = root.path().join("out");
+    std::fs::create_dir_all(staging.join("job/frames")).unwrap();
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(staging.join("job/video.webm"), b"v").unwrap();
+    std::fs::write(staging.join("job/frames/0.png"), b"f").unwrap();
+    let mut outputs = json!([
+        {"type": "video", "file": staging.join("job/video.webm")},
+        {"type": "images", "items": [{"file": staging.join("job/frames/0.png")}]},
+    ]);
+    place(&mut outputs, &staging, None, &dir, false).unwrap();
+    assert_eq!(outputs[0]["file"], json!(dir.join("video.webm")));
+    assert_eq!(
+        outputs[1]["items"][0]["file"],
+        json!(dir.join("frames").join("0.png"))
+    );
+    assert_eq!(std::fs::read(dir.join("video.webm")).unwrap(), b"v");
+    assert_eq!(std::fs::read(dir.join("frames/0.png")).unwrap(), b"f");
 }
