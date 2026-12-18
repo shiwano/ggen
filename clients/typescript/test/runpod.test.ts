@@ -17,7 +17,9 @@ interface Step {
     apiKey?: string;
     hfToken?: string;
     civitaiToken?: string;
+    ggenApiKey?: string;
   };
+  connect?: { name: string; ggenApiKey?: string };
   generate?: { kind: string; inputs: Record<string, unknown> };
   close?: Record<string, never>;
   instances?: { apiKey?: string };
@@ -89,11 +91,12 @@ async function step(
     return {};
   }
   if (s.open) {
-    const { hfToken, civitaiToken, ...runpod } = s.open;
+    const { hfToken, civitaiToken, ggenApiKey, ...runpod } = s.open;
     const provision: string[] = [];
     const ggen = await GGen.open({
       binaryDir: bin,
       runpod,
+      apiKey: ggenApiKey,
       hfToken,
       civitaiToken,
       onProvision: ({ status }) => {
@@ -102,6 +105,18 @@ async function step(
     });
     sessions.push(ggen);
     return { provision };
+  }
+  if (s.connect) {
+    const instances = await GGen.instances({ binaryDir: bin });
+    const instance = instances.find(({ name }) => name === s.connect!.name);
+    assert.ok(instance, `no instance named ${s.connect.name}`);
+    const ggen = await GGen.open({
+      binaryDir: bin,
+      url: instance.url,
+      apiKey: s.connect.ggenApiKey,
+    });
+    sessions.push(ggen);
+    return {};
   }
   if (s.generate) {
     const outputs = await sessions.at(-1)!.generate(s.generate.kind as GGenKind, {

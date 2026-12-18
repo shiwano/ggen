@@ -9,6 +9,7 @@ package io.github.shiwano.ggen;
  * @param gpu the GPU ID
  * @param status the provider's status of the instance
  * @param createdAt when it was created
+ * @param url the URL of its server, for opening a session with {@link GGenOptions#url}
  * @param jobs the queued and running jobs, or null when its server does not answer
  */
 public record GGenInstance(
@@ -18,4 +19,5 @@ public record GGenInstance(
     String gpu,
     String status,
     String createdAt,
+    String url,
     Integer jobs) {}

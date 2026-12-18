@@ -75,12 +75,13 @@ final class Usage
     {
         $ggen = GGen::open(
             runpod: new Runpod(gpu: ['NVIDIA A40', 'NVIDIA L40S'], name: 'my-app', unusedTimeout: 120),
+            apiKey: 'ggen_secret',
             onProvision: static function (Provision $p): void {
                 echo $p->status, $p->elapsedMs;
             },
         );
         $ggen->close();
-        $names = array_map(static fn($i): string => $i->name . ($i->jobs ?? 0), GGen::instances());
+        $names = array_map(static fn($i): string => $i->name . $i->url . ($i->jobs ?? 0), GGen::instances());
         $stopped = GGen::stopInstances(names: ['my-app'], force: true);
 
         return implode(',', $names) . $stopped[0]->gpu;

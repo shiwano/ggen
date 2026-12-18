@@ -206,8 +206,8 @@ struct Provision {
 };
 
 // An instance a session started on a GPU cloud, as `ggen instances list` gives it. `provider` is `runpod`, `id` the
-// provider's ID of the instance and `name` the session's name. `jobs` counts queued and running jobs, unset when its
-// server does not answer.
+// provider's ID of the instance and `name` the session's name. `url` is the URL of its server, for opening a session
+// with `url`. `jobs` counts queued and running jobs, unset when its server does not answer.
 struct Instance {
   std::string provider;
   std::string id;
@@ -215,6 +215,7 @@ struct Instance {
   std::string gpu;
   std::string status;
   std::string created_at;
+  std::string url;
   std::optional<std::int64_t> jobs;
 };
 
@@ -228,7 +229,8 @@ struct Instance {
 // `civitai_token` as `CIVITAI_TOKEN`. `url` and `api_key` name a `ggen serve` to relay jobs to.
 // `on_download` receives the progress of a binary download. A stop request on `stop_token` stops
 // the download and the start. `runpod` relays jobs to a `ggen serve` on a Runpod Pod it starts, with `hf_token` and
-// `civitai_token` passed to the Pod; `on_provision` receives its start until the Pod's server answers, on the thread
+// `civitai_token` passed to the Pod, and `api_key` as the `GGEN_API_KEY` of the Pod's server, defaulting to a new Pod's
+// random key, or a reused Pod's own; `on_provision` receives its start until the Pod's server answers, on the thread
 // that reads the session, and one that throws fails `open` and ends the session.
 struct Options {
   std::vector<std::filesystem::path> model_dirs{};

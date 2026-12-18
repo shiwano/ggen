@@ -30,7 +30,12 @@ type runpodStep struct {
 		APIKey        string          `json:"apiKey"`
 		HFToken       *string         `json:"hfToken"`
 		CivitaiToken  *string         `json:"civitaiToken"`
+		GGenAPIKey    *string         `json:"ggenApiKey"`
 	} `json:"open"`
+	Connect *struct {
+		Name       string  `json:"name"`
+		GGenAPIKey *string `json:"ggenApiKey"`
+	} `json:"connect"`
 	Generate *struct {
 		Kind   string         `json:"kind"`
 		Inputs map[string]any `json:"inputs"`
@@ -234,6 +239,27 @@ func runRunpodStep(t *testing.T, s runpodStep, bin string, fake *fakeRunpod, ses
 		if s.Open.CivitaiToken != nil {
 			opts = append(opts, WithCivitaiToken(*s.Open.CivitaiToken))
 		}
+		if s.Open.GGenAPIKey != nil {
+			opts = append(opts, WithAPIKey(*s.Open.GGenAPIKey))
+		}
+		g, err := Open(ctx, opts...)
+		if err == nil {
+			*sessions = append(*sessions, g)
+		}
+		return r, err
+	case s.Connect != nil:
+		instances, err := Instances(ctx, WithBinaryDir(bin))
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(instances, func(i Instance) bool { return i.Name == s.Connect.Name })
+		if i < 0 {
+			t.Fatalf("no instance named %s", s.Connect.Name)
+		}
+		opts := []Option{WithBinaryDir(bin), WithURL(instances[i].URL)}
+		if s.Connect.GGenAPIKey != nil {
+			opts = append(opts, WithAPIKey(*s.Connect.GGenAPIKey))
+		}
 		g, err := Open(ctx, opts...)
 		if err == nil {
 			*sessions = append(*sessions, g)
@@ -360,7 +386,6 @@ func TestRunpodOptionsOfAnotherModeOrOutOfRangeAreRefusedOnTheirField(t *testing
 	}{
 		{[]Option{WithRunpod(Runpod{GPU: a}), WithModelDir(t.TempDir())}, "modelDir"},
 		{[]Option{WithRunpod(Runpod{GPU: a}), WithURL("http://x")}, "url"},
-		{[]Option{WithRunpod(Runpod{GPU: a}), WithAPIKey("secret")}, "apiKey"},
 		{[]Option{WithRunpod(Runpod{GPU: a, Name: "Bad"})}, "runpod.name"},
 		{[]Option{WithRunpod(Runpod{})}, "runpod.gpu"},
 		{[]Option{WithRunpod(Runpod{GPU: []string{"A", ""}})}, "runpod.gpu"},

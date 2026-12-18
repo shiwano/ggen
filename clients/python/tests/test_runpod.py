@@ -100,12 +100,19 @@ def step(s: dict[str, Any], sessions: list[ggen.GGen], fake: FakeRunpod, bin_dir
             ggen.open(
                 binary_dir=bin_dir,
                 runpod=runpod,
+                api_key=o.get("ggenApiKey"),
                 hf_token=o.get("hfToken"),
                 civitai_token=o.get("civitaiToken"),
                 on_provision=on_provision,
             )
         )
         return {"provision": provision}
+    if "connect" in s:
+        c = s["connect"]
+        instance = next((i for i in ggen.instances(binary_dir=bin_dir) if i.name == c["name"]), None)
+        assert instance is not None, f"no instance named {c['name']}"
+        sessions.append(ggen.open(binary_dir=bin_dir, url=instance.url, api_key=c.get("ggenApiKey")))
+        return {}
     if "generate" in s:
         result = sessions[-1].generate(s["generate"]["kind"], inputs=s["generate"]["inputs"])
         return {"outputs": result}
@@ -255,7 +262,6 @@ def test_open_async_reports_provision_on_the_loop_and_relays_jobs(fake: FakeRunp
     [
         ({"runpod": ggen.Runpod(gpu="A"), "model_dir": "models"}, "model_dir"),
         ({"runpod": ggen.Runpod(gpu="A"), "url": "http://x"}, "url"),
-        ({"runpod": ggen.Runpod(gpu="A"), "api_key": "secret"}, "api_key"),
         ({"runpod": ggen.Runpod(gpu="A"), "backend": "cpu"}, "backend"),
         ({"runpod": ggen.Runpod(gpu="A", name="Bad")}, "runpod.name"),
         ({"runpod": ggen.Runpod(gpu=[])}, "runpod.gpu"),

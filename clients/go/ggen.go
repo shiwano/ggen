@@ -107,6 +107,8 @@ func WithURL(url string) Option {
 }
 
 // WithAPIKey sets the API key of the server of WithURL, or the one Serve requires of every request.
+// With WithRunpod, it is the GGEN_API_KEY of the Pod's server, by default a new Pod's random key, or
+// a reused Pod's own.
 func WithAPIKey(key string) Option {
 	return func(o *options) { o.apiKey = &key; o.mark("apiKey") }
 }
@@ -196,7 +198,7 @@ func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 	switch {
 	case o.runpod != nil:
 		mode, where = "runpod", "without runpod"
-		misplaced = o.marked("url", "apiKey", "modelDir", "backend", "device", "engine")
+		misplaced = o.marked("url", "modelDir", "backend", "device", "engine")
 	case o.url != "":
 		mode, where = "url", "without url"
 		misplaced = o.marked("modelDir", "backend", "device", "hfToken", "civitaiToken", "engine", "onProvision")
@@ -266,6 +268,9 @@ func (o *options) runpodArgs() (args, env []string) {
 	if r.APIKey != "" {
 		env = append(env, runpodAPIKeyEnv+"="+r.APIKey)
 	}
+	if o.apiKey != nil {
+		env = append(env, apiKeyEnv+"="+*o.apiKey)
+	}
 	if o.hfToken != nil {
 		env = append(env, "HF_TOKEN="+*o.hfToken)
 	}
@@ -319,6 +324,8 @@ type Instance struct {
 	GPU       string `json:"gpu"`
 	Status    string `json:"status"`
 	CreatedAt string `json:"createdAt"`
+	// URL is the URL of its server, for opening a session with WithURL.
+	URL string `json:"url"`
 	// Jobs is the number of queued and running jobs, or nil when its server does not answer.
 	Jobs *int `json:"jobs"`
 }

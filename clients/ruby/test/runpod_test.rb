@@ -66,9 +66,14 @@ class RunpodTest < Minitest::Test
                  unused_timeout: open["unusedTimeout"], api_key: open["apiKey"] }.compact
       provision = []
       on_provision = ->(p) { provision << p.status unless provision.last == p.status }
-      sessions << GGen.open(binary_dir: @bin, runpod: runpod, hf_token: open["hfToken"],
+      sessions << GGen.open(binary_dir: @bin, runpod: runpod, api_key: open["ggenApiKey"], hf_token: open["hfToken"],
                             civitai_token: open["civitaiToken"], on_provision: on_provision)
       { provision: provision }
+    elsif (connect = step["connect"])
+      instance = GGen.instances(binary_dir: @bin).find { |i| i.name == connect["name"] }
+      refute_nil instance, "no instance named #{connect['name']}"
+      sessions << GGen.open(binary_dir: @bin, url: instance.url, api_key: connect["ggenApiKey"])
+      {}
     elsif (generate = step["generate"])
       { outputs: sessions.last.generate(generate["kind"], inputs: generate["inputs"]).to_h }
     elsif step["close"]
@@ -172,7 +177,6 @@ class RunpodTest < Minitest::Test
     [
       [{ runpod: { gpu: "A" }, model_dir: @models }, "model_dir"],
       [{ runpod: { gpu: "A" }, url: "http://x" }, "url"],
-      [{ runpod: { gpu: "A" }, api_key: "secret" }, "api_key"],
       [{ runpod: { gpu: "A", name: "Bad" } }, "runpod.name"],
       [{ runpod: { gpu: [] } }, "runpod.gpu"],
       [{ runpod: { gpu: ["A", ""] } }, "runpod.gpu"],

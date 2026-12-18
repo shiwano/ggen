@@ -34,9 +34,31 @@ The other [clients](../../README.md#install) take the same options under their l
 
 ## Sharing a Pod
 
-Sessions given the same `name` share one Pod, and the last one to close stops it. A Pod of that name is reused when its image, GPU, disk and tokens fit, which skips the start and the weights already downloaded; otherwise it is replaced unless in use.
+Sessions given the same `name` share one Pod, and the last one to close stops it. A Pod of that name is reused when its image, GPU, disk, tokens and `apiKey` fit, which skips the start and the weights already downloaded; otherwise it is replaced unless in use.
 
 If ggen is killed, its Pod stops once no session or job has used it for `unusedTimeout` seconds, and Runpod bills it until then. A reused Pod keeps the `unusedTimeout` it was created with.
+
+## Opening a Pod from other processes
+
+`apiKey` sets the Pod's `GGEN_API_KEY`; without it, a new Pod gets a random key and a reused Pod keeps its own. `GGen.instances()` gives the Pod's `url`, which a process without `RUNPOD_API_KEY` opens with that key while the session that started the Pod is open:
+
+```ts
+await using owner = await GGen.open({
+  runpod: { gpu: ["NVIDIA A40"], name: "my-app" },
+  apiKey: process.env.GGEN_API_KEY,
+});
+const instance = (await GGen.instances()).find(({ name }) => name === "my-app");
+console.log(instance?.url);
+```
+
+```ts
+await using ggen = await GGen.open({
+  url: process.env.GGEN_URL!,
+  apiKey: process.env.GGEN_API_KEY,
+});
+```
+
+## Listing and stopping Pods
 
 `GGen.instances()` lists the Pods ggen started, and `GGen.stopInstances()` stops those not in use, or every one with `force: true`:
 

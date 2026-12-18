@@ -187,6 +187,7 @@ std::vector<std::string> runpod_args(const Options& options, detail::Env& env) {
   if (runpod.container_disk) args.push_back("--runpod-container-disk=" + std::to_string(*runpod.container_disk));
   if (runpod.unused_timeout) args.push_back("--runpod-unused-timeout=" + std::to_string(*runpod.unused_timeout));
   if (runpod.api_key) env.emplace_back("RUNPOD_API_KEY", *runpod.api_key);
+  api_key_env(options.api_key, env);
   if (options.hf_token) env.emplace_back("HF_TOKEN", *options.hf_token);
   if (options.civitai_token) env.emplace_back("CIVITAI_TOKEN", *options.civitai_token);
   return args;
@@ -197,7 +198,7 @@ Instance instance_of(const json& value) {
     return value.contains(key) && value[key].is_string() ? value[key].get<std::string>() : std::string();
   };
   Instance instance{text("provider"), text("id"),        text("name"), text("gpu"),
-                    text("status"),   text("createdAt"), std::nullopt};
+                    text("status"),   text("createdAt"), text("url"),  std::nullopt};
   if (value.contains("jobs") && value["jobs"].is_number_integer()) instance.jobs = value["jobs"].get<std::int64_t>();
   return instance;
 }
@@ -244,7 +245,6 @@ GGen GGen::open(Options options) {
   };
   if (runpod) {
     misplace(options.url.has_value(), "url");
-    misplace(options.api_key.has_value(), "api_key");
   } else if (!relay) {
     misplace(options.api_key.has_value(), "api_key");
   }

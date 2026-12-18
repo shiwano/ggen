@@ -25,7 +25,11 @@ public final class GGenOptions extends LocalOptions<GGenOptions> {
     return this;
   }
 
-  /** Sets the API key of the server of {@link #url}. */
+  /**
+   * Sets the API key of the server of {@link #url}, or the {@code GGEN_API_KEY} of the Pod's server
+   * with {@link #runpod}. With {@link #runpod} it defaults to a new Pod's random key, or a reused
+   * Pod's own.
+   */
   public GGenOptions apiKey(String apiKey) {
     this.apiKey = apiKey;
     return this;

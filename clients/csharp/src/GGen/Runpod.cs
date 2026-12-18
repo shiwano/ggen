@@ -34,10 +34,11 @@ public sealed record GGenProvision(string Name, string Status, long ElapsedMs);
 
 /// <summary>
 /// An instance a session started on a GPU cloud, as <c>ggen instances list</c> gives it. <see cref="Id"/> is the
-/// provider's, <see cref="Name"/> the session's, and <see cref="Jobs"/> the queued and running jobs, or null when its
-/// server does not answer.
+/// provider's, <see cref="Name"/> the session's, <see cref="Url"/> the URL of its server, for opening a session with
+/// <see cref="GGenOptions.Url"/>, and <see cref="Jobs"/> the queued and running jobs, or null when its server does not
+/// answer.
 /// </summary>
-public sealed record GGenInstance(string Provider, string Id, string Name, string Gpu, string Status, string CreatedAt, int? Jobs);
+public sealed record GGenInstance(string Provider, string Id, string Name, string Gpu, string Status, string CreatedAt, string Url, int? Jobs);
 
 internal static class Runpod
 {
@@ -87,6 +88,10 @@ internal static class Runpod
         if (runpod.ApiKey != null)
         {
             env["RUNPOD_API_KEY"] = runpod.ApiKey;
+        }
+        if (options.ApiKey != null)
+        {
+            env["GGEN_API_KEY"] = options.ApiKey;
         }
         if (options.HfToken != null)
         {
@@ -141,6 +146,7 @@ internal static class Runpod
             Json.String(i, "gpu"),
             Json.String(i, "status"),
             Json.String(i, "createdAt"),
+            Json.String(i, "url"),
             Json.OptInt(i, "jobs"))).ToList();
     }
 }

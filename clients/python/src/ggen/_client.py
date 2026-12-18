@@ -33,7 +33,7 @@ ProvisionCallback = Callable[[Provision], object]
 _MISPLACED = {
     "local": ("api_key", "on_provision"),
     "url": ("model_dir", "backend", "device", "hf_token", "civitai_token", "engine", "on_provision"),
-    "runpod": ("url", "api_key", "model_dir", "backend", "device", "engine"),
+    "runpod": ("url", "model_dir", "backend", "device", "engine"),
 }
 _WHERE = {"local": "with url or runpod", "url": "without url", "runpod": "without runpod"}
 _NAME = re.compile(r"\A[a-z0-9-]{1,32}\Z")
@@ -63,7 +63,8 @@ class Runpod:
 @dataclass(frozen=True)
 class Instance:
     """An instance a session started on a GPU cloud, as `ggen instances list` gives it. `name` is the session's,
-    such as `Runpod.name`; `jobs` counts queued and running jobs, or is None when its server does not answer."""
+    such as `Runpod.name`; `url` is its server's, for opening a session with `url`; `jobs` counts queued and
+    running jobs, or is None when its server does not answer."""
 
     provider: str
     id: str
@@ -71,6 +72,7 @@ class Instance:
     gpu: str
     status: str
     created_at: str
+    url: str
     jobs: int | None
 
 
@@ -189,6 +191,8 @@ class _Options:
         env: dict[str, str] = {}
         if runpod.api_key is not None:
             env["RUNPOD_API_KEY"] = runpod.api_key
+        if self._api_key is not None:
+            env["GGEN_API_KEY"] = self._api_key
         if self._hf_token is not None:
             env["HF_TOKEN"] = self._hf_token
         if self._civitai_token is not None:
@@ -681,7 +685,8 @@ def open(
     - `engine`: `fake` runs jobs without an engine or weights.
     - `hf_token`: passed to the process as `HF_TOKEN`, or to the Pod with `runpod`.
     - `civitai_token`: passed to the process as `CIVITAI_TOKEN`, or to the Pod with `runpod`.
-    - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
+    - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key. With `runpod`, `api_key` is the
+      `GGEN_API_KEY` of the Pod's server. Defaults to a new Pod's random key, or a reused Pod's own.
     - `runpod`: the Pod to start, or reuse by its name.
     - `on_provision`: with `runpod`, called with a `Provision` until the Pod's server answers. What it raises
       ends the start and is raised.
@@ -1060,6 +1065,7 @@ def _instances_command(
             gpu=i["gpu"],
             status=i["status"],
             created_at=i["createdAt"],
+            url=i["url"],
             jobs=i.get("jobs"),
         )
         for i in json.loads(binary.run(resolved.path, ["instances", *args], env))

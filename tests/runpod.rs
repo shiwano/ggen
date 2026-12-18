@@ -39,6 +39,7 @@ impl Runpod {
             .env_remove("HF_TOKEN")
             .env_remove("CIVITAI_TOKEN")
             .env_remove("RUNPOD_API_KEY")
+            .env_remove("GGEN_API_KEY")
             .envs(self.0.env().iter().map(|(name, value)| (name, value)));
         if let Some(key) = key {
             command.env("RUNPOD_API_KEY", key);
@@ -200,7 +201,7 @@ fn a_session_starts_a_pod_on_the_first_placeable_gpu_and_terminates_it_on_close(
     let cmd = pod["cmd"].to_string();
     assert!(cmd.contains(r#""--exit-when-unused","300""#), "{cmd}");
     let key = pod["env"]["GGEN_API_KEY"].as_str().unwrap();
-    assert_eq!(key.len(), 64);
+    assert!(key.starts_with("ggen_") && key.len() == 69, "{key}");
     session.close();
     assert!(runpod.pods().is_empty());
 }
@@ -538,7 +539,7 @@ fn runpod_arguments_go_together() {
 }
 
 #[test]
-fn a_pod_named_ggen_without_the_server_key_is_neither_listed_nor_stopped() {
+fn a_pod_named_ggen_without_ggen_tokens_is_neither_listed_nor_stopped() {
     let runpod = Runpod::new(&[]);
     runpod.0.insert(
         json!({"id": "manual", "name": "ggen-dev", "image": "ggen", "env": {"GGEN_API_KEY": "own"},
@@ -671,4 +672,96 @@ fn a_session_creates_a_pod_when_the_one_of_its_name_is_stopping() {
     second.until("job", "succeeded");
     assert_eq!(runpod.created().len(), 2);
     second.close();
+}
+
+#[test]
+fn a_session_given_ggen_api_key_starts_its_pod_with_it_and_lists_its_url() {
+    let runpod = Runpod::new(&["A"]);
+    let server_key = [("GGEN_API_KEY", "server-key")];
+    let mut owner = runpod.session_with("keyed", &["A"], Some(KEY), &[], &server_key);
+    owner.ready();
+    owner.run("first", 1);
+    owner.until("first", "succeeded");
+    assert_eq!(runpod.created()[0]["env"]["GGEN_API_KEY"], "server-key");
+    let listed = runpod.instances(&["list"]);
+    let id = runpod.pods()[0]["id"].as_str().unwrap().to_owned();
+    let url = format!("http://127.0.0.1:{id}");
+    assert_eq!(listed[0]["url"], url);
+    let mut child = runpod
+        .command(&["session", "--url", &url], None)
+        .env("GGEN_API_KEY", "server-key")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut stdin = child.stdin.take().unwrap();
+    let request = json!({"type": "submit", "id": "relayed", "request": {"kind": "krea2/image.generate",
+        "inputs": {"prompt": "a teapot", "width": 256, "height": 256}, "params": {"steps": 1}}});
+    writeln!(stdin, "{request}").unwrap();
+    loop {
+        let message: Value = serde_json::from_str(&stdout.next().unwrap().unwrap()).unwrap();
+        assert_ne!(message["type"], "failed", "{message}");
+        if message["type"] == "succeeded" {
+            break;
+        }
+    }
+    drop(stdin);
+    child.wait().unwrap();
+    let mut keyless = runpod.session("keyed", &["A"], Some(KEY));
+    assert!(!keyless.ready().contains(&"creating".to_owned()));
+    keyless.close();
+    owner.close();
+    assert!(runpod.pods().is_empty());
+}
+
+#[test]
+fn a_session_given_another_ggen_api_key_replaces_the_pod_unless_in_use() {
+    let runpod = Runpod::new(&["A"]);
+    let mut first = runpod.session("rotated", &["A"], Some(KEY));
+    first.ready();
+    let old = runpod.created()[0]["env"]["GGEN_API_KEY"].clone();
+    assert!(old.as_str().unwrap().starts_with("ggen_"), "{old}");
+    let new_key = [("GGEN_API_KEY", "new-key")];
+    let session = runpod.session_with("rotated", &["A"], Some(KEY), &[], &new_key);
+    let message = loop {
+        let message = session.next();
+        if message["type"] == "error" {
+            break message;
+        }
+    };
+    assert!(message.to_string().contains("in use"), "{message}");
+    first.kill();
+    expire_leases();
+    let mut second = runpod.session_with("rotated", &["A"], Some(KEY), &[], &new_key);
+    assert!(second.ready().contains(&"creating".to_owned()));
+    let pods = runpod.pods();
+    assert_eq!(pods.len(), 1);
+    assert_eq!(pods[0]["env"]["GGEN_API_KEY"], "new-key");
+    second.close();
+}
+
+#[test]
+fn pods_started_without_ggen_api_key_get_keys_of_their_own() {
+    let runpod = Runpod::new(&["A"]);
+    let mut first = runpod.session("one", &["A"], Some(KEY));
+    first.ready();
+    let mut second = runpod.session("two", &["A"], Some(KEY));
+    second.ready();
+    let created = runpod.created();
+    assert_ne!(
+        created[0]["env"]["GGEN_API_KEY"],
+        created[1]["env"]["GGEN_API_KEY"]
+    );
+    first.close();
+    second.close();
+}
+
+#[test]
+fn a_ggen_api_key_unfit_for_a_bearer_token_fails_before_a_pod_is_created() {
+    let runpod = Runpod::new(&["A"]);
+    let session = runpod.session_with("bad", &["A"], Some(KEY), &[], &[("GGEN_API_KEY", "a b")]);
+    let message = session.next();
+    assert_eq!(message["error"]["code"], "INPUT_INVALID", "{message}");
+    assert!(runpod.created().is_empty());
 }

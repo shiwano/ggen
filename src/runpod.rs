@@ -20,8 +20,9 @@ const PORT: u16 = 8080;
 const START_TIMEOUT: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_secs(2);
 const TOKENS: [&str; 2] = ["HF_TOKEN", "CIVITAI_TOKEN"];
+const SERVER_KEY_ENV: &str = "GGEN_API_KEY";
 /// The env var of a Pod that holds the digest of its tokens: Runpod's answers
-/// leave `HF_TOKEN` out of a Pod's env.
+/// leave `HF_TOKEN` out of a Pod's env. A session starts only Pods with it.
 const TOKENS_ENV: &str = "GGEN_TOKENS";
 /// How often a relay without answers from the server asks whether its Pod runs.
 const POD_CHECK: Duration = Duration::from_secs(10);
@@ -71,6 +72,18 @@ fn tokens() -> [String; 2] {
     TOKENS.map(|token| std::env::var(token).unwrap_or_default())
 }
 
+/// The digest of the tokens a new Pod with the server key `key` gets.
+fn tokens_digest(key: &str) -> String {
+    hmac_sha256(key.as_bytes(), json!(tokens()).to_string().as_bytes())
+}
+
+fn random_key() -> Result<String, Error> {
+    let mut bytes = [0; 32];
+    getrandom::fill(&mut bytes).map_err(|e| failed(format!("generating a server key: {e}")))?;
+    let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(format!("ggen_{hex}"))
+}
+
 fn min_cuda_version() -> String {
     let parts: Vec<_> = CUDA_VERSION.trim().split('.').take(2).collect();
     parts.join(".")
@@ -91,7 +104,8 @@ pub struct Pod {
     pub status: String,
     pub created_at: String,
     disk: u64,
-    key: String,
+    /// The `GGEN_API_KEY` of its server.
+    pub key: String,
     tokens: String,
 }
 
@@ -106,19 +120,20 @@ impl Pod {
             status: text(&pod["status"]),
             created_at: text(&pod["createdAt"]),
             disk: pod["disk"].as_u64().unwrap_or_default(),
-            key: text(&pod["env"]["GGEN_API_KEY"]),
+            key: text(&pod["env"][SERVER_KEY_ENV]),
             tokens: text(&pod["env"][TOKENS_ENV]),
         })
     }
 
     /// Whether a session given `spec` can use this Pod.
-    fn fits(&self, name: &str, image: &str, spec: &Spec, tokens: &str) -> bool {
+    fn fits(&self, name: &str, image: &str, spec: &Spec) -> bool {
         self.name == name
             && self.alive()
             && self.image == image
             && spec.gpus.contains(&self.gpu)
             && self.disk >= u64::from(spec.container_disk)
-            && self.tokens == tokens
+            && spec.server_key.is_none_or(|key| self.key == key)
+            && self.tokens == tokens_digest(&self.key)
     }
 
     /// Orders Pods by creation, earliest first. Runpod drops the trailing
@@ -145,6 +160,9 @@ pub struct Spec<'a> {
     pub container_disk: u32,
     /// Seconds the Pod's server waits once unused before it exits.
     pub unused_timeout: u64,
+    /// The `GGEN_API_KEY` of the Pod's server; a new Pod gets a random one
+    /// without it.
+    pub server_key: Option<&'a str>,
 }
 
 /// The answer of a server to a lease.
@@ -262,8 +280,8 @@ impl Runpod {
         }
     }
 
-    /// The Pods a session started: named `ggen-<NAME>`, with the server key
-    /// this API key gives that name.
+    /// The Pods a session started: named `ggen-<NAME>`, with `GGEN_TOKENS`
+    /// and a server key.
     pub fn pods(&self) -> Result<Vec<Pod>, Error> {
         let mut pods = Vec::new();
         let mut path = "pods".to_owned();
@@ -275,7 +293,8 @@ impl Runpod {
             pods.extend(listed.iter().filter_map(Pod::from_json).filter(|pod| {
                 pod.name.starts_with(PREFIX)
                     && pod.status != "TERMINATED"
-                    && pod.key == self.server_key(&pod.name)
+                    && !pod.tokens.is_empty()
+                    && !pod.key.is_empty()
             }));
             match body["pagination"]["nextCursor"].as_str() {
                 Some(cursor) if body["pagination"]["hasNextPage"] == true => {
@@ -310,16 +329,6 @@ impl Runpod {
 
     pub fn url(&self, id: &str) -> String {
         self.proxy.replace("{id}", id)
-    }
-
-    /// The digest of the tokens a new Pod gets.
-    fn tokens_digest(&self) -> String {
-        hmac_sha256(self.key.as_bytes(), json!(tokens()).to_string().as_bytes())
-    }
-
-    /// The `GGEN_API_KEY` of the Pod named `name`.
-    pub fn server_key(&self, name: &str) -> String {
-        hmac_sha256(self.key.as_bytes(), name.as_bytes())
     }
 
     fn ask(&self, method: &str, url: &str, key: &str) -> Option<u16> {
@@ -360,7 +369,7 @@ impl Runpod {
         match pod.status.as_str() {
             "RUNNING" => {
                 let url = self.url(&pod.id);
-                if self.shut_down(&url, &self.server_key(&pod.name)) != Some(true) {
+                if self.shut_down(&url, &pod.key) != Some(true) {
                     return Ok(false);
                 }
             }
@@ -441,10 +450,7 @@ impl Runpod {
         let response = self
             .agent
             .get(&url)
-            .header(
-                "Authorization",
-                format!("Bearer {}", self.server_key(&pod.name)),
-            )
+            .header("Authorization", format!("Bearer {}", pod.key))
             .config()
             .timeout_global(Some(Duration::from_secs(10)))
             .build()
@@ -466,13 +472,20 @@ impl Runpod {
         report: &mut dyn FnMut(&str),
         stopped: &dyn Fn() -> bool,
     ) -> Result<Instance, Error> {
+        if spec
+            .server_key
+            .is_some_and(|key| !key.bytes().all(|b| b.is_ascii_graphic()))
+        {
+            return Err(Error::invalid(format!(
+                "{SERVER_KEY_ENV}: expected visible ASCII characters"
+            )));
+        }
         let name = format!("{PREFIX}{}", spec.name);
         let image = image();
-        let tokens = self.tokens_digest();
         let started = Instant::now();
         let mut reusable = Vec::new();
         for pod in self.pods()?.into_iter().filter(|pod| pod.name == name) {
-            if pod.fits(&name, &image, spec, &tokens) {
+            if pod.fits(&name, &image, spec) {
                 reusable.push(pod);
             } else if !self.stop_if_unused(&pod)? {
                 return Err(failed(format!(
@@ -498,7 +511,7 @@ impl Runpod {
             };
             let instance = Instance {
                 url: self.url(&pod.id),
-                key: self.server_key(&name),
+                key: pod.key,
                 id: pod.id,
                 lease: format!("{:016x}", fastrand::u64(..)),
                 renew_every: Duration::ZERO,
@@ -533,11 +546,10 @@ impl Runpod {
         ending: &[String],
         pod: Pod,
     ) -> Result<(Pod, bool), Error> {
-        let tokens = self.tokens_digest();
         let earliest = self
             .pods()?
             .into_iter()
-            .filter(|other| other.fits(name, image, spec, &tokens) && !ending.contains(&other.id))
+            .filter(|other| other.fits(name, image, spec) && !ending.contains(&other.id))
             .min_by(|a, b| a.created().cmp(&b.created()));
         match earliest {
             Some(earliest) if earliest.id != pod.id => {
@@ -557,8 +569,11 @@ impl Runpod {
         spec: &Spec,
         ending: &[String],
     ) -> Result<Pod, Error> {
-        let tokens = self.tokens_digest();
-        let mut env = json!({"GGEN_API_KEY": self.server_key(name), TOKENS_ENV: tokens});
+        let key = match spec.server_key {
+            Some(key) => key.to_owned(),
+            None => random_key()?,
+        };
+        let mut env = json!({SERVER_KEY_ENV: key, TOKENS_ENV: tokens_digest(&key)});
         for token in TOKENS {
             if let Ok(value) = std::env::var(token)
                 && !value.is_empty()
@@ -601,7 +616,9 @@ impl Runpod {
                 return self
                     .pods()?
                     .into_iter()
-                    .find(|pod| pod.fits(name, image, spec, &tokens) && !ending.contains(&pod.id))
+                    .find(|pod| {
+                        pod.key == key && pod.fits(name, image, spec) && !ending.contains(&pod.id)
+                    })
                     .ok_or_else(|| match created {
                         Ok((status, response)) => failed(format!(
                             "Runpod: creating a pod: HTTP {status}: {}",

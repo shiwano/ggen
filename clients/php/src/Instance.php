@@ -9,7 +9,8 @@ use GGen\Internal\Json;
 /**
  * An instance a session started on a GPU cloud, as `ggen instances list` gives it. `id` is the
  * provider's, `name` the session's, such as `Runpod::$name`; `jobs` counts queued and running jobs,
- * or is null when its server does not answer.
+ * or is null when its server does not answer; `url` is the URL of its server, for opening a session
+ * with `url`.
  */
 final readonly class Instance
 {
@@ -20,6 +21,7 @@ final readonly class Instance
         public string $gpu,
         public string $status,
         public string $createdAt,
+        public string $url,
         public ?int $jobs,
     ) {}
 
@@ -37,6 +39,7 @@ final readonly class Instance
             Json::string($instance, 'gpu'),
             Json::string($instance, 'status'),
             Json::string($instance, 'createdAt'),
+            Json::string($instance, 'url'),
             Json::int($instance, 'jobs'),
         );
     }

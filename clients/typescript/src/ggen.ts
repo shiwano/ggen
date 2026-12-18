@@ -165,8 +165,9 @@ export interface GGenRunpodRelayOptions extends GGenBaseOptions {
   hfToken?: string | undefined;
   /** Passed to the Pod as `CIVITAI_TOKEN`. */
   civitaiToken?: string | undefined;
+  /** The `GGEN_API_KEY` of the Pod's server. Defaults to a new Pod's random key, or a reused Pod's own. */
+  apiKey?: string | undefined;
   url?: undefined;
-  apiKey?: undefined;
   modelDir?: undefined;
   backend?: undefined;
   device?: undefined;
@@ -185,6 +186,8 @@ export interface GGenInstance {
   gpu: string;
   status: string;
   createdAt: string;
+  /** The URL of its server, for `GGen.open({ url })`. */
+  url: string;
   /** Queued and running jobs, or null when its server does not answer. */
   jobs: number | null;
 }
@@ -263,7 +266,7 @@ export class GGen implements AsyncDisposable {
         "engine",
         "onProvision",
       ] as const,
-      runpod: ["url", "apiKey", "modelDir", "backend", "device", "engine"] as const,
+      runpod: ["url", "modelDir", "backend", "device", "engine"] as const,
     }[mode];
     const misplaced = keys.filter((key) => options[key] !== undefined);
     if (misplaced.length > 0) {
@@ -369,6 +372,7 @@ export class GGen implements AsyncDisposable {
       args.push(`--runpod-unused-timeout=${runpod.unusedTimeout}`);
     }
     if (runpod.apiKey !== undefined) env.RUNPOD_API_KEY = runpod.apiKey;
+    if (options.apiKey !== undefined) env.GGEN_API_KEY = options.apiKey;
     if (options.hfToken !== undefined) env.HF_TOKEN = options.hfToken;
     if (options.civitaiToken !== undefined) env.CIVITAI_TOKEN = options.civitaiToken;
     const onProvision = options.onProvision;

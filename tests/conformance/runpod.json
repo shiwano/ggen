@@ -242,6 +242,121 @@
       ]
     },
     {
+      "name": "a session given apiKey starts its Pod with it, and a session on its instance's url uses it",
+      "steps": [
+        {
+          "fake": {
+            "placeable": [
+              "A"
+            ]
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "keyed",
+            "ggenApiKey": "ggen_conformance"
+          },
+          "expect": {
+            "created": [
+              {
+                "name": "ggen-keyed",
+                "env": {
+                  "GGEN_API_KEY": "ggen_conformance"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "generate": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "connect": {
+            "name": "keyed",
+            "ggenApiKey": "ggen_conformance"
+          }
+        },
+        {
+          "generate": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "close": {}
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "keyed",
+            "ggenApiKey": "ggen_other"
+          },
+          "expect": {
+            "error": {
+              "code": "PROVIDER_FAILED",
+              "message": "in use"
+            },
+            "pods": [
+              {
+                "name": "ggen-keyed",
+                "env": {
+                  "GGEN_API_KEY": "ggen_conformance"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "name": "keyed"
+          },
+          "expect": {
+            "provision": [
+              "waiting"
+            ]
+          }
+        },
+        {
+          "close": {}
+        },
+        {
+          "close": {},
+          "expect": {
+            "pods": []
+          }
+        }
+      ]
+    },
+    {
       "name": "a GPU without capacity fails the session",
       "steps": [
         {

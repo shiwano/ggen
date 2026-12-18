@@ -560,6 +560,7 @@ dependencies = [
  "clap",
  "fastrand",
  "flate2",
+ "getrandom 0.4.3",
  "ggen-fake-providers",
  "ggen-probe",
  "hound",

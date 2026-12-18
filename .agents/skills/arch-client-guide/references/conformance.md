@@ -72,14 +72,15 @@ Each client runs `tests/conformance/runpod.json` with a fresh `target/debug/ggen
 
 Steps run in order, through the client's high-level API with a `binaryDir` linking to the binary under test. Sessions left open at the end of a case are closed.
 
-| step        | does                                                                                                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fake`      | sends this object to the control API's `PATCH state`                                                                                                 |
-| `open`      | opens a session on Runpod with these options: `gpu`, `name`, `containerDisk`, `unusedTimeout`, `apiKey`, and the tokens `hfToken` and `civitaiToken` |
-| `generate`  | generates `kind` with `inputs` on the session opened last                                                                                            |
-| `close`     | closes the session opened last                                                                                                                       |
-| `instances` | lists the instances, with `apiKey`                                                                                                                   |
-| `stop`      | stops the instances of `names`, every one when absent, with `force` and `apiKey`                                                                     |
+| step        | does                                                                                                                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fake`      | sends this object to the control API's `PATCH state`                                                                                                                                         |
+| `open`      | opens a session on Runpod with these options: `gpu`, `name`, `containerDisk`, `unusedTimeout`, `apiKey`, the tokens `hfToken` and `civitaiToken`, and `ggenApiKey` as the session's `apiKey` |
+| `connect`   | opens a session with the `url` of the listed instance named `name`, and `ggenApiKey` as its `apiKey`                                                                                         |
+| `generate`  | generates `kind` with `inputs` on the session opened last                                                                                                                                    |
+| `close`     | closes the session opened last                                                                                                                                                               |
+| `instances` | lists the instances, with `apiKey`                                                                                                                                                           |
+| `stop`      | stops the instances of `names`, every one when absent, with `force` and `apiKey`                                                                                                             |
 
 `expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds. An expected array matches an array of its length whose items match in order.
 

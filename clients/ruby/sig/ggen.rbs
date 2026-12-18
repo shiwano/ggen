@@ -70,7 +70,7 @@ class GGen
 
   def self.check_runpod: (untyped runpod) -> void
 
-  def self.runpod_arguments: (untyped runpod, hf_token: String?, civitai_token: String?)
+  def self.runpod_arguments: (untyped runpod, api_key: String?, hf_token: String?, civitai_token: String?)
                              -> [Array[String], Hash[String, String]]
 
   def self.instances_command: (Array[String] args, runpod_api_key: String?, binary_dir: path?, prune_binaries: bool,
@@ -144,10 +144,11 @@ class GGen
     attr_reader gpu: String
     attr_reader status: String
     attr_reader created_at: String
+    attr_reader url: String
     attr_reader jobs: Integer?
 
     def self.new: (provider: "runpod", id: String, name: String, gpu: String, status: String, created_at: String,
-                   jobs: Integer?) -> instance
+                   url: String, jobs: Integer?) -> instance
 
     def self.from_json: (json_object instance) -> Instance
   end

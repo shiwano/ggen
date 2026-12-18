@@ -92,7 +92,7 @@ impl Drop for Fake {
 fn instance(i: &Instance) -> Value {
     json!({
         "provider": i.provider, "id": i.id, "name": i.name, "gpu": i.gpu, "status": i.status,
-        "createdAt": i.created_at, "jobs": i.jobs,
+        "createdAt": i.created_at, "url": i.url, "jobs": i.jobs,
     })
 }
 
@@ -173,12 +173,33 @@ async fn step(
         if let Some(token) = open.get("civitaiToken").and_then(string) {
             builder = builder.civitai_token(token);
         }
+        if let Some(key) = open.get("ggenApiKey").and_then(string) {
+            builder = builder.api_key(key);
+        }
         sessions.push(builder.open().await?);
         let provision = seen.lock().unwrap().clone();
         return Ok(Done {
             provision: Some(provision),
             ..Done::default()
         });
+    }
+    if let Some(connect) = s["connect"].as_object() {
+        let name = string(&connect["name"]).unwrap();
+        let instances = GGen::builder()
+            .binary_dir(bin)
+            .runpod(Runpod::default())
+            .instances()
+            .await?;
+        let instance = instances
+            .into_iter()
+            .find(|i| i.name == name)
+            .unwrap_or_else(|| panic!("no instance named {name}"));
+        let mut builder = GGen::builder().binary_dir(bin).url(instance.url);
+        if let Some(key) = connect.get("ggenApiKey").and_then(string) {
+            builder = builder.api_key(key);
+        }
+        sessions.push(builder.open().await?);
+        return Ok(Done::default());
     }
     if let Some(generate) = s["generate"].as_object() {
         let raw = Raw {

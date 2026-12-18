@@ -141,6 +141,8 @@ pub struct Instance {
     pub gpu: String,
     pub status: String,
     pub created_at: String,
+    /// The URL of its server, for opening a session with [`crate::Builder::url`].
+    pub url: String,
     /// Queued and running jobs, or `None` when its server does not answer.
     pub jobs: Option<u32>,
 }

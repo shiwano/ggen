@@ -23,12 +23,13 @@ class GGen
 
   # An instance a session started on a GPU cloud, as `ggen instances list` gives it. `provider` is `runpod`,
   # `id` the provider's ID of it, `name` the session's name, such as `runpod[:name]`, and `jobs` the queued and
-  # running jobs, or nil when its server does not answer.
-  Instance = Data.define(:provider, :id, :name, :gpu, :status, :created_at, :jobs) do
+  # running jobs, or nil when its server does not answer. `url` is the URL of its server, for opening a session
+  # with `url`.
+  Instance = Data.define(:provider, :id, :name, :gpu, :status, :created_at, :url, :jobs) do
     # @api private
     def self.from_json(instance)
       new(provider: instance[:provider], id: instance[:id], name: instance[:name], gpu: instance[:gpu],
-          status: instance[:status], created_at: instance[:createdAt], jobs: instance[:jobs])
+          status: instance[:status], created_at: instance[:createdAt], url: instance[:url], jobs: instance[:jobs])
     end
   end
 
@@ -59,7 +60,8 @@ class GGen
     # - `engine`: `fake` runs jobs without an engine or weights.
     # - `hf_token`: passed to the process, or the Pod, as `HF_TOKEN`.
     # - `civitai_token`: passed to the process, or the Pod, as `CIVITAI_TOKEN`.
-    # - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key.
+    # - `url`, `api_key`: the `ggen serve` to relay jobs to, and its API key. With `runpod`, `api_key` is the
+    #   `GGEN_API_KEY` of the Pod's server. Defaults to a new Pod's random key, or a reused Pod's own.
     # - `runpod`: a hash of
     #   - `gpu`: the GPU IDs, such as `NVIDIA A40`, tried in order until one can be placed.
     #   - `name`: `--runpod-name`: the Pod is `ggen-<name>`, and a session of the same name reuses it.
@@ -80,8 +82,7 @@ class GGen
              end
       misplaced = case mode
                   when :runpod
-                    { url: url, api_key: api_key, model_dir: model_dir, backend: backend, device: device,
-                      engine: engine }
+                    { url: url, model_dir: model_dir, backend: backend, device: device, engine: engine }
                   when :url
                     { model_dir: model_dir, backend: backend, device: device, hf_token: hf_token,
                       civitai_token: civitai_token, engine: engine, on_provision: on_provision }
@@ -98,7 +99,7 @@ class GGen
                                 on_download: on_download)
       args, env = case mode
                   when :runpod
-                    runpod_arguments(runpod, hf_token: hf_token, civitai_token: civitai_token)
+                    runpod_arguments(runpod, api_key: api_key, hf_token: hf_token, civitai_token: civitai_token)
                   when :url
                     api_key_arguments(["--url", url.to_s], {}, api_key)
                   else
@@ -269,12 +270,13 @@ class GGen
       end
     end
 
-    def runpod_arguments(runpod, hf_token:, civitai_token:)
+    def runpod_arguments(runpod, api_key:, hf_token:, civitai_token:)
       args = ["--runpod-name=#{runpod[:name] || SecureRandom.hex(8)}"]
       [runpod[:gpu]].flatten.each { |gpu| args << "--runpod-gpu=#{gpu}" }
       args << "--runpod-container-disk=#{runpod[:container_disk]}" unless runpod[:container_disk].nil?
       args << "--runpod-unused-timeout=#{runpod[:unused_timeout]}" unless runpod[:unused_timeout].nil?
-      env = { "RUNPOD_API_KEY" => runpod[:api_key], "HF_TOKEN" => hf_token, "CIVITAI_TOKEN" => civitai_token }
+      env = { "RUNPOD_API_KEY" => runpod[:api_key], "GGEN_API_KEY" => api_key, "HF_TOKEN" => hf_token,
+              "CIVITAI_TOKEN" => civitai_token }
       [args, env.compact.transform_values(&:to_s)]
     end
 

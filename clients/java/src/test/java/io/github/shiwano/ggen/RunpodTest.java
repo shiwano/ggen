@@ -231,8 +231,24 @@ class RunpodTest {
       if (o.has("civitaiToken")) {
         options.civitaiToken(o.get("civitaiToken").asText());
       }
+      if (o.has("ggenApiKey")) {
+        options.apiKey(o.get("ggenApiKey").asText());
+      }
       sessions.add(GGen.open(options));
       result.set("provision", Json.MAPPER.valueToTree(provision));
+    } else if (s.has("connect")) {
+      JsonNode c = s.get("connect");
+      String name = c.get("name").asText();
+      GGenInstance instance =
+          GGen.instances(fake.options()).stream()
+              .filter(i -> i.name().equals(name))
+              .findFirst()
+              .orElseThrow(() -> new AssertionError("no instance named " + name));
+      GGenOptions options = new GGenOptions().binaryDir(bin).url(instance.url());
+      if (c.has("ggenApiKey")) {
+        options.apiKey(c.get("ggenApiKey").asText());
+      }
+      sessions.add(GGen.open(options));
     } else if (s.has("generate")) {
       JsonNode g = s.get("generate");
       GGenResult r =

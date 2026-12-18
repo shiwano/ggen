@@ -57,7 +57,7 @@ public final class GGen implements AutoCloseable {
     set.put("onProvision", options.onProvision != null);
     List<String> refused =
         switch (mode) {
-          case "runpod" -> List.of("url", "apiKey", "modelDir", "backend", "device", "engine");
+          case "runpod" -> List.of("url", "modelDir", "backend", "device", "engine");
           case "url" ->
               List.of(
                   "modelDir",
@@ -127,6 +127,9 @@ public final class GGen implements AutoCloseable {
     }
     if (runpod.apiKey != null) {
       env.put("RUNPOD_API_KEY", runpod.apiKey);
+    }
+    if (options.apiKey != null) {
+      env.put("GGEN_API_KEY", options.apiKey);
     }
     if (options.hfToken != null) {
       env.put("HF_TOKEN", options.hfToken);

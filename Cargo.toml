@@ -26,6 +26,7 @@ percent-encoding = "2"
 sha2 = "0.10"
 tempfile = "3"
 fastrand = "2"
+getrandom = "0.4"
 aotuv_lancer_vorbis_sys = "0.1"
 ogg_next_sys = "0.1"
 ureq = { version = "3", default-features = false, features = ["rustls"] }

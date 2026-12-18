@@ -228,6 +228,7 @@ final class RunpodTest extends TestCase
                 binaryDir: $this->bin,
                 hfToken: $open['hfToken'] ?? null,
                 civitaiToken: $open['civitaiToken'] ?? null,
+                apiKey: $open['ggenApiKey'] ?? null,
                 runpod: new Runpod($open['gpu'], $open['name'] ?? null, $open['containerDisk'] ?? null, $open['unusedTimeout'] ?? null, $open['apiKey'] ?? null),
                 onProvision: static function (Provision $p) use (&$provision): void {
                     if (end($provision) !== $p->status) {
@@ -237,6 +238,19 @@ final class RunpodTest extends TestCase
             );
 
             return ['provision' => $provision];
+        }
+        if (isset($step['connect'])) {
+            $connect = $step['connect'];
+            $instance = null;
+            foreach (GGen::instances(binaryDir: $this->bin) as $candidate) {
+                if ($candidate->name === $connect['name']) {
+                    $instance = $candidate;
+                }
+            }
+            self::assertNotNull($instance, "no instance named {$connect['name']}");
+            $sessions[] = GGen::open(binaryDir: $this->bin, url: $instance->url, apiKey: $connect['ggenApiKey'] ?? null);
+
+            return [];
         }
         if (isset($step['generate'])) {
             $ggen = end($sessions);

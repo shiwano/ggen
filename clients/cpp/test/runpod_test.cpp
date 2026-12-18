@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -108,13 +109,10 @@ struct Sessions {
 };
 
 json instance_json(const ggen::Instance& i) {
-  return {{"provider", i.provider},
-          {"id", i.id},
-          {"name", i.name},
-          {"gpu", i.gpu},
-          {"status", i.status},
-          {"createdAt", i.created_at},
-          {"jobs", i.jobs ? json(*i.jobs) : json(nullptr)}};
+  return {{"provider", i.provider}, {"id", i.id},
+          {"name", i.name},         {"gpu", i.gpu},
+          {"status", i.status},     {"createdAt", i.created_at},
+          {"url", i.url},           {"jobs", i.jobs ? json(*i.jobs) : json(nullptr)}};
 }
 
 json instances_json(const std::vector<ggen::Instance>& instances) {
@@ -159,11 +157,25 @@ json step(const json& s, Sessions& sessions, const FakeRunpod& fake, const fs::p
     options.runpod = runpod;
     options.hf_token = optional(o, "hfToken");
     options.civitai_token = optional(o, "civitaiToken");
+    options.api_key = optional(o, "ggenApiKey");
     options.on_provision = [provision](const ggen::Provision& p) {
       if (provision->empty() || provision->back() != p.status) provision->push_back(p.status);
     };
     sessions.open.push_back(ggen::GGen::open(std::move(options)));
     return {{"provision", *provision}};
+  }
+  if (s.contains("connect")) {
+    const auto& o = s["connect"];
+    auto name = o["name"].get<std::string>();
+    auto instances = ggen::GGen::instances({.binary_dir = bin});
+    auto found = std::find_if(instances.begin(), instances.end(), [&](const auto& i) { return i.name == name; });
+    if (found == instances.end()) throw t::Failure("no instance named " + name);
+    ggen::Options options;
+    options.binary_dir = bin;
+    options.url = found->url;
+    options.api_key = optional(o, "ggenApiKey");
+    sessions.open.push_back(ggen::GGen::open(std::move(options)));
+    return json::object();
   }
   if (s.contains("generate")) {
     auto result =

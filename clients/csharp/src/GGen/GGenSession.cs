@@ -49,7 +49,10 @@ public sealed class GGenOptions : GGenLocalOptions
     /// <summary>Relays jobs to the <c>ggen serve</c> at this URL through the CPU binary, Metal's on macOS arm64.</summary>
     public string? Url { get; set; }
 
-    /// <summary>The API key of the server of <see cref="Url"/>.</summary>
+    /// <summary>
+    /// The API key of the server of <see cref="Url"/>. With <see cref="Runpod"/>, the <c>GGEN_API_KEY</c> of the Pod's
+    /// server: <c>null</c> is a new Pod's random key, or a reused Pod's own.
+    /// </summary>
     public string? ApiKey { get; set; }
 
     /// <summary>Relays jobs to a <c>ggen serve</c> on a Runpod Pod it starts, through the CPU binary, Metal's on macOS arm64.</summary>
@@ -171,7 +174,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         var set = new (string Name, bool Set, string[] Misplaced)[]
         {
             ("url", options.Url != null, ["runpod"]),
-            ("apiKey", options.ApiKey != null, ["local", "runpod"]),
+            ("apiKey", options.ApiKey != null, ["local"]),
             ("modelDir", options.ModelDirs.Count > 0, ["url", "runpod"]),
             ("backend", options.Backend != null, ["url", "runpod"]),
             ("device", options.Device != null, ["url", "runpod"]),

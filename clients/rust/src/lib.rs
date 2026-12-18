@@ -192,7 +192,8 @@ impl Builder {
     }
 
     /// The API key of the server of [`Builder::url`], or the bearer token every request to
-    /// [`Builder::serve`] must carry.
+    /// [`Builder::serve`] must carry. With [`Builder::runpod`], the `GGEN_API_KEY` of the Pod's
+    /// server; defaults to a new Pod's random key, or a reused Pod's own.
     pub fn api_key(mut self, key: impl Into<String>) -> Self {
         self.api_key = Some(key.into());
         self
@@ -248,7 +249,7 @@ impl Builder {
         let (place, refused): (&str, &[&str]) = if self.runpod.is_some() {
             (
                 "without runpod",
-                &["url", "apiKey", "modelDir", "backend", "device", "engine"],
+                &["url", "modelDir", "backend", "device", "engine"],
             )
         } else if self.url.is_some() {
             (
@@ -293,6 +294,9 @@ impl Builder {
         let mut start = Start::default();
         let args = if let Some(runpod) = &self.runpod {
             env.extend(runpod.api_key_env());
+            if let Some(key) = &self.api_key {
+                env.push(("GGEN_API_KEY", key.clone()));
+            }
             self.tokens(&mut env);
             start = Start {
                 on_provision: self.on_provision.clone(),

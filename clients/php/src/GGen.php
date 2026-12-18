@@ -46,7 +46,9 @@ final class GGen
      * @param string|null                             $hfToken       passed to the process, or with `runpod` to the Pod,
      *                                                               as `HF_TOKEN`
      * @param string|null                             $url           the `ggen serve` to relay jobs to
-     * @param string|null                             $apiKey        the API key of `url`
+     * @param string|null                             $apiKey        the API key of `url`; with `runpod`, the `GGEN_API_KEY` of
+     *                                                               the Pod's server, defaulting to a new Pod's random key,
+     *                                                               or a reused Pod's own
      * @param (callable(DownloadProgress): void)|null $onDownload    called while the binary downloads
      * @param bool                                    $pruneBinaries `false` keeps the other versions' directories in
      *                                                               `binaryDir` after downloading a binary
@@ -86,7 +88,7 @@ final class GGen
         $keys = [
             'local' => ['apiKey', 'onProvision'],
             'url' => ['modelDir', 'backend', 'device', 'hfToken', 'civitaiToken', 'engine', 'onProvision'],
-            'runpod' => ['url', 'apiKey', 'modelDir', 'backend', 'device', 'engine'],
+            'runpod' => ['url', 'modelDir', 'backend', 'device', 'engine'],
         ][$mode];
         $misplaced = [];
         foreach ($keys as $key) {
@@ -107,6 +109,10 @@ final class GGen
         $resolved = Binary::resolve($binaryDir, $mode === 'local' ? $backend : Binary::relayBackend(), $download, $onDownload, pruneBinaries: $pruneBinaries);
         $env = [];
         if ($runpod !== null) {
+            if ($apiKey !== null) {
+                $env['GGEN_API_KEY'] = $apiKey;
+            }
+
             return new self(Session::start($resolved['path'], self::runpodArgs($runpod, $hfToken, $civitaiToken, $env), $env, $onProvision, killOnInterrupt: false));
         }
         if ($url !== null) {

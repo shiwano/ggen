@@ -452,11 +452,16 @@ fn session(args: SessionArgs) -> i32 {
     let input = io::BufReader::new(io::stdin());
     let output = Box::new(io::stdout());
     if let Some(name) = args.runpod_name {
+        let key = match api_key() {
+            Ok(key) => key,
+            Err(error) => return fail(error),
+        };
         let spec = ggen::runpod::Spec {
             name: &name,
             gpus: &args.runpod_gpus,
             container_disk: args.runpod_container_disk,
             unused_timeout: args.runpod_unused_timeout,
+            server_key: key.as_deref(),
         };
         return runpod_session(&spec, options, output, stopped);
     }
@@ -662,7 +667,8 @@ fn list_instances(command: InstancesCommand) -> Result<Vec<Value>, Error> {
             continue;
         }
         let mut entry = json!({"provider": "runpod", "id": pod.id, "name": name, "gpu": pod.gpu,
-            "status": pod.status, "createdAt": pod.created_at, "jobs": runpod.jobs(&pod)});
+            "status": pod.status, "createdAt": pod.created_at, "url": runpod.url(&pod.id),
+            "jobs": runpod.jobs(&pod)});
         if let InstancesCommand::Stop(args) = &command {
             if args.force {
                 runpod.terminate(&pod.id)?;

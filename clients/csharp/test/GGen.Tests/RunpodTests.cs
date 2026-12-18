@@ -178,6 +178,7 @@ public sealed class RunpodTests : IDisposable
                     UnusedTimeout = Int(open, "unusedTimeout"),
                     ApiKey = Str(open, "apiKey"),
                 },
+                ApiKey = Str(open, "ggenApiKey"),
                 HfToken = Str(open, "hfToken"),
                 CivitaiToken = Str(open, "civitaiToken"),
                 ProvisionProgress = new Reporter<GGenProvision>(p =>
@@ -190,6 +191,14 @@ public sealed class RunpodTests : IDisposable
             }, Token);
             sessions.Add(ggen);
             return new() { ["provision"] = provision };
+        }
+        if (Has(s, "connect", out var connect))
+        {
+            var name = connect.GetProperty("name").GetString();
+            var instances = await GGenSession.ListInstancesAsync(new GGenOptions { BinaryDir = _bin }, Token);
+            var instance = instances.FirstOrDefault(i => i.Name == name) ?? throw new InvalidOperationException($"no instance named {name}");
+            sessions.Add(await GGenSession.OpenAsync(new GGenOptions { BinaryDir = _bin, Url = instance.Url, ApiKey = Str(connect, "ggenApiKey") }, Token));
+            return [];
         }
         if (Has(s, "generate", out var generate))
         {
@@ -227,6 +236,7 @@ public sealed class RunpodTests : IDisposable
             ["gpu"] = i.Gpu,
             ["status"] = i.Status,
             ["createdAt"] = i.CreatedAt,
+            ["url"] = i.Url,
             ["jobs"] = i.Jobs,
         }),
     ];
@@ -313,7 +323,6 @@ public sealed class RunpodTests : IDisposable
         {
             (new() { Runpod = A(), ModelDirs = { _dirs.NewDir() } }, "modelDir"),
             (new() { Runpod = A(), Url = "http://x" }, "url"),
-            (new() { Runpod = A(), ApiKey = "key" }, "apiKey"),
             (new() { Runpod = A(), Engine = "fake" }, "engine"),
             (new() { Runpod = new() { Gpu = ["A"], Name = "Bad" } }, "runpod.name"),
             (new() { Runpod = new() { Gpu = ["A"], Name = "ok\n" } }, "runpod.name"),
