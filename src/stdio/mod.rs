@@ -283,7 +283,10 @@ impl<B: Backend> Shared<B> {
             .read_to_end(&mut header)
             .map_err(unreadable)?;
         let media_type = media_type(&header).ok_or_else(|| {
-            Error::invalid(format!("{field}: unsupported media format")).at(field)
+            Error::invalid(format!(
+                "{field}: unsupported media format; give PNG, WAV or WebM"
+            ))
+            .at(field)
         })?;
         let mut hash = Sha256::new();
         hash.update(&header);
