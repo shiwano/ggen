@@ -227,7 +227,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "cohere_asr2/audio.transcribe": ["audios"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
-  "fish_drama3/audio.speech": ["audios"],
+  "fish_drama3/audio.speech": ["audios", "previousTakes"],
   "flux3/image.edit": ["images"],
   "flux3/image.generate": [],
   "ideogram4/image.generate": [],

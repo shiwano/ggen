@@ -16,6 +16,7 @@ namespace GGen;
  * @phpstan-type Media string|\SplFileInfo|array{path: string}|array{upload: string}
  * @phpstan-type GuideMedia array{frame: int, path: string}|array{frame: int, upload: string}
  * @phpstan-type VideoInput Media|array{frames: list<Media>, fps: float|int, audio?: Media}
+ * @phpstan-type Take array{text: string, audio: Media}
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
  * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}
@@ -54,7 +55,7 @@ namespace GGen;
  * @phpstan-type Fibo2ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type Fibo2ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Fibo2ImageGenerateResult Result<array{image: Image}>
- * @phpstan-type FishDrama3AudioSpeechInputs array{audios?: list<Media>, prompt: string, referenceText?: string}
+ * @phpstan-type FishDrama3AudioSpeechInputs array{audios?: list<Media>, previousTakes?: list<Take>, prompt: string, referenceText?: string}
  * @phpstan-type FishDrama3AudioSpeechParams array{maxFrames?: int, seed?: int, shortenLongPauses?: bool}
  * @phpstan-type FishDrama3AudioSpeechFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type FishDrama3AudioSpeechComponents array{asr?: Component, model?: Component}
@@ -272,7 +273,7 @@ final class Kinds
         'cohere_asr2/audio.transcribe' => ['audios'],
         'fibo2/image.edit' => ['images'],
         'fibo2/image.generate' => [],
-        'fish_drama3/audio.speech' => ['audios'],
+        'fish_drama3/audio.speech' => ['audios', 'previousTakes'],
         'flux3/image.edit' => ['images'],
         'flux3/image.generate' => [],
         'ideogram4/image.generate' => [],

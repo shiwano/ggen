@@ -42,17 +42,18 @@ public final class Generate {
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
-      Map.of(
-          "Health", "GGenHealth",
-          "HealthDevice", "GGenHealthDevice",
-          "LoadedSession", "GGenLoadedSession",
-          "LogRecord", "GGenLogRecord",
-          "MediaRef", "GGenMedia",
-          "GuideMedia", "GGenGuideMedia",
-          "Beats", "GGenBeatsContent",
-          "Transcript", "GGenTranscriptContent",
-          "TranscriptSpan", "GGenTranscriptSpan",
-          "VideoInput", "GGenVideoInput");
+      Map.ofEntries(
+          Map.entry("Health", "GGenHealth"),
+          Map.entry("HealthDevice", "GGenHealthDevice"),
+          Map.entry("LoadedSession", "GGenLoadedSession"),
+          Map.entry("LogRecord", "GGenLogRecord"),
+          Map.entry("MediaRef", "GGenMedia"),
+          Map.entry("GuideMedia", "GGenGuideMedia"),
+          Map.entry("Beats", "GGenBeatsContent"),
+          Map.entry("Transcript", "GGenTranscriptContent"),
+          Map.entry("TranscriptSpan", "GGenTranscriptSpan"),
+          Map.entry("VideoInput", "GGenVideoInput"),
+          Map.entry("Take", "GGenTake"));
 
   /** The Java enum of a string enum, by its values. */
   private static final Map<Set<String>, String> ENUMS =
@@ -62,80 +63,96 @@ public final class Generate {
    * The Javadoc of each record: its description, then each component in order with its description.
    */
   private static final Map<String, List<String[]>> DOCS =
-      Map.of(
-          "Health",
-          List.of(
-              doc("The state of the server."),
-              doc("status", "{@code ready} while the server runs"),
-              doc("version", "the version of the server"),
-              doc("backend", "the backend the server runs"),
-              doc("device", "the index of the device in {@code devices} that runs jobs"),
-              doc("devices", "the devices of the backend with their free memory"),
-              doc("loaded", "the loaded model, or null")),
-          "HealthDevice",
-          List.of(
-              doc("A device of the session's backend. Memory is in bytes."),
-              doc("index", "the index of the device"),
-              doc("name", "the name of the device"),
-              doc("memoryFree", "the free memory"),
-              doc("memoryTotal", "the memory")),
-          "LoadedSession",
-          List.of(
-              doc("The model configuration a session holds."),
-              doc("family", "the family, such as {@code krea2}"),
-              doc("variant", "the variant, or null for the family's default"),
-              doc("configId", "the ID of the configuration")),
-          "LogRecord",
-          List.of(
-              doc("A line of a job log."),
-              doc("level", "the level, such as {@code info}"),
-              doc("message", "the line")),
-          "MediaRef",
-          List.of(
-              doc(
-                  "An input file: a path in a request. The request of a result has the upload the"
-                      + " session ran with in its place. {@link GGenInputs#media} makes one."),
-              doc("path", "the path of the file, relative to the current directory"),
-              doc("upload", "the uploaded content, {@code sha256:<hex>}")),
-          "GuideMedia",
-          List.of(
-              doc("An input file placed at a frame. {@link GGenInputs#guide} makes one."),
-              doc("path", "the path of the file, relative to the current directory"),
-              doc("upload", "the uploaded content, {@code sha256:<hex>}"),
-              doc("frame", "the 0-based frame")),
-          "Beats",
-          List.of(
-              doc("The contents of a {@link GGenBeats}."),
-              doc("beats", "each beat's time in seconds from the start of the audio, in order"),
-              doc("downbeats", "the beats that start a bar, in order")),
-          "Transcript",
-          List.of(
-              doc("The contents of a {@link GGenTranscript}."),
-              doc("text", "the text"),
-              doc("language", "the language's code, or null when no speech was heard"),
-              doc(
-                  "spans",
-                  "the parts in order, each a word, a character, a tokenizer piece or a speaker's"
-                      + " turn by the family and the language")),
-          "TranscriptSpan",
-          List.of(
-              doc("A part of a {@link GGenTranscriptContent}."),
-              doc("text", "the text"),
-              doc("start", "the start in seconds from the start of the audio"),
-              doc("end", "the end in seconds from the start of the audio"),
-              doc(
-                  "speaker",
-                  "the speaker's label, or null when the family does not tell speakers apart")),
-          "VideoInput",
-          List.of(
-              doc(
-                  "An input video: a WebM file, or frames at a frame rate with an optional audio"
-                      + " file. {@link GGenInputs#video} and {@link GGenInputs#frames} make one."),
-              doc("path", "the path of a WebM file"),
-              doc("upload", "the uploaded WebM file, {@code sha256:<hex>}"),
-              doc("frames", "the frames"),
-              doc("fps", "the frame rate of the frames"),
-              doc("audio", "the audio of the frames, or null")));
+      Map.ofEntries(
+          Map.entry(
+              "Health",
+              List.of(
+                  doc("The state of the server."),
+                  doc("status", "{@code ready} while the server runs"),
+                  doc("version", "the version of the server"),
+                  doc("backend", "the backend the server runs"),
+                  doc("device", "the index of the device in {@code devices} that runs jobs"),
+                  doc("devices", "the devices of the backend with their free memory"),
+                  doc("loaded", "the loaded model, or null"))),
+          Map.entry(
+              "HealthDevice",
+              List.of(
+                  doc("A device of the session's backend. Memory is in bytes."),
+                  doc("index", "the index of the device"),
+                  doc("name", "the name of the device"),
+                  doc("memoryFree", "the free memory"),
+                  doc("memoryTotal", "the memory"))),
+          Map.entry(
+              "LoadedSession",
+              List.of(
+                  doc("The model configuration a session holds."),
+                  doc("family", "the family, such as {@code krea2}"),
+                  doc("variant", "the variant, or null for the family's default"),
+                  doc("configId", "the ID of the configuration"))),
+          Map.entry(
+              "LogRecord",
+              List.of(
+                  doc("A line of a job log."),
+                  doc("level", "the level, such as {@code info}"),
+                  doc("message", "the line"))),
+          Map.entry(
+              "MediaRef",
+              List.of(
+                  doc(
+                      "An input file: a path in a request. The request of a result has the upload the"
+                          + " session ran with in its place. {@link GGenInputs#media} makes one."),
+                  doc("path", "the path of the file, relative to the current directory"),
+                  doc("upload", "the uploaded content, {@code sha256:<hex>}"))),
+          Map.entry(
+              "GuideMedia",
+              List.of(
+                  doc("An input file placed at a frame. {@link GGenInputs#guide} makes one."),
+                  doc("path", "the path of the file, relative to the current directory"),
+                  doc("upload", "the uploaded content, {@code sha256:<hex>}"),
+                  doc("frame", "the 0-based frame"))),
+          Map.entry(
+              "Beats",
+              List.of(
+                  doc("The contents of a {@link GGenBeats}."),
+                  doc("beats", "each beat's time in seconds from the start of the audio, in order"),
+                  doc("downbeats", "the beats that start a bar, in order"))),
+          Map.entry(
+              "Transcript",
+              List.of(
+                  doc("The contents of a {@link GGenTranscript}."),
+                  doc("text", "the text"),
+                  doc("language", "the language's code, or null when no speech was heard"),
+                  doc(
+                      "spans",
+                      "the parts in order, each a word, a character, a tokenizer piece or a speaker's"
+                          + " turn by the family and the language"))),
+          Map.entry(
+              "TranscriptSpan",
+              List.of(
+                  doc("A part of a {@link GGenTranscriptContent}."),
+                  doc("text", "the text"),
+                  doc("start", "the start in seconds from the start of the audio"),
+                  doc("end", "the end in seconds from the start of the audio"),
+                  doc(
+                      "speaker",
+                      "the speaker's label, or null when the family does not tell speakers apart"))),
+          Map.entry(
+              "VideoInput",
+              List.of(
+                  doc(
+                      "An input video: a WebM file, or frames at a frame rate with an optional audio"
+                          + " file. {@link GGenInputs#video} and {@link GGenInputs#frames} make one."),
+                  doc("path", "the path of a WebM file"),
+                  doc("upload", "the uploaded WebM file, {@code sha256:<hex>}"),
+                  doc("frames", "the frames"),
+                  doc("fps", "the frame rate of the frames"),
+                  doc("audio", "the audio of the frames, or null"))),
+          Map.entry(
+              "Take",
+              List.of(
+                  doc("An earlier take. {@link GGenInputs#take} makes one."),
+                  doc("text", "the take's prompt"),
+                  doc("audio", "the take's audio"))));
 
   private Generate() {}
 

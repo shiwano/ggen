@@ -143,6 +143,7 @@ fn arg(group: &str, key: &str, definition: &'static Value) -> Arg {
             None => arg.value_name("TEXT"),
         },
         "guideImage[]" | "guideAudio[]" => arg.action(ArgAction::Append).value_name("FRAME:FILE"),
+        "take[]" => arg.action(ArgAction::Append).value_name("FILE:TEXT"),
         _ => arg.action(ArgAction::Append).value_name("FILE"),
     };
     arg.help(help)
@@ -163,6 +164,17 @@ fn guide(flag: &str, value: &str) -> Result<Value, String> {
         .split_once(':')
         .and_then(|(frame, path)| Some(json!({"frame": frame.parse::<u64>().ok()?, "path": path})))
         .ok_or_else(|| format!("--{flag}: expected FRAME:FILE, got {value:?}"))
+}
+
+fn take(flag: &str, value: &str) -> Result<Value, String> {
+    let drive = value.as_bytes().get(..3).is_some_and(|prefix| {
+        prefix[0].is_ascii_alphabetic() && prefix[1] == b':' && matches!(prefix[2], b'\\' | b'/')
+    });
+    let start = if drive { 2 } else { 0 };
+    value[start..]
+        .split_once(':')
+        .map(|(path, text)| json!({"text": text, "audio": {"path": &value[..start + path.len()]}}))
+        .ok_or_else(|| format!("--{flag}: expected FILE:TEXT, got {value:?}"))
 }
 
 /// The request body: `base` with `kind` set and the flags' inputs and params over its own.
@@ -195,6 +207,11 @@ pub fn request(
                 "guideImage[]" | "guideAudio[]" => matches
                     .get_many::<String>(&id)
                     .map(|values| values.map(|v| guide(&flag(key), v)).collect())
+                    .transpose()?
+                    .map(Value::Array),
+                "take[]" => matches
+                    .get_many::<String>(&id)
+                    .map(|values| values.map(|v| take(&flag(key), v)).collect())
                     .transpose()?
                     .map(Value::Array),
                 _ => matches
@@ -448,6 +465,35 @@ fn every_kind_takes_its_inputs_and_params_as_flags() {
     let request = request(kind, matches, None, &[], None).unwrap();
     assert_eq!(request["params"]["cfgScale"], -1.0);
     assert_eq!(flag("negativePrompt"), "negative-prompt");
+}
+
+#[test]
+fn previous_takes_split_the_file_from_the_text() {
+    let kind = "fish_drama3/audio.speech";
+    let matches = crate::cli_command()
+        .mut_subcommand("run", |c| with_kind_args(c, kind))
+        .try_get_matches_from([
+            "ggen",
+            "run",
+            kind,
+            "--prompt",
+            "b",
+            "--previous-takes",
+            "a.wav:[calm] Note: a",
+            "--previous-takes",
+            r"C:\takes\b.wav:b",
+        ])
+        .unwrap();
+    let matches = matches.subcommand_matches("run").unwrap();
+    let request = request(kind, matches, None, &[], None).unwrap();
+    assert_eq!(
+        request["inputs"]["previousTakes"],
+        json!([
+            {"text": "[calm] Note: a", "audio": {"path": "a.wav"}},
+            {"text": "b", "audio": {"path": r"C:\takes\b.wav"}},
+        ])
+    );
+    assert!(take("previous-takes", "a.wav").is_err());
 }
 
 #[test]

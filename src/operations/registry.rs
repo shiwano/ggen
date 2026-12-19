@@ -482,6 +482,19 @@ pub fn validate_with(
                         v["frame"].as_i64().is_some_and(|i| i >= 0) && v["upload"].is_string()
                     })
                 }),
+                Some("take[]") => value.as_array().is_some_and(|takes| {
+                    takes.len() <= definition["maxItems"].as_u64().unwrap() as usize
+                        && takes.iter().all(|take| {
+                            take["text"]
+                                .as_str()
+                                .is_some_and(|s| !s.contains('\0') && !s.trim().is_empty())
+                                && take["audio"]["upload"].is_string()
+                                && take.as_object().is_some_and(|take| {
+                                    take.keys()
+                                        .all(|key| matches!(key.as_str(), "text" | "audio"))
+                                })
+                        })
+                }),
                 Some("integer") => value.as_i64().is_some_and(|n| {
                     definition["min"].as_i64().is_none_or(|min| n >= min)
                         && definition["max"].as_i64().is_none_or(|max| n <= max)

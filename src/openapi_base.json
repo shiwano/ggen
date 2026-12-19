@@ -1627,6 +1627,23 @@
           }
         ]
       },
+      "Take": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "audio"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "audio": {
+            "$ref": "#/components/schemas/MediaRef"
+          }
+        }
+      },
       "Component": {
         "type": "object",
         "properties": {

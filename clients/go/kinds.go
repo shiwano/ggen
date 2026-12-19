@@ -76,6 +76,12 @@ type Media struct {
 	Upload string `json:"upload,omitempty"`
 }
 
+// Take is an earlier take: its Text and its Audio.
+type Take struct {
+	Audio Media  `json:"audio"`
+	Text  string `json:"text"`
+}
+
 // TranscriptContent is the contents of a Transcript.
 type TranscriptContent struct {
 	// Language is the language's code, or nil when no speech was heard.
@@ -112,7 +118,7 @@ var mediaInputs = map[string][]string{
 	"cohere_asr2/audio.transcribe":             {"audios"},
 	"fibo2/image.edit":                         {"images"},
 	"fibo2/image.generate":                     {},
-	"fish_drama3/audio.speech":                 {"audios"},
+	"fish_drama3/audio.speech":                 {"audios", "previousTakes"},
 	"flux3/image.edit":                         {"images"},
 	"flux3/image.generate":                     {},
 	"ideogram4/image.generate":                 {},
@@ -495,6 +501,7 @@ type FishDrama3AudioSpeech struct {
 // FishDrama3AudioSpeechInputs are the inputs of "fish_drama3/audio.speech".
 type FishDrama3AudioSpeechInputs struct {
 	Audios        []Media `json:"audios,omitempty"`
+	PreviousTakes []Take  `json:"previousTakes,omitempty"`
 	Prompt        string  `json:"prompt"`
 	ReferenceText *string `json:"referenceText,omitempty"`
 }

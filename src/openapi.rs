@@ -284,7 +284,7 @@ fn request(operation: &Value) -> Value {
         .filter(|(_, definition)| {
             matches!(
                 definition["type"].as_str().unwrap(),
-                "image[]" | "audio[]" | "guideImage[]" | "guideAudio[]" | "video[]"
+                "image[]" | "audio[]" | "guideImage[]" | "guideAudio[]" | "video[]" | "take[]"
             )
         })
         .map(|(key, _)| key)
@@ -309,6 +309,7 @@ fn field(definition: &Value) -> Value {
     let mut schema = match definition["type"].as_str().unwrap() {
         "image[]" | "audio[]" => json!({"type": "array", "items": media}),
         "guideImage[]" | "guideAudio[]" => json!({"type": "array", "items": guide}),
+        "take[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Take"}}),
         "video[]" => json!({
             "type": "array",
             "minItems": VIDEO_ITEMS.start(),

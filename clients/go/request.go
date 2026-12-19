@@ -69,17 +69,20 @@ func mediaRef(value any) any {
 		}
 		return refs
 	case map[string]any:
-		frames, ok := v["frames"]
-		if !ok {
+		frames, hasFrames := v["frames"]
+		audio := v["audio"]
+		if !hasFrames && audio == nil {
 			return v
 		}
-		video := make(map[string]any, len(v))
-		maps.Copy(video, v)
-		video["frames"] = mediaRef(frames)
-		if audio, ok := v["audio"]; ok && audio != nil {
-			video["audio"] = mediaRef(audio)
+		ref := make(map[string]any, len(v))
+		maps.Copy(ref, v)
+		if hasFrames {
+			ref["frames"] = mediaRef(frames)
 		}
-		return video
+		if audio != nil {
+			ref["audio"] = mediaRef(audio)
+		}
+		return ref
 	}
 	return value
 }

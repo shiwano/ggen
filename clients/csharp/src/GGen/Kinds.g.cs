@@ -272,6 +272,29 @@ public sealed partial record GGenVideoInput
     }
 }
 
+/// <summary>An earlier take: its text and its audio.</summary>
+public sealed partial record GGenTake
+{
+    public GGenMedia Audio { get; set; } = new();
+
+    public string Text { get; set; } = "";
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WritePropertyName("audio");
+        Audio.Write(w);
+        w.WriteString("text", Text);
+        w.WriteEndObject();
+    }
+
+    internal static GGenTake Read(JsonElement e) => new()
+    {
+        Audio = Json.Object(e, "audio", GGenMedia.Read) ?? new(),
+        Text = Json.String(e, "text"),
+    };
+}
+
 /// <summary>The contents of a <see cref="GGenTranscript"/>.</summary>
 public sealed partial record GGenTranscriptContent
 {
@@ -339,7 +362,7 @@ internal static class MediaInputs
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
         "fibo2/image.edit" => ["images"],
-        "fish_drama3/audio.speech" => ["audios"],
+        "fish_drama3/audio.speech" => ["audios", "previousTakes"],
         "flux3/image.edit" => ["images"],
         "irodori_tts/audio.speech" => ["audios"],
         "kandinsky_imagesr/image.upscale" => ["images"],
@@ -1521,6 +1544,8 @@ public sealed class FishDrama3AudioSpeechInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
 
+    public List<GGenTake> PreviousTakes { get; set; } = [];
+
     public string Prompt { get; set; } = "";
 
     public string? ReferenceText { get; set; }
@@ -1531,6 +1556,10 @@ public sealed class FishDrama3AudioSpeechInputs
         if (Audios.Count > 0)
         {
             Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        }
+        if (PreviousTakes.Count > 0)
+        {
+            Json.List(w, "previousTakes", PreviousTakes, (w, x) => x.Write(w));
         }
         w.WriteString("prompt", Prompt);
         if (ReferenceText != null)
@@ -1543,6 +1572,7 @@ public sealed class FishDrama3AudioSpeechInputs
     internal static FishDrama3AudioSpeechInputs Read(JsonElement e) => new()
     {
         Audios = Json.List(e, "audios", GGenMedia.Read),
+        PreviousTakes = Json.List(e, "previousTakes", GGenTake.Read),
         Prompt = Json.String(e, "prompt"),
         ReferenceText = Json.OptString(e, "referenceText"),
     };

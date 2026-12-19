@@ -44,6 +44,7 @@ static class Generator
         ("GuideMedia", "GGenGuideMedia", true, "An input file placed at a frame."),
         ("VideoInput", "GGenVideoInput", true,
             "A WebM file (<see cref=\"File\"/>), or <see cref=\"Frames\"/> with their frame rate and an optional audio track."),
+        ("Take", "GGenTake", true, "An earlier take: its text and its audio."),
         ("Transcript", "GGenTranscriptContent", false, "The contents of a <see cref=\"GGenTranscript\"/>."),
         ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn."),
         ("Beats", "GGenBeatsContent", false, "The contents of a <see cref=\"GGenBeats\"/>."),
@@ -501,7 +502,7 @@ static class Generator
             {
                 b.Append($"    /// <summary>{x.Doc}</summary>\n");
             }
-            var init = x.Nullable ? "" : x.Type == "string" ? " = \"\";" : x.Type.StartsWith("IReadOnlyList<", StringComparison.Ordinal) || x.Type.StartsWith("List<", StringComparison.Ordinal) ? " = [];" : "";
+            var init = x.Nullable ? "" : x.Type == "string" ? " = \"\";" : x.Read.EndsWith(" ?? new()", StringComparison.Ordinal) ? " = new();" : x.Type.StartsWith("IReadOnlyList<", StringComparison.Ordinal) || x.Type.StartsWith("List<", StringComparison.Ordinal) ? " = [];" : "";
             b.Append($"    public {x.Type} {x.Name} {{ get; {accessor}; }}{init}\n\n");
         }
 
@@ -574,11 +575,9 @@ static class Generator
         if (s.TryGetProperty("$ref", out var reference))
         {
             var t = TypeOf(RefName(reference.GetString()!))!;
-            if (!nullable)
-            {
-                throw new InvalidOperationException($"{path}: unsupported required object");
-            }
-            return new(key, name, $"{t}?", true, $"Json.Object(e, \"{key}\", {t}.Read)", $"w.WritePropertyName(\"{key}\");\n{name}.Write(w);", doc);
+            var read = $"Json.Object(e, \"{key}\", {t}.Read)";
+            var write = $"w.WritePropertyName(\"{key}\");\n{name}.Write(w);";
+            return nullable ? new(key, name, $"{t}?", true, read, write, doc) : new(key, name, t, false, $"{read} ?? new()", write, doc);
         }
         if (s.TryGetProperty("enum", out var values)
             && values.EnumerateArray().Select(v => v.GetString()).OrderBy(v => v).SequenceEqual(BackendValues.OrderBy(v => v)))

@@ -435,12 +435,13 @@ def run_cases(args, cases):
             print(f"{name} {label}", flush=True)
             runs[label] = execute(binary, args, request, media, args.out / name / label)
         base_error = runs["base"].get("error", {})
-        field = base_error.get("field") or ""
+        group, _, key = (base_error.get("field") or "").partition(".")
         new = "error" not in runs["head"] and (
             base_error.get("code") == "UNSUPPORTED"
             or (
                 base_error.get("code") == "INPUT_INVALID"
-                and field.removeprefix("params.") in request.get("params", {})
+                and group in ("inputs", "params")
+                and key in request.get(group, {})
             )
         )
         errors = [

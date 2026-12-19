@@ -57,6 +57,7 @@ var initialisms = map[string]string{
 var componentTypes = map[string]string{
 	"Health": "Health", "HealthDevice": "HealthDevice", "LoadedSession": "LoadedSession", "LogRecord": "LogRecord",
 	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
+	"Take":       "Take",
 	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
 }
 
@@ -76,6 +77,7 @@ var docs = map[string]string{
 	"TranscriptContent.spans":    "Spans are the parts in order: words, characters or tokenizer pieces by family and language.",
 	"TranscriptSpan":             "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
 	"BeatsContent":               "BeatsContent is the contents of a Beats.",
+	"Take":                       "Take is an earlier take: its Text and its Audio.",
 	"VideoInput":                 "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
 }
 

@@ -356,6 +356,23 @@ fn request_schemas_agree_with_validation() {
                             json!([{"fps": 24, "frames": [upload], "unknown": 1}]),
                         );
                     }
+                    Some("take[]") => {
+                        let audio = json!({"upload": format!("sha256:{}", "0".repeat(64))});
+                        set("wrong type", json!("invalid"));
+                        set("blank text", json!([{"text": " ", "audio": audio}]));
+                        set("text without audio", json!([{"text": "a"}]));
+                        set("audio without text", json!([{"audio": audio}]));
+                        set(
+                            "take with an unknown key",
+                            json!([{"text": "a", "audio": audio, "unknown": 1}]),
+                        );
+                        if let Some(max) = field["maxItems"].as_u64() {
+                            set(
+                                "above maxItems",
+                                json!(vec![json!({"text": "a", "audio": audio}); max as usize + 1]),
+                            );
+                        }
+                    }
                     Some(_) => set("wrong type", json!("invalid")),
                     _ => {}
                 }

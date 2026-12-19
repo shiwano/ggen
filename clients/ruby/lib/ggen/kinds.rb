@@ -11,7 +11,7 @@ class GGen
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
     "fibo2/image.generate" => [].freeze,
-    "fish_drama3/audio.speech" => ["audios"].freeze,
+    "fish_drama3/audio.speech" => ["audios","previousTakes"].freeze,
     "flux3/image.edit" => ["images"].freeze,
     "flux3/image.generate" => [].freeze,
     "ideogram4/image.generate" => [].freeze,

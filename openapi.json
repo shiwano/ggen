@@ -1292,6 +1292,15 @@
                 "minItems": 0,
                 "type": "array"
               },
+              "previousTakes": {
+                "default": [],
+                "description": "Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.",
+                "items": {
+                  "$ref": "#/components/schemas/Take"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
               "prompt": {
                 "type": "string"
               },
@@ -1342,7 +1351,8 @@
         ],
         "type": "object",
         "x-media-inputs": [
-          "audios"
+          "audios",
+          "previousTakes"
         ],
         "x-outputs": {
           "audio": {
@@ -6325,6 +6335,23 @@
             "type": "audio"
           }
         }
+      },
+      "Take": {
+        "additionalProperties": false,
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "text": {
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "audio"
+        ],
+        "type": "object"
       },
       "Transcript": {
         "properties": {

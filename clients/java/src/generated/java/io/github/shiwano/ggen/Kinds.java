@@ -16,7 +16,7 @@ final class Kinds {
           Map.entry("cohere_asr2/audio.transcribe", List.of("audios")),
           Map.entry("fibo2/image.edit", List.of("images")),
           Map.entry("fibo2/image.generate", List.of()),
-          Map.entry("fish_drama3/audio.speech", List.of("audios")),
+          Map.entry("fish_drama3/audio.speech", List.of("audios", "previousTakes")),
           Map.entry("flux3/image.edit", List.of("images")),
           Map.entry("flux3/image.generate", List.of()),
           Map.entry("ideogram4/image.generate", List.of()),

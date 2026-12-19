@@ -26,6 +26,19 @@ public sealed partial record GGenGuideMedia
     }
 }
 
+public sealed partial record GGenTake
+{
+    public GGenTake()
+    {
+    }
+
+    public GGenTake(string text, GGenMedia audio)
+    {
+        Text = text;
+        Audio = audio;
+    }
+}
+
 public sealed partial record GGenVideoInput
 {
     public static GGenVideoInput FromFrames(IEnumerable<GGenMedia> frames, double fps, GGenMedia? audio = null) =>

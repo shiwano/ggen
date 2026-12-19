@@ -30,6 +30,7 @@ function fieldType(string $path, array $schema): string
             'MediaRef' => 'Media',
             'GuideMedia' => 'GuideMedia',
             'VideoInput' => 'VideoInput',
+            'Take' => 'Take',
             'Component' => 'Component',
             'ComponentWithLoras' => 'ComponentWithLoras',
             default => throw new RuntimeException("{$path}: unsupported {$schema['$ref']}"),
@@ -153,6 +154,7 @@ namespace GGen;
  * @phpstan-type Media string|\SplFileInfo|array{path: string}|array{upload: string}
  * @phpstan-type GuideMedia array{frame: int, path: string}|array{frame: int, upload: string}
  * @phpstan-type VideoInput Media|array{frames: list<Media>, fps: float|int, audio?: Media}
+ * @phpstan-type Take array{text: string, audio: Media}
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
  * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}

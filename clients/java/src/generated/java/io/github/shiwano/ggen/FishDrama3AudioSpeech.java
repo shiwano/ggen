@@ -74,6 +74,7 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
   /** The inputs of {@code fish_drama3/audio.speech}. */
   public static final class Inputs {
     private List<GGenMedia> audios;
+    private List<GGenTake> previousTakes;
     private String prompt;
     private String referenceText;
 
@@ -100,6 +101,23 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     /** Sets {@code audios} to the files at {@code paths}. */
     public Inputs audios(String... paths) {
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
+      return this;
+    }
+
+    /** The value of {@code previousTakes}, or null. */
+    public List<GGenTake> previousTakes() {
+      return previousTakes;
+    }
+
+    /** Sets {@code previousTakes}. */
+    public Inputs previousTakes(List<GGenTake> previousTakes) {
+      this.previousTakes = previousTakes;
+      return this;
+    }
+
+    /** Sets {@code previousTakes}. */
+    public Inputs previousTakes(GGenTake... previousTakes) {
+      this.previousTakes = List.of(previousTakes);
       return this;
     }
 

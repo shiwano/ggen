@@ -42,6 +42,12 @@
     "referenceText": {
       "type": "string",
       "required": false
+    },
+    "previousTakes": {
+      "description": "Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.",
+      "type": "take[]",
+      "default": [],
+      "maxItems": 3
     }
   },
   "params": {

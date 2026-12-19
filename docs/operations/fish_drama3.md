@@ -15,11 +15,12 @@ Model: https://huggingface.co/fishaudio/drama-3
 
 ### Inputs
 
-| Name            | Type      | Required | Default | Constraints | Description |
-| --------------- | --------- | -------- | ------- | ----------- | ----------- |
-| `audios`        | `audio[]` |          |         | 0–1 items   |             |
-| `prompt`        | `string`  | yes      |         |             |             |
-| `referenceText` | `string`  |          |         |             |             |
+| Name            | Type      | Required | Default | Constraints | Description                                                                         |
+| --------------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------- |
+| `audios`        | `audio[]` |          |         | 0–1 items   |                                                                                     |
+| `previousTakes` | `take[]`  |          | `[]`    | ≤ 3 items   | Earlier takes the speech continues, oldest first. Each `text` is the take's prompt. |
+| `prompt`        | `string`  | yes      |         |             |                                                                                     |
+| `referenceText` | `string`  |          |         |             |                                                                                     |
 
 ### Params
 

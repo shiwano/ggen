@@ -157,6 +157,13 @@ pub enum VideoInput {
     File(Media),
 }
 
+/// An earlier take: its text and its audio.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Take {
+    pub audio: Media,
+    pub text: String,
+}
+
 /// A part of a transcript, timed in seconds from the start of the audio.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct TranscriptSpan {
@@ -191,7 +198,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
         "fibo2/image.edit" => &["images"],
-        "fish_drama3/audio.speech" => &["audios"],
+        "fish_drama3/audio.speech" => &["audios", "previousTakes"],
         "flux3/image.edit" => &["images"],
         "irodori_tts/audio.speech" => &["audios"],
         "kandinsky_imagesr/image.upscale" => &["images"],
@@ -703,6 +710,12 @@ pub struct FishDrama3AudioSpeech {
 pub struct FishDrama3AudioSpeechInputs {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub audios: Vec<Media>,
+    #[serde(
+        rename = "previousTakes",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub previous_takes: Vec<Take>,
     pub prompt: String,
     #[serde(rename = "referenceText", skip_serializing_if = "Option::is_none")]
     pub reference_text: Option<String>,

@@ -27,6 +27,16 @@ public final class GGenInputs {
     return guide(path.toString(), frame);
   }
 
+  /** A take of {@code text} with the audio file at {@code path}. */
+  public static GGenTake take(String text, String path) {
+    return new GGenTake(text, media(path));
+  }
+
+  /** A take of {@code text} with the audio file at {@code path}. */
+  public static GGenTake take(String text, Path path) {
+    return take(text, path.toString());
+  }
+
   /** The WebM file at {@code path}. */
   public static GGenVideoInput video(String path) {
     return new GGenVideoInput(path, null, null, null, null);

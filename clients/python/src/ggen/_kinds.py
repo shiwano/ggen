@@ -43,6 +43,11 @@ VideoInput = Media | VideoFrames
 """A WebM file, or a video given as frames."""
 
 
+class Take(TypedDict):
+    text: str
+    audio: Media
+
+
 class Lora(TypedDict):
     file: str
     sha256: NotRequired[str]
@@ -112,7 +117,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "cohere_asr2/audio.transcribe": ("audios",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
-    "fish_drama3/audio.speech": ("audios",),
+    "fish_drama3/audio.speech": ("audios", "previousTakes",),
     "flux3/image.edit": ("images",),
     "flux3/image.generate": (),
     "ideogram4/image.generate": (),
@@ -422,6 +427,7 @@ class FishDrama3AudioSpeechInputs(TypedDict):
     """The inputs of "fish_drama3/audio.speech"."""
 
     audios: NotRequired[list[Media]]
+    previousTakes: NotRequired[list[Take]]
     prompt: str
     referenceText: NotRequired[str]
 
@@ -2554,6 +2560,7 @@ __all__ = [
     "StableAudioAudioGenerateModel",
     "StableAudioAudioGenerateParams",
     "StableAudioAudioGenerateResult",
+    "Take",
     "TranscriptFormats",
     "UploadRef",
     "VideoAudioFormats",

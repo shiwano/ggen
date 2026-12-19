@@ -766,6 +766,11 @@ export interface components {
             };
             inputs: {
                 audios?: components["schemas"]["MediaRef"][];
+                /**
+                 * @description Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.
+                 * @default []
+                 */
+                previousTakes?: components["schemas"]["Take"][];
                 prompt: string;
                 referenceText?: string;
             };
@@ -2735,6 +2740,10 @@ export interface components {
                 /** @default 8 */
                 steps?: number;
             };
+        };
+        Take: {
+            audio: components["schemas"]["MediaRef"];
+            text: string;
         };
         Transcript: {
             /** @description The language's code, null when no speech was heard or the family did not identify it. */

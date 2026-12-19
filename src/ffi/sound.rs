@@ -713,6 +713,13 @@ impl Session for AudioSession {
                 req.option(key, &value.to_string())?;
             }
         }
+        if let Some(takes) = inputs["previousTakes"].as_array().filter(|t| !t.is_empty()) {
+            let takes: Vec<_> = takes
+                .iter()
+                .map(|take| serde_json::json!({"text": take["text"], "audio_path": take["audio"]}))
+                .collect();
+            req.option("previous_takes", &Value::Array(takes).to_string())?;
+        }
         if let Some(file) = inputs["audios"][0].as_str() {
             let (ch, rate, samples) = crate::codec::read_wav(Path::new(file))?;
             check(unsafe {

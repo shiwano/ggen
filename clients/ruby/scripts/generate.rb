@@ -10,6 +10,7 @@ JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
 STRING_KEYS = "Hash[String, json]"
 REFS = {
   "MediaRef" => "media", "GuideMedia" => "guide_media", "VideoInput" => "video_input",
+  "Take" => "take",
   "Component" => "component", "ComponentWithLoras" => "component_with_loras"
 }.freeze
 
@@ -174,6 +175,7 @@ File.write(File.join(__dir__, "../sig/ggen/kinds.rbs"), <<~RBS)
       type media = String | _ToPath | { path: String } | { upload: String }
       type guide_media = { frame: Integer, path: String } | { frame: Integer, upload: String }
       type video_input = media | { frames: Array[media], fps: Integer | Float, ?audio: media }
+      type take = { text: String, audio: media }
       type lora = { file: String, ?sha256: String, ?strength: Integer | Float, ?url: String }
       type component = { } | { file: String, ?sha256: String, ?url: String }
       type component_with_loras = { ?loras: Array[lora] } | { file: String, ?loras: Array[lora], ?sha256: String, ?url: String }

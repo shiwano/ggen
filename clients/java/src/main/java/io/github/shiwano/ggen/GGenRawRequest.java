@@ -100,13 +100,15 @@ public final class GGenRawRequest extends GGenRequest<GGenResult> {
       }
       return refs;
     }
-    if (value instanceof Map<?, ?> map && map.containsKey("frames")) {
-      Map<Object, Object> video = new LinkedHashMap<>(map);
-      video.put("frames", mediaRef(map.get("frames")));
-      if (map.get("audio") != null) {
-        video.put("audio", mediaRef(map.get("audio")));
+    if (value instanceof Map<?, ?> map && (map.containsKey("frames") || map.get("audio") != null)) {
+      Map<Object, Object> ref = new LinkedHashMap<>(map);
+      if (map.containsKey("frames")) {
+        ref.put("frames", mediaRef(map.get("frames")));
       }
-      return video;
+      if (map.get("audio") != null) {
+        ref.put("audio", mediaRef(map.get("audio")));
+      }
+      return ref;
     }
     return value;
   }
