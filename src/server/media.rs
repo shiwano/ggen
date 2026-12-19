@@ -208,10 +208,11 @@ pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
 }
 
 pub(super) fn check_audio(request: &Value) -> Result<(), Error> {
-    use crate::operations::rules::{max_audio_channels, min_audio_seconds};
+    use crate::operations::rules::{max_audio_channels, min_audio_seconds, rejects_silent_audio};
     let family = request["family"].as_str().unwrap_or("");
     let (min, max) = (min_audio_seconds(family), max_audio_channels(family));
-    if min.is_none() && max.is_none() {
+    let silent = rejects_silent_audio(family);
+    if min.is_none() && max.is_none() && !silent {
         return Ok(());
     }
     let Some(path) = request["inputs"]["audios"][0].as_str() else {
@@ -234,7 +235,28 @@ pub(super) fn check_audio(request: &Value) -> Result<(), Error> {
             Error::invalid(format!("must have at most {max} channels")).at("inputs.audios[0]")
         );
     }
+    if silent && silent_wav(reader)? {
+        return Err(Error::invalid("must not be silent").at("inputs.audios[0]"));
+    }
     Ok(())
+}
+
+fn silent_wav<R: std::io::Read>(mut reader: hound::WavReader<R>) -> Result<bool, Error> {
+    let error = |e: hound::Error| Error::internal(e.to_string());
+    if reader.spec().sample_format == hound::SampleFormat::Float {
+        for sample in reader.samples::<f32>() {
+            if sample.map_err(error)? != 0. {
+                return Ok(false);
+            }
+        }
+    } else {
+        for sample in reader.samples::<i32>() {
+            if sample.map_err(error)? != 0 {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
 }
 
 pub(super) fn resolve(

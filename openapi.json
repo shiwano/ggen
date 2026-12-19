@@ -762,7 +762,9 @@
               "qwen_image_2_1/image.generate",
               "relay_vsr/video.upscale",
               "seedvr2/video.upscale",
+              "sidon/audio.enhance",
               "stable_audio/audio.generate",
+              "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
               "yue2/audio.generate",
               "z_image/image.generate",
@@ -2153,7 +2155,9 @@
             "qwen_image_2_1/image.generate": "#/components/schemas/QwenImage21ImageGenerateRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
             "seedvr2/video.upscale": "#/components/schemas/Seedvr2VideoUpscaleRequest",
+            "sidon/audio.enhance": "#/components/schemas/SidonAudioEnhanceRequest",
             "stable_audio/audio.generate": "#/components/schemas/StableAudioAudioGenerateRequest",
+            "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
             "yue2/audio.generate": "#/components/schemas/Yue2AudioGenerateRequest",
             "z_image/image.generate": "#/components/schemas/ZImageImageGenerateRequest",
@@ -2264,6 +2268,12 @@
           },
           {
             "$ref": "#/components/schemas/BsRoformerAudioSeparateRequest"
+          },
+          {
+            "$ref": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest"
+          },
+          {
+            "$ref": "#/components/schemas/SidonAudioEnhanceRequest"
           },
           {
             "$ref": "#/components/schemas/FetchRequest"
@@ -5934,6 +5944,86 @@
         ],
         "type": "object"
       },
+      "SidonAudioEnhanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Sidon-GGUF/sidon-v0.1-f32.gguf",
+                  "sha256": "5af689683a8142764dd69c956a87455c34f8b685cce90ac4bcb722037bc8e360",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Sidon-GGUF/sidon-v0.1-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "One speaker's speech, resynthesized to remove noise and reverberation and restore bandwidth; the output is 48 kHz mono.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sidon/audio.enhance"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "audio": {
+            "required": true,
+            "type": "audio"
+          }
+        }
+      },
       "StableAudioAudioGenerateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6267,6 +6357,86 @@
           "fps"
         ],
         "type": "object"
+      },
+      "VoiceIsolatorAudioEnhanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/Etherll/voice-isolator-GGUF/voice-isolator-offline-f32.gguf",
+                  "sha256": "2ad7c614f2a1b8258f314167a62e124683c2a28511b0c5b17cda4625fde9ca54",
+                  "url": "https://huggingface.co/Etherll/voice-isolator-GGUF/resolve/main/voice-isolator-offline-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "The foreground voice is kept as it is and other sound removed; the output is 48 kHz mono.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "voice_isolator/audio.enhance"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "audio": {
+            "required": true,
+            "type": "audio"
+          }
+        }
       },
       "Voxcpm2AudioSpeechRequest": {
         "additionalProperties": false,

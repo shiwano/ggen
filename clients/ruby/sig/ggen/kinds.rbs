@@ -123,10 +123,18 @@ class GGen
     type seedvr2_video_upscale_params = { ?resolution: Integer, ?seed: Integer, ?temporalChunkSize: Integer }
     type seedvr2_video_upscale_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
     type seedvr2_video_upscale_components = { ?diffusionModel: component, ?vae: component }
+    type sidon_audio_enhance_inputs = { audios: Array[media] }
+    type sidon_audio_enhance_params = { }
+    type sidon_audio_enhance_formats = { ?audio: "wav" | "ogg" }
+    type sidon_audio_enhance_components = { ?model: component }
     type stable_audio_audio_generate_inputs = { ?negativePrompt: String, prompt: String }
     type stable_audio_audio_generate_params = { ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?seed: Integer, ?steps: Integer }
     type stable_audio_audio_generate_formats = { ?audio: "wav" | "ogg" }
     type stable_audio_audio_generate_components = { ?model: component }
+    type voice_isolator_audio_enhance_inputs = { audios: Array[media] }
+    type voice_isolator_audio_enhance_params = { }
+    type voice_isolator_audio_enhance_formats = { ?audio: "wav" | "ogg" }
+    type voice_isolator_audio_enhance_components = { ?model: component }
     type voxcpm2_audio_speech_inputs = { ?audios: Array[media], ?instruct: String, prompt: String, ?referenceText: String }
     type voxcpm2_audio_speech_params = { ?cfgScale: (Integer | Float), ?maxTokens: Integer, ?seed: Integer, ?steps: Integer }
     type voxcpm2_audio_speech_formats = { ?audio: "wav" | "ogg" }
@@ -176,7 +184,9 @@ class GGen
               | "qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate"
               | "relay_vsr/video.upscale" | :"relay_vsr/video.upscale"
               | "seedvr2/video.upscale" | :"seedvr2/video.upscale"
+              | "sidon/audio.enhance" | :"sidon/audio.enhance"
               | "stable_audio/audio.generate" | :"stable_audio/audio.generate"
+              | "voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance"
               | "voxcpm2/audio.speech" | :"voxcpm2/audio.speech"
               | "yue2/audio.generate" | :"yue2/audio.generate"
               | "z_image/image.generate" | :"z_image/image.generate"
@@ -400,7 +410,17 @@ class GGen
       def fetch: (:audio | "audio") -> Audio
     end
 
+    class SidonAudioEnhance < Result
+      def []: (:audio | "audio") -> Audio
+      def fetch: (:audio | "audio") -> Audio
+    end
+
     class StableAudioAudioGenerate < Result
+      def []: (:audio | "audio") -> Audio
+      def fetch: (:audio | "audio") -> Audio
+    end
+
+    class VoiceIsolatorAudioEnhance < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
     end
@@ -481,7 +501,9 @@ class GGen
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscaleFrame
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscaleAudio
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::seedvr2_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::Seedvr2VideoUpscale | Kinds::Seedvr2VideoUpscaleFrames | Kinds::Seedvr2VideoUpscaleFrame | Kinds::Seedvr2VideoUpscaleAudio)
+             | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, inputs: (Kinds::sidon_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::sidon_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::sidon_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SidonAudioEnhance
              | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::StableAudioAudioGenerate
+             | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VoiceIsolatorAudioEnhance
              | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Voxcpm2AudioSpeech
              | ("yue2/audio.generate" | :"yue2/audio.generate" kind, inputs: (Kinds::yue2_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::yue2_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::yue2_audio_generate_params | Hash[String, json])?, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Yue2AudioGenerate
              | ("z_image/image.generate" | :"z_image/image.generate" kind, inputs: (Kinds::z_image_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::z_image_image_generate_formats | Hash[String, json])?, ?params: (Kinds::z_image_image_generate_params | Hash[String, json])?, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::ZImageImageGenerate
@@ -536,7 +558,9 @@ class GGen
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscaleFrame]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscaleAudio]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::seedvr2_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::Seedvr2VideoUpscale | Kinds::Seedvr2VideoUpscaleFrames | Kinds::Seedvr2VideoUpscaleFrame | Kinds::Seedvr2VideoUpscaleAudio)]
+           | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, inputs: (Kinds::sidon_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::sidon_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::sidon_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SidonAudioEnhance]
            | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::StableAudioAudioGenerate]
+           | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VoiceIsolatorAudioEnhance]
            | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Voxcpm2AudioSpeech]
            | ("yue2/audio.generate" | :"yue2/audio.generate" kind, inputs: (Kinds::yue2_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::yue2_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::yue2_audio_generate_params | Hash[String, json])?, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Yue2AudioGenerate]
            | ("z_image/image.generate" | :"z_image/image.generate" kind, inputs: (Kinds::z_image_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::z_image_image_generate_formats | Hash[String, json])?, ?params: (Kinds::z_image_image_generate_params | Hash[String, json])?, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::ZImageImageGenerate]
@@ -571,7 +595,9 @@ class GGen
           | ("qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate" kind, ?components: (Kinds::qwen_image_2_1_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("yue2/audio.generate" | :"yue2/audio.generate" kind, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("z_image/image.generate" | :"z_image/image.generate" kind, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -607,7 +633,9 @@ class GGen
                  | ("qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate" kind, ?components: (Kinds::qwen_image_2_1_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("yue2/audio.generate" | :"yue2/audio.generate" kind, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("z_image/image.generate" | :"z_image/image.generate" kind, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

@@ -1,0 +1,34 @@
+{
+  "family": "voice_isolator",
+  "operation": "audio.enhance",
+  "homepage": "https://huggingface.co/inworld/voice-isolator",
+  "components": {
+    "model": {
+      "packageFile": "voice-isolator-offline-f32.gguf",
+      "default": {
+        "file": "huggingface.co/Etherll/voice-isolator-GGUF/voice-isolator-offline-f32.gguf",
+        "url": "https://huggingface.co/Etherll/voice-isolator-GGUF/resolve/main/voice-isolator-offline-f32.gguf",
+        "sha256": "2ad7c614f2a1b8258f314167a62e124683c2a28511b0c5b17cda4625fde9ca54"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://huggingface.co/inworld/voice-isolator/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The foreground voice is kept as it is and other sound removed; the output is 48 kHz mono."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

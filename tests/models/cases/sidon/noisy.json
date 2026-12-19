@@ -1,0 +1,11 @@
+{
+  "kind": "sidon/audio.enhance",
+  "inputs": {
+    "audios": [
+      {
+        "upload": "sha256:91afa4e38cfd432f696f6d8e1eca3ba1e1a69dd24bfa93bb9fd9ab0b757b8442"
+      }
+    ]
+  },
+  "params": {}
+}

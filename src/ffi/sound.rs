@@ -210,6 +210,10 @@ impl AudioSession {
                 include_str!("../../engines/audio.cpp/model_specs/moss_transcribe_diarize.json")
             }
             "bs_roformer" => include_str!("../../engines/audio.cpp/model_specs/bs_roformer.json"),
+            "voice_isolator" => {
+                include_str!("../../engines/audio.cpp/model_specs/voice_isolator.json")
+            }
+            "sidon" => include_str!("../../engines/audio.cpp/model_specs/sidon.json"),
             "stable_audio" => include_str!("../../engines/audio.cpp/model_specs/stable_audio.json"),
             "zonos2" => include_str!("../../engines/audio.cpp/model_specs/zonos2.json"),
             "ace_step" => include_str!("../../engines/audio.cpp/model_specs/ace_step.json"),
@@ -242,6 +246,7 @@ impl AudioSession {
             "fish_drama3" | "qwen3_tts" | "zonos3" | "voxcpm2" | "irodori_tts" => c"tts",
             "qwen3_asr" | "cohere_asr2" | "moss_transcribe_diarize" => c"asr",
             "bs_roformer" => c"sep",
+            "voice_isolator" | "sidon" => c"s2s",
             _ => c"gen",
         };
         let family = string(family)?;
@@ -300,6 +305,46 @@ impl AudioSession {
         let mut result = Output(ptr::null_mut());
         check(unsafe { audiocpp_session_run(self.session, request.0, &mut result.0) })?;
         Ok(result)
+    }
+
+    fn enhance(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let file = body["inputs"]["audios"][0]
+            .as_str()
+            .ok_or_else(|| Error::internal("missing audio"))?;
+        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
+        let req = Request::new()?;
+        check(unsafe {
+            audiocpp_request_set_audio(
+                req.0,
+                samples.as_ptr(),
+                samples.len() / usize::from(channels),
+                rate as i32,
+                channels.into(),
+            )
+        })?;
+        if !notify("sample", 0, 1) {
+            return Err(Error::cancelled());
+        }
+        let result = self.run(&req)?;
+        let (mut samples, mut frames, mut rate, mut channels) = (ptr::null(), 0, 0, 0);
+        check(unsafe {
+            audiocpp_result_audio(
+                result.0,
+                &mut samples,
+                &mut frames,
+                &mut rate,
+                &mut channels,
+            )
+        })?;
+        let (ch, rate, samples) = audio_parts(samples, frames, rate, channels)?;
+        Ok(vec![
+            pcm_wav(&mut OutputWriter::new()?, "audio", ch, rate, samples)
+                .map_err(|e| Error::internal(e.to_string()))?,
+        ])
     }
 
     fn separate(
@@ -543,6 +588,9 @@ impl Session for AudioSession {
         }
         if body["operation"] == "audio.separate" {
             return self.separate(body, notify);
+        }
+        if body["operation"] == "audio.enhance" {
+            return self.enhance(body, notify);
         }
         let req = Request::new()?;
         let inputs = &body["inputs"];

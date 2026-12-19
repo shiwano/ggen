@@ -165,8 +165,18 @@ export interface GGenKinds {
       Audio: { audio?: GGenAudio };
     };
   };
+  "sidon/audio.enhance": {
+    request: S["SidonAudioEnhanceRequest"];
+    outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
   "stable_audio/audio.generate": {
     request: S["StableAudioAudioGenerateRequest"];
+    outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
+  "voice_isolator/audio.enhance": {
+    request: S["VoiceIsolatorAudioEnhanceRequest"];
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
@@ -226,7 +236,9 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "qwen_image_2_1/image.generate": [],
   "relay_vsr/video.upscale": ["videos"],
   "seedvr2/video.upscale": ["videos"],
+  "sidon/audio.enhance": ["audios"],
   "stable_audio/audio.generate": [],
+  "voice_isolator/audio.enhance": ["audios"],
   "voxcpm2/audio.speech": ["audios"],
   "yue2/audio.generate": [],
   "z_image/image.generate": [],

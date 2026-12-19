@@ -28,6 +28,10 @@ pub(crate) fn max_audio_channels(family: &str) -> Option<u16> {
     (family == "bs_roformer").then_some(2)
 }
 
+pub(crate) fn rejects_silent_audio(family: &str) -> bool {
+    family == "sidon"
+}
+
 pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
     if (family, key) == ("qwen3_asr", "aligner") {
         let params = &body["params"];

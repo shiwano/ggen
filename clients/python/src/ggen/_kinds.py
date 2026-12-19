@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "stable_audio/audio.generate", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "relay_vsr/video.upscale", "seedvr2/video.upscale", "sidon/audio.enhance", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -129,7 +129,9 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "qwen_image_2_1/image.generate": (),
     "relay_vsr/video.upscale": ("videos",),
     "seedvr2/video.upscale": ("videos",),
+    "sidon/audio.enhance": ("audios",),
     "stable_audio/audio.generate": (),
+    "voice_isolator/audio.enhance": ("audios",),
     "voxcpm2/audio.speech": ("audios",),
     "yue2/audio.generate": (),
     "z_image/image.generate": (),
@@ -1386,6 +1388,38 @@ class Seedvr2VideoUpscaleAudioResult(Result):
         return cast(Audio | None, self.get("audio"))
 
 
+class SidonAudioEnhanceInputs(TypedDict):
+    """The inputs of "sidon/audio.enhance"."""
+
+    audios: list[Media]
+
+
+class SidonAudioEnhanceParams(TypedDict, total=False):
+    """The params of "sidon/audio.enhance"; an absent key takes the default."""
+
+
+
+class SidonAudioEnhanceComponents(TypedDict, total=False):
+    """The components of "sidon/audio.enhance"; an absent key takes the default."""
+
+    model: Component
+
+
+class SidonAudioEnhanceModel(TypedDict):
+    """The kind "sidon/audio.enhance", with the components that replace its defaults."""
+
+    kind: Literal["sidon/audio.enhance"]
+    components: NotRequired[SidonAudioEnhanceComponents]
+
+
+class SidonAudioEnhanceResult(Result):
+    """The result of "sidon/audio.enhance"."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+
 class StableAudioAudioGenerateInputs(TypedDict):
     """The inputs of "stable_audio/audio.generate"."""
 
@@ -1417,6 +1451,38 @@ class StableAudioAudioGenerateModel(TypedDict):
 
 class StableAudioAudioGenerateResult(Result):
     """The result of "stable_audio/audio.generate"."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+
+class VoiceIsolatorAudioEnhanceInputs(TypedDict):
+    """The inputs of "voice_isolator/audio.enhance"."""
+
+    audios: list[Media]
+
+
+class VoiceIsolatorAudioEnhanceParams(TypedDict, total=False):
+    """The params of "voice_isolator/audio.enhance"; an absent key takes the default."""
+
+
+
+class VoiceIsolatorAudioEnhanceComponents(TypedDict, total=False):
+    """The components of "voice_isolator/audio.enhance"; an absent key takes the default."""
+
+    model: Component
+
+
+class VoiceIsolatorAudioEnhanceModel(TypedDict):
+    """The kind "voice_isolator/audio.enhance", with the components that replace its defaults."""
+
+    kind: Literal["voice_isolator/audio.enhance"]
+    components: NotRequired[VoiceIsolatorAudioEnhanceComponents]
+
+
+class VoiceIsolatorAudioEnhanceResult(Result):
+    """The result of "voice_isolator/audio.enhance"."""
 
     @property
     def audio(self) -> Audio:
@@ -1624,7 +1690,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | StableAudioAudioGenerateModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RelayVsrVideoUpscaleModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -1656,7 +1722,9 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "qwen_image_2_1/image.generate": (QwenImage21ImageGenerateResult, ()),
     "relay_vsr/video.upscale": (RelayVsrVideoUpscaleResult, (("images", RelayVsrVideoUpscaleFramesResult), ("image", RelayVsrVideoUpscaleFrameResult), ("audio", RelayVsrVideoUpscaleAudioResult),)),
     "seedvr2/video.upscale": (Seedvr2VideoUpscaleResult, (("images", Seedvr2VideoUpscaleFramesResult), ("image", Seedvr2VideoUpscaleFrameResult), ("audio", Seedvr2VideoUpscaleAudioResult),)),
+    "sidon/audio.enhance": (SidonAudioEnhanceResult, ()),
     "stable_audio/audio.generate": (StableAudioAudioGenerateResult, ()),
+    "voice_isolator/audio.enhance": (VoiceIsolatorAudioEnhanceResult, ()),
     "voxcpm2/audio.speech": (Voxcpm2AudioSpeechResult, ()),
     "yue2/audio.generate": (Yue2AudioGenerateResult, ()),
     "z_image/image.generate": (ZImageImageGenerateResult, ()),
@@ -1812,7 +1880,13 @@ class SyncKinds:
     def generate(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult: ...
 
     @overload
+    def generate(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SidonAudioEnhanceResult: ...
+
+    @overload
     def generate(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["voice_isolator/audio.enhance"], *, inputs: VoiceIsolatorAudioEnhanceInputs, params: VoiceIsolatorAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: VoiceIsolatorAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VoiceIsolatorAudioEnhanceResult: ...
 
     @overload
     def generate(self, kind: Literal["voxcpm2/audio.speech"], *, inputs: Voxcpm2AudioSpeechInputs, params: Voxcpm2AudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Voxcpm2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Voxcpm2AudioSpeechResult: ...
@@ -1981,7 +2055,13 @@ class SyncKinds:
     def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult]: ...
 
     @overload
+    def submit(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SidonAudioEnhanceResult]: ...
+
+    @overload
     def submit(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[StableAudioAudioGenerateResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["voice_isolator/audio.enhance"], *, inputs: VoiceIsolatorAudioEnhanceInputs, params: VoiceIsolatorAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: VoiceIsolatorAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VoiceIsolatorAudioEnhanceResult]: ...
 
     @overload
     def submit(self, kind: Literal["voxcpm2/audio.speech"], *, inputs: Voxcpm2AudioSpeechInputs, params: Voxcpm2AudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Voxcpm2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Voxcpm2AudioSpeechResult]: ...
@@ -2087,7 +2167,13 @@ class SyncKinds:
     def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["sidon/audio.enhance"], *, components: SidonAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["voice_isolator/audio.enhance"], *, components: VoiceIsolatorAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["voxcpm2/audio.speech"], *, components: Voxcpm2AudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2195,7 +2281,13 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
+    def submit_fetch(self, kind: Literal["sidon/audio.enhance"], *, components: SidonAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
     def submit_fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["voice_isolator/audio.enhance"], *, components: VoiceIsolatorAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["voxcpm2/audio.speech"], *, components: Voxcpm2AudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2396,6 +2488,11 @@ __all__ = [
     "Seedvr2VideoUpscaleModel",
     "Seedvr2VideoUpscaleParams",
     "Seedvr2VideoUpscaleResult",
+    "SidonAudioEnhanceComponents",
+    "SidonAudioEnhanceInputs",
+    "SidonAudioEnhanceModel",
+    "SidonAudioEnhanceParams",
+    "SidonAudioEnhanceResult",
     "StableAudioAudioGenerateComponents",
     "StableAudioAudioGenerateInputs",
     "StableAudioAudioGenerateModel",
@@ -2409,6 +2506,11 @@ __all__ = [
     "VideoFrames",
     "VideoFramesFormats",
     "VideoInput",
+    "VoiceIsolatorAudioEnhanceComponents",
+    "VoiceIsolatorAudioEnhanceInputs",
+    "VoiceIsolatorAudioEnhanceModel",
+    "VoiceIsolatorAudioEnhanceParams",
+    "VoiceIsolatorAudioEnhanceResult",
     "Voxcpm2AudioSpeechComponents",
     "Voxcpm2AudioSpeechInputs",
     "Voxcpm2AudioSpeechModel",
@@ -2583,7 +2685,13 @@ class AsyncKinds:
     async def generate(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult: ...
 
     @overload
+    async def generate(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SidonAudioEnhanceResult: ...
+
+    @overload
     async def generate(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["voice_isolator/audio.enhance"], *, inputs: VoiceIsolatorAudioEnhanceInputs, params: VoiceIsolatorAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: VoiceIsolatorAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VoiceIsolatorAudioEnhanceResult: ...
 
     @overload
     async def generate(self, kind: Literal["voxcpm2/audio.speech"], *, inputs: Voxcpm2AudioSpeechInputs, params: Voxcpm2AudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Voxcpm2AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Voxcpm2AudioSpeechResult: ...
@@ -2690,7 +2798,13 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    async def fetch(self, kind: Literal["sidon/audio.enhance"], *, components: SidonAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     async def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["voice_isolator/audio.enhance"], *, components: VoiceIsolatorAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["voxcpm2/audio.speech"], *, components: Voxcpm2AudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

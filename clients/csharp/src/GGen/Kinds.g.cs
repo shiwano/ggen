@@ -336,6 +336,8 @@ internal static class MediaInputs
         "qwen_image_2_1/image.edit" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
         "seedvr2/video.upscale" => ["videos"],
+        "sidon/audio.enhance" => ["audios"],
+        "voice_isolator/audio.enhance" => ["audios"],
         "voxcpm2/audio.speech" => ["audios"],
         "zonos2/audio.speech" => ["audios"],
         "zonos3/audio.speech" => ["audios"],
@@ -5211,6 +5213,122 @@ public sealed class Seedvr2VideoUpscaleResult
     public Seedvr2VideoUpscale Request { get; }
 }
 
+/// <summary>A request of <c>sidon/audio.enhance</c>.</summary>
+public sealed class SidonAudioEnhance : GGenRequest<SidonAudioEnhanceResult>
+{
+    public SidonAudioEnhanceInputs Inputs { get; set; } = new();
+
+    public SidonAudioEnhanceParams Params { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public SidonAudioEnhanceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "sidon/audio.enhance");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static SidonAudioEnhance Read(JsonElement e) => new()
+    {
+        Inputs = SidonAudioEnhanceInputs.Read(Json.Get(e, "inputs")),
+        Params = SidonAudioEnhanceParams.Read(Json.Get(e, "params")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = SidonAudioEnhanceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override SidonAudioEnhanceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>sidon/audio.enhance</c>.</summary>
+public sealed class SidonAudioEnhanceInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static SidonAudioEnhanceInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>sidon/audio.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class SidonAudioEnhanceParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static SidonAudioEnhanceParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>sidon/audio.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class SidonAudioEnhanceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static SidonAudioEnhanceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>sidon/audio.enhance</c>.</summary>
+public sealed class SidonAudioEnhanceResult
+{
+    internal SidonAudioEnhanceResult(GGenAudio audio, SidonAudioEnhance request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public SidonAudioEnhance Request { get; }
+}
+
 /// <summary>A request of <c>stable_audio/audio.generate</c>.</summary>
 public sealed class StableAudioAudioGenerate : GGenRequest<StableAudioAudioGenerateResult>
 {
@@ -5360,6 +5478,122 @@ public sealed class StableAudioAudioGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public StableAudioAudioGenerate Request { get; }
+}
+
+/// <summary>A request of <c>voice_isolator/audio.enhance</c>.</summary>
+public sealed class VoiceIsolatorAudioEnhance : GGenRequest<VoiceIsolatorAudioEnhanceResult>
+{
+    public VoiceIsolatorAudioEnhanceInputs Inputs { get; set; } = new();
+
+    public VoiceIsolatorAudioEnhanceParams Params { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public VoiceIsolatorAudioEnhanceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "voice_isolator/audio.enhance");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VoiceIsolatorAudioEnhance Read(JsonElement e) => new()
+    {
+        Inputs = VoiceIsolatorAudioEnhanceInputs.Read(Json.Get(e, "inputs")),
+        Params = VoiceIsolatorAudioEnhanceParams.Read(Json.Get(e, "params")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = VoiceIsolatorAudioEnhanceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override VoiceIsolatorAudioEnhanceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>voice_isolator/audio.enhance</c>.</summary>
+public sealed class VoiceIsolatorAudioEnhanceInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static VoiceIsolatorAudioEnhanceInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>voice_isolator/audio.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class VoiceIsolatorAudioEnhanceParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static VoiceIsolatorAudioEnhanceParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>voice_isolator/audio.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class VoiceIsolatorAudioEnhanceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VoiceIsolatorAudioEnhanceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>voice_isolator/audio.enhance</c>.</summary>
+public sealed class VoiceIsolatorAudioEnhanceResult
+{
+    internal VoiceIsolatorAudioEnhanceResult(GGenAudio audio, VoiceIsolatorAudioEnhance request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public VoiceIsolatorAudioEnhance Request { get; }
 }
 
 /// <summary>A request of <c>voxcpm2/audio.speech</c>.</summary>

@@ -32,7 +32,9 @@ class GGen
     "qwen_image_2_1/image.generate" => [].freeze,
     "relay_vsr/video.upscale" => ["videos"].freeze,
     "seedvr2/video.upscale" => ["videos"].freeze,
+    "sidon/audio.enhance" => ["audios"].freeze,
     "stable_audio/audio.generate" => [].freeze,
+    "voice_isolator/audio.enhance" => ["audios"].freeze,
     "voxcpm2/audio.speech" => ["audios"].freeze,
     "yue2/audio.generate" => [].freeze,
     "z_image/image.generate" => [].freeze,
@@ -85,7 +87,9 @@ class GGen
     class Seedvr2VideoUpscaleFrames < Result; end
     class Seedvr2VideoUpscaleFrame < Result; end
     class Seedvr2VideoUpscaleAudio < Result; end
+    class SidonAudioEnhance < Result; end
     class StableAudioAudioGenerate < Result; end
+    class VoiceIsolatorAudioEnhance < Result; end
     class Voxcpm2AudioSpeech < Result; end
     class Yue2AudioGenerate < Result; end
     class ZImageImageGenerate < Result; end
@@ -124,7 +128,9 @@ class GGen
     "qwen_image_2_1/image.generate" => { default: Kinds::QwenImage21ImageGenerate }.freeze,
     "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
     "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
+    "sidon/audio.enhance" => { default: Kinds::SidonAudioEnhance }.freeze,
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,
+    "voice_isolator/audio.enhance" => { default: Kinds::VoiceIsolatorAudioEnhance }.freeze,
     "voxcpm2/audio.speech" => { default: Kinds::Voxcpm2AudioSpeech }.freeze,
     "yue2/audio.generate" => { default: Kinds::Yue2AudioGenerate }.freeze,
     "z_image/image.generate" => { default: Kinds::ZImageImageGenerate }.freeze,

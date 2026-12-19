@@ -294,7 +294,7 @@ fn main() {
             "-DENGINE_ENABLE_CPU_ALL_VARIANTS=OFF",
             "-DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF",
             "-DAUDIOCPP_MODEL_SET=custom",
-            "-DAUDIOCPP_MODELS=stable_audio,zonos2,ace_step,yue2,fish_drama3,qwen3_asr,cohere_asr2,moss_transcribe_diarize,bs_roformer,qwen3_tts,zonos3,voxcpm2,irodori_tts,minimax_music3,moss_soundeffect",
+            "-DAUDIOCPP_MODELS=stable_audio,zonos2,ace_step,yue2,fish_drama3,qwen3_asr,cohere_asr2,moss_transcribe_diarize,bs_roformer,voice_isolator,sidon,qwen3_tts,zonos3,voxcpm2,irodori_tts,minimax_music3,moss_soundeffect",
         ],
         "GGEN_PREBUILT_AUDIO",
     );

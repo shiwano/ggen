@@ -197,6 +197,8 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "qwen_image_2_1/image.edit" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
         "seedvr2/video.upscale" => &["videos"],
+        "sidon/audio.enhance" => &["audios"],
+        "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["audios"],
         "zonos2/audio.speech" => &["audios"],
         "zonos3/audio.speech" => &["audios"],
@@ -2240,6 +2242,61 @@ impl Request for Seedvr2VideoUpscale {
     }
 }
 
+/// A request of `sidon/audio.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SidonAudioEnhance {
+    pub inputs: SidonAudioEnhanceInputs,
+    #[serde(default)]
+    pub params: SidonAudioEnhanceParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: SidonAudioEnhanceComponents,
+}
+
+/// The inputs of `sidon/audio.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SidonAudioEnhanceInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `sidon/audio.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SidonAudioEnhanceParams {}
+
+/// The components of `sidon/audio.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SidonAudioEnhanceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `sidon/audio.enhance`.
+#[derive(Clone, Debug)]
+pub struct SidonAudioEnhanceResult {
+    pub audio: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: SidonAudioEnhance,
+}
+
+impl sealed::Sealed for SidonAudioEnhance {}
+
+impl Request for SidonAudioEnhance {
+    type Result = SidonAudioEnhanceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("sidon/audio.enhance", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<SidonAudioEnhanceResult> {
+        Ok(SidonAudioEnhanceResult {
+            audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
 /// A request of `stable_audio/audio.generate`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StableAudioAudioGenerate {
@@ -2299,6 +2356,61 @@ impl Request for StableAudioAudioGenerate {
 
     fn decode(mut result: RawResult) -> Result<StableAudioAudioGenerateResult> {
         Ok(StableAudioAudioGenerateResult {
+            audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `voice_isolator/audio.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VoiceIsolatorAudioEnhance {
+    pub inputs: VoiceIsolatorAudioEnhanceInputs,
+    #[serde(default)]
+    pub params: VoiceIsolatorAudioEnhanceParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: VoiceIsolatorAudioEnhanceComponents,
+}
+
+/// The inputs of `voice_isolator/audio.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VoiceIsolatorAudioEnhanceInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `voice_isolator/audio.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VoiceIsolatorAudioEnhanceParams {}
+
+/// The components of `voice_isolator/audio.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VoiceIsolatorAudioEnhanceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `voice_isolator/audio.enhance`.
+#[derive(Clone, Debug)]
+pub struct VoiceIsolatorAudioEnhanceResult {
+    pub audio: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: VoiceIsolatorAudioEnhance,
+}
+
+impl sealed::Sealed for VoiceIsolatorAudioEnhance {}
+
+impl Request for VoiceIsolatorAudioEnhance {
+    type Result = VoiceIsolatorAudioEnhanceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("voice_isolator/audio.enhance", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<VoiceIsolatorAudioEnhanceResult> {
+        Ok(VoiceIsolatorAudioEnhanceResult {
             audio: take(&mut result.outputs, "audio")?,
             request: decode_request(result.request)?,
         })

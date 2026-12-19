@@ -368,6 +368,14 @@ fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
     jobs.submit_with_uploads("stereo", separate(wav(2, 300)), Some(&uploads))
         .unwrap();
     finished(&jobs, "stereo");
+    let enhance = |audio: String| {
+        json!({"kind": "sidon/audio.enhance",
+            "inputs": {"audios": [{"upload": audio}]}, "params": {}})
+    };
+    let error = jobs
+        .submit_with_uploads("silent", enhance(wav(1, 300)), Some(&uploads))
+        .unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.audios[0]"));
     jobs.stop();
     worker.join().unwrap();
 }

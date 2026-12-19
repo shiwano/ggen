@@ -127,7 +127,9 @@ var mediaInputs = map[string][]string{
 	"qwen_image_2_1/image.generate":            {},
 	"relay_vsr/video.upscale":                  {"videos"},
 	"seedvr2/video.upscale":                    {"videos"},
+	"sidon/audio.enhance":                      {"audios"},
 	"stable_audio/audio.generate":              {},
+	"voice_isolator/audio.enhance":             {"audios"},
 	"voxcpm2/audio.speech":                     {"audios"},
 	"yue2/audio.generate":                      {},
 	"z_image/image.generate":                   {},
@@ -1596,6 +1598,48 @@ func (Seedvr2VideoUpscale) newResult(r *Result) (*Seedvr2VideoUpscaleResult, err
 	return result, nil
 }
 
+// SidonAudioEnhance is a request of "sidon/audio.enhance".
+type SidonAudioEnhance struct {
+	Inputs     SidonAudioEnhanceInputs     `json:"inputs"`
+	Params     SidonAudioEnhanceParams     `json:"params"`
+	Formats    AudioFormats                `json:"formats,omitzero"`
+	Components SidonAudioEnhanceComponents `json:"components,omitzero"`
+}
+
+// SidonAudioEnhanceInputs are the inputs of "sidon/audio.enhance".
+type SidonAudioEnhanceInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// SidonAudioEnhanceParams are the params of "sidon/audio.enhance"; nil takes the default.
+type SidonAudioEnhanceParams struct {
+}
+
+// SidonAudioEnhanceComponents are the components of "sidon/audio.enhance"; nil takes the default.
+type SidonAudioEnhanceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// SidonAudioEnhanceResult is the result of "sidon/audio.enhance".
+type SidonAudioEnhanceResult struct {
+	Audio *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request SidonAudioEnhance
+}
+
+func (SidonAudioEnhance) kind() string { return "sidon/audio.enhance" }
+
+func (r SidonAudioEnhance) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (SidonAudioEnhance) newResult(r *Result) (*SidonAudioEnhanceResult, error) {
+	result := &SidonAudioEnhanceResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
 // StableAudioAudioGenerate is a request of "stable_audio/audio.generate".
 type StableAudioAudioGenerate struct {
 	Inputs     StableAudioAudioGenerateInputs     `json:"inputs"`
@@ -1636,6 +1680,48 @@ func (r StableAudioAudioGenerate) encode() (json.RawMessage, error) { return wit
 
 func (StableAudioAudioGenerate) newResult(r *Result) (*StableAudioAudioGenerateResult, error) {
 	result := &StableAudioAudioGenerateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// VoiceIsolatorAudioEnhance is a request of "voice_isolator/audio.enhance".
+type VoiceIsolatorAudioEnhance struct {
+	Inputs     VoiceIsolatorAudioEnhanceInputs     `json:"inputs"`
+	Params     VoiceIsolatorAudioEnhanceParams     `json:"params"`
+	Formats    AudioFormats                        `json:"formats,omitzero"`
+	Components VoiceIsolatorAudioEnhanceComponents `json:"components,omitzero"`
+}
+
+// VoiceIsolatorAudioEnhanceInputs are the inputs of "voice_isolator/audio.enhance".
+type VoiceIsolatorAudioEnhanceInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// VoiceIsolatorAudioEnhanceParams are the params of "voice_isolator/audio.enhance"; nil takes the default.
+type VoiceIsolatorAudioEnhanceParams struct {
+}
+
+// VoiceIsolatorAudioEnhanceComponents are the components of "voice_isolator/audio.enhance"; nil takes the default.
+type VoiceIsolatorAudioEnhanceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// VoiceIsolatorAudioEnhanceResult is the result of "voice_isolator/audio.enhance".
+type VoiceIsolatorAudioEnhanceResult struct {
+	Audio *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request VoiceIsolatorAudioEnhance
+}
+
+func (VoiceIsolatorAudioEnhance) kind() string { return "voice_isolator/audio.enhance" }
+
+func (r VoiceIsolatorAudioEnhance) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (VoiceIsolatorAudioEnhance) newResult(r *Result) (*VoiceIsolatorAudioEnhanceResult, error) {
+	result := &VoiceIsolatorAudioEnhanceResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
