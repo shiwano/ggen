@@ -135,6 +135,18 @@ export class GGenTranscript extends GGenFile {
   }
 }
 
+export type GGenBeatsContent = S["Beats"];
+
+export class GGenBeats extends GGenFile {
+  constructor(output: S["SessionBeatsOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenBeatsContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenBeatsContent;
+  }
+}
+
 export class GGenImages {
   readonly name: string;
   readonly mediaType: string;
@@ -168,7 +180,13 @@ export class GGenImages {
   }
 }
 
-export type GGenOutput = GGenImage | GGenImages | GGenAudio | GGenVideo | GGenTranscript;
+export type GGenOutput =
+  | GGenImage
+  | GGenImages
+  | GGenAudio
+  | GGenVideo
+  | GGenTranscript
+  | GGenBeats;
 
 export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
   switch (output.type) {
@@ -182,5 +200,7 @@ export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput 
       return new GGenVideo(output, moves);
     case "transcript":
       return new GGenTranscript(output, moves);
+    case "beats":
+      return new GGenBeats(output, moves);
   }
 }

@@ -21,7 +21,11 @@ pub(crate) const QWEN3_ALIGNER_LANGUAGES: [&str; 11] = [
 ];
 
 pub(crate) fn min_audio_seconds(family: &str) -> Option<f64> {
-    (family == "cohere_asr2").then_some(0.02)
+    match family {
+        "cohere_asr2" => Some(0.02),
+        "beat_this" => Some(0.024),
+        _ => None,
+    }
 }
 
 pub(crate) fn max_audio_channels(family: &str) -> Option<u16> {

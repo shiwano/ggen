@@ -161,6 +161,11 @@ type TranscriptFormats struct {
 	Transcript string `json:"transcript,omitempty"`
 }
 
+// BeatsFormats are the output formats of a beat analysis. Beats is "json", the default.
+type BeatsFormats struct {
+	Beats string `json:"beats,omitempty"`
+}
+
 // VideoFormats are the output formats of a video operation; set at most one of Video, Images,
 // Image and Audio. Video "webm", the default, gives the video with its audio inside. Images "png"
 // gives the frames. Image "png" with Frame gives only that 0-based frame. Audio, "wav" or "ogg",

@@ -36,7 +36,9 @@ public final class Generate {
           "video",
           "GGenVideo",
           "transcript",
-          "GGenTranscript");
+          "GGenTranscript",
+          "beats",
+          "GGenBeats");
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -47,6 +49,7 @@ public final class Generate {
           "LogRecord", "GGenLogRecord",
           "MediaRef", "GGenMedia",
           "GuideMedia", "GGenGuideMedia",
+          "Beats", "GGenBeatsContent",
           "Transcript", "GGenTranscriptContent",
           "TranscriptSpan", "GGenTranscriptSpan",
           "VideoInput", "GGenVideoInput");
@@ -100,6 +103,11 @@ public final class Generate {
               doc("path", "the path of the file, relative to the current directory"),
               doc("upload", "the uploaded content, {@code sha256:<hex>}"),
               doc("frame", "the 0-based frame")),
+          "Beats",
+          List.of(
+              doc("The contents of a {@link GGenBeats}."),
+              doc("beats", "each beat's time in seconds from the start of the audio, in order"),
+              doc("downbeats", "the beats that start a bar, in order")),
           "Transcript",
           List.of(
               doc("The contents of a {@link GGenTranscript}."),
@@ -593,7 +601,7 @@ public final class Generate {
     if (keys.equals(List.of("image"))) {
       return "GGenImageFormats";
     }
-    if (keys.equals(List.of("transcript"))) {
+    if (keys.equals(List.of("transcript")) || keys.equals(List.of("beats"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

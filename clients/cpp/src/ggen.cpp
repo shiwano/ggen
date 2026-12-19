@@ -56,6 +56,12 @@ Transcript Output::read_transcript() const {
   return json::parse(in).get<Transcript>();
 }
 
+Beats Output::read_beats() const {
+  if (type != "beats") throw std::logic_error(name + " is not beats");
+  auto in = open();
+  return json::parse(in).get<Beats>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -80,6 +86,13 @@ void from_json(const json& j, Transcript& transcript) {
   const auto& language = j.at("language");
   transcript.language = language.is_null() ? std::nullopt : std::optional(language.get<std::string>());
   transcript.spans = j.at("spans").get<std::vector<TranscriptSpan>>();
+}
+
+void to_json(json& j, const Beats& beats) { j = json{{"beats", beats.beats}, {"downbeats", beats.downbeats}}; }
+
+void from_json(const json& j, Beats& beats) {
+  beats.beats = j.at("beats").get<std::vector<double>>();
+  beats.downbeats = j.at("downbeats").get<std::vector<double>>();
 }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)

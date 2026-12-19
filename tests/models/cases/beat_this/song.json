@@ -1,0 +1,11 @@
+{
+  "kind": "beat_this/audio.analyze",
+  "inputs": {
+    "audios": [
+      {
+        "upload": "sha256:323468cfffadad9559864680e36a92ee8054719a8aad5246ddf4d9449bcf2859"
+      }
+    ]
+  },
+  "params": {}
+}

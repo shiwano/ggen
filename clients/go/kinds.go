@@ -22,6 +22,12 @@ const (
 	CodeInternal         Code = "INTERNAL"
 )
 
+// BeatsContent is the contents of a Beats.
+type BeatsContent struct {
+	Beats     []float64 `json:"beats"`
+	Downbeats []float64 `json:"downbeats"`
+}
+
 // GuideMedia is an input file placed at a frame.
 type GuideMedia struct {
 	Frame  int    `json:"frame"`
@@ -101,6 +107,7 @@ type VideoInput struct {
 var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":                  {},
 	"anima/image.generate":                     {},
+	"beat_this/audio.analyze":                  {"audios"},
 	"bs_roformer/audio.separate":               {"audios"},
 	"cohere_asr2/audio.transcribe":             {"audios"},
 	"fibo2/image.edit":                         {"images"},
@@ -237,6 +244,48 @@ func (AnimaImageGenerate) newResult(r *Result) (*AnimaImageGenerateResult, error
 		return nil, err
 	}
 	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// BeatThisAudioAnalyze is a request of "beat_this/audio.analyze".
+type BeatThisAudioAnalyze struct {
+	Inputs     BeatThisAudioAnalyzeInputs     `json:"inputs"`
+	Params     BeatThisAudioAnalyzeParams     `json:"params"`
+	Formats    BeatsFormats                   `json:"formats,omitzero"`
+	Components BeatThisAudioAnalyzeComponents `json:"components,omitzero"`
+}
+
+// BeatThisAudioAnalyzeInputs are the inputs of "beat_this/audio.analyze".
+type BeatThisAudioAnalyzeInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// BeatThisAudioAnalyzeParams are the params of "beat_this/audio.analyze"; nil takes the default.
+type BeatThisAudioAnalyzeParams struct {
+}
+
+// BeatThisAudioAnalyzeComponents are the components of "beat_this/audio.analyze"; nil takes the default.
+type BeatThisAudioAnalyzeComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// BeatThisAudioAnalyzeResult is the result of "beat_this/audio.analyze".
+type BeatThisAudioAnalyzeResult struct {
+	Beats *Beats
+	// Request is the request as run, with defaults and the seed filled in.
+	Request BeatThisAudioAnalyze
+}
+
+func (BeatThisAudioAnalyze) kind() string { return "beat_this/audio.analyze" }
+
+func (r BeatThisAudioAnalyze) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (BeatThisAudioAnalyze) newResult(r *Result) (*BeatThisAudioAnalyzeResult, error) {
+	result := &BeatThisAudioAnalyzeResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Beats, _ = r.Outputs["beats"].(*Beats)
 	return result, nil
 }
 

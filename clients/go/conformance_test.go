@@ -29,6 +29,7 @@ type conformanceCase struct {
 	Expect     struct {
 		Outputs    map[string]map[string]any `json:"outputs"`
 		Transcript map[string]any            `json:"transcript"`
+		Beats      map[string]any            `json:"beats"`
 		Request    map[string]any            `json:"request"`
 		Progress   map[string]any            `json:"progress"`
 		Error      *struct {
@@ -188,6 +189,17 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		}
 		contains(t, "transcript", normalize(content), normalize(expect.Transcript))
 	}
+	if expect.Beats != nil {
+		output, ok := result.Outputs["beats"].(*Beats)
+		if !ok {
+			t.Fatalf("beats: got %T", result.Outputs["beats"])
+		}
+		content, err := output.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "beats", normalize(content), normalize(expect.Beats))
+	}
 	if expect.Request != nil {
 		var request any
 		if err := json.Unmarshal(result.Request, &request); err != nil {
@@ -235,6 +247,8 @@ func outputView(o Output) any {
 		}
 	case *Transcript:
 		view = map[string]any{"type": "transcript", "mediaType": o.MediaType}
+	case *Beats:
+		view = map[string]any{"type": "beats", "mediaType": o.MediaType}
 	case *Images:
 		view = map[string]any{
 			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
@@ -253,6 +267,8 @@ func outputFiles(o Output) []*File {
 	case *Video:
 		return []*File{&o.File}
 	case *Transcript:
+		return []*File{&o.File}
+	case *Beats:
 		return []*File{&o.File}
 	case *Images:
 		files := make([]*File, len(o.Items))

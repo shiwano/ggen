@@ -19,6 +19,7 @@ const classes = {
   audio: "GGenAudio",
   video: "GGenVideo",
   transcript: "GGenTranscript",
+  beats: "GGenBeats",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -53,7 +54,14 @@ await writeFile(
   [
     "// Generated from openapi.json by scripts/generate.ts.",
     'import type { components } from "./openapi.ts";',
-    'import type { GGenAudio, GGenImage, GGenImages, GGenTranscript, GGenVideo } from "./outputs.ts";',
+    "import type {",
+    "  GGenAudio,",
+    "  GGenBeats,",
+    "  GGenImage,",
+    "  GGenImages,",
+    "  GGenTranscript,",
+    "  GGenVideo,",
+    '} from "./outputs.ts";',
     "",
     'type S = components["schemas"];',
     "",

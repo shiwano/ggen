@@ -8,6 +8,7 @@ namespace {
 const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"ace_step/audio.generate", {}},
     {"anima/image.generate", {}},
+    {"beat_this/audio.analyze", {"audios"}},
     {"bs_roformer/audio.separate", {"audios"}},
     {"cohere_asr2/audio.transcribe", {"audios"}},
     {"fibo2/image.edit", {"images"}},

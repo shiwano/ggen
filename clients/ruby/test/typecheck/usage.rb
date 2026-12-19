@@ -17,6 +17,9 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   transcript = ggen.generate("qwen3_asr/audio.transcribe", inputs: { audios: ["speech.wav"] })[:transcript].read
   transcript.spans.each { |span| puts span.text, span.start, span.end } if transcript.language
 
+  beats = ggen.generate("beat_this/audio.analyze", inputs: { audios: ["song.wav"] })[:beats].read
+  beats.downbeats.each { |time| puts time.round }
+
   video = ggen.generate("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 })
   video[:video].audio&.channels
 

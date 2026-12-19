@@ -708,7 +708,14 @@
           },
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/Transcript"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Transcript"
+                },
+                {
+                  "$ref": "#/components/schemas/Beats"
+                }
+              ]
             }
           }
         }
@@ -1122,6 +1129,9 @@
           },
           {
             "$ref": "#/components/schemas/TranscriptOutput"
+          },
+          {
+            "$ref": "#/components/schemas/BeatsOutput"
           }
         ],
         "discriminator": {
@@ -1131,7 +1141,8 @@
             "audio": "#/components/schemas/AudioOutput",
             "images": "#/components/schemas/ImagesOutput",
             "video": "#/components/schemas/VideoOutput",
-            "transcript": "#/components/schemas/TranscriptOutput"
+            "transcript": "#/components/schemas/TranscriptOutput",
+            "beats": "#/components/schemas/BeatsOutput"
           }
         }
       },
@@ -1320,6 +1331,68 @@
               "null"
             ],
             "description": "The speaker's label, null when the family does not tell speakers apart."
+          }
+        }
+      },
+      "BeatsOutput": {
+        "type": "object",
+        "description": "`Beats` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "beats"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Beats": {
+        "type": "object",
+        "required": [
+          "beats",
+          "downbeats"
+        ],
+        "properties": {
+          "beats": {
+            "type": "array",
+            "description": "Each beat's time in seconds from the start of the audio, in order.",
+            "items": {
+              "type": "number"
+            }
+          },
+          "downbeats": {
+            "type": "array",
+            "description": "The beats that start a bar, in order.",
+            "items": {
+              "type": "number"
+            }
           }
         }
       },

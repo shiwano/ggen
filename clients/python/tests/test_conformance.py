@@ -79,6 +79,7 @@ TYPES = {
     ggen.Audio: "audio",
     ggen.Video: "video",
     ggen.Transcript: "transcript",
+    ggen.Beats: "beats",
 }
 
 
@@ -113,6 +114,10 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
         output = result["transcript"]
         assert isinstance(output, ggen.Transcript), "transcript: type"
         support.contains(dataclasses.asdict(output.parse()), expect["transcript"], "transcript")
+    if "beats" in expect:
+        output = result["beats"]
+        assert isinstance(output, ggen.Beats), "beats: type"
+        support.contains(dataclasses.asdict(output.parse()), expect["beats"], "beats")
     if "request" in expect:
         support.contains(result.request, expect["request"], "request")
     if "progress" in expect:

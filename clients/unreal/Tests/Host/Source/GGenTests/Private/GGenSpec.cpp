@@ -28,6 +28,7 @@ const TCHAR* AudioKind = TEXT("stable_audio/audio.generate");
 const TCHAR* AudioInputs = TEXT(R"({"prompt": "Rain."})");
 const TCHAR* AudioParams = TEXT(R"({"duration": 0.5})");
 const TCHAR* TranscriptKind = TEXT("qwen3_asr/audio.transcribe");
+const TCHAR* BeatsKind = TEXT("beat_this/audio.analyze");
 
 #if PLATFORM_MAC
 const TCHAR* Backend = TEXT("metal");
@@ -311,6 +312,42 @@ void FGGenSpec::Define()
 						                                   TEXT("morning."));
 						                         TestEqual(TEXT("Spans[1].Start"), Transcript.Spans[1].Start, 0.4);
 						                         TestEqual(TEXT("Spans[1].End"), Transcript.Spans[1].End, 1.0);
+					                         }
+				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a beats output's beats and downbeats",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Generate(
+			            FGGenRequest(AudioKind, AudioInputs, AudioParams),
+			            [this, Done](UGGenSession::FGenerateResult&& Audio)
+			            {
+				            if (Audio.HasError())
+				            {
+					            AddError(ErrorText(Audio.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Audio.GetValue().Outputs.FindChecked(TEXT("audio")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(TEXT(R"({"audios": ["%s"]})"), *Path);
+				            ExpectResult(FGGenRequest(BeatsKind, Inputs, TEXT("{}")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenBeats Beats = UGGenOutputs::ToBeats(
+					                             Result.Outputs.FindChecked(TEXT("beats")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         if (TestEqual(TEXT("Beats"), Beats.Beats.Num(), 5))
+					                         {
+						                         TestEqual(TEXT("Beats[4]"), Beats.Beats[4], 2.5);
+					                         }
+					                         if (TestEqual(TEXT("Downbeats"), Beats.Downbeats.Num(), 2))
+					                         {
+						                         TestEqual(TEXT("Downbeats[1]"), Beats.Downbeats[1], 2.5);
 					                         }
 				                         });
 			            });

@@ -214,6 +214,7 @@ impl AudioSession {
                 include_str!("../../engines/audio.cpp/model_specs/voice_isolator.json")
             }
             "sidon" => include_str!("../../engines/audio.cpp/model_specs/sidon.json"),
+            "beat_this" => include_str!("../../engines/audio.cpp/model_specs/beat_this.json"),
             "stable_audio" => include_str!("../../engines/audio.cpp/model_specs/stable_audio.json"),
             "zonos2" => include_str!("../../engines/audio.cpp/model_specs/zonos2.json"),
             "ace_step" => include_str!("../../engines/audio.cpp/model_specs/ace_step.json"),
@@ -247,6 +248,7 @@ impl AudioSession {
             "qwen3_asr" | "cohere_asr2" | "moss_transcribe_diarize" => c"asr",
             "bs_roformer" => c"sep",
             "voice_isolator" | "sidon" => c"s2s",
+            "beat_this" => c"midi",
             _ => c"gen",
         };
         let family = string(family)?;
@@ -344,6 +346,56 @@ impl AudioSession {
         Ok(vec![
             pcm_wav(&mut OutputWriter::new()?, "audio", ch, rate, samples)
                 .map_err(|e| Error::internal(e.to_string()))?,
+        ])
+    }
+
+    fn analyze(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        const RATE: u32 = 22_050;
+        let file = body["inputs"]["audios"][0]
+            .as_str()
+            .ok_or_else(|| Error::internal("missing audio"))?;
+        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
+        let samples = crate::codec::resample(channels, rate, RATE, samples)?;
+        let req = Request::new()?;
+        check(unsafe {
+            audiocpp_request_set_audio(
+                req.0,
+                samples.as_ptr(),
+                samples.len() / usize::from(channels),
+                RATE as i32,
+                channels.into(),
+            )
+        })?;
+        if !notify("sample", 0, 1) {
+            return Err(Error::cancelled());
+        }
+        let result = self.run(&req)?;
+        let (mut schema, mut data) = (ptr::null(), ptr::null());
+        check(unsafe { audiocpp_result_custom_schema(result.0, &mut schema, &mut data) })?;
+        if schema.is_null()
+            || data.is_null()
+            || unsafe { CStr::from_ptr(schema) } != c"beat_this.beats.v1"
+        {
+            return Err(Error::internal("missing beat_this.beats.v1 output"));
+        }
+        let output: Value = serde_json::from_slice(unsafe { CStr::from_ptr(data) }.to_bytes())
+            .map_err(|e| Error::internal(e.to_string()))?;
+        let times = |key: &str| {
+            output[key]
+                .as_array()
+                .filter(|times| times.iter().all(Value::is_number))
+                .cloned()
+                .ok_or_else(|| Error::internal(format!("missing {key}")))
+        };
+        let beats = serde_json::json!({"beats": times("beats")?, "downbeats": times("downbeats")?});
+        Ok(vec![
+            OutputWriter::new()
+                .map_err(|e| Error::internal(e.to_string()))?
+                .beats(&beats)?,
         ])
     }
 
@@ -591,6 +643,9 @@ impl Session for AudioSession {
         }
         if body["operation"] == "audio.enhance" {
             return self.enhance(body, notify);
+        }
+        if body["operation"] == "audio.analyze" {
+            return self.analyze(body, notify);
         }
         let req = Request::new()?;
         let inputs = &body["inputs"];

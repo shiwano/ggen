@@ -1,6 +1,13 @@
 // Generated from openapi.json by scripts/generate.ts.
 import type { components } from "./openapi.ts";
-import type { GGenAudio, GGenImage, GGenImages, GGenTranscript, GGenVideo } from "./outputs.ts";
+import type {
+  GGenAudio,
+  GGenBeats,
+  GGenImage,
+  GGenImages,
+  GGenTranscript,
+  GGenVideo,
+} from "./outputs.ts";
 
 type S = components["schemas"];
 
@@ -13,6 +20,11 @@ export interface GGenKinds {
   "anima/image.generate": {
     request: S["AnimaImageGenerateRequest"];
     outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
+  "beat_this/audio.analyze": {
+    request: S["BeatThisAudioAnalyzeRequest"];
+    outputs: { beats: GGenBeats };
     formatOutputs: {};
   };
   "bs_roformer/audio.separate": {
@@ -210,6 +222,7 @@ export interface GGenKinds {
 export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "ace_step/audio.generate": [],
   "anima/image.generate": [],
+  "beat_this/audio.analyze": ["audios"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
   "fibo2/image.edit": ["images"],

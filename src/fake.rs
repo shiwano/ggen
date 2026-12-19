@@ -144,6 +144,12 @@ impl Session for FakeSession {
                         "spans": spans,
                     }))?);
                 }
+                "beats" => {
+                    artifacts.push(out.beats(&json!({
+                        "beats": [0.5, 1.0, 1.5, 2.0, 2.5],
+                        "downbeats": [0.5, 2.5],
+                    }))?);
+                }
                 _ => {}
             }
         }

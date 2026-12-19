@@ -252,6 +252,30 @@ void UGGenGenerateTranscriptAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenGenerateBeatsAction* UGGenGenerateBeatsAction::GenerateBeats(UGGenSession* Session, const FString& Kind,
+                                                                  const FString& Inputs, const FString& Params,
+                                                                  const FString& Formats)
+{
+	UGGenGenerateBeatsAction* Action = NewObject<UGGenGenerateBeatsAction>();
+	Action->Type = TEXT("beats");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenGenerateBeatsAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenBeats Beats = UGGenOutputs::ToBeats(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Beats, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

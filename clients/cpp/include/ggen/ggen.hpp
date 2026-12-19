@@ -108,17 +108,28 @@ struct Transcript {
   bool operator==(const Transcript&) const = default;
 };
 
+// The contents of a `beats` output: each beat's time in seconds from the start of the audio, and
+// the beats that start a bar, in order.
+struct Beats {
+  std::vector<double> beats;
+  std::vector<double> downbeats;
+
+  bool operator==(const Beats&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
 void from_json(const json& j, Transcript& transcript);
+void to_json(json& j, const Beats& beats);
+void from_json(const json& j, Beats& beats);
 
-// An output of a job. `image`, `audio`, `video` and `transcript` are files, removed at `close`
+// An output of a job. `image`, `audio`, `video`, `transcript` and `beats` are files, removed at `close`
 // unless saved; `images` holds one `image` per frame in `items`.
 class Output {
  public:
   std::string name;
-  // `image`, `images`, `audio`, `video` or `transcript`.
+  // `image`, `images`, `audio`, `video`, `transcript` or `beats`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -144,6 +155,8 @@ class Output {
   std::filesystem::path save(const std::filesystem::path& path) const;
   // Parses the file of a `transcript`.
   Transcript read_transcript() const;
+  // Parses the file of a `beats`.
+  Beats read_beats() const;
 
  private:
   friend class detail::Session;

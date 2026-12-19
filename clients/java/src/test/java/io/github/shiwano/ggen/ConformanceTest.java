@@ -180,6 +180,11 @@ class ConformanceTest {
           new ObjectMapper().valueToTree(transcript.read()),
           expect.get("transcript"));
     }
+    if (expect.has("beats")) {
+      GGenBeats beats = assertInstanceOf(GGenBeats.class, r.get("beats"), "beats: type");
+      Conformance.contains(
+          "beats", new ObjectMapper().valueToTree(beats.read()), expect.get("beats"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

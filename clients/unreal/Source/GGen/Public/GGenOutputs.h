@@ -39,6 +39,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static FGGenTranscript ToTranscript(const FGGenOutput& Transcript, FGGenError& Error);
 
+	/** The beats a beats output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenBeats ToBeats(const FGGenOutput& Beats, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

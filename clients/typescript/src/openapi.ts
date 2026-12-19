@@ -396,6 +396,57 @@ export interface components {
              */
             type: "audio";
         };
+        BeatThisAudioAnalyzeRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/beat-this-gguf/beat_this-final0.gguf",
+                 *       "sha256": "9a910705036fde819f2a04bcac83650036870987a0ffbe4b3d8c808c10bcd3ad",
+                 *       "url": "https://huggingface.co/shiwano/beat-this-gguf/resolve/main/beat_this-final0.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default json
+                 * @enum {string}
+                 */
+                beats?: "json";
+            };
+            inputs: {
+                /** @description Music, mixed to mono and resampled to 22.05 kHz. */
+                audios: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "beat_this/audio.analyze";
+            params: Record<string, unknown>;
+        };
+        Beats: {
+            /** @description Each beat's time in seconds from the start of the audio, in order. */
+            beats: number[];
+            /** @description The beats that start a bar, in order. */
+            downbeats: number[];
+        };
+        /** @description `Beats` as JSON. */
+        BeatsOutput: {
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            path: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "beats";
+        };
         BsRoformerAudioSeparateRequest: {
             components?: {
                 /**
@@ -537,7 +588,7 @@ export interface components {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            kind: "ace_step/audio.generate" | "anima/image.generate" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image_2_1/image.edit" | "qwen_image_2_1/image.generate" | "relay_vsr/video.upscale" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "stable_audio/audio.generate" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+            kind: "ace_step/audio.generate" | "anima/image.generate" | "beat_this/audio.analyze" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image_2_1/image.edit" | "qwen_image_2_1/image.generate" | "relay_vsr/video.upscale" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "stable_audio/audio.generate" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
         };
         /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without generating. */
         FetchRequest: {
@@ -1095,8 +1146,8 @@ export interface components {
             nextOffset: number;
             records: components["schemas"]["LogRecord"][];
         };
-        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["FetchRequest"];
+        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioAnalyzeRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -2371,6 +2422,22 @@ export interface components {
              */
             type: "audio";
         };
+        /** @description `Beats` as JSON. */
+        SessionBeatsOutput: {
+            /** @description Absolute path of the output file. */
+            file: string;
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "beats";
+        };
         /** @description Cancel a job. */
         SessionCancel: {
             /** @description Job ID. */
@@ -2490,7 +2557,7 @@ export interface components {
              */
             type: "log";
         };
-        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionTranscriptOutput"] | components["schemas"]["SessionVideoOutput"];
+        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionBeatsOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionTranscriptOutput"] | components["schemas"]["SessionVideoOutput"];
         /** @description Before `ready`, while the instance of `--runpod-gpu` starts. */
         SessionProvision: {
             /** @description Since the session started. */
@@ -3116,7 +3183,7 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["Transcript"];
+                "application/json": components["schemas"]["Transcript"] | components["schemas"]["Beats"];
                 "audio/ogg": string;
                 "audio/wav": string;
                 "image/png": string;

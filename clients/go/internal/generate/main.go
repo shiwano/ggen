@@ -57,7 +57,7 @@ var initialisms = map[string]string{
 var componentTypes = map[string]string{
 	"Health": "Health", "HealthDevice": "HealthDevice", "LoadedSession": "LoadedSession", "LogRecord": "LogRecord",
 	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
-	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan",
+	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
@@ -75,10 +75,11 @@ var docs = map[string]string{
 	"TranscriptContent.language": "Language is the language's code, or nil when no speech was heard.",
 	"TranscriptContent.spans":    "Spans are the parts in order: words, characters or tokenizer pieces by family and language.",
 	"TranscriptSpan":             "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
+	"BeatsContent":               "BeatsContent is the contents of a Beats.",
 	"VideoInput":                 "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
 }
 
-var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript"}
+var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats"}
 
 func main() {
 	root := filepath.Join("..", "..")
@@ -342,6 +343,8 @@ func formatsType(kind string, s *schema) string {
 		return "ImageFormats"
 	case slices.Equal(keys, []string{"transcript"}):
 		return "TranscriptFormats"
+	case slices.Equal(keys, []string{"beats"}):
+		return "BeatsFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

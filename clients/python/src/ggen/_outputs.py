@@ -181,6 +181,27 @@ class Transcript(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class BeatsContent:
+    """Each beat's time in seconds from the start of the audio, in order; `downbeats` are the beats that start a bar."""
+
+    beats: list[float]
+    downbeats: list[float]
+
+
+class Beats(Output):
+    """Beats as JSON; `parse` reads them."""
+
+    def parse(self) -> BeatsContent:
+        """The beats in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return BeatsContent(beats=data["beats"], downbeats=data["downbeats"])
+
+    async def parse_async(self) -> BeatsContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -247,6 +268,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "audio": Audio,
     "video": Video,
     "transcript": Transcript,
+    "beats": Beats,
 }
 
 

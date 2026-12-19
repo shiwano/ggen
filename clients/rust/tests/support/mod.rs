@@ -164,6 +164,7 @@ pub fn view(output: &Output) -> Value {
             "height": o.height, "fps": o.fps,
         }),
         Output::Transcript(o) => json!({ "type": "transcript", "mediaType": o.media_type }),
+        Output::Beats(o) => json!({ "type": "beats", "mediaType": o.media_type }),
     }
 }
 

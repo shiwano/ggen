@@ -1,0 +1,34 @@
+{
+  "family": "beat_this",
+  "operation": "audio.analyze",
+  "homepage": "https://github.com/CPJKU/beat_this",
+  "components": {
+    "model": {
+      "packageFile": "beat_this-final0.gguf",
+      "default": {
+        "file": "huggingface.co/shiwano/beat-this-gguf/beat_this-final0.gguf",
+        "url": "https://huggingface.co/shiwano/beat-this-gguf/resolve/main/beat_this-final0.gguf",
+        "sha256": "9a910705036fde819f2a04bcac83650036870987a0ffbe4b3d8c808c10bcd3ad"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/CPJKU/beat_this/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Music, mixed to mono and resampled to 22.05 kHz."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "beats": {
+      "type": "beats"
+    }
+  }
+}

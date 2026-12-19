@@ -379,6 +379,13 @@ pub enum TranscriptFormat {
     Json,
 }
 
+/// A beats output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BeatsFormat {
+    Json,
+}
+
 /// The output formats of an audio operation. `None` is WAV.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioFormats {
@@ -398,6 +405,13 @@ pub struct ImageFormats {
 pub struct TranscriptFormats {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript: Option<TranscriptFormat>,
+}
+
+/// The output formats of a beat analysis. `None` is JSON.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BeatsFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beats: Option<BeatsFormat>,
 }
 
 /// The output of a video operation.

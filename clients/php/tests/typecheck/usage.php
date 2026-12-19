@@ -32,6 +32,8 @@ final class Usage
         foreach ($transcript->spans as $span) {
             echo $span->text, $span->end - $span->start;
         }
+        $beats = $ggen->generate('beat_this/audio.analyze', inputs: ['audios' => ['music.wav']])['beats']->read();
+        echo \count($beats->downbeats), $beats->beats[0] ?? 0.0;
 
         $steam = ['prompt' => 'Steam.', 'width' => 768, 'height' => 448];
         $video = $ggen->generate('ltx2/video.generate', inputs: $steam, params: ['length' => 49]);

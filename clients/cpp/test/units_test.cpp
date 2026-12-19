@@ -100,6 +100,15 @@ TEST("a transcript without speech has no language, and only a transcript output 
   CHECK(std::string(error.what()).find("not a transcript") != std::string::npos);
 }
 
+TEST("only a beats output reads as beats") {
+  auto beats = json::parse(R"({"beats": [0.5, 1.0], "downbeats": [0.5]})").get<ggen::Beats>();
+  CHECK_EQ(json(beats), json::parse(R"({"beats": [0.5, 1.0], "downbeats": [0.5]})"));
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_beats());
+  CHECK(std::string(error.what()).find("not beats") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

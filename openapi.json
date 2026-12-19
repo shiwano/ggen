@@ -72,7 +72,14 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/Transcript"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Transcript"
+                },
+                {
+                  "$ref": "#/components/schemas/Beats"
+                }
+              ]
             }
           },
           "audio/ogg": {
@@ -406,6 +413,147 @@
         ],
         "type": "object"
       },
+      "BeatThisAudioAnalyzeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/beat-this-gguf/beat_this-final0.gguf",
+                  "sha256": "9a910705036fde819f2a04bcac83650036870987a0ffbe4b3d8c808c10bcd3ad",
+                  "url": "https://huggingface.co/shiwano/beat-this-gguf/resolve/main/beat_this-final0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "beats": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "Music, mixed to mono and resampled to 22.05 kHz.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "beat_this/audio.analyze"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "beats": {
+            "required": true,
+            "type": "beats"
+          }
+        }
+      },
+      "Beats": {
+        "properties": {
+          "beats": {
+            "description": "Each beat's time in seconds from the start of the audio, in order.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "downbeats": {
+            "description": "The beats that start a bar, in order.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "beats",
+          "downbeats"
+        ],
+        "type": "object"
+      },
+      "BeatsOutput": {
+        "description": "`Beats` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "beats"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "BsRoformerAudioSeparateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -736,6 +884,7 @@
             "enum": [
               "ace_step/audio.generate",
               "anima/image.generate",
+              "beat_this/audio.analyze",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
               "fibo2/image.edit",
@@ -2098,6 +2247,7 @@
         "discriminator": {
           "mapping": {
             "audio": "#/components/schemas/AudioOutput",
+            "beats": "#/components/schemas/BeatsOutput",
             "image": "#/components/schemas/ImageOutput",
             "images": "#/components/schemas/ImagesOutput",
             "transcript": "#/components/schemas/TranscriptOutput",
@@ -2120,6 +2270,9 @@
           },
           {
             "$ref": "#/components/schemas/TranscriptOutput"
+          },
+          {
+            "$ref": "#/components/schemas/BeatsOutput"
           }
         ]
       },
@@ -2128,6 +2281,7 @@
           "mapping": {
             "ace_step/audio.generate": "#/components/schemas/AceStepAudioGenerateRequest",
             "anima/image.generate": "#/components/schemas/AnimaImageGenerateRequest",
+            "beat_this/audio.analyze": "#/components/schemas/BeatThisAudioAnalyzeRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
             "fetch": "#/components/schemas/FetchRequest",
@@ -2274,6 +2428,9 @@
           },
           {
             "$ref": "#/components/schemas/SidonAudioEnhanceRequest"
+          },
+          {
+            "$ref": "#/components/schemas/BeatThisAudioAnalyzeRequest"
           },
           {
             "$ref": "#/components/schemas/FetchRequest"
@@ -5308,6 +5465,46 @@
         ],
         "type": "object"
       },
+      "SessionBeatsOutput": {
+        "description": "`Beats` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "beats"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionCancel": {
         "description": "Cancel a job.",
         "properties": {
@@ -5656,6 +5853,7 @@
         "discriminator": {
           "mapping": {
             "audio": "#/components/schemas/SessionAudioOutput",
+            "beats": "#/components/schemas/SessionBeatsOutput",
             "image": "#/components/schemas/SessionImageOutput",
             "images": "#/components/schemas/SessionImagesOutput",
             "transcript": "#/components/schemas/SessionTranscriptOutput",
@@ -5666,6 +5864,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/SessionAudioOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionBeatsOutput"
           },
           {
             "$ref": "#/components/schemas/SessionImageOutput"

@@ -8,17 +8,18 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 5] = [
+const OUTPUT_TYPES: [(&str, &str); 6] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
     ("video", "Video"),
     ("transcript", "Transcript"),
+    ("beats", "Beats"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 9] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 10] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -28,9 +29,10 @@ const SCHEMA_TYPES: [(&str, &str, bool); 9] = [
     ("VideoInput", "VideoInput", true),
     ("TranscriptSpan", "TranscriptSpan", false),
     ("Transcript", "TranscriptContent", false),
+    ("Beats", "BeatsContent", false),
 ];
 
-const DOCS: [(&str, &str); 14] = [
+const DOCS: [(&str, &str); 15] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -77,6 +79,7 @@ const DOCS: [(&str, &str); 14] = [
         "TranscriptSpan.speaker",
         "The speaker's label, `None` when the family does not tell speakers apart.",
     ),
+    ("Beats", "The contents of a [`Beats`](crate::Beats)."),
 ];
 
 const FIELD_TYPES: [(&str, &str); 7] = [
@@ -140,8 +143,8 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{Audio, Image, Images, RawResult, Transcript, Video, take, take_optional};\n\
-         use crate::request::{\n    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::outputs::{\n    Audio, Beats, Image, Images, RawResult, Transcript, Video, take, take_optional,\n};\n\
+         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, ImageFormats, Request,\n    TranscriptFormats, VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -231,6 +234,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
             Some(keys) if keys == ["audio"] => Some("AudioFormats"),
             Some(keys) if keys == ["image"] => Some("ImageFormats"),
             Some(keys) if keys == ["transcript"] => Some("TranscriptFormats"),
+            Some(keys) if keys == ["beats"] => Some("BeatsFormats"),
             _ => panic!("{kind}: unsupported formats"),
         },
     };

@@ -252,6 +252,16 @@ def transcripts(a, b):
     return f"same text, spans shift up to {shift * 1000:.0f} ms"
 
 
+def beats(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8")) for path in (a, b))
+    keys = ("beats", "downbeats")
+    counts = [f"{k} {len(a[k])} → {len(b[k])}" for k in keys if len(a[k]) != len(b[k])]
+    if counts:
+        return ", ".join(counts)
+    shift = max((abs(x - y) for k in keys for x, y in zip(a[k], b[k])), default=0)
+    return f"same counts, times shift up to {shift * 1000:.0f} ms"
+
+
 def compare(base, head):
     if len(base) != len(head):
         return f"{len(base)} → {len(head)} items"
@@ -272,6 +282,8 @@ def compare(base, head):
         value = snr(base[0], head[0])
         return "length differs" if value is None else f"SNR {value:.1f} dB"
     if base[0].suffix == ".json":
+        if base[0].stem == "beats":
+            return beats(base[0], head[0])
         return transcripts(base[0], head[0])
     sizes = lambda files: sum(path.stat().st_size for path in files)
     return f"bytes differ ({sizes(base)} → {sizes(head)} B)"

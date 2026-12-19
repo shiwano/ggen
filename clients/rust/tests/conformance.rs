@@ -208,6 +208,18 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
             other => failures.push(format!("transcript: want a transcript, got {other:?}")),
         }
     }
+    if expect["beats"].is_object() {
+        match result.outputs.get("beats") {
+            Some(Output::Beats(o)) => match o.read().await {
+                Ok(b) => {
+                    let view = json!({ "beats": b.beats, "downbeats": b.downbeats });
+                    contains(&mut failures, "beats", &view, &expect["beats"]);
+                }
+                Err(e) => failures.push(format!("beats: {e}")),
+            },
+            other => failures.push(format!("beats: want beats, got {other:?}")),
+        }
+    }
     if expect["request"].is_object() {
         contains(
             &mut failures,
@@ -247,6 +259,7 @@ fn files(output: &Output) -> Vec<&ggen_rs::File> {
         Output::Audio(o) => vec![&o.file],
         Output::Video(o) => vec![&o.file],
         Output::Transcript(o) => vec![&o.file],
+        Output::Beats(o) => vec![&o.file],
         Output::Images(o) => o.items.iter().map(|i| &i.file).collect(),
     }
 }

@@ -97,6 +97,7 @@ final class Conformance {
         view.set("audio", Json.MAPPER.valueToTree(o.audio()));
       }
       case GGenTranscript o -> view.put("type", "transcript");
+      case GGenBeats o -> view.put("type", "beats");
       case GGenImages o ->
           view.put("type", "images")
               .put("count", o.count())

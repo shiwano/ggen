@@ -314,11 +314,28 @@ public sealed partial record GGenTranscriptSpan
     };
 }
 
+/// <summary>The contents of a <see cref="GGenBeats"/>.</summary>
+public sealed partial record GGenBeatsContent
+{
+    /// <summary>Each beat's time in seconds from the start of the audio, in order.</summary>
+    public IReadOnlyList<double> Beats { get; init; } = [];
+
+    /// <summary>The beats that start a bar, in order.</summary>
+    public IReadOnlyList<double> Downbeats { get; init; } = [];
+
+    internal static GGenBeatsContent Read(JsonElement e) => new()
+    {
+        Beats = Json.List(e, "beats", x => x.GetDouble()),
+        Downbeats = Json.List(e, "downbeats", x => x.GetDouble()),
+    };
+}
+
 internal static class MediaInputs
 {
     /// <summary>The input keys of <paramref name="kind"/> that hold files.</summary>
     public static string[] Of(string kind) => kind switch
     {
+        "beat_this/audio.analyze" => ["audios"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
         "fibo2/image.edit" => ["images"],
@@ -704,6 +721,122 @@ public sealed class AnimaImageGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public AnimaImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>beat_this/audio.analyze</c>.</summary>
+public sealed class BeatThisAudioAnalyze : GGenRequest<BeatThisAudioAnalyzeResult>
+{
+    public BeatThisAudioAnalyzeInputs Inputs { get; set; } = new();
+
+    public BeatThisAudioAnalyzeParams Params { get; set; } = new();
+
+    public GGenBeatsFormats Formats { get; set; } = new();
+
+    public BeatThisAudioAnalyzeComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "beat_this/audio.analyze");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static BeatThisAudioAnalyze Read(JsonElement e) => new()
+    {
+        Inputs = BeatThisAudioAnalyzeInputs.Read(Json.Get(e, "inputs")),
+        Params = BeatThisAudioAnalyzeParams.Read(Json.Get(e, "params")),
+        Formats = GGenBeatsFormats.Read(Json.Get(e, "formats")),
+        Components = BeatThisAudioAnalyzeComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override BeatThisAudioAnalyzeResult Decode(GGenRawResult result) => new(
+        result.Take<GGenBeats>("beats"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>beat_this/audio.analyze</c>.</summary>
+public sealed class BeatThisAudioAnalyzeInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static BeatThisAudioAnalyzeInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>beat_this/audio.analyze</c>; <c>null</c> takes the default.</summary>
+public sealed class BeatThisAudioAnalyzeParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static BeatThisAudioAnalyzeParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>beat_this/audio.analyze</c>; <c>null</c> takes the default.</summary>
+public sealed class BeatThisAudioAnalyzeComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static BeatThisAudioAnalyzeComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>beat_this/audio.analyze</c>.</summary>
+public sealed class BeatThisAudioAnalyzeResult
+{
+    internal BeatThisAudioAnalyzeResult(GGenBeats beats, BeatThisAudioAnalyze request)
+    {
+        Beats = beats;
+        Request = request;
+    }
+
+    public GGenBeats Beats { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public BeatThisAudioAnalyze Request { get; }
 }
 
 /// <summary>A request of <c>bs_roformer/audio.separate</c>.</summary>

@@ -11,7 +11,14 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 OUT = HERE.parent / "src/ggen/_kinds.py"
 
-OUTPUT_CLASSES = {"image": "Image", "images": "Images", "audio": "Audio", "video": "Video", "transcript": "Transcript"}
+OUTPUT_CLASSES = {
+    "image": "Image",
+    "images": "Images",
+    "audio": "Audio",
+    "video": "Video",
+    "transcript": "Transcript",
+    "beats": "Beats",
+}
 RESERVED = {"get", "items", "keys", "values", "request"}
 JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
 
@@ -120,6 +127,8 @@ def formats_variants(
         return [("formats: ImageFormats | None = None, ", name + "Result")]
     if keys == ["transcript"]:
         return [("formats: TranscriptFormats | None = None, ", name + "Result")]
+    if keys == ["beats"]:
+        return [("formats: BeatsFormats | None = None, ", name + "Result")]
     raise SystemExit(f"{kind}: unsupported formats")
 
 
@@ -223,6 +232,7 @@ def main() -> None:
 
     public = [
         "AudioFormats",
+        "BeatsFormats",
         "Component",
         "ComponentWithLoras",
         "ErrorCode",
@@ -252,7 +262,7 @@ import os
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, cast, overload
 
-from ._outputs import Audio, Image, Images, Result, Transcript, Video
+from ._outputs import Audio, Beats, Image, Images, Result, Transcript, Video
 
 if TYPE_CHECKING:
     from ._client import Job, LogCallback, ProgressCallback
@@ -312,6 +322,10 @@ class ComponentWithLoras(TypedDict, total=False):
 
 class AudioFormats(TypedDict, total=False):
     audio: Literal["wav", "ogg"]
+
+
+class BeatsFormats(TypedDict, total=False):
+    beats: Literal["json"]
 
 
 class ImageFormats(TypedDict, total=False):

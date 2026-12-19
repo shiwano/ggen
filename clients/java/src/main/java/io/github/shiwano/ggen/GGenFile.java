@@ -11,7 +11,7 @@ import java.util.List;
 
 /** An output file. It is removed at {@link GGen#close} unless saved. */
 public abstract sealed class GGenFile extends GGenOutput
-    permits GGenImage, GGenAudio, GGenVideo, GGenTranscript {
+    permits GGenImage, GGenAudio, GGenVideo, GGenTranscript, GGenBeats {
   private final long size;
   private final String sha256;
   private final Path origin;

@@ -528,6 +528,7 @@ final class GGen
             'audio' => new Audio($output, $this->moves),
             'video' => new Video($output, $this->moves),
             'transcript' => new Transcript($output, $this->moves),
+            'beats' => new Beats($output, $this->moves),
             default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
         };
     }

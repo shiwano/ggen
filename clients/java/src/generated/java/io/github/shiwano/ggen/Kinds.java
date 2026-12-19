@@ -11,6 +11,7 @@ final class Kinds {
       Map.ofEntries(
           Map.entry("ace_step/audio.generate", List.of()),
           Map.entry("anima/image.generate", List.of()),
+          Map.entry("beat_this/audio.analyze", List.of("audios")),
           Map.entry("bs_roformer/audio.separate", List.of("audios")),
           Map.entry("cohere_asr2/audio.transcribe", List.of("audios")),
           Map.entry("fibo2/image.edit", List.of("images")),

@@ -21,6 +21,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenAudioPin, USoundWave*, Sound, 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenVideoPin, UFileMediaSource*, MediaSource, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTranscriptPin, const FGGenTranscript&, Transcript, const FGGenOutput&,
                                              Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBeatsPin, const FGGenBeats&, Beats, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -198,6 +199,27 @@ public:
 	static UGGenGenerateTranscriptAction* GenerateTranscript(UGGenSession* Session, const FString& Kind,
 	                                                         const FString& Inputs, const FString& Params,
 	                                                         const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenGenerateBeatsAction : public UGGenGenerateAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenBeatsPin OnSucceeded;
+
+	/** Runs a job and reads its beats output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
+	                  DisplayName = "GGen Generate Beats"),
+	          Category = "GGen")
+	static UGGenGenerateBeatsAction* GenerateBeats(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                               const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

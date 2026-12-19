@@ -188,6 +188,45 @@ FGGenTranscript UGGenOutputs::ToTranscript(const FGGenOutput& Transcript, FGGenE
 	}
 }
 
+FGGenBeats UGGenOutputs::ToBeats(const FGGenOutput& Beats, FGGenError& Error)
+{
+	FGGenBeats Result;
+	if (Beats.Type != TEXT("beats"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Beats.Name + TEXT(" is not a beats output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Beats, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Beats Source = ggen::json::parse(In).get<ggen::Beats>();
+		for (const double Beat : Source.beats)
+		{
+			Result.Beats.Add(Beat);
+		}
+		for (const double Downbeat : Source.downbeats)
+		{
+			Result.Downbeats.Add(Downbeat);
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenBeats();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

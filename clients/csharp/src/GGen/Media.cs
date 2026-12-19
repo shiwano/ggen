@@ -60,6 +60,12 @@ public enum GGenTranscriptFormat
     Json,
 }
 
+/// <summary>A beats output format.</summary>
+public enum GGenBeatsFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -69,6 +75,8 @@ internal static class Formats
     public static string Name(GGenImageFormat format) => "png";
 
     public static string Name(GGenTranscriptFormat format) => "json";
+
+    public static string Name(GGenBeatsFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -92,6 +100,12 @@ internal static class Formats
     public static GGenTranscriptFormat? Transcript(string? name) => name switch
     {
         "json" => GGenTranscriptFormat.Json,
+        _ => null,
+    };
+
+    public static GGenBeatsFormat? Beats(string? name) => name switch
+    {
+        "json" => GGenBeatsFormat.Json,
         _ => null,
     };
 }
@@ -154,6 +168,26 @@ public sealed record GGenTranscriptFormats
     }
 
     internal static GGenTranscriptFormats Read(JsonElement e) => new() { Transcript = Formats.Transcript(Json.OptString(e, "transcript")) };
+}
+
+/// <summary>The output formats of a beat tracking operation. <c>null</c> is JSON.</summary>
+public sealed record GGenBeatsFormats
+{
+    public GGenBeatsFormat? Beats { get; set; }
+
+    internal bool IsDefault => Beats == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Beats is { } beats)
+        {
+            w.WriteString("beats", Formats.Name(beats));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenBeatsFormats Read(JsonElement e) => new() { Beats = Formats.Beats(Json.OptString(e, "beats")) };
 }
 
 /// <summary>

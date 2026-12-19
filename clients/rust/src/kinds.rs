@@ -7,10 +7,12 @@ use serde_json::Value;
 
 use crate::binary::Backend;
 use crate::error::Result;
-use crate::outputs::{Audio, Image, Images, RawResult, Transcript, Video, take, take_optional};
+use crate::outputs::{
+    Audio, Beats, Image, Images, RawResult, Transcript, Video, take, take_optional,
+};
 use crate::request::{
-    AudioFormats, Component, ComponentWithLoras, ImageFormats, Request, TranscriptFormats,
-    VideoFormats, decode_request, encode, is_default, sealed,
+    AudioFormats, BeatsFormats, Component, ComponentWithLoras, ImageFormats, Request,
+    TranscriptFormats, VideoFormats, decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -175,9 +177,17 @@ pub struct TranscriptContent {
     pub text: String,
 }
 
+/// The contents of a [`Beats`](crate::Beats).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BeatsContent {
+    pub beats: Vec<f64>,
+    pub downbeats: Vec<f64>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
+        "beat_this/audio.analyze" => &["audios"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
         "fibo2/image.edit" => &["images"],
@@ -347,6 +357,61 @@ impl Request for AnimaImageGenerate {
     fn decode(mut result: RawResult) -> Result<AnimaImageGenerateResult> {
         Ok(AnimaImageGenerateResult {
             image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `beat_this/audio.analyze`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BeatThisAudioAnalyze {
+    pub inputs: BeatThisAudioAnalyzeInputs,
+    #[serde(default)]
+    pub params: BeatThisAudioAnalyzeParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: BeatsFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: BeatThisAudioAnalyzeComponents,
+}
+
+/// The inputs of `beat_this/audio.analyze`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BeatThisAudioAnalyzeInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `beat_this/audio.analyze`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BeatThisAudioAnalyzeParams {}
+
+/// The components of `beat_this/audio.analyze`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BeatThisAudioAnalyzeComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `beat_this/audio.analyze`.
+#[derive(Clone, Debug)]
+pub struct BeatThisAudioAnalyzeResult {
+    pub beats: Beats,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: BeatThisAudioAnalyze,
+}
+
+impl sealed::Sealed for BeatThisAudioAnalyze {}
+
+impl Request for BeatThisAudioAnalyze {
+    type Result = BeatThisAudioAnalyzeResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("beat_this/audio.analyze", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<BeatThisAudioAnalyzeResult> {
+        Ok(BeatThisAudioAnalyzeResult {
+            beats: take(&mut result.outputs, "beats")?,
             request: decode_request(result.request)?,
         })
     }

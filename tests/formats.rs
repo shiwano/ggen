@@ -376,6 +376,17 @@ fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
         .submit_with_uploads("silent", enhance(wav(1, 300)), Some(&uploads))
         .unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.audios[0]"));
+    let analyze = |audio: String| {
+        json!({"kind": "beat_this/audio.analyze",
+            "inputs": {"audios": [{"upload": audio}]}, "params": {}})
+    };
+    let error = jobs
+        .submit_with_uploads("beats-short", analyze(wav(1, 383)), Some(&uploads))
+        .unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.audios[0]"));
+    jobs.submit_with_uploads("beats", analyze(wav(1, 384)), Some(&uploads))
+        .unwrap();
+    finished(&jobs, "beats");
     jobs.stop();
     worker.join().unwrap();
 }

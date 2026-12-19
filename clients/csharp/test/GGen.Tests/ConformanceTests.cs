@@ -187,6 +187,17 @@ public class ConformanceTests
                 failures.Add("transcript: type");
             }
         }
+        if (expect.TryGetProperty("beats", out var wantBeats))
+        {
+            if (result.Outputs.GetValueOrDefault("beats") is GGenBeats beats)
+            {
+                Contains(failures, "beats", View(await beats.ReadAsync()), wantBeats);
+            }
+            else
+            {
+                failures.Add("beats: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -230,6 +241,7 @@ public class ConformanceTests
             ["audio"] = o.Audio == null ? null : new JsonObject { ["sampleRate"] = o.Audio.SampleRate, ["channels"] = o.Audio.Channels },
         },
         GGenTranscript o => new() { ["type"] = "transcript", ["mediaType"] = o.MediaType },
+        GGenBeats o => new() { ["type"] = "beats", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -247,6 +259,12 @@ public class ConformanceTests
         ["text"] = t.Text,
         ["language"] = t.Language,
         ["spans"] = new JsonArray([.. t.Spans.Select(s => new JsonObject { ["text"] = s.Text, ["start"] = s.Start, ["end"] = s.End, ["speaker"] = s.Speaker })]),
+    };
+
+    private static JsonObject View(GGenBeatsContent b) => new()
+    {
+        ["beats"] = new JsonArray([.. b.Beats.Select(x => (JsonNode)x)]),
+        ["downbeats"] = new JsonArray([.. b.Downbeats.Select(x => (JsonNode)x)]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

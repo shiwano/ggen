@@ -26,6 +26,7 @@ static class Generator
         ["audio"] = "GGenAudio",
         ["video"] = "GGenVideo",
         ["transcript"] = "GGenTranscript",
+        ["beats"] = "GGenBeats",
     };
 
     /// <summary>
@@ -45,6 +46,7 @@ static class Generator
             "A WebM file (<see cref=\"File\"/>), or <see cref=\"Frames\"/> with their frame rate and an optional audio track."),
         ("Transcript", "GGenTranscriptContent", false, "The contents of a <see cref=\"GGenTranscript\"/>."),
         ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn."),
+        ("Beats", "GGenBeatsContent", false, "The contents of a <see cref=\"GGenBeats\"/>."),
     ];
 
     /// <summary>The property that holds a <c>oneOf</c> branch that is a <c>$ref</c>, by the schema it refers to.</summary>
@@ -183,6 +185,10 @@ static class Generator
             else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["transcript"]))
             {
                 formats = "GGenTranscriptFormats";
+            }
+            else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["beats"]))
+            {
+                formats = "GGenBeatsFormats";
             }
             else
             {
@@ -588,6 +594,13 @@ static class Generator
             && NonNullTypes(types).Count() < types.GetArrayLength())
         {
             nullable = true;
+        }
+        if (s.TryGetProperty("items", out var numbers) && numbers.TryGetProperty("type", out var nt) && nt.GetString() == "number")
+        {
+            var list = input ? "List<double>" : "IReadOnlyList<double>";
+            return new(key, name, nullable ? $"{list}?" : list, nullable,
+                $"Json.{(nullable ? "OptList" : "List")}(e, \"{key}\", x => x.GetDouble())",
+                $"Json.List(w, \"{key}\", {name}, (w, x) => w.WriteNumberValue(x));", doc);
         }
         var field = Field(path, s);
         if (field.Item is not null)

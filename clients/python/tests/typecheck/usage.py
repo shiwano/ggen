@@ -58,6 +58,11 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(content.spans[0], ggen.TranscriptSpan)
     assert_type(content.spans[0].start, float)
 
+    beats = g.generate("beat_this/audio.analyze", inputs={"audios": ["song.wav"]})
+    assert_type(beats.beats, ggen.Beats)
+    assert_type(beats.beats.parse(), ggen.BeatsContent)
+    assert_type(beats.beats.parse().downbeats[0], float)
+
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
@@ -86,6 +91,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await speech.audio.save_async("speech.wav"), str)
     heard = await g.generate("cohere_asr2/audio.transcribe", inputs={"audios": ["speech.wav"]})
     assert_type(await heard.transcript.parse_async(), ggen.TranscriptContent)
+    analyzed = await g.generate("beat_this/audio.analyze", inputs={"audios": ["song.wav"]})
+    assert_type(await analyzed.beats.parse_async(), ggen.BeatsContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

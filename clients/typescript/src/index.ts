@@ -33,6 +33,8 @@ export {
 } from "./errors.ts";
 export {
   GGenAudio,
+  GGenBeats,
+  type GGenBeatsContent,
   GGenFile,
   GGenImage,
   GGenImages,

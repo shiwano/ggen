@@ -195,6 +195,22 @@ struct GGEN_API FGGenTranscript
 };
 
 /**
+ * The contents of a beats output: each beat's time in seconds from the start
+ * of the audio, and the beats that start a bar, in order.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenBeats
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<double> Beats;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<double> Downbeats;
+};
+
+/**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
  * are 0.
@@ -207,7 +223,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video or transcript. */
+	/** image, images, audio, video, transcript or beats. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

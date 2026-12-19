@@ -208,13 +208,15 @@ impl OutputWriter {
         self.create(name.into(), None, "audio", "audio/wav", write)
     }
     pub fn transcript(&mut self, transcript: &Value) -> Result<Artifact, Error> {
-        self.create(
-            "transcript".into(),
-            None,
-            "transcript",
-            "application/json",
-            |file| serde_json::to_writer(file, transcript).map_err(|e| io::Error::from(e).into()),
-        )
+        self.json("transcript", transcript)
+    }
+    pub fn beats(&mut self, beats: &Value) -> Result<Artifact, Error> {
+        self.json("beats", beats)
+    }
+    fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
+        self.create(kind.into(), None, kind, "application/json", |file| {
+            serde_json::to_writer(file, value).map_err(|e| io::Error::from(e).into())
+        })
     }
 }
 
@@ -335,7 +337,7 @@ pub fn apply_formats(
         image.index = None;
         return Ok(vec![image]);
     }
-    if formats["transcript"].is_string() {
+    if formats["transcript"].is_string() || formats["beats"].is_string() {
         return Ok(files);
     }
     let files: Vec<_> = files.into_iter().filter(|f| f.kind == "audio").collect();

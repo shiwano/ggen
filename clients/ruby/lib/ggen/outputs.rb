@@ -138,6 +138,17 @@ class GGen
     end
   end
 
+  class Beats < Output
+    # Each beat's time in seconds from the start of the audio, in order; `downbeats` are the beats that start a bar.
+    Content = Data.define(:beats, :downbeats)
+
+    # The beats the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      Content.new(beats: content[:beats], downbeats: content[:downbeats])
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -189,7 +200,7 @@ class GGen
   end
 
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
-                     "transcript" => Transcript }.freeze
+                     "transcript" => Transcript, "beats" => Beats }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

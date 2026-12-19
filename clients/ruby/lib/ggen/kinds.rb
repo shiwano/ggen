@@ -6,6 +6,7 @@ class GGen
   MEDIA_INPUTS = {
     "ace_step/audio.generate" => [].freeze,
     "anima/image.generate" => [].freeze,
+    "beat_this/audio.analyze" => ["audios"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
@@ -46,6 +47,7 @@ class GGen
   module Kinds
     class AceStepAudioGenerate < Result; end
     class AnimaImageGenerate < Result; end
+    class BeatThisAudioAnalyze < Result; end
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
     class Fibo2ImageEdit < Result; end
@@ -102,6 +104,7 @@ class GGen
   RESULTS = {
     "ace_step/audio.generate" => { default: Kinds::AceStepAudioGenerate }.freeze,
     "anima/image.generate" => { default: Kinds::AnimaImageGenerate }.freeze,
+    "beat_this/audio.analyze" => { default: Kinds::BeatThisAudioAnalyze }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,

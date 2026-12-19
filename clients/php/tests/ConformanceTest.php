@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GGen\Tests;
 
 use GGen\Audio;
+use GGen\Beats;
 use GGen\Cancellation;
 use GGen\GGen;
 use GGen\GGenException;
@@ -186,6 +187,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Audio => 'audio',
             $output instanceof Video => 'video',
             $output instanceof Transcript => 'transcript',
+            $output instanceof Beats => 'beats',
             default => 'unknown',
         };
     }
@@ -244,6 +246,11 @@ final class ConformanceTest extends TestCase
             $output = $result['transcript'];
             self::assertInstanceOf(Transcript::class, $output, 'transcript: type');
             $this->contains($output->read(), $expect['transcript'], 'transcript');
+        }
+        if (isset($expect['beats'])) {
+            $output = $result['beats'];
+            self::assertInstanceOf(Beats::class, $output, 'beats: type');
+            $this->contains($output->read(), $expect['beats'], 'beats');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

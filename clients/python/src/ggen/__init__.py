@@ -22,7 +22,20 @@ from ._client import (
 )
 from ._errors import GGenError, LogRecord
 from ._kinds import *  # noqa: F403
-from ._outputs import Audio, Image, Images, Output, Result, Track, Transcript, TranscriptContent, TranscriptSpan, Video
+from ._outputs import (
+    Audio,
+    Beats,
+    BeatsContent,
+    Image,
+    Images,
+    Output,
+    Result,
+    Track,
+    Transcript,
+    TranscriptContent,
+    TranscriptSpan,
+    Video,
+)
 from ._server import AsyncServer, Server
 from ._session import Progress, Provision
 from ._version import SERVER_VERSION, __version__
@@ -32,6 +45,8 @@ __all__ = [
     "AsyncGGen",
     "AsyncServer",
     "Audio",
+    "Beats",
+    "BeatsContent",
     "Device",
     "DownloadProgress",
     "GGen",

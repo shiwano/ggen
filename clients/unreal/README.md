@@ -16,6 +16,7 @@ It is the [C++ client](https://github.com/shiwano/ggen/tree/main/clients/cpp) wi
 | `GGen Generate Audio`      | `USoundWave`                                               |
 | `GGen Generate Video`      | `UFileMediaSource`                                         |
 | `GGen Generate Transcript` | `FGGenTranscript`, with its text, language and timed spans |
+| `GGen Generate Beats`      | `FGGenBeats`, with its beat and downbeat times             |
 | `GGen Bundle`              | the binaries and weights in `GGen/` to ship                |
 
 `Kind` is the operation, such as `krea2/image.generate`. `Inputs` and `Params` are JSON objects with the keys of the request, such as `{"prompt": "A mossy stone wall.", "width": 1024}`; a media input is a file path. Each node also fires `On Progress` and, on a failure, `On Failed` with the error. `Cancel` on the node stops it.
