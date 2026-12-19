@@ -3,7 +3,6 @@
 package io.github.shiwano.ggen;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 /** A request of {@code fish_drama3/audio.speech}. */
 public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpeech.Result> {
@@ -73,36 +72,12 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
 
   /** The inputs of {@code fish_drama3/audio.speech}. */
   public static final class Inputs {
-    private List<GGenMedia> audios;
     private List<GGenTake> previousTakes;
     private String prompt;
-    private String referenceText;
+    private List<GGenReference> references;
 
     /** No values. */
     public Inputs() {}
-
-    /** The value of {@code audios}, or null. */
-    public List<GGenMedia> audios() {
-      return audios;
-    }
-
-    /** Sets {@code audios}. */
-    public Inputs audios(List<GGenMedia> audios) {
-      this.audios = audios;
-      return this;
-    }
-
-    /** Sets {@code audios}. */
-    public Inputs audios(GGenMedia... audios) {
-      this.audios = List.of(audios);
-      return this;
-    }
-
-    /** Sets {@code audios} to the files at {@code paths}. */
-    public Inputs audios(String... paths) {
-      this.audios = Stream.of(paths).map(GGenInputs::media).toList();
-      return this;
-    }
 
     /** The value of {@code previousTakes}, or null. */
     public List<GGenTake> previousTakes() {
@@ -132,14 +107,20 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
       return this;
     }
 
-    /** The value of {@code referenceText}, or null. */
-    public String referenceText() {
-      return referenceText;
+    /** The value of {@code references}, or null. */
+    public List<GGenReference> references() {
+      return references;
     }
 
-    /** Sets {@code referenceText}. */
-    public Inputs referenceText(String referenceText) {
-      this.referenceText = referenceText;
+    /** Sets {@code references}. */
+    public Inputs references(List<GGenReference> references) {
+      this.references = references;
+      return this;
+    }
+
+    /** Sets {@code references}. */
+    public Inputs references(GGenReference... references) {
+      this.references = List.of(references);
       return this;
     }
   }

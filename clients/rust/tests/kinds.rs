@@ -19,7 +19,7 @@ const OUTPUT_TYPES: [(&str, &str); 6] = [
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 11] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 12] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -28,12 +28,13 @@ const SCHEMA_TYPES: [(&str, &str, bool); 11] = [
     ("GuideMedia", "GuideMedia", true),
     ("VideoInput", "VideoInput", true),
     ("Take", "Take", true),
+    ("Reference", "Reference", true),
     ("TranscriptSpan", "TranscriptSpan", false),
     ("Transcript", "TranscriptContent", false),
     ("Beats", "BeatsContent", false),
 ];
 
-const DOCS: [(&str, &str); 16] = [
+const DOCS: [(&str, &str); 17] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -60,6 +61,10 @@ const DOCS: [(&str, &str); 16] = [
         "A WebM file, or frames with their frame rate and an optional audio track.",
     ),
     ("Take", "An earlier take: its text and its audio."),
+    (
+        "Reference",
+        "A voice sample: its audio and what it says, transcribed when `text` is `None`.",
+    ),
     (
         "Transcript",
         "The contents of a [`Transcript`](crate::Transcript).",

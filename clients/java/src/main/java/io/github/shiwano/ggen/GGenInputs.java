@@ -37,6 +37,26 @@ public final class GGenInputs {
     return take(text, path.toString());
   }
 
+  /** The voice sample at {@code path}, transcribed. */
+  public static GGenReference reference(String path) {
+    return new GGenReference(media(path), null);
+  }
+
+  /** The voice sample at {@code path}, transcribed. */
+  public static GGenReference reference(Path path) {
+    return reference(path.toString());
+  }
+
+  /** The voice sample at {@code path}, which says {@code text}. */
+  public static GGenReference reference(String path, String text) {
+    return new GGenReference(media(path), text);
+  }
+
+  /** The voice sample at {@code path}, which says {@code text}. */
+  public static GGenReference reference(Path path, String text) {
+    return reference(path.toString(), text);
+  }
+
   /** The WebM file at {@code path}. */
   public static GGenVideoInput video(String path) {
     return new GGenVideoInput(path, null, null, null, null);

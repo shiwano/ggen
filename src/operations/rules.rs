@@ -44,13 +44,21 @@ pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
                 .as_str()
                 .is_some_and(|code| !QWEN3_ALIGNER_LANGUAGES.contains(&code));
     }
-    prepares_request(family, key)
-        && !(body["inputs"]["audios"][0].is_object()
-            && body["inputs"]["referenceText"]
-                .as_str()
-                .unwrap_or("")
-                .trim()
-                .is_empty())
+    prepares_request(family, key) && !needs_transcript(family, &body["inputs"])
+}
+
+fn needs_transcript(family: &str, inputs: &Value) -> bool {
+    if family == "fish_drama3" {
+        return inputs["references"]
+            .as_array()
+            .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()));
+    }
+    inputs["audios"][0].is_object()
+        && inputs["referenceText"]
+            .as_str()
+            .unwrap_or("")
+            .trim()
+            .is_empty()
 }
 
 pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
@@ -65,8 +73,70 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "ltx2" => ltx2(request),
         "voxcpm2" => voxcpm2(request),
         "zonos3" => zonos3(request),
+        "fish_drama3" => fish_drama3(request),
         _ => Ok(()),
     }
+}
+
+const DRAMA3_SPEAKER_TAG: &str = "<|speaker";
+
+fn fish_drama3(request: &Value) -> Result<(), Error> {
+    let inputs = &request["inputs"];
+    let references = inputs["references"].as_array().map_or(0, Vec::len);
+    for (i, reference) in inputs["references"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        if reference["text"]
+            .as_str()
+            .is_some_and(|text| text.contains(DRAMA3_SPEAKER_TAG))
+        {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("inputs.references[{i}].text"),
+                "must not contain speaker tags",
+            ));
+        }
+    }
+    let takes = inputs["previousTakes"].as_array().into_iter().flatten();
+    let texts = std::iter::once(("inputs.prompt".to_owned(), &inputs["prompt"])).chain(
+        takes
+            .enumerate()
+            .map(|(i, take)| (format!("inputs.previousTakes[{i}].text"), &take["text"])),
+    );
+    for (field, text) in texts {
+        let mut rest = text.as_str().unwrap_or("");
+        while let Some(start) = rest.find(DRAMA3_SPEAKER_TAG) {
+            rest = &rest[start + DRAMA3_SPEAKER_TAG.len()..];
+            let speaker = rest
+                .strip_prefix(':')
+                .and_then(|tail| tail.split_once("|>"))
+                .filter(|(n, _)| {
+                    (1..=2).contains(&n.len())
+                        && n.bytes().all(|b| b.is_ascii_digit())
+                        && (n.len() == 1 || !n.starts_with('0'))
+                });
+            let Some((n, tail)) = speaker else {
+                return Err(error(
+                    Code::InputInvalid,
+                    &field,
+                    "speaker tags are <|speaker:N|> with N from 0 to 15",
+                ));
+            };
+            let n: usize = n.parse().unwrap();
+            if n >= references.max(1) {
+                return Err(error(
+                    Code::InputInvalid,
+                    &field,
+                    &format!("speaker {n} has no reference in inputs.references"),
+                ));
+            }
+            rest = tail;
+        }
+    }
+    Ok(())
 }
 
 fn voxcpm2(request: &Value) -> Result<(), Error> {

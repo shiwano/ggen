@@ -284,7 +284,13 @@ fn request(operation: &Value) -> Value {
         .filter(|(_, definition)| {
             matches!(
                 definition["type"].as_str().unwrap(),
-                "image[]" | "audio[]" | "guideImage[]" | "guideAudio[]" | "video[]" | "take[]"
+                "image[]"
+                    | "audio[]"
+                    | "guideImage[]"
+                    | "guideAudio[]"
+                    | "video[]"
+                    | "take[]"
+                    | "reference[]"
             )
         })
         .map(|(key, _)| key)
@@ -310,6 +316,9 @@ fn field(definition: &Value) -> Value {
         "image[]" | "audio[]" => json!({"type": "array", "items": media}),
         "guideImage[]" | "guideAudio[]" => json!({"type": "array", "items": guide}),
         "take[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Take"}}),
+        "reference[]" => {
+            json!({"type": "array", "items": {"$ref": "#/components/schemas/Reference"}})
+        }
         "video[]" => json!({
             "type": "array",
             "minItems": VIDEO_ITEMS.start(),

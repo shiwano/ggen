@@ -54,6 +54,8 @@ def field_type(path: str, schema: dict[str, Any]) -> str:
             return "list[VideoInput]"
         if ref == "Take":
             return "list[Take]"
+        if ref == "Reference":
+            return "list[Reference]"
     raise SystemExit(f"{path}: unsupported schema {schema}")
 
 
@@ -244,6 +246,7 @@ def main() -> None:
         "Media",
         "Model",
         "PathRef",
+        "Reference",
         "Take",
         "UploadRef",
         "ImageFormats",
@@ -306,6 +309,11 @@ VideoInput = Media | VideoFrames
 class Take(TypedDict):
     text: str
     audio: Media
+
+
+class Reference(TypedDict):
+    audio: Media
+    text: NotRequired[str]
 
 
 class Lora(TypedDict):

@@ -286,7 +286,7 @@ pub(super) fn resolve(
                 "audio[]" => *item = json!(resolver.audio(item, &field)?),
                 "guideImage[]" => item["file"] = json!(resolver.image(item, &field)?.0),
                 "guideAudio[]" => item["file"] = json!(resolver.audio(item, &field)?),
-                "take[]" => {
+                "take[]" | "reference[]" => {
                     item["audio"] =
                         json!(resolver.audio(&item["audio"], &format!("{field}.audio"))?)
                 }

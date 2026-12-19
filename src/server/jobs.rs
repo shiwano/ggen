@@ -1441,10 +1441,10 @@ fn drama_queue_prioritizes_only_jobs_that_can_reuse_the_speech_session() {
     jobs.submit("older", body.clone()).unwrap();
     body["components"]["model"]["file"] = json!("speech.gguf");
     body["components"]["asr"] = json!({"file":"asr.gguf"});
-    body["inputs"]["audios"] = json!([{"upload":upload}]);
+    body["inputs"]["references"] = json!([{"audio":{"upload":upload}}]);
     jobs.submit_with_uploads("transcribe", body.clone(), Some(&uploads))
         .unwrap();
-    body["inputs"]["referenceText"] = json!("Good morning.");
+    body["inputs"]["references"][0]["text"] = json!("Good morning.");
     jobs.submit_with_uploads("reuse", body, Some(&uploads))
         .unwrap();
 

@@ -295,6 +295,33 @@ public sealed partial record GGenTake
     };
 }
 
+/// <summary>A voice sample: its audio and what it says, transcribed when <see cref="Text"/> is null.</summary>
+public sealed partial record GGenReference
+{
+    public GGenMedia Audio { get; set; } = new();
+
+    /// <summary>What <c>audio</c> says, without speaker tags.</summary>
+    public string? Text { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WritePropertyName("audio");
+        Audio.Write(w);
+        if (Text != null)
+        {
+            w.WriteString("text", Text);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenReference Read(JsonElement e) => new()
+    {
+        Audio = Json.Object(e, "audio", GGenMedia.Read) ?? new(),
+        Text = Json.OptString(e, "text"),
+    };
+}
+
 /// <summary>The contents of a <see cref="GGenTranscript"/>.</summary>
 public sealed partial record GGenTranscriptContent
 {
@@ -362,7 +389,7 @@ internal static class MediaInputs
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
         "fibo2/image.edit" => ["images"],
-        "fish_drama3/audio.speech" => ["audios", "previousTakes"],
+        "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
         "irodori_tts/audio.speech" => ["audios"],
         "kandinsky_imagesr/image.upscale" => ["images"],
@@ -1542,39 +1569,32 @@ public sealed class FishDrama3AudioSpeech : GGenRequest<FishDrama3AudioSpeechRes
 /// <summary>The inputs of <c>fish_drama3/audio.speech</c>.</summary>
 public sealed class FishDrama3AudioSpeechInputs
 {
-    public List<GGenMedia> Audios { get; set; } = [];
-
     public List<GGenTake> PreviousTakes { get; set; } = [];
 
     public string Prompt { get; set; } = "";
 
-    public string? ReferenceText { get; set; }
+    public List<GGenReference> References { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
         if (PreviousTakes.Count > 0)
         {
             Json.List(w, "previousTakes", PreviousTakes, (w, x) => x.Write(w));
         }
         w.WriteString("prompt", Prompt);
-        if (ReferenceText != null)
+        if (References.Count > 0)
         {
-            w.WriteString("referenceText", ReferenceText);
+            Json.List(w, "references", References, (w, x) => x.Write(w));
         }
         w.WriteEndObject();
     }
 
     internal static FishDrama3AudioSpeechInputs Read(JsonElement e) => new()
     {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
         PreviousTakes = Json.List(e, "previousTakes", GGenTake.Read),
         Prompt = Json.String(e, "prompt"),
-        ReferenceText = Json.OptString(e, "referenceText"),
+        References = Json.List(e, "references", GGenReference.Read),
     };
 }
 

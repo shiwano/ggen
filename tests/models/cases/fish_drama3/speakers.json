@@ -1,0 +1,30 @@
+{
+  "kind": "fish_drama3/audio.speech",
+  "inputs": {
+    "prompt": "<|speaker:1|> ええ、聞きました。本当によかったですね。",
+    "references": [
+      {
+        "audio": {
+          "upload": "sha256:d7704cda0253e2445b853fb1f6df6e546317d4d6d0a2fc67d232b56681f979b0"
+        },
+        "text": "Good morning."
+      },
+      {
+        "audio": {
+          "upload": "sha256:0f464b7506ca09f9b06068b8dc78cf52a2ec4fff78bb585cfd3c26c5b87b09c7"
+        }
+      }
+    ],
+    "previousTakes": [
+      {
+        "text": "<|speaker:0|> Good morning.",
+        "audio": {
+          "upload": "sha256:d7704cda0253e2445b853fb1f6df6e546317d4d6d0a2fc67d232b56681f979b0"
+        }
+      }
+    ]
+  },
+  "params": {
+    "seed": 123
+  }
+}

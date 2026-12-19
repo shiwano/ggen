@@ -15,17 +15,16 @@ Model: https://huggingface.co/fishaudio/drama-3
 
 ### Inputs
 
-| Name            | Type      | Required | Default | Constraints | Description                                                                         |
-| --------------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------- |
-| `audios`        | `audio[]` |          |         | 0–1 items   |                                                                                     |
-| `previousTakes` | `take[]`  |          | `[]`    | ≤ 3 items   | Earlier takes the speech continues, oldest first. Each `text` is the take's prompt. |
-| `prompt`        | `string`  | yes      |         |             |                                                                                     |
-| `referenceText` | `string`  |          |         |             |                                                                                     |
+| Name            | Type          | Required | Default | Constraints | Description                                                                                   |
+| --------------- | ------------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------- |
+| `previousTakes` | `take[]`      |          | `[]`    |             | Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.           |
+| `prompt`        | `string`      | yes      |         |             | `<\|speaker:i\|>` switches to the voice of `references[i]`; text before any tag is speaker 0. |
+| `references`    | `reference[]` |          | `[]`    | ≤ 16 items  | Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.     |
 
 ### Params
 
-| Name                | Type      | Required | Default | Constraints  | Description                                                                |
-| ------------------- | --------- | -------- | ------- | ------------ | -------------------------------------------------------------------------- |
-| `maxFrames`         | `integer` |          | `0`     | 0–8192       | Maximum acoustic frames per text chunk. 0 sizes the limit from the prompt. |
-| `seed`              | `integer` |          |         | 0–4294967295 |                                                                            |
-| `shortenLongPauses` | `boolean` |          | `true`  |              |                                                                            |
+| Name                | Type      | Required | Default | Constraints  | Description                                                                                                       |
+| ------------------- | --------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `maxFrames`         | `integer` |          | `0`     | 0–8192       | Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt. |
+| `seed`              | `integer` |          |         | 0–4294967295 |                                                                                                                   |
+| `shortenLongPauses` | `boolean` |          | `true`  |              |                                                                                                                   |

@@ -30,24 +30,20 @@
   },
   "inputs": {
     "prompt": {
+      "description": "`<|speaker:i|>` switches to the voice of `references[i]`; text before any tag is speaker 0.",
       "type": "string",
       "required": true
     },
-    "audios": {
-      "type": "audio[]",
-      "required": false,
-      "minItems": 0,
-      "maxItems": 1
-    },
-    "referenceText": {
-      "type": "string",
-      "required": false
+    "references": {
+      "description": "Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.",
+      "type": "reference[]",
+      "default": [],
+      "maxItems": 16
     },
     "previousTakes": {
       "description": "Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.",
       "type": "take[]",
-      "default": [],
-      "maxItems": 3
+      "default": []
     }
   },
   "params": {
@@ -58,7 +54,7 @@
       "max": 4294967295
     },
     "maxFrames": {
-      "description": "Maximum acoustic frames per text chunk. 0 sizes the limit from the prompt.",
+      "description": "Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt.",
       "type": "integer",
       "default": 0,
       "min": 0,

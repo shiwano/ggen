@@ -44,14 +44,35 @@ pub(crate) fn prepare(
     backend: &str,
     active: &mut dyn FnMut() -> bool,
 ) -> Result<(), Error> {
-    let family = request["family"].as_str().unwrap_or("");
+    let family = request["family"].as_str().unwrap_or("").to_owned();
+    let family = family.as_str();
     if let Some(asr) = crate::operations::rules::prepare_component(family)
         .and_then(|component| paths.get(component))
     {
-        let file = request["inputs"]["audios"][0]
-            .as_str()
-            .ok_or_else(|| Error::internal("missing reference audio"))?;
-        request["inputs"]["referenceText"] = sound::transcribe(asr, backend, file, active)?.into();
+        let inputs = &mut request["inputs"];
+        let (slots, key): (Vec<&mut Value>, _) = if family == "fish_drama3" {
+            let references = inputs["references"].as_array_mut().into_iter().flatten();
+            (
+                references.filter(|r| r.get("text").is_none()).collect(),
+                "text",
+            )
+        } else {
+            (vec![inputs], "referenceText")
+        };
+        let files = slots
+            .iter()
+            .map(|slot| {
+                slot["audio"]
+                    .as_str()
+                    .or(slot["audios"][0].as_str())
+                    .map(str::to_owned)
+                    .ok_or_else(|| Error::internal("missing reference audio"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let texts = sound::transcribe(asr, backend, &files, active)?;
+        for (slot, text) in slots.into_iter().zip(texts) {
+            slot[key] = text.into();
+        }
         if !active() {
             return Err(Error::cancelled());
         }

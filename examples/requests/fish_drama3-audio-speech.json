@@ -2,6 +2,14 @@
   "kind": "fish_drama3/audio.speech",
   "inputs": {
     "prompt": "How are you today?",
+    "references": [
+      {
+        "audio": {
+          "upload": "sha256:d7704cda0253e2445b853fb1f6df6e546317d4d6d0a2fc67d232b56681f979b0"
+        },
+        "text": "Good morning."
+      }
+    ],
     "previousTakes": [
       {
         "text": "Good morning.",

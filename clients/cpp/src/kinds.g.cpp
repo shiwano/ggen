@@ -13,7 +13,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"cohere_asr2/audio.transcribe", {"audios"}},
     {"fibo2/image.edit", {"images"}},
     {"fibo2/image.generate", {}},
-    {"fish_drama3/audio.speech", {"audios", "previousTakes"}},
+    {"fish_drama3/audio.speech", {"previousTakes", "references"}},
     {"flux3/image.edit", {"images"}},
     {"flux3/image.generate", {}},
     {"ideogram4/image.generate", {}},

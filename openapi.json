@@ -1284,28 +1284,26 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "audios": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 0,
-                "type": "array"
-              },
               "previousTakes": {
                 "default": [],
                 "description": "Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.",
                 "items": {
                   "$ref": "#/components/schemas/Take"
                 },
-                "maxItems": 3,
                 "type": "array"
               },
               "prompt": {
+                "description": "`<|speaker:i|>` switches to the voice of `references[i]`; text before any tag is speaker 0.",
                 "type": "string"
               },
-              "referenceText": {
-                "type": "string"
+              "references": {
+                "default": [],
+                "description": "Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.",
+                "items": {
+                  "$ref": "#/components/schemas/Reference"
+                },
+                "maxItems": 16,
+                "type": "array"
               }
             },
             "required": [
@@ -1324,7 +1322,7 @@
             "properties": {
               "maxFrames": {
                 "default": 0,
-                "description": "Maximum acoustic frames per text chunk. 0 sizes the limit from the prompt.",
+                "description": "Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt.",
                 "maximum": 8192,
                 "minimum": 0,
                 "type": "integer"
@@ -1351,8 +1349,8 @@
         ],
         "type": "object",
         "x-media-inputs": [
-          "audios",
-          "previousTakes"
+          "previousTakes",
+          "references"
         ],
         "x-outputs": {
           "audio": {
@@ -5031,6 +5029,23 @@
             "type": "image"
           }
         }
+      },
+      "Reference": {
+        "additionalProperties": false,
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "text": {
+            "description": "What `audio` says, without speaker tags.",
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audio"
+        ],
+        "type": "object"
       },
       "RelayVsrVideoUpscaleRequest": {
         "additionalProperties": false,

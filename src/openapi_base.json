@@ -1644,6 +1644,23 @@
           }
         }
       },
+      "Reference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "audio"
+        ],
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "What `audio` says, without speaker tags."
+          }
+        }
+      },
       "Component": {
         "type": "object",
         "properties": {

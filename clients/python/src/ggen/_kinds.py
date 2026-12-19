@@ -48,6 +48,11 @@ class Take(TypedDict):
     audio: Media
 
 
+class Reference(TypedDict):
+    audio: Media
+    text: NotRequired[str]
+
+
 class Lora(TypedDict):
     file: str
     sha256: NotRequired[str]
@@ -117,7 +122,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "cohere_asr2/audio.transcribe": ("audios",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
-    "fish_drama3/audio.speech": ("audios", "previousTakes",),
+    "fish_drama3/audio.speech": ("previousTakes", "references",),
     "flux3/image.edit": ("images",),
     "flux3/image.generate": (),
     "ideogram4/image.generate": (),
@@ -426,10 +431,9 @@ class Fibo2ImageGenerateResult(Result):
 class FishDrama3AudioSpeechInputs(TypedDict):
     """The inputs of "fish_drama3/audio.speech"."""
 
-    audios: NotRequired[list[Media]]
     previousTakes: NotRequired[list[Take]]
     prompt: str
-    referenceText: NotRequired[str]
+    references: NotRequired[list[Reference]]
 
 
 class FishDrama3AudioSpeechParams(TypedDict, total=False):
@@ -2534,6 +2538,7 @@ __all__ = [
     "QwenImage21ImageGenerateModel",
     "QwenImage21ImageGenerateParams",
     "QwenImage21ImageGenerateResult",
+    "Reference",
     "RelayVsrVideoUpscaleAudioResult",
     "RelayVsrVideoUpscaleComponents",
     "RelayVsrVideoUpscaleFrameResult",

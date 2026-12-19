@@ -95,23 +95,66 @@ fn ace_step_duration_is_at_least_one_second() {
 }
 
 #[test]
-fn drama_asr_is_resolved_only_for_untranscribed_audio() {
+fn drama_asr_is_resolved_only_for_untranscribed_references() {
     let mut request: Value = serde_json::from_str(include_str!(
         "../examples/requests/fish_drama3-audio-speech.json"
     ))
     .unwrap();
     let normalize = |request: &Value| validate(request, &[]).unwrap();
     assert!(normalize(&request)["components"]["asr"].is_null());
-    request["inputs"]["audios"] = json!([{"upload": "voice"}]);
-    for text in [None, Some(""), Some(" \t ")] {
-        if let Some(text) = text {
-            request["inputs"]["referenceText"] = json!(text);
-        }
-        assert!(normalize(&request)["components"]["asr"]["url"].is_string());
-    }
-    request["inputs"]["referenceText"] = json!("Good morning.");
+    request["inputs"]["references"] = json!([
+        {"audio": {"upload": "a"}, "text": "Good morning."},
+        {"audio": {"upload": "b"}},
+    ]);
+    assert!(normalize(&request)["components"]["asr"]["url"].is_string());
+    request["inputs"]["references"][1]["text"] = json!("Good evening.");
     request["components"]["asr"] = json!({"file":"unavailable.gguf"});
     assert!(normalize(&request)["components"]["asr"].is_null());
+}
+
+#[test]
+fn drama_speaker_tags_need_a_reference() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/fish_drama3-audio-speech.json"
+    ))
+    .unwrap();
+    let field = |request: &Value| validate(request, &[]).err().and_then(|e| e.field);
+    let reference = |text: Option<&str>| match text {
+        Some(text) => json!({"audio": {"upload": "a"}, "text": text}),
+        None => json!({"audio": {"upload": "a"}}),
+    };
+    request["inputs"]["prompt"] = json!("<|speaker:0|> Hi.");
+    assert_eq!(field(&request), None);
+    request["inputs"]["prompt"] = json!("<|speaker:0|> Hi. <|speaker:1|> Hello.");
+    assert_eq!(field(&request).as_deref(), Some("inputs.prompt"));
+    request["inputs"]["references"] = json!([reference(None), reference(None)]);
+    assert_eq!(field(&request), None);
+    for prompt in [
+        "<|speaker:2|> Hi.",
+        "<|speaker:01|> Hi.",
+        "<|speaker|> Hi.",
+        "<|speaker:1 Hi.",
+    ] {
+        request["inputs"]["prompt"] = json!(prompt);
+        assert_eq!(
+            field(&request).as_deref(),
+            Some("inputs.prompt"),
+            "{prompt}"
+        );
+    }
+    request["inputs"]["prompt"] = json!("Hi.");
+    request["inputs"]["previousTakes"][0]["text"] = json!("<|speaker:2|> Good morning.");
+    assert_eq!(
+        field(&request).as_deref(),
+        Some("inputs.previousTakes[0].text")
+    );
+    request["inputs"]["previousTakes"][0]["text"] = json!("<|speaker:1|> Good morning.");
+    assert_eq!(field(&request), None);
+    request["inputs"]["references"][1] = reference(Some("<|speaker:1|> Hello."));
+    assert_eq!(
+        field(&request).as_deref(),
+        Some("inputs.references[1].text")
+    );
 }
 
 #[test]
@@ -355,6 +398,23 @@ fn request_schemas_agree_with_validation() {
                             "frames with an unknown key",
                             json!([{"fps": 24, "frames": [upload], "unknown": 1}]),
                         );
+                    }
+                    Some("reference[]") => {
+                        let audio = json!({"upload": format!("sha256:{}", "0".repeat(64))});
+                        set("wrong type", json!("invalid"));
+                        set("without text", json!([{"audio": audio}]));
+                        set("blank text", json!([{"text": " ", "audio": audio}]));
+                        set("text without audio", json!([{"text": "a"}]));
+                        set(
+                            "reference with an unknown key",
+                            json!([{"audio": audio, "unknown": 1}]),
+                        );
+                        if let Some(max) = field["maxItems"].as_u64() {
+                            set(
+                                "above maxItems",
+                                json!(vec![json!({"audio": audio}); max as usize + 1]),
+                            );
+                        }
                     }
                     Some("take[]") => {
                         let audio = json!({"upload": format!("sha256:{}", "0".repeat(64))});

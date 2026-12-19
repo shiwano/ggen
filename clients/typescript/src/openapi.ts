@@ -765,14 +765,18 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                audios?: components["schemas"]["MediaRef"][];
                 /**
                  * @description Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.
                  * @default []
                  */
                 previousTakes?: components["schemas"]["Take"][];
+                /** @description `<|speaker:i|>` switches to the voice of `references[i]`; text before any tag is speaker 0. */
                 prompt: string;
-                referenceText?: string;
+                /**
+                 * @description Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.
+                 * @default []
+                 */
+                references?: components["schemas"]["Reference"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -781,7 +785,7 @@ export interface components {
             kind: "fish_drama3/audio.speech";
             params: {
                 /**
-                 * @description Maximum acoustic frames per text chunk. 0 sizes the limit from the prompt.
+                 * @description Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt.
                  * @default 0
                  */
                 maxFrames?: number;
@@ -2275,6 +2279,11 @@ export interface components {
                 /** @default 40 */
                 steps?: number;
             };
+        };
+        Reference: {
+            audio: components["schemas"]["MediaRef"];
+            /** @description What `audio` says, without speaker tags. */
+            text?: string;
         };
         RelayVsrVideoUpscaleRequest: {
             components?: {
