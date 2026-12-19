@@ -3,7 +3,7 @@
 	url = https://github.com/leejet/stable-diffusion.cpp.git
 [submodule "engines/audio.cpp"]
 	path = engines/audio.cpp
-	url = https://github.com/0xShug0/audio.cpp.git
+	url = https://github.com/shiwano/audio.cpp.git
 [submodule "thirdparty/libvpx"]
 	path = thirdparty/libvpx
 	url = https://github.com/webmproject/libvpx.git
