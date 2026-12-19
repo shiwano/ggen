@@ -266,6 +266,17 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").unwrap() == "macos" {
         println!("cargo:rustc-link-arg-bin=ggen=-Wl,-rpath,@executable_path/../lib");
     }
+    if env::var("CARGO_CFG_TARGET_ENV").unwrap() == "msvc" {
+        let manifest = Path::new("src/windows/ggen.manifest")
+            .canonicalize()
+            .unwrap();
+        println!("cargo:rerun-if-changed={}", manifest.display());
+        println!("cargo:rustc-link-arg-bin=ggen=/MANIFEST:EMBED");
+        println!(
+            "cargo:rustc-link-arg-bin=ggen=/MANIFESTINPUT:{}",
+            manifest.display()
+        );
+    }
     let root = target.join("engines").join(backend);
     fs::create_dir_all(&root).unwrap();
     let lock = fs::File::create(root.join(".lock")).unwrap();
