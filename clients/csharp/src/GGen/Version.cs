@@ -5,7 +5,7 @@ namespace GGen;
 public static class GGenVersion
 {
     /// <summary>The version of the ggen server this package runs.</summary>
-    public const string Server = "0.4.0";
+    public const string Server = "0.5.0";
 
     /// <summary>The version of this package.</summary>
     public static string Package { get; } =
