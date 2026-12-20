@@ -547,6 +547,8 @@ jobs:
             skip: --skip-tag;server;--skip-tag;posix
           - os: macos-15
             skip: --skip-tag;server
+          - os: ubuntu-24.04-arm
+            skip: --skip-tag;server
     runs-on: ${{ matrix.os }}
     defaults:
       run:

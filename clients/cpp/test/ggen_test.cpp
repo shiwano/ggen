@@ -454,7 +454,7 @@ TEST("a stop request ends a binary that hangs while it is checked", "posix") {
   CHECK(::kill(pid, 0) != 0);
 }
 
-TEST("a save across file systems that fails keeps the output", "posix") {
+TEST("a save across file systems that fails keeps the output", "server", "posix") {
   fs::path shm = "/dev/shm";
   if (!fs::is_directory(shm)) SKIP("no /dev/shm");
   support::Fake fake;
