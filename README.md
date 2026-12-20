@@ -412,7 +412,7 @@ Pull requests adding other apps and tools that use ggen are welcome.
 
 ggen runs these engines behind one job queue:
 
-- [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) at [`master-1254-25168e5`](https://github.com/leejet/stable-diffusion.cpp/tree/25168e5e7ed004ebe3de90a877b0b1bd98217a91)
+- [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) at [`master-1266-da36a8e`](https://github.com/leejet/stable-diffusion.cpp/tree/da36a8e152bca4e6fcf10a9c11af5445082b1067)
 - [audio.cpp](https://github.com/0xShug0/audio.cpp) at [`24948a5b651f`](https://github.com/0xShug0/audio.cpp/tree/24948a5b651faccb23fa21a42442ab30fa388f87)
 
 ## Development
