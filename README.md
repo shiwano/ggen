@@ -1,5 +1,8 @@
 # ggen
 
+[![Tag](https://img.shields.io/github/v/tag/shiwano/ggen?filter=v*)](https://github.com/shiwano/ggen/releases)
+[![Build Status](https://github.com/shiwano/ggen/actions/workflows/ci.yml/badge.svg)](https://github.com/shiwano/ggen/actions/workflows/ci.yml)
+
 Image, video, and audio generation as a library for many languages. No Python required.
 
 ```ts
