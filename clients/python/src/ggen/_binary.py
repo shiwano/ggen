@@ -35,7 +35,7 @@ DOWNLOAD_INTERVAL = 0.25
 SHA256 = re.compile(r"\A[0-9a-fA-F]{64}\Z")
 
 Manifest = dict[str, Any]
-Platform = Literal["linux-x86_64", "windows-x86_64", "darwin-arm64"]
+Platform = Literal["linux-x86_64", "linux-arm64", "windows-x86_64", "darwin-arm64"]
 
 
 @dataclass(frozen=True)

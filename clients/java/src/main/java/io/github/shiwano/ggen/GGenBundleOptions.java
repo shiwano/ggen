@@ -35,8 +35,8 @@ public final class GGenBundleOptions {
   }
 
   /**
-   * Sets the platform of the binaries: {@code linux-x86_64}, {@code windows-x86_64} or {@code
-   * darwin-arm64}. The default is this machine's.
+   * Sets the platform of the binaries: {@code linux-x86_64}, {@code linux-arm64}, {@code
+   * windows-x86_64} or {@code darwin-arm64}. The default is this machine's.
    */
   public GGenBundleOptions platform(String platform) {
     this.platform = platform;

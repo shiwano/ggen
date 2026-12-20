@@ -93,7 +93,7 @@ public sealed class GGenBundleOptions
     /// <summary>The models whose weights go to <see cref="ModelDirs"/>. A kind string converts to one.</summary>
     public IList<GGenModel> Models { get; set; } = new List<GGenModel>();
 
-    /// <summary>The platform of the binaries: <c>linux-x86_64</c>, <c>windows-x86_64</c> or <c>darwin-arm64</c>. <c>null</c> is this machine's.</summary>
+    /// <summary>The platform of the binaries: <c>linux-x86_64</c>, <c>linux-arm64</c>, <c>windows-x86_64</c> or <c>darwin-arm64</c>. <c>null</c> is this machine's.</summary>
     public string? Platform { get; set; }
 
     /// <summary>The backends whose binaries go to <c>&lt;BinaryDir&gt;/&lt;GGenVersion.Server&gt;</c>, given with it.</summary>

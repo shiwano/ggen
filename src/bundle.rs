@@ -16,7 +16,12 @@ pub fn default_manifest() -> String {
 
 /** The SHA-256 of the archive a `<platform>-<backend>` directory was extracted from. */
 pub const ARCHIVE_DIGEST: &str = ".archive-sha256";
-pub const PLATFORMS: [&str; 3] = ["linux-x86_64", "windows-x86_64", "darwin-arm64"];
+pub const PLATFORMS: [&str; 4] = [
+    "linux-x86_64",
+    "linux-arm64",
+    "windows-x86_64",
+    "darwin-arm64",
+];
 pub const BACKENDS: [&str; 5] = ["cpu", "cuda", "rocm", "vulkan", "metal"];
 
 pub fn platform() -> String {

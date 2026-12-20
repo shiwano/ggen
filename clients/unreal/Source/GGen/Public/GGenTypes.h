@@ -285,8 +285,8 @@ struct GGEN_API FGGenResult
 
 /**
  * What to ship with a game. Models are kinds whose default weights go to
- * ModelDir; Platform is linux-x86_64, windows-x86_64 or darwin-arm64,
- * defaulting to this machine's; the binaries of Backends go to
+ * ModelDir; Platform is linux-x86_64, linux-arm64, windows-x86_64 or
+ * darwin-arm64, defaulting to this machine's; the binaries of Backends go to
  * BinaryDir/<version>. BinaryDir and ModelDir default to the project's
  * GGen/bin and GGen/models. bVerify computes the SHA-256 of each weight
  * already in ModelDir instead of trusting its record.

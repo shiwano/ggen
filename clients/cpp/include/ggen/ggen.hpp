@@ -352,11 +352,11 @@ struct Model {
 
 // What to ship with an app. `models` have their weights fetched to `model_dirs`, which default to
 // the binary's default. With `binary_dir`, the binaries of `backends` for `platform`,
-// `linux-x86_64`, `windows-x86_64` or `darwin-arm64`, defaulting to this machine's, go to
-// `<binary_dir>/<server_version>`; the two come together. `hf_token` is passed to the process as
-// `HF_TOKEN`, and `civitai_token` as `CIVITAI_TOKEN`. `on_progress` receives the progress of each
-// fetch with its kind. A stop request on `stop_token` stops the bundle. `verify` computes the
-// SHA-256 of each weight already in `model_dirs` instead of trusting its record.
+// `linux-x86_64`, `linux-arm64`, `windows-x86_64` or `darwin-arm64`, defaulting to this
+// machine's, go to `<binary_dir>/<server_version>`; the two come together. `hf_token` is passed to
+// the process as `HF_TOKEN`, and `civitai_token` as `CIVITAI_TOKEN`. `on_progress` receives the
+// progress of each fetch with its kind. A stop request on `stop_token` stops the bundle. `verify`
+// computes the SHA-256 of each weight already in `model_dirs` instead of trusting its record.
 struct BundleOptions {
   std::vector<Model> models{};
   std::string platform{};

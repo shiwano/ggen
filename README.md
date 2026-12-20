@@ -53,7 +53,7 @@ await image.save("teapot.png");
 | Metal   | Apple silicon                                               | —                                                                                                 |
 | CPU     | —                                                           | —                                                                                                 |
 
-ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU) and macOS arm64 (Metal). It picks the first of CUDA, ROCm, Vulkan and CPU that the machine can run; the `backend` and `device` options can choose another.
+ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU), Linux arm64 (CUDA, CPU) and macOS arm64 (Metal). It picks the first of CUDA, ROCm, Vulkan and CPU that the machine can run; the `backend` and `device` options can choose another.
 
 ### Rented GPUs
 

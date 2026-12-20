@@ -232,7 +232,7 @@ final class GGen
      * `binaryDir` and `backends` are given together.
      *
      * @param list<Model>                             $models
-     * @param string|null                             $platform   `linux-x86_64`, `windows-x86_64` or `darwin-arm64`;
+     * @param string|null                             $platform   `linux-x86_64`, `linux-arm64`, `windows-x86_64` or `darwin-arm64`;
      *                                                            defaults to this machine's
      * @param list<string>                            $backends
      * @param string|list<string>|null                $modelDir   defaults to the binary's default, `~/.cache/ggen/models`

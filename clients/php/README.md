@@ -16,7 +16,7 @@ $result['image']->save('teapot.png');
 $ggen->close();
 ```
 
-It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal), with PHP 8.3 or later and the `openssl` and `zlib` extensions.
+It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Linux arm64 (CUDA, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal), with PHP 8.3 or later and the `openssl` and `zlib` extensions.
 
 `generate` blocks until the job ends. A `GGen\Cancellation` passed as `cancellation` cancels the job when its `cancel()` is called, from `onProgress` or a signal handler, and the job throws `GGen\GGenException` with the `errorCode` `CANCELLED`.
 

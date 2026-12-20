@@ -389,6 +389,7 @@ async fn run_step(
         if let Some(name) = spec["platform"].as_str() {
             let platform = [
                 Platform::LinuxX86_64,
+                Platform::LinuxArm64,
                 Platform::WindowsX86_64,
                 Platform::DarwinArm64,
             ]

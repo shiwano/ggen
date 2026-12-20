@@ -1088,7 +1088,7 @@ def bundle(
     to `model_dir`, with the CPU binary of this machine, Metal's on macOS arm64.
 
     - `models`: kinds, or `{"kind", "components"}` dicts whose components replace the defaults.
-    - `platform`: `linux-x86_64`, `windows-x86_64` or `darwin-arm64`. Defaults to this machine's.
+    - `platform`: `linux-x86_64`, `linux-arm64`, `windows-x86_64` or `darwin-arm64`. Defaults to this machine's.
     - `backends`, `binary_dir`: given together, or neither.
     - `model_dir`: a path or a list of paths. Defaults to the binary's default, `~/.cache/ggen/models`.
     - `hf_token`: passed to the process as `HF_TOKEN`.

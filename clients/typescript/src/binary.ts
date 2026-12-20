@@ -22,7 +22,7 @@ import { SERVER_VERSION } from "./version.ts";
 import { extractZip } from "./zip.ts";
 
 export type GGenBackend = "cpu" | "cuda" | "rocm" | "vulkan" | "metal";
-export type GGenPlatform = "linux-x86_64" | "windows-x86_64" | "darwin-arm64";
+export type GGenPlatform = "linux-x86_64" | "linux-arm64" | "windows-x86_64" | "darwin-arm64";
 
 interface ManifestEntry {
   url: string;

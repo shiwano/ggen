@@ -6,7 +6,7 @@
 
   outputs = { self, nixpkgs, nixpkgs-go }:
     let
-      systems = [ "x86_64-linux" "aarch64-darwin" ];
+      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
       each = nixpkgs.lib.genAttrs systems;
       packages = each (system:
         let
@@ -41,7 +41,7 @@
                 ++ lib.optionals cuda [ pkgs.cudaPackages.cudatoolkit ]
                 ++ lib.optionals vulkan [ pkgs.vulkan-headers pkgs.vulkan-loader ]
                 ++ lib.optionals rocm (with pkgs.rocmPackages; [ hipblas rocblas hipcub rocprim rocm-device-libs rocm-comgr rocm-runtime ]);
-              env = lib.optionalAttrs cuda { CUDAARCHS = "120"; };
+              env = lib.optionalAttrs cuda { CUDAARCHS = if pkgs.stdenv.hostPlatform.isAarch64 then "121" else "120"; };
               dontUseCmakeConfigure = true;
               preBuild = lib.optionalString cuda ''
                 export CMAKE_BUILD_PARALLEL_LEVEL="''${CMAKE_BUILD_PARALLEL_LEVEL:-$NIX_BUILD_CORES}"
@@ -64,12 +64,15 @@
                 patchelf --set-rpath "$out/lib:$runtime" "$server"
               '';
             };
-          backends = if pkgs.stdenv.isDarwin then [ "metal" ] else [ "cpu" "cuda" "rocm" "vulkan" ];
+          backends = if pkgs.stdenv.isDarwin then [ "metal" ]
+            else if pkgs.stdenv.hostPlatform.isAarch64 then [ "cpu" "cuda" ]
+            else [ "cpu" "cuda" "rocm" "vulkan" ];
           variants = lib.genAttrs backends build;
         in variants // { default = if pkgs.stdenv.isDarwin then variants.metal else variants.cpu; });
     in {
       inherit packages;
       checks.x86_64-linux.cpu = packages.x86_64-linux.cpu;
+      checks.aarch64-linux.cpu = packages.aarch64-linux.cpu;
       checks.aarch64-darwin.metal = packages.aarch64-darwin.metal;
       devShells = each (system:
         let
@@ -79,6 +82,7 @@
               version = "0.4.0";
               dist = {
                 x86_64-linux = { suffix = "linux-amd64"; sha256 = "f9da98f2a6e9e0ae77deadf9a2319a8a86bb002b541cc3203b247cc59fb04842"; };
+                aarch64-linux = { suffix = "linux-arm64"; sha256 = "7de0e440274688b8ddcbb6f44ce686aaebbe17a54a3052ebc11d4bae9f641fa2"; };
                 aarch64-darwin = { suffix = "darwin-arm64"; sha256 = "5934d40f8cc78ed3e9be15ba43fc82c2432cbf3aa088107f923878df07099bec"; };
               }.${system};
             in pkgs.stdenvNoCC.mkDerivation {

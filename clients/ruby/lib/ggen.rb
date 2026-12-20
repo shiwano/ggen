@@ -173,7 +173,7 @@ class GGen
     # The block receives each kind with its `GGen::Progress`.
     #
     # - `models`: kinds, or `{ kind:, components: }` hashes, fetched in order as `fetch` does.
-    # - `platform`: `linux-x86_64`, `windows-x86_64` or `darwin-arm64`. Defaults to this machine's.
+    # - `platform`: `linux-x86_64`, `linux-arm64`, `windows-x86_64` or `darwin-arm64`. Defaults to this machine's.
     # - `backends`, `binary_dir`: given together.
     # - `model_dir`: a path or an array of paths. Defaults to the binary's default.
     # - `hf_token`: passed to the process as `HF_TOKEN`.

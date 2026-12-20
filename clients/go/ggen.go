@@ -422,8 +422,8 @@ type BundleOptions struct {
 	// Models are the kinds, each with the components that replace its defaults, whose weights go to
 	// ModelDirs.
 	Models []Model
-	// Platform is the platform of the binaries: linux-x86_64, windows-x86_64 or darwin-arm64. The
-	// default is this machine's.
+	// Platform is the platform of the binaries: linux-x86_64, linux-arm64, windows-x86_64 or
+	// darwin-arm64. The default is this machine's.
 	Platform string
 	// Backends are the backends whose binaries go to <BinaryDir>/<ServerVersion>, given with it.
 	Backends  []string

@@ -55,7 +55,7 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
 
 `ToSoundWave` reads WAV, the default of audio operations; the `GGen Generate Audio` node asks for it. A video is WebM with VP8 and Vorbis, which a media player plugin that decodes it, such as WebM Media Player, plays.
 
-It runs in the editor and in packaged games on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal). macOS needs Xcode 16 or later.
+It runs in the editor and in packaged games on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal), and in packaged games on Linux arm64 (CUDA, CPU). macOS needs Xcode 16 or later.
 
 ## Ship with a game
 

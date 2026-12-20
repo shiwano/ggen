@@ -21,7 +21,8 @@ public class GGen : ModuleRules
         PrivateIncludePaths.Add(Path.Combine(Client, "include"));
         PrivateIncludePaths.Add(Path.Combine(Client, "third_party"));
 
-        if (Target.Platform == UnrealTargetPlatform.Mac || Target.Platform == UnrealTargetPlatform.Linux)
+        if (Target.Platform == UnrealTargetPlatform.Mac || Target.Platform == UnrealTargetPlatform.Linux
+            || Target.Platform == UnrealTargetPlatform.LinuxArm64)
         {
             // libc++ before LLVM 20, Apple's included, puts std::stop_token behind this.
             PrivateDefinitions.Add("_LIBCPP_ENABLE_EXPERIMENTAL=1");
@@ -71,6 +72,10 @@ public class GGen : ModuleRules
         else if (Target.Platform == UnrealTargetPlatform.Linux)
         {
             Platform = "linux-x86_64";
+        }
+        else if (Target.Platform == UnrealTargetPlatform.LinuxArm64)
+        {
+            Platform = "linux-arm64";
         }
         else if (Target.Platform == UnrealTargetPlatform.Mac)
         {

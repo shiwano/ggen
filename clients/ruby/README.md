@@ -16,7 +16,7 @@ GGen.open do |ggen|
 end
 ```
 
-It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal).
+It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Linux arm64 (CUDA, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal).
 
 A session belongs to the process that opened it; in a forked child it raises `GGen::Error` with the code `PROCESS_EXITED`. Under a server that forks workers, such as Puma in cluster mode, open one in each worker:
 

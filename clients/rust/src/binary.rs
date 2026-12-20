@@ -79,6 +79,7 @@ impl FromStr for Backend {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Platform {
     LinuxX86_64,
+    LinuxArm64,
     WindowsX86_64,
     DarwinArm64,
 }
@@ -87,6 +88,7 @@ impl Platform {
     pub fn as_str(self) -> &'static str {
         match self {
             Platform::LinuxX86_64 => "linux-x86_64",
+            Platform::LinuxArm64 => "linux-arm64",
             Platform::WindowsX86_64 => "windows-x86_64",
             Platform::DarwinArm64 => "darwin-arm64",
         }

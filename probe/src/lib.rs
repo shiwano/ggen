@@ -1,8 +1,14 @@
 use serde_json::{Value, json};
 use std::ffi::{CStr, c_char, c_int, c_uint, c_void};
 
+#[cfg(not(target_arch = "aarch64"))]
 const CUDA_VERSION: &str = include_str!("../cuda-version");
+#[cfg(not(target_arch = "aarch64"))]
 const CUDA_TARGETS: &str = include_str!("../cuda-targets");
+#[cfg(target_arch = "aarch64")]
+const CUDA_VERSION: &str = include_str!("../cuda-version-arm64");
+#[cfg(target_arch = "aarch64")]
+const CUDA_TARGETS: &str = include_str!("../cuda-targets-arm64");
 const CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR: c_int = 75;
 const CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR: c_int = 76;
 #[cfg(any(target_os = "linux", windows))]
