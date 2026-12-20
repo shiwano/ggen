@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import io
 import json
+import platform
 import subprocess
 import sys
 import tarfile
@@ -13,8 +14,13 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-# ubuntu:24.04, linux/amd64
-BASE = "index.docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486"
+# ubuntu:noble-20261120.1
+BASE = {
+    "amd64": "index.docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+    "arm64": "index.docker.io/library/ubuntu@sha256:0441d7a15b4d567b3e581c598cea45bd2f38cb2834c3b706550c8bebf075064f",
+}
+PLATFORM = {"amd64": "linux-x86_64", "arm64": "linux-arm64"}
+RUNNER = {"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
 REPOSITORY = "ghcr.io/shiwano/ggen"
 PREFIX = "opt/ggen"
 PATH = "/opt/ggen/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -36,24 +42,29 @@ def version():
         return tomllib.load(file)["package"]["version"]
 
 
-def archive_path(backend):
-    return Path("dist") / f"ggen-linux-x86_64-{backend}.zip"
+def host_arch():
+    machine = platform.machine().lower()
+    return {"x86_64": "amd64", "aarch64": "arm64"}.get(machine, machine)
 
 
-def image_path(backend):
-    return Path("dist") / f"ggen-linux-x86_64-{backend}.image.tar"
+def archive_path(backend, arch):
+    return Path("dist") / f"ggen-{PLATFORM[arch]}-{backend}.zip"
 
 
-def image_ref(backend):
-    return f"{REPOSITORY}:{version()}-{backend}"
+def image_path(backend, arch):
+    return Path("dist") / f"ggen-{PLATFORM[arch]}-{backend}.image.tar"
+
+
+def image_ref(backend, arch):
+    return f"{REPOSITORY}:{version()}-{backend}-{arch}"
 
 
 def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
-def fetch(backend):
-    archive = archive_path(backend)
+def fetch(backend, arch):
+    archive = archive_path(backend, arch)
     tag = f"v{version()}"
     head = git("rev-parse", "HEAD")
     tagged = subprocess.run(
@@ -109,7 +120,7 @@ def fetch(backend):
                 "download",
                 str(runs[0]["databaseId"]),
                 "--name",
-                f"ggen-ubuntu-24.04-{backend}",
+                f"ggen-{RUNNER[arch]}-{backend}",
                 "--dir",
                 str(archive.parent),
             ],
@@ -162,19 +173,19 @@ def layer(archive, licenses, license_file, out):
                 )
 
 
-def build(backend):
-    ref = image_ref(backend)
-    out = image_path(backend)
-    if not archive_path(backend).exists():
-        fetch(backend)
+def build(backend, arch):
+    ref = image_ref(backend, arch)
+    out = image_path(backend, arch)
+    if not archive_path(backend, arch).exists():
+        fetch(backend, arch)
     with tempfile.TemporaryDirectory() as temp:
         layer_tar = Path(temp) / "layer.tar"
-        layer(archive_path(backend), Path("licenses"), Path("LICENSE"), layer_tar)
+        layer(archive_path(backend, arch), Path("licenses"), Path("LICENSE"), layer_tar)
         env = {"PATH": PATH, "GGEN_MODEL_DIR": "/models", **BACKEND_ENV[backend]}
         command = [
             "crane",
             "mutate",
-            BASE,
+            BASE[arch],
             "--append",
             str(layer_tar),
             "--entrypoint",
@@ -199,8 +210,10 @@ def build(backend):
         subprocess.run(command, check=True)
 
 
-def load(container, backend):
-    subprocess.run([container, "load", "-i", str(image_path(backend))], check=True)
+def load(container, backend, arch):
+    subprocess.run(
+        [container, "load", "-i", str(image_path(backend, arch))], check=True
+    )
 
 
 def requirements(container, backend):
@@ -230,7 +243,7 @@ def health(port, key):
         return json.load(res)
 
 
-def check(container, backend):
+def check(container, backend, arch):
     key = "image-check"
     gpu = GPU[Path(container).name] if backend == "cuda" else []
     name = subprocess.check_output(
@@ -243,7 +256,7 @@ def check(container, backend):
             *gpu,
             "-e",
             f"GGEN_API_KEY={key}",
-            image_ref(backend),
+            image_ref(backend, arch),
         ],
         text=True,
     ).strip()
@@ -283,24 +296,26 @@ def check(container, backend):
 
 def clean(container):
     for backend in BACKEND_ENV:
-        image_path(backend).unlink(missing_ok=True)
-        ref = image_ref(backend)
-        loaded = (
-            subprocess.run(
-                [container, "image", "inspect", ref],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            ).returncode
-            == 0
-        )
-        if loaded:
-            subprocess.run([container, "rmi", ref], check=True)
+        for arch in BASE:
+            image_path(backend, arch).unlink(missing_ok=True)
+            ref = image_ref(backend, arch)
+            loaded = (
+                subprocess.run(
+                    [container, "image", "inspect", ref],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                ).returncode
+                == 0
+            )
+            if loaded:
+                subprocess.run([container, "rmi", ref], check=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["build", "load", "check", "clean"])
     parser.add_argument("--backend", choices=sorted(BACKEND_ENV))
+    parser.add_argument("--arch", choices=sorted(BASE), default=host_arch())
     parser.add_argument("--container", default="docker")
     args = parser.parse_args()
     if args.command == "clean":
@@ -308,10 +323,12 @@ def main():
     elif args.backend is None:
         parser.error("--backend is required")
     elif args.command == "build":
-        build(args.backend)
+        build(args.backend, args.arch)
     else:
         try:
-            (load if args.command == "load" else check)(args.container, args.backend)
+            (load if args.command == "load" else check)(
+                args.container, args.backend, args.arch
+            )
         except (subprocess.CalledProcessError, FileNotFoundError) as error:
             print(
                 "\n".join([str(error), *requirements(args.container, args.backend)]),

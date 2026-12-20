@@ -40,7 +40,7 @@ await image.save("teapot.png");
 | [Java](clients/java/README.md)             | `io.github.shiwano:ggen` from Maven Central                           | Java 21+                     |
 | [Unity](clients/unity/README.md)           | `io.github.shiwano.ggen.unity` from npm                               | Unity 6000.0+                |
 | [Unreal](clients/unreal/README.md)         | `GGen` plugin from the releases                                       | Unreal Engine 5.6+           |
-| [Docker](#docker)                          | `docker pull ghcr.io/shiwano/ggen:<version>-cuda`                     | x86_64                       |
+| [Docker](#docker)                          | `docker pull ghcr.io/shiwano/ggen:<version>-cuda`                     | x86_64, arm64                |
 | [Shell](#shell)                            | [Download a release](https://github.com/shiwano/ggen/releases/latest) | —                            |
 
 ## Hardware

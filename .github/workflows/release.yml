@@ -296,6 +296,14 @@ jobs:
         with:
           name: ggen-ubuntu-24.04-cuda
           path: dist
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-ubuntu-24.04-arm-cpu
+          path: dist
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-ubuntu-24.04-arm-cuda
+          path: dist
       - run: |
           archive="$RUNNER_TEMP/crane.tar.gz"
           curl -fsSL https://github.com/google/go-containerregistry/releases/download/v0.21.6/go-containerregistry_Linux_x86_64.tar.gz -o "$archive"
@@ -304,11 +312,30 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: |
           for backend in cpu cuda; do
-            python3 scripts/image.py build --backend "$backend"
+            for arch in amd64 arm64; do
+              python3 scripts/image.py build --backend "$backend" --arch "$arch"
+            done
           done
       - run: |
-          docker load -i dist/ggen-linux-x86_64-cpu.image.tar
-          python3 scripts/image.py check --backend cpu
+          python3 scripts/image.py load --backend cpu --arch amd64
+          python3 scripts/image.py check --backend cpu --arch amd64
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: image-linux-arm64-cpu
+          path: dist/ggen-linux-arm64-cpu.image.tar
+  image-arm64:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: image-linux-arm64-cpu
+          path: dist
+      - run: |
+          python3 scripts/image.py load --backend cpu --arch arm64
+          python3 scripts/image.py check --backend cpu --arch arm64
   probe:
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     needs: check
@@ -328,7 +355,7 @@ jobs:
           path: dist/*
   publish:
     if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
-    needs: [smoke, image, probe]
+    needs: [smoke, image, image-arm64, probe]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -438,6 +465,11 @@ jobs:
               echo "::notice::ghcr.io/shiwano/ggen:$tag is already pushed"
               continue
             fi
-            python3 scripts/image.py build --backend "$backend"
-            crane push "dist/ggen-linux-x86_64-$backend.image.tar" "ghcr.io/shiwano/ggen:$tag"
+            manifests=()
+            for arch in amd64:x86_64 arm64:arm64; do
+              python3 scripts/image.py build --backend "$backend" --arch "${arch%%:*}"
+              crane push "dist/ggen-linux-${arch#*:}-$backend.image.tar" "ghcr.io/shiwano/ggen:$tag-${arch%%:*}"
+              manifests+=(-m "ghcr.io/shiwano/ggen:$tag-${arch%%:*}")
+            done
+            crane index append "${manifests[@]}" -t "ghcr.io/shiwano/ggen:$tag"
           done

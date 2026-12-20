@@ -77,11 +77,11 @@ package:
 	python3 scripts/build_archive.py
 
 image:
-	python3 scripts/image.py build --backend $(BACKEND)
-	python3 scripts/image.py load --backend $(BACKEND) --container $(CONTAINER)
+	python3 scripts/image.py build --backend $(BACKEND) $(if $(ARCH),--arch $(ARCH))
+	python3 scripts/image.py load --backend $(BACKEND) $(if $(ARCH),--arch $(ARCH)) --container $(CONTAINER)
 
 image-check: image
-	python3 scripts/image.py check --backend $(BACKEND) --container $(CONTAINER)
+	python3 scripts/image.py check --backend $(BACKEND) $(if $(ARCH),--arch $(ARCH)) --container $(CONTAINER)
 
 image-clean:
 	python3 scripts/image.py clean --container $(CONTAINER)
