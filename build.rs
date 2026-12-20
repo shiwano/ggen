@@ -300,7 +300,7 @@ fn main() {
         "audiocpp",
         &[
             "-DAUDIOCPP_BUILD_C_API=ON",
-            "-DAUDIOCPP_VERSION=v0.9.8-mr3-acemusic-89-g37618a6a",
+            "-DAUDIOCPP_VERSION=v0.9.8-mr3-acemusic-90-g24948a5b",
             "-DENGINE_ENABLE_NATIVE_CPU=OFF",
             "-DENGINE_ENABLE_CPU_ALL_VARIANTS=OFF",
             "-DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF",
