@@ -1,0 +1,49 @@
+{
+  "family": "ben2",
+  "operation": "image.matte",
+  "homepage": "https://huggingface.co/PramaLLC/BEN2",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/ben2-gguf/ben2-base-f16.gguf",
+        "url": "https://huggingface.co/shiwano/ben2-gguf/resolve/main/ben2-base-f16.gguf",
+        "sha256": "61e7940d4a3ac9d1b8759c01ca41ce2f603de19a506ce88386b123be5e007308"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "inputSize": {
+      "type": "integer",
+      "default": 1024,
+      "min": 512,
+      "max": 1024,
+      "multipleOf": 512,
+      "description": "The edge of the square the image is resized to for the model."
+    },
+    "refineForeground": {
+      "type": "boolean",
+      "default": false,
+      "description": "Recomputes the foreground colors of `image`."
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    },
+    "mask": {
+      "type": "image"
+    }
+  }
+}

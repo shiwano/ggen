@@ -13,11 +13,17 @@ from pathlib import Path
 
 
 def install_blas_kernels(library, directory, component):
-    roots = [library.parent, library.parent.parent / "lib", library.parent.parent / "share"]
+    roots = [
+        library.parent,
+        library.parent.parent / "lib",
+        library.parent.parent / "share",
+    ]
     for root in roots:
         kernels = root / component / "library"
         if kernels.is_dir():
-            shutil.copytree(kernels, directory / component / "library", dirs_exist_ok=True)
+            shutil.copytree(
+                kernels, directory / component / "library", dirs_exist_ok=True
+            )
             if component == "rocblas":
                 for pack in (root.parent / ".kpack").glob("blas_lib_*.kpack"):
                     target = directory.parent / ".kpack" / pack.name
@@ -27,8 +33,17 @@ def install_blas_kernels(library, directory, component):
     raise FileNotFoundError(f"{component} kernel library for {library}")
 
 
-LINUX_SYSTEM = {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1",
-                "libgcc_s.so.1", "libstdc++.so.6", "libcuda.so.1", "libvulkan.so.1"}
+LINUX_SYSTEM = {
+    "libc.so.6",
+    "libm.so.6",
+    "libpthread.so.0",
+    "libdl.so.2",
+    "librt.so.1",
+    "libgcc_s.so.1",
+    "libstdc++.so.6",
+    "libcuda.so.1",
+    "libvulkan.so.1",
+}
 WINDOWS_DRIVERS = {"nvcuda.dll", "vulkan-1.dll", "amdhip64_7.dll"}
 VC_REDIST = re.compile(r"^(msvcp|vcruntime|vcomp|concrt|vccorlib|libomp)\d", re.I)
 
@@ -74,7 +89,9 @@ def install_macos(binary, libraries, directory):
         deps = subprocess.check_output(["otool", "-L", obj], text=True).splitlines()[1:]
         if obj != binary:
             deps = deps[1:]
-            subprocess.run(["install_name_tool", "-id", "@rpath/" + obj.name, obj], check=True)
+            subprocess.run(
+                ["install_name_tool", "-id", "@rpath/" + obj.name, obj], check=True
+            )
         for line in deps:
             dep = line.strip().split(" (", 1)[0]
             if dep.startswith(("/usr/lib/", "/System/Library/")):
@@ -85,14 +102,18 @@ def install_macos(binary, libraries, directory):
                 options = [Path(dep), Path("/opt/homebrew/opt/libomp/lib") / name]
                 source = next((f for f in options if f.is_file()), None)
                 if source is None and name.startswith("libaudiocpp."):
-                    source = next(f for f in libraries if f.name.startswith("libaudiocpp."))
+                    source = next(
+                        f for f in libraries if f.name.startswith("libaudiocpp.")
+                    )
                 if source is None:
                     raise FileNotFoundError(dep)
                 shutil.copy2(source, target)
                 target.chmod(0o755)
                 pending.append(target)
             prefix = "@executable_path/../lib/" if obj == binary else "@loader_path/"
-            subprocess.run(["install_name_tool", "-change", dep, prefix + name, obj], check=True)
+            subprocess.run(
+                ["install_name_tool", "-change", dep, prefix + name, obj], check=True
+            )
         subprocess.run(["codesign", "--force", "--sign", "-", obj], check=True)
 
 
@@ -105,7 +126,9 @@ def install_windows(binary, libraries, directory):
         if obj in visited:
             continue
         visited.add(obj)
-        deps = subprocess.check_output(["dumpbin", "/dependents", obj], text=True, errors="replace")
+        deps = subprocess.check_output(
+            ["dumpbin", "/dependents", obj], text=True, errors="replace"
+        )
         for name in re.findall(r"^\s+([\w.+-]+\.dll)\s*$", deps, re.I | re.M):
             if name.lower().startswith(("api-ms-win-", "ext-ms-win-")):
                 continue
@@ -134,48 +157,79 @@ def check_closure(root):
         env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
         for obj in [root / "bin" / "ggen", *sorted((root / "lib").glob("*.so*"))]:
             output = subprocess.check_output(["ldd", obj], text=True, env=env)
-            for name, path in re.findall(r"^\s*(\S+) => (.+?)(?: \(0x[0-9a-f]+\))?$", output, re.MULTILINE):
+            for name, path in re.findall(
+                r"^\s*(\S+) => (.+?)(?: \(0x[0-9a-f]+\))?$", output, re.MULTILINE
+            ):
                 if name in LINUX_SYSTEM or name.startswith("/"):
                     continue
                 if path == "not found" or not Path(path).resolve().is_relative_to(root):
                     problems.append(f"{obj.name}: {name} => {path}")
     elif platform.system() == "Darwin":
         for obj in [root / "bin" / "ggen", *sorted((root / "lib").glob("*.dylib"))]:
-            lines = subprocess.check_output(["otool", "-L", obj], text=True).splitlines()[1:]
+            lines = subprocess.check_output(
+                ["otool", "-L", obj], text=True
+            ).splitlines()[1:]
             for line in lines:
                 dep = line.strip().split(" (", 1)[0]
                 if dep.startswith(("/usr/lib/", "/System/Library/")):
                     continue
-                if not dep.startswith(("@rpath/", "@executable_path/", "@loader_path/")) or \
-                        not (root / "lib" / Path(dep).name).is_file():
+                if (
+                    not dep.startswith(
+                        ("@rpath/", "@executable_path/", "@loader_path/")
+                    )
+                    or not (root / "lib" / Path(dep).name).is_file()
+                ):
                     problems.append(f"{obj.name}: {dep}")
     elif os.name == "nt":
         bundled = {f.name.lower() for f in (root / "bin").iterdir()}
         system32 = Path(os.environ["SystemRoot"]) / "System32"
         for obj in sorted((root / "bin").glob("*.[de][lx][le]")):
-            deps = subprocess.check_output(["dumpbin", "/dependents", obj], text=True, errors="replace")
+            deps = subprocess.check_output(
+                ["dumpbin", "/dependents", obj], text=True, errors="replace"
+            )
             for name in re.findall(r"^\s+([\w.+-]+\.dll)\s*$", deps, re.I | re.M):
                 lower = name.lower()
-                if lower in bundled or lower in WINDOWS_DRIVERS or lower.startswith(("api-ms-win-", "ext-ms-win-")):
+                if (
+                    lower in bundled
+                    or lower in WINDOWS_DRIVERS
+                    or lower.startswith(("api-ms-win-", "ext-ms-win-"))
+                ):
                     continue
                 if VC_REDIST.match(lower) or not (system32 / name).is_file():
                     problems.append(f"{obj.name}: {name}")
     if problems:
-        raise RuntimeError("dependencies outside the archive:\n" + "\n".join(dict.fromkeys(problems)))
+        raise RuntimeError(
+            "dependencies outside the archive:\n" + "\n".join(dict.fromkeys(problems))
+        )
 
 
 def smoke(executable):
     check_closure(executable.parent.parent)
-    devices = json.loads(subprocess.check_output([str(executable.resolve()), "devices"], timeout=60))["devices"]
+    devices = json.loads(
+        subprocess.check_output([str(executable.resolve()), "devices"], timeout=60)
+    )["devices"]
     if not devices or devices[-1]["backend"] != "cpu":
         raise RuntimeError(f"unexpected devices: {devices}")
     with tempfile.TemporaryDirectory() as models:
-        proc = subprocess.Popen([str(executable.resolve()), "serve", "--model-dir", models, "--backend", "cpu",
-                                 "--exit-on-stdin-eof"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        proc = subprocess.Popen(
+            [
+                str(executable.resolve()),
+                "serve",
+                "--model-dir",
+                models,
+                "--backend",
+                "cpu",
+                "--exit-on-stdin-eof",
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+        )
         assert proc.stdin is not None and proc.stdout is not None
         try:
             event = json.loads(proc.stdout.readline())
-            with urllib.request.urlopen(f"http://127.0.0.1:{event['port']}/v1/health", timeout=15) as res:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{event['port']}/v1/health", timeout=15
+            ) as res:
                 health = json.load(res)
             if health["status"] != "ready" or health["loaded"] is not None:
                 raise RuntimeError(f"unexpected health: {health}")
@@ -190,11 +244,12 @@ def main():
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--sd-library", type=Path, required=True)
     parser.add_argument("--audio-library", type=Path, required=True)
+    parser.add_argument("--imaging-library", type=Path, required=True)
     parser.add_argument("--runtime", type=Path, action="append", default=[])
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--skip-smoke", action="store_true")
     args = parser.parse_args()
-    args.archive.parent.mkdir(parents=True,exist_ok=True)
+    args.archive.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.archive.parent) as tmp:
         root = Path(tmp) / "ggen"
         bin_dir = root / "bin"
@@ -204,13 +259,20 @@ def main():
         binary = bin_dir / args.binary.name
         shutil.copy2(args.binary, binary)
         libraries = []
-        for source in [args.sd_library, args.audio_library, *args.runtime]:
+        for source in [
+            args.sd_library,
+            args.audio_library,
+            args.imaging_library,
+            *args.runtime,
+        ]:
             target = lib_dir / source.name
             shutil.copy2(source, target)
             libraries.append(target)
         if platform.system() == "Linux":
             for source in libraries.copy():
-                soname = subprocess.check_output(["patchelf", "--print-soname", source], text=True).strip()
+                soname = subprocess.check_output(
+                    ["patchelf", "--print-soname", source], text=True
+                ).strip()
                 if soname and soname != source.name:
                     source.rename(lib_dir / soname)
                     libraries[libraries.index(source)] = lib_dir / soname
@@ -220,7 +282,9 @@ def main():
         elif os.name == "nt":
             install_windows(binary, libraries, lib_dir)
         candidate = Path(tmp) / args.archive.name
-        with zipfile.ZipFile(candidate, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
+        with zipfile.ZipFile(
+            candidate, "w", zipfile.ZIP_DEFLATED, compresslevel=4
+        ) as archive:
             for file in sorted(root.rglob("*")):
                 if file.is_file():
                     archive.write(file, file.relative_to(root))

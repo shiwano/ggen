@@ -13,13 +13,14 @@ import (
 
 // Result is the outputs of a job by name, and the request as run.
 type Result struct {
-	// Outputs holds an *Image, *Images, *Audio, *Video, *Transcript or *Beats by output name.
+	// Outputs holds an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics or
+	// *Embedding by output name.
 	Outputs map[string]Output
 	// Request is the request as run, with defaults and the seed filled in.
 	Request json.RawMessage
 }
 
-// Output is an *Image, *Images, *Audio, *Video, *Transcript or *Beats.
+// Output is an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics or *Embedding.
 type Output interface {
 	output()
 }
@@ -232,6 +233,54 @@ func (b *Beats) Read() (*BeatsContent, error) {
 	return &content, nil
 }
 
+// Raster is float32 values without a header, Channels per pixel, row by row from the top left. DType is
+// "float32", ByteOrder "little" and Layout "hwc".
+type Raster struct {
+	File
+	Width     int
+	Height    int
+	Channels  int
+	DType     string
+	ByteOrder string
+	Layout    string
+}
+
+// Intrinsics is a JSON file of an IntrinsicsContent.
+type Intrinsics struct {
+	File
+}
+
+// Read reads and parses the file.
+func (i *Intrinsics) Read() (*IntrinsicsContent, error) {
+	data, err := i.Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var content IntrinsicsContent
+	if err := json.Unmarshal(data, &content); err != nil {
+		return nil, err
+	}
+	return &content, nil
+}
+
+// Embedding is a JSON file of an EmbeddingContent.
+type Embedding struct {
+	File
+}
+
+// Read reads and parses the file.
+func (e *Embedding) Read() (*EmbeddingContent, error) {
+	data, err := e.Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var content EmbeddingContent
+	if err := json.Unmarshal(data, &content); err != nil {
+		return nil, err
+	}
+	return &content, nil
+}
+
 // AudioTrack is the audio track of a Video.
 type AudioTrack struct {
 	SampleRate int `json:"sampleRate"`
@@ -256,6 +305,9 @@ func (*Video) output()      {}
 func (*Images) output()     {}
 func (*Transcript) output() {}
 func (*Beats) output()      {}
+func (*Raster) output()     {}
+func (*Intrinsics) output() {}
+func (*Embedding) output()  {}
 
 type sessionOutput struct {
 	Name       string      `json:"name"`
@@ -270,6 +322,9 @@ type sessionOutput struct {
 	Channels   int         `json:"channels"`
 	FPS        float64     `json:"fps"`
 	Count      int         `json:"count"`
+	DType      string      `json:"dtype"`
+	ByteOrder  string      `json:"byteOrder"`
+	Layout     string      `json:"layout"`
 	Audio      *AudioTrack `json:"audio"`
 	Items      []struct {
 		Size   int64  `json:"size"`
@@ -291,6 +346,15 @@ func (o *sessionOutput) toOutput(m *moves) (Output, error) {
 		return &Transcript{File: file}, nil
 	case "beats":
 		return &Beats{File: file}, nil
+	case "raster":
+		return &Raster{
+			File: file, Width: o.Width, Height: o.Height, Channels: o.Channels, DType: o.DType,
+			ByteOrder: o.ByteOrder, Layout: o.Layout,
+		}, nil
+	case "intrinsics":
+		return &Intrinsics{File: file}, nil
+	case "embedding":
+		return &Embedding{File: file}, nil
 	case "images":
 		images := &Images{Name: o.Name, MediaType: o.MediaType, Count: o.Count, Width: o.Width, Height: o.Height, FPS: o.FPS}
 		for i, item := range o.Items {

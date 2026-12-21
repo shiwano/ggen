@@ -4,6 +4,9 @@
 [submodule "engines/audio.cpp"]
 	path = engines/audio.cpp
 	url = https://github.com/0xShug0/audio.cpp.git
+[submodule "engines/imaging.cpp"]
+	path = engines/imaging.cpp
+	url = https://github.com/shiwano/imaging.cpp.git
 [submodule "thirdparty/libvpx"]
 	path = thirdparty/libvpx
 	url = https://github.com/webmproject/libvpx.git

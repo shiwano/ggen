@@ -34,7 +34,7 @@ public sealed class GGenRawResult
         TakeOptional<T>(name) ?? throw new GGenException(GGenErrorCode.Internal, $"the result lacks output {name}");
 }
 
-/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/>, <see cref="GGenTranscript"/> or <see cref="GGenBeats"/>.</summary>
+/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/>, <see cref="GGenTranscript"/>, <see cref="GGenBeats"/>, <see cref="GGenRaster"/>, <see cref="GGenIntrinsics"/> or <see cref="GGenEmbedding"/>.</summary>
 public abstract class GGenOutput
 {
     private protected GGenOutput(string name, string mediaType)
@@ -67,6 +67,16 @@ public abstract class GGenOutput
             "images" => ReadImages(e, name, mediaType, moves),
             "transcript" => new GGenTranscript(File()),
             "beats" => new GGenBeats(File()),
+            "raster" => new GGenRaster(
+                File(),
+                Json.Int(e, "width"),
+                Json.Int(e, "height"),
+                Json.Int(e, "channels"),
+                Json.String(e, "dtype"),
+                Json.String(e, "byteOrder"),
+                Json.String(e, "layout")),
+            "intrinsics" => new GGenIntrinsics(File()),
+            "embedding" => new GGenEmbedding(File()),
             _ => throw new GGenException(GGenErrorCode.Internal, $"output {name} of unknown type \"{type}\""),
         };
     }
@@ -217,6 +227,70 @@ public sealed class GGenBeats : GGenFile
         using var stream = OpenRead();
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         return GGenBeatsContent.Read(doc.RootElement);
+    }
+}
+
+/// <summary>Float32 values without a header, <see cref="Channels"/> per pixel, row by row from the top left.</summary>
+public sealed class GGenRaster : GGenFile
+{
+    internal GGenRaster(Source source, int width, int height, int channels, string dtype, string byteOrder, string layout)
+        : base(source)
+    {
+        Width = width;
+        Height = height;
+        Channels = channels;
+        Dtype = dtype;
+        ByteOrder = byteOrder;
+        Layout = layout;
+    }
+
+    public int Width { get; }
+
+    public int Height { get; }
+
+    public int Channels { get; }
+
+    /// <summary><c>float32</c>.</summary>
+    public string Dtype { get; }
+
+    /// <summary><c>little</c>.</summary>
+    public string ByteOrder { get; }
+
+    /// <summary><c>hwc</c>.</summary>
+    public string Layout { get; }
+}
+
+/// <summary>A <see cref="GGenIntrinsicsContent"/> as a JSON file.</summary>
+public sealed class GGenIntrinsics : GGenFile
+{
+    internal GGenIntrinsics(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public async Task<GGenIntrinsicsContent> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        using var stream = OpenRead();
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return GGenIntrinsicsContent.Read(doc.RootElement);
+    }
+}
+
+/// <summary>A <see cref="GGenEmbeddingContent"/> as a JSON file.</summary>
+public sealed class GGenEmbedding : GGenFile
+{
+    internal GGenEmbedding(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public async Task<GGenEmbeddingContent> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        using var stream = OpenRead();
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return GGenEmbeddingContent.Read(doc.RootElement);
     }
 }
 

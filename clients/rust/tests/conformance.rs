@@ -220,6 +220,30 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
             other => failures.push(format!("beats: want beats, got {other:?}")),
         }
     }
+    if expect["intrinsics"].is_object() {
+        match result.outputs.get("intrinsics") {
+            Some(Output::Intrinsics(o)) => match o.read().await {
+                Ok(i) => {
+                    let view = json!({ "matrix": i.matrix });
+                    contains(&mut failures, "intrinsics", &view, &expect["intrinsics"]);
+                }
+                Err(e) => failures.push(format!("intrinsics: {e}")),
+            },
+            other => failures.push(format!("intrinsics: want intrinsics, got {other:?}")),
+        }
+    }
+    if expect["embedding"].is_object() {
+        match result.outputs.get("embedding") {
+            Some(Output::Embedding(o)) => match o.read().await {
+                Ok(e) => {
+                    let view = json!({ "vector": e.vector });
+                    contains(&mut failures, "embedding", &view, &expect["embedding"]);
+                }
+                Err(e) => failures.push(format!("embedding: {e}")),
+            },
+            other => failures.push(format!("embedding: want an embedding, got {other:?}")),
+        }
+    }
     if expect["request"].is_object() {
         contains(
             &mut failures,
@@ -260,6 +284,9 @@ fn files(output: &Output) -> Vec<&ggen_rs::File> {
         Output::Video(o) => vec![&o.file],
         Output::Transcript(o) => vec![&o.file],
         Output::Beats(o) => vec![&o.file],
+        Output::Raster(o) => vec![&o.file],
+        Output::Intrinsics(o) => vec![&o.file],
+        Output::Embedding(o) => vec![&o.file],
         Output::Images(o) => o.items.iter().map(|i| &i.file).collect(),
     }
 }

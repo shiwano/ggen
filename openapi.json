@@ -554,6 +554,221 @@
         ],
         "type": "object"
       },
+      "Ben2ImageMatteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/ben2-gguf/ben2-base-f16.gguf",
+                  "sha256": "61e7940d4a3ac9d1b8759c01ca41ce2f603de19a506ce88386b123be5e007308",
+                  "url": "https://huggingface.co/shiwano/ben2-gguf/resolve/main/ben2-base-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "ben2/image.matte"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 1024,
+                "description": "The edge of the square the image is resized to for the model.",
+                "maximum": 1024,
+                "minimum": 512,
+                "multipleOf": 512,
+                "type": "integer"
+              },
+              "refineForeground": {
+                "default": false,
+                "description": "Recomputes the foreground colors of `image`.",
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          },
+          "mask": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
+      "BirefnetImageMatteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/birefnet-gguf/birefnet-f16.gguf",
+                  "sha256": "d5ee19528deae7f228cdf9af77be8f9bd61c1ed14598a72872e3ee5218e79d10",
+                  "url": "https://huggingface.co/shiwano/birefnet-gguf/resolve/main/birefnet-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "birefnet/image.matte"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 1024,
+                "description": "The edge of the square the image is resized to for the model.",
+                "maximum": 1024,
+                "minimum": 512,
+                "multipleOf": 512,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          },
+          "mask": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
+      "Box": {
+        "additionalProperties": false,
+        "properties": {
+          "x0": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "x1": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "y0": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "y1": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "type": "object"
+      },
       "BsRoformerAudioSeparateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -821,6 +1036,147 @@
         },
         "type": "object"
       },
+      "DepthAnythingImageEstimateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-v2-vits-f16.gguf",
+                  "sha256": "65a1a970103e5d1160875d2bcbf3faf6d698981285c77af9023e6467cf6648ab",
+                  "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-v2-vits-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "raster": {
+                "default": "f32",
+                "enum": [
+                  "f32"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "depth_anything/image.estimate"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 518,
+                "description": "The short side the image is resized to for the model.",
+                "maximum": 896,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "disparity": {
+            "required": true,
+            "type": "raster"
+          }
+        }
+      },
+      "Embedding": {
+        "properties": {
+          "vector": {
+            "description": "Unit length: the dot product of two vectors is their cosine similarity.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "vector"
+        ],
+        "type": "object"
+      },
+      "EmbeddingOutput": {
+        "description": "`Embedding` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "embedding"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "Error": {
         "properties": {
           "error": {
@@ -885,8 +1241,11 @@
               "ace_step/audio.generate",
               "anima/image.generate",
               "beat_this/audio.analyze",
+              "ben2/image.matte",
+              "birefnet/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
+              "depth_anything/image.estimate",
               "fibo2/image.edit",
               "fibo2/image.generate",
               "fish_drama3/audio.speech",
@@ -896,11 +1255,13 @@
               "irodori_tts/audio.speech",
               "kandinsky_imagesr/image.upscale",
               "krea2/image.generate",
+              "lama/image.inpaint",
               "ltx2/video.generate",
               "minimax_h3/video.generate",
               "minimax_h3:ref2va/video.generate",
               "minimax_h3_image/image.edit",
               "minimax_music3/audio.generate",
+              "moge/image.estimate",
               "moss_image/image.generate",
               "moss_soundeffect/audio.generate",
               "moss_transcribe_diarize/audio.transcribe",
@@ -909,9 +1270,12 @@
               "qwen3_tts:voicedesign/audio.speech",
               "qwen_image_2_1/image.edit",
               "qwen_image_2_1/image.generate",
+              "realesrgan/image.upscale",
               "relay_vsr/video.upscale",
+              "sam/image.segment",
               "seedvr2/video.upscale",
               "sidon/audio.enhance",
+              "siglip/image.embed",
               "stable_audio/audio.generate",
               "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
@@ -2006,6 +2370,67 @@
         ],
         "type": "object"
       },
+      "Intrinsics": {
+        "properties": {
+          "matrix": {
+            "description": "The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "matrix"
+        ],
+        "type": "object"
+      },
+      "IntrinsicsOutput": {
+        "description": "`Intrinsics` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "intrinsics"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "IrodoriTtsAudioSpeechRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2256,8 +2681,11 @@
           "mapping": {
             "audio": "#/components/schemas/AudioOutput",
             "beats": "#/components/schemas/BeatsOutput",
+            "embedding": "#/components/schemas/EmbeddingOutput",
             "image": "#/components/schemas/ImageOutput",
             "images": "#/components/schemas/ImagesOutput",
+            "intrinsics": "#/components/schemas/IntrinsicsOutput",
+            "raster": "#/components/schemas/RasterOutput",
             "transcript": "#/components/schemas/TranscriptOutput",
             "video": "#/components/schemas/VideoOutput"
           },
@@ -2281,6 +2709,15 @@
           },
           {
             "$ref": "#/components/schemas/BeatsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/RasterOutput"
+          },
+          {
+            "$ref": "#/components/schemas/IntrinsicsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/EmbeddingOutput"
           }
         ]
       },
@@ -2290,8 +2727,11 @@
             "ace_step/audio.generate": "#/components/schemas/AceStepAudioGenerateRequest",
             "anima/image.generate": "#/components/schemas/AnimaImageGenerateRequest",
             "beat_this/audio.analyze": "#/components/schemas/BeatThisAudioAnalyzeRequest",
+            "ben2/image.matte": "#/components/schemas/Ben2ImageMatteRequest",
+            "birefnet/image.matte": "#/components/schemas/BirefnetImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
+            "depth_anything/image.estimate": "#/components/schemas/DepthAnythingImageEstimateRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
             "fibo2/image.generate": "#/components/schemas/Fibo2ImageGenerateRequest",
@@ -2302,11 +2742,13 @@
             "irodori_tts/audio.speech": "#/components/schemas/IrodoriTtsAudioSpeechRequest",
             "kandinsky_imagesr/image.upscale": "#/components/schemas/KandinskyImagesrImageUpscaleRequest",
             "krea2/image.generate": "#/components/schemas/Krea2ImageGenerateRequest",
+            "lama/image.inpaint": "#/components/schemas/LamaImageInpaintRequest",
             "ltx2/video.generate": "#/components/schemas/Ltx2VideoGenerateRequest",
             "minimax_h3/video.generate": "#/components/schemas/MinimaxH3VideoGenerateRequest",
             "minimax_h3:ref2va/video.generate": "#/components/schemas/MinimaxH3Ref2vaVideoGenerateRequest",
             "minimax_h3_image/image.edit": "#/components/schemas/MinimaxH3ImageImageEditRequest",
             "minimax_music3/audio.generate": "#/components/schemas/MinimaxMusic3AudioGenerateRequest",
+            "moge/image.estimate": "#/components/schemas/MogeImageEstimateRequest",
             "moss_image/image.generate": "#/components/schemas/MossImageImageGenerateRequest",
             "moss_soundeffect/audio.generate": "#/components/schemas/MossSoundeffectAudioGenerateRequest",
             "moss_transcribe_diarize/audio.transcribe": "#/components/schemas/MossTranscribeDiarizeAudioTranscribeRequest",
@@ -2315,9 +2757,12 @@
             "qwen3_tts:voicedesign/audio.speech": "#/components/schemas/Qwen3TtsVoicedesignAudioSpeechRequest",
             "qwen_image_2_1/image.edit": "#/components/schemas/QwenImage21ImageEditRequest",
             "qwen_image_2_1/image.generate": "#/components/schemas/QwenImage21ImageGenerateRequest",
+            "realesrgan/image.upscale": "#/components/schemas/RealesrganImageUpscaleRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
+            "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
             "seedvr2/video.upscale": "#/components/schemas/Seedvr2VideoUpscaleRequest",
             "sidon/audio.enhance": "#/components/schemas/SidonAudioEnhanceRequest",
+            "siglip/image.embed": "#/components/schemas/SiglipImageEmbedRequest",
             "stable_audio/audio.generate": "#/components/schemas/StableAudioAudioGenerateRequest",
             "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
@@ -2382,6 +2827,30 @@
           },
           {
             "$ref": "#/components/schemas/KandinskyImagesrImageUpscaleRequest"
+          },
+          {
+            "$ref": "#/components/schemas/MogeImageEstimateRequest"
+          },
+          {
+            "$ref": "#/components/schemas/DepthAnythingImageEstimateRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Ben2ImageMatteRequest"
+          },
+          {
+            "$ref": "#/components/schemas/BirefnetImageMatteRequest"
+          },
+          {
+            "$ref": "#/components/schemas/SamImageSegmentRequest"
+          },
+          {
+            "$ref": "#/components/schemas/LamaImageInpaintRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RealesrganImageUpscaleRequest"
+          },
+          {
+            "$ref": "#/components/schemas/SiglipImageEmbedRequest"
           },
           {
             "$ref": "#/components/schemas/StableAudioAudioGenerateRequest"
@@ -2710,6 +3179,95 @@
         ],
         "type": "object",
         "x-media-inputs": [],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
+      "LamaImageInpaintRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/lama-gguf/big-lama-f16.gguf",
+                  "sha256": "52fbc1201446541f205635121d3355232e4a54cf5aabeb23d8fe388bc8f9f2a1",
+                  "url": "https://huggingface.co/shiwano/lama-gguf/resolve/main/big-lama-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "masks": {
+                "description": "The pixels to fill, nonzero in any color channel, at the size of `images`.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images",
+              "masks"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "lama/image.inpaint"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images",
+          "masks"
+        ],
         "x-outputs": {
           "image": {
             "required": true,
@@ -3983,6 +4541,108 @@
           }
         }
       },
+      "MogeImageEstimateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/moge-gguf/moge-3-vitl-f16.gguf",
+                  "sha256": "3797b1a11fd9c925f824a1c08d9e15945595711d067bef5e92d6ecfbecc94b09",
+                  "url": "https://huggingface.co/shiwano/moge-gguf/resolve/main/moge-3-vitl-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "raster": {
+                "default": "f32",
+                "enum": [
+                  "f32"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "moge/image.estimate"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "tokens": {
+                "default": 1200,
+                "description": "The ViT tokens the image is resized to, keeping its aspect ratio.",
+                "maximum": 3600,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "depth": {
+            "required": true,
+            "type": "raster"
+          },
+          "intrinsics": {
+            "required": true,
+            "type": "intrinsics"
+          },
+          "mask": {
+            "required": true,
+            "type": "image"
+          },
+          "normal": {
+            "required": true,
+            "type": "raster"
+          },
+          "points": {
+            "required": true,
+            "type": "raster"
+          }
+        }
+      },
       "MossImageImageGenerateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4351,6 +5011,16 @@
             "description": "Name of the request schema in this document.",
             "type": "string"
           },
+          "requireOneOf": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "For each group, field names of which a request gives at least one.",
+            "type": "object"
+          },
           "variant": {
             "description": "The incompatible version of the operation within its family; absent for the default.",
             "type": "string"
@@ -4366,6 +5036,29 @@
           "inputs",
           "params",
           "outputs"
+        ],
+        "type": "object"
+      },
+      "Point": {
+        "additionalProperties": false,
+        "properties": {
+          "foreground": {
+            "default": true,
+            "description": "Whether the pixel belongs to the subject.",
+            "type": "boolean"
+          },
+          "x": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "y": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y"
         ],
         "type": "object"
       },
@@ -5030,6 +5723,157 @@
           }
         }
       },
+      "RasterOutput": {
+        "description": "Float32 values without a header, `channels` per pixel, row by row from the top left.",
+        "properties": {
+          "byteOrder": {
+            "enum": [
+              "little"
+            ],
+            "type": "string"
+          },
+          "channels": {
+            "type": "integer"
+          },
+          "dtype": {
+            "enum": [
+              "float32"
+            ],
+            "type": "string"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "layout": {
+            "enum": [
+              "hwc"
+            ],
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/octet-stream"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "raster"
+            ],
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256",
+          "width",
+          "height",
+          "channels",
+          "dtype",
+          "byteOrder",
+          "layout"
+        ],
+        "type": "object"
+      },
+      "RealesrganImageUpscaleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-general-x4v3-f16.gguf",
+                  "sha256": "e069324a60a32b82d8534a0337afc8e6f523b9a2c1a4f682eb630600a1057c9f",
+                  "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-general-x4v3-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "Upscaled 4×.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "realesrgan/image.upscale"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
       "Reference": {
         "additionalProperties": false,
         "properties": {
@@ -5242,6 +6086,110 @@
           "video": {
             "required": true,
             "type": "video"
+          }
+        }
+      },
+      "SamImageSegmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/sam-gguf/sam-vit-base-f16.gguf",
+                  "sha256": "1ed5b999751021f4b582e9fb6e7804659d9813a3993c983194453626b008dd89",
+                  "url": "https://huggingface.co/shiwano/sam-gguf/resolve/main/sam-vit-base-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam/image.segment"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "points"
+                ]
+              },
+              {
+                "required": [
+                  "box"
+                ]
+              }
+            ],
+            "properties": {
+              "box": {
+                "$ref": "#/components/schemas/Box",
+                "description": "The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject."
+              },
+              "points": {
+                "description": "Pixels in the image. Omitted, `box` alone selects the subject.",
+                "items": {
+                  "$ref": "#/components/schemas/Point"
+                },
+                "maxItems": 256,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "mask": {
+            "required": true,
+            "type": "image"
           }
         }
       },
@@ -5591,6 +6539,46 @@
           }
         ]
       },
+      "SessionEmbeddingOutput": {
+        "description": "`Embedding` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "embedding"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionError": {
         "description": "A line was not accepted, or startup failed.",
         "properties": {
@@ -5850,6 +6838,46 @@
         ],
         "type": "object"
       },
+      "SessionIntrinsicsOutput": {
+        "description": "`Intrinsics` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "intrinsics"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionLog": {
         "description": "A line was added to the job log.",
         "properties": {
@@ -5879,8 +6907,11 @@
           "mapping": {
             "audio": "#/components/schemas/SessionAudioOutput",
             "beats": "#/components/schemas/SessionBeatsOutput",
+            "embedding": "#/components/schemas/SessionEmbeddingOutput",
             "image": "#/components/schemas/SessionImageOutput",
             "images": "#/components/schemas/SessionImagesOutput",
+            "intrinsics": "#/components/schemas/SessionIntrinsicsOutput",
+            "raster": "#/components/schemas/SessionRasterOutput",
             "transcript": "#/components/schemas/SessionTranscriptOutput",
             "video": "#/components/schemas/SessionVideoOutput"
           },
@@ -5894,10 +6925,19 @@
             "$ref": "#/components/schemas/SessionBeatsOutput"
           },
           {
+            "$ref": "#/components/schemas/SessionEmbeddingOutput"
+          },
+          {
             "$ref": "#/components/schemas/SessionImageOutput"
           },
           {
             "$ref": "#/components/schemas/SessionImagesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionIntrinsicsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionRasterOutput"
           },
           {
             "$ref": "#/components/schemas/SessionTranscriptOutput"
@@ -5940,6 +6980,79 @@
           "name",
           "status",
           "elapsedMs"
+        ],
+        "type": "object"
+      },
+      "SessionRasterOutput": {
+        "description": "Float32 values without a header, `channels` per pixel, row by row from the top left.",
+        "properties": {
+          "byteOrder": {
+            "enum": [
+              "little"
+            ],
+            "type": "string"
+          },
+          "channels": {
+            "type": "integer"
+          },
+          "dtype": {
+            "enum": [
+              "float32"
+            ],
+            "type": "string"
+          },
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "layout": {
+            "enum": [
+              "hwc"
+            ],
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/octet-stream"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "raster"
+            ],
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "width",
+          "height",
+          "channels",
+          "dtype",
+          "byteOrder",
+          "layout",
+          "file"
         ],
         "type": "object"
       },
@@ -6247,6 +7360,84 @@
           "audio": {
             "required": true,
             "type": "audio"
+          }
+        }
+      },
+      "SiglipImageEmbedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/siglip-gguf/siglip-base-patch16-224-f16.gguf",
+                  "sha256": "da4f3938657379599361534ad5626bb56da2654de4561fbb8653803047e951f1",
+                  "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip-base-patch16-224-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "embedding": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "siglip/image.embed"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "embedding": {
+            "required": true,
+            "type": "embedding"
           }
         }
       },

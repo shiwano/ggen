@@ -30,6 +30,8 @@ type conformanceCase struct {
 		Outputs    map[string]map[string]any `json:"outputs"`
 		Transcript map[string]any            `json:"transcript"`
 		Beats      map[string]any            `json:"beats"`
+		Intrinsics map[string]any            `json:"intrinsics"`
+		Embedding  map[string]any            `json:"embedding"`
 		Request    map[string]any            `json:"request"`
 		Progress   map[string]any            `json:"progress"`
 		Error      *struct {
@@ -200,6 +202,28 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		}
 		contains(t, "beats", normalize(content), normalize(expect.Beats))
 	}
+	if expect.Intrinsics != nil {
+		output, ok := result.Outputs["intrinsics"].(*Intrinsics)
+		if !ok {
+			t.Fatalf("intrinsics: got %T", result.Outputs["intrinsics"])
+		}
+		content, err := output.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "intrinsics", normalize(content), normalize(expect.Intrinsics))
+	}
+	if expect.Embedding != nil {
+		output, ok := result.Outputs["embedding"].(*Embedding)
+		if !ok {
+			t.Fatalf("embedding: got %T", result.Outputs["embedding"])
+		}
+		content, err := output.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "embedding", normalize(content), normalize(expect.Embedding))
+	}
 	if expect.Request != nil {
 		var request any
 		if err := json.Unmarshal(result.Request, &request); err != nil {
@@ -249,6 +273,15 @@ func outputView(o Output) any {
 		view = map[string]any{"type": "transcript", "mediaType": o.MediaType}
 	case *Beats:
 		view = map[string]any{"type": "beats", "mediaType": o.MediaType}
+	case *Raster:
+		view = map[string]any{
+			"type": "raster", "mediaType": o.MediaType, "width": o.Width, "height": o.Height,
+			"channels": o.Channels, "dtype": o.DType, "byteOrder": o.ByteOrder, "layout": o.Layout,
+		}
+	case *Intrinsics:
+		view = map[string]any{"type": "intrinsics", "mediaType": o.MediaType}
+	case *Embedding:
+		view = map[string]any{"type": "embedding", "mediaType": o.MediaType}
 	case *Images:
 		view = map[string]any{
 			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
@@ -269,6 +302,12 @@ func outputFiles(o Output) []*File {
 	case *Transcript:
 		return []*File{&o.File}
 	case *Beats:
+		return []*File{&o.File}
+	case *Raster:
+		return []*File{&o.File}
+	case *Intrinsics:
+		return []*File{&o.File}
+	case *Embedding:
 		return []*File{&o.File}
 	case *Images:
 		files := make([]*File, len(o.Items))

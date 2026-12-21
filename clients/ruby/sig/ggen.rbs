@@ -76,7 +76,8 @@ class GGen
   def self.instances_command: (Array[String] args, runpod_api_key: String?, binary_dir: path?, prune_binaries: bool,
                                download: bool, on_download: download_block?) -> Array[Instance]
 
-  def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video | Transcript | Beats)
+  def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video | Transcript | Beats | Raster
+                                                              | Intrinsics | Embedding)
 
   def self.log_record: (json_object record) -> LogRecord
 
@@ -314,6 +315,35 @@ class GGen
     def read: () -> Content
   end
 
+  class Raster < Output
+    attr_reader width: Integer
+    attr_reader height: Integer
+    attr_reader channels: Integer
+    attr_reader dtype: "float32"
+    attr_reader byte_order: "little"
+    attr_reader layout: "hwc"
+  end
+
+  class Intrinsics < Output
+    class Content < Data
+      attr_reader matrix: Array[Array[Numeric]]
+
+      def self.new: (matrix: Array[Array[Numeric]]) -> instance
+    end
+
+    def read: () -> Content
+  end
+
+  class Embedding < Output
+    class Content < Data
+      attr_reader vector: Array[Numeric]
+
+      def self.new: (vector: Array[Numeric]) -> instance
+    end
+
+    def read: () -> Content
+  end
+
   class Images
     include Enumerable[Image]
 
@@ -332,7 +362,7 @@ class GGen
   end
 
   class Result
-    type output = Image | Images | Audio | Video | Transcript | Beats
+    type output = Image | Images | Audio | Video | Transcript | Beats | Raster | Intrinsics | Embedding
 
     include Enumerable[[Symbol, output]]
 
@@ -357,7 +387,8 @@ class GGen
   end
 
   OUTPUT_CLASSES: Hash[String, singleton(Image) | singleton(Images) | singleton(Audio) | singleton(Video)
-                          | singleton(Transcript) | singleton(Beats)]
+                          | singleton(Transcript) | singleton(Beats) | singleton(Raster)
+                          | singleton(Intrinsics) | singleton(Embedding)]
 
   module Zip
     CHUNK: Integer

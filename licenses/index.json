@@ -19,9 +19,59 @@
     ]
   },
   {
+    "name": "imaging.cpp",
+    "files": [
+      "engines/imaging.cpp/LICENSE",
+      "engines/imaging.cpp/NOTICE",
+      "engines/imaging.cpp/THIRD_PARTY_NOTICES.md"
+    ]
+  },
+  {
     "name": "ggml and llama.cpp",
     "files": [
       "engines/stable-diffusion.cpp/ggml/LICENSE"
+    ]
+  },
+  {
+    "name": "MoGe",
+    "files": [
+      "engines/imaging.cpp/licenses/MoGe.txt"
+    ]
+  },
+  {
+    "name": "Depth Anything V2",
+    "files": [
+      "engines/imaging.cpp/licenses/Depth-Anything-V2.txt"
+    ]
+  },
+  {
+    "name": "Real-ESRGAN",
+    "files": [
+      "engines/imaging.cpp/licenses/Real-ESRGAN.txt"
+    ]
+  },
+  {
+    "name": "BiRefNet",
+    "files": [
+      "engines/imaging.cpp/licenses/BiRefNet.txt"
+    ]
+  },
+  {
+    "name": "BEN2",
+    "files": [
+      "engines/imaging.cpp/licenses/BEN2.txt"
+    ]
+  },
+  {
+    "name": "Transformers",
+    "files": [
+      "engines/imaging.cpp/licenses/Transformers.txt"
+    ]
+  },
+  {
+    "name": "LaMa",
+    "files": [
+      "engines/imaging.cpp/licenses/LaMa.txt"
     ]
   },
   {

@@ -227,6 +227,79 @@ FGGenBeats UGGenOutputs::ToBeats(const FGGenOutput& Beats, FGGenError& Error)
 	}
 }
 
+FGGenIntrinsics UGGenOutputs::ToIntrinsics(const FGGenOutput& Intrinsics, FGGenError& Error)
+{
+	FGGenIntrinsics Result;
+	if (Intrinsics.Type != TEXT("intrinsics"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Intrinsics.Name + TEXT(" is not an intrinsics output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Intrinsics, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Intrinsics Source = ggen::json::parse(In).get<ggen::Intrinsics>();
+		for (const auto& Row : Source.matrix)
+		{
+			for (const double Value : Row)
+			{
+				Result.Matrix.Add(Value);
+			}
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenIntrinsics();
+	}
+}
+
+FGGenEmbedding UGGenOutputs::ToEmbedding(const FGGenOutput& Embedding, FGGenError& Error)
+{
+	FGGenEmbedding Result;
+	if (Embedding.Type != TEXT("embedding"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Embedding.Name + TEXT(" is not an embedding output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Embedding, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Embedding Source = ggen::json::parse(In).get<ggen::Embedding>();
+		for (const double Value : Source.vector)
+		{
+			Result.Vector.Add(Value);
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenEmbedding();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

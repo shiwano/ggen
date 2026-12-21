@@ -19,6 +19,8 @@ pub(super) struct Media {
     pub decoded: Option<Arc<TempDir>>,
     pub video_size: Option<(u32, u32)>,
     pub image_size: Option<(u32, u32)>,
+    /// The size of each `image[]` item, by field.
+    pub image_sizes: Vec<(String, (u32, u32))>,
 }
 
 #[derive(Clone, Default)]
@@ -272,6 +274,7 @@ pub(super) fn resolve(
     };
     let mut video_size = None;
     let mut image_size = None;
+    let mut image_sizes = Vec::new();
     for (key, definition) in definitions.as_object().unwrap() {
         let items = request["inputs"][key].as_array_mut().into_iter().flatten();
         let kind = definition["type"].as_str().unwrap();
@@ -281,6 +284,7 @@ pub(super) fn resolve(
                 "image[]" => {
                     let (path, size) = resolver.image(item, &field)?;
                     image_size = image_size.or(Some(size));
+                    image_sizes.push((field, size));
                     *item = json!(path);
                 }
                 "audio[]" => *item = json!(resolver.audio(item, &field)?),
@@ -303,5 +307,6 @@ pub(super) fn resolve(
         decoded: resolver.decoded.map(Arc::new),
         video_size,
         image_size,
+        image_sizes,
     })
 }

@@ -17,6 +17,7 @@ MEDIA_TYPES = {
     ".ogg": "audio/ogg",
     ".webm": "video/webm",
     ".json": "application/json",
+    ".f32": "application/octet-stream",
 }
 TERMINAL = {"succeeded", "failed", "cancelled"}
 MODEL_DIR = Path(__file__).resolve().parents[2] / "models"

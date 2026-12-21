@@ -203,6 +203,10 @@ fn request(operation: &Value) -> Value {
             "required": required,
             "properties": fields,
         });
+        if let Some(keys) = operation["requireOneOf"][group].as_array() {
+            properties[group]["anyOf"] =
+                keys.iter().map(|key| json!({"required": [key]})).collect();
+        }
     }
     let choices = crate::operations::format_choices(operation);
     let takes_frame = crate::operations::takes_frame(operation);
@@ -319,6 +323,8 @@ fn field(definition: &Value) -> Value {
         "reference[]" => {
             json!({"type": "array", "items": {"$ref": "#/components/schemas/Reference"}})
         }
+        "point[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Point"}}),
+        "box" => json!({"$ref": "#/components/schemas/Box"}),
         "video[]" => json!({
             "type": "array",
             "minItems": VIDEO_ITEMS.start(),

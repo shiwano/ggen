@@ -1,0 +1,39 @@
+{
+  "family": "lama",
+  "operation": "image.inpaint",
+  "homepage": "https://github.com/advimman/lama",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/lama-gguf/big-lama-f16.gguf",
+        "url": "https://huggingface.co/shiwano/lama-gguf/resolve/main/big-lama-f16.gguf",
+        "sha256": "52fbc1201446541f205635121d3355232e4a54cf5aabeb23d8fe388bc8f9f2a1"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://github.com/advimman/lama/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "masks": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The pixels to fill, nonzero in any color channel, at the size of `images`."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

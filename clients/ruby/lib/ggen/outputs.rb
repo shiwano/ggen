@@ -149,6 +149,43 @@ class GGen
     end
   end
 
+  # Float32 values without a header, `channels` per pixel, row by row from the top left.
+  class Raster < Output
+    attr_reader :width, :height, :channels, :dtype, :byte_order, :layout
+
+    def initialize(output, moves)
+      super
+      @width = output[:width]
+      @height = output[:height]
+      @channels = output[:channels]
+      @dtype = output[:dtype]
+      @byte_order = output[:byteOrder]
+      @layout = output[:layout]
+    end
+  end
+
+  class Intrinsics < Output
+    # The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+    Content = Data.define(:matrix)
+
+    # The intrinsics the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      Content.new(matrix: content[:matrix])
+    end
+  end
+
+  class Embedding < Output
+    # `vector` has unit length: the dot product of two vectors is their cosine similarity.
+    Content = Data.define(:vector)
+
+    # The embedding the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      Content.new(vector: content[:vector])
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -200,7 +237,8 @@ class GGen
   end
 
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
-                     "transcript" => Transcript, "beats" => Beats }.freeze
+                     "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
+                     "embedding" => Embedding }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

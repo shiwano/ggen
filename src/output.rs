@@ -213,8 +213,62 @@ impl OutputWriter {
     pub fn beats(&mut self, beats: &Value) -> Result<Artifact, Error> {
         self.json("beats", beats)
     }
+    /// Float32 values without a header, `channels` per pixel, row by row.
+    pub fn raster(
+        &mut self,
+        name: &str,
+        width: u32,
+        height: u32,
+        channels: u32,
+        values: &[f32],
+    ) -> Result<Artifact, Error> {
+        let meta = json!({
+            "width": width,
+            "height": height,
+            "channels": channels,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc",
+        });
+        let meta = meta.as_object().unwrap().clone();
+        self.file(
+            name.into(),
+            None,
+            "raster",
+            "application/octet-stream",
+            meta,
+            |file| {
+                for value in values {
+                    file.write_all(&value.to_le_bytes())?;
+                }
+                Ok::<_, Error>(())
+            },
+        )
+    }
+    pub fn intrinsics(
+        &mut self,
+        name: &str,
+        intrinsics: &impl serde::Serialize,
+    ) -> Result<Artifact, Error> {
+        self.named_json(name, "intrinsics", intrinsics)
+    }
+    pub fn embedding(
+        &mut self,
+        name: &str,
+        embedding: &impl serde::Serialize,
+    ) -> Result<Artifact, Error> {
+        self.named_json(name, "embedding", embedding)
+    }
     fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
-        self.create(kind.into(), None, kind, "application/json", |file| {
+        self.named_json(kind, kind, value)
+    }
+    fn named_json(
+        &mut self,
+        name: &str,
+        kind: &'static str,
+        value: &impl serde::Serialize,
+    ) -> Result<Artifact, Error> {
+        self.create(name.into(), None, kind, "application/json", |file| {
             serde_json::to_writer(file, value).map_err(|e| io::Error::from(e).into())
         })
     }
@@ -337,7 +391,10 @@ pub fn apply_formats(
         image.index = None;
         return Ok(vec![image]);
     }
-    if formats["transcript"].is_string() || formats["beats"].is_string() {
+    if ["transcript", "beats", "raster", "embedding"]
+        .iter()
+        .any(|key| formats[key].is_string())
+    {
         return Ok(files);
     }
     let files: Vec<_> = files.into_iter().filter(|f| f.kind == "audio").collect();

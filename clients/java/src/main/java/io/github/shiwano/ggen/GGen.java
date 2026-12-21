@@ -593,6 +593,22 @@ public final class GGen implements AutoCloseable {
       }
       case "transcript" -> new GGenTranscript(name, mediaType, size, sha256, origin, moves);
       case "beats" -> new GGenBeats(name, mediaType, size, sha256, origin, moves);
+      case "raster" ->
+          new GGenRaster(
+              name,
+              mediaType,
+              size,
+              sha256,
+              origin,
+              moves,
+              width,
+              height,
+              o.path("channels").asInt(),
+              Json.text(o, "dtype"),
+              Json.text(o, "byteOrder"),
+              Json.text(o, "layout"));
+      case "intrinsics" -> new GGenIntrinsics(name, mediaType, size, sha256, origin, moves);
+      case "embedding" -> new GGenEmbedding(name, mediaType, size, sha256, origin, moves);
       case "images" -> {
         List<GGenImage> items = new ArrayList<>();
         JsonNode list = o.get("items");

@@ -211,6 +211,33 @@ struct GGEN_API FGGenBeats
 };
 
 /**
+ * The contents of an intrinsics output: the 3×3 camera matrix in pixels, row
+ * by row, with the center of the top-left pixel at (0.5, 0.5).
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenIntrinsics
+{
+	GENERATED_BODY()
+
+	/** 9 values. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<double> Matrix;
+};
+
+/**
+ * The contents of an embedding output: a unit vector, so the dot product of
+ * two is their cosine similarity.
+ */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenEmbedding
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<double> Vector;
+};
+
+/**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
  * are 0.
@@ -223,7 +250,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript or beats. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics or embedding. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 
@@ -258,6 +285,19 @@ struct GGEN_API FGGenOutput
 
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	int32 Channels = 0;
+
+	/**
+	 * Of a raster output, float32 values without a header, Channels per pixel,
+	 * row by row from the top left: float32, little and hwc.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Dtype;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString ByteOrder;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Layout;
 
 	/** The files of the frames of an images output. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")

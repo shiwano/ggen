@@ -21,7 +21,10 @@ fn input_size(request: &Value) -> Option<(u32, u32)> {
         .as_str()
         .or_else(|| inputs["videos"][0]["frames"][0].as_str())?;
     let (width, height, _) = crate::codec::read_png(Path::new(path)).ok()?;
-    let scale = request["params"]["scale"].as_u64().unwrap_or(1) as u32;
+    let scale = match request["kind"].as_str() {
+        Some("realesrgan/image.upscale") => 4,
+        _ => request["params"]["scale"].as_u64().unwrap_or(1) as u32,
+    };
     Some((width * scale, height * scale))
 }
 
@@ -143,6 +146,27 @@ impl Session for FakeSession {
                         "language": params["language"].as_str().unwrap_or("en"),
                         "spans": spans,
                     }))?);
+                }
+                "raster" => {
+                    let channels = if matches!(name.as_str(), "depth" | "disparity") {
+                        1
+                    } else {
+                        3
+                    };
+                    let values: Vec<f32> = (0..width * height * channels)
+                        .map(|i| (i % 7) as f32 * 0.5)
+                        .collect();
+                    artifacts.push(out.raster(name, width, height, channels, &values)?);
+                }
+                "intrinsics" => {
+                    let (w, h) = (f64::from(width), f64::from(height));
+                    artifacts.push(out.intrinsics(
+                        name,
+                        &json!({"matrix": [[w, 0.0, w / 2.0], [0.0, w, h / 2.0], [0.0, 0.0, 1.0]]}),
+                    )?);
+                }
+                "embedding" => {
+                    artifacts.push(out.embedding(name, &json!({"vector": [0.6, 0.0, 0.8]}))?);
                 }
                 "beats" => {
                     artifacts.push(out.beats(&json!({

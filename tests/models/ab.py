@@ -1,4 +1,5 @@
 import argparse
+import array
 import hashlib
 import json
 import math
@@ -24,7 +25,11 @@ from client import (
 from compare import compare_sessions, mismatches
 
 ROOT = Path(__file__).resolve().parent
-CROSS_ENGINE = "cross-engine/stable_audio-krea2"
+CROSS_ENGINES = {
+    "cross-engine/stable_audio-krea2": ("stable_audio/generate", "krea2/generate"),
+    "cross-engine/moge-krea2": ("moge/estimate", "krea2/generate"),
+    "cross-engine/stable_audio-moge": ("stable_audio/generate", "moge/estimate"),
+}
 EXTENSIONS = {media: suffix for suffix, media in MEDIA_TYPES.items()}
 
 
@@ -52,7 +57,7 @@ def select(names):
         path.relative_to(root).with_suffix("").as_posix()
         for path in root.glob("*/*.json")
     )
-    cases.append(CROSS_ENGINE)
+    cases.extend(CROSS_ENGINES)
     if not names:
         return cases
     chosen = [case for case in cases if case in names or case.split("/")[0] in names]
@@ -74,6 +79,15 @@ def audio_kinds():
             variant = f":{operation['variant']}" if operation.get("variant") else ""
             kinds.add(f"{operation['family']}{variant}/{operation['operation']}")
     return kinds
+
+
+def kinds(binary):
+    """The kinds `binary` runs, from the choices `ggen run --help` lists."""
+    text = subprocess.run(
+        [binary, "run", "--help"], capture_output=True, text=True, check=True
+    ).stdout
+    match = re.search(r"\[possible values: ([^\]]*)\]", text)
+    return set(match[1].split(", ")) if match else set()
 
 
 def fraction_problems(timeline, audio):
@@ -262,6 +276,36 @@ def beats(a, b):
     return f"same counts, times shift up to {shift * 1000:.0f} ms"
 
 
+def float_difference(a, b):
+    if len(a) != len(b):
+        return f"{len(a)} → {len(b)} values"
+    finite, changed = [], 0
+    for x, y in zip(a, b):
+        if math.isfinite(x) and math.isfinite(y):
+            finite.append(abs(x - y))
+        elif not (math.isnan(x) and math.isnan(y)) and x != y:
+            changed += 1
+    difference = f"max |Δ| {max(finite, default=0):.3g}"
+    if changed:
+        difference += f", {changed} non-finite values differ"
+    return difference
+
+
+def rasters(a, b):
+    values = [array.array("f", path.read_bytes()) for path in (a, b)]
+    return float_difference(*values)
+
+
+def numbers(a, b):
+    def flatten(value):
+        if isinstance(value, list):
+            return [x for item in value for x in flatten(item)]
+        return [value]
+
+    values = [json.loads(path.read_text(encoding="utf-8")) for path in (a, b)]
+    return float_difference(*(flatten(next(iter(v.values()))) for v in values))
+
+
 def compare(base, head):
     if len(base) != len(head):
         return f"{len(base)} → {len(head)} items"
@@ -284,7 +328,11 @@ def compare(base, head):
     if base[0].suffix == ".json":
         if base[0].stem == "beats":
             return beats(base[0], head[0])
+        if base[0].stem in ("intrinsics", "embedding"):
+            return numbers(base[0], head[0])
         return transcripts(base[0], head[0])
+    if base[0].suffix == ".f32":
+        return rasters(base[0], head[0])
     sizes = lambda files: sum(path.stat().st_size for path in files)
     return f"bytes differ ({sizes(base)} → {sizes(head)} B)"
 
@@ -319,37 +367,43 @@ def amount(value, unit=""):
     )
 
 
-def cross_engine(args, binaries, media):
-    audio, image = (
-        json.loads((ROOT / "cases" / family / "generate.json").read_text())
-        for family in ("stable_audio", "krea2")
+def cross_engine(name, args, binaries, media):
+    first, second = (
+        json.loads((ROOT / "cases" / (case + ".json")).read_text())
+        for case in CROSS_ENGINES[name]
     )
+    families = [case.split("/")[0] for case in CROSS_ENGINES[name]]
     files = [
         media[key]
         for key in sorted(
-            {key for request in (audio, image) for key in uploads(request["inputs"])}
+            {key for request in (first, second) for key in uploads(request["inputs"])}
         )
     ]
     peak_key = "deviceUsedBytes" if args.backend == "cuda" else "rssBytes"
     peak_label = "peak VRAM (device)" if args.backend == "cuda" else "peak RSS"
     rows = [
-        f"### {CROSS_ENGINE}",
+        f"### {name}",
         "",
         f"| build | job | SHA-256 vs fresh | free VRAM after drop | {peak_label} | fresh peak |",
         "|---|---|---|---|---|---|",
     ]
     failed = False
     for label, binary in binaries:
-        out = args.out / CROSS_ENGINE / label
+        out = args.out / name / label
         out.mkdir(parents=True, exist_ok=True)
-        print(f"{CROSS_ENGINE} {label}", flush=True)
+        print(f"{name} {label}", flush=True)
+        known = kinds(binary)
+        unknown = [r["kind"] for r in (first, second) if r["kind"] not in known]
+        if label == "base" and unknown:
+            rows.append(f"| {label} | new ({', '.join(unknown)}) | — | — | — | — |")
+            continue
         try:
             result = compare_sessions(
                 binary,
                 args.backend,
                 args.model_dir,
-                audio,
-                image,
+                first,
+                second,
                 files,
                 out / "runs.json",
             )
@@ -362,15 +416,15 @@ def cross_engine(args, binaries, media):
         ) as error:
             (out / "failure.log").write_text(str(error))
             rows.append(
-                f"| {label} | failed | [log]({CROSS_ENGINE}/{label}/failure.log) | — | — | — |"
+                f"| {label} | failed | [log]({name}/{label}/failure.log) | — | — | — |"
             )
             failed = True
             continue
         errors = mismatches(result)
         failed |= bool(errors)
         for phase, family, fresh in (
-            ("switch", "krea2", "fresh_switch"),
-            ("restored", "stable_audio", "fresh"),
+            ("switch", families[1], "fresh_switch"),
+            ("restored", families[0], "fresh"),
         ):
             run = result[phase]
             free = next(
@@ -423,8 +477,8 @@ def run_cases(args, cases):
     sections, fractions = [], []
     binaries = [("base", args.base), ("head", args.head)]
     for name in cases:
-        if name == CROSS_ENGINE:
-            section, case_failed = cross_engine(args, binaries, media)
+        if name in CROSS_ENGINES:
+            section, case_failed = cross_engine(name, args, binaries, media)
             sections.extend(["", *section])
             failed |= case_failed
             continue

@@ -7,13 +7,16 @@ namespace GGen\Tests;
 use GGen\Audio;
 use GGen\Beats;
 use GGen\Cancellation;
+use GGen\Embedding;
 use GGen\GGen;
 use GGen\GGenException;
 use GGen\Image;
 use GGen\Images;
+use GGen\Intrinsics;
 use GGen\LogRecord;
 use GGen\Output;
 use GGen\Progress;
+use GGen\Raster;
 use GGen\Result;
 use GGen\Transcript;
 use GGen\Video;
@@ -188,6 +191,9 @@ final class ConformanceTest extends TestCase
             $output instanceof Video => 'video',
             $output instanceof Transcript => 'transcript',
             $output instanceof Beats => 'beats',
+            $output instanceof Raster => 'raster',
+            $output instanceof Intrinsics => 'intrinsics',
+            $output instanceof Embedding => 'embedding',
             default => 'unknown',
         };
     }
@@ -251,6 +257,16 @@ final class ConformanceTest extends TestCase
             $output = $result['beats'];
             self::assertInstanceOf(Beats::class, $output, 'beats: type');
             $this->contains($output->read(), $expect['beats'], 'beats');
+        }
+        if (isset($expect['intrinsics'])) {
+            $output = $result['intrinsics'];
+            self::assertInstanceOf(Intrinsics::class, $output, 'intrinsics: type');
+            $this->contains($output->read(), $expect['intrinsics'], 'intrinsics');
+        }
+        if (isset($expect['embedding'])) {
+            $output = $result['embedding'];
+            self::assertInstanceOf(Embedding::class, $output, 'embedding: type');
+            $this->contains($output->read(), $expect['embedding'], 'embedding');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

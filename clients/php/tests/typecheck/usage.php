@@ -34,6 +34,15 @@ final class Usage
         }
         $beats = $ggen->generate('beat_this/audio.analyze', inputs: ['audios' => ['music.wav']])['beats']->read();
         echo \count($beats->downbeats), $beats->beats[0] ?? 0.0;
+        $estimate = $ggen->generate('moge/image.estimate', inputs: ['images' => ['room.png']]);
+        echo $estimate['depth']->channels, $estimate['depth']->byteOrder, $estimate['intrinsics']->read()->matrix[0][0] ?? 0.0;
+        $vector = $ggen->generate('siglip/image.embed', inputs: ['images' => ['room.png']])['embedding']->read()->vector;
+        echo \count($vector);
+        $mask = $ggen->generate('sam/image.segment', inputs: ['images' => ['room.png']], params: [
+            'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
+            'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],
+        ]);
+        $width = $mask['mask']->width;
 
         $steam = ['prompt' => 'Steam.', 'width' => 768, 'height' => 448];
         $video = $ggen->generate('ltx2/video.generate', inputs: $steam, params: ['length' => 49]);

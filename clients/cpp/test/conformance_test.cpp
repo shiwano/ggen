@@ -53,6 +53,9 @@ json metadata(const ggen::Output& o) {
   if (o.count) m["count"] = *o.count;
   if (o.sample_rate) m["sampleRate"] = *o.sample_rate;
   if (o.channels) m["channels"] = *o.channels;
+  if (o.dtype) m["dtype"] = *o.dtype;
+  if (o.byte_order) m["byteOrder"] = *o.byte_order;
+  if (o.layout) m["layout"] = *o.layout;
   if (o.audio) m["audio"] = {{"sampleRate", o.audio->sample_rate}, {"channels", o.audio->channels}};
   return m;
 }
@@ -164,6 +167,16 @@ void run_case(const json& c) {
     const auto& output = result.at("beats");
     CHECK_EQ(output.type, std::string("beats"));
     support::contains(json(output.read_beats()), expect["beats"], "beats");
+  }
+  if (expect.contains("intrinsics")) {
+    const auto& output = result.at("intrinsics");
+    CHECK_EQ(output.type, std::string("intrinsics"));
+    support::contains(json(output.read_intrinsics()), expect["intrinsics"], "intrinsics");
+  }
+  if (expect.contains("embedding")) {
+    const auto& output = result.at("embedding");
+    CHECK_EQ(output.type, std::string("embedding"));
+    support::contains(json(output.read_embedding()), expect["embedding"], "embedding");
   }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {

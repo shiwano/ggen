@@ -145,6 +145,8 @@ fn arg(group: &str, key: &str, definition: &'static Value) -> Arg {
         "guideImage[]" | "guideAudio[]" => arg.action(ArgAction::Append).value_name("FRAME:FILE"),
         "take[]" => arg.action(ArgAction::Append).value_name("FILE:TEXT"),
         "reference[]" => arg.action(ArgAction::Append).value_name("FILE[:TEXT]"),
+        "point[]" => arg.action(ArgAction::Append).value_name("X,Y[,FOREGROUND]"),
+        "box" => arg.value_name("X0,Y0,X1,Y1"),
         _ => arg.action(ArgAction::Append).value_name("FILE"),
     };
     arg.help(help)
@@ -165,6 +167,38 @@ fn guide(flag: &str, value: &str) -> Result<Value, String> {
         .split_once(':')
         .and_then(|(frame, path)| Some(json!({"frame": frame.parse::<u64>().ok()?, "path": path})))
         .ok_or_else(|| format!("--{flag}: expected FRAME:FILE, got {value:?}"))
+}
+
+fn coordinates(flag: &str, value: &str, shape: &str, count: usize) -> Result<Vec<u64>, String> {
+    let numbers = value
+        .split(',')
+        .take(count)
+        .map(|n| n.trim().parse::<u64>().ok())
+        .collect::<Option<Vec<_>>>()
+        .filter(|numbers| numbers.len() == count);
+    numbers.ok_or_else(|| format!("--{flag}: expected {shape}, got {value:?}"))
+}
+
+fn point(flag: &str, value: &str) -> Result<Value, String> {
+    let shape = "X,Y[,FOREGROUND]";
+    let xy = coordinates(flag, value, shape, 2)?;
+    let mut point = json!({"x": xy[0], "y": xy[1]});
+    match value.splitn(3, ',').nth(2).map(str::trim) {
+        None => {}
+        Some("true") => point["foreground"] = json!(true),
+        Some("false") => point["foreground"] = json!(false),
+        Some(_) => return Err(format!("--{flag}: expected {shape}, got {value:?}")),
+    }
+    Ok(point)
+}
+
+fn region(flag: &str, value: &str) -> Result<Value, String> {
+    let shape = "X0,Y0,X1,Y1";
+    if value.split(',').count() != 4 {
+        return Err(format!("--{flag}: expected {shape}, got {value:?}"));
+    }
+    let n = coordinates(flag, value, shape, 4)?;
+    Ok(json!({"x0": n[0], "y0": n[1], "x1": n[2], "y1": n[3]}))
 }
 
 fn split_file(value: &str) -> (&str, Option<&str>) {
@@ -232,6 +266,15 @@ pub fn request(
                 "reference[]" => matches
                     .get_many::<String>(&id)
                     .map(|values| values.map(|v| reference(v)).collect()),
+                "point[]" => matches
+                    .get_many::<String>(&id)
+                    .map(|values| values.map(|v| point(&flag(key), v)).collect())
+                    .transpose()?
+                    .map(Value::Array),
+                "box" => matches
+                    .get_one::<String>(&id)
+                    .map(|v| region(&flag(key), v))
+                    .transpose()?,
                 _ => matches
                     .get_many::<String>(&id)
                     .map(|paths| paths.map(|path| json!({"path": path})).collect()),

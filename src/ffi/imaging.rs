@@ -1,0 +1,487 @@
+pub mod sys {
+    include!(concat!(env!("OUT_DIR"), "/imaging.rs"));
+}
+
+use crate::{
+    codec::{write_gray_png, write_png, write_rgba_png},
+    error::{Code, Error},
+    output::{Artifact, OutputWriter},
+};
+use serde_json::Value;
+use std::{
+    collections::BTreeMap,
+    ffi::{CStr, CString, c_void},
+    path::Path,
+    ptr::{self, NonNull},
+    sync::Mutex,
+};
+use sys::*;
+
+pub(super) use sys::imaging_log_set as log_set;
+
+fn last_error() -> String {
+    let message = unsafe { imaging_last_error() };
+    if message.is_null() {
+        return String::new();
+    }
+    unsafe { CStr::from_ptr(message) }
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// `field` is the request field an `IMAGING_ERR_INVALID_ARGUMENT` refers to.
+fn check(status: imaging_status, field: Option<&str>) -> Result<(), Error> {
+    if status == imaging_status_IMAGING_OK {
+        return Ok(());
+    }
+    let message = last_error();
+    let error = match status {
+        imaging_status_IMAGING_ERR_OUT_OF_MEMORY => Error::new(Code::OutOfMemory, message),
+        imaging_status_IMAGING_ERR_CANCELLED => Error::cancelled(),
+        imaging_status_IMAGING_ERR_INVALID_ARGUMENT => {
+            let error = Error::rejected_after_load(message);
+            match field {
+                Some(field) => error.at(field),
+                None => error,
+            }
+        }
+        _ => Error::internal(message),
+    };
+    Err(error)
+}
+
+struct Model(NonNull<imaging_model>);
+impl Drop for Model {
+    fn drop(&mut self) {
+        unsafe { imaging_model_free(self.0.as_ptr()) }
+    }
+}
+
+struct Options(NonNull<imaging_options>);
+impl Options {
+    fn set(&self, key: &CStr, value: &str) -> Result<(), Error> {
+        let value = CString::new(value).map_err(|_| Error::internal("embedded NUL"))?;
+        check(
+            unsafe { imaging_options_set(self.0.as_ptr(), key.as_ptr(), value.as_ptr()) },
+            None,
+        )
+    }
+}
+impl Drop for Options {
+    fn drop(&mut self) {
+        unsafe { imaging_options_free(self.0.as_ptr()) }
+    }
+}
+
+struct Request(NonNull<imaging_request>);
+impl Drop for Request {
+    fn drop(&mut self) {
+        unsafe { imaging_request_free(self.0.as_ptr()) }
+    }
+}
+
+struct Output(NonNull<imaging_result>);
+impl Drop for Output {
+    fn drop(&mut self) {
+        unsafe { imaging_result_free(self.0.as_ptr()) }
+    }
+}
+
+pub struct ImagingSession {
+    session: NonNull<imaging_session>,
+    _model: Model,
+}
+
+impl Drop for ImagingSession {
+    fn drop(&mut self) {
+        unsafe {
+            imaging_trim_pools(self.session.as_ptr());
+            imaging_session_free(self.session.as_ptr());
+        }
+    }
+}
+
+const TASKS: [(&str, &CStr); 6] = [
+    ("image.estimate", c"image.estimate"),
+    ("image.matte", c"image.matte"),
+    ("image.segment", c"image.segment"),
+    ("image.inpaint", c"image.inpaint"),
+    ("image.upscale", c"image.upscale"),
+    ("image.embed", c"image.embed"),
+];
+
+/// The GGUF architectures of each family.
+const ARCHITECTURES: [(&str, &[&str]); 8] = [
+    ("moge", &["moge-2-vitl-normal", "moge-3-vitl"]),
+    ("depth_anything", &["depth-anything-v2-vits"]),
+    ("ben2", &["ben2-base"]),
+    ("birefnet", &["birefnet", "birefnet-lite"]),
+    ("sam", &["sam-vit-base"]),
+    ("lama", &["big-lama"]),
+    (
+        "realesrgan",
+        &["realesr-general-x4v3", "realesr-animevideov3"],
+    ),
+    ("siglip", &["siglip-base-patch16-224"]),
+];
+
+fn task(operation: &str) -> Result<&'static CStr, Error> {
+    TASKS
+        .iter()
+        .find(|(name, _)| *name == operation)
+        .map(|(_, task)| *task)
+        .ok_or_else(|| Error::internal("unknown imaging task"))
+}
+
+impl ImagingSession {
+    pub fn load(path: &str, family: &str, operation: &str, backend: &str) -> Result<Self, Error> {
+        let file = CString::new(path).map_err(|_| Error::internal("embedded NUL"))?;
+        let mut model = ptr::null_mut();
+        check(
+            unsafe { imaging_model_load(file.as_ptr(), &mut model) },
+            None,
+        )?;
+        let model = Model(NonNull::new(model).ok_or_else(|| Error::internal("empty model"))?);
+        let architecture = unsafe { imaging_model_architecture(model.0.as_ptr()) };
+        let architecture = if architecture.is_null() {
+            String::new()
+        } else {
+            unsafe { CStr::from_ptr(architecture) }
+                .to_string_lossy()
+                .into_owned()
+        };
+        let supported = ARCHITECTURES.iter().any(|(name, architectures)| {
+            *name == family && architectures.contains(&&*architecture)
+        }) && unsafe {
+            imaging_model_supports(model.0.as_ptr(), task(operation)?.as_ptr())
+        } != 0;
+        if !supported {
+            return Err(Error::rejected_after_load(format!(
+                "{architecture} is not a {family} model for {operation}"
+            ))
+            .at("components.model"));
+        }
+        let options = Options(
+            NonNull::new(unsafe { imaging_options_create() })
+                .ok_or_else(|| Error::out_of_memory("options allocation failed"))?,
+        );
+        let device = backend
+            .trim_start_matches(|c: char| !c.is_ascii_digit())
+            .parse::<u32>()
+            .unwrap_or(0);
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(16));
+        options.set(c"backend", crate::backend_kind(backend))?;
+        options.set(c"device", &device.to_string())?;
+        options.set(c"threads", &threads.to_string())?;
+        let mut session = ptr::null_mut();
+        check(
+            unsafe { imaging_session_create(model.0.as_ptr(), options.0.as_ptr(), &mut session) },
+            None,
+        )?;
+        Ok(Self {
+            session: NonNull::new(session).ok_or_else(|| Error::internal("empty session"))?,
+            _model: model,
+        })
+    }
+
+    fn request(&self, body: &Value) -> Result<(Request, Vec<Vec<u8>>), Error> {
+        let inputs = &body["inputs"];
+        let params = &body["params"];
+        let operation = body["operation"].as_str().unwrap_or("");
+        let source = inputs["images"][0]
+            .as_str()
+            .ok_or_else(|| Error::internal("missing image"))?;
+        let (width, height, pixels) = crate::codec::read_png(Path::new(source))?;
+        let image = imaging_image {
+            data: pixels.as_ptr(),
+            size: pixels.len(),
+            stride: width as usize * 3,
+            width: width as i32,
+            height: height as i32,
+            format: imaging_format_IMAGING_RGB8,
+        };
+        let mut request = ptr::null_mut();
+        check(
+            unsafe {
+                imaging_request_create_for_task(task(operation)?.as_ptr(), &image, &mut request)
+            },
+            Some("inputs.images[0]"),
+        )?;
+        let request =
+            Request(NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?);
+        let mut buffers = vec![pixels];
+        for (key, name) in [
+            ("tokens", c"tokens"),
+            ("inputSize", c"input_size"),
+            ("refineForeground", c"refine_foreground"),
+        ] {
+            let value = match &params[key] {
+                Value::Bool(b) => i32::from(*b),
+                value => match value.as_i64() {
+                    Some(n) => i32::try_from(n).map_err(|_| Error::internal("integer overflow"))?,
+                    None => continue,
+                },
+            };
+            check(
+                unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
+                Some(&format!("params.{key}")),
+            )?;
+        }
+        for (i, point) in params["points"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let coordinate = |key: &str| point[key].as_i64().and_then(|n| i32::try_from(n).ok());
+            let (Some(x), Some(y)) = (coordinate("x"), coordinate("y")) else {
+                return Err(Error::internal("invalid point"));
+            };
+            let foreground = point["foreground"] != false;
+            check(
+                unsafe { imaging_request_add_point(request.0.as_ptr(), x, y, foreground.into()) },
+                Some(&format!("params.points[{i}]")),
+            )?;
+        }
+        if let Some(region) = params["box"].as_object() {
+            let coordinate = |key: &str| {
+                region[key]
+                    .as_i64()
+                    .and_then(|n| i32::try_from(n).ok())
+                    .ok_or_else(|| Error::internal("invalid box"))
+            };
+            check(
+                unsafe {
+                    imaging_request_set_box(
+                        request.0.as_ptr(),
+                        coordinate("x0")?,
+                        coordinate("y0")?,
+                        coordinate("x1")?,
+                        coordinate("y1")?,
+                    )
+                },
+                Some("params.box"),
+            )?;
+        }
+        if let Some(path) = inputs["masks"][0].as_str() {
+            let (width, height, mask) = crate::codec::read_png_gray(Path::new(path))?;
+            let image = imaging_image {
+                data: mask.as_ptr(),
+                size: mask.len(),
+                stride: width as usize,
+                width: width as i32,
+                height: height as i32,
+                format: imaging_format_IMAGING_GRAY8,
+            };
+            check(
+                unsafe { imaging_request_set_mask(request.0.as_ptr(), &image) },
+                Some("inputs.masks[0]"),
+            )?;
+            buffers.push(mask);
+        }
+        Ok((request, buffers))
+    }
+
+    fn run(
+        &mut self,
+        request: &Request,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Output, Error> {
+        struct Watch<'a> {
+            request: *mut imaging_request,
+            notify: Mutex<&'a mut Progress<'a>>,
+        }
+        unsafe extern "C" fn progress(fraction: f32, data: *mut c_void) {
+            let Some(watch) = (unsafe { data.cast::<Watch>().as_ref() }) else {
+                return;
+            };
+            let mut notify = watch.notify.lock().unwrap_or_else(|e| e.into_inner());
+            let done = (fraction.clamp(0., 1.) * PROGRESS_STEPS as f32).round() as i64;
+            if !notify("run", done, PROGRESS_STEPS) {
+                unsafe { imaging_request_cancel(watch.request) }
+            }
+        }
+        if !notify("run", 0, PROGRESS_STEPS) {
+            return Err(Error::cancelled());
+        }
+        let watch = Watch {
+            request: request.0.as_ptr(),
+            notify: Mutex::new(notify),
+        };
+        let mut result = ptr::null_mut();
+        let status = unsafe {
+            imaging_request_set_progress_callback(
+                request.0.as_ptr(),
+                Some(progress),
+                (&raw const watch).cast_mut().cast(),
+            );
+            let status =
+                imaging_session_run(self.session.as_ptr(), request.0.as_ptr(), &mut result);
+            imaging_request_set_progress_callback(request.0.as_ptr(), None, ptr::null_mut());
+            status
+        };
+        check(status, None)?;
+        Ok(Output(
+            NonNull::new(result).ok_or_else(|| Error::internal("empty result"))?,
+        ))
+    }
+}
+
+const PROGRESS_STEPS: i64 = 1000;
+
+type Progress<'a> = dyn FnMut(&str, i64, i64) -> bool + 'a;
+
+fn artifacts(result: &Output) -> Result<Vec<Artifact>, Error> {
+    let result = result.0.as_ptr();
+    let mut out = OutputWriter::new()?;
+    let mut files = Vec::new();
+    let mut depth = 0;
+    let relative_inverse = unsafe { imaging_result_depth_kind(result, &mut depth) }
+        == imaging_status_IMAGING_OK
+        && depth == imaging_depth_kind_IMAGING_DEPTH_RELATIVE_INVERSE;
+    for i in 0..unsafe { imaging_result_count(result) } {
+        let name = unsafe { imaging_result_name(result, i) };
+        if name.is_null() {
+            return Err(Error::internal("missing output name"));
+        }
+        let mut key = unsafe { CStr::from_ptr(name) }
+            .to_string_lossy()
+            .into_owned();
+        if key == "depth" && relative_inverse {
+            key = "disparity".into();
+        }
+        let mut info = imaging_output_info {
+            format: 0,
+            width: 0,
+            height: 0,
+            channels: 0,
+        };
+        check(
+            unsafe { imaging_result_info(result, name, &mut info) },
+            None,
+        )?;
+        let file = match info.format {
+            imaging_format_IMAGING_RGB8
+            | imaging_format_IMAGING_RGBA8
+            | imaging_format_IMAGING_GRAY8 => {
+                let mut image = imaging_image {
+                    data: ptr::null(),
+                    size: 0,
+                    stride: 0,
+                    width: 0,
+                    height: 0,
+                    format: 0,
+                };
+                check(
+                    unsafe { imaging_result_get_image(result, name, &mut image) },
+                    None,
+                )?;
+                let channels = match image.format {
+                    imaging_format_IMAGING_RGB8 => 3,
+                    imaging_format_IMAGING_RGBA8 => 4,
+                    _ => 1,
+                };
+                let (width, height) = (image.width as usize, image.height as usize);
+                if image.data.is_null()
+                    || image.size < image.stride * (height - 1) + width * channels
+                {
+                    return Err(Error::internal(format!("{key}: invalid image")));
+                }
+                let bytes = unsafe { crate::raw::slice(image.data, image.size) };
+                let pixels: Vec<u8> = (0..height)
+                    .flat_map(|row| &bytes[row * image.stride..][..width * channels])
+                    .copied()
+                    .collect();
+                let (width, height) = (width as u32, height as u32);
+                out.image(key, |file| match channels {
+                    3 => write_png(file, width, height, &pixels),
+                    4 => write_rgba_png(file, width, height, &pixels),
+                    _ => write_gray_png(file, width, height, &pixels),
+                })?
+            }
+            imaging_format_IMAGING_F32_MAP => {
+                let mut map = imaging_map {
+                    data: ptr::null(),
+                    width: 0,
+                    height: 0,
+                    channels: 0,
+                };
+                check(
+                    unsafe { imaging_result_get_map(result, name, &mut map) },
+                    None,
+                )?;
+                let values = unsafe {
+                    floats(
+                        map.data,
+                        map.width as usize * map.height as usize * map.channels as usize,
+                    )
+                }?;
+                if values.len() != map.width as usize * map.height as usize * map.channels as usize
+                {
+                    return Err(Error::internal(format!("{key}: invalid map")));
+                }
+                out.raster(
+                    &key,
+                    map.width as u32,
+                    map.height as u32,
+                    map.channels as u32,
+                    values,
+                )?
+            }
+            imaging_format_IMAGING_F32_MATRIX => {
+                let mut matrix = imaging_matrix {
+                    data: ptr::null(),
+                    rows: 0,
+                    cols: 0,
+                };
+                check(
+                    unsafe { imaging_result_get_matrix(result, name, &mut matrix) },
+                    None,
+                )?;
+                let (rows, cols) = (matrix.rows as usize, matrix.cols as usize);
+                let values = unsafe { floats(matrix.data, rows * cols) }?;
+                let rows: Vec<_> = values.chunks(cols.max(1)).collect();
+                out.intrinsics(&key, &BTreeMap::from([("matrix", rows)]))?
+            }
+            imaging_format_IMAGING_F32_VECTOR => {
+                let (mut data, mut count) = (ptr::null(), 0);
+                check(
+                    unsafe { imaging_result_get_vector(result, name, &mut data, &mut count) },
+                    None,
+                )?;
+                let values = unsafe { floats(data, count) }?;
+                out.embedding(&key, &BTreeMap::from([("vector", values)]))?
+            }
+            _ => return Err(Error::internal(format!("{key}: unknown output format"))),
+        };
+        files.push(file);
+    }
+    Ok(files)
+}
+
+/// # Safety
+/// `data` must point to `count` floats that outlive the returned slice.
+unsafe fn floats<'a>(data: *const f32, count: usize) -> Result<&'a [f32], Error> {
+    if data.is_null() {
+        return Err(Error::internal("missing output data"));
+    }
+    Ok(unsafe { crate::raw::slice(data, count) })
+}
+
+impl crate::session::Session for ImagingSession {
+    fn generate(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let (request, _buffers) = self.request(body)?;
+        let result = self.run(&request, notify)?;
+        artifacts(&result)
+    }
+}
+
+#[test]
+fn every_imaging_family_has_architectures() {
+    let families: Vec<_> = ARCHITECTURES.iter().map(|(family, _)| *family).collect();
+    assert_eq!(families, crate::operations::rules::IMAGING_FAMILIES);
+}

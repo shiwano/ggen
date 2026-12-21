@@ -61,6 +61,102 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
+pub(crate) const IMAGING_FAMILIES: [&str; 8] = [
+    "moge",
+    "depth_anything",
+    "ben2",
+    "birefnet",
+    "sam",
+    "lama",
+    "realesrgan",
+    "siglip",
+];
+
+/// Whether imaging.cpp runs the family.
+pub(crate) fn imaging(family: &str) -> bool {
+    IMAGING_FAMILIES.contains(&family)
+}
+
+pub(crate) const IMAGING_MAX_EDGE: u32 = 16384;
+const REALESRGAN_SCALE: u64 = 4;
+const REALESRGAN_MAX_OUTPUT_EDGE: u32 = 16384;
+
+/// Checks the uploaded images of an imaging.cpp family against each other and the params.
+pub(crate) fn check_images(
+    family: &str,
+    request: &Value,
+    sizes: &[(String, (u32, u32))],
+) -> Result<(), Error> {
+    if !imaging(family) {
+        return Ok(());
+    }
+    for (field, (width, height)) in sizes {
+        if (*width).max(*height) > IMAGING_MAX_EDGE {
+            return Err(error(
+                Code::InputInvalid,
+                field,
+                &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
+            ));
+        }
+    }
+    let size = |field: &str| sizes.iter().find(|(f, _)| f == field).map(|(_, s)| *s);
+    let Some((width, height)) = size("inputs.images[0]") else {
+        return Ok(());
+    };
+    if let Some(mask) = size("inputs.masks[0]")
+        && mask != (width, height)
+    {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.masks[0]",
+            &format!("must be {width}x{height}, the size of inputs.images[0]"),
+        ));
+    }
+    let params = &request["params"];
+    for (i, point) in params["points"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let inside = |key: &str, limit: u32| point[key].as_u64().is_some_and(|n| n < limit.into());
+        if !(inside("x", width) && inside("y", height)) {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("params.points[{i}]"),
+                &format!("must lie inside the {width}x{height} image"),
+            ));
+        }
+    }
+    let region = &params["box"];
+    if region.is_object()
+        && !(region["x1"].as_u64().is_some_and(|n| n <= width.into())
+            && region["y1"].as_u64().is_some_and(|n| n <= height.into()))
+    {
+        return Err(error(
+            Code::InputInvalid,
+            "params.box",
+            &format!("must lie inside the {width}x{height} image"),
+        ));
+    }
+    Ok(())
+}
+
+fn sam(request: &Value) -> Result<(), Error> {
+    let region = &request["params"]["box"];
+    if region.is_object()
+        && !(region["x0"].as_u64() < region["x1"].as_u64()
+            && region["y0"].as_u64() < region["y1"].as_u64())
+    {
+        return Err(error(
+            Code::InputInvalid,
+            "params.box",
+            "must have x0 below x1 and y0 below y1",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
     if (family, variant) == ("minimax_h3", Some("ref2va")) {
         return minimax_h3_ref2va(request);
@@ -74,6 +170,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "voxcpm2" => voxcpm2(request),
         "zonos3" => zonos3(request),
         "fish_drama3" => fish_drama3(request),
+        "sam" => sam(request),
         _ => Ok(()),
     }
 }
@@ -197,6 +294,20 @@ pub(crate) fn check_output_size(
         }
     }
     match (family, image_size, video_size) {
+        ("realesrgan", Some((width, height)), _)
+            if u64::from(width.max(height)) * REALESRGAN_SCALE
+                > u64::from(REALESRGAN_MAX_OUTPUT_EDGE) =>
+        {
+            return Err(error(
+                Code::InputInvalid,
+                "inputs.images[0]",
+                &format!(
+                    "the {}x{} output exceeds {REALESRGAN_MAX_OUTPUT_EDGE} pixels per edge",
+                    u64::from(width) * REALESRGAN_SCALE,
+                    u64::from(height) * REALESRGAN_SCALE
+                ),
+            ));
+        }
         ("kandinsky_imagesr", Some((width, height)), _) => {
             let scale = request["params"]["scale"].as_u64().unwrap();
             if kandinsky_imagesr_canvas_bytes(width, height, scale) > KANDINSKY_IMAGESR_TENSOR_LIMIT
@@ -488,4 +599,49 @@ fn webm_output_limit_uses_the_relay_vsr_scale() {
     assert!(check_output_size("relay_vsr", &request(2), None, size).is_ok());
     let error = check_output_size("relay_vsr", &request(4), None, size).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("params.scale"));
+}
+
+#[test]
+fn imaging_inputs_must_fit_the_image() {
+    let sizes = |mask: (u32, u32)| {
+        vec![
+            ("inputs.images[0]".to_owned(), (320, 192)),
+            ("inputs.masks[0]".to_owned(), mask),
+        ]
+    };
+    let request = serde_json::json!({"params": {}});
+    assert!(check_images("lama", &request, &sizes((320, 192))).is_ok());
+    let error = check_images("lama", &request, &sizes((192, 320))).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.masks[0]"));
+    let large = [("inputs.images[0]".to_owned(), (16385, 1))];
+    assert!(check_images("krea2", &request, &large).is_ok());
+    let error = check_images("siglip", &request, &large).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
+    let image = [("inputs.images[0]".to_owned(), (320, 192))];
+    for (params, field) in [
+        (serde_json::json!({"points": [{"x": 319, "y": 191}]}), None),
+        (
+            serde_json::json!({"points": [{"x": 0, "y": 0}, {"x": 320, "y": 0}]}),
+            Some("params.points[1]"),
+        ),
+        (
+            serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 320, "y1": 192}}),
+            None,
+        ),
+        (
+            serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 320, "y1": 193}}),
+            Some("params.box"),
+        ),
+    ] {
+        let result = check_images("sam", &serde_json::json!({"params": params}), &image);
+        assert_eq!(result.err().and_then(|e| e.field), field.map(str::to_owned));
+    }
+}
+
+#[test]
+fn realesrgan_output_is_at_most_16384_per_edge() {
+    let request = serde_json::json!({"formats": {"image": "png"}});
+    assert!(check_output_size("realesrgan", &request, Some((4096, 1)), None).is_ok());
+    let error = check_output_size("realesrgan", &request, Some((1, 4097)), None).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
 }

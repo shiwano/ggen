@@ -3,8 +3,11 @@ import type { components } from "./openapi.ts";
 import type {
   GGenAudio,
   GGenBeats,
+  GGenEmbedding,
   GGenImage,
   GGenImages,
+  GGenIntrinsics,
+  GGenRaster,
   GGenTranscript,
   GGenVideo,
 } from "./outputs.ts";
@@ -27,6 +30,16 @@ export interface GGenKinds {
     outputs: { beats: GGenBeats };
     formatOutputs: {};
   };
+  "ben2/image.matte": {
+    request: S["Ben2ImageMatteRequest"];
+    outputs: { image: GGenImage; mask: GGenImage };
+    formatOutputs: {};
+  };
+  "birefnet/image.matte": {
+    request: S["BirefnetImageMatteRequest"];
+    outputs: { image: GGenImage; mask: GGenImage };
+    formatOutputs: {};
+  };
   "bs_roformer/audio.separate": {
     request: S["BsRoformerAudioSeparateRequest"];
     outputs: { instrumental: GGenAudio; vocals: GGenAudio };
@@ -35,6 +48,11 @@ export interface GGenKinds {
   "cohere_asr2/audio.transcribe": {
     request: S["CohereAsr2AudioTranscribeRequest"];
     outputs: { transcript: GGenTranscript };
+    formatOutputs: {};
+  };
+  "depth_anything/image.estimate": {
+    request: S["DepthAnythingImageEstimateRequest"];
+    outputs: { disparity: GGenRaster };
     formatOutputs: {};
   };
   "fibo2/image.edit": {
@@ -82,6 +100,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
+  "lama/image.inpaint": {
+    request: S["LamaImageInpaintRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
   "ltx2/video.generate": {
     request: S["Ltx2VideoGenerateRequest"];
     outputs: { video: GGenVideo };
@@ -117,6 +140,17 @@ export interface GGenKinds {
   "minimax_music3/audio.generate": {
     request: S["MinimaxMusic3AudioGenerateRequest"];
     outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
+  "moge/image.estimate": {
+    request: S["MogeImageEstimateRequest"];
+    outputs: {
+      depth: GGenRaster;
+      intrinsics: GGenIntrinsics;
+      mask: GGenImage;
+      normal: GGenRaster;
+      points: GGenRaster;
+    };
     formatOutputs: {};
   };
   "moss_image/image.generate": {
@@ -159,6 +193,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
+  "realesrgan/image.upscale": {
+    request: S["RealesrganImageUpscaleRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
   "relay_vsr/video.upscale": {
     request: S["RelayVsrVideoUpscaleRequest"];
     outputs: { video: GGenVideo };
@@ -167,6 +206,11 @@ export interface GGenKinds {
       Frame: { image: GGenImage };
       Audio: { audio?: GGenAudio };
     };
+  };
+  "sam/image.segment": {
+    request: S["SamImageSegmentRequest"];
+    outputs: { mask: GGenImage };
+    formatOutputs: {};
   };
   "seedvr2/video.upscale": {
     request: S["Seedvr2VideoUpscaleRequest"];
@@ -180,6 +224,11 @@ export interface GGenKinds {
   "sidon/audio.enhance": {
     request: S["SidonAudioEnhanceRequest"];
     outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
+  "siglip/image.embed": {
+    request: S["SiglipImageEmbedRequest"];
+    outputs: { embedding: GGenEmbedding };
     formatOutputs: {};
   };
   "stable_audio/audio.generate": {
@@ -223,8 +272,11 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "ace_step/audio.generate": [],
   "anima/image.generate": [],
   "beat_this/audio.analyze": ["audios"],
+  "ben2/image.matte": ["images"],
+  "birefnet/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
+  "depth_anything/image.estimate": ["images"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
   "fish_drama3/audio.speech": ["previousTakes", "references"],
@@ -234,11 +286,13 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "irodori_tts/audio.speech": ["audios"],
   "kandinsky_imagesr/image.upscale": ["images"],
   "krea2/image.generate": [],
+  "lama/image.inpaint": ["images", "masks"],
   "ltx2/video.generate": ["images"],
   "minimax_h3/video.generate": ["images"],
   "minimax_h3:ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
   "minimax_h3_image/image.edit": ["images"],
   "minimax_music3/audio.generate": [],
+  "moge/image.estimate": ["images"],
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],
   "moss_transcribe_diarize/audio.transcribe": ["audios"],
@@ -247,9 +301,12 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "qwen3_tts:voicedesign/audio.speech": [],
   "qwen_image_2_1/image.edit": ["images"],
   "qwen_image_2_1/image.generate": [],
+  "realesrgan/image.upscale": ["images"],
   "relay_vsr/video.upscale": ["videos"],
+  "sam/image.segment": ["images"],
   "seedvr2/video.upscale": ["videos"],
   "sidon/audio.enhance": ["audios"],
+  "siglip/image.embed": ["images"],
   "stable_audio/audio.generate": [],
   "voice_isolator/audio.enhance": ["audios"],
   "voxcpm2/audio.speech": ["audios"],

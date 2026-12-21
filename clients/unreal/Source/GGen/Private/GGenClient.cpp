@@ -86,6 +86,9 @@ FGGenOutput ConvertOutput(const ggen::Output& Source)
 	Output.Count = Source.count.value_or(0);
 	Output.SampleRate = Source.sample_rate.value_or(0);
 	Output.Channels = Source.channels.value_or(0);
+	Output.Dtype = FromUtf8(Source.dtype.value_or(std::string()));
+	Output.ByteOrder = FromUtf8(Source.byte_order.value_or(std::string()));
+	Output.Layout = FromUtf8(Source.layout.value_or(std::string()));
 	if (Source.audio)
 	{
 		Output.SampleRate = Source.audio->sample_rate;

@@ -62,6 +62,35 @@ public sealed partial record GGenVideoInput
     public static implicit operator GGenVideoInput(GGenMedia file) => new() { File = file };
 }
 
+public sealed partial record GGenPoint
+{
+    public GGenPoint()
+    {
+    }
+
+    public GGenPoint(int x, int y, bool? foreground = null)
+    {
+        X = x;
+        Y = y;
+        Foreground = foreground;
+    }
+}
+
+public sealed partial record GGenBox
+{
+    public GGenBox()
+    {
+    }
+
+    public GGenBox(int x0, int y0, int x1, int y1)
+    {
+        X0 = x0;
+        Y0 = y0;
+        X1 = x1;
+        Y1 = y1;
+    }
+}
+
 public enum GGenAudioFormat
 {
     Wav,
@@ -92,6 +121,18 @@ public enum GGenBeatsFormat
     Json,
 }
 
+/// <summary>A raster output format.</summary>
+public enum GGenRasterFormat
+{
+    F32,
+}
+
+/// <summary>An embedding output format.</summary>
+public enum GGenEmbeddingFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -103,6 +144,10 @@ internal static class Formats
     public static string Name(GGenTranscriptFormat format) => "json";
 
     public static string Name(GGenBeatsFormat format) => "json";
+
+    public static string Name(GGenRasterFormat format) => "f32";
+
+    public static string Name(GGenEmbeddingFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -132,6 +177,18 @@ internal static class Formats
     public static GGenBeatsFormat? Beats(string? name) => name switch
     {
         "json" => GGenBeatsFormat.Json,
+        _ => null,
+    };
+
+    public static GGenRasterFormat? Raster(string? name) => name switch
+    {
+        "f32" => GGenRasterFormat.F32,
+        _ => null,
+    };
+
+    public static GGenEmbeddingFormat? Embedding(string? name) => name switch
+    {
+        "json" => GGenEmbeddingFormat.Json,
         _ => null,
     };
 }
@@ -214,6 +271,46 @@ public sealed record GGenBeatsFormats
     }
 
     internal static GGenBeatsFormats Read(JsonElement e) => new() { Beats = Formats.Beats(Json.OptString(e, "beats")) };
+}
+
+/// <summary>The output formats of an estimation operation. <c>null</c> is float32.</summary>
+public sealed record GGenRasterFormats
+{
+    public GGenRasterFormat? Raster { get; set; }
+
+    internal bool IsDefault => Raster == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Raster is { } raster)
+        {
+            w.WriteString("raster", Formats.Name(raster));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenRasterFormats Read(JsonElement e) => new() { Raster = Formats.Raster(Json.OptString(e, "raster")) };
+}
+
+/// <summary>The output formats of an embedding operation. <c>null</c> is JSON.</summary>
+public sealed record GGenEmbeddingFormats
+{
+    public GGenEmbeddingFormat? Embedding { get; set; }
+
+    internal bool IsDefault => Embedding == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Embedding is { } embedding)
+        {
+            w.WriteString("embedding", Formats.Name(embedding));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenEmbeddingFormats Read(JsonElement e) => new() { Embedding = Formats.Embedding(Json.OptString(e, "embedding")) };
 }
 
 /// <summary>

@@ -1,0 +1,32 @@
+{
+  "family": "siglip",
+  "operation": "image.embed",
+  "homepage": "https://huggingface.co/google/siglip-base-patch16-224",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/siglip-gguf/siglip-base-patch16-224-f16.gguf",
+        "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip-base-patch16-224-f16.gguf",
+        "sha256": "da4f3938657379599361534ad5626bb56da2654de4561fbb8653803047e951f1"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {},
+  "outputs": {
+    "embedding": {
+      "type": "embedding"
+    }
+  }
+}

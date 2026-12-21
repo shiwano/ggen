@@ -87,6 +87,14 @@ pub(crate) fn load(
     upscale_factor: i64,
 ) -> Result<Box<dyn Session>, Error> {
     let family = request["family"].as_str().unwrap();
+    if crate::operations::rules::imaging(family) {
+        return Ok(Box::new(super::imaging::ImagingSession::load(
+            path(paths, "model")?,
+            family,
+            request["operation"].as_str().unwrap_or(""),
+            backend,
+        )?));
+    }
     if let Some(layout) = crate::operations::package_files(request) {
         return Ok(Box::new(sound::AudioSession::from_components(
             family, paths, layout, backend,

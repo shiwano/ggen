@@ -178,6 +178,7 @@ jobs:
             echo "prefix=engine-${{ matrix.os }}-$RUNNER_ARCH-$ImageVersion-$BACKEND-$CONFIG_HASH"
             echo "sd=$(git rev-parse HEAD:engines/stable-diffusion.cpp)"
             echo "audio=$(git rev-parse HEAD:engines/audio.cpp)"
+            echo "imaging=$(git rev-parse HEAD:engines/imaging.cpp)"
           } >> "$GITHUB_OUTPUT"
       - if: steps.engines.outputs.sd
         id: sd_cache
@@ -191,7 +192,15 @@ jobs:
         with:
           path: ${{ runner.temp }}/ggen-engines/audio.cpp
           key: ${{ steps.engines.outputs.prefix }}-audio-${{ steps.engines.outputs.audio }}
-      - if: steps.engines.outputs.sd && !(steps.sd_cache.outputs.cache-hit == 'true' && steps.audio_cache.outputs.cache-hit == 'true')
+      - if: steps.engines.outputs.imaging
+        id: imaging_cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ runner.temp }}/ggen-engines/imaging.cpp
+          key: ${{ steps.engines.outputs.prefix }}-imaging-${{ steps.engines.outputs.imaging }}
+      - if: >-
+          steps.engines.outputs.sd && !(steps.sd_cache.outputs.cache-hit == 'true'
+          && steps.audio_cache.outputs.cache-hit == 'true' && steps.imaging_cache.outputs.cache-hit == 'true')
         id: ccache
         uses: actions/cache/restore@v6.1.0
         with:
@@ -200,7 +209,8 @@ jobs:
           restore-keys: ccache-${{ matrix.os }}-${{ matrix.backend }}-
       - if: >-
           !(github.event_name == 'push' && github.ref == 'refs/heads/main'
-          && steps.sd_cache.outputs.cache-hit == 'true' && steps.audio_cache.outputs.cache-hit == 'true')
+          && steps.sd_cache.outputs.cache-hit == 'true' && steps.audio_cache.outputs.cache-hit == 'true'
+          && steps.imaging_cache.outputs.cache-hit == 'true')
         timeout-minutes: 330
         run: python scripts/build_archive.py ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '--cache-only' || '--skip-smoke' }}
       - if: always() && steps.ccache.conclusion == 'success'

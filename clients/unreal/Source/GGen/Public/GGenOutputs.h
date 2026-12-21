@@ -43,6 +43,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static FGGenBeats ToBeats(const FGGenOutput& Beats, FGGenError& Error);
 
+	/** The camera matrix an intrinsics output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenIntrinsics ToIntrinsics(const FGGenOutput& Intrinsics, FGGenError& Error);
+
+	/** The vector an embedding output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenEmbedding ToEmbedding(const FGGenOutput& Embedding, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

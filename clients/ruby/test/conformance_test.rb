@@ -35,7 +35,8 @@ class ConformanceTest < Minitest::Test
 
   def type_of(output)
     { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video",
-      GGen::Transcript => "transcript", GGen::Beats => "beats" }
+      GGen::Transcript => "transcript", GGen::Beats => "beats", GGen::Raster => "raster",
+      GGen::Intrinsics => "intrinsics", GGen::Embedding => "embedding" }
       .find { |klass, _| output.instance_of?(klass) }&.last
   end
 
@@ -75,6 +76,16 @@ class ConformanceTest < Minitest::Test
       output = result[:beats]
       assert_instance_of GGen::Beats, output, "beats: type"
       contains(output.read, expect["beats"], "beats")
+    end
+    if expect["intrinsics"]
+      output = result[:intrinsics]
+      assert_instance_of GGen::Intrinsics, output, "intrinsics: type"
+      contains(output.read, expect["intrinsics"], "intrinsics")
+    end
+    if expect["embedding"]
+      output = result[:embedding]
+      assert_instance_of GGen::Embedding, output, "embedding: type"
+      contains(output.read, expect["embedding"], "embedding")
     end
     contains(result.request, expect["request"], "request") if expect["request"]
     return unless expect["progress"]

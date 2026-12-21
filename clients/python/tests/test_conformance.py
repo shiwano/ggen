@@ -80,6 +80,9 @@ TYPES = {
     ggen.Video: "video",
     ggen.Transcript: "transcript",
     ggen.Beats: "beats",
+    ggen.Raster: "raster",
+    ggen.Intrinsics: "intrinsics",
+    ggen.Embedding: "embedding",
 }
 
 
@@ -118,6 +121,14 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
         output = result["beats"]
         assert isinstance(output, ggen.Beats), "beats: type"
         support.contains(dataclasses.asdict(output.parse()), expect["beats"], "beats")
+    if "intrinsics" in expect:
+        output = result["intrinsics"]
+        assert isinstance(output, ggen.Intrinsics), "intrinsics: type"
+        support.contains(dataclasses.asdict(output.parse()), expect["intrinsics"], "intrinsics")
+    if "embedding" in expect:
+        output = result["embedding"]
+        assert isinstance(output, ggen.Embedding), "embedding: type"
+        support.contains(dataclasses.asdict(output.parse()), expect["embedding"], "embedding")
     if "request" in expect:
         support.contains(result.request, expect["request"], "request")
     if "progress" in expect:

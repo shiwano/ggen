@@ -23,7 +23,7 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 
 ## Families and variants
 
-- The family is the engine's name for the model, with `.` as `_`: sd.cpp's `docs/models/<name>.md`, audio.cpp's `model_specs/<name>.json`.
+- The family is the engine's name for the model, with `.` as `_`: sd.cpp's and imaging.cpp's `docs/models/<name>.md`, audio.cpp's `model_specs/<name>.json`.
 - The default variant has no `variant`: the one the engine uses for its basic mode. Another is named after its upstream checkpoint, lowercased (`ref2va`, `voicedesign`).
 - Weights the default's inputs fit, another size or quantization, are not a variant: callers pass them in `components`.
 - `fetch` downloads every variant's defaults; a component whose default differs from the default variant's is keyed `<variant>:<key>`.
@@ -50,6 +50,7 @@ A session's configuration is the family, the component files with their LoRAs, a
 
 - sd.cpp: `diffusionModel`, `llm` and `vae`, with `uncondDiffusionModel`, `tokenizer`, `embeddingsConnectors` and `audioVae` optional; LoRAs on `diffusionModel` and `llm`. Generation reads `prompt`, `width`, `height`, `seed`, `steps`, `cfgScale`, `sampler` and `scheduler` (`src/ffi/image.rs`); seedvr2, the upscalers and MiniMax-H3 have their own paths under `src/ffi/image/`.
 - audio.cpp: a family whose `model` has `packageFile`. Each component with `packageFile` is linked under that name into a temporary package, opened at `model`'s file, or at the package for `yue2` and `minimax_music3`. A family needs its `model_spec` and `task` in `src/ffi/sound.rs` and its name in `-DAUDIOCPP_MODELS` in `build.rs`; options map to `audiocpp_request_set_option` keys in `generate`.
+- imaging.cpp: a family in `IMAGING_FAMILIES` of `src/operations/rules.rs`, its GGUF in `model`. The operation is imaging.cpp's task; `src/ffi/imaging.rs` maps the params to `imaging_request_set_int` keys and each result to an output by its format: images and masks to `image`, float maps to `raster`, the camera matrix to `intrinsics`, vectors to `embedding`.
 - Progress: the engine's events with a `total` are work counters, and each new stage or sample pass starts a segment of the job's `fraction` (`src/server/progress.rs`). A program that repeats heavy work in a DGL `map` or `fold` counts the repetitions itself as one counter, as relay_vsr and seedvr2 count frames and kandinsky_imagesr tiles, or its fraction nears 1 after a few repetitions.
 
 ## Files with an operation

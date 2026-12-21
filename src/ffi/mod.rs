@@ -6,6 +6,7 @@ pub mod audio {
     include!(concat!(env!("OUT_DIR"), "/audio.rs"));
 }
 pub mod image;
+pub mod imaging;
 mod load;
 pub mod sound;
 
@@ -83,6 +84,16 @@ impl LogCapture {
             };
             unsafe { send(data, level, text) };
         }
+        unsafe extern "C" fn imaging_log(level: i32, text: *const c_char, data: *mut c_void) {
+            let level = match level {
+                1 => Some(Level::Debug),
+                3 => Some(Level::Warn),
+                4 => Some(Level::Error),
+                5 => None,
+                _ => Some(Level::Info),
+            };
+            unsafe { send(data, level, text) };
+        }
         static CALLBACK: Mutex<()> = Mutex::new(());
         let guard = CALLBACK.lock().unwrap();
         let sink = Box::new(sink);
@@ -90,6 +101,7 @@ impl LogCapture {
             let data = (&raw const *sink).cast_mut().cast();
             sd::sd_set_log_callback(Some(sd_log), data, false);
             audio::audiocpp_log_set(Some(audio_log), data);
+            imaging::log_set(Some(imaging_log), data);
         }
         Self {
             _sink: sink,
@@ -101,6 +113,7 @@ impl LogCapture {
 impl Drop for LogCapture {
     fn drop(&mut self) {
         unsafe {
+            imaging::log_set(None, std::ptr::null_mut());
             audio::audiocpp_log_set(None, std::ptr::null_mut());
             sd::sd_set_log_callback(None, std::ptr::null_mut(), false);
         }
@@ -108,9 +121,13 @@ impl Drop for LogCapture {
 }
 
 #[test]
-fn both_engines_report_versions_and_devices() {
+fn engines_report_versions_and_devices() {
     unsafe {
-        for p in [sd::sd_version(), audio::audiocpp_build_version()] {
+        for p in [
+            sd::sd_version(),
+            audio::audiocpp_build_version(),
+            imaging::sys::imaging_build_version(),
+        ] {
             assert!(!p.is_null());
             assert!(!CStr::from_ptr(p).to_bytes().is_empty());
         }

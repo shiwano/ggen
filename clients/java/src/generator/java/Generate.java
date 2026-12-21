@@ -38,7 +38,13 @@ public final class Generate {
           "transcript",
           "GGenTranscript",
           "beats",
-          "GGenBeats");
+          "GGenBeats",
+          "raster",
+          "GGenRaster",
+          "intrinsics",
+          "GGenIntrinsics",
+          "embedding",
+          "GGenEmbedding");
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -50,6 +56,10 @@ public final class Generate {
           Map.entry("MediaRef", "GGenMedia"),
           Map.entry("GuideMedia", "GGenGuideMedia"),
           Map.entry("Beats", "GGenBeatsContent"),
+          Map.entry("Intrinsics", "GGenIntrinsicsContent"),
+          Map.entry("Embedding", "GGenEmbeddingContent"),
+          Map.entry("Point", "GGenPoint"),
+          Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
           Map.entry("TranscriptSpan", "GGenTranscriptSpan"),
           Map.entry("VideoInput", "GGenVideoInput"),
@@ -117,6 +127,37 @@ public final class Generate {
                   doc("The contents of a {@link GGenBeats}."),
                   doc("beats", "each beat's time in seconds from the start of the audio, in order"),
                   doc("downbeats", "the beats that start a bar, in order"))),
+          Map.entry(
+              "Intrinsics",
+              List.of(
+                  doc("The contents of a {@link GGenIntrinsics}."),
+                  doc(
+                      "matrix",
+                      "the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered"
+                          + " at (0.5, 0.5)"))),
+          Map.entry(
+              "Embedding",
+              List.of(
+                  doc("The contents of a {@link GGenEmbedding}."),
+                  doc(
+                      "vector",
+                      "the vector of unit length: the dot product of two vectors is their cosine"
+                          + " similarity"))),
+          Map.entry(
+              "Point",
+              List.of(
+                  doc("A pixel in an image."),
+                  doc("x", "the column from the left"),
+                  doc("y", "the row from the top"),
+                  doc("foreground", "whether the pixel belongs to the subject, or null for true"))),
+          Map.entry(
+              "Box",
+              List.of(
+                  doc("The region [x0, x1) × [y0, y1) in an image."),
+                  doc("x0", "the left edge"),
+                  doc("y0", "the top edge"),
+                  doc("x1", "the right edge, exclusive"),
+                  doc("y1", "the bottom edge, exclusive"))),
           Map.entry(
               "Transcript",
               List.of(
@@ -587,6 +628,10 @@ public final class Generate {
 
   /** The field type and the setter's parameter type. */
   private static String[] fieldType(String path, JsonNode s) {
+    String record = RECORDS.get(refName(s.path("$ref").asText()));
+    if (record != null) {
+      return new String[] {record, record};
+    }
     String type = s.path("type").asText();
     switch (type) {
       case "integer":
@@ -625,7 +670,10 @@ public final class Generate {
     if (keys.equals(List.of("image"))) {
       return "GGenImageFormats";
     }
-    if (keys.equals(List.of("transcript")) || keys.equals(List.of("beats"))) {
+    if (keys.equals(List.of("transcript"))
+        || keys.equals(List.of("beats"))
+        || keys.equals(List.of("raster"))
+        || keys.equals(List.of("embedding"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

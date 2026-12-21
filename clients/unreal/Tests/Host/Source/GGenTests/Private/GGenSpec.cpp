@@ -29,6 +29,8 @@ const TCHAR* AudioInputs = TEXT(R"({"prompt": "Rain."})");
 const TCHAR* AudioParams = TEXT(R"({"duration": 0.5})");
 const TCHAR* TranscriptKind = TEXT("qwen3_asr/audio.transcribe");
 const TCHAR* BeatsKind = TEXT("beat_this/audio.analyze");
+const TCHAR* EstimateKind = TEXT("moge/image.estimate");
+const TCHAR* EmbeddingKind = TEXT("siglip/image.embed");
 
 #if PLATFORM_MAC
 const TCHAR* Backend = TEXT("metal");
@@ -348,6 +350,79 @@ void FGGenSpec::Define()
 					                         if (TestEqual(TEXT("Downbeats"), Beats.Downbeats.Num(), 2))
 					                         {
 						                         TestEqual(TEXT("Downbeats[1]"), Beats.Downbeats[1], 2.5);
+					                         }
+				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads an estimate's rasters and intrinsics",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Generate(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FGenerateResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
+				            ExpectResult(FGGenRequest(EstimateKind, Inputs, TEXT("{}")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         const FGGenOutput& Normal = Result.Outputs.FindChecked(TEXT("normal"));
+					                         TestEqual(TEXT("Normal.Type"), Normal.Type, TEXT("raster"));
+					                         TestEqual(TEXT("Normal.Width"), Normal.Width, 256);
+					                         TestEqual(TEXT("Normal.Height"), Normal.Height, 320);
+					                         TestEqual(TEXT("Normal.Channels"), Normal.Channels, 3);
+					                         TestEqual(TEXT("Normal.Dtype"), Normal.Dtype, TEXT("float32"));
+					                         TestEqual(TEXT("Normal.ByteOrder"), Normal.ByteOrder, TEXT("little"));
+					                         TestEqual(TEXT("Normal.Layout"), Normal.Layout, TEXT("hwc"));
+					                         FGGenError Error;
+					                         const FGGenIntrinsics Intrinsics = UGGenOutputs::ToIntrinsics(
+					                             Result.Outputs.FindChecked(TEXT("intrinsics")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         if (TestEqual(TEXT("Matrix"), Intrinsics.Matrix.Num(), 9))
+					                         {
+						                         TestEqual(TEXT("Matrix[2]"), Intrinsics.Matrix[2], 128.0);
+						                         TestEqual(TEXT("Matrix[8]"), Intrinsics.Matrix[8], 1.0);
+					                         }
+				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads an embedding output's vector",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Generate(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FGenerateResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
+				            ExpectResult(FGGenRequest(EmbeddingKind, Inputs, TEXT("{}")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenEmbedding Embedding = UGGenOutputs::ToEmbedding(
+					                             Result.Outputs.FindChecked(TEXT("embedding")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         if (TestEqual(TEXT("Vector"), Embedding.Vector.Num(), 3))
+					                         {
+						                         TestEqual(TEXT("Vector[2]"), Embedding.Vector[2], 0.8);
 					                         }
 				                         });
 			            });

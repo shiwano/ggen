@@ -1,0 +1,33 @@
+{
+  "family": "realesrgan",
+  "operation": "image.upscale",
+  "homepage": "https://github.com/xinntao/Real-ESRGAN",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-general-x4v3-f16.gguf",
+        "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-general-x4v3-f16.gguf",
+        "sha256": "e069324a60a32b82d8534a0337afc8e6f523b9a2c1a4f682eb630600a1057c9f"
+      },
+      "license": {
+        "name": "BSD-3-Clause",
+        "url": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Upscaled 4×."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

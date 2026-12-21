@@ -198,6 +198,28 @@ public class ConformanceTests
                 failures.Add("beats: type");
             }
         }
+        if (expect.TryGetProperty("intrinsics", out var wantIntrinsics))
+        {
+            if (result.Outputs.GetValueOrDefault("intrinsics") is GGenIntrinsics intrinsics)
+            {
+                Contains(failures, "intrinsics", View(await intrinsics.ReadAsync()), wantIntrinsics);
+            }
+            else
+            {
+                failures.Add("intrinsics: type");
+            }
+        }
+        if (expect.TryGetProperty("embedding", out var wantEmbedding))
+        {
+            if (result.Outputs.GetValueOrDefault("embedding") is GGenEmbedding embedding)
+            {
+                Contains(failures, "embedding", View(await embedding.ReadAsync()), wantEmbedding);
+            }
+            else
+            {
+                failures.Add("embedding: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -242,6 +264,19 @@ public class ConformanceTests
         },
         GGenTranscript o => new() { ["type"] = "transcript", ["mediaType"] = o.MediaType },
         GGenBeats o => new() { ["type"] = "beats", ["mediaType"] = o.MediaType },
+        GGenRaster o => new()
+        {
+            ["type"] = "raster",
+            ["mediaType"] = o.MediaType,
+            ["width"] = o.Width,
+            ["height"] = o.Height,
+            ["channels"] = o.Channels,
+            ["dtype"] = o.Dtype,
+            ["byteOrder"] = o.ByteOrder,
+            ["layout"] = o.Layout,
+        },
+        GGenIntrinsics o => new() { ["type"] = "intrinsics", ["mediaType"] = o.MediaType },
+        GGenEmbedding o => new() { ["type"] = "embedding", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -265,6 +300,16 @@ public class ConformanceTests
     {
         ["beats"] = new JsonArray([.. b.Beats.Select(x => (JsonNode)x)]),
         ["downbeats"] = new JsonArray([.. b.Downbeats.Select(x => (JsonNode)x)]),
+    };
+
+    private static JsonObject View(GGenIntrinsicsContent i) => new()
+    {
+        ["matrix"] = new JsonArray([.. i.Matrix.Select(row => (JsonNode)new JsonArray([.. row.Select(x => (JsonNode)x)]))]),
+    };
+
+    private static JsonObject View(GGenEmbeddingContent e) => new()
+    {
+        ["vector"] = new JsonArray([.. e.Vector.Select(x => (JsonNode)x)]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

@@ -16,6 +16,7 @@ import (
 
 type schema struct {
 	Ref           string             `json:"$ref"`
+	Default       json.RawMessage    `json:"default"`
 	Type          json.RawMessage    `json:"type"`
 	Format        string             `json:"format"`
 	Enum          []json.RawMessage  `json:"enum"`
@@ -59,6 +60,7 @@ var componentTypes = map[string]string{
 	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
 	"Take": "Take", "Reference": "Reference",
 	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
+	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent", "Point": "Point", "Box": "Box",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
@@ -77,12 +79,21 @@ var docs = map[string]string{
 	"TranscriptContent.spans":    "Spans are the parts in order: words, characters or tokenizer pieces by family and language.",
 	"TranscriptSpan":             "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
 	"BeatsContent":               "BeatsContent is the contents of a Beats.",
+	"IntrinsicsContent":          "IntrinsicsContent is the contents of an Intrinsics.",
+	"IntrinsicsContent.matrix":   "Matrix is the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered at (0.5, 0.5).",
+	"EmbeddingContent":           "EmbeddingContent is the contents of an Embedding.",
+	"EmbeddingContent.vector":    "Vector has unit length: the dot product of two vectors is their cosine similarity.",
+	"Point":                      "Point is a pixel in an image.",
+	"Point.foreground":           "Foreground is whether the pixel belongs to the subject; nil is true.",
+	"Box":                        "Box is the region [X0, X1) × [Y0, Y1) in an image.",
 	"Take":                       "Take is an earlier take: its Text and its Audio.",
 	"Reference":                  "Reference is a voice sample: its Audio and what it says, Text, transcribed when nil.",
 	"VideoInput":                 "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
 }
 
-var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats"}
+var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
+	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding",
+}
 
 func main() {
 	root := filepath.Join("..", "..")
@@ -237,6 +248,9 @@ func writeFields(b *bytes.Buffer, typeName, doc string, s *schema) {
 }
 
 func fieldType(path string, s *schema) (string, bool) {
+	if name, ok := componentTypes[refName(s.Ref)]; s.Ref != "" && ok {
+		return name, false
+	}
 	var typ string
 	_ = json.Unmarshal(s.Type, &typ)
 	switch typ {
@@ -281,7 +295,7 @@ func writeComponent(b *bytes.Buffer, schemas map[string]*schema, name string, s 
 				log.Fatalf("%s.%s: optional and nullable", name, key)
 			}
 			tag += ",omitempty"
-			if _, ok := componentTypes[refName(props[key].Ref)]; ok {
+			if _, ok := componentTypes[refName(props[key].Ref)]; ok || props[key].Default != nil {
 				goType = "*" + goType
 			}
 		}
@@ -348,6 +362,10 @@ func formatsType(kind string, s *schema) string {
 		return "TranscriptFormats"
 	case slices.Equal(keys, []string{"beats"}):
 		return "BeatsFormats"
+	case slices.Equal(keys, []string{"raster"}):
+		return "RasterFormats"
+	case slices.Equal(keys, []string{"embedding"}):
+		return "EmbeddingFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

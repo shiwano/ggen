@@ -147,6 +147,50 @@ export class GGenBeats extends GGenFile {
   }
 }
 
+/** Float32 values without a header, `channels` per pixel, row by row from the top left. */
+export class GGenRaster extends GGenFile {
+  readonly width: number;
+  readonly height: number;
+  readonly channels: number;
+  readonly dtype: "float32";
+  readonly byteOrder: "little";
+  readonly layout: "hwc";
+
+  constructor(output: S["SessionRasterOutput"], moves?: Moves) {
+    super(output, moves);
+    this.width = output.width;
+    this.height = output.height;
+    this.channels = output.channels;
+    this.dtype = output.dtype;
+    this.byteOrder = output.byteOrder;
+    this.layout = output.layout;
+  }
+}
+
+export type GGenIntrinsicsContent = S["Intrinsics"];
+
+export class GGenIntrinsics extends GGenFile {
+  constructor(output: S["SessionIntrinsicsOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenIntrinsicsContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenIntrinsicsContent;
+  }
+}
+
+export type GGenEmbeddingContent = S["Embedding"];
+
+export class GGenEmbedding extends GGenFile {
+  constructor(output: S["SessionEmbeddingOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenEmbeddingContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenEmbeddingContent;
+  }
+}
+
 export class GGenImages {
   readonly name: string;
   readonly mediaType: string;
@@ -186,7 +230,10 @@ export type GGenOutput =
   | GGenAudio
   | GGenVideo
   | GGenTranscript
-  | GGenBeats;
+  | GGenBeats
+  | GGenRaster
+  | GGenIntrinsics
+  | GGenEmbedding;
 
 export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
   switch (output.type) {
@@ -202,5 +249,11 @@ export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput 
       return new GGenTranscript(output, moves);
     case "beats":
       return new GGenBeats(output, moves);
+    case "raster":
+      return new GGenRaster(output, moves);
+    case "intrinsics":
+      return new GGenIntrinsics(output, moves);
+    case "embedding":
+      return new GGenEmbedding(output, moves);
   }
 }

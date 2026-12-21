@@ -9,7 +9,7 @@ import threading
 import uuid
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, Literal
 
 
 @dataclass(frozen=True)
@@ -202,6 +202,59 @@ class Beats(Output):
         return await asyncio.to_thread(self.parse)
 
 
+class Raster(Output):
+    """Float32 values without a header, `channels` per pixel, row by row from the top left."""
+
+    def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:
+        super().__init__(output, moves)
+        self.width: int = output["width"]
+        self.height: int = output["height"]
+        self.channels: int = output["channels"]
+        self.dtype: Literal["float32"] = output["dtype"]
+        self.byte_order: Literal["little"] = output["byteOrder"]
+        self.layout: Literal["hwc"] = output["layout"]
+
+
+@dataclass(frozen=True)
+class IntrinsicsContent:
+    """The 3x3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5)."""
+
+    matrix: list[list[float]]
+
+
+class Intrinsics(Output):
+    """Camera intrinsics as JSON; `parse` reads them."""
+
+    def parse(self) -> IntrinsicsContent:
+        """The intrinsics in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return IntrinsicsContent(matrix=data["matrix"])
+
+    async def parse_async(self) -> IntrinsicsContent:
+        return await asyncio.to_thread(self.parse)
+
+
+@dataclass(frozen=True)
+class EmbeddingContent:
+    """A unit-length vector: the dot product of two is their cosine similarity."""
+
+    vector: list[float]
+
+
+class Embedding(Output):
+    """An embedding as JSON; `parse` reads it."""
+
+    def parse(self) -> EmbeddingContent:
+        """The embedding in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return EmbeddingContent(vector=data["vector"])
+
+    async def parse_async(self) -> EmbeddingContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -269,6 +322,9 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "video": Video,
     "transcript": Transcript,
     "beats": Beats,
+    "raster": Raster,
+    "intrinsics": Intrinsics,
+    "embedding": Embedding,
 }
 
 

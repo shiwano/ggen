@@ -8,12 +8,18 @@ ROOT = Path(__file__).resolve().parent.parent
 SUBMODULES = {
     "sd.cpp": "engines/stable-diffusion.cpp",
     "audio.cpp": "engines/audio.cpp",
+    "imaging.cpp": "engines/imaging.cpp",
 }
 
 
 def git(*args: str, cwd: Path = ROOT, stderr=None) -> str:
     return subprocess.run(
-        ["git", *args], cwd=cwd, check=True, stdout=subprocess.PIPE, stderr=stderr, text=True
+        ["git", *args],
+        cwd=cwd,
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=stderr,
+        text=True,
     ).stdout.strip()
 
 
@@ -81,7 +87,11 @@ def main() -> None:
     rev = git("rev-parse", "HEAD", cwd=submodule)
     try:
         ref = git(
-            "describe", "--tags", "--exact-match", cwd=submodule, stderr=subprocess.DEVNULL
+            "describe",
+            "--tags",
+            "--exact-match",
+            cwd=submodule,
+            stderr=subprocess.DEVNULL,
         )
     except subprocess.CalledProcessError:
         ref = rev[:12]

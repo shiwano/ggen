@@ -899,6 +899,16 @@
           "requestSchema": {
             "type": "string",
             "description": "Name of the request schema in this document."
+          },
+          "requireOneOf": {
+            "type": "object",
+            "description": "For each group, field names of which a request gives at least one.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -1132,6 +1142,15 @@
           },
           {
             "$ref": "#/components/schemas/BeatsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/RasterOutput"
+          },
+          {
+            "$ref": "#/components/schemas/IntrinsicsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/EmbeddingOutput"
           }
         ],
         "discriminator": {
@@ -1142,7 +1161,10 @@
             "images": "#/components/schemas/ImagesOutput",
             "video": "#/components/schemas/VideoOutput",
             "transcript": "#/components/schemas/TranscriptOutput",
-            "beats": "#/components/schemas/BeatsOutput"
+            "beats": "#/components/schemas/BeatsOutput",
+            "raster": "#/components/schemas/RasterOutput",
+            "intrinsics": "#/components/schemas/IntrinsicsOutput",
+            "embedding": "#/components/schemas/EmbeddingOutput"
           }
         }
       },
@@ -1390,6 +1412,193 @@
           "downbeats": {
             "type": "array",
             "description": "The beats that start a bar, in order.",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "RasterOutput": {
+        "type": "object",
+        "description": "Float32 values without a header, `channels` per pixel, row by row from the top left.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256",
+          "width",
+          "height",
+          "channels",
+          "dtype",
+          "byteOrder",
+          "layout"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "raster"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/octet-stream"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "channels": {
+            "type": "integer"
+          },
+          "dtype": {
+            "type": "string",
+            "enum": [
+              "float32"
+            ]
+          },
+          "byteOrder": {
+            "type": "string",
+            "enum": [
+              "little"
+            ]
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "hwc"
+            ]
+          }
+        }
+      },
+      "IntrinsicsOutput": {
+        "type": "object",
+        "description": "`Intrinsics` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "intrinsics"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Intrinsics": {
+        "type": "object",
+        "required": [
+          "matrix"
+        ],
+        "properties": {
+          "matrix": {
+            "type": "array",
+            "description": "The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "EmbeddingOutput": {
+        "type": "object",
+        "description": "`Embedding` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "embedding"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Embedding": {
+        "type": "object",
+        "required": [
+          "vector"
+        ],
+        "properties": {
+          "vector": {
+            "type": "array",
+            "description": "Unit length: the dot product of two vectors is their cosine similarity.",
             "items": {
               "type": "number"
             }
@@ -1658,6 +1867,57 @@
             "type": "string",
             "pattern": "\\S",
             "description": "What `audio` says, without speaker tags."
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "foreground": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the pixel belongs to the subject."
+          }
+        }
+      },
+      "Box": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "properties": {
+          "x0": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y0": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x1": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y1": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

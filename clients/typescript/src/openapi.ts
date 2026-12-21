@@ -447,6 +447,87 @@ export interface components {
              */
             type: "beats";
         };
+        Ben2ImageMatteRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/ben2-gguf/ben2-base-f16.gguf",
+                 *       "sha256": "61e7940d4a3ac9d1b8759c01ca41ce2f603de19a506ce88386b123be5e007308",
+                 *       "url": "https://huggingface.co/shiwano/ben2-gguf/resolve/main/ben2-base-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image?: "png";
+            };
+            inputs: {
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ben2/image.matte";
+            params: {
+                /**
+                 * @description The edge of the square the image is resized to for the model.
+                 * @default 1024
+                 */
+                inputSize?: number;
+                /**
+                 * @description Recomputes the foreground colors of `image`.
+                 * @default false
+                 */
+                refineForeground?: boolean;
+            };
+        };
+        BirefnetImageMatteRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/birefnet-gguf/birefnet-f16.gguf",
+                 *       "sha256": "d5ee19528deae7f228cdf9af77be8f9bd61c1ed14598a72872e3ee5218e79d10",
+                 *       "url": "https://huggingface.co/shiwano/birefnet-gguf/resolve/main/birefnet-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image?: "png";
+            };
+            inputs: {
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "birefnet/image.matte";
+            params: {
+                /**
+                 * @description The edge of the square the image is resized to for the model.
+                 * @default 1024
+                 */
+                inputSize?: number;
+            };
+        };
+        Box: {
+            x0: number;
+            x1: number;
+            y0: number;
+            y1: number;
+        };
         BsRoformerAudioSeparateRequest: {
             components?: {
                 /**
@@ -554,6 +635,60 @@ export interface components {
              */
             url?: string;
         };
+        DepthAnythingImageEstimateRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-v2-vits-f16.gguf",
+                 *       "sha256": "65a1a970103e5d1160875d2bcbf3faf6d698981285c77af9023e6467cf6648ab",
+                 *       "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-v2-vits-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default f32
+                 * @enum {string}
+                 */
+                raster?: "f32";
+            };
+            inputs: {
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "depth_anything/image.estimate";
+            params: {
+                /**
+                 * @description The short side the image is resized to for the model.
+                 * @default 518
+                 */
+                inputSize?: number;
+            };
+        };
+        Embedding: {
+            /** @description Unit length: the dot product of two vectors is their cosine similarity. */
+            vector: number[];
+        };
+        /** @description `Embedding` as JSON. */
+        EmbeddingOutput: {
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            path: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "embedding";
+        };
         Error: {
             error: components["schemas"]["ErrorDetail"];
         };
@@ -588,7 +723,7 @@ export interface components {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            kind: "ace_step/audio.generate" | "anima/image.generate" | "beat_this/audio.analyze" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image_2_1/image.edit" | "qwen_image_2_1/image.generate" | "relay_vsr/video.upscale" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "stable_audio/audio.generate" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+            kind: "ace_step/audio.generate" | "anima/image.generate" | "beat_this/audio.analyze" | "ben2/image.matte" | "birefnet/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "depth_anything/image.estimate" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge/image.estimate" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image_2_1/image.edit" | "qwen_image_2_1/image.generate" | "realesrgan/image.upscale" | "relay_vsr/video.upscale" | "sam/image.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip/image.embed" | "stable_audio/audio.generate" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
         };
         /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without generating. */
         FetchRequest: {
@@ -1069,6 +1204,25 @@ export interface components {
             /** @description Shared by all items. */
             width: number;
         };
+        Intrinsics: {
+            /** @description The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5). */
+            matrix: number[][];
+        };
+        /** @description `Intrinsics` as JSON. */
+        IntrinsicsOutput: {
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            path: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "intrinsics";
+        };
         IrodoriTtsAudioSpeechRequest: {
             components?: {
                 /**
@@ -1155,8 +1309,8 @@ export interface components {
             nextOffset: number;
             records: components["schemas"]["LogRecord"][];
         };
-        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioAnalyzeRequest"] | components["schemas"]["FetchRequest"];
+        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"] | components["schemas"]["RasterOutput"] | components["schemas"]["IntrinsicsOutput"] | components["schemas"]["EmbeddingOutput"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["MogeImageEstimateRequest"] | components["schemas"]["DepthAnythingImageEstimateRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["SiglipImageEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioAnalyzeRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -1271,6 +1425,37 @@ export interface components {
                 /** @default 8 */
                 steps?: number;
             };
+        };
+        LamaImageInpaintRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/lama-gguf/big-lama-f16.gguf",
+                 *       "sha256": "52fbc1201446541f205635121d3355232e4a54cf5aabeb23d8fe388bc8f9f2a1",
+                 *       "url": "https://huggingface.co/shiwano/lama-gguf/resolve/main/big-lama-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image?: "png";
+            };
+            inputs: {
+                images: components["schemas"]["MediaRef"][];
+                /** @description The pixels to fill, nonzero in any color channel, at the size of `images`. */
+                masks: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "lama/image.inpaint";
+            params: Record<string, unknown>;
         };
         LoadedSession: {
             configId: string;
@@ -1830,6 +2015,41 @@ export interface components {
                 steps?: number;
             };
         };
+        MogeImageEstimateRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/moge-gguf/moge-3-vitl-f16.gguf",
+                 *       "sha256": "3797b1a11fd9c925f824a1c08d9e15945595711d067bef5e92d6ecfbecc94b09",
+                 *       "url": "https://huggingface.co/shiwano/moge-gguf/resolve/main/moge-3-vitl-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default f32
+                 * @enum {string}
+                 */
+                raster?: "f32";
+            };
+            inputs: {
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "moge/image.estimate";
+            params: {
+                /**
+                 * @description The ViT tokens the image is resized to, keeping its aspect ratio.
+                 * @default 1200
+                 */
+                tokens?: number;
+            };
+        };
         MossImageImageGenerateRequest: {
             components?: {
                 /**
@@ -1994,8 +2214,21 @@ export interface components {
             };
             /** @description Name of the request schema in this document. */
             requestSchema: string;
+            /** @description For each group, field names of which a request gives at least one. */
+            requireOneOf?: {
+                [key: string]: string[];
+            };
             /** @description The incompatible version of the operation within its family; absent for the default. */
             variant?: string;
+        };
+        Point: {
+            /**
+             * @description Whether the pixel belongs to the subject.
+             * @default true
+             */
+            foreground?: boolean;
+            x: number;
+            y: number;
         };
         Qwen3AsrAudioTranscribeRequest: {
             components?: {
@@ -2280,6 +2513,60 @@ export interface components {
                 steps?: number;
             };
         };
+        /** @description Float32 values without a header, `channels` per pixel, row by row from the top left. */
+        RasterOutput: {
+            /** @enum {string} */
+            byteOrder: "little";
+            channels: number;
+            /** @enum {string} */
+            dtype: "float32";
+            height: number;
+            /** @enum {string} */
+            layout: "hwc";
+            /** @enum {string} */
+            mediaType: "application/octet-stream";
+            name: string;
+            path: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "raster";
+            width: number;
+        };
+        RealesrganImageUpscaleRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-general-x4v3-f16.gguf",
+                 *       "sha256": "e069324a60a32b82d8534a0337afc8e6f523b9a2c1a4f682eb630600a1057c9f",
+                 *       "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-general-x4v3-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image?: "png";
+            };
+            inputs: {
+                /** @description Upscaled 4×. */
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "realesrgan/image.upscale";
+            params: Record<string, unknown>;
+        };
         Reference: {
             audio: components["schemas"]["MediaRef"];
             /** @description What `audio` says, without speaker tags. */
@@ -2351,6 +2638,40 @@ export interface components {
                 /** @default 16 */
                 windowSize?: number;
             };
+        };
+        SamImageSegmentRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/sam-gguf/sam-vit-base-f16.gguf",
+                 *       "sha256": "1ed5b999751021f4b582e9fb6e7804659d9813a3993c983194453626b008dd89",
+                 *       "url": "https://huggingface.co/shiwano/sam-gguf/resolve/main/sam-vit-base-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image?: "png";
+            };
+            inputs: {
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sam/image.segment";
+            params: {
+                /** @description The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. */
+                box?: components["schemas"]["Box"];
+                /** @description Pixels in the image. Omitted, `box` alone selects the subject. */
+                points?: components["schemas"]["Point"][];
+            } | unknown | unknown;
         };
         Seedvr2VideoUpscaleRequest: {
             components?: {
@@ -2473,6 +2794,22 @@ export interface components {
             type: "cancelled";
         };
         SessionCommand: components["schemas"]["SessionSubmit"] | components["schemas"]["SessionCancel"] | components["schemas"]["SessionHealthRequest"];
+        /** @description `Embedding` as JSON. */
+        SessionEmbeddingOutput: {
+            /** @description Absolute path of the output file. */
+            file: string;
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "embedding";
+        };
         /** @description A line was not accepted, or startup failed. */
         SessionError: {
             error: components["schemas"]["ErrorDetail"];
@@ -2560,6 +2897,22 @@ export interface components {
             /** @description Shared by all items. */
             width: number;
         };
+        /** @description `Intrinsics` as JSON. */
+        SessionIntrinsicsOutput: {
+            /** @description Absolute path of the output file. */
+            file: string;
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "intrinsics";
+        };
         /** @description A line was added to the job log. */
         SessionLog: {
             /** @description Job ID. */
@@ -2571,7 +2924,7 @@ export interface components {
              */
             type: "log";
         };
-        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionBeatsOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionTranscriptOutput"] | components["schemas"]["SessionVideoOutput"];
+        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionBeatsOutput"] | components["schemas"]["SessionEmbeddingOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionIntrinsicsOutput"] | components["schemas"]["SessionRasterOutput"] | components["schemas"]["SessionTranscriptOutput"] | components["schemas"]["SessionVideoOutput"];
         /** @description Before `ready`, while the instance of `--runpod-gpu` starts. */
         SessionProvision: {
             /** @description Since the session started. */
@@ -2588,6 +2941,31 @@ export interface components {
              * @enum {string}
              */
             type: "provision";
+        };
+        /** @description Float32 values without a header, `channels` per pixel, row by row from the top left. */
+        SessionRasterOutput: {
+            /** @enum {string} */
+            byteOrder: "little";
+            channels: number;
+            /** @enum {string} */
+            dtype: "float32";
+            /** @description Absolute path of the output file. */
+            file: string;
+            height: number;
+            /** @enum {string} */
+            layout: "hwc";
+            /** @enum {string} */
+            mediaType: "application/octet-stream";
+            name: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "raster";
+            width: number;
         };
         /** @description First line after startup. */
         SessionReady: {
@@ -2704,6 +3082,35 @@ export interface components {
              * @enum {string}
              */
             kind: "sidon/audio.enhance";
+            params: Record<string, unknown>;
+        };
+        SiglipImageEmbedRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/siglip-gguf/siglip-base-patch16-224-f16.gguf",
+                 *       "sha256": "da4f3938657379599361534ad5626bb56da2654de4561fbb8653803047e951f1",
+                 *       "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip-base-patch16-224-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default json
+                 * @enum {string}
+                 */
+                embedding?: "json";
+            };
+            inputs: {
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "siglip/image.embed";
             params: Record<string, unknown>;
         };
         StableAudioAudioGenerateRequest: {

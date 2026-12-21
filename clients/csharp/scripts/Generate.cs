@@ -27,6 +27,20 @@ static class Generator
         ["video"] = "GGenVideo",
         ["transcript"] = "GGenTranscript",
         ["beats"] = "GGenBeats",
+        ["raster"] = "GGenRaster",
+        ["intrinsics"] = "GGenIntrinsics",
+        ["embedding"] = "GGenEmbedding",
+    };
+
+    /// <summary>The formats type of an operation whose formats have this one key.</summary>
+    static readonly Dictionary<string, string> FormatsTypes = new()
+    {
+        ["audio"] = "GGenAudioFormats",
+        ["image"] = "GGenImageFormats",
+        ["transcript"] = "GGenTranscriptFormats",
+        ["beats"] = "GGenBeatsFormats",
+        ["raster"] = "GGenRasterFormats",
+        ["embedding"] = "GGenEmbeddingFormats",
     };
 
     /// <summary>
@@ -49,6 +63,10 @@ static class Generator
         ("Transcript", "GGenTranscriptContent", false, "The contents of a <see cref=\"GGenTranscript\"/>."),
         ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn."),
         ("Beats", "GGenBeatsContent", false, "The contents of a <see cref=\"GGenBeats\"/>."),
+        ("Intrinsics", "GGenIntrinsicsContent", false, "The contents of a <see cref=\"GGenIntrinsics\"/>."),
+        ("Embedding", "GGenEmbeddingContent", false, "The contents of a <see cref=\"GGenEmbedding\"/>."),
+        ("Point", "GGenPoint", true, "A pixel of an image."),
+        ("Box", "GGenBox", true, "A region of an image."),
     ];
 
     /// <summary>The property that holds a <c>oneOf</c> branch that is a <c>$ref</c>, by the schema it refers to.</summary>
@@ -176,21 +194,10 @@ static class Generator
             {
                 formats = "GGenVideoFormats";
             }
-            else if (f.TryGetProperty("properties", out var fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["audio"]))
+            else if (f.TryGetProperty("properties", out var fp) && fp.EnumerateObject().Select(p => p.Name).ToList() is [var single]
+                && FormatsTypes.TryGetValue(single, out var singleFormats))
             {
-                formats = "GGenAudioFormats";
-            }
-            else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["image"]))
-            {
-                formats = "GGenImageFormats";
-            }
-            else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["transcript"]))
-            {
-                formats = "GGenTranscriptFormats";
-            }
-            else if (f.TryGetProperty("properties", out fp) && fp.EnumerateObject().Select(p => p.Name).SequenceEqual(["beats"]))
-            {
-                formats = "GGenBeatsFormats";
+                formats = singleFormats;
             }
             else
             {
@@ -347,7 +354,7 @@ static class Generator
         foreach (var (key, field, isRequired) in fields)
         {
             var type = field.Item is not null ? $"List<{field.Item}>" : isRequired ? field.Type : $"{field.Type}?";
-            var init = field.Item is not null ? " = [];" : isRequired && field.Type == "string" ? " = \"\";" : "";
+            var init = field.Item is not null ? " = [];" : isRequired && field.Type == "string" ? " = \"\";" : isRequired && field.Object ? " = new();" : "";
             b.Append($"    public {type} {Pascal(key, '_')} {{ get; set; }}{init}\n\n");
         }
         b.Append("    internal void Write(Utf8JsonWriter w)\n    {\n        w.WriteStartObject();\n");
@@ -358,6 +365,11 @@ static class Generator
             {
                 var write = $"Json.List(w, \"{key}\", {prop}, (w, x) => x.Write(w));";
                 b.Append(isRequired ? $"        {write}\n" : $"        if ({prop}.Count > 0)\n        {{\n            {write}\n        }}\n");
+            }
+            else if (field.Object)
+            {
+                var write = $"w.WritePropertyName(\"{key}\");\n{{0}}{prop}.Write(w);";
+                b.Append(isRequired ? $"        {string.Format(write, "        ")}\n" : $"        if ({prop} != null)\n        {{\n            {string.Format(write, "            ")}\n        }}\n");
             }
             else if (isRequired)
             {
@@ -373,8 +385,8 @@ static class Generator
         b.Append($"    internal static {typeName} Read(JsonElement e) => new()\n    {{\n");
         foreach (var (key, field, isRequired) in fields)
         {
-            var read = field.Item is not null
-                ? $"Json.List(e, \"{key}\", {field.Item}.Read)"
+            var read = field.Item is not null ? $"Json.List(e, \"{key}\", {field.Item}.Read)"
+                : field.Object ? $"Json.Object(e, \"{key}\", {field.Type}.Read){(isRequired ? " ?? new()" : "")}"
                 : $"Json.{(isRequired ? "" : "Opt")}{field.Reader}(e, \"{key}\")";
             b.Append($"        {Pascal(key, '_')} = {read},\n");
         }
@@ -416,10 +428,14 @@ static class Generator
         b.Append("    };\n}\n");
     }
 
-    record FieldType(string Type, string Writer, string Reader, string? Item = null);
+    record FieldType(string Type, string Writer, string Reader, string? Item = null, bool Object = false);
 
     static FieldType Field(string path, JsonElement s)
     {
+        if (s.TryGetProperty("$ref", out var reference) && TypeOf(RefName(reference.GetString()!)) is { } schemaType)
+        {
+            return new(schemaType, "", "", Object: true);
+        }
         var type = !s.TryGetProperty("type", out var t) ? null
             : t.ValueKind == JsonValueKind.Array ? NonNullTypes(t).SingleOrDefault()
             : t.GetString();
@@ -601,6 +617,13 @@ static class Generator
             return new(key, name, nullable ? $"{list}?" : list, nullable,
                 $"Json.{(nullable ? "OptList" : "List")}(e, \"{key}\", x => x.GetDouble())",
                 $"Json.List(w, \"{key}\", {name}, (w, x) => w.WriteNumberValue(x));", doc);
+        }
+        if (!input && s.TryGetProperty("items", out var rows) && rows.TryGetProperty("items", out var cells)
+            && cells.TryGetProperty("type", out var ct) && ct.GetString() == "number")
+        {
+            var list = "IReadOnlyList<IReadOnlyList<double>>";
+            return new(key, name, nullable ? $"{list}?" : list, nullable,
+                $"Json.{(nullable ? "OptList" : "List")}(e, \"{key}\", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList())", "", doc);
         }
         var field = Field(path, s);
         if (field.Item is not null)

@@ -98,6 +98,16 @@ final class Conformance {
       }
       case GGenTranscript o -> view.put("type", "transcript");
       case GGenBeats o -> view.put("type", "beats");
+      case GGenRaster o ->
+          view.put("type", "raster")
+              .put("width", o.width())
+              .put("height", o.height())
+              .put("channels", o.channels())
+              .put("dtype", o.dtype())
+              .put("byteOrder", o.byteOrder())
+              .put("layout", o.layout());
+      case GGenIntrinsics o -> view.put("type", "intrinsics");
+      case GGenEmbedding o -> view.put("type", "embedding");
       case GGenImages o ->
           view.put("type", "images")
               .put("count", o.count())

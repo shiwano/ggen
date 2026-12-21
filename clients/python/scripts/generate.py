@@ -18,6 +18,9 @@ OUTPUT_CLASSES = {
     "video": "Video",
     "transcript": "Transcript",
     "beats": "Beats",
+    "raster": "Raster",
+    "intrinsics": "Intrinsics",
+    "embedding": "Embedding",
 }
 RESERVED = {"get", "items", "keys", "values", "request"}
 JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
@@ -32,6 +35,8 @@ def literal(values: list[Any]) -> str:
 
 
 def field_type(path: str, schema: dict[str, Any]) -> str:
+    if ref_name(schema.get("$ref", "")) == "Box":
+        return "Box"
     if "enum" in schema:
         return literal(schema["enum"])
     kind = schema.get("type")
@@ -56,6 +61,8 @@ def field_type(path: str, schema: dict[str, Any]) -> str:
             return "list[Take]"
         if ref == "Reference":
             return "list[Reference]"
+        if ref == "Point":
+            return "list[Point]"
     raise SystemExit(f"{path}: unsupported schema {schema}")
 
 
@@ -133,6 +140,10 @@ def formats_variants(
         return [("formats: TranscriptFormats | None = None, ", name + "Result")]
     if keys == ["beats"]:
         return [("formats: BeatsFormats | None = None, ", name + "Result")]
+    if keys == ["raster"]:
+        return [("formats: RasterFormats | None = None, ", name + "Result")]
+    if keys == ["embedding"]:
+        return [("formats: EmbeddingFormats | None = None, ", name + "Result")]
     raise SystemExit(f"{kind}: unsupported formats")
 
 
@@ -237,8 +248,10 @@ def main() -> None:
     public = [
         "AudioFormats",
         "BeatsFormats",
+        "Box",
         "Component",
         "ComponentWithLoras",
+        "EmbeddingFormats",
         "ErrorCode",
         "GuideMedia",
         "Kind",
@@ -246,6 +259,8 @@ def main() -> None:
         "Media",
         "Model",
         "PathRef",
+        "Point",
+        "RasterFormats",
         "Reference",
         "Take",
         "UploadRef",
@@ -268,7 +283,7 @@ import os
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, cast, overload
 
-from ._outputs import Audio, Beats, Image, Images, Result, Transcript, Video
+from ._outputs import Audio, Beats, Embedding, Image, Images, Intrinsics, Raster, Result, Transcript, Video
 
 if TYPE_CHECKING:
     from ._client import Job, LogCallback, ProgressCallback
@@ -316,6 +331,23 @@ class Reference(TypedDict):
     text: NotRequired[str]
 
 
+class Point(TypedDict):
+    """A pixel; `foreground`, true by default, is whether it belongs to the subject."""
+
+    x: int
+    y: int
+    foreground: NotRequired[bool]
+
+
+class Box(TypedDict):
+    """The region [x0, x1) x [y0, y1)."""
+
+    x0: int
+    y0: int
+    x1: int
+    y1: int
+
+
 class Lora(TypedDict):
     file: str
     sha256: NotRequired[str]
@@ -344,8 +376,16 @@ class BeatsFormats(TypedDict, total=False):
     beats: Literal["json"]
 
 
+class EmbeddingFormats(TypedDict, total=False):
+    embedding: Literal["json"]
+
+
 class ImageFormats(TypedDict, total=False):
     image: Literal["png"]
+
+
+class RasterFormats(TypedDict, total=False):
+    raster: Literal["f32"]
 
 
 class TranscriptFormats(TypedDict, total=False):

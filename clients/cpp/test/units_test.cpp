@@ -109,6 +109,19 @@ TEST("only a beats output reads as beats") {
   CHECK(std::string(error.what()).find("not beats") != std::string::npos);
 }
 
+TEST("only an intrinsics output reads as intrinsics, and only an embedding output as an embedding") {
+  auto intrinsics = json::parse(R"({"matrix": [[48, 0, 24], [0, 48, 16], [0, 0, 1]]})").get<ggen::Intrinsics>();
+  CHECK_EQ(json(intrinsics), json::parse(R"({"matrix": [[48.0, 0.0, 24.0], [0.0, 48.0, 16.0], [0.0, 0.0, 1.0]]})"));
+  auto embedding = json::parse(R"({"vector": [0.6, 0, 0.8]})").get<ggen::Embedding>();
+  CHECK_EQ(json(embedding), json::parse(R"({"vector": [0.6, 0.0, 0.8]})"));
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, intrinsics_error, image.read_intrinsics());
+  CHECK(std::string(intrinsics_error.what()).find("not intrinsics") != std::string::npos);
+  CHECK_THROWS(std::logic_error, embedding_error, image.read_embedding());
+  CHECK(std::string(embedding_error.what()).find("not an embedding") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

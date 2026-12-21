@@ -119,9 +119,12 @@ fn drama_speaker_tags_need_a_reference() {
     ))
     .unwrap();
     let field = |request: &Value| validate(request, &[]).err().and_then(|e| e.field);
-    let reference = |text: Option<&str>| match text {
-        Some(text) => json!({"audio": {"upload": "a"}, "text": text}),
-        None => json!({"audio": {"upload": "a"}}),
+    let reference = |text: Option<&str>| {
+        let mut reference = json!({"audio": {"upload": "a"}});
+        if let Some(text) = text {
+            reference["text"] = json!(text);
+        }
+        reference
     };
     request["inputs"]["prompt"] = json!("<|speaker:0|> Hi.");
     assert_eq!(field(&request), None);
@@ -810,4 +813,59 @@ fn operations_of_a_variant_share_component_defaults() {
             }
         }
     }
+}
+
+#[test]
+fn sam_takes_points_or_a_box() {
+    let mut request: Value =
+        serde_json::from_str(include_str!("../examples/requests/sam-image-segment.json")).unwrap();
+    validate(&request, &[]).unwrap();
+    request["params"] = json!({});
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "params.points"
+    );
+    request["params"] = json!({"box": {"x0": 4, "y0": 0, "x1": 4, "y1": 8}});
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "params.box"
+    );
+    request["params"] = json!({"box": {"x0": 0, "y0": 0, "x1": 4, "y1": 8}});
+    validate(&request, &[]).unwrap();
+    for params in [
+        json!({"points": [{"x": -1, "y": 0}]}),
+        json!({"points": [{"x": 0, "y": 0, "label": 1}]}),
+        json!({"points": [{"x": 0, "y": 0, "foreground": 1}]}),
+        json!({"box": {"x0": 0, "y0": 0, "x1": 4}}),
+        json!({"points": vec![json!({"x": 0, "y": 0}); 257]}),
+    ] {
+        request["params"] = params;
+        assert_eq!(
+            validate(&request, &[]).unwrap_err().code,
+            Code::InputInvalid
+        );
+    }
+}
+
+#[test]
+fn imaging_estimates_default_to_float_rasters() {
+    let request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/moge-image-estimate.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        validate(&request, &[]).unwrap()["formats"],
+        json!({"raster": "f32"})
+    );
+    let mut request: Value =
+        serde_json::from_str(include_str!("../examples/requests/siglip-image-embed.json")).unwrap();
+    assert_eq!(
+        validate(&request, &[]).unwrap()["formats"],
+        json!({"embedding": "json"})
+    );
+    request["formats"] = json!({"image": "png"});
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "formats.image"
+    );
 }

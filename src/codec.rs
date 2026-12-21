@@ -21,6 +21,16 @@ pub fn decode_png(reader: impl io::BufRead + io::Seek) -> io::Result<(u32, u32, 
     Ok((width, height, pixels))
 }
 
+/// One 8-bit channel per pixel: gray, or the largest of the color channels.
+pub fn read_png_gray(path: &Path) -> io::Result<(u32, u32, Vec<u8>)> {
+    let (width, height, pixels) = read_png(path)?;
+    let gray = pixels
+        .chunks_exact(3)
+        .map(|pixel| pixel.iter().copied().max().unwrap())
+        .collect();
+    Ok((width, height, gray))
+}
+
 fn decode(reader: impl io::BufRead + io::Seek, alpha: bool) -> io::Result<(u32, u32, u8, Vec<u8>)> {
     let mut decoder = png::Decoder::new(reader);
     decoder.set_transformations(png::Transformations::normalize_to_color8());
@@ -67,6 +77,15 @@ pub fn write_png(
     pixels: &[u8],
 ) -> Result<(), Error> {
     encode_png(file, width, height, png::ColorType::Rgb, pixels)
+}
+
+pub fn write_gray_png(
+    file: impl io::Write,
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+) -> Result<(), Error> {
+    encode_png(file, width, height, png::ColorType::Grayscale, pixels)
 }
 
 pub fn write_rgba_png(

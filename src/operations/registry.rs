@@ -26,6 +26,14 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("seedvr2.json"),
         include_str!("relay_vsr.json"),
         include_str!("kandinsky_imagesr.json"),
+        include_str!("moge.json"),
+        include_str!("depth_anything.json"),
+        include_str!("ben2.json"),
+        include_str!("birefnet.json"),
+        include_str!("sam.json"),
+        include_str!("lama.json"),
+        include_str!("realesrgan.json"),
+        include_str!("siglip.json"),
         include_str!("stable_audio.json"),
         include_str!("zonos2.json"),
         include_str!("fish_drama3.json"),
@@ -223,7 +231,9 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
         choices.push(("video", &["webm"]));
         choices.push(("images", &["png"]));
     }
-    if video || outputs("image") {
+    if outputs("raster") {
+        choices.push(("raster", &["f32"]));
+    } else if video || outputs("image") {
         choices.push(("image", &["png"]));
     }
     if outputs("audio") {
@@ -234,6 +244,9 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
     }
     if outputs("beats") {
         choices.push(("beats", &["json"]));
+    }
+    if outputs("embedding") {
+        choices.push(("embedding", &["json"]));
     }
     choices
 }
@@ -501,6 +514,30 @@ pub fn validate_with(
                             })
                     })
                 }
+                Some("point[]") => value.as_array().is_some_and(|points| {
+                    definition["minItems"]
+                        .as_u64()
+                        .is_none_or(|min| points.len() >= min as usize)
+                        && definition["maxItems"]
+                            .as_u64()
+                            .is_none_or(|max| points.len() <= max as usize)
+                        && points.iter().all(|point| {
+                            point["x"].is_u64()
+                                && point["y"].is_u64()
+                                && point.get("foreground").is_none_or(Value::is_boolean)
+                                && point.as_object().is_some_and(|point| {
+                                    point
+                                        .keys()
+                                        .all(|key| matches!(key.as_str(), "x" | "y" | "foreground"))
+                                })
+                        })
+                }),
+                Some("box") => value.as_object().is_some_and(|region| {
+                    region.len() == 4
+                        && ["x0", "y0", "x1", "y1"]
+                            .iter()
+                            .all(|key| region.get(*key).is_some_and(Value::is_u64))
+                }),
                 Some("integer") => value.as_i64().is_some_and(|n| {
                     definition["min"].as_i64().is_none_or(|min| n >= min)
                         && definition["max"].as_i64().is_none_or(|max| n <= max)
@@ -525,6 +562,21 @@ pub fn validate_with(
             if !valid {
                 return Err(invalid(&field));
             }
+        }
+    }
+    for (group, keys) in operation["requireOneOf"].as_object().into_iter().flatten() {
+        let keys: Vec<&str> = keys
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        if !keys.iter().any(|key| normalized[group].get(*key).is_some()) {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("{group}.{}", keys[0]),
+                &format!("takes at least one of {}", keys.join(", ")),
+            ));
         }
     }
     super::rules::check(family, operation["variant"].as_str(), &normalized)?;

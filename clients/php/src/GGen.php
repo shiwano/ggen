@@ -269,7 +269,7 @@ final class GGen
      *
      * @param K                                                   $kind
      * @param array<string, mixed>&KindMap[K]['inputs']             $inputs
-     * @param array<string, mixed>&KindMap[K]['params']             $params
+     * @param (array<string, mixed>&KindMap[K]['params'])|null      $params
      * @param (array<string, mixed>&KindMap[K]['formats'])|null     $formats
      * @param (array<string, mixed>&KindMap[K]['components'])|null  $components
      * @param (callable(Progress): void)|null                       $onProgress
@@ -287,7 +287,7 @@ final class GGen
     public function generate(
         string $kind,
         array $inputs,
-        array $params = [],
+        ?array $params = null,
         ?array $formats = null,
         ?array $components = null,
         ?string $id = null,
@@ -298,7 +298,7 @@ final class GGen
         $request = [
             'kind' => $kind,
             'inputs' => Json::object(self::mediaRefs($kind, $inputs)),
-            'params' => Json::object($params),
+            'params' => Json::object($params ?? []),
         ];
         if ($components !== null) {
             $request['components'] = Json::object($components);
@@ -529,6 +529,9 @@ final class GGen
             'video' => new Video($output, $this->moves),
             'transcript' => new Transcript($output, $this->moves),
             'beats' => new Beats($output, $this->moves),
+            'raster' => new Raster($output, $this->moves),
+            'intrinsics' => new Intrinsics($output, $this->moves),
+            'embedding' => new Embedding($output, $this->moves),
             default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
         };
     }

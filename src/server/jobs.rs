@@ -516,6 +516,7 @@ impl Jobs {
             rules::check_frame(&request)?;
             let upscale_factor = rules::upscale_factor(family, &request, media.video_size)?;
             rules::check_output_size(family, &request, media.image_size, media.video_size)?;
+            rules::check_images(family, &request, &media.image_sizes)?;
             (family, variant, media, upscale_factor)
         };
         fn weight(c: &Value) -> (&Value, Option<String>) {

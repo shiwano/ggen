@@ -6,7 +6,7 @@ $root = dirname(__DIR__, 3);
 $openapi = json_decode((string) file_get_contents("{$root}/openapi.json"), true, 512, JSON_THROW_ON_ERROR);
 $schemas = $openapi['components']['schemas'];
 
-const OUTPUT_CLASSES = ['image' => 'Image', 'images' => 'Images', 'audio' => 'Audio', 'video' => 'Video', 'transcript' => 'Transcript', 'beats' => 'Beats'];
+const OUTPUT_CLASSES = ['image' => 'Image', 'images' => 'Images', 'audio' => 'Audio', 'video' => 'Video', 'transcript' => 'Transcript', 'beats' => 'Beats', 'raster' => 'Raster', 'intrinsics' => 'Intrinsics', 'embedding' => 'Embedding'];
 const FORMAT_KEYS = ['images', 'image', 'audio'];
 
 function refName(string $ref): string
@@ -34,6 +34,8 @@ function fieldType(string $path, array $schema): string
             'Reference' => 'Reference',
             'Component' => 'Component',
             'ComponentWithLoras' => 'ComponentWithLoras',
+            'Point' => 'Point',
+            'Box' => 'Box',
             default => throw new RuntimeException("{$path}: unsupported {$schema['$ref']}"),
         };
     }
@@ -160,6 +162,8 @@ namespace GGen;
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
  * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}
+ * @phpstan-type Point array{x: int, y: int, foreground?: bool}
+ * @phpstan-type Box array{x0: int, y0: int, x1: int, y1: int}
 {$aliasLines}
  * @phpstan-type KindMap array{
 {$entryLines}

@@ -5,13 +5,15 @@ require "json"
 root = File.expand_path("../../..", __dir__)
 schemas = JSON.parse(File.read(File.join(root, "openapi.json")))["components"]["schemas"]
 CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video" => "Video",
-            "transcript" => "Transcript", "beats" => "Beats" }.freeze
+            "transcript" => "Transcript", "beats" => "Beats", "raster" => "Raster", "intrinsics" => "Intrinsics",
+            "embedding" => "Embedding" }.freeze
 JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
 STRING_KEYS = "Hash[String, json]"
 REFS = {
   "MediaRef" => "media", "GuideMedia" => "guide_media", "VideoInput" => "video_input",
   "Take" => "take", "Reference" => "reference",
-  "Component" => "component", "ComponentWithLoras" => "component_with_loras"
+  "Component" => "component", "ComponentWithLoras" => "component_with_loras",
+  "Point" => "point", "Box" => "box"
 }.freeze
 
 def literal(value) = value.is_a?(String) ? value.to_json : value.to_s
@@ -180,6 +182,8 @@ File.write(File.join(__dir__, "../sig/ggen/kinds.rbs"), <<~RBS)
       type lora = { file: String, ?sha256: String, ?strength: Integer | Float, ?url: String }
       type component = { } | { file: String, ?sha256: String, ?url: String }
       type component_with_loras = { ?loras: Array[lora] } | { file: String, ?loras: Array[lora], ?sha256: String, ?url: String }
+      type point = { x: Integer, y: Integer, ?foreground: bool }
+      type box = { x0: Integer, y0: Integer, x1: Integer, y1: Integer }
 
   #{aliases.join("\n")}
 

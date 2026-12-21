@@ -22,6 +22,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenVideoPin, UFileMediaSource*, M
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTranscriptPin, const FGGenTranscript&, Transcript, const FGGenOutput&,
                                              Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBeatsPin, const FGGenBeats&, Beats, const FGGenOutput&, Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenEmbeddingPin, const FGGenEmbedding&, Embedding, const FGGenOutput&,
+                                             Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -220,6 +222,28 @@ public:
 	          Category = "GGen")
 	static UGGenGenerateBeatsAction* GenerateBeats(UGGenSession* Session, const FString& Kind, const FString& Inputs,
 	                                               const FString& Params, const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenGenerateEmbeddingAction : public UGGenGenerateAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenEmbeddingPin OnSucceeded;
+
+	/** Runs a job and reads its embedding output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
+	                  DisplayName = "GGen Generate Embedding"),
+	          Category = "GGen")
+	static UGGenGenerateEmbeddingAction* GenerateEmbedding(UGGenSession* Session, const FString& Kind,
+	                                                       const FString& Inputs, const FString& Params,
+	                                                       const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

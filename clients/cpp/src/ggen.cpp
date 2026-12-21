@@ -62,6 +62,18 @@ Beats Output::read_beats() const {
   return json::parse(in).get<Beats>();
 }
 
+Intrinsics Output::read_intrinsics() const {
+  if (type != "intrinsics") throw std::logic_error(name + " is not intrinsics");
+  auto in = open();
+  return json::parse(in).get<Intrinsics>();
+}
+
+Embedding Output::read_embedding() const {
+  if (type != "embedding") throw std::logic_error(name + " is not an embedding");
+  auto in = open();
+  return json::parse(in).get<Embedding>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -94,6 +106,16 @@ void from_json(const json& j, Beats& beats) {
   beats.beats = j.at("beats").get<std::vector<double>>();
   beats.downbeats = j.at("downbeats").get<std::vector<double>>();
 }
+
+void to_json(json& j, const Intrinsics& intrinsics) { j = json{{"matrix", intrinsics.matrix}}; }
+
+void from_json(const json& j, Intrinsics& intrinsics) {
+  intrinsics.matrix = j.at("matrix").get<std::array<std::array<double, 3>, 3>>();
+}
+
+void to_json(json& j, const Embedding& embedding) { j = json{{"vector", embedding.vector}}; }
+
+void from_json(const json& j, Embedding& embedding) { embedding.vector = j.at("vector").get<std::vector<double>>(); }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}

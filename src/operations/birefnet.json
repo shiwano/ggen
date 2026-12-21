@@ -1,0 +1,44 @@
+{
+  "family": "birefnet",
+  "operation": "image.matte",
+  "homepage": "https://huggingface.co/ZhengPeng7/BiRefNet",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/birefnet-gguf/birefnet-f16.gguf",
+        "url": "https://huggingface.co/shiwano/birefnet-gguf/resolve/main/birefnet-f16.gguf",
+        "sha256": "d5ee19528deae7f228cdf9af77be8f9bd61c1ed14598a72872e3ee5218e79d10"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "inputSize": {
+      "type": "integer",
+      "default": 1024,
+      "min": 512,
+      "max": 1024,
+      "multipleOf": 512,
+      "description": "The edge of the square the image is resized to for the model."
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    },
+    "mask": {
+      "type": "image"
+    }
+  }
+}

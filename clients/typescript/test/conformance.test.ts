@@ -7,13 +7,16 @@ import {
   GGen,
   GGenAudio,
   GGenBeats,
+  GGenEmbedding,
   GGenError,
   type GGenFile,
   GGenImage,
   GGenImages,
+  GGenIntrinsics,
   type GGenKind,
   type GGenLogRecord,
   type GGenProgress,
+  GGenRaster,
   GGenTranscript,
   GGenVideo,
 } from "../src/index.ts";
@@ -35,6 +38,8 @@ interface Case {
     outputs?: Record<string, Record<string, unknown>>;
     transcript?: Record<string, unknown>;
     beats?: Record<string, unknown>;
+    intrinsics?: Record<string, unknown>;
+    embedding?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -93,6 +98,9 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenVideo) return "video";
   if (output instanceof GGenTranscript) return "transcript";
   if (output instanceof GGenBeats) return "beats";
+  if (output instanceof GGenRaster) return "raster";
+  if (output instanceof GGenIntrinsics) return "intrinsics";
+  if (output instanceof GGenEmbedding) return "embedding";
   return undefined;
 }
 
@@ -177,6 +185,16 @@ for (const c of cases) {
       const output = result!.beats;
       assert.ok(output instanceof GGenBeats, "beats: type");
       contains(await output.read(), expect.beats, "beats");
+    }
+    if (expect.intrinsics) {
+      const output = result!.intrinsics;
+      assert.ok(output instanceof GGenIntrinsics, "intrinsics: type");
+      contains(await output.read(), expect.intrinsics, "intrinsics");
+    }
+    if (expect.embedding) {
+      const output = result!.embedding;
+      assert.ok(output instanceof GGenEmbedding, "embedding: type");
+      contains(await output.read(), expect.embedding, "embedding");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {

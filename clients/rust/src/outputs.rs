@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::error::{Code, Error, Result};
-use crate::kinds::{BeatsContent, TranscriptContent};
+use crate::kinds::{BeatsContent, EmbeddingContent, IntrinsicsContent, TranscriptContent};
 
 /// The outputs of a job by name, and the request as run.
 #[derive(Clone, Debug)]
@@ -27,6 +27,9 @@ pub enum Output {
     Video(Video),
     Transcript(Transcript),
     Beats(Beats),
+    Raster(Raster),
+    Intrinsics(Intrinsics),
+    Embedding(Embedding),
 }
 
 /// Where [`File::save`] moved each session file, and the file's identity there, so that a
@@ -204,6 +207,49 @@ impl Beats {
     }
 }
 
+/// Float32 values without a header, `channels` per pixel, row by row from the top left.
+#[derive(Clone, Debug)]
+pub struct Raster {
+    pub file: File,
+    pub width: u32,
+    pub height: u32,
+    pub channels: u32,
+    /// `float32`.
+    pub dtype: String,
+    /// `little`.
+    pub byte_order: String,
+    /// `hwc`.
+    pub layout: String,
+}
+
+/// An [`IntrinsicsContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Intrinsics {
+    pub file: File,
+}
+
+impl Intrinsics {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<IntrinsicsContent> {
+        serde_json::from_slice(&self.bytes().await?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+}
+
+/// An [`EmbeddingContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Embedding {
+    pub file: File,
+}
+
+impl Embedding {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<EmbeddingContent> {
+        serde_json::from_slice(&self.bytes().await?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+}
+
 /// The audio track of a [`Video`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -237,7 +283,9 @@ macro_rules! file_output {
     )*};
 }
 
-file_output!(Image, Audio, Video, Transcript, Beats);
+file_output!(
+    Image, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding
+);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -260,6 +308,12 @@ pub(crate) struct SessionOutput {
     sample_rate: u32,
     #[serde(default)]
     channels: u32,
+    #[serde(default)]
+    dtype: String,
+    #[serde(default)]
+    byte_order: String,
+    #[serde(default)]
+    layout: String,
     fps: Option<f64>,
     #[serde(default)]
     count: u32,
@@ -306,6 +360,17 @@ impl SessionOutput {
             }),
             "transcript" => Output::Transcript(Transcript { file }),
             "beats" => Output::Beats(Beats { file }),
+            "raster" => Output::Raster(Raster {
+                file,
+                width: self.width,
+                height: self.height,
+                channels: self.channels,
+                dtype: self.dtype,
+                byte_order: self.byte_order,
+                layout: self.layout,
+            }),
+            "intrinsics" => Output::Intrinsics(Intrinsics { file }),
+            "embedding" => Output::Embedding(Embedding { file }),
             "images" => Output::Images(Images {
                 items: self
                     .items
@@ -359,7 +424,9 @@ macro_rules! from_output {
     )*};
 }
 
-from_output!(Image, Images, Audio, Video, Transcript, Beats);
+from_output!(
+    Image, Images, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding
+);
 
 pub(crate) fn take_optional<T: FromOutput>(
     outputs: &mut BTreeMap<String, Output>,

@@ -17,6 +17,15 @@
               cuda = backend == "cuda";
               rocm = backend == "rocm";
               vulkan = backend == "vulkan";
+              shaderc = lib.importJSON ./engines/imaging.cpp/external/ggml/src/ggml-vulkan/cmake/shaderc/sources.json;
+              fetchShaderc = name: pkgs.fetchurl { inherit (shaderc.${name}) url sha256; };
+              shadercSources = pkgs.runCommand "ggml-vulkan-shaderc-sources" { } ''
+                mkdir -p $out/third_party/glslang $out/third_party/spirv-tools $out/third_party/spirv-headers
+                tar -xzf ${fetchShaderc "shaderc"} -C $out --strip-components=1
+                tar -xzf ${fetchShaderc "glslang"} -C $out/third_party/glslang --strip-components=1
+                tar -xzf ${fetchShaderc "spirv-tools"} -C $out/third_party/spirv-tools --strip-components=1
+                tar -xzf ${fetchShaderc "spirv-headers"} -C $out/third_party/spirv-headers --strip-components=1
+              '';
             in pkgs.rustPlatform.buildRustPackage {
               pname = "ggen";
               version = (lib.importTOML ./Cargo.toml).package.version;
@@ -41,7 +50,8 @@
                 ++ lib.optionals cuda [ pkgs.cudaPackages.cudatoolkit ]
                 ++ lib.optionals vulkan [ pkgs.vulkan-headers pkgs.vulkan-loader ]
                 ++ lib.optionals rocm (with pkgs.rocmPackages; [ hipblas rocblas hipcub rocprim rocm-device-libs rocm-comgr rocm-runtime ]);
-              env = lib.optionalAttrs cuda { CUDAARCHS = if pkgs.stdenv.hostPlatform.isAarch64 then "121" else "120"; };
+              env = lib.optionalAttrs cuda { CUDAARCHS = if pkgs.stdenv.hostPlatform.isAarch64 then "121" else "120"; }
+                // lib.optionalAttrs vulkan { GGEN_VULKAN_SHADERC_SOURCE_DIR = "${shadercSources}"; };
               dontUseCmakeConfigure = true;
               preBuild = lib.optionalString cuda ''
                 export CMAKE_BUILD_PARALLEL_LEVEL="''${CMAKE_BUILD_PARALLEL_LEVEL:-$NIX_BUILD_CORES}"
@@ -54,7 +64,7 @@
               '';
               postInstall = ''
                 mkdir -p $out/lib
-                for engine in stable-diffusion.cpp audio.cpp; do
+                for engine in stable-diffusion.cpp audio.cpp imaging.cpp; do
                   engineDir=$(find target -type d -path "*/engines/*/$engine/bin" -print -quit)
                   find "$engineDir" -maxdepth 1 \( -name '*.so*' -o -name '*.dylib' \) -exec cp -P {} $out/lib/ \;
                 done

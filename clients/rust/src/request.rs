@@ -386,6 +386,20 @@ pub enum BeatsFormat {
     Json,
 }
 
+/// A raster output format: little-endian float32 values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RasterFormat {
+    F32,
+}
+
+/// An embedding output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EmbeddingFormat {
+    Json,
+}
+
 /// The output formats of an audio operation. `None` is WAV.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioFormats {
@@ -412,6 +426,20 @@ pub struct TranscriptFormats {
 pub struct BeatsFormats {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beats: Option<BeatsFormat>,
+}
+
+/// The output formats of an estimation. `None` is `f32`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RasterFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raster: Option<RasterFormat>,
+}
+
+/// The output formats of an embedding. `None` is JSON.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmbeddingFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub embedding: Option<EmbeddingFormat>,
 }
 
 /// The output of a video operation.

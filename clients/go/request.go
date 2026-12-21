@@ -169,6 +169,16 @@ type BeatsFormats struct {
 	Beats string `json:"beats,omitempty"`
 }
 
+// RasterFormats are the output formats of an estimation. Raster is "f32", the default.
+type RasterFormats struct {
+	Raster string `json:"raster,omitempty"`
+}
+
+// EmbeddingFormats are the output formats of an embedding. Embedding is "json", the default.
+type EmbeddingFormats struct {
+	Embedding string `json:"embedding,omitempty"`
+}
+
 // VideoFormats are the output formats of a video operation; set at most one of Video, Images,
 // Image and Audio. Video "webm", the default, gives the video with its audio inside. Images "png"
 // gives the frames. Image "png" with Frame gives only that 0-based frame. Audio, "wav" or "ogg",

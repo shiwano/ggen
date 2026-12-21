@@ -20,6 +20,9 @@ const classes = {
   video: "GGenVideo",
   transcript: "GGenTranscript",
   beats: "GGenBeats",
+  raster: "GGenRaster",
+  intrinsics: "GGenIntrinsics",
+  embedding: "GGenEmbedding",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -57,8 +60,11 @@ await writeFile(
     "import type {",
     "  GGenAudio,",
     "  GGenBeats,",
+    "  GGenEmbedding,",
     "  GGenImage,",
     "  GGenImages,",
+    "  GGenIntrinsics,",
+    "  GGenRaster,",
     "  GGenTranscript,",
     "  GGenVideo,",
     '} from "./outputs.ts";',

@@ -579,6 +579,9 @@ Output Session::to_output(const json& output) const {
   out.count = optional_of<int>(output, "count");
   out.sample_rate = optional_of<int>(output, "sampleRate");
   out.channels = optional_of<int>(output, "channels");
+  out.dtype = optional_of<std::string>(output, "dtype");
+  out.byte_order = optional_of<std::string>(output, "byteOrder");
+  out.layout = optional_of<std::string>(output, "layout");
   if (output.contains("audio") && output["audio"].is_object()) {
     out.audio = AudioTrack{output["audio"].value("sampleRate", 0), output["audio"].value("channels", 0)};
   }

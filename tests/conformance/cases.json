@@ -216,6 +216,191 @@
       }
     },
     {
+      "name": "estimate",
+      "kind": "moge/image.estimate",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "depth": {
+            "type": "raster",
+            "mediaType": "application/octet-stream",
+            "width": 48,
+            "height": 32,
+            "channels": 1,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc"
+          },
+          "normal": {
+            "type": "raster",
+            "mediaType": "application/octet-stream",
+            "width": 48,
+            "height": 32,
+            "channels": 3,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc"
+          },
+          "points": {
+            "type": "raster",
+            "mediaType": "application/octet-stream",
+            "width": 48,
+            "height": 32,
+            "channels": 3,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc"
+          },
+          "mask": {
+            "type": "image",
+            "mediaType": "image/png",
+            "width": 48,
+            "height": 32
+          },
+          "intrinsics": {
+            "type": "intrinsics",
+            "mediaType": "application/json"
+          }
+        },
+        "intrinsics": {
+          "matrix": [
+            [
+              48,
+              0,
+              24
+            ],
+            [
+              0,
+              48,
+              16
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "embedding",
+      "kind": "siglip/image.embed",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "embedding": {
+            "type": "embedding",
+            "mediaType": "application/json"
+          }
+        },
+        "embedding": {
+          "vector": [
+            0.6,
+            0,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "upscale",
+      "kind": "realesrgan/image.upscale",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "image": {
+            "type": "image",
+            "mediaType": "image/png",
+            "width": 192,
+            "height": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "segment with points and a box",
+      "kind": "sam/image.segment",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {
+        "points": [
+          {
+            "x": 24,
+            "y": 16
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "foreground": false
+          }
+        ],
+        "box": {
+          "x0": 4,
+          "y0": 2,
+          "x1": 44,
+          "y1": 30
+        }
+      },
+      "expect": {
+        "outputs": {
+          "mask": {
+            "type": "image",
+            "mediaType": "image/png",
+            "width": 48,
+            "height": 32
+          }
+        },
+        "request": {
+          "params": {
+            "points": [
+              {
+                "x": 24,
+                "y": 16
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "foreground": false
+              }
+            ],
+            "box": {
+              "x0": 4,
+              "y0": 2,
+              "x1": 44,
+              "y1": 30
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "diarized transcript",
       "kind": "moss_transcribe_diarize/audio.transcribe",
       "inputs": {

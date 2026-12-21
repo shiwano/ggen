@@ -1,0 +1,51 @@
+{
+  "family": "sam",
+  "operation": "image.segment",
+  "homepage": "https://huggingface.co/facebook/sam-vit-base",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/sam-gguf/sam-vit-base-f16.gguf",
+        "url": "https://huggingface.co/shiwano/sam-gguf/resolve/main/sam-vit-base-f16.gguf",
+        "sha256": "1ed5b999751021f4b582e9fb6e7804659d9813a3993c983194453626b008dd89"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "points": {
+      "type": "point[]",
+      "required": false,
+      "maxItems": 256,
+      "description": "Pixels in the image. Omitted, `box` alone selects the subject.",
+      "minItems": 1
+    },
+    "box": {
+      "type": "box",
+      "required": false,
+      "description": "The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject."
+    }
+  },
+  "requireOneOf": {
+    "params": [
+      "points",
+      "box"
+    ]
+  },
+  "outputs": {
+    "mask": {
+      "type": "image"
+    }
+  }
+}

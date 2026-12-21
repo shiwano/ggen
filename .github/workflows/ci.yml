@@ -141,7 +141,7 @@ jobs:
         run: |
           {
             echo "cargo=ci-cargo-$ImageOS-$(rustc -V | sha256sum | cut -c1-16)"
-            echo "native=ci-native-$ImageOS-$(git rev-parse HEAD:engines/stable-diffusion.cpp HEAD:engines/audio.cpp HEAD:thirdparty/libvpx | sha256sum | cut -c1-16)"
+            echo "native=ci-native-$ImageOS-$(git rev-parse HEAD:engines/stable-diffusion.cpp HEAD:engines/audio.cpp HEAD:engines/imaging.cpp HEAD:thirdparty/libvpx | sha256sum | cut -c1-16)"
           } >> "$GITHUB_OUTPUT"
       - id: cargo
         uses: actions/cache/restore@v6.1.0
@@ -159,6 +159,7 @@ jobs:
           path: |
             target/engines/cpu/stable-diffusion.cpp/bin
             target/engines/cpu/audio.cpp/bin
+            target/engines/cpu/imaging.cpp/bin
             target/thirdparty/libvpx/libvpx.a
           key: ${{ steps.keys.outputs.native }}-${{ hashFiles('build.rs') }}
       - if: steps.native.outputs.cache-hit == 'true'
@@ -166,6 +167,7 @@ jobs:
           {
             echo "GGEN_PREBUILT_SD=$PWD/target/engines/cpu/stable-diffusion.cpp"
             echo "GGEN_PREBUILT_AUDIO=$PWD/target/engines/cpu/audio.cpp"
+            echo "GGEN_PREBUILT_IMAGING=$PWD/target/engines/cpu/imaging.cpp"
             echo "GGEN_LIBVPX_DIR=$PWD/target/thirdparty/libvpx"
           } >> "$GITHUB_ENV"
       - if: steps.native.outputs.cache-hit != 'true'
@@ -179,12 +181,14 @@ jobs:
           !cancelled() && steps.native.outcome == 'success' && steps.native.outputs.cache-hit != 'true'
           && hashFiles('target/engines/cpu/stable-diffusion.cpp/bin/*') != ''
           && hashFiles('target/engines/cpu/audio.cpp/bin/*') != ''
+          && hashFiles('target/engines/cpu/imaging.cpp/bin/*') != ''
           && hashFiles('target/thirdparty/libvpx/libvpx.a') != ''
         uses: actions/cache/save@v6.1.0
         with:
           path: |
             target/engines/cpu/stable-diffusion.cpp/bin
             target/engines/cpu/audio.cpp/bin
+            target/engines/cpu/imaging.cpp/bin
             target/thirdparty/libvpx/libvpx.a
           key: ${{ steps.native.outputs.cache-primary-key }}
       - if: needs.changes.outputs.clients == 'true'
@@ -197,6 +201,7 @@ jobs:
             target/debug/ggen-fake-provider
             target/engines/cpu/stable-diffusion.cpp/bin
             target/engines/cpu/audio.cpp/bin
+            target/engines/cpu/imaging.cpp/bin
       - if: "!cancelled() && github.event_name == 'push' && steps.cargo.outcome == 'success' && steps.cargo.outputs.cache-hit != 'true'"
         uses: actions/cache/save@v6.1.0
         with:

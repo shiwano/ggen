@@ -112,13 +112,17 @@ fn compile_engine(root: &Path, build: &Path, name: &str, target: &str, options: 
             "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
         ])
         .args(options);
-    for (feature, sd, audio) in [
-        ("CUDA", "SD_CUDA", "ENGINE_ENABLE_CUDA"),
-        ("ROCM", "SD_HIPBLAS", "ENGINE_ENABLE_HIP"),
-        ("VULKAN", "SD_VULKAN", "ENGINE_ENABLE_VULKAN"),
-        ("METAL", "SD_METAL", "ENGINE_ENABLE_METAL"),
+    for (feature, sd, audio, imaging) in [
+        ("CUDA", "SD_CUDA", "ENGINE_ENABLE_CUDA", "GGML_CUDA"),
+        ("ROCM", "SD_HIPBLAS", "ENGINE_ENABLE_HIP", "GGML_HIP"),
+        ("VULKAN", "SD_VULKAN", "ENGINE_ENABLE_VULKAN", "GGML_VULKAN"),
+        ("METAL", "SD_METAL", "ENGINE_ENABLE_METAL", "GGML_METAL"),
     ] {
-        let key = if name == "audio.cpp" { audio } else { sd };
+        let key = match name {
+            "audio.cpp" => audio,
+            "imaging.cpp" => imaging,
+            _ => sd,
+        };
         let enabled = env::var_os(format!("CARGO_FEATURE_{feature}")).is_some();
         configure.arg(format!("-D{key}={}", if enabled { "ON" } else { "OFF" }));
     }
@@ -133,6 +137,19 @@ fn compile_engine(root: &Path, build: &Path, name: &str, target: &str, options: 
         if let Ok(architectures) = env::var("HIPARCHS") {
             configure.arg(format!("-DGPU_TARGETS={architectures}"));
             configure.arg(format!("-DCMAKE_HIP_ARCHITECTURES={architectures}"));
+        }
+    }
+    if name == "imaging.cpp" {
+        configure.arg(format!(
+            "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY={}",
+            build.join("bin").display()
+        ));
+        println!("cargo:rerun-if-env-changed=GGEN_VULKAN_SHADERC_SOURCE_DIR");
+        if let Some(source) = env::var_os("GGEN_VULKAN_SHADERC_SOURCE_DIR") {
+            configure.arg(format!(
+                "-DGGML_VULKAN_SHADERC_SOURCE_DIR={}",
+                Path::new(&source).display()
+            ));
         }
     }
     if target == "stable-diffusion" && env::var("CARGO_CFG_TARGET_OS").unwrap() == "linux" {
@@ -309,6 +326,18 @@ fn main() {
         ],
         "GGEN_PREBUILT_AUDIO",
     );
+    engine(
+        &root,
+        "imaging.cpp",
+        "imaging",
+        &[
+            "-DIMAGING_BUILD_CLI=OFF",
+            "-DBUILD_SHARED_LIBS=OFF",
+            "-DIMAGING_BUILD_SHARED=ON",
+            "-DGGML_NATIVE=OFF",
+        ],
+        "GGEN_PREBUILT_IMAGING",
+    );
     for (name, header, prefix) in [
         (
             "sd",
@@ -319,6 +348,11 @@ fn main() {
             "audio",
             "engines/audio.cpp/include/audiocpp.h",
             "audiocpp_.*",
+        ),
+        (
+            "imaging",
+            "engines/imaging.cpp/include/imaging.h",
+            "imaging_.*",
         ),
     ] {
         println!("cargo:rerun-if-changed={header}");

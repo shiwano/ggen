@@ -380,30 +380,122 @@ public sealed partial record GGenBeatsContent
     };
 }
 
+/// <summary>The contents of a <see cref="GGenIntrinsics"/>.</summary>
+public sealed partial record GGenIntrinsicsContent
+{
+    /// <summary>The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).</summary>
+    public IReadOnlyList<IReadOnlyList<double>> Matrix { get; init; } = [];
+
+    internal static GGenIntrinsicsContent Read(JsonElement e) => new()
+    {
+        Matrix = Json.List(e, "matrix", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+    };
+}
+
+/// <summary>The contents of a <see cref="GGenEmbedding"/>.</summary>
+public sealed partial record GGenEmbeddingContent
+{
+    /// <summary>Unit length: the dot product of two vectors is their cosine similarity.</summary>
+    public IReadOnlyList<double> Vector { get; init; } = [];
+
+    internal static GGenEmbeddingContent Read(JsonElement e) => new()
+    {
+        Vector = Json.List(e, "vector", x => x.GetDouble()),
+    };
+}
+
+/// <summary>A pixel of an image.</summary>
+public sealed partial record GGenPoint
+{
+    /// <summary>Whether the pixel belongs to the subject.</summary>
+    public bool? Foreground { get; set; }
+
+    public int X { get; set; }
+
+    public int Y { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Foreground != null)
+        {
+            w.WriteBoolean("foreground", Foreground.Value);
+        }
+        w.WriteNumber("x", X);
+        w.WriteNumber("y", Y);
+        w.WriteEndObject();
+    }
+
+    internal static GGenPoint Read(JsonElement e) => new()
+    {
+        Foreground = Json.OptBool(e, "foreground"),
+        X = Json.Int(e, "x"),
+        Y = Json.Int(e, "y"),
+    };
+}
+
+/// <summary>A region of an image.</summary>
+public sealed partial record GGenBox
+{
+    public int X0 { get; set; }
+
+    public int X1 { get; set; }
+
+    public int Y0 { get; set; }
+
+    public int Y1 { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteNumber("x0", X0);
+        w.WriteNumber("x1", X1);
+        w.WriteNumber("y0", Y0);
+        w.WriteNumber("y1", Y1);
+        w.WriteEndObject();
+    }
+
+    internal static GGenBox Read(JsonElement e) => new()
+    {
+        X0 = Json.Int(e, "x0"),
+        X1 = Json.Int(e, "x1"),
+        Y0 = Json.Int(e, "y0"),
+        Y1 = Json.Int(e, "y1"),
+    };
+}
+
 internal static class MediaInputs
 {
     /// <summary>The input keys of <paramref name="kind"/> that hold files.</summary>
     public static string[] Of(string kind) => kind switch
     {
         "beat_this/audio.analyze" => ["audios"],
+        "ben2/image.matte" => ["images"],
+        "birefnet/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
+        "depth_anything/image.estimate" => ["images"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
         "irodori_tts/audio.speech" => ["audios"],
         "kandinsky_imagesr/image.upscale" => ["images"],
+        "lama/image.inpaint" => ["images", "masks"],
         "ltx2/video.generate" => ["images"],
         "minimax_h3/video.generate" => ["images"],
         "minimax_h3:ref2va/video.generate" => ["audios", "guideAudios", "guideImages", "images", "videos"],
         "minimax_h3_image/image.edit" => ["images"],
+        "moge/image.estimate" => ["images"],
         "moss_transcribe_diarize/audio.transcribe" => ["audios"],
         "qwen3_asr/audio.transcribe" => ["audios"],
         "qwen3_tts/audio.speech" => ["audios"],
         "qwen_image_2_1/image.edit" => ["images"],
+        "realesrgan/image.upscale" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
+        "sam/image.segment" => ["images"],
         "seedvr2/video.upscale" => ["videos"],
         "sidon/audio.enhance" => ["audios"],
+        "siglip/image.embed" => ["images"],
         "voice_isolator/audio.enhance" => ["audios"],
         "voxcpm2/audio.speech" => ["audios"],
         "zonos2/audio.speech" => ["audios"],
@@ -889,6 +981,267 @@ public sealed class BeatThisAudioAnalyzeResult
     public BeatThisAudioAnalyze Request { get; }
 }
 
+/// <summary>A request of <c>ben2/image.matte</c>.</summary>
+public sealed class Ben2ImageMatte : GGenRequest<Ben2ImageMatteResult>
+{
+    public Ben2ImageMatteInputs Inputs { get; set; } = new();
+
+    public Ben2ImageMatteParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public Ben2ImageMatteComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "ben2/image.matte");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Ben2ImageMatte Read(JsonElement e) => new()
+    {
+        Inputs = Ben2ImageMatteInputs.Read(Json.Get(e, "inputs")),
+        Params = Ben2ImageMatteParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = Ben2ImageMatteComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Ben2ImageMatteResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        result.Take<GGenImage>("mask"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>ben2/image.matte</c>.</summary>
+public sealed class Ben2ImageMatteInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static Ben2ImageMatteInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>ben2/image.matte</c>; <c>null</c> takes the default.</summary>
+public sealed class Ben2ImageMatteParams
+{
+    public int? InputSize { get; set; }
+
+    public bool? RefineForeground { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (InputSize != null)
+        {
+            w.WriteNumber("inputSize", InputSize.Value);
+        }
+        if (RefineForeground != null)
+        {
+            w.WriteBoolean("refineForeground", RefineForeground.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Ben2ImageMatteParams Read(JsonElement e) => new()
+    {
+        InputSize = Json.OptInt(e, "inputSize"),
+        RefineForeground = Json.OptBool(e, "refineForeground"),
+    };
+}
+
+/// <summary>The components of <c>ben2/image.matte</c>; <c>null</c> takes the default.</summary>
+public sealed class Ben2ImageMatteComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Ben2ImageMatteComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>ben2/image.matte</c>.</summary>
+public sealed class Ben2ImageMatteResult
+{
+    internal Ben2ImageMatteResult(GGenImage image, GGenImage mask, Ben2ImageMatte request)
+    {
+        Image = image;
+        Mask = mask;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    public GGenImage Mask { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Ben2ImageMatte Request { get; }
+}
+
+/// <summary>A request of <c>birefnet/image.matte</c>.</summary>
+public sealed class BirefnetImageMatte : GGenRequest<BirefnetImageMatteResult>
+{
+    public BirefnetImageMatteInputs Inputs { get; set; } = new();
+
+    public BirefnetImageMatteParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public BirefnetImageMatteComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "birefnet/image.matte");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static BirefnetImageMatte Read(JsonElement e) => new()
+    {
+        Inputs = BirefnetImageMatteInputs.Read(Json.Get(e, "inputs")),
+        Params = BirefnetImageMatteParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = BirefnetImageMatteComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override BirefnetImageMatteResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        result.Take<GGenImage>("mask"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>birefnet/image.matte</c>.</summary>
+public sealed class BirefnetImageMatteInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static BirefnetImageMatteInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>birefnet/image.matte</c>; <c>null</c> takes the default.</summary>
+public sealed class BirefnetImageMatteParams
+{
+    public int? InputSize { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (InputSize != null)
+        {
+            w.WriteNumber("inputSize", InputSize.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static BirefnetImageMatteParams Read(JsonElement e) => new()
+    {
+        InputSize = Json.OptInt(e, "inputSize"),
+    };
+}
+
+/// <summary>The components of <c>birefnet/image.matte</c>; <c>null</c> takes the default.</summary>
+public sealed class BirefnetImageMatteComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static BirefnetImageMatteComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>birefnet/image.matte</c>.</summary>
+public sealed class BirefnetImageMatteResult
+{
+    internal BirefnetImageMatteResult(GGenImage image, GGenImage mask, BirefnetImageMatte request)
+    {
+        Image = image;
+        Mask = mask;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    public GGenImage Mask { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public BirefnetImageMatte Request { get; }
+}
+
 /// <summary>A request of <c>bs_roformer/audio.separate</c>.</summary>
 public sealed class BsRoformerAudioSeparate : GGenRequest<BsRoformerAudioSeparateResult>
 {
@@ -1151,6 +1504,129 @@ public sealed class CohereAsr2AudioTranscribeResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public CohereAsr2AudioTranscribe Request { get; }
+}
+
+/// <summary>A request of <c>depth_anything/image.estimate</c>.</summary>
+public sealed class DepthAnythingImageEstimate : GGenRequest<DepthAnythingImageEstimateResult>
+{
+    public DepthAnythingImageEstimateInputs Inputs { get; set; } = new();
+
+    public DepthAnythingImageEstimateParams Params { get; set; } = new();
+
+    public GGenRasterFormats Formats { get; set; } = new();
+
+    public DepthAnythingImageEstimateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "depth_anything/image.estimate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnythingImageEstimate Read(JsonElement e) => new()
+    {
+        Inputs = DepthAnythingImageEstimateInputs.Read(Json.Get(e, "inputs")),
+        Params = DepthAnythingImageEstimateParams.Read(Json.Get(e, "params")),
+        Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
+        Components = DepthAnythingImageEstimateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override DepthAnythingImageEstimateResult Decode(GGenRawResult result) => new(
+        result.Take<GGenRaster>("disparity"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>depth_anything/image.estimate</c>.</summary>
+public sealed class DepthAnythingImageEstimateInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnythingImageEstimateInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>depth_anything/image.estimate</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnythingImageEstimateParams
+{
+    public int? InputSize { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (InputSize != null)
+        {
+            w.WriteNumber("inputSize", InputSize.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnythingImageEstimateParams Read(JsonElement e) => new()
+    {
+        InputSize = Json.OptInt(e, "inputSize"),
+    };
+}
+
+/// <summary>The components of <c>depth_anything/image.estimate</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnythingImageEstimateComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnythingImageEstimateComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>depth_anything/image.estimate</c>.</summary>
+public sealed class DepthAnythingImageEstimateResult
+{
+    internal DepthAnythingImageEstimateResult(GGenRaster disparity, DepthAnythingImageEstimate request)
+    {
+        Disparity = disparity;
+        Request = request;
+    }
+
+    public GGenRaster Disparity { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public DepthAnythingImageEstimate Request { get; }
 }
 
 /// <summary>A request of <c>fibo2/image.edit</c>.</summary>
@@ -2667,6 +3143,126 @@ public sealed class Krea2ImageGenerateResult
     public Krea2ImageGenerate Request { get; }
 }
 
+/// <summary>A request of <c>lama/image.inpaint</c>.</summary>
+public sealed class LamaImageInpaint : GGenRequest<LamaImageInpaintResult>
+{
+    public LamaImageInpaintInputs Inputs { get; set; } = new();
+
+    public LamaImageInpaintParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public LamaImageInpaintComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "lama/image.inpaint");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static LamaImageInpaint Read(JsonElement e) => new()
+    {
+        Inputs = LamaImageInpaintInputs.Read(Json.Get(e, "inputs")),
+        Params = LamaImageInpaintParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = LamaImageInpaintComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override LamaImageInpaintResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>lama/image.inpaint</c>.</summary>
+public sealed class LamaImageInpaintInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    public List<GGenMedia> Masks { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static LamaImageInpaintInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Masks = Json.List(e, "masks", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>lama/image.inpaint</c>; <c>null</c> takes the default.</summary>
+public sealed class LamaImageInpaintParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static LamaImageInpaintParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>lama/image.inpaint</c>; <c>null</c> takes the default.</summary>
+public sealed class LamaImageInpaintComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static LamaImageInpaintComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>lama/image.inpaint</c>.</summary>
+public sealed class LamaImageInpaintResult
+{
+    internal LamaImageInpaintResult(GGenImage image, LamaImageInpaint request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public LamaImageInpaint Request { get; }
+}
+
 /// <summary>A request of <c>ltx2/video.generate</c>.</summary>
 public sealed class Ltx2VideoGenerate : GGenRequest<Ltx2VideoGenerateResult>
 {
@@ -3798,6 +4394,145 @@ public sealed class MinimaxMusic3AudioGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public MinimaxMusic3AudioGenerate Request { get; }
+}
+
+/// <summary>A request of <c>moge/image.estimate</c>.</summary>
+public sealed class MogeImageEstimate : GGenRequest<MogeImageEstimateResult>
+{
+    public MogeImageEstimateInputs Inputs { get; set; } = new();
+
+    public MogeImageEstimateParams Params { get; set; } = new();
+
+    public GGenRasterFormats Formats { get; set; } = new();
+
+    public MogeImageEstimateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "moge/image.estimate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MogeImageEstimate Read(JsonElement e) => new()
+    {
+        Inputs = MogeImageEstimateInputs.Read(Json.Get(e, "inputs")),
+        Params = MogeImageEstimateParams.Read(Json.Get(e, "params")),
+        Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
+        Components = MogeImageEstimateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override MogeImageEstimateResult Decode(GGenRawResult result) => new(
+        result.Take<GGenRaster>("depth"),
+        result.Take<GGenIntrinsics>("intrinsics"),
+        result.Take<GGenImage>("mask"),
+        result.Take<GGenRaster>("normal"),
+        result.Take<GGenRaster>("points"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>moge/image.estimate</c>.</summary>
+public sealed class MogeImageEstimateInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static MogeImageEstimateInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>moge/image.estimate</c>; <c>null</c> takes the default.</summary>
+public sealed class MogeImageEstimateParams
+{
+    public int? Tokens { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Tokens != null)
+        {
+            w.WriteNumber("tokens", Tokens.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MogeImageEstimateParams Read(JsonElement e) => new()
+    {
+        Tokens = Json.OptInt(e, "tokens"),
+    };
+}
+
+/// <summary>The components of <c>moge/image.estimate</c>; <c>null</c> takes the default.</summary>
+public sealed class MogeImageEstimateComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static MogeImageEstimateComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>moge/image.estimate</c>.</summary>
+public sealed class MogeImageEstimateResult
+{
+    internal MogeImageEstimateResult(GGenRaster depth, GGenIntrinsics intrinsics, GGenImage mask, GGenRaster normal, GGenRaster points, MogeImageEstimate request)
+    {
+        Depth = depth;
+        Intrinsics = intrinsics;
+        Mask = mask;
+        Normal = normal;
+        Points = points;
+        Request = request;
+    }
+
+    public GGenRaster Depth { get; }
+
+    public GGenIntrinsics Intrinsics { get; }
+
+    public GGenImage Mask { get; }
+
+    public GGenRaster Normal { get; }
+
+    public GGenRaster Points { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public MogeImageEstimate Request { get; }
 }
 
 /// <summary>A request of <c>moss_image/image.generate</c>.</summary>
@@ -5074,6 +5809,122 @@ public sealed class QwenImage21ImageGenerateResult
     public QwenImage21ImageGenerate Request { get; }
 }
 
+/// <summary>A request of <c>realesrgan/image.upscale</c>.</summary>
+public sealed class RealesrganImageUpscale : GGenRequest<RealesrganImageUpscaleResult>
+{
+    public RealesrganImageUpscaleInputs Inputs { get; set; } = new();
+
+    public RealesrganImageUpscaleParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public RealesrganImageUpscaleComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "realesrgan/image.upscale");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RealesrganImageUpscale Read(JsonElement e) => new()
+    {
+        Inputs = RealesrganImageUpscaleInputs.Read(Json.Get(e, "inputs")),
+        Params = RealesrganImageUpscaleParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = RealesrganImageUpscaleComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override RealesrganImageUpscaleResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>realesrgan/image.upscale</c>.</summary>
+public sealed class RealesrganImageUpscaleInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static RealesrganImageUpscaleInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>realesrgan/image.upscale</c>; <c>null</c> takes the default.</summary>
+public sealed class RealesrganImageUpscaleParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static RealesrganImageUpscaleParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>realesrgan/image.upscale</c>; <c>null</c> takes the default.</summary>
+public sealed class RealesrganImageUpscaleComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RealesrganImageUpscaleComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>realesrgan/image.upscale</c>.</summary>
+public sealed class RealesrganImageUpscaleResult
+{
+    internal RealesrganImageUpscaleResult(GGenImage image, RealesrganImageUpscale request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public RealesrganImageUpscale Request { get; }
+}
+
 /// <summary>A request of <c>relay_vsr/video.upscale</c>.</summary>
 public sealed class RelayVsrVideoUpscale : GGenRequest<RelayVsrVideoUpscaleResult>
 {
@@ -5233,6 +6084,137 @@ public sealed class RelayVsrVideoUpscaleResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public RelayVsrVideoUpscale Request { get; }
+}
+
+/// <summary>A request of <c>sam/image.segment</c>.</summary>
+public sealed class SamImageSegment : GGenRequest<SamImageSegmentResult>
+{
+    public SamImageSegmentInputs Inputs { get; set; } = new();
+
+    public SamImageSegmentParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public SamImageSegmentComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "sam/image.segment");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static SamImageSegment Read(JsonElement e) => new()
+    {
+        Inputs = SamImageSegmentInputs.Read(Json.Get(e, "inputs")),
+        Params = SamImageSegmentParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = SamImageSegmentComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override SamImageSegmentResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("mask"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>sam/image.segment</c>.</summary>
+public sealed class SamImageSegmentInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static SamImageSegmentInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>sam/image.segment</c>; <c>null</c> takes the default.</summary>
+public sealed class SamImageSegmentParams
+{
+    public GGenBox? Box { get; set; }
+
+    public List<GGenPoint> Points { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Box != null)
+        {
+            w.WritePropertyName("box");
+            Box.Write(w);
+        }
+        if (Points.Count > 0)
+        {
+            Json.List(w, "points", Points, (w, x) => x.Write(w));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static SamImageSegmentParams Read(JsonElement e) => new()
+    {
+        Box = Json.Object(e, "box", GGenBox.Read),
+        Points = Json.List(e, "points", GGenPoint.Read),
+    };
+}
+
+/// <summary>The components of <c>sam/image.segment</c>; <c>null</c> takes the default.</summary>
+public sealed class SamImageSegmentComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static SamImageSegmentComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>sam/image.segment</c>.</summary>
+public sealed class SamImageSegmentResult
+{
+    internal SamImageSegmentResult(GGenImage mask, SamImageSegment request)
+    {
+        Mask = mask;
+        Request = request;
+    }
+
+    public GGenImage Mask { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public SamImageSegment Request { get; }
 }
 
 /// <summary>A request of <c>seedvr2/video.upscale</c>.</summary>
@@ -5510,6 +6492,122 @@ public sealed class SidonAudioEnhanceResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public SidonAudioEnhance Request { get; }
+}
+
+/// <summary>A request of <c>siglip/image.embed</c>.</summary>
+public sealed class SiglipImageEmbed : GGenRequest<SiglipImageEmbedResult>
+{
+    public SiglipImageEmbedInputs Inputs { get; set; } = new();
+
+    public SiglipImageEmbedParams Params { get; set; } = new();
+
+    public GGenEmbeddingFormats Formats { get; set; } = new();
+
+    public SiglipImageEmbedComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "siglip/image.embed");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static SiglipImageEmbed Read(JsonElement e) => new()
+    {
+        Inputs = SiglipImageEmbedInputs.Read(Json.Get(e, "inputs")),
+        Params = SiglipImageEmbedParams.Read(Json.Get(e, "params")),
+        Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
+        Components = SiglipImageEmbedComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override SiglipImageEmbedResult Decode(GGenRawResult result) => new(
+        result.Take<GGenEmbedding>("embedding"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>siglip/image.embed</c>.</summary>
+public sealed class SiglipImageEmbedInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static SiglipImageEmbedInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>siglip/image.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class SiglipImageEmbedParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static SiglipImageEmbedParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>siglip/image.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class SiglipImageEmbedComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static SiglipImageEmbedComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>siglip/image.embed</c>.</summary>
+public sealed class SiglipImageEmbedResult
+{
+    internal SiglipImageEmbedResult(GGenEmbedding embedding, SiglipImageEmbed request)
+    {
+        Embedding = embedding;
+        Request = request;
+    }
+
+    public GGenEmbedding Embedding { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public SiglipImageEmbed Request { get; }
 }
 
 /// <summary>A request of <c>stable_audio/audio.generate</c>.</summary>

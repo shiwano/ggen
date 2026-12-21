@@ -276,6 +276,30 @@ void UGGenGenerateBeatsAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenGenerateEmbeddingAction*
+UGGenGenerateEmbeddingAction::GenerateEmbedding(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                const FString& Params, const FString& Formats)
+{
+	UGGenGenerateEmbeddingAction* Action = NewObject<UGGenGenerateEmbeddingAction>();
+	Action->Type = TEXT("embedding");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenGenerateEmbeddingAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenEmbedding Embedding = UGGenOutputs::ToEmbedding(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Embedding, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import contextlib
-from typing import assert_type
+from typing import Literal, assert_type
 
 import ggen
 
@@ -63,6 +63,18 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(beats.beats.parse(), ggen.BeatsContent)
     assert_type(beats.beats.parse().downbeats[0], float)
 
+    estimate = g.generate("moge/image.estimate", inputs={"images": ["photo.png"]}, formats={"raster": "f32"})
+    assert_type(estimate.depth, ggen.Raster)
+    assert_type(estimate.depth.byte_order, Literal["little"])
+    assert_type(estimate.intrinsics.parse().matrix[0][0], float)
+    embedded = g.generate("siglip/image.embed", inputs={"images": ["photo.png"]})
+    assert_type(embedded.embedding.parse(), ggen.EmbeddingContent)
+    points: list[ggen.Point] = [{"x": 1, "y": 2}, {"x": 3, "y": 4, "foreground": False}]
+    box: ggen.Box = {"x0": 0, "y0": 0, "x1": 8, "y1": 8}
+    segment = g.generate("sam/image.segment", inputs={"images": ["photo.png"]}, params={"points": points, "box": box})
+    assert_type(segment, ggen.SamImageSegmentResult)
+    g.generate("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
+
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
     g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
@@ -93,6 +105,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await heard.transcript.parse_async(), ggen.TranscriptContent)
     analyzed = await g.generate("beat_this/audio.analyze", inputs={"audios": ["song.wav"]})
     assert_type(await analyzed.beats.parse_async(), ggen.BeatsContent)
+    embedded = await g.generate("siglip/image.embed", inputs={"images": ["photo.png"]})
+    assert_type(await embedded.embedding.parse_async(), ggen.EmbeddingContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

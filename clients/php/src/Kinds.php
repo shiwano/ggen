@@ -21,6 +21,8 @@ namespace GGen;
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
  * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}
+ * @phpstan-type Point array{x: int, y: int, foreground?: bool}
+ * @phpstan-type Box array{x0: int, y0: int, x1: int, y1: int}
  * @phpstan-type AceStepAudioGenerateInputs array{lyrics?: string, prompt: string}
  * @phpstan-type AceStepAudioGenerateParams array{bpm?: int, cfgScale?: float|int, duration?: float|int, keyscale?: string, language?: string, seed?: int, steps?: int, timesignature?: string}
  * @phpstan-type AceStepAudioGenerateFormats array{audio?: 'wav'|'ogg'}
@@ -36,6 +38,16 @@ namespace GGen;
  * @phpstan-type BeatThisAudioAnalyzeFormats array{beats?: 'json'}
  * @phpstan-type BeatThisAudioAnalyzeComponents array{model?: Component}
  * @phpstan-type BeatThisAudioAnalyzeResult Result<array{beats: Beats}>
+ * @phpstan-type Ben2ImageMatteInputs array{images: list<Media>}
+ * @phpstan-type Ben2ImageMatteParams array{inputSize?: int, refineForeground?: bool}
+ * @phpstan-type Ben2ImageMatteFormats array{image?: 'png'}
+ * @phpstan-type Ben2ImageMatteComponents array{model?: Component}
+ * @phpstan-type Ben2ImageMatteResult Result<array{image: Image, mask: Image}>
+ * @phpstan-type BirefnetImageMatteInputs array{images: list<Media>}
+ * @phpstan-type BirefnetImageMatteParams array{inputSize?: int}
+ * @phpstan-type BirefnetImageMatteFormats array{image?: 'png'}
+ * @phpstan-type BirefnetImageMatteComponents array{model?: Component}
+ * @phpstan-type BirefnetImageMatteResult Result<array{image: Image, mask: Image}>
  * @phpstan-type BsRoformerAudioSeparateInputs array{audios: list<Media>}
  * @phpstan-type BsRoformerAudioSeparateParams array{}
  * @phpstan-type BsRoformerAudioSeparateFormats array{audio?: 'wav'|'ogg'}
@@ -46,6 +58,11 @@ namespace GGen;
  * @phpstan-type CohereAsr2AudioTranscribeFormats array{transcript?: 'json'}
  * @phpstan-type CohereAsr2AudioTranscribeComponents array{model?: Component}
  * @phpstan-type CohereAsr2AudioTranscribeResult Result<array{transcript: Transcript}>
+ * @phpstan-type DepthAnythingImageEstimateInputs array{images: list<Media>}
+ * @phpstan-type DepthAnythingImageEstimateParams array{inputSize?: int}
+ * @phpstan-type DepthAnythingImageEstimateFormats array{raster?: 'f32'}
+ * @phpstan-type DepthAnythingImageEstimateComponents array{model?: Component}
+ * @phpstan-type DepthAnythingImageEstimateResult Result<array{disparity: Raster}>
  * @phpstan-type Fibo2ImageEditInputs array{height: int, images: list<Media>, negativePrompt?: string, prompt: string, width: int}
  * @phpstan-type Fibo2ImageEditParams array{cfgScale?: float|int, sampler?: 'euler', scheduler?: 'simple', seed?: int, steps?: int}
  * @phpstan-type Fibo2ImageEditFormats array{image?: 'png'}
@@ -91,6 +108,11 @@ namespace GGen;
  * @phpstan-type Krea2ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type Krea2ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Krea2ImageGenerateResult Result<array{image: Image}>
+ * @phpstan-type LamaImageInpaintInputs array{images: list<Media>, masks: list<Media>}
+ * @phpstan-type LamaImageInpaintParams array{}
+ * @phpstan-type LamaImageInpaintFormats array{image?: 'png'}
+ * @phpstan-type LamaImageInpaintComponents array{model?: Component}
+ * @phpstan-type LamaImageInpaintResult Result<array{image: Image}>
  * @phpstan-type Ltx2VideoGenerateInputs array{height: int, images?: list<Media>, negativePrompt?: string, prompt: string, width: int}
  * @phpstan-type Ltx2VideoGenerateParams array{cfgScale?: float|int, fps?: int, imageStrength?: float|int, length?: int, sampler?: 'euler', scheduler?: 'ltx2', seed?: int, steps?: int}
  * @phpstan-type Ltx2VideoGenerateFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
@@ -125,6 +147,11 @@ namespace GGen;
  * @phpstan-type MinimaxMusic3AudioGenerateFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type MinimaxMusic3AudioGenerateComponents array{conditionEncoder?: Component, conditionEncoderConfig?: Component, config?: Component, languageModelConfig?: Component, model?: Component, rvqDepthDecoder?: Component, rvqDepthDecoderConfig?: Component, tokenizer?: Component, tokenizerConfig?: Component, transformer?: Component, transformerConfig?: Component, vocoder?: Component, vocoderConfig?: Component}
  * @phpstan-type MinimaxMusic3AudioGenerateResult Result<array{audio: Audio}>
+ * @phpstan-type MogeImageEstimateInputs array{images: list<Media>}
+ * @phpstan-type MogeImageEstimateParams array{tokens?: int}
+ * @phpstan-type MogeImageEstimateFormats array{raster?: 'f32'}
+ * @phpstan-type MogeImageEstimateComponents array{model?: Component}
+ * @phpstan-type MogeImageEstimateResult Result<array{depth: Raster, intrinsics: Intrinsics, mask: Image, normal: Raster, points: Raster}>
  * @phpstan-type MossImageImageGenerateInputs array{height: int, negativePrompt?: string, prompt: string, width: int}
  * @phpstan-type MossImageImageGenerateParams array{cfgScale?: float|int, sampler?: 'er_sde', scheduler?: 'simple', seed?: int, steps?: int}
  * @phpstan-type MossImageImageGenerateFormats array{image?: 'png'}
@@ -165,6 +192,11 @@ namespace GGen;
  * @phpstan-type QwenImage21ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type QwenImage21ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type QwenImage21ImageGenerateResult Result<array{image: Image}>
+ * @phpstan-type RealesrganImageUpscaleInputs array{images: list<Media>}
+ * @phpstan-type RealesrganImageUpscaleParams array{}
+ * @phpstan-type RealesrganImageUpscaleFormats array{image?: 'png'}
+ * @phpstan-type RealesrganImageUpscaleComponents array{model?: Component}
+ * @phpstan-type RealesrganImageUpscaleResult Result<array{image: Image}>
  * @phpstan-type RelayVsrVideoUpscaleInputs array{videos: list<VideoInput>}
  * @phpstan-type RelayVsrVideoUpscaleParams array{scale?: int, seed?: int, windowSize?: int}
  * @phpstan-type RelayVsrVideoUpscaleFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
@@ -173,6 +205,11 @@ namespace GGen;
  * @phpstan-type RelayVsrVideoUpscaleFramesResult Result<array{frames: Images}>
  * @phpstan-type RelayVsrVideoUpscaleFrameResult Result<array{image: Image}>
  * @phpstan-type RelayVsrVideoUpscaleAudioResult Result<array{audio?: Audio}>
+ * @phpstan-type SamImageSegmentInputs array{images: list<Media>}
+ * @phpstan-type SamImageSegmentParams array{box?: Box, points?: list<Point>}
+ * @phpstan-type SamImageSegmentFormats array{image?: 'png'}
+ * @phpstan-type SamImageSegmentComponents array{model?: Component}
+ * @phpstan-type SamImageSegmentResult Result<array{mask: Image}>
  * @phpstan-type Seedvr2VideoUpscaleInputs array{videos: list<VideoInput>}
  * @phpstan-type Seedvr2VideoUpscaleParams array{resolution?: int, seed?: int, temporalChunkSize?: int}
  * @phpstan-type Seedvr2VideoUpscaleFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
@@ -186,6 +223,11 @@ namespace GGen;
  * @phpstan-type SidonAudioEnhanceFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type SidonAudioEnhanceComponents array{model?: Component}
  * @phpstan-type SidonAudioEnhanceResult Result<array{audio: Audio}>
+ * @phpstan-type SiglipImageEmbedInputs array{images: list<Media>}
+ * @phpstan-type SiglipImageEmbedParams array{}
+ * @phpstan-type SiglipImageEmbedFormats array{embedding?: 'json'}
+ * @phpstan-type SiglipImageEmbedComponents array{model?: Component}
+ * @phpstan-type SiglipImageEmbedResult Result<array{embedding: Embedding}>
  * @phpstan-type StableAudioAudioGenerateInputs array{negativePrompt?: string, prompt: string}
  * @phpstan-type StableAudioAudioGenerateParams array{cfgScale?: float|int, duration?: float|int, seed?: int, steps?: int}
  * @phpstan-type StableAudioAudioGenerateFormats array{audio?: 'wav'|'ogg'}
@@ -225,8 +267,11 @@ namespace GGen;
  *     'ace_step/audio.generate': array{inputs: AceStepAudioGenerateInputs, params: AceStepAudioGenerateParams, formats: AceStepAudioGenerateFormats, components: AceStepAudioGenerateComponents, result: AceStepAudioGenerateResult, imagesResult: AceStepAudioGenerateResult, imageResult: AceStepAudioGenerateResult, audioResult: AceStepAudioGenerateResult},
  *     'anima/image.generate': array{inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams, formats: AnimaImageGenerateFormats, components: AnimaImageGenerateComponents, result: AnimaImageGenerateResult, imagesResult: AnimaImageGenerateResult, imageResult: AnimaImageGenerateResult, audioResult: AnimaImageGenerateResult},
  *     'beat_this/audio.analyze': array{inputs: BeatThisAudioAnalyzeInputs, params: BeatThisAudioAnalyzeParams, formats: BeatThisAudioAnalyzeFormats, components: BeatThisAudioAnalyzeComponents, result: BeatThisAudioAnalyzeResult, imagesResult: BeatThisAudioAnalyzeResult, imageResult: BeatThisAudioAnalyzeResult, audioResult: BeatThisAudioAnalyzeResult},
+ *     'ben2/image.matte': array{inputs: Ben2ImageMatteInputs, params: Ben2ImageMatteParams, formats: Ben2ImageMatteFormats, components: Ben2ImageMatteComponents, result: Ben2ImageMatteResult, imagesResult: Ben2ImageMatteResult, imageResult: Ben2ImageMatteResult, audioResult: Ben2ImageMatteResult},
+ *     'birefnet/image.matte': array{inputs: BirefnetImageMatteInputs, params: BirefnetImageMatteParams, formats: BirefnetImageMatteFormats, components: BirefnetImageMatteComponents, result: BirefnetImageMatteResult, imagesResult: BirefnetImageMatteResult, imageResult: BirefnetImageMatteResult, audioResult: BirefnetImageMatteResult},
  *     'bs_roformer/audio.separate': array{inputs: BsRoformerAudioSeparateInputs, params: BsRoformerAudioSeparateParams, formats: BsRoformerAudioSeparateFormats, components: BsRoformerAudioSeparateComponents, result: BsRoformerAudioSeparateResult, imagesResult: BsRoformerAudioSeparateResult, imageResult: BsRoformerAudioSeparateResult, audioResult: BsRoformerAudioSeparateResult},
  *     'cohere_asr2/audio.transcribe': array{inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams, formats: CohereAsr2AudioTranscribeFormats, components: CohereAsr2AudioTranscribeComponents, result: CohereAsr2AudioTranscribeResult, imagesResult: CohereAsr2AudioTranscribeResult, imageResult: CohereAsr2AudioTranscribeResult, audioResult: CohereAsr2AudioTranscribeResult},
+ *     'depth_anything/image.estimate': array{inputs: DepthAnythingImageEstimateInputs, params: DepthAnythingImageEstimateParams, formats: DepthAnythingImageEstimateFormats, components: DepthAnythingImageEstimateComponents, result: DepthAnythingImageEstimateResult, imagesResult: DepthAnythingImageEstimateResult, imageResult: DepthAnythingImageEstimateResult, audioResult: DepthAnythingImageEstimateResult},
  *     'fibo2/image.edit': array{inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams, formats: Fibo2ImageEditFormats, components: Fibo2ImageEditComponents, result: Fibo2ImageEditResult, imagesResult: Fibo2ImageEditResult, imageResult: Fibo2ImageEditResult, audioResult: Fibo2ImageEditResult},
  *     'fibo2/image.generate': array{inputs: Fibo2ImageGenerateInputs, params: Fibo2ImageGenerateParams, formats: Fibo2ImageGenerateFormats, components: Fibo2ImageGenerateComponents, result: Fibo2ImageGenerateResult, imagesResult: Fibo2ImageGenerateResult, imageResult: Fibo2ImageGenerateResult, audioResult: Fibo2ImageGenerateResult},
  *     'fish_drama3/audio.speech': array{inputs: FishDrama3AudioSpeechInputs, params: FishDrama3AudioSpeechParams, formats: FishDrama3AudioSpeechFormats, components: FishDrama3AudioSpeechComponents, result: FishDrama3AudioSpeechResult, imagesResult: FishDrama3AudioSpeechResult, imageResult: FishDrama3AudioSpeechResult, audioResult: FishDrama3AudioSpeechResult},
@@ -236,11 +281,13 @@ namespace GGen;
  *     'irodori_tts/audio.speech': array{inputs: IrodoriTtsAudioSpeechInputs, params: IrodoriTtsAudioSpeechParams, formats: IrodoriTtsAudioSpeechFormats, components: IrodoriTtsAudioSpeechComponents, result: IrodoriTtsAudioSpeechResult, imagesResult: IrodoriTtsAudioSpeechResult, imageResult: IrodoriTtsAudioSpeechResult, audioResult: IrodoriTtsAudioSpeechResult},
  *     'kandinsky_imagesr/image.upscale': array{inputs: KandinskyImagesrImageUpscaleInputs, params: KandinskyImagesrImageUpscaleParams, formats: KandinskyImagesrImageUpscaleFormats, components: KandinskyImagesrImageUpscaleComponents, result: KandinskyImagesrImageUpscaleResult, imagesResult: KandinskyImagesrImageUpscaleResult, imageResult: KandinskyImagesrImageUpscaleResult, audioResult: KandinskyImagesrImageUpscaleResult},
  *     'krea2/image.generate': array{inputs: Krea2ImageGenerateInputs, params: Krea2ImageGenerateParams, formats: Krea2ImageGenerateFormats, components: Krea2ImageGenerateComponents, result: Krea2ImageGenerateResult, imagesResult: Krea2ImageGenerateResult, imageResult: Krea2ImageGenerateResult, audioResult: Krea2ImageGenerateResult},
+ *     'lama/image.inpaint': array{inputs: LamaImageInpaintInputs, params: LamaImageInpaintParams, formats: LamaImageInpaintFormats, components: LamaImageInpaintComponents, result: LamaImageInpaintResult, imagesResult: LamaImageInpaintResult, imageResult: LamaImageInpaintResult, audioResult: LamaImageInpaintResult},
  *     'ltx2/video.generate': array{inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams, formats: Ltx2VideoGenerateFormats, components: Ltx2VideoGenerateComponents, result: Ltx2VideoGenerateResult, imagesResult: Ltx2VideoGenerateFramesResult, imageResult: Ltx2VideoGenerateFrameResult, audioResult: Ltx2VideoGenerateAudioResult},
  *     'minimax_h3/video.generate': array{inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams, formats: MinimaxH3VideoGenerateFormats, components: MinimaxH3VideoGenerateComponents, result: MinimaxH3VideoGenerateResult, imagesResult: MinimaxH3VideoGenerateFramesResult, imageResult: MinimaxH3VideoGenerateFrameResult, audioResult: MinimaxH3VideoGenerateAudioResult},
  *     'minimax_h3:ref2va/video.generate': array{inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams, formats: MinimaxH3Ref2vaVideoGenerateFormats, components: MinimaxH3Ref2vaVideoGenerateComponents, result: MinimaxH3Ref2vaVideoGenerateResult, imagesResult: MinimaxH3Ref2vaVideoGenerateFramesResult, imageResult: MinimaxH3Ref2vaVideoGenerateFrameResult, audioResult: MinimaxH3Ref2vaVideoGenerateAudioResult},
  *     'minimax_h3_image/image.edit': array{inputs: MinimaxH3ImageImageEditInputs, params: MinimaxH3ImageImageEditParams, formats: MinimaxH3ImageImageEditFormats, components: MinimaxH3ImageImageEditComponents, result: MinimaxH3ImageImageEditResult, imagesResult: MinimaxH3ImageImageEditResult, imageResult: MinimaxH3ImageImageEditResult, audioResult: MinimaxH3ImageImageEditResult},
  *     'minimax_music3/audio.generate': array{inputs: MinimaxMusic3AudioGenerateInputs, params: MinimaxMusic3AudioGenerateParams, formats: MinimaxMusic3AudioGenerateFormats, components: MinimaxMusic3AudioGenerateComponents, result: MinimaxMusic3AudioGenerateResult, imagesResult: MinimaxMusic3AudioGenerateResult, imageResult: MinimaxMusic3AudioGenerateResult, audioResult: MinimaxMusic3AudioGenerateResult},
+ *     'moge/image.estimate': array{inputs: MogeImageEstimateInputs, params: MogeImageEstimateParams, formats: MogeImageEstimateFormats, components: MogeImageEstimateComponents, result: MogeImageEstimateResult, imagesResult: MogeImageEstimateResult, imageResult: MogeImageEstimateResult, audioResult: MogeImageEstimateResult},
  *     'moss_image/image.generate': array{inputs: MossImageImageGenerateInputs, params: MossImageImageGenerateParams, formats: MossImageImageGenerateFormats, components: MossImageImageGenerateComponents, result: MossImageImageGenerateResult, imagesResult: MossImageImageGenerateResult, imageResult: MossImageImageGenerateResult, audioResult: MossImageImageGenerateResult},
  *     'moss_soundeffect/audio.generate': array{inputs: MossSoundeffectAudioGenerateInputs, params: MossSoundeffectAudioGenerateParams, formats: MossSoundeffectAudioGenerateFormats, components: MossSoundeffectAudioGenerateComponents, result: MossSoundeffectAudioGenerateResult, imagesResult: MossSoundeffectAudioGenerateResult, imageResult: MossSoundeffectAudioGenerateResult, audioResult: MossSoundeffectAudioGenerateResult},
  *     'moss_transcribe_diarize/audio.transcribe': array{inputs: MossTranscribeDiarizeAudioTranscribeInputs, params: MossTranscribeDiarizeAudioTranscribeParams, formats: MossTranscribeDiarizeAudioTranscribeFormats, components: MossTranscribeDiarizeAudioTranscribeComponents, result: MossTranscribeDiarizeAudioTranscribeResult, imagesResult: MossTranscribeDiarizeAudioTranscribeResult, imageResult: MossTranscribeDiarizeAudioTranscribeResult, audioResult: MossTranscribeDiarizeAudioTranscribeResult},
@@ -249,9 +296,12 @@ namespace GGen;
  *     'qwen3_tts:voicedesign/audio.speech': array{inputs: Qwen3TtsVoicedesignAudioSpeechInputs, params: Qwen3TtsVoicedesignAudioSpeechParams, formats: Qwen3TtsVoicedesignAudioSpeechFormats, components: Qwen3TtsVoicedesignAudioSpeechComponents, result: Qwen3TtsVoicedesignAudioSpeechResult, imagesResult: Qwen3TtsVoicedesignAudioSpeechResult, imageResult: Qwen3TtsVoicedesignAudioSpeechResult, audioResult: Qwen3TtsVoicedesignAudioSpeechResult},
  *     'qwen_image_2_1/image.edit': array{inputs: QwenImage21ImageEditInputs, params: QwenImage21ImageEditParams, formats: QwenImage21ImageEditFormats, components: QwenImage21ImageEditComponents, result: QwenImage21ImageEditResult, imagesResult: QwenImage21ImageEditResult, imageResult: QwenImage21ImageEditResult, audioResult: QwenImage21ImageEditResult},
  *     'qwen_image_2_1/image.generate': array{inputs: QwenImage21ImageGenerateInputs, params: QwenImage21ImageGenerateParams, formats: QwenImage21ImageGenerateFormats, components: QwenImage21ImageGenerateComponents, result: QwenImage21ImageGenerateResult, imagesResult: QwenImage21ImageGenerateResult, imageResult: QwenImage21ImageGenerateResult, audioResult: QwenImage21ImageGenerateResult},
+ *     'realesrgan/image.upscale': array{inputs: RealesrganImageUpscaleInputs, params: RealesrganImageUpscaleParams, formats: RealesrganImageUpscaleFormats, components: RealesrganImageUpscaleComponents, result: RealesrganImageUpscaleResult, imagesResult: RealesrganImageUpscaleResult, imageResult: RealesrganImageUpscaleResult, audioResult: RealesrganImageUpscaleResult},
  *     'relay_vsr/video.upscale': array{inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams, formats: RelayVsrVideoUpscaleFormats, components: RelayVsrVideoUpscaleComponents, result: RelayVsrVideoUpscaleResult, imagesResult: RelayVsrVideoUpscaleFramesResult, imageResult: RelayVsrVideoUpscaleFrameResult, audioResult: RelayVsrVideoUpscaleAudioResult},
+ *     'sam/image.segment': array{inputs: SamImageSegmentInputs, params: SamImageSegmentParams, formats: SamImageSegmentFormats, components: SamImageSegmentComponents, result: SamImageSegmentResult, imagesResult: SamImageSegmentResult, imageResult: SamImageSegmentResult, audioResult: SamImageSegmentResult},
  *     'seedvr2/video.upscale': array{inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams, formats: Seedvr2VideoUpscaleFormats, components: Seedvr2VideoUpscaleComponents, result: Seedvr2VideoUpscaleResult, imagesResult: Seedvr2VideoUpscaleFramesResult, imageResult: Seedvr2VideoUpscaleFrameResult, audioResult: Seedvr2VideoUpscaleAudioResult},
  *     'sidon/audio.enhance': array{inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams, formats: SidonAudioEnhanceFormats, components: SidonAudioEnhanceComponents, result: SidonAudioEnhanceResult, imagesResult: SidonAudioEnhanceResult, imageResult: SidonAudioEnhanceResult, audioResult: SidonAudioEnhanceResult},
+ *     'siglip/image.embed': array{inputs: SiglipImageEmbedInputs, params: SiglipImageEmbedParams, formats: SiglipImageEmbedFormats, components: SiglipImageEmbedComponents, result: SiglipImageEmbedResult, imagesResult: SiglipImageEmbedResult, imageResult: SiglipImageEmbedResult, audioResult: SiglipImageEmbedResult},
  *     'stable_audio/audio.generate': array{inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams, formats: StableAudioAudioGenerateFormats, components: StableAudioAudioGenerateComponents, result: StableAudioAudioGenerateResult, imagesResult: StableAudioAudioGenerateResult, imageResult: StableAudioAudioGenerateResult, audioResult: StableAudioAudioGenerateResult},
  *     'voice_isolator/audio.enhance': array{inputs: VoiceIsolatorAudioEnhanceInputs, params: VoiceIsolatorAudioEnhanceParams, formats: VoiceIsolatorAudioEnhanceFormats, components: VoiceIsolatorAudioEnhanceComponents, result: VoiceIsolatorAudioEnhanceResult, imagesResult: VoiceIsolatorAudioEnhanceResult, imageResult: VoiceIsolatorAudioEnhanceResult, audioResult: VoiceIsolatorAudioEnhanceResult},
  *     'voxcpm2/audio.speech': array{inputs: Voxcpm2AudioSpeechInputs, params: Voxcpm2AudioSpeechParams, formats: Voxcpm2AudioSpeechFormats, components: Voxcpm2AudioSpeechComponents, result: Voxcpm2AudioSpeechResult, imagesResult: Voxcpm2AudioSpeechResult, imageResult: Voxcpm2AudioSpeechResult, audioResult: Voxcpm2AudioSpeechResult},
@@ -261,7 +311,7 @@ namespace GGen;
  *     'zonos3/audio.speech': array{inputs: Zonos3AudioSpeechInputs, params: Zonos3AudioSpeechParams, formats: Zonos3AudioSpeechFormats, components: Zonos3AudioSpeechComponents, result: Zonos3AudioSpeechResult, imagesResult: Zonos3AudioSpeechResult, imageResult: Zonos3AudioSpeechResult, audioResult: Zonos3AudioSpeechResult},
  * }
  * @phpstan-type Kind key-of<KindMap>
- * @phpstan-type Model Kind|array{kind: 'ace_step/audio.generate', components?: AceStepAudioGenerateComponents|null}|array{kind: 'anima/image.generate', components?: AnimaImageGenerateComponents|null}|array{kind: 'beat_this/audio.analyze', components?: BeatThisAudioAnalyzeComponents|null}|array{kind: 'bs_roformer/audio.separate', components?: BsRoformerAudioSeparateComponents|null}|array{kind: 'cohere_asr2/audio.transcribe', components?: CohereAsr2AudioTranscribeComponents|null}|array{kind: 'fibo2/image.edit', components?: Fibo2ImageEditComponents|null}|array{kind: 'fibo2/image.generate', components?: Fibo2ImageGenerateComponents|null}|array{kind: 'fish_drama3/audio.speech', components?: FishDrama3AudioSpeechComponents|null}|array{kind: 'flux3/image.edit', components?: Flux3ImageEditComponents|null}|array{kind: 'flux3/image.generate', components?: Flux3ImageGenerateComponents|null}|array{kind: 'ideogram4/image.generate', components?: Ideogram4ImageGenerateComponents|null}|array{kind: 'irodori_tts/audio.speech', components?: IrodoriTtsAudioSpeechComponents|null}|array{kind: 'kandinsky_imagesr/image.upscale', components?: KandinskyImagesrImageUpscaleComponents|null}|array{kind: 'krea2/image.generate', components?: Krea2ImageGenerateComponents|null}|array{kind: 'ltx2/video.generate', components?: Ltx2VideoGenerateComponents|null}|array{kind: 'minimax_h3/video.generate', components?: MinimaxH3VideoGenerateComponents|null}|array{kind: 'minimax_h3:ref2va/video.generate', components?: MinimaxH3Ref2vaVideoGenerateComponents|null}|array{kind: 'minimax_h3_image/image.edit', components?: MinimaxH3ImageImageEditComponents|null}|array{kind: 'minimax_music3/audio.generate', components?: MinimaxMusic3AudioGenerateComponents|null}|array{kind: 'moss_image/image.generate', components?: MossImageImageGenerateComponents|null}|array{kind: 'moss_soundeffect/audio.generate', components?: MossSoundeffectAudioGenerateComponents|null}|array{kind: 'moss_transcribe_diarize/audio.transcribe', components?: MossTranscribeDiarizeAudioTranscribeComponents|null}|array{kind: 'qwen3_asr/audio.transcribe', components?: Qwen3AsrAudioTranscribeComponents|null}|array{kind: 'qwen3_tts/audio.speech', components?: Qwen3TtsAudioSpeechComponents|null}|array{kind: 'qwen3_tts:voicedesign/audio.speech', components?: Qwen3TtsVoicedesignAudioSpeechComponents|null}|array{kind: 'qwen_image_2_1/image.edit', components?: QwenImage21ImageEditComponents|null}|array{kind: 'qwen_image_2_1/image.generate', components?: QwenImage21ImageGenerateComponents|null}|array{kind: 'relay_vsr/video.upscale', components?: RelayVsrVideoUpscaleComponents|null}|array{kind: 'seedvr2/video.upscale', components?: Seedvr2VideoUpscaleComponents|null}|array{kind: 'sidon/audio.enhance', components?: SidonAudioEnhanceComponents|null}|array{kind: 'stable_audio/audio.generate', components?: StableAudioAudioGenerateComponents|null}|array{kind: 'voice_isolator/audio.enhance', components?: VoiceIsolatorAudioEnhanceComponents|null}|array{kind: 'voxcpm2/audio.speech', components?: Voxcpm2AudioSpeechComponents|null}|array{kind: 'yue2/audio.generate', components?: Yue2AudioGenerateComponents|null}|array{kind: 'z_image/image.generate', components?: ZImageImageGenerateComponents|null}|array{kind: 'zonos2/audio.speech', components?: Zonos2AudioSpeechComponents|null}|array{kind: 'zonos3/audio.speech', components?: Zonos3AudioSpeechComponents|null}
+ * @phpstan-type Model Kind|array{kind: 'ace_step/audio.generate', components?: AceStepAudioGenerateComponents|null}|array{kind: 'anima/image.generate', components?: AnimaImageGenerateComponents|null}|array{kind: 'beat_this/audio.analyze', components?: BeatThisAudioAnalyzeComponents|null}|array{kind: 'ben2/image.matte', components?: Ben2ImageMatteComponents|null}|array{kind: 'birefnet/image.matte', components?: BirefnetImageMatteComponents|null}|array{kind: 'bs_roformer/audio.separate', components?: BsRoformerAudioSeparateComponents|null}|array{kind: 'cohere_asr2/audio.transcribe', components?: CohereAsr2AudioTranscribeComponents|null}|array{kind: 'depth_anything/image.estimate', components?: DepthAnythingImageEstimateComponents|null}|array{kind: 'fibo2/image.edit', components?: Fibo2ImageEditComponents|null}|array{kind: 'fibo2/image.generate', components?: Fibo2ImageGenerateComponents|null}|array{kind: 'fish_drama3/audio.speech', components?: FishDrama3AudioSpeechComponents|null}|array{kind: 'flux3/image.edit', components?: Flux3ImageEditComponents|null}|array{kind: 'flux3/image.generate', components?: Flux3ImageGenerateComponents|null}|array{kind: 'ideogram4/image.generate', components?: Ideogram4ImageGenerateComponents|null}|array{kind: 'irodori_tts/audio.speech', components?: IrodoriTtsAudioSpeechComponents|null}|array{kind: 'kandinsky_imagesr/image.upscale', components?: KandinskyImagesrImageUpscaleComponents|null}|array{kind: 'krea2/image.generate', components?: Krea2ImageGenerateComponents|null}|array{kind: 'lama/image.inpaint', components?: LamaImageInpaintComponents|null}|array{kind: 'ltx2/video.generate', components?: Ltx2VideoGenerateComponents|null}|array{kind: 'minimax_h3/video.generate', components?: MinimaxH3VideoGenerateComponents|null}|array{kind: 'minimax_h3:ref2va/video.generate', components?: MinimaxH3Ref2vaVideoGenerateComponents|null}|array{kind: 'minimax_h3_image/image.edit', components?: MinimaxH3ImageImageEditComponents|null}|array{kind: 'minimax_music3/audio.generate', components?: MinimaxMusic3AudioGenerateComponents|null}|array{kind: 'moge/image.estimate', components?: MogeImageEstimateComponents|null}|array{kind: 'moss_image/image.generate', components?: MossImageImageGenerateComponents|null}|array{kind: 'moss_soundeffect/audio.generate', components?: MossSoundeffectAudioGenerateComponents|null}|array{kind: 'moss_transcribe_diarize/audio.transcribe', components?: MossTranscribeDiarizeAudioTranscribeComponents|null}|array{kind: 'qwen3_asr/audio.transcribe', components?: Qwen3AsrAudioTranscribeComponents|null}|array{kind: 'qwen3_tts/audio.speech', components?: Qwen3TtsAudioSpeechComponents|null}|array{kind: 'qwen3_tts:voicedesign/audio.speech', components?: Qwen3TtsVoicedesignAudioSpeechComponents|null}|array{kind: 'qwen_image_2_1/image.edit', components?: QwenImage21ImageEditComponents|null}|array{kind: 'qwen_image_2_1/image.generate', components?: QwenImage21ImageGenerateComponents|null}|array{kind: 'realesrgan/image.upscale', components?: RealesrganImageUpscaleComponents|null}|array{kind: 'relay_vsr/video.upscale', components?: RelayVsrVideoUpscaleComponents|null}|array{kind: 'sam/image.segment', components?: SamImageSegmentComponents|null}|array{kind: 'seedvr2/video.upscale', components?: Seedvr2VideoUpscaleComponents|null}|array{kind: 'sidon/audio.enhance', components?: SidonAudioEnhanceComponents|null}|array{kind: 'siglip/image.embed', components?: SiglipImageEmbedComponents|null}|array{kind: 'stable_audio/audio.generate', components?: StableAudioAudioGenerateComponents|null}|array{kind: 'voice_isolator/audio.enhance', components?: VoiceIsolatorAudioEnhanceComponents|null}|array{kind: 'voxcpm2/audio.speech', components?: Voxcpm2AudioSpeechComponents|null}|array{kind: 'yue2/audio.generate', components?: Yue2AudioGenerateComponents|null}|array{kind: 'z_image/image.generate', components?: ZImageImageGenerateComponents|null}|array{kind: 'zonos2/audio.speech', components?: Zonos2AudioSpeechComponents|null}|array{kind: 'zonos3/audio.speech', components?: Zonos3AudioSpeechComponents|null}
  */
 final class Kinds
 {
@@ -270,8 +320,11 @@ final class Kinds
         'ace_step/audio.generate' => [],
         'anima/image.generate' => [],
         'beat_this/audio.analyze' => ['audios'],
+        'ben2/image.matte' => ['images'],
+        'birefnet/image.matte' => ['images'],
         'bs_roformer/audio.separate' => ['audios'],
         'cohere_asr2/audio.transcribe' => ['audios'],
+        'depth_anything/image.estimate' => ['images'],
         'fibo2/image.edit' => ['images'],
         'fibo2/image.generate' => [],
         'fish_drama3/audio.speech' => ['previousTakes', 'references'],
@@ -281,11 +334,13 @@ final class Kinds
         'irodori_tts/audio.speech' => ['audios'],
         'kandinsky_imagesr/image.upscale' => ['images'],
         'krea2/image.generate' => [],
+        'lama/image.inpaint' => ['images', 'masks'],
         'ltx2/video.generate' => ['images'],
         'minimax_h3/video.generate' => ['images'],
         'minimax_h3:ref2va/video.generate' => ['audios', 'guideAudios', 'guideImages', 'images', 'videos'],
         'minimax_h3_image/image.edit' => ['images'],
         'minimax_music3/audio.generate' => [],
+        'moge/image.estimate' => ['images'],
         'moss_image/image.generate' => [],
         'moss_soundeffect/audio.generate' => [],
         'moss_transcribe_diarize/audio.transcribe' => ['audios'],
@@ -294,9 +349,12 @@ final class Kinds
         'qwen3_tts:voicedesign/audio.speech' => [],
         'qwen_image_2_1/image.edit' => ['images'],
         'qwen_image_2_1/image.generate' => [],
+        'realesrgan/image.upscale' => ['images'],
         'relay_vsr/video.upscale' => ['videos'],
+        'sam/image.segment' => ['images'],
         'seedvr2/video.upscale' => ['videos'],
         'sidon/audio.enhance' => ['audios'],
+        'siglip/image.embed' => ['images'],
         'stable_audio/audio.generate' => [],
         'voice_isolator/audio.enhance' => ['audios'],
         'voxcpm2/audio.speech' => ['audios'],

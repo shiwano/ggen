@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -117,19 +118,42 @@ struct Beats {
   bool operator==(const Beats&) const = default;
 };
 
+// The contents of an `intrinsics` output: the 3×3 camera matrix in pixels, row by row, with the
+// center of the top-left pixel at (0.5, 0.5).
+struct Intrinsics {
+  std::array<std::array<double, 3>, 3> matrix{};
+
+  bool operator==(const Intrinsics&) const = default;
+};
+
+// The contents of an `embedding` output: a unit vector, so the dot product of two is their cosine
+// similarity.
+struct Embedding {
+  std::vector<double> vector;
+
+  bool operator==(const Embedding&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
 void from_json(const json& j, Transcript& transcript);
 void to_json(json& j, const Beats& beats);
 void from_json(const json& j, Beats& beats);
+void to_json(json& j, const Intrinsics& intrinsics);
+void from_json(const json& j, Intrinsics& intrinsics);
+void to_json(json& j, const Embedding& embedding);
+void from_json(const json& j, Embedding& embedding);
 
-// An output of a job. `image`, `audio`, `video`, `transcript` and `beats` are files, removed at `close`
-// unless saved; `images` holds one `image` per frame in `items`.
+// An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics` and
+// `embedding` are files, removed at `close` unless saved; `images` holds one `image` per frame in
+// `items`. A `raster` holds float32 values without a header, `channels` per pixel, row by row from
+// the top left.
 class Output {
  public:
   std::string name;
-  // `image`, `images`, `audio`, `video`, `transcript` or `beats`.
+  // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics` or
+  // `embedding`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -141,6 +165,10 @@ class Output {
   std::optional<int> count;
   std::optional<int> sample_rate;
   std::optional<int> channels;
+  // `float32`, `little` and `hwc` for `raster`.
+  std::optional<std::string> dtype;
+  std::optional<std::string> byte_order;
+  std::optional<std::string> layout;
   // The audio track of `video`, if any.
   std::optional<AudioTrack> audio;
   std::vector<Output> items;
@@ -157,6 +185,10 @@ class Output {
   Transcript read_transcript() const;
   // Parses the file of a `beats`.
   Beats read_beats() const;
+  // Parses the file of an `intrinsics`.
+  Intrinsics read_intrinsics() const;
+  // Parses the file of an `embedding`.
+  Embedding read_embedding() const;
 
  private:
   friend class detail::Session;

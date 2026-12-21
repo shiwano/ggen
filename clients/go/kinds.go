@@ -28,6 +28,20 @@ type BeatsContent struct {
 	Downbeats []float64 `json:"downbeats"`
 }
 
+// Box is the region [X0, X1) × [Y0, Y1) in an image.
+type Box struct {
+	X0 int `json:"x0"`
+	X1 int `json:"x1"`
+	Y0 int `json:"y0"`
+	Y1 int `json:"y1"`
+}
+
+// EmbeddingContent is the contents of an Embedding.
+type EmbeddingContent struct {
+	// Vector has unit length: the dot product of two vectors is their cosine similarity.
+	Vector []float64 `json:"vector"`
+}
+
 // GuideMedia is an input file placed at a frame.
 type GuideMedia struct {
 	Frame  int    `json:"frame"`
@@ -55,6 +69,12 @@ type HealthDevice struct {
 	Name        string `json:"name"`
 }
 
+// IntrinsicsContent is the contents of an Intrinsics.
+type IntrinsicsContent struct {
+	// Matrix is the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered at (0.5, 0.5).
+	Matrix [][]float64 `json:"matrix"`
+}
+
 // LoadedSession is the model configuration a session holds.
 type LoadedSession struct {
 	ConfigID string `json:"configId"`
@@ -74,6 +94,14 @@ type LogRecord struct {
 type Media struct {
 	Path   string `json:"path,omitempty"`
 	Upload string `json:"upload,omitempty"`
+}
+
+// Point is a pixel in an image.
+type Point struct {
+	// Foreground is whether the pixel belongs to the subject; nil is true.
+	Foreground *bool `json:"foreground,omitempty"`
+	X          int   `json:"x"`
+	Y          int   `json:"y"`
 }
 
 // Reference is a voice sample: its Audio and what it says, Text, transcribed when nil.
@@ -120,8 +148,11 @@ var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":                  {},
 	"anima/image.generate":                     {},
 	"beat_this/audio.analyze":                  {"audios"},
+	"ben2/image.matte":                         {"images"},
+	"birefnet/image.matte":                     {"images"},
 	"bs_roformer/audio.separate":               {"audios"},
 	"cohere_asr2/audio.transcribe":             {"audios"},
+	"depth_anything/image.estimate":            {"images"},
 	"fibo2/image.edit":                         {"images"},
 	"fibo2/image.generate":                     {},
 	"fish_drama3/audio.speech":                 {"previousTakes", "references"},
@@ -131,11 +162,13 @@ var mediaInputs = map[string][]string{
 	"irodori_tts/audio.speech":                 {"audios"},
 	"kandinsky_imagesr/image.upscale":          {"images"},
 	"krea2/image.generate":                     {},
+	"lama/image.inpaint":                       {"images", "masks"},
 	"ltx2/video.generate":                      {"images"},
 	"minimax_h3/video.generate":                {"images"},
 	"minimax_h3:ref2va/video.generate":         {"audios", "guideAudios", "guideImages", "images", "videos"},
 	"minimax_h3_image/image.edit":              {"images"},
 	"minimax_music3/audio.generate":            {},
+	"moge/image.estimate":                      {"images"},
 	"moss_image/image.generate":                {},
 	"moss_soundeffect/audio.generate":          {},
 	"moss_transcribe_diarize/audio.transcribe": {"audios"},
@@ -144,9 +177,12 @@ var mediaInputs = map[string][]string{
 	"qwen3_tts:voicedesign/audio.speech":       {},
 	"qwen_image_2_1/image.edit":                {"images"},
 	"qwen_image_2_1/image.generate":            {},
+	"realesrgan/image.upscale":                 {"images"},
 	"relay_vsr/video.upscale":                  {"videos"},
+	"sam/image.segment":                        {"images"},
 	"seedvr2/video.upscale":                    {"videos"},
 	"sidon/audio.enhance":                      {"audios"},
+	"siglip/image.embed":                       {"images"},
 	"stable_audio/audio.generate":              {},
 	"voice_isolator/audio.enhance":             {"audios"},
 	"voxcpm2/audio.speech":                     {"audios"},
@@ -301,6 +337,97 @@ func (BeatThisAudioAnalyze) newResult(r *Result) (*BeatThisAudioAnalyzeResult, e
 	return result, nil
 }
 
+// Ben2ImageMatte is a request of "ben2/image.matte".
+type Ben2ImageMatte struct {
+	Inputs     Ben2ImageMatteInputs     `json:"inputs"`
+	Params     Ben2ImageMatteParams     `json:"params"`
+	Formats    ImageFormats             `json:"formats,omitzero"`
+	Components Ben2ImageMatteComponents `json:"components,omitzero"`
+}
+
+// Ben2ImageMatteInputs are the inputs of "ben2/image.matte".
+type Ben2ImageMatteInputs struct {
+	Images []Media `json:"images"`
+}
+
+// Ben2ImageMatteParams are the params of "ben2/image.matte"; nil takes the default.
+type Ben2ImageMatteParams struct {
+	InputSize        *int  `json:"inputSize,omitempty"`
+	RefineForeground *bool `json:"refineForeground,omitempty"`
+}
+
+// Ben2ImageMatteComponents are the components of "ben2/image.matte"; nil takes the default.
+type Ben2ImageMatteComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Ben2ImageMatteResult is the result of "ben2/image.matte".
+type Ben2ImageMatteResult struct {
+	Image *Image
+	Mask  *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Ben2ImageMatte
+}
+
+func (Ben2ImageMatte) kind() string { return "ben2/image.matte" }
+
+func (r Ben2ImageMatte) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Ben2ImageMatte) newResult(r *Result) (*Ben2ImageMatteResult, error) {
+	result := &Ben2ImageMatteResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Mask, _ = r.Outputs["mask"].(*Image)
+	return result, nil
+}
+
+// BirefnetImageMatte is a request of "birefnet/image.matte".
+type BirefnetImageMatte struct {
+	Inputs     BirefnetImageMatteInputs     `json:"inputs"`
+	Params     BirefnetImageMatteParams     `json:"params"`
+	Formats    ImageFormats                 `json:"formats,omitzero"`
+	Components BirefnetImageMatteComponents `json:"components,omitzero"`
+}
+
+// BirefnetImageMatteInputs are the inputs of "birefnet/image.matte".
+type BirefnetImageMatteInputs struct {
+	Images []Media `json:"images"`
+}
+
+// BirefnetImageMatteParams are the params of "birefnet/image.matte"; nil takes the default.
+type BirefnetImageMatteParams struct {
+	InputSize *int `json:"inputSize,omitempty"`
+}
+
+// BirefnetImageMatteComponents are the components of "birefnet/image.matte"; nil takes the default.
+type BirefnetImageMatteComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// BirefnetImageMatteResult is the result of "birefnet/image.matte".
+type BirefnetImageMatteResult struct {
+	Image *Image
+	Mask  *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request BirefnetImageMatte
+}
+
+func (BirefnetImageMatte) kind() string { return "birefnet/image.matte" }
+
+func (r BirefnetImageMatte) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (BirefnetImageMatte) newResult(r *Result) (*BirefnetImageMatteResult, error) {
+	result := &BirefnetImageMatteResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Mask, _ = r.Outputs["mask"].(*Image)
+	return result, nil
+}
+
 // BsRoformerAudioSeparate is a request of "bs_roformer/audio.separate".
 type BsRoformerAudioSeparate struct {
 	Inputs     BsRoformerAudioSeparateInputs     `json:"inputs"`
@@ -388,6 +515,49 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 		return nil, err
 	}
 	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
+	return result, nil
+}
+
+// DepthAnythingImageEstimate is a request of "depth_anything/image.estimate".
+type DepthAnythingImageEstimate struct {
+	Inputs     DepthAnythingImageEstimateInputs     `json:"inputs"`
+	Params     DepthAnythingImageEstimateParams     `json:"params"`
+	Formats    RasterFormats                        `json:"formats,omitzero"`
+	Components DepthAnythingImageEstimateComponents `json:"components,omitzero"`
+}
+
+// DepthAnythingImageEstimateInputs are the inputs of "depth_anything/image.estimate".
+type DepthAnythingImageEstimateInputs struct {
+	Images []Media `json:"images"`
+}
+
+// DepthAnythingImageEstimateParams are the params of "depth_anything/image.estimate"; nil takes the default.
+type DepthAnythingImageEstimateParams struct {
+	InputSize *int `json:"inputSize,omitempty"`
+}
+
+// DepthAnythingImageEstimateComponents are the components of "depth_anything/image.estimate"; nil takes the default.
+type DepthAnythingImageEstimateComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// DepthAnythingImageEstimateResult is the result of "depth_anything/image.estimate".
+type DepthAnythingImageEstimateResult struct {
+	Disparity *Raster
+	// Request is the request as run, with defaults and the seed filled in.
+	Request DepthAnythingImageEstimate
+}
+
+func (DepthAnythingImageEstimate) kind() string { return "depth_anything/image.estimate" }
+
+func (r DepthAnythingImageEstimate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (DepthAnythingImageEstimate) newResult(r *Result) (*DepthAnythingImageEstimateResult, error) {
+	result := &DepthAnythingImageEstimateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Disparity, _ = r.Outputs["disparity"].(*Raster)
 	return result, nil
 }
 
@@ -840,6 +1010,49 @@ func (Krea2ImageGenerate) newResult(r *Result) (*Krea2ImageGenerateResult, error
 	return result, nil
 }
 
+// LamaImageInpaint is a request of "lama/image.inpaint".
+type LamaImageInpaint struct {
+	Inputs     LamaImageInpaintInputs     `json:"inputs"`
+	Params     LamaImageInpaintParams     `json:"params"`
+	Formats    ImageFormats               `json:"formats,omitzero"`
+	Components LamaImageInpaintComponents `json:"components,omitzero"`
+}
+
+// LamaImageInpaintInputs are the inputs of "lama/image.inpaint".
+type LamaImageInpaintInputs struct {
+	Images []Media `json:"images"`
+	Masks  []Media `json:"masks"`
+}
+
+// LamaImageInpaintParams are the params of "lama/image.inpaint"; nil takes the default.
+type LamaImageInpaintParams struct {
+}
+
+// LamaImageInpaintComponents are the components of "lama/image.inpaint"; nil takes the default.
+type LamaImageInpaintComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// LamaImageInpaintResult is the result of "lama/image.inpaint".
+type LamaImageInpaintResult struct {
+	Image *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request LamaImageInpaint
+}
+
+func (LamaImageInpaint) kind() string { return "lama/image.inpaint" }
+
+func (r LamaImageInpaint) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (LamaImageInpaint) newResult(r *Result) (*LamaImageInpaintResult, error) {
+	result := &LamaImageInpaintResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
 // Ltx2VideoGenerate is a request of "ltx2/video.generate".
 type Ltx2VideoGenerate struct {
 	Inputs     Ltx2VideoGenerateInputs     `json:"inputs"`
@@ -1150,6 +1363,57 @@ func (MinimaxMusic3AudioGenerate) newResult(r *Result) (*MinimaxMusic3AudioGener
 		return nil, err
 	}
 	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// MogeImageEstimate is a request of "moge/image.estimate".
+type MogeImageEstimate struct {
+	Inputs     MogeImageEstimateInputs     `json:"inputs"`
+	Params     MogeImageEstimateParams     `json:"params"`
+	Formats    RasterFormats               `json:"formats,omitzero"`
+	Components MogeImageEstimateComponents `json:"components,omitzero"`
+}
+
+// MogeImageEstimateInputs are the inputs of "moge/image.estimate".
+type MogeImageEstimateInputs struct {
+	Images []Media `json:"images"`
+}
+
+// MogeImageEstimateParams are the params of "moge/image.estimate"; nil takes the default.
+type MogeImageEstimateParams struct {
+	Tokens *int `json:"tokens,omitempty"`
+}
+
+// MogeImageEstimateComponents are the components of "moge/image.estimate"; nil takes the default.
+type MogeImageEstimateComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// MogeImageEstimateResult is the result of "moge/image.estimate".
+type MogeImageEstimateResult struct {
+	Depth      *Raster
+	Intrinsics *Intrinsics
+	Mask       *Image
+	Normal     *Raster
+	Points     *Raster
+	// Request is the request as run, with defaults and the seed filled in.
+	Request MogeImageEstimate
+}
+
+func (MogeImageEstimate) kind() string { return "moge/image.estimate" }
+
+func (r MogeImageEstimate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (MogeImageEstimate) newResult(r *Result) (*MogeImageEstimateResult, error) {
+	result := &MogeImageEstimateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Depth, _ = r.Outputs["depth"].(*Raster)
+	result.Intrinsics, _ = r.Outputs["intrinsics"].(*Intrinsics)
+	result.Mask, _ = r.Outputs["mask"].(*Image)
+	result.Normal, _ = r.Outputs["normal"].(*Raster)
+	result.Points, _ = r.Outputs["points"].(*Raster)
 	return result, nil
 }
 
@@ -1547,6 +1811,48 @@ func (QwenImage21ImageGenerate) newResult(r *Result) (*QwenImage21ImageGenerateR
 	return result, nil
 }
 
+// RealesrganImageUpscale is a request of "realesrgan/image.upscale".
+type RealesrganImageUpscale struct {
+	Inputs     RealesrganImageUpscaleInputs     `json:"inputs"`
+	Params     RealesrganImageUpscaleParams     `json:"params"`
+	Formats    ImageFormats                     `json:"formats,omitzero"`
+	Components RealesrganImageUpscaleComponents `json:"components,omitzero"`
+}
+
+// RealesrganImageUpscaleInputs are the inputs of "realesrgan/image.upscale".
+type RealesrganImageUpscaleInputs struct {
+	Images []Media `json:"images"`
+}
+
+// RealesrganImageUpscaleParams are the params of "realesrgan/image.upscale"; nil takes the default.
+type RealesrganImageUpscaleParams struct {
+}
+
+// RealesrganImageUpscaleComponents are the components of "realesrgan/image.upscale"; nil takes the default.
+type RealesrganImageUpscaleComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// RealesrganImageUpscaleResult is the result of "realesrgan/image.upscale".
+type RealesrganImageUpscaleResult struct {
+	Image *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request RealesrganImageUpscale
+}
+
+func (RealesrganImageUpscale) kind() string { return "realesrgan/image.upscale" }
+
+func (r RealesrganImageUpscale) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (RealesrganImageUpscale) newResult(r *Result) (*RealesrganImageUpscaleResult, error) {
+	result := &RealesrganImageUpscaleResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
 // RelayVsrVideoUpscale is a request of "relay_vsr/video.upscale".
 type RelayVsrVideoUpscale struct {
 	Inputs     RelayVsrVideoUpscaleInputs     `json:"inputs"`
@@ -1600,6 +1906,50 @@ func (RelayVsrVideoUpscale) newResult(r *Result) (*RelayVsrVideoUpscaleResult, e
 	result.Frames, _ = r.Outputs["frames"].(*Images)
 	result.Image, _ = r.Outputs["image"].(*Image)
 	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// SamImageSegment is a request of "sam/image.segment".
+type SamImageSegment struct {
+	Inputs     SamImageSegmentInputs     `json:"inputs"`
+	Params     SamImageSegmentParams     `json:"params"`
+	Formats    ImageFormats              `json:"formats,omitzero"`
+	Components SamImageSegmentComponents `json:"components,omitzero"`
+}
+
+// SamImageSegmentInputs are the inputs of "sam/image.segment".
+type SamImageSegmentInputs struct {
+	Images []Media `json:"images"`
+}
+
+// SamImageSegmentParams are the params of "sam/image.segment"; nil takes the default.
+type SamImageSegmentParams struct {
+	Box    *Box    `json:"box,omitempty"`
+	Points []Point `json:"points,omitempty"`
+}
+
+// SamImageSegmentComponents are the components of "sam/image.segment"; nil takes the default.
+type SamImageSegmentComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// SamImageSegmentResult is the result of "sam/image.segment".
+type SamImageSegmentResult struct {
+	Mask *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request SamImageSegment
+}
+
+func (SamImageSegment) kind() string { return "sam/image.segment" }
+
+func (r SamImageSegment) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (SamImageSegment) newResult(r *Result) (*SamImageSegmentResult, error) {
+	result := &SamImageSegmentResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Mask, _ = r.Outputs["mask"].(*Image)
 	return result, nil
 }
 
@@ -1698,6 +2048,48 @@ func (SidonAudioEnhance) newResult(r *Result) (*SidonAudioEnhanceResult, error) 
 		return nil, err
 	}
 	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// SiglipImageEmbed is a request of "siglip/image.embed".
+type SiglipImageEmbed struct {
+	Inputs     SiglipImageEmbedInputs     `json:"inputs"`
+	Params     SiglipImageEmbedParams     `json:"params"`
+	Formats    EmbeddingFormats           `json:"formats,omitzero"`
+	Components SiglipImageEmbedComponents `json:"components,omitzero"`
+}
+
+// SiglipImageEmbedInputs are the inputs of "siglip/image.embed".
+type SiglipImageEmbedInputs struct {
+	Images []Media `json:"images"`
+}
+
+// SiglipImageEmbedParams are the params of "siglip/image.embed"; nil takes the default.
+type SiglipImageEmbedParams struct {
+}
+
+// SiglipImageEmbedComponents are the components of "siglip/image.embed"; nil takes the default.
+type SiglipImageEmbedComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// SiglipImageEmbedResult is the result of "siglip/image.embed".
+type SiglipImageEmbedResult struct {
+	Embedding *Embedding
+	// Request is the request as run, with defaults and the seed filled in.
+	Request SiglipImageEmbed
+}
+
+func (SiglipImageEmbed) kind() string { return "siglip/image.embed" }
+
+func (r SiglipImageEmbed) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (SiglipImageEmbed) newResult(r *Result) (*SiglipImageEmbedResult, error) {
+	result := &SiglipImageEmbedResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Embedding, _ = r.Outputs["embedding"].(*Embedding)
 	return result, nil
 }
 

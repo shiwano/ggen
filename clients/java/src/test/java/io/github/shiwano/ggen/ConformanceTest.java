@@ -185,6 +185,20 @@ class ConformanceTest {
       Conformance.contains(
           "beats", new ObjectMapper().valueToTree(beats.read()), expect.get("beats"));
     }
+    if (expect.has("intrinsics")) {
+      GGenIntrinsics intrinsics =
+          assertInstanceOf(GGenIntrinsics.class, r.get("intrinsics"), "intrinsics: type");
+      Conformance.contains(
+          "intrinsics",
+          new ObjectMapper().valueToTree(intrinsics.read()),
+          expect.get("intrinsics"));
+    }
+    if (expect.has("embedding")) {
+      GGenEmbedding embedding =
+          assertInstanceOf(GGenEmbedding.class, r.get("embedding"), "embedding: type");
+      Conformance.contains(
+          "embedding", new ObjectMapper().valueToTree(embedding.read()), expect.get("embedding"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

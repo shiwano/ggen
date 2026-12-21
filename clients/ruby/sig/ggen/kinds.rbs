@@ -12,6 +12,8 @@ class GGen
     type lora = { file: String, ?sha256: String, ?strength: Integer | Float, ?url: String }
     type component = { } | { file: String, ?sha256: String, ?url: String }
     type component_with_loras = { ?loras: Array[lora] } | { file: String, ?loras: Array[lora], ?sha256: String, ?url: String }
+    type point = { x: Integer, y: Integer, ?foreground: bool }
+    type box = { x0: Integer, y0: Integer, x1: Integer, y1: Integer }
 
     type ace_step_audio_generate_inputs = { ?lyrics: String, prompt: String }
     type ace_step_audio_generate_params = { ?bpm: Integer, ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?keyscale: String, ?language: String, ?seed: Integer, ?steps: Integer, ?timesignature: String }
@@ -25,6 +27,14 @@ class GGen
     type beat_this_audio_analyze_params = { }
     type beat_this_audio_analyze_formats = { ?beats: "json" }
     type beat_this_audio_analyze_components = { ?model: component }
+    type ben2_image_matte_inputs = { images: Array[media] }
+    type ben2_image_matte_params = { ?inputSize: Integer, ?refineForeground: bool }
+    type ben2_image_matte_formats = { ?image: "png" }
+    type ben2_image_matte_components = { ?model: component }
+    type birefnet_image_matte_inputs = { images: Array[media] }
+    type birefnet_image_matte_params = { ?inputSize: Integer }
+    type birefnet_image_matte_formats = { ?image: "png" }
+    type birefnet_image_matte_components = { ?model: component }
     type bs_roformer_audio_separate_inputs = { audios: Array[media] }
     type bs_roformer_audio_separate_params = { }
     type bs_roformer_audio_separate_formats = { ?audio: "wav" | "ogg" }
@@ -33,6 +43,10 @@ class GGen
     type cohere_asr2_audio_transcribe_params = { ?language: "ar" | "de" | "el" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt" | "vi" | "zh", ?numBeams: Integer, ?timestamps: bool, ?transcriptMode: "verbatim" | "clean" }
     type cohere_asr2_audio_transcribe_formats = { ?transcript: "json" }
     type cohere_asr2_audio_transcribe_components = { ?model: component }
+    type depth_anything_image_estimate_inputs = { images: Array[media] }
+    type depth_anything_image_estimate_params = { ?inputSize: Integer }
+    type depth_anything_image_estimate_formats = { ?raster: "f32" }
+    type depth_anything_image_estimate_components = { ?model: component }
     type fibo2_image_edit_inputs = { height: Integer, images: Array[media], ?negativePrompt: String, prompt: String, width: Integer }
     type fibo2_image_edit_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type fibo2_image_edit_formats = { ?image: "png" }
@@ -69,6 +83,10 @@ class GGen
     type krea2_image_generate_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type krea2_image_generate_formats = { ?image: "png" }
     type krea2_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
+    type lama_image_inpaint_inputs = { images: Array[media], masks: Array[media] }
+    type lama_image_inpaint_params = { }
+    type lama_image_inpaint_formats = { ?image: "png" }
+    type lama_image_inpaint_components = { ?model: component }
     type ltx2_video_generate_inputs = { height: Integer, ?images: Array[media], ?negativePrompt: String, prompt: String, width: Integer }
     type ltx2_video_generate_params = { ?cfgScale: (Integer | Float), ?fps: Integer, ?imageStrength: (Integer | Float), ?length: Integer, ?sampler: "euler", ?scheduler: "ltx2", ?seed: Integer, ?steps: Integer }
     type ltx2_video_generate_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
@@ -89,6 +107,10 @@ class GGen
     type minimax_music3_audio_generate_params = { ?duration: (Integer | Float), ?seed: Integer, ?steps: Integer }
     type minimax_music3_audio_generate_formats = { ?audio: "wav" | "ogg" }
     type minimax_music3_audio_generate_components = { ?conditionEncoder: component, ?conditionEncoderConfig: component, ?config: component, ?languageModelConfig: component, ?model: component, ?rvqDepthDecoder: component, ?rvqDepthDecoderConfig: component, ?tokenizer: component, ?tokenizerConfig: component, ?transformer: component, ?transformerConfig: component, ?vocoder: component, ?vocoderConfig: component }
+    type moge_image_estimate_inputs = { images: Array[media] }
+    type moge_image_estimate_params = { ?tokens: Integer }
+    type moge_image_estimate_formats = { ?raster: "f32" }
+    type moge_image_estimate_components = { ?model: component }
     type moss_image_image_generate_inputs = { height: Integer, ?negativePrompt: String, prompt: String, width: Integer }
     type moss_image_image_generate_params = { ?cfgScale: (Integer | Float), ?sampler: "er_sde", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type moss_image_image_generate_formats = { ?image: "png" }
@@ -121,10 +143,18 @@ class GGen
     type qwen_image_2_1_image_generate_params = { ?alpha: bool, ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type qwen_image_2_1_image_generate_formats = { ?image: "png" }
     type qwen_image_2_1_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
+    type realesrgan_image_upscale_inputs = { images: Array[media] }
+    type realesrgan_image_upscale_params = { }
+    type realesrgan_image_upscale_formats = { ?image: "png" }
+    type realesrgan_image_upscale_components = { ?model: component }
     type relay_vsr_video_upscale_inputs = { videos: Array[video_input] }
     type relay_vsr_video_upscale_params = { ?scale: Integer, ?seed: Integer, ?windowSize: Integer }
     type relay_vsr_video_upscale_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
     type relay_vsr_video_upscale_components = { ?diffusionModel: component, ?vae: component }
+    type sam_image_segment_inputs = { images: Array[media] }
+    type sam_image_segment_params = { ?box: box, ?points: Array[point] }
+    type sam_image_segment_formats = { ?image: "png" }
+    type sam_image_segment_components = { ?model: component }
     type seedvr2_video_upscale_inputs = { videos: Array[video_input] }
     type seedvr2_video_upscale_params = { ?resolution: Integer, ?seed: Integer, ?temporalChunkSize: Integer }
     type seedvr2_video_upscale_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
@@ -133,6 +163,10 @@ class GGen
     type sidon_audio_enhance_params = { }
     type sidon_audio_enhance_formats = { ?audio: "wav" | "ogg" }
     type sidon_audio_enhance_components = { ?model: component }
+    type siglip_image_embed_inputs = { images: Array[media] }
+    type siglip_image_embed_params = { }
+    type siglip_image_embed_formats = { ?embedding: "json" }
+    type siglip_image_embed_components = { ?model: component }
     type stable_audio_audio_generate_inputs = { ?negativePrompt: String, prompt: String }
     type stable_audio_audio_generate_params = { ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?seed: Integer, ?steps: Integer }
     type stable_audio_audio_generate_formats = { ?audio: "wav" | "ogg" }
@@ -165,8 +199,11 @@ class GGen
     type kind = "ace_step/audio.generate" | :"ace_step/audio.generate"
               | "anima/image.generate" | :"anima/image.generate"
               | "beat_this/audio.analyze" | :"beat_this/audio.analyze"
+              | "ben2/image.matte" | :"ben2/image.matte"
+              | "birefnet/image.matte" | :"birefnet/image.matte"
               | "bs_roformer/audio.separate" | :"bs_roformer/audio.separate"
               | "cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe"
+              | "depth_anything/image.estimate" | :"depth_anything/image.estimate"
               | "fibo2/image.edit" | :"fibo2/image.edit"
               | "fibo2/image.generate" | :"fibo2/image.generate"
               | "fish_drama3/audio.speech" | :"fish_drama3/audio.speech"
@@ -176,11 +213,13 @@ class GGen
               | "irodori_tts/audio.speech" | :"irodori_tts/audio.speech"
               | "kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale"
               | "krea2/image.generate" | :"krea2/image.generate"
+              | "lama/image.inpaint" | :"lama/image.inpaint"
               | "ltx2/video.generate" | :"ltx2/video.generate"
               | "minimax_h3/video.generate" | :"minimax_h3/video.generate"
               | "minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate"
               | "minimax_h3_image/image.edit" | :"minimax_h3_image/image.edit"
               | "minimax_music3/audio.generate" | :"minimax_music3/audio.generate"
+              | "moge/image.estimate" | :"moge/image.estimate"
               | "moss_image/image.generate" | :"moss_image/image.generate"
               | "moss_soundeffect/audio.generate" | :"moss_soundeffect/audio.generate"
               | "moss_transcribe_diarize/audio.transcribe" | :"moss_transcribe_diarize/audio.transcribe"
@@ -189,9 +228,12 @@ class GGen
               | "qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech"
               | "qwen_image_2_1/image.edit" | :"qwen_image_2_1/image.edit"
               | "qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate"
+              | "realesrgan/image.upscale" | :"realesrgan/image.upscale"
               | "relay_vsr/video.upscale" | :"relay_vsr/video.upscale"
+              | "sam/image.segment" | :"sam/image.segment"
               | "seedvr2/video.upscale" | :"seedvr2/video.upscale"
               | "sidon/audio.enhance" | :"sidon/audio.enhance"
+              | "siglip/image.embed" | :"siglip/image.embed"
               | "stable_audio/audio.generate" | :"stable_audio/audio.generate"
               | "voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance"
               | "voxcpm2/audio.speech" | :"voxcpm2/audio.speech"
@@ -215,6 +257,20 @@ class GGen
       def fetch: (:beats | "beats") -> Beats
     end
 
+    class Ben2ImageMatte < Result
+      def []: (:image | "image") -> Image
+            | (:mask | "mask") -> Image
+      def fetch: (:image | "image") -> Image
+               | (:mask | "mask") -> Image
+    end
+
+    class BirefnetImageMatte < Result
+      def []: (:image | "image") -> Image
+            | (:mask | "mask") -> Image
+      def fetch: (:image | "image") -> Image
+               | (:mask | "mask") -> Image
+    end
+
     class BsRoformerAudioSeparate < Result
       def []: (:instrumental | "instrumental") -> Audio
             | (:vocals | "vocals") -> Audio
@@ -225,6 +281,11 @@ class GGen
     class CohereAsr2AudioTranscribe < Result
       def []: (:transcript | "transcript") -> Transcript
       def fetch: (:transcript | "transcript") -> Transcript
+    end
+
+    class DepthAnythingImageEstimate < Result
+      def []: (:disparity | "disparity") -> Raster
+      def fetch: (:disparity | "disparity") -> Raster
     end
 
     class Fibo2ImageEdit < Result
@@ -268,6 +329,11 @@ class GGen
     end
 
     class Krea2ImageGenerate < Result
+      def []: (:image | "image") -> Image
+      def fetch: (:image | "image") -> Image
+    end
+
+    class LamaImageInpaint < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
     end
@@ -342,6 +408,19 @@ class GGen
       def fetch: (:audio | "audio") -> Audio
     end
 
+    class MogeImageEstimate < Result
+      def []: (:depth | "depth") -> Raster
+            | (:intrinsics | "intrinsics") -> Intrinsics
+            | (:mask | "mask") -> Image
+            | (:normal | "normal") -> Raster
+            | (:points | "points") -> Raster
+      def fetch: (:depth | "depth") -> Raster
+               | (:intrinsics | "intrinsics") -> Intrinsics
+               | (:mask | "mask") -> Image
+               | (:normal | "normal") -> Raster
+               | (:points | "points") -> Raster
+    end
+
     class MossImageImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
@@ -382,6 +461,11 @@ class GGen
       def fetch: (:image | "image") -> Image
     end
 
+    class RealesrganImageUpscale < Result
+      def []: (:image | "image") -> Image
+      def fetch: (:image | "image") -> Image
+    end
+
     class RelayVsrVideoUpscale < Result
       def []: (:video | "video") -> Video
       def fetch: (:video | "video") -> Video
@@ -400,6 +484,11 @@ class GGen
     class RelayVsrVideoUpscaleAudio < Result
       def []: (:audio | "audio") -> Audio?
       def fetch: (:audio | "audio") -> Audio
+    end
+
+    class SamImageSegment < Result
+      def []: (:mask | "mask") -> Image
+      def fetch: (:mask | "mask") -> Image
     end
 
     class Seedvr2VideoUpscale < Result
@@ -425,6 +514,11 @@ class GGen
     class SidonAudioEnhance < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+    end
+
+    class SiglipImageEmbed < Result
+      def []: (:embedding | "embedding") -> Embedding
+      def fetch: (:embedding | "embedding") -> Embedding
     end
 
     class StableAudioAudioGenerate < Result
@@ -468,8 +562,11 @@ class GGen
   def generate: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, inputs: (Kinds::ace_step_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::ace_step_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::ace_step_audio_generate_params | Hash[String, json])?, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::AceStepAudioGenerate
              | ("anima/image.generate" | :"anima/image.generate" kind, inputs: (Kinds::anima_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::anima_image_generate_formats | Hash[String, json])?, ?params: (Kinds::anima_image_generate_params | Hash[String, json])?, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::AnimaImageGenerate
              | ("beat_this/audio.analyze" | :"beat_this/audio.analyze" kind, inputs: (Kinds::beat_this_audio_analyze_inputs | Hash[String, json]), ?formats: (Kinds::beat_this_audio_analyze_formats | Hash[String, json])?, ?params: (Kinds::beat_this_audio_analyze_params | Hash[String, json])?, ?components: (Kinds::beat_this_audio_analyze_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BeatThisAudioAnalyze
+             | ("ben2/image.matte" | :"ben2/image.matte" kind, inputs: (Kinds::ben2_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::ben2_image_matte_formats | Hash[String, json])?, ?params: (Kinds::ben2_image_matte_params | Hash[String, json])?, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ben2ImageMatte
+             | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BirefnetImageMatte
              | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BsRoformerAudioSeparate
              | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::CohereAsr2AudioTranscribe
+             | ("depth_anything/image.estimate" | :"depth_anything/image.estimate" kind, inputs: (Kinds::depth_anything_image_estimate_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything_image_estimate_formats | Hash[String, json])?, ?params: (Kinds::depth_anything_image_estimate_params | Hash[String, json])?, ?components: (Kinds::depth_anything_image_estimate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnythingImageEstimate
              | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageEdit
              | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageGenerate
              | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FishDrama3AudioSpeech
@@ -479,6 +576,7 @@ class GGen
              | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, inputs: (Kinds::irodori_tts_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::irodori_tts_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::irodori_tts_audio_speech_params | Hash[String, json])?, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::IrodoriTtsAudioSpeech
              | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, inputs: (Kinds::kandinsky_imagesr_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::kandinsky_imagesr_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::kandinsky_imagesr_image_upscale_params | Hash[String, json])?, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::KandinskyImagesrImageUpscale
              | ("krea2/image.generate" | :"krea2/image.generate" kind, inputs: (Kinds::krea2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::krea2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::krea2_image_generate_params | Hash[String, json])?, ?components: (Kinds::krea2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Krea2ImageGenerate
+             | ("lama/image.inpaint" | :"lama/image.inpaint" kind, inputs: (Kinds::lama_image_inpaint_inputs | Hash[String, json]), ?formats: (Kinds::lama_image_inpaint_formats | Hash[String, json])?, ?params: (Kinds::lama_image_inpaint_params | Hash[String, json])?, ?components: (Kinds::lama_image_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::LamaImageInpaint
              | ("ltx2/video.generate" | :"ltx2/video.generate" kind, inputs: (Kinds::ltx2_video_generate_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::ltx2_video_generate_params | Hash[String, json])?, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ltx2VideoGenerate
              | ("ltx2/video.generate" | :"ltx2/video.generate" kind, inputs: (Kinds::ltx2_video_generate_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::ltx2_video_generate_params | Hash[String, json])?, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ltx2VideoGenerateFrames
              | ("ltx2/video.generate" | :"ltx2/video.generate" kind, inputs: (Kinds::ltx2_video_generate_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::ltx2_video_generate_params | Hash[String, json])?, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ltx2VideoGenerateFrame
@@ -496,6 +594,7 @@ class GGen
              | ("minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate" kind, inputs: (Kinds::minimax_h3_ref2va_video_generate_inputs | Hash[String, json]), ?formats: (Kinds::minimax_h3_ref2va_video_generate_formats | Hash[String, json])?, ?params: (Kinds::minimax_h3_ref2va_video_generate_params | Hash[String, json])?, ?components: (Kinds::minimax_h3_ref2va_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::MinimaxH3Ref2vaVideoGenerate | Kinds::MinimaxH3Ref2vaVideoGenerateFrames | Kinds::MinimaxH3Ref2vaVideoGenerateFrame | Kinds::MinimaxH3Ref2vaVideoGenerateAudio)
              | ("minimax_h3_image/image.edit" | :"minimax_h3_image/image.edit" kind, inputs: (Kinds::minimax_h3_image_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::minimax_h3_image_image_edit_formats | Hash[String, json])?, ?params: (Kinds::minimax_h3_image_image_edit_params | Hash[String, json])?, ?components: (Kinds::minimax_h3_image_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3ImageImageEdit
              | ("minimax_music3/audio.generate" | :"minimax_music3/audio.generate" kind, inputs: (Kinds::minimax_music3_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::minimax_music3_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::minimax_music3_audio_generate_params | Hash[String, json])?, ?components: (Kinds::minimax_music3_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxMusic3AudioGenerate
+             | ("moge/image.estimate" | :"moge/image.estimate" kind, inputs: (Kinds::moge_image_estimate_inputs | Hash[String, json]), ?formats: (Kinds::moge_image_estimate_formats | Hash[String, json])?, ?params: (Kinds::moge_image_estimate_params | Hash[String, json])?, ?components: (Kinds::moge_image_estimate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MogeImageEstimate
              | ("moss_image/image.generate" | :"moss_image/image.generate" kind, inputs: (Kinds::moss_image_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::moss_image_image_generate_formats | Hash[String, json])?, ?params: (Kinds::moss_image_image_generate_params | Hash[String, json])?, ?components: (Kinds::moss_image_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MossImageImageGenerate
              | ("moss_soundeffect/audio.generate" | :"moss_soundeffect/audio.generate" kind, inputs: (Kinds::moss_soundeffect_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::moss_soundeffect_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::moss_soundeffect_audio_generate_params | Hash[String, json])?, ?components: (Kinds::moss_soundeffect_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MossSoundeffectAudioGenerate
              | ("moss_transcribe_diarize/audio.transcribe" | :"moss_transcribe_diarize/audio.transcribe" kind, inputs: (Kinds::moss_transcribe_diarize_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::moss_transcribe_diarize_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::moss_transcribe_diarize_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::moss_transcribe_diarize_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MossTranscribeDiarizeAudioTranscribe
@@ -504,17 +603,20 @@ class GGen
              | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, inputs: (Kinds::qwen3_tts_voicedesign_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::qwen3_tts_voicedesign_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::qwen3_tts_voicedesign_audio_speech_params | Hash[String, json])?, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Qwen3TtsVoicedesignAudioSpeech
              | ("qwen_image_2_1/image.edit" | :"qwen_image_2_1/image.edit" kind, inputs: (Kinds::qwen_image_2_1_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image_2_1_image_edit_formats | Hash[String, json])?, ?params: (Kinds::qwen_image_2_1_image_edit_params | Hash[String, json])?, ?components: (Kinds::qwen_image_2_1_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImage21ImageEdit
              | ("qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate" kind, inputs: (Kinds::qwen_image_2_1_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image_2_1_image_generate_formats | Hash[String, json])?, ?params: (Kinds::qwen_image_2_1_image_generate_params | Hash[String, json])?, ?components: (Kinds::qwen_image_2_1_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImage21ImageGenerate
+             | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, inputs: (Kinds::realesrgan_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::realesrgan_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::realesrgan_image_upscale_params | Hash[String, json])?, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RealesrganImageUpscale
              | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscale
              | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscaleFrames
              | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscaleFrame
              | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscaleAudio
              | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::relay_vsr_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::RelayVsrVideoUpscale | Kinds::RelayVsrVideoUpscaleFrames | Kinds::RelayVsrVideoUpscaleFrame | Kinds::RelayVsrVideoUpscaleAudio)
+             | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SamImageSegment
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscale
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscaleFrames
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscaleFrame
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscaleAudio
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::seedvr2_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::Seedvr2VideoUpscale | Kinds::Seedvr2VideoUpscaleFrames | Kinds::Seedvr2VideoUpscaleFrame | Kinds::Seedvr2VideoUpscaleAudio)
              | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, inputs: (Kinds::sidon_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::sidon_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::sidon_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SidonAudioEnhance
+             | ("siglip/image.embed" | :"siglip/image.embed" kind, inputs: (Kinds::siglip_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SiglipImageEmbed
              | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::StableAudioAudioGenerate
              | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VoiceIsolatorAudioEnhance
              | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Voxcpm2AudioSpeech
@@ -526,8 +628,11 @@ class GGen
   def submit: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, inputs: (Kinds::ace_step_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::ace_step_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::ace_step_audio_generate_params | Hash[String, json])?, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::AceStepAudioGenerate]
            | ("anima/image.generate" | :"anima/image.generate" kind, inputs: (Kinds::anima_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::anima_image_generate_formats | Hash[String, json])?, ?params: (Kinds::anima_image_generate_params | Hash[String, json])?, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::AnimaImageGenerate]
            | ("beat_this/audio.analyze" | :"beat_this/audio.analyze" kind, inputs: (Kinds::beat_this_audio_analyze_inputs | Hash[String, json]), ?formats: (Kinds::beat_this_audio_analyze_formats | Hash[String, json])?, ?params: (Kinds::beat_this_audio_analyze_params | Hash[String, json])?, ?components: (Kinds::beat_this_audio_analyze_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BeatThisAudioAnalyze]
+           | ("ben2/image.matte" | :"ben2/image.matte" kind, inputs: (Kinds::ben2_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::ben2_image_matte_formats | Hash[String, json])?, ?params: (Kinds::ben2_image_matte_params | Hash[String, json])?, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ben2ImageMatte]
+           | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BirefnetImageMatte]
            | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BsRoformerAudioSeparate]
            | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::CohereAsr2AudioTranscribe]
+           | ("depth_anything/image.estimate" | :"depth_anything/image.estimate" kind, inputs: (Kinds::depth_anything_image_estimate_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything_image_estimate_formats | Hash[String, json])?, ?params: (Kinds::depth_anything_image_estimate_params | Hash[String, json])?, ?components: (Kinds::depth_anything_image_estimate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnythingImageEstimate]
            | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageEdit]
            | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageGenerate]
            | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FishDrama3AudioSpeech]
@@ -537,6 +642,7 @@ class GGen
            | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, inputs: (Kinds::irodori_tts_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::irodori_tts_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::irodori_tts_audio_speech_params | Hash[String, json])?, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::IrodoriTtsAudioSpeech]
            | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, inputs: (Kinds::kandinsky_imagesr_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::kandinsky_imagesr_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::kandinsky_imagesr_image_upscale_params | Hash[String, json])?, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::KandinskyImagesrImageUpscale]
            | ("krea2/image.generate" | :"krea2/image.generate" kind, inputs: (Kinds::krea2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::krea2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::krea2_image_generate_params | Hash[String, json])?, ?components: (Kinds::krea2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Krea2ImageGenerate]
+           | ("lama/image.inpaint" | :"lama/image.inpaint" kind, inputs: (Kinds::lama_image_inpaint_inputs | Hash[String, json]), ?formats: (Kinds::lama_image_inpaint_formats | Hash[String, json])?, ?params: (Kinds::lama_image_inpaint_params | Hash[String, json])?, ?components: (Kinds::lama_image_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::LamaImageInpaint]
            | ("ltx2/video.generate" | :"ltx2/video.generate" kind, inputs: (Kinds::ltx2_video_generate_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::ltx2_video_generate_params | Hash[String, json])?, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ltx2VideoGenerate]
            | ("ltx2/video.generate" | :"ltx2/video.generate" kind, inputs: (Kinds::ltx2_video_generate_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::ltx2_video_generate_params | Hash[String, json])?, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ltx2VideoGenerateFrames]
            | ("ltx2/video.generate" | :"ltx2/video.generate" kind, inputs: (Kinds::ltx2_video_generate_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::ltx2_video_generate_params | Hash[String, json])?, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ltx2VideoGenerateFrame]
@@ -554,6 +660,7 @@ class GGen
            | ("minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate" kind, inputs: (Kinds::minimax_h3_ref2va_video_generate_inputs | Hash[String, json]), ?formats: (Kinds::minimax_h3_ref2va_video_generate_formats | Hash[String, json])?, ?params: (Kinds::minimax_h3_ref2va_video_generate_params | Hash[String, json])?, ?components: (Kinds::minimax_h3_ref2va_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::MinimaxH3Ref2vaVideoGenerate | Kinds::MinimaxH3Ref2vaVideoGenerateFrames | Kinds::MinimaxH3Ref2vaVideoGenerateFrame | Kinds::MinimaxH3Ref2vaVideoGenerateAudio)]
            | ("minimax_h3_image/image.edit" | :"minimax_h3_image/image.edit" kind, inputs: (Kinds::minimax_h3_image_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::minimax_h3_image_image_edit_formats | Hash[String, json])?, ?params: (Kinds::minimax_h3_image_image_edit_params | Hash[String, json])?, ?components: (Kinds::minimax_h3_image_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3ImageImageEdit]
            | ("minimax_music3/audio.generate" | :"minimax_music3/audio.generate" kind, inputs: (Kinds::minimax_music3_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::minimax_music3_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::minimax_music3_audio_generate_params | Hash[String, json])?, ?components: (Kinds::minimax_music3_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxMusic3AudioGenerate]
+           | ("moge/image.estimate" | :"moge/image.estimate" kind, inputs: (Kinds::moge_image_estimate_inputs | Hash[String, json]), ?formats: (Kinds::moge_image_estimate_formats | Hash[String, json])?, ?params: (Kinds::moge_image_estimate_params | Hash[String, json])?, ?components: (Kinds::moge_image_estimate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MogeImageEstimate]
            | ("moss_image/image.generate" | :"moss_image/image.generate" kind, inputs: (Kinds::moss_image_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::moss_image_image_generate_formats | Hash[String, json])?, ?params: (Kinds::moss_image_image_generate_params | Hash[String, json])?, ?components: (Kinds::moss_image_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MossImageImageGenerate]
            | ("moss_soundeffect/audio.generate" | :"moss_soundeffect/audio.generate" kind, inputs: (Kinds::moss_soundeffect_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::moss_soundeffect_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::moss_soundeffect_audio_generate_params | Hash[String, json])?, ?components: (Kinds::moss_soundeffect_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MossSoundeffectAudioGenerate]
            | ("moss_transcribe_diarize/audio.transcribe" | :"moss_transcribe_diarize/audio.transcribe" kind, inputs: (Kinds::moss_transcribe_diarize_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::moss_transcribe_diarize_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::moss_transcribe_diarize_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::moss_transcribe_diarize_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MossTranscribeDiarizeAudioTranscribe]
@@ -562,17 +669,20 @@ class GGen
            | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, inputs: (Kinds::qwen3_tts_voicedesign_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::qwen3_tts_voicedesign_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::qwen3_tts_voicedesign_audio_speech_params | Hash[String, json])?, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Qwen3TtsVoicedesignAudioSpeech]
            | ("qwen_image_2_1/image.edit" | :"qwen_image_2_1/image.edit" kind, inputs: (Kinds::qwen_image_2_1_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image_2_1_image_edit_formats | Hash[String, json])?, ?params: (Kinds::qwen_image_2_1_image_edit_params | Hash[String, json])?, ?components: (Kinds::qwen_image_2_1_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImage21ImageEdit]
            | ("qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate" kind, inputs: (Kinds::qwen_image_2_1_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image_2_1_image_generate_formats | Hash[String, json])?, ?params: (Kinds::qwen_image_2_1_image_generate_params | Hash[String, json])?, ?components: (Kinds::qwen_image_2_1_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImage21ImageGenerate]
+           | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, inputs: (Kinds::realesrgan_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::realesrgan_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::realesrgan_image_upscale_params | Hash[String, json])?, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RealesrganImageUpscale]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscale]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscaleFrames]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscaleFrame]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscaleAudio]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::relay_vsr_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::RelayVsrVideoUpscale | Kinds::RelayVsrVideoUpscaleFrames | Kinds::RelayVsrVideoUpscaleFrame | Kinds::RelayVsrVideoUpscaleAudio)]
+           | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SamImageSegment]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscale]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscaleFrames]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscaleFrame]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscaleAudio]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::seedvr2_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::Seedvr2VideoUpscale | Kinds::Seedvr2VideoUpscaleFrames | Kinds::Seedvr2VideoUpscaleFrame | Kinds::Seedvr2VideoUpscaleAudio)]
            | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, inputs: (Kinds::sidon_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::sidon_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::sidon_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SidonAudioEnhance]
+           | ("siglip/image.embed" | :"siglip/image.embed" kind, inputs: (Kinds::siglip_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SiglipImageEmbed]
            | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::StableAudioAudioGenerate]
            | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VoiceIsolatorAudioEnhance]
            | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Voxcpm2AudioSpeech]
@@ -584,8 +694,11 @@ class GGen
   def fetch: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("anima/image.generate" | :"anima/image.generate" kind, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("beat_this/audio.analyze" | :"beat_this/audio.analyze" kind, ?components: (Kinds::beat_this_audio_analyze_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("ben2/image.matte" | :"ben2/image.matte" kind, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("depth_anything/image.estimate" | :"depth_anything/image.estimate" kind, ?components: (Kinds::depth_anything_image_estimate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -595,11 +708,13 @@ class GGen
           | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("krea2/image.generate" | :"krea2/image.generate" kind, ?components: (Kinds::krea2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("lama/image.inpaint" | :"lama/image.inpaint" kind, ?components: (Kinds::lama_image_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ltx2/video.generate" | :"ltx2/video.generate" kind, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate" kind, ?components: (Kinds::minimax_h3_ref2va_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("minimax_h3_image/image.edit" | :"minimax_h3_image/image.edit" kind, ?components: (Kinds::minimax_h3_image_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("minimax_music3/audio.generate" | :"minimax_music3/audio.generate" kind, ?components: (Kinds::minimax_music3_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("moge/image.estimate" | :"moge/image.estimate" kind, ?components: (Kinds::moge_image_estimate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("moss_image/image.generate" | :"moss_image/image.generate" kind, ?components: (Kinds::moss_image_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("moss_soundeffect/audio.generate" | :"moss_soundeffect/audio.generate" kind, ?components: (Kinds::moss_soundeffect_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("moss_transcribe_diarize/audio.transcribe" | :"moss_transcribe_diarize/audio.transcribe" kind, ?components: (Kinds::moss_transcribe_diarize_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -608,9 +723,12 @@ class GGen
           | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("qwen_image_2_1/image.edit" | :"qwen_image_2_1/image.edit" kind, ?components: (Kinds::qwen_image_2_1_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate" kind, ?components: (Kinds::qwen_image_2_1_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("siglip/image.embed" | :"siglip/image.embed" kind, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -623,8 +741,11 @@ class GGen
   def submit_fetch: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("anima/image.generate" | :"anima/image.generate" kind, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("beat_this/audio.analyze" | :"beat_this/audio.analyze" kind, ?components: (Kinds::beat_this_audio_analyze_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("ben2/image.matte" | :"ben2/image.matte" kind, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("depth_anything/image.estimate" | :"depth_anything/image.estimate" kind, ?components: (Kinds::depth_anything_image_estimate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
@@ -634,11 +755,13 @@ class GGen
                  | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("krea2/image.generate" | :"krea2/image.generate" kind, ?components: (Kinds::krea2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("lama/image.inpaint" | :"lama/image.inpaint" kind, ?components: (Kinds::lama_image_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ltx2/video.generate" | :"ltx2/video.generate" kind, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate" kind, ?components: (Kinds::minimax_h3_ref2va_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("minimax_h3_image/image.edit" | :"minimax_h3_image/image.edit" kind, ?components: (Kinds::minimax_h3_image_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("minimax_music3/audio.generate" | :"minimax_music3/audio.generate" kind, ?components: (Kinds::minimax_music3_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("moge/image.estimate" | :"moge/image.estimate" kind, ?components: (Kinds::moge_image_estimate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("moss_image/image.generate" | :"moss_image/image.generate" kind, ?components: (Kinds::moss_image_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("moss_soundeffect/audio.generate" | :"moss_soundeffect/audio.generate" kind, ?components: (Kinds::moss_soundeffect_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("moss_transcribe_diarize/audio.transcribe" | :"moss_transcribe_diarize/audio.transcribe" kind, ?components: (Kinds::moss_transcribe_diarize_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
@@ -647,9 +770,12 @@ class GGen
                  | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("qwen_image_2_1/image.edit" | :"qwen_image_2_1/image.edit" kind, ?components: (Kinds::qwen_image_2_1_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("qwen_image_2_1/image.generate" | :"qwen_image_2_1/image.generate" kind, ?components: (Kinds::qwen_image_2_1_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("siglip/image.embed" | :"siglip/image.embed" kind, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
