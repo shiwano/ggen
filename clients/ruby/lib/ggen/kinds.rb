@@ -17,6 +17,7 @@ class GGen
     "fish_drama3/audio.speech" => ["previousTakes","references"].freeze,
     "flux3/image.edit" => ["images"].freeze,
     "flux3/image.generate" => [].freeze,
+    "htdemucs/audio.separate" => ["audios"].freeze,
     "ideogram4/image.generate" => [].freeze,
     "irodori_tts/audio.speech" => ["audios"].freeze,
     "kandinsky_imagesr/image.upscale" => ["images"].freeze,
@@ -66,6 +67,7 @@ class GGen
     class FishDrama3AudioSpeech < Result; end
     class Flux3ImageEdit < Result; end
     class Flux3ImageGenerate < Result; end
+    class HtdemucsAudioSeparate < Result; end
     class Ideogram4ImageGenerate < Result; end
     class IrodoriTtsAudioSpeech < Result; end
     class KandinskyImagesrImageUpscale < Result; end
@@ -131,6 +133,7 @@ class GGen
     "fish_drama3/audio.speech" => { default: Kinds::FishDrama3AudioSpeech }.freeze,
     "flux3/image.edit" => { default: Kinds::Flux3ImageEdit }.freeze,
     "flux3/image.generate" => { default: Kinds::Flux3ImageGenerate }.freeze,
+    "htdemucs/audio.separate" => { default: Kinds::HtdemucsAudioSeparate }.freeze,
     "ideogram4/image.generate" => { default: Kinds::Ideogram4ImageGenerate }.freeze,
     "irodori_tts/audio.speech" => { default: Kinds::IrodoriTtsAudioSpeech }.freeze,
     "kandinsky_imagesr/image.upscale" => { default: Kinds::KandinskyImagesrImageUpscale }.freeze,

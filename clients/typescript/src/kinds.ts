@@ -80,6 +80,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
+  "htdemucs/audio.separate": {
+    request: S["HtdemucsAudioSeparateRequest"];
+    outputs: { bass: GGenAudio; drums: GGenAudio; other: GGenAudio; vocals: GGenAudio };
+    formatOutputs: {};
+  };
   "ideogram4/image.generate": {
     request: S["Ideogram4ImageGenerateRequest"];
     outputs: { image: GGenImage };
@@ -282,6 +287,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "fish_drama3/audio.speech": ["previousTakes", "references"],
   "flux3/image.edit": ["images"],
   "flux3/image.generate": [],
+  "htdemucs/audio.separate": ["audios"],
   "ideogram4/image.generate": [],
   "irodori_tts/audio.speech": ["audios"],
   "kandinsky_imagesr/image.upscale": ["images"],

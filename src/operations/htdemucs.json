@@ -1,0 +1,43 @@
+{
+  "family": "htdemucs",
+  "operation": "audio.separate",
+  "homepage": "https://github.com/facebookresearch/demucs",
+  "components": {
+    "model": {
+      "packageFile": "htdemucs-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/HTDemucs-GGUF/htdemucs-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/HTDemucs-GGUF/htdemucs-q8_0.gguf",
+        "sha256": "b0f532ac6e5f373aeb11fa0df73253251e133832d9c8b9942dc58f50bc5b4388"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/facebookresearch/demucs/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "audios": {
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Resampled to 44.1 kHz."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "drums": {
+      "type": "audio"
+    },
+    "bass": {
+      "type": "audio"
+    },
+    "other": {
+      "type": "audio"
+    },
+    "vocals": {
+      "type": "audio"
+    }
+  }
+}

@@ -67,6 +67,10 @@ class GGen
     type flux3_image_generate_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type flux3_image_generate_formats = { ?image: "png" }
     type flux3_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
+    type htdemucs_audio_separate_inputs = { audios: Array[media] }
+    type htdemucs_audio_separate_params = { }
+    type htdemucs_audio_separate_formats = { ?audio: "wav" | "ogg" }
+    type htdemucs_audio_separate_components = { ?model: component }
     type ideogram4_image_generate_inputs = { height: Integer, prompt: String, width: Integer }
     type ideogram4_image_generate_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "logit_normal", ?seed: Integer, ?steps: Integer }
     type ideogram4_image_generate_formats = { ?image: "png" }
@@ -209,6 +213,7 @@ class GGen
               | "fish_drama3/audio.speech" | :"fish_drama3/audio.speech"
               | "flux3/image.edit" | :"flux3/image.edit"
               | "flux3/image.generate" | :"flux3/image.generate"
+              | "htdemucs/audio.separate" | :"htdemucs/audio.separate"
               | "ideogram4/image.generate" | :"ideogram4/image.generate"
               | "irodori_tts/audio.speech" | :"irodori_tts/audio.speech"
               | "kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale"
@@ -311,6 +316,17 @@ class GGen
     class Flux3ImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+    end
+
+    class HtdemucsAudioSeparate < Result
+      def []: (:bass | "bass") -> Audio
+            | (:drums | "drums") -> Audio
+            | (:other | "other") -> Audio
+            | (:vocals | "vocals") -> Audio
+      def fetch: (:bass | "bass") -> Audio
+               | (:drums | "drums") -> Audio
+               | (:other | "other") -> Audio
+               | (:vocals | "vocals") -> Audio
     end
 
     class Ideogram4ImageGenerate < Result
@@ -572,6 +588,7 @@ class GGen
              | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FishDrama3AudioSpeech
              | ("flux3/image.edit" | :"flux3/image.edit" kind, inputs: (Kinds::flux3_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_edit_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_edit_params | Hash[String, json])?, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Flux3ImageEdit
              | ("flux3/image.generate" | :"flux3/image.generate" kind, inputs: (Kinds::flux3_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_generate_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_generate_params | Hash[String, json])?, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Flux3ImageGenerate
+             | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, inputs: (Kinds::htdemucs_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::htdemucs_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::htdemucs_audio_separate_params | Hash[String, json])?, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::HtdemucsAudioSeparate
              | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, inputs: (Kinds::ideogram4_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::ideogram4_image_generate_formats | Hash[String, json])?, ?params: (Kinds::ideogram4_image_generate_params | Hash[String, json])?, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ideogram4ImageGenerate
              | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, inputs: (Kinds::irodori_tts_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::irodori_tts_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::irodori_tts_audio_speech_params | Hash[String, json])?, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::IrodoriTtsAudioSpeech
              | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, inputs: (Kinds::kandinsky_imagesr_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::kandinsky_imagesr_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::kandinsky_imagesr_image_upscale_params | Hash[String, json])?, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::KandinskyImagesrImageUpscale
@@ -638,6 +655,7 @@ class GGen
            | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FishDrama3AudioSpeech]
            | ("flux3/image.edit" | :"flux3/image.edit" kind, inputs: (Kinds::flux3_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_edit_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_edit_params | Hash[String, json])?, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Flux3ImageEdit]
            | ("flux3/image.generate" | :"flux3/image.generate" kind, inputs: (Kinds::flux3_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_generate_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_generate_params | Hash[String, json])?, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Flux3ImageGenerate]
+           | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, inputs: (Kinds::htdemucs_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::htdemucs_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::htdemucs_audio_separate_params | Hash[String, json])?, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::HtdemucsAudioSeparate]
            | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, inputs: (Kinds::ideogram4_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::ideogram4_image_generate_formats | Hash[String, json])?, ?params: (Kinds::ideogram4_image_generate_params | Hash[String, json])?, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ideogram4ImageGenerate]
            | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, inputs: (Kinds::irodori_tts_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::irodori_tts_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::irodori_tts_audio_speech_params | Hash[String, json])?, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::IrodoriTtsAudioSpeech]
            | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, inputs: (Kinds::kandinsky_imagesr_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::kandinsky_imagesr_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::kandinsky_imagesr_image_upscale_params | Hash[String, json])?, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::KandinskyImagesrImageUpscale]
@@ -704,6 +722,7 @@ class GGen
           | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("flux3/image.edit" | :"flux3/image.edit" kind, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("flux3/image.generate" | :"flux3/image.generate" kind, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -751,6 +770,7 @@ class GGen
                  | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("flux3/image.edit" | :"flux3/image.edit" kind, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("flux3/image.generate" | :"flux3/image.generate" kind, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("kandinsky_imagesr/image.upscale" | :"kandinsky_imagesr/image.upscale" kind, ?components: (Kinds::kandinsky_imagesr_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

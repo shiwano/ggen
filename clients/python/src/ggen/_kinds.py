@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip/image.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip/image.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -153,6 +153,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "fish_drama3/audio.speech": ("previousTakes", "references",),
     "flux3/image.edit": ("images",),
     "flux3/image.generate": (),
+    "htdemucs/audio.separate": ("audios",),
     "ideogram4/image.generate": (),
     "irodori_tts/audio.speech": ("audios",),
     "kandinsky_imagesr/image.upscale": ("images",),
@@ -688,6 +689,50 @@ class Flux3ImageGenerateResult(Result):
     @property
     def image(self) -> Image:
         return cast(Image, self["image"])
+
+
+class HtdemucsAudioSeparateInputs(TypedDict):
+    """The inputs of "htdemucs/audio.separate"."""
+
+    audios: list[Media]
+
+
+class HtdemucsAudioSeparateParams(TypedDict, total=False):
+    """The params of "htdemucs/audio.separate"; an absent key takes the default."""
+
+
+
+class HtdemucsAudioSeparateComponents(TypedDict, total=False):
+    """The components of "htdemucs/audio.separate"; an absent key takes the default."""
+
+    model: Component
+
+
+class HtdemucsAudioSeparateModel(TypedDict):
+    """The kind "htdemucs/audio.separate", with the components that replace its defaults."""
+
+    kind: Literal["htdemucs/audio.separate"]
+    components: NotRequired[HtdemucsAudioSeparateComponents]
+
+
+class HtdemucsAudioSeparateResult(Result):
+    """The result of "htdemucs/audio.separate"."""
+
+    @property
+    def bass(self) -> Audio:
+        return cast(Audio, self["bass"])
+
+    @property
+    def drums(self) -> Audio:
+        return cast(Audio, self["drums"])
+
+    @property
+    def other(self) -> Audio:
+        return cast(Audio, self["other"])
+
+    @property
+    def vocals(self) -> Audio:
+        return cast(Audio, self["vocals"])
 
 
 class Ideogram4ImageGenerateInputs(TypedDict):
@@ -2058,7 +2103,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnythingImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MogeImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | SiglipImageEmbedModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnythingImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MogeImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | SiglipImageEmbedModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2075,6 +2120,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "fish_drama3/audio.speech": (FishDrama3AudioSpeechResult, ()),
     "flux3/image.edit": (Flux3ImageEditResult, ()),
     "flux3/image.generate": (Flux3ImageGenerateResult, ()),
+    "htdemucs/audio.separate": (HtdemucsAudioSeparateResult, ()),
     "ideogram4/image.generate": (Ideogram4ImageGenerateResult, ()),
     "irodori_tts/audio.speech": (IrodoriTtsAudioSpeechResult, ()),
     "kandinsky_imagesr/image.upscale": (KandinskyImagesrImageUpscaleResult, ()),
@@ -2150,6 +2196,9 @@ class SyncKinds:
 
     @overload
     def generate(self, kind: Literal["flux3/image.generate"], *, inputs: Flux3ImageGenerateInputs, params: Flux3ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: Flux3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Flux3ImageGenerateResult: ...
+
+    @overload
+    def generate(self, kind: Literal["htdemucs/audio.separate"], *, inputs: HtdemucsAudioSeparateInputs, params: HtdemucsAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: HtdemucsAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> HtdemucsAudioSeparateResult: ...
 
     @overload
     def generate(self, kind: Literal["ideogram4/image.generate"], *, inputs: Ideogram4ImageGenerateInputs, params: Ideogram4ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: Ideogram4ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ideogram4ImageGenerateResult: ...
@@ -2354,6 +2403,9 @@ class SyncKinds:
     def submit(self, kind: Literal["flux3/image.generate"], *, inputs: Flux3ImageGenerateInputs, params: Flux3ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: Flux3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Flux3ImageGenerateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["htdemucs/audio.separate"], *, inputs: HtdemucsAudioSeparateInputs, params: HtdemucsAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: HtdemucsAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[HtdemucsAudioSeparateResult]: ...
+
+    @overload
     def submit(self, kind: Literal["ideogram4/image.generate"], *, inputs: Ideogram4ImageGenerateInputs, params: Ideogram4ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: Ideogram4ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ideogram4ImageGenerateResult]: ...
 
     @overload
@@ -2553,6 +2605,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["flux3/image.generate"], *, components: Flux3ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["htdemucs/audio.separate"], *, components: HtdemucsAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["ideogram4/image.generate"], *, components: Ideogram4ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -2692,6 +2747,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["flux3/image.generate"], *, components: Flux3ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["htdemucs/audio.separate"], *, components: HtdemucsAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["ideogram4/image.generate"], *, components: Ideogram4ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2880,6 +2938,11 @@ __all__ = [
     "Flux3ImageGenerateParams",
     "Flux3ImageGenerateResult",
     "GuideMedia",
+    "HtdemucsAudioSeparateComponents",
+    "HtdemucsAudioSeparateInputs",
+    "HtdemucsAudioSeparateModel",
+    "HtdemucsAudioSeparateParams",
+    "HtdemucsAudioSeparateResult",
     "Ideogram4ImageGenerateComponents",
     "Ideogram4ImageGenerateInputs",
     "Ideogram4ImageGenerateModel",
@@ -3117,6 +3180,9 @@ class AsyncKinds:
     async def generate(self, kind: Literal["flux3/image.generate"], *, inputs: Flux3ImageGenerateInputs, params: Flux3ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: Flux3ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Flux3ImageGenerateResult: ...
 
     @overload
+    async def generate(self, kind: Literal["htdemucs/audio.separate"], *, inputs: HtdemucsAudioSeparateInputs, params: HtdemucsAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: HtdemucsAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> HtdemucsAudioSeparateResult: ...
+
+    @overload
     async def generate(self, kind: Literal["ideogram4/image.generate"], *, inputs: Ideogram4ImageGenerateInputs, params: Ideogram4ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: Ideogram4ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ideogram4ImageGenerateResult: ...
 
     @overload
@@ -3315,6 +3381,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["flux3/image.generate"], *, components: Flux3ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["htdemucs/audio.separate"], *, components: HtdemucsAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["ideogram4/image.generate"], *, components: Ideogram4ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

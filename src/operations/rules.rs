@@ -29,7 +29,7 @@ pub(crate) fn min_audio_seconds(family: &str) -> Option<f64> {
 }
 
 pub(crate) fn max_audio_channels(family: &str) -> Option<u16> {
-    (family == "bs_roformer").then_some(2)
+    matches!(family, "bs_roformer" | "htdemucs").then_some(2)
 }
 
 pub(crate) fn rejects_silent_audio(family: &str) -> bool {

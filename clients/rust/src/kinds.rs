@@ -246,6 +246,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
         "flux3/image.edit" => &["images"],
+        "htdemucs/audio.separate" => &["audios"],
         "irodori_tts/audio.speech" => &["audios"],
         "kandinsky_imagesr/image.upscale" => &["images"],
         "lama/image.inpaint" => &["images", "masks"],
@@ -1134,6 +1135,67 @@ impl Request for Flux3ImageGenerate {
     fn decode(mut result: RawResult) -> Result<Flux3ImageGenerateResult> {
         Ok(Flux3ImageGenerateResult {
             image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `htdemucs/audio.separate`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HtdemucsAudioSeparate {
+    pub inputs: HtdemucsAudioSeparateInputs,
+    #[serde(default)]
+    pub params: HtdemucsAudioSeparateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: HtdemucsAudioSeparateComponents,
+}
+
+/// The inputs of `htdemucs/audio.separate`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HtdemucsAudioSeparateInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+}
+
+/// The params of `htdemucs/audio.separate`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HtdemucsAudioSeparateParams {}
+
+/// The components of `htdemucs/audio.separate`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HtdemucsAudioSeparateComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `htdemucs/audio.separate`.
+#[derive(Clone, Debug)]
+pub struct HtdemucsAudioSeparateResult {
+    pub bass: Audio,
+    pub drums: Audio,
+    pub other: Audio,
+    pub vocals: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: HtdemucsAudioSeparate,
+}
+
+impl sealed::Sealed for HtdemucsAudioSeparate {}
+
+impl Request for HtdemucsAudioSeparate {
+    type Result = HtdemucsAudioSeparateResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("htdemucs/audio.separate", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<HtdemucsAudioSeparateResult> {
+        Ok(HtdemucsAudioSeparateResult {
+            bass: take(&mut result.outputs, "bass")?,
+            drums: take(&mut result.outputs, "drums")?,
+            other: take(&mut result.outputs, "other")?,
+            vocals: take(&mut result.outputs, "vocals")?,
             request: decode_request(result.request)?,
         })
     }

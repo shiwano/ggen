@@ -478,6 +478,7 @@ internal static class MediaInputs
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
+        "htdemucs/audio.separate" => ["audios"],
         "irodori_tts/audio.speech" => ["audios"],
         "kandinsky_imagesr/image.upscale" => ["images"],
         "lama/image.inpaint" => ["images", "masks"],
@@ -2508,6 +2509,134 @@ public sealed class Flux3ImageGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Flux3ImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>htdemucs/audio.separate</c>.</summary>
+public sealed class HtdemucsAudioSeparate : GGenRequest<HtdemucsAudioSeparateResult>
+{
+    public HtdemucsAudioSeparateInputs Inputs { get; set; } = new();
+
+    public HtdemucsAudioSeparateParams Params { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public HtdemucsAudioSeparateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "htdemucs/audio.separate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static HtdemucsAudioSeparate Read(JsonElement e) => new()
+    {
+        Inputs = HtdemucsAudioSeparateInputs.Read(Json.Get(e, "inputs")),
+        Params = HtdemucsAudioSeparateParams.Read(Json.Get(e, "params")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = HtdemucsAudioSeparateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override HtdemucsAudioSeparateResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("bass"),
+        result.Take<GGenAudio>("drums"),
+        result.Take<GGenAudio>("other"),
+        result.Take<GGenAudio>("vocals"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>htdemucs/audio.separate</c>.</summary>
+public sealed class HtdemucsAudioSeparateInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static HtdemucsAudioSeparateInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>htdemucs/audio.separate</c>; <c>null</c> takes the default.</summary>
+public sealed class HtdemucsAudioSeparateParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static HtdemucsAudioSeparateParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>htdemucs/audio.separate</c>; <c>null</c> takes the default.</summary>
+public sealed class HtdemucsAudioSeparateComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static HtdemucsAudioSeparateComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>htdemucs/audio.separate</c>.</summary>
+public sealed class HtdemucsAudioSeparateResult
+{
+    internal HtdemucsAudioSeparateResult(GGenAudio bass, GGenAudio drums, GGenAudio other, GGenAudio vocals, HtdemucsAudioSeparate request)
+    {
+        Bass = bass;
+        Drums = drums;
+        Other = other;
+        Vocals = vocals;
+        Request = request;
+    }
+
+    public GGenAudio Bass { get; }
+
+    public GGenAudio Drums { get; }
+
+    public GGenAudio Other { get; }
+
+    public GGenAudio Vocals { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public HtdemucsAudioSeparate Request { get; }
 }
 
 /// <summary>A request of <c>ideogram4/image.generate</c>.</summary>

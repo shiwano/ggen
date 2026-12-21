@@ -210,6 +210,7 @@ impl AudioSession {
                 include_str!("../../engines/audio.cpp/model_specs/moss_transcribe_diarize.json")
             }
             "bs_roformer" => include_str!("../../engines/audio.cpp/model_specs/bs_roformer.json"),
+            "htdemucs" => include_str!("../../engines/audio.cpp/model_specs/htdemucs.json"),
             "voice_isolator" => {
                 include_str!("../../engines/audio.cpp/model_specs/voice_isolator.json")
             }
@@ -246,7 +247,7 @@ impl AudioSession {
             "zonos2" => c"clon",
             "fish_drama3" | "qwen3_tts" | "zonos3" | "voxcpm2" | "irodori_tts" => c"tts",
             "qwen3_asr" | "cohere_asr2" | "moss_transcribe_diarize" => c"asr",
-            "bs_roformer" => c"sep",
+            "bs_roformer" | "htdemucs" => c"sep",
             "voice_isolator" | "sidon" => c"s2s",
             "beat_this" => c"midi",
             _ => c"gen",
@@ -395,6 +396,10 @@ impl AudioSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         const RATE: u32 = 44_100;
+        let stems = crate::operations::lookup(body["kind"].as_str().unwrap_or(""))
+            .and_then(|operation| operation["outputs"].as_object())
+            .ok_or_else(|| Error::internal("unknown kind"))?;
+        let expected = stems.keys().cloned().collect::<Vec<_>>().join(", ");
         let file = body["inputs"]["audios"][0]
             .as_str()
             .ok_or_else(|| Error::internal("missing audio"))?;
@@ -434,9 +439,9 @@ impl AudioSession {
                 return Err(Error::internal("missing output name"));
             }
             let name = unsafe { CStr::from_ptr(id) }.to_string_lossy();
-            if !["vocals", "instrumental"].contains(&&*name) {
+            if !stems.contains_key(&*name) || artifacts.iter().any(|a: &Artifact| a.name == name) {
                 return Err(Error::rejected_after_load(format!(
-                    "must give vocals and instrumental, not {name}"
+                    "must give {expected}, not {name}"
                 ))
                 .at("components.model"));
             }
@@ -446,10 +451,9 @@ impl AudioSession {
                     .map_err(|e| Error::internal(e.to_string()))?,
             );
         }
-        if artifacts.len() != 2 {
+        if artifacts.len() != stems.len() {
             return Err(
-                Error::rejected_after_load("must give vocals and instrumental")
-                    .at("components.model"),
+                Error::rejected_after_load(format!("must give {expected}")).at("components.model")
             );
         }
         Ok(artifacts)

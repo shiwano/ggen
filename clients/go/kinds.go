@@ -158,6 +158,7 @@ var mediaInputs = map[string][]string{
 	"fish_drama3/audio.speech":                 {"previousTakes", "references"},
 	"flux3/image.edit":                         {"images"},
 	"flux3/image.generate":                     {},
+	"htdemucs/audio.separate":                  {"audios"},
 	"ideogram4/image.generate":                 {},
 	"irodori_tts/audio.speech":                 {"audios"},
 	"kandinsky_imagesr/image.upscale":          {"images"},
@@ -814,6 +815,54 @@ func (Flux3ImageGenerate) newResult(r *Result) (*Flux3ImageGenerateResult, error
 		return nil, err
 	}
 	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// HtdemucsAudioSeparate is a request of "htdemucs/audio.separate".
+type HtdemucsAudioSeparate struct {
+	Inputs     HtdemucsAudioSeparateInputs     `json:"inputs"`
+	Params     HtdemucsAudioSeparateParams     `json:"params"`
+	Formats    AudioFormats                    `json:"formats,omitzero"`
+	Components HtdemucsAudioSeparateComponents `json:"components,omitzero"`
+}
+
+// HtdemucsAudioSeparateInputs are the inputs of "htdemucs/audio.separate".
+type HtdemucsAudioSeparateInputs struct {
+	Audios []Media `json:"audios"`
+}
+
+// HtdemucsAudioSeparateParams are the params of "htdemucs/audio.separate"; nil takes the default.
+type HtdemucsAudioSeparateParams struct {
+}
+
+// HtdemucsAudioSeparateComponents are the components of "htdemucs/audio.separate"; nil takes the default.
+type HtdemucsAudioSeparateComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// HtdemucsAudioSeparateResult is the result of "htdemucs/audio.separate".
+type HtdemucsAudioSeparateResult struct {
+	Bass   *Audio
+	Drums  *Audio
+	Other  *Audio
+	Vocals *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request HtdemucsAudioSeparate
+}
+
+func (HtdemucsAudioSeparate) kind() string { return "htdemucs/audio.separate" }
+
+func (r HtdemucsAudioSeparate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (HtdemucsAudioSeparate) newResult(r *Result) (*HtdemucsAudioSeparateResult, error) {
+	result := &HtdemucsAudioSeparateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Bass, _ = r.Outputs["bass"].(*Audio)
+	result.Drums, _ = r.Outputs["drums"].(*Audio)
+	result.Other, _ = r.Outputs["other"].(*Audio)
+	result.Vocals, _ = r.Outputs["vocals"].(*Audio)
 	return result, nil
 }
 

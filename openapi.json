@@ -1251,6 +1251,7 @@
               "fish_drama3/audio.speech",
               "flux3/image.edit",
               "flux3/image.generate",
+              "htdemucs/audio.separate",
               "ideogram4/image.generate",
               "irodori_tts/audio.speech",
               "kandinsky_imagesr/image.upscale",
@@ -2113,6 +2114,98 @@
         ],
         "type": "object"
       },
+      "HtdemucsAudioSeparateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/HTDemucs-GGUF/htdemucs-q8_0.gguf",
+                  "sha256": "b0f532ac6e5f373aeb11fa0df73253251e133832d9c8b9942dc58f50bc5b4388",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/HTDemucs-GGUF/htdemucs-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "Resampled to 44.1 kHz.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "audios"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "htdemucs/audio.separate"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios"
+        ],
+        "x-outputs": {
+          "bass": {
+            "required": true,
+            "type": "audio"
+          },
+          "drums": {
+            "required": true,
+            "type": "audio"
+          },
+          "other": {
+            "required": true,
+            "type": "audio"
+          },
+          "vocals": {
+            "required": true,
+            "type": "audio"
+          }
+        }
+      },
       "Ideogram4ImageGenerateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2738,6 +2831,7 @@
             "fish_drama3/audio.speech": "#/components/schemas/FishDrama3AudioSpeechRequest",
             "flux3/image.edit": "#/components/schemas/Flux3ImageEditRequest",
             "flux3/image.generate": "#/components/schemas/Flux3ImageGenerateRequest",
+            "htdemucs/audio.separate": "#/components/schemas/HtdemucsAudioSeparateRequest",
             "ideogram4/image.generate": "#/components/schemas/Ideogram4ImageGenerateRequest",
             "irodori_tts/audio.speech": "#/components/schemas/IrodoriTtsAudioSpeechRequest",
             "kandinsky_imagesr/image.upscale": "#/components/schemas/KandinskyImagesrImageUpscaleRequest",
@@ -2899,6 +2993,9 @@
           },
           {
             "$ref": "#/components/schemas/BsRoformerAudioSeparateRequest"
+          },
+          {
+            "$ref": "#/components/schemas/HtdemucsAudioSeparateRequest"
           },
           {
             "$ref": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest"
