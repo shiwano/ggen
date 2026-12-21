@@ -51,6 +51,24 @@ internal static class Processes
     }
 #endif
 
+    private const int Etxtbsy = 26;
+
+    /// <summary>Starts <paramref name="info"/>, retrying while the executable is still open for writing in a process forked before it was closed.</summary>
+    public static async Task<Process> Start(ProcessStartInfo info, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return Process.Start(info) ?? throw new IOException("no process");
+            }
+            catch (Win32Exception e) when (e.NativeErrorCode == Etxtbsy && attempt < 10)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(20 * attempt), ct).ConfigureAwait(false);
+            }
+        }
+    }
+
     public static void Kill(Process process)
     {
         try

@@ -86,7 +86,7 @@ internal sealed class Session
         Process process;
         try
         {
-            process = Process.Start(info) ?? throw new IOException("no process");
+            process = await Processes.Start(info, ct).ConfigureAwait(false);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
