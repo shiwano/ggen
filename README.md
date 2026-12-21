@@ -1,7 +1,6 @@
 # ggen
 
-[![Tag](https://img.shields.io/github/v/tag/shiwano/ggen?filter=v*)](https://github.com/shiwano/ggen/releases)
-[![Build Status](https://github.com/shiwano/ggen/actions/workflows/ci.yml/badge.svg)](https://github.com/shiwano/ggen/actions/workflows/ci.yml)
+**Supported backends:** [![CPU](https://img.shields.io/badge/CPU-555555)](#hardware) [![CUDA](https://img.shields.io/badge/CUDA-76B900?logo=nvidia&logoColor=white)](#hardware) [![ROCm](https://img.shields.io/badge/ROCm-ED1C24?logo=amd&logoColor=white)](#hardware) [![Vulkan](https://img.shields.io/badge/Vulkan-AC162C?logo=vulkan&logoColor=white)](#hardware) [![Metal](https://img.shields.io/badge/Metal-000000?logo=apple&logoColor=white)](#hardware)
 
 Run image, video, and audio models as a library from many languages. No Python required.
 
@@ -10,9 +9,14 @@ import { GGen } from "@shiwano/ggen";
 
 await using ggen = await GGen.open();
 
-const { image } = await ggen.run("krea2/image.generate", {
-  inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
+const { image } = await ggen.generate("krea2/image.generate", {
+  inputs: {
+    prompt: "A white ceramic teapot.",
+    width: 1280,
+    height: 720,
+  },
 });
+
 await image.save("teapot.png");
 ```
 
