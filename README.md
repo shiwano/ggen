@@ -422,7 +422,7 @@ ggen runs these engines behind one job queue:
 
 - [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) at [`master-1266-da36a8e`](https://github.com/leejet/stable-diffusion.cpp/tree/da36a8e152bca4e6fcf10a9c11af5445082b1067)
 - [audio.cpp](https://github.com/0xShug0/audio.cpp) at [`24948a5b651f`](https://github.com/0xShug0/audio.cpp/tree/24948a5b651faccb23fa21a42442ab30fa388f87)
-- [imaging.cpp](https://github.com/shiwano/imaging.cpp) at [`27ad193b9f1e`](https://github.com/shiwano/imaging.cpp/tree/27ad193b9f1ef223eaec2af5a5903e5aea6a8c88)
+- [imaging.cpp](https://github.com/shiwano/imaging.cpp) at [`7e4cf2c66a54`](https://github.com/shiwano/imaging.cpp/tree/7e4cf2c66a5473460b4585cdbabef81c8d56f4cf)
 
 ## Development
 
