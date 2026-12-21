@@ -193,7 +193,10 @@ impl ImagingSession {
         let params = &body["params"];
         let operation = body["operation"].as_str().unwrap_or("");
         let mut request = ptr::null_mut();
-        if let Some(text) = inputs["prompt"].as_str() {
+        if operation == "text.embed" {
+            let text = inputs["prompt"]
+                .as_str()
+                .ok_or_else(|| Error::internal("missing prompt"))?;
             check(
                 unsafe {
                     imaging_request_create_for_text(

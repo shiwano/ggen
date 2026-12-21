@@ -7592,6 +7592,7 @@
             "properties": {
               "prompt": {
                 "description": "Lowercased; tokens past the 63rd are ignored.",
+                "pattern": "\\S",
                 "type": "string"
               }
             },

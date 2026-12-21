@@ -32,4 +32,4 @@ Model: https://huggingface.co/google/siglip2-base-patch16-256
 
 | Name     | Type     | Required | Default | Constraints | Description                                   |
 | -------- | -------- | -------- | ------- | ----------- | --------------------------------------------- |
-| `prompt` | `string` | yes      |         |             | Lowercased; tokens past the 63rd are ignored. |
+| `prompt` | `string` | yes      |         | not blank   | Lowercased; tokens past the 63rd are ignored. |

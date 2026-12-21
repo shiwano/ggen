@@ -19,6 +19,7 @@
     "prompt": {
       "type": "string",
       "required": true,
+      "nonBlank": true,
       "description": "Lowercased; tokens past the 63rd are ignored."
     }
   },
