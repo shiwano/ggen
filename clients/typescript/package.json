@@ -22,7 +22,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "generate": "openapi-typescript ../../openapi.json --default-non-nullable false --empty-objects-unknown -o src/openapi.ts && node scripts/generate.ts",
+    "generate": "openapi-typescript ../../openapi.json --default-non-nullable false --empty-objects-unknown -o src/openapi.ts && node scripts/generate.ts && oxfmt src/kinds.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings .",
     "format": "oxfmt --write .",
