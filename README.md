@@ -11,13 +11,8 @@ import { GGen } from "@shiwano/ggen";
 await using ggen = await GGen.open();
 
 const { image } = await ggen.run("krea2/image.generate", {
-  inputs: {
-    prompt: "A white ceramic teapot.",
-    width: 1280,
-    height: 720,
-  },
+  inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
 });
-
 await image.save("teapot.png");
 ```
 
@@ -124,9 +119,9 @@ with ggen.open() as g:
 require "ggen"
 
 GGen.open do |ggen|
-  result = ggen.run("krea2/image.generate",
+  teapot = ggen.run("krea2/image.generate",
     inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
-  result[:image].save("teapot.png")
+  teapot[:image].save "teapot.png"
 end
 ```
 
