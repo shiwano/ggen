@@ -25,8 +25,10 @@ pub fn decode_png(reader: impl io::BufRead + io::Seek) -> io::Result<(u32, u32, 
 pub fn read_png_gray(path: &Path) -> io::Result<(u32, u32, Vec<u8>)> {
     let (width, height, pixels) = read_png(path)?;
     let gray = pixels
-        .chunks_exact(3)
-        .map(|pixel| pixel.iter().copied().max().unwrap())
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|&[r, g, b]| r.max(g).max(b))
         .collect();
     Ok((width, height, gray))
 }
