@@ -284,7 +284,7 @@ final class GGen
      *
      * @throws GGenException `CANCELLED` once `cancellation` is cancelled
      */
-    public function generate(
+    public function run(
         string $kind,
         array $inputs,
         ?array $params = null,
@@ -306,7 +306,7 @@ final class GGen
         if ($formats !== null) {
             $request['formats'] = Json::object($formats);
         }
-        $done = $this->run($request, $id, $onProgress, $onLog, $cancellation);
+        $done = $this->runJob($request, $id, $onProgress, $onLog, $cancellation);
         $outputs = [];
         foreach (\is_array($done['outputs'] ?? null) ? $done['outputs'] : [] as $output) {
             if (\is_array($output)) {
@@ -319,7 +319,7 @@ final class GGen
 
     /**
      * Downloads the weights `kind` loads, the defaults with `components` in their place, without
-     * generating, and waits for it. `components` takes the keys of the request JSON.
+     * running the model, and waits for it. `components` takes the keys of the request JSON.
      *
      * @template K of key-of<KindMap>
      *
@@ -347,7 +347,7 @@ final class GGen
         if ($verify) {
             $request['verify'] = true;
         }
-        $this->run($request, $id, $onProgress, $onLog, $cancellation);
+        $this->runJob($request, $id, $onProgress, $onLog, $cancellation);
     }
 
     /**
@@ -384,7 +384,7 @@ final class GGen
      *
      * @return array<mixed>
      */
-    private function run(array $request, ?string $id, ?callable $onProgress, ?callable $onLog, ?Cancellation $cancellation): array
+    private function runJob(array $request, ?string $id, ?callable $onProgress, ?callable $onLog, ?Cancellation $cancellation): array
     {
         if ($id === null || $id === '') {
             $id = Paths::uuid();

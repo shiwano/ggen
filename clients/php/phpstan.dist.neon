@@ -7,9 +7,9 @@ parameters:
         # The server returns the outputs of the kind and formats.
         -
             identifier: return.type
-            message: '#^Method GGen\\GGen::generate\(\) should return#'
+            message: '#^Method GGen\\GGen::run\(\) should return#'
             path: src/GGen.php
         -
             identifier: return.unusedType
-            message: '#^Method GGen\\GGen::generate\(\) never returns#'
+            message: '#^Method GGen\\GGen::run\(\) never returns#'
             path: src/GGen.php

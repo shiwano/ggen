@@ -74,8 +74,8 @@ class RunpodTest < Minitest::Test
       refute_nil instance, "no instance named #{connect['name']}"
       sessions << GGen.open(binary_dir: @bin, url: instance.url, api_key: connect["ggenApiKey"])
       {}
-    elsif (generate = step["generate"])
-      { outputs: sessions.last.generate(generate["kind"], inputs: generate["inputs"]).to_h }
+    elsif (spec = step["run"])
+      { outputs: sessions.last.run(spec["kind"], inputs: spec["inputs"]).to_h }
     elsif step["close"]
       sessions.pop.close
       {}

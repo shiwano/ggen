@@ -152,7 +152,7 @@ impl VideoUpscaler {
 }
 
 impl crate::session::Session for VideoUpscaler {
-    fn generate(
+    fn run(
         &mut self,
         request: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,

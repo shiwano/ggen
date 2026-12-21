@@ -58,8 +58,8 @@ async fn outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();
     let out = dirs.new_dir();
-    let first = ggen.generate(image(1)).id("kept").await.unwrap();
-    let second = ggen.generate(image(2)).await.unwrap();
+    let first = ggen.run(image(1)).id("kept").await.unwrap();
+    let second = ggen.run(image(2)).await.unwrap();
     let data = first.image.bytes().await.unwrap();
     assert_eq!(data.len() as u64, first.image.size);
     let mut streamed = Vec::new();
@@ -71,13 +71,13 @@ async fn outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close() {
     let saved = out.join("nested/teapot.png");
     first.image.save(&saved).await.unwrap();
     assert_eq!(first.image.path().unwrap(), saved);
-    let again = ggen.generate(image(1)).id("kept").await.unwrap();
+    let again = ggen.run(image(1)).id("kept").await.unwrap();
     assert_eq!(again.image.path().unwrap(), saved);
     let moved = out.join("moved.png");
     again.image.save(&moved).await.unwrap();
     assert_eq!(first.image.path().unwrap(), moved);
 
-    let other = ggen.generate(image(3)).await.unwrap();
+    let other = ggen.run(image(3)).await.unwrap();
     let overwritten = out.join("overwritten.png");
     other.image.save(&overwritten).await.unwrap();
     first.image.save(&overwritten).await.unwrap();
@@ -100,10 +100,10 @@ async fn jobs_run_concurrently_and_report_status_and_progress() {
     let mut req = image(1);
     req.params.steps = Some(40);
     let (res, voice) = tokio::join!(
-        ggen.generate(req)
+        ggen.run(req)
             .on_progress(|p| seen.lock().unwrap().push(p.clone()))
             .into_future(),
-        ggen.generate(speech()).into_future(),
+        ggen.run(speech()).into_future(),
     );
     let (res, voice) = (res.unwrap(), voice.unwrap());
     assert_eq!((res.image.width, voice.audio.channels), (256, 1));
@@ -123,7 +123,7 @@ async fn jobs_run_from_spawned_tasks() {
     let tasks: Vec<_> = (0..3)
         .map(|i| {
             let ggen = ggen.clone();
-            tokio::spawn(async move { ggen.generate(image(i)).await.map(|r| r.image.width) })
+            tokio::spawn(async move { ggen.run(image(i)).await.map(|r| r.image.width) })
         })
         .collect();
     for task in tasks {
@@ -138,7 +138,7 @@ async fn dropping_the_future_cancels_the_job() {
     let started = tokio::sync::Notify::new();
     let cancelled = tokio::select! {
         biased;
-        _ = ggen.generate(rain()).id("dropped").on_progress(|p| {
+        _ = ggen.run(rain()).id("dropped").on_progress(|p| {
             if p.fraction.is_some() {
                 started.notify_one();
             }
@@ -147,12 +147,9 @@ async fn dropping_the_future_cancels_the_job() {
     };
     assert!(cancelled);
     code(wait_until_ended(&ggen, "dropped").await, Code::Cancelled);
-    ggen.generate(image(1)).await.unwrap();
-    let timed_out = tokio::time::timeout(
-        Duration::from_millis(50),
-        ggen.generate(rain()).into_future(),
-    )
-    .await;
+    ggen.run(image(1)).await.unwrap();
+    let timed_out =
+        tokio::time::timeout(Duration::from_millis(50), ggen.run(rain()).into_future()).await;
     assert!(timed_out.is_err());
 }
 
@@ -162,7 +159,7 @@ async fn wait_until_ended(
     id: &str,
 ) -> ggen_rs::Result<ggen_rs::StableAudioAudioGenerateResult> {
     for _ in 0..500 {
-        match ggen.generate(rain()).id(id).await {
+        match ggen.run(rain()).id(id).await {
             Err(e) if e.code == Code::JobConflict => {
                 tokio::time::sleep(Duration::from_millis(20)).await;
             }
@@ -178,13 +175,13 @@ async fn close_cancels_running_jobs() {
     let ggen = Arc::new(dirs.fake().open().await.unwrap());
     let running = {
         let ggen = ggen.clone();
-        tokio::spawn(async move { ggen.generate(rain()).await.map(|_| ()) })
+        tokio::spawn(async move { ggen.run(rain()).await.map(|_| ()) })
     };
     tokio::time::sleep(Duration::from_millis(100)).await;
     ggen.close().await;
     code(running.await.unwrap(), Code::Cancelled);
     ggen.close().await;
-    code(ggen.generate(image(1)).await, Code::ProcessExited);
+    code(ggen.run(image(1)).await, Code::ProcessExited);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -193,7 +190,7 @@ async fn a_process_that_died_fails_jobs_with_process_exited_and_its_stderr() {
     let ggen = Arc::new(dirs.fake().open().await.unwrap());
     let running = {
         let ggen = ggen.clone();
-        tokio::spawn(async move { ggen.generate(rain()).await.map(|_| ()) })
+        tokio::spawn(async move { ggen.run(rain()).await.map(|_| ()) })
     };
     tokio::time::sleep(Duration::from_millis(100)).await;
     let killed = std::process::Command::new("kill")
@@ -202,7 +199,7 @@ async fn a_process_that_died_fails_jobs_with_process_exited_and_its_stderr() {
         .unwrap();
     assert!(killed.success());
     let during = code(running.await.unwrap(), Code::ProcessExited);
-    let after = code(ggen.generate(image(1)).await, Code::ProcessExited);
+    let after = code(ggen.run(image(1)).await, Code::ProcessExited);
     assert_eq!(during.stderr, after.stderr);
 }
 
@@ -214,13 +211,13 @@ async fn a_job_id_resubmitted_while_running_is_a_conflict() {
     req.params.steps = Some(10);
     let started = tokio::sync::Notify::new();
     let running = ggen
-        .generate(req)
+        .run(req)
         .id("same")
         .on_progress(|_| started.notify_one())
         .into_future();
     let conflict = async {
         started.notified().await;
-        ggen.generate(image(1)).id("same").await
+        ggen.run(image(1)).id("same").await
     };
     let (running, conflict) = tokio::join!(running, conflict);
     running.unwrap();
@@ -244,12 +241,12 @@ async fn a_result_is_the_type_of_its_kind_and_formats() {
         },
         ..Default::default()
     };
-    let webm = ggen.generate(&video).await.unwrap();
+    let webm = ggen.run(&video).await.unwrap();
     assert!(webm.video.is_some() && webm.frames.is_none() && webm.audio.is_none());
     assert_eq!(webm.request.formats, VideoFormats::Video);
 
     video.formats = VideoFormats::Frames;
-    let frames = ggen.generate(&video).await.unwrap();
+    let frames = ggen.run(&video).await.unwrap();
     assert!(frames.video.is_none() && frames.image.is_none() && frames.audio.is_none());
     assert_eq!(frames.frames.unwrap().items.len(), 9);
     assert_eq!(frames.request.formats, VideoFormats::Frames);
@@ -257,13 +254,13 @@ async fn a_result_is_the_type_of_its_kind_and_formats() {
     assert!(frames.request.params.steps.unwrap() > 0);
 
     video.formats = VideoFormats::Frame(3);
-    let frame = ggen.generate(&video).await.unwrap();
+    let frame = ggen.run(&video).await.unwrap();
     assert!(frame.frames.is_none() && frame.video.is_none());
     assert_eq!(frame.image.unwrap().media_type, "image/png");
     assert_eq!(frame.request.formats, VideoFormats::Frame(3));
 
     video.formats = VideoFormats::Audio(AudioFormat::Wav);
-    let audio = ggen.generate(&video).await.unwrap();
+    let audio = ggen.run(&video).await.unwrap();
     assert!(audio.video.is_none() && audio.frames.is_none());
     assert_eq!(audio.audio.unwrap().media_type, "audio/wav");
     assert_eq!(audio.request.formats, VideoFormats::Audio(AudioFormat::Wav));
@@ -312,7 +309,7 @@ async fn a_progress_callback_that_panics_cancels_only_its_own_job() {
     let panicked = {
         let ggen = ggen.clone();
         tokio::spawn(async move {
-            ggen.generate(rain())
+            ggen.run(rain())
                 .id("panicked")
                 .on_progress(|p| {
                     if p.fraction.is_some() {
@@ -324,7 +321,7 @@ async fn a_progress_callback_that_panics_cancels_only_its_own_job() {
         })
     };
     assert!(panicked.await.unwrap_err().is_panic());
-    ggen.generate(image(1)).await.unwrap();
+    ggen.run(image(1)).await.unwrap();
     code(wait_until_ended(&ggen, "panicked").await, Code::Cancelled);
 }
 
@@ -334,8 +331,8 @@ async fn a_request_over_the_session_line_limit_is_refused_before_sending() {
     let ggen = dirs.fake().open().await.unwrap();
     let mut req = image(1);
     req.inputs.prompt = "a".repeat(17 << 20);
-    code(ggen.generate(req).await, Code::PayloadTooLarge);
-    ggen.generate(image(1)).await.unwrap();
+    code(ggen.run(req).await, Code::PayloadTooLarge);
+    ggen.run(image(1)).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -346,7 +343,7 @@ async fn raw_requests_take_media_paths() {
     raw.inputs.insert("prompt".into(), json!("Hello."));
     raw.inputs
         .insert("audios".into(), json!([support::media("voice.wav")]));
-    let res = ggen.generate(raw).await.unwrap();
+    let res = ggen.run(raw).await.unwrap();
     let Output::Audio(audio) = &res.outputs["audio"] else {
         panic!("{:?}", res.outputs);
     };
@@ -392,7 +389,7 @@ fn video_inputs_encode_a_file_or_frames() {
 async fn the_request_of_a_result_has_the_upload_of_each_media_input() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();
-    let res = ggen.generate(speech()).await.unwrap();
+    let res = ggen.run(speech()).await.unwrap();
     let audios = &res.request.inputs.audios;
     assert_eq!(audios.len(), 1);
     assert!(audios[0].path.is_none());
@@ -403,7 +400,7 @@ async fn the_request_of_a_result_has_the_upload_of_each_media_input() {
 async fn download_false_fetches_no_weights() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().download(false).open().await.unwrap();
-    code(ggen.generate(image(1)).await, Code::ModelUnavailable);
+    code(ggen.run(image(1)).await, Code::ModelUnavailable);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -462,7 +459,7 @@ async fn health_reports_the_device_and_the_loaded_model_and_fails_once_closed() 
     assert_eq!(idle.device, 0);
     assert!(idle.loaded.is_none());
     assert_eq!(ggen.backend(), ggen_rs::Backend::Cpu);
-    ggen.generate(image(1)).await.unwrap();
+    ggen.run(image(1)).await.unwrap();
     let loaded = ggen.health().await.unwrap();
     assert_eq!(loaded.loaded.unwrap().family, "krea2");
     ggen.close().await;
@@ -587,7 +584,7 @@ async fn url_relays_jobs_to_a_server_with_the_api_key() {
         .open()
         .await
         .unwrap();
-    assert_eq!(ggen.generate(image(1)).await.unwrap().image.height, 256);
+    assert_eq!(ggen.run(image(1)).await.unwrap().image.height, 256);
     let health = ggen.health().await.unwrap();
     assert_eq!(health.loaded.unwrap().family, "krea2");
     ggen.close().await;
@@ -621,7 +618,7 @@ async fn serve_starts_a_server_that_url_relays_to_and_close_ends_it() {
         .open()
         .await
         .unwrap();
-    assert_eq!(ggen.generate(image(1)).await.unwrap().image.height, 256);
+    assert_eq!(ggen.run(image(1)).await.unwrap().image.height, 256);
     ggen.close().await;
     server.close().await;
     server.wait().await.unwrap();
@@ -731,12 +728,12 @@ done
     .await
     .unwrap();
     code(ggen.health().await, Code::Internal);
-    code(ggen.generate(rain()).id("status").await, Code::Internal);
-    code(ggen.generate(rain()).id("status").await, Code::JobConflict);
-    code(ggen.generate(rain()).id("release").await, Code::Cancelled);
-    code(ggen.generate(rain()).id("status").await, Code::Internal);
-    code(ggen.generate(rain()).id("done").await, Code::Internal);
-    code(ggen.generate(rain()).id("done").await, Code::Internal);
+    code(ggen.run(rain()).id("status").await, Code::Internal);
+    code(ggen.run(rain()).id("status").await, Code::JobConflict);
+    code(ggen.run(rain()).id("release").await, Code::Cancelled);
+    code(ggen.run(rain()).id("status").await, Code::Internal);
+    code(ggen.run(rain()).id("done").await, Code::Internal);
+    code(ggen.run(rain()).id("done").await, Code::Internal);
     ggen.close().await;
 }
 
@@ -767,5 +764,5 @@ async fn an_unknown_kind_is_rejected() {
     let ggen = dirs.fake().open().await.unwrap();
     let mut raw = Raw::new("constructor");
     raw.inputs.insert("prompt".into(), json!("x"));
-    assert!(ggen.generate(raw).await.is_err());
+    assert!(ggen.run(raw).await.is_err());
 }

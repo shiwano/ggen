@@ -15,45 +15,45 @@ final class Usage
     /** @param Krea2ImageGenerateParams $params */
     public static function run(GGen $ggen, array $params): int
     {
-        $image = $ggen->generate('krea2/image.generate', ['prompt' => 'A teapot.', 'width' => 1280, 'height' => 720], $params);
+        $image = $ggen->run('krea2/image.generate', ['prompt' => 'A teapot.', 'width' => 1280, 'height' => 720], $params);
         $image['image']->save('teapot.png');
         $width = $image->get('image')->width;
         foreach ($image as $output) {
             echo $output->name;
         }
 
-        $speech = $ggen->generate(
+        $speech = $ggen->run(
             'qwen3_tts/audio.speech',
             inputs: ['prompt' => 'Hello.', 'audios' => ['voice.wav', new SplFileInfo('voice2.wav')]],
             formats: ['audio' => 'ogg'],
         );
         $rate = $speech['audio']->sampleRate;
-        $transcript = $ggen->generate('qwen3_asr/audio.transcribe', inputs: ['audios' => ['speech.wav']], params: ['language' => 'ja'])['transcript']->read();
+        $transcript = $ggen->run('qwen3_asr/audio.transcribe', inputs: ['audios' => ['speech.wav']], params: ['language' => 'ja'])['transcript']->read();
         foreach ($transcript->spans as $span) {
             echo $span->text, $span->end - $span->start;
         }
-        $beats = $ggen->generate('beat_this/audio.beats', inputs: ['audios' => ['music.wav']])['beats']->read();
+        $beats = $ggen->run('beat_this/audio.beats', inputs: ['audios' => ['music.wav']])['beats']->read();
         echo \count($beats->downbeats), $beats->beats[0] ?? 0.0;
-        $estimate = $ggen->generate('moge/image.geometry', inputs: ['images' => ['room.png']]);
+        $estimate = $ggen->run('moge/image.geometry', inputs: ['images' => ['room.png']]);
         echo $estimate['depth']->channels, $estimate['depth']->byteOrder, $estimate['intrinsics']->read()->matrix[0][0] ?? 0.0;
-        $vector = $ggen->generate('siglip2/image.embed', inputs: ['images' => ['room.png']])['embedding']->read()->vector;
+        $vector = $ggen->run('siglip2/image.embed', inputs: ['images' => ['room.png']])['embedding']->read()->vector;
         echo \count($vector);
-        $mask = $ggen->generate('sam/image.segment', inputs: ['images' => ['room.png']], params: [
+        $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],
         ]);
         $width = $mask['mask']->width;
 
         $steam = ['prompt' => 'Steam.', 'width' => 768, 'height' => 448];
-        $video = $ggen->generate('ltx2/video.generate', inputs: $steam, params: ['length' => 49]);
+        $video = $ggen->run('ltx2/video.generate', inputs: $steam, params: ['length' => 49]);
         $channels = $video['video']->audio?->channels;
-        $frames = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: ['images' => 'png']);
+        $frames = $ggen->run('ltx2/video.generate', inputs: $steam, formats: ['images' => 'png']);
         $frames['frames']->items[0]->save('frame.png');
-        $frame = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: ['image' => 'png', 'frame' => 3]);
+        $frame = $ggen->run('ltx2/video.generate', inputs: $steam, formats: ['image' => 'png', 'frame' => 3]);
         $frame['image']->save('frame.png');
-        $audio = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: ['audio' => 'ogg']);
+        $audio = $ggen->run('ltx2/video.generate', inputs: $steam, formats: ['audio' => 'ogg']);
         $rate += $audio['audio']->sampleRate;
-        $either = $ggen->generate('ltx2/video.generate', inputs: $steam, formats: getenv('FRAMES') !== false ? ['images' => 'png'] : ['video' => 'webm']);
+        $either = $ggen->run('ltx2/video.generate', inputs: $steam, formats: getenv('FRAMES') !== false ? ['images' => 'png'] : ['video' => 'webm']);
         if ($either->has('frames')) {
             $count = $either->get('frames')->count;
         }
@@ -61,7 +61,7 @@ final class Usage
             $count = $either['video']->count;
         }
 
-        $ref = $ggen->generate('minimax_h3:ref2va/video.generate', inputs: [
+        $ref = $ggen->run('minimax_h3:ref2va/video.generate', inputs: [
             'prompt' => 'A dance.',
             'width' => 768,
             'height' => 448,

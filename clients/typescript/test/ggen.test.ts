@@ -34,12 +34,12 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 
 test("outputs can be read, streamed and saved, and unsaved ones go at close", async () => {
   const ggen = await open();
-  const first = await ggen.generate("krea2/image.generate", {
+  const first = await ggen.run("krea2/image.generate", {
     inputs: image,
     params: { seed: 1 },
     id: "kept",
   });
-  const second = await ggen.generate("krea2/image.generate", {
+  const second = await ggen.run("krea2/image.generate", {
     inputs: image,
     params: { seed: 2 },
   });
@@ -51,7 +51,7 @@ test("outputs can be read, streamed and saved, and unsaved ones go at close", as
   await first.image.save(saved);
   assert.equal(first.image.file, saved);
   assert.deepEqual(await readFile(saved), Buffer.from(bytes));
-  const again = await ggen.generate("krea2/image.generate", {
+  const again = await ggen.run("krea2/image.generate", {
     inputs: image,
     params: { seed: 1 },
     id: "kept",
@@ -62,12 +62,12 @@ test("outputs can be read, streamed and saved, and unsaved ones go at close", as
   await again.image.save(moved);
   assert.equal(first.image.file, moved);
   assert.deepEqual(await first.image.bytes(), bytes);
-  const other = await ggen.generate("krea2/image.generate", { inputs: image, params: { seed: 3 } });
+  const other = await ggen.run("krea2/image.generate", { inputs: image, params: { seed: 3 } });
   const overwritten = join(out, "overwritten.png");
   await other.image.save(overwritten);
   await first.image.save(overwritten);
   assert.throws(() => other.image.file, /overwritten/);
-  const third = await ggen.generate("krea2/image.generate", { inputs: image, params: { seed: 4 } });
+  const third = await ggen.run("krea2/image.generate", { inputs: image, params: { seed: 4 } });
   const linked = join(out, "linked");
   await symlink(out, linked);
   await third.image.save(join(linked, "overwritten.png"));
@@ -83,12 +83,12 @@ test("jobs run concurrently and report status and progress", async (t) => {
   t.after(() => ggen.close());
   const seen: GGenProgress[] = [];
   const [a, b] = await Promise.all([
-    ggen.generate("krea2/image.generate", {
+    ggen.run("krea2/image.generate", {
       inputs: image,
       params: { steps: 40 },
       onProgress: (p) => seen.push(p),
     }),
-    ggen.generate("qwen3_tts/audio.speech", {
+    ggen.run("qwen3_tts/audio.speech", {
       inputs: {
         prompt: "Hello.",
         audios: [join(import.meta.dirname, "../../../tests/conformance/media/voice.wav")],
@@ -106,25 +106,25 @@ test("an aborted job rejects with the signal's reason", async (t) => {
   t.after(() => ggen.close());
   const controller = new AbortController();
   const reason = new Error("stop");
-  const job = ggen.generate("stable_audio/audio.generate", {
+  const job = ggen.run("stable_audio/audio.generate", {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
     signal: controller.signal,
     onProgress: (p) => p.fraction !== null && controller.abort(reason),
   });
   assert.equal(await rejection(job), reason);
-  const already = ggen.generate("krea2/image.generate", {
+  const already = ggen.run("krea2/image.generate", {
     inputs: image,
     signal: controller.signal,
   });
   assert.equal(await rejection(already), reason);
-  const after = await ggen.generate("krea2/image.generate", { inputs: image });
+  const after = await ggen.run("krea2/image.generate", { inputs: image });
   assert.ok(after.image);
 });
 
 test("close cancels running jobs", async () => {
   const ggen = await open();
-  const job = ggen.generate("stable_audio/audio.generate", {
+  const job = ggen.run("stable_audio/audio.generate", {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
   });
@@ -139,7 +139,7 @@ test("close cancels running jobs", async () => {
 test("a process that died rejects jobs with PROCESS_EXITED and its stderr", async (t) => {
   const ggen = await open();
   t.after(() => ggen.close());
-  const job = ggen.generate("stable_audio/audio.generate", {
+  const job = ggen.run("stable_audio/audio.generate", {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
   });
@@ -148,7 +148,7 @@ test("a process that died rejects jobs with PROCESS_EXITED and its stderr", asyn
   process.kill(ggen.pid!, "SIGKILL");
   for (const error of [
     await failed,
-    await rejection(ggen.generate("krea2/image.generate", { inputs: image })),
+    await rejection(ggen.run("krea2/image.generate", { inputs: image })),
   ]) {
     assert.ok(error instanceof GGenError);
     assert.equal(error.code, "PROCESS_EXITED");
@@ -159,13 +159,13 @@ test("a process that died rejects jobs with PROCESS_EXITED and its stderr", asyn
 test("a job ID resubmitted while running is a conflict", async (t) => {
   const ggen = await open();
   t.after(() => ggen.close());
-  const first = ggen.generate("krea2/image.generate", {
+  const first = ggen.run("krea2/image.generate", {
     inputs: image,
     params: { steps: 10 },
     id: "same",
   });
   const controller = new AbortController();
-  const second = ggen.generate("krea2/image.generate", {
+  const second = ggen.run("krea2/image.generate", {
     inputs: image,
     id: "same",
     signal: controller.signal,
@@ -180,18 +180,18 @@ test("a job ID that is not a well-formed string is refused before sending", asyn
   const ggen = await open();
   t.after(() => ggen.close());
   for (const id of [1 as unknown as string, "\ud800"]) {
-    const error = await rejection(ggen.generate("krea2/image.generate", { inputs: image, id }));
+    const error = await rejection(ggen.run("krea2/image.generate", { inputs: image, id }));
     assert.equal((error as GGenError).code, "INPUT_INVALID");
     assert.equal((error as GGenError).field, "id");
   }
-  assert.ok((await ggen.generate("krea2/image.generate", { inputs: image })).image);
+  assert.ok((await ggen.run("krea2/image.generate", { inputs: image })).image);
 });
 
 test("a progress handler that throws fails only its own job", async (t) => {
   const ggen = await open();
   t.after(() => ggen.close());
   const thrown = new Error("handler");
-  const job = ggen.generate("stable_audio/audio.generate", {
+  const job = ggen.run("stable_audio/audio.generate", {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
     onProgress: (p) => {
@@ -200,7 +200,7 @@ test("a progress handler that throws fails only its own job", async (t) => {
   });
   assert.equal(await rejection(job), thrown);
   const rejected = new Error("async handler");
-  const asynchronous = ggen.generate("stable_audio/audio.generate", {
+  const asynchronous = ggen.run("stable_audio/audio.generate", {
     inputs: { prompt: "Rain." },
     params: { steps: 1000 },
     onProgress: async (p) => {
@@ -209,7 +209,7 @@ test("a progress handler that throws fails only its own job", async (t) => {
   });
   assert.equal(await rejection(asynchronous), rejected);
   const late = new Error("late handler");
-  const slow = ggen.generate("krea2/image.generate", {
+  const slow = ggen.run("krea2/image.generate", {
     inputs: image,
     onProgress: async (p) => {
       if (p.status !== "running") return;
@@ -218,17 +218,17 @@ test("a progress handler that throws fails only its own job", async (t) => {
     },
   });
   assert.equal(await rejection(slow), late);
-  assert.ok((await ggen.generate("krea2/image.generate", { inputs: image })).image);
+  assert.ok((await ggen.run("krea2/image.generate", { inputs: image })).image);
 });
 
 test("a request over the session's line limit is refused before sending", async (t) => {
   const ggen = await open();
   t.after(() => ggen.close());
   const error = await rejection(
-    ggen.generate("krea2/image.generate", { inputs: { ...image, prompt: "a".repeat(17 << 20) } }),
+    ggen.run("krea2/image.generate", { inputs: { ...image, prompt: "a".repeat(17 << 20) } }),
   );
   assert.equal((error as GGenError).code, "PAYLOAD_TOO_LARGE");
-  assert.ok((await ggen.generate("krea2/image.generate", { inputs: image })).image);
+  assert.ok((await ggen.run("krea2/image.generate", { inputs: image })).image);
 });
 
 test("a video format chosen at run time gives either shape", async (t) => {
@@ -237,7 +237,7 @@ test("a video format chosen at run time gives either shape", async (t) => {
   const choices = [{ video: "webm" }, { images: "png" }] as const;
   const formats: { video: "webm" } | { images: "png" } =
     choices[Number(process.env.GGEN_TEST_FRAMES ?? 1)]!;
-  const result = await ggen.generate("ltx2/video.generate", {
+  const result = await ggen.run("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },
     formats,
@@ -245,7 +245,7 @@ test("a video format chosen at run time gives either shape", async (t) => {
   // @ts-expect-error either shape may lack `video`
   void result.video;
   assert.ok("frames" in result && result.frames.items.length === 9);
-  const frame = await ggen.generate("ltx2/video.generate", {
+  const frame = await ggen.run("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },
     formats: { image: "png", frame: 3 },
@@ -258,13 +258,13 @@ test("a video format chosen at run time gives either shape", async (t) => {
   const all: { images: "png" } = one;
   void all;
   const unnamed = () =>
-    ggen.generate("ltx2/video.generate", {
+    ggen.run("ltx2/video.generate", {
       inputs: { prompt: "Steam.", width: 64, height: 64 },
       // @ts-expect-error one frame of a video names its frame
       formats: { image: "png" },
     });
   void unnamed;
-  const audio = await ggen.generate("ltx2/video.generate", {
+  const audio = await ggen.run("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },
     formats: { audio: "wav" },
@@ -272,7 +272,7 @@ test("a video format chosen at run time gives either shape", async (t) => {
   // @ts-expect-error the audio alone has no `video`
   void audio.video;
   assert.equal(audio.audio.mediaType, "audio/wav");
-  const omitted = await ggen.generate("ltx2/video.generate", {
+  const omitted = await ggen.run("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },
   });
@@ -301,7 +301,7 @@ test("download false fetches no weights", async (t) => {
     download: false,
   });
   t.after(() => ggen.close());
-  const error = await rejection(ggen.generate("krea2/image.generate", { inputs: image }));
+  const error = await rejection(ggen.run("krea2/image.generate", { inputs: image }));
   assert.equal((error as GGenError).code, "MODEL_UNAVAILABLE");
 });
 
@@ -334,7 +334,7 @@ test("health reports the device and the loaded model, and rejects once closed", 
   assert.equal(idle.device, 0);
   assert.ok(idle.devices.some((device) => device.index === idle.device));
   assert.equal(idle.loaded, null);
-  await ggen.generate("krea2/image.generate", { inputs: image });
+  await ggen.run("krea2/image.generate", { inputs: image });
   assert.equal((await ggen.health()).loaded?.family, "krea2");
   await ggen.close();
   const error = await rejection(ggen.health());
@@ -384,7 +384,7 @@ test("url relays jobs to a server with the API key", async () => {
     const url = `http://127.0.0.1:${await port(server)}`;
     const ggen = await GGen.open({ binaryDir: bin, url, apiKey: "secret", download: false });
     try {
-      const { image: output } = await ggen.generate("krea2/image.generate", { inputs: image });
+      const { image: output } = await ggen.run("krea2/image.generate", { inputs: image });
       assert.equal(output.height, 256);
       assert.equal((await ggen.health()).loaded?.family, "krea2");
     } finally {
@@ -443,7 +443,7 @@ test("serve starts a server that url relays to, and close ends it", async () => 
     assert.equal(server.url, `http://127.0.0.1:${server.port}`);
     const ggen = await GGen.open({ binaryDir: bin, url: server.url, apiKey: "secret" });
     try {
-      const { image: output } = await ggen.generate("krea2/image.generate", { inputs: image });
+      const { image: output } = await ggen.run("krea2/image.generate", { inputs: image });
       assert.equal(output.height, 256);
     } finally {
       await ggen.close();
@@ -512,7 +512,7 @@ test("an idle session does not keep the caller's process alive", async () => {
   const program = `
     import { GGen } from ${JSON.stringify(entry)};
     const ggen = await GGen.open(${JSON.stringify({ binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake" })});
-    const { image } = await ggen.generate("krea2/image.generate", { inputs: ${JSON.stringify(image)} });
+    const { image } = await ggen.run("krea2/image.generate", { inputs: ${JSON.stringify(image)} });
     console.log(image.width);
   `;
   const child = spawn(process.execPath, ["--input-type=module", "-e", program], {
@@ -531,7 +531,7 @@ test("a kind named like an Object property is an ordinary unknown kind", async (
   const ggen = await open();
   t.after(() => ggen.close());
   const error = await rejection(
-    ggen.generate("constructor" as "krea2/image.generate", { inputs: image }),
+    ggen.run("constructor" as "krea2/image.generate", { inputs: image }),
   );
   assert.ok(error instanceof GGenError);
   assert.notEqual(error.code, undefined);

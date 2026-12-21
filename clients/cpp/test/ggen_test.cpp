@@ -25,11 +25,11 @@ namespace {
 
 json image() { return {{"prompt", "A white ceramic teapot."}, {"width", 256}, {"height", 256}}; }
 
-ggen::GenerateOptions image_options(int seed) { return {.inputs = image(), .params = {{"seed", seed}}}; }
+ggen::RunOptions image_options(int seed) { return {.inputs = image(), .params = {{"seed", seed}}}; }
 
-ggen::GenerateOptions rain() { return {.inputs = {{"prompt", "Rain."}}, .params = {{"steps", 1000}}}; }
+ggen::RunOptions rain() { return {.inputs = {{"prompt", "Rain."}}, .params = {{"steps", 1000}}}; }
 
-ggen::GenerateOptions speech() {
+ggen::RunOptions speech() {
   return {.inputs = {{"prompt", "Hello."}, {"audios", {ggen::detail::to_utf8(support::media("voice.wav"))}}}};
 }
 
@@ -39,7 +39,7 @@ ggen::Result wait_until_ended(ggen::GGen& g, const std::string& id) {
     try {
       auto options = rain();
       options.id = id;
-      return g.generate("stable_audio/audio.generate", options);
+      return g.run("stable_audio/audio.generate", options);
     } catch (const ggen::GGenError& e) {
       if (e.code() != "JOB_CONFLICT") throw;
       std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -66,8 +66,8 @@ TEST("outputs can be read, streamed and saved, and unsaved ones go at close", "s
   auto g = ggen::GGen::open(fake.options());
   auto kept = image_options(1);
   kept.id = "kept";
-  auto first = g.generate("krea2/image.generate", kept);
-  auto second = g.generate("krea2/image.generate", image_options(2));
+  auto first = g.run("krea2/image.generate", kept);
+  auto second = g.run("krea2/image.generate", image_options(2));
   auto bytes = first.at("image").bytes();
   CHECK_EQ(static_cast<std::int64_t>(bytes.size()), first.at("image").size);
   auto stream = first.at("image").open();
@@ -77,14 +77,14 @@ TEST("outputs can be read, streamed and saved, and unsaved ones go at close", "s
   auto saved = fake.out() / "nested" / "teapot.png";
   CHECK_EQ(first.at("image").save(saved), saved);
   CHECK_EQ(first.at("image").file(), saved);
-  auto again = g.generate("krea2/image.generate", kept);
+  auto again = g.run("krea2/image.generate", kept);
   CHECK_EQ(again.at("image").file(), saved);
   CHECK(again.at("image").bytes() == bytes);
   auto moved = fake.out() / "moved.png";
   again.at("image").save(moved);
   CHECK_EQ(first.at("image").file(), moved);
 
-  auto other = g.generate("krea2/image.generate", image_options(3));
+  auto other = g.run("krea2/image.generate", image_options(3));
   auto overwritten = fake.out() / "overwritten.png";
   other.at("image").save(overwritten);
   first.at("image").save(overwritten);
@@ -123,9 +123,8 @@ TEST("jobs run from several threads", "server") {
   auto g = ggen::GGen::open(fake.options());
   std::vector<std::future<int>> widths;
   for (int i = 0; i < 3; ++i) {
-    widths.push_back(std::async(std::launch::async, [&g, i] {
-      return *g.generate("krea2/image.generate", image_options(i)).at("image").width;
-    }));
+    widths.push_back(std::async(
+        std::launch::async, [&g, i] { return *g.run("krea2/image.generate", image_options(i)).at("image").width; }));
   }
   for (auto& width : widths) CHECK_EQ(width.get(), 256);
 }
@@ -140,7 +139,7 @@ TEST("a stop request or cancel cancels the job", "server") {
   dropped.on_progress = [&](const ggen::Progress& p) {
     if (p.fraction) stop.request_stop();
   };
-  auto error = error_of([&] { g.generate("stable_audio/audio.generate", dropped); });
+  auto error = error_of([&] { g.run("stable_audio/audio.generate", dropped); });
   CHECK_EQ(error.code(), std::string("CANCELLED"));
   CHECK_EQ(error_of([&] { wait_until_ended(g, "dropped"); }).code(), std::string("CANCELLED"));
 
@@ -154,13 +153,13 @@ TEST("a stop request or cancel cancels the job", "server") {
   stopped.request_stop();
   auto early = rain();
   early.stop_token = stopped.get_token();
-  CHECK_EQ(error_of([&] { g.generate("stable_audio/audio.generate", early); }).code(), std::string("CANCELLED"));
+  CHECK_EQ(error_of([&] { g.run("stable_audio/audio.generate", early); }).code(), std::string("CANCELLED"));
   auto finished = image_options(1);
   finished.id = "finished";
-  g.generate("krea2/image.generate", finished);
+  g.run("krea2/image.generate", finished);
   finished.stop_token = stopped.get_token();
-  CHECK_EQ(error_of([&] { g.generate("krea2/image.generate", finished); }).code(), std::string("CANCELLED"));
-  CHECK(g.generate("krea2/image.generate", image_options(1)).contains("image"));
+  CHECK_EQ(error_of([&] { g.run("krea2/image.generate", finished); }).code(), std::string("CANCELLED"));
+  CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
 }
 
 TEST("close cancels running jobs", "server") {
@@ -173,8 +172,7 @@ TEST("close cancels running jobs", "server") {
   CHECK(g.closed());
   CHECK(g.exited());
   g.close();
-  CHECK_EQ(error_of([&] { g.generate("krea2/image.generate", image_options(1)); }).code(),
-           std::string("PROCESS_EXITED"));
+  CHECK_EQ(error_of([&] { g.run("krea2/image.generate", image_options(1)); }).code(), std::string("PROCESS_EXITED"));
 }
 
 #ifndef _WIN32
@@ -188,7 +186,7 @@ TEST("a process that died fails jobs with PROCESS_EXITED and its stderr", "serve
   auto running = error_of([&] { job.result(); });
   CHECK(g.exited());
   CHECK(!g.closed());
-  auto after = error_of([&] { g.generate("krea2/image.generate", image_options(1)); });
+  auto after = error_of([&] { g.run("krea2/image.generate", image_options(1)); });
   for (const auto& e : {running, after}) {
     CHECK_EQ(e.code(), std::string("PROCESS_EXITED"));
     CHECK(std::string(e.what()).find("with SIGKILL") != std::string::npos);
@@ -228,7 +226,7 @@ TEST("a progress callback that throws fails only its own job", "server") {
   auto job = g.submit("stable_audio/audio.generate", thrown);
   CHECK_THROWS(std::invalid_argument, raised, job.result());
   CHECK_EQ(std::string(raised.what()), std::string("callback"));
-  CHECK(g.generate("krea2/image.generate", image_options(1)).contains("image"));
+  CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
   CHECK_EQ(error_of([&] { wait_until_ended(g, "thrown"); }).code(), std::string("CANCELLED"));
 }
 
@@ -239,7 +237,7 @@ TEST("waiting or closing in a callback is refused and leaves the session open", 
     auto options = image_options(1);
     options.on_progress = [&](const ggen::Progress& p) {
       if (p.status != "running") return;
-      if (which == 0) g.generate("krea2/image.generate", image_options(2));
+      if (which == 0) g.run("krea2/image.generate", image_options(2));
       if (which == 1) g.health();
       if (which == 2) g.close();
     };
@@ -247,7 +245,7 @@ TEST("waiting or closing in a callback is refused and leaves the session open", 
     CHECK_THROWS(std::logic_error, refused, job.result());
     CHECK(!g.closed());
   }
-  CHECK(g.generate("krea2/image.generate", image_options(1)).contains("image"));
+  CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
 }
 
 TEST("a request over the session's line limit is refused before sending", "server") {
@@ -255,8 +253,8 @@ TEST("a request over the session's line limit is refused before sending", "serve
   auto g = ggen::GGen::open(fake.options());
   auto options = image_options(1);
   options.inputs["prompt"] = std::string(17 << 20, 'a');
-  CHECK_EQ(error_of([&] { g.generate("krea2/image.generate", options); }).code(), std::string("PAYLOAD_TOO_LARGE"));
-  CHECK(g.generate("krea2/image.generate", image_options(1)).contains("image"));
+  CHECK_EQ(error_of([&] { g.run("krea2/image.generate", options); }).code(), std::string("PAYLOAD_TOO_LARGE"));
+  CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
 }
 
 TEST("a request nested beyond what the session parses fails", "server") {
@@ -267,33 +265,33 @@ TEST("a request nested beyond what the session parses fails", "server") {
     for (int i = 0; i < depth - 3; ++i) inner = json::array({inner});
     auto options = image_options(1);
     options.inputs["x"] = inner;
-    CHECK_EQ(error_of([&] { g.generate("krea2/image.generate", options); }).code(), std::string("INPUT_INVALID"));
+    CHECK_EQ(error_of([&] { g.run("krea2/image.generate", options); }).code(), std::string("INPUT_INVALID"));
   }
-  CHECK(g.generate("krea2/image.generate", image_options(1)).contains("image"));
+  CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
 }
 
 TEST("the formats of a video choose its outputs", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
-  ggen::GenerateOptions options{.inputs = {{"prompt", "Steam."}, {"width", 64}, {"height", 64}},
-                                .params = {{"length", 9}},
-                                .formats = {{"images", "png"}}};
-  auto frames = g.generate("ltx2/video.generate", options);
+  ggen::RunOptions options{.inputs = {{"prompt", "Steam."}, {"width", 64}, {"height", 64}},
+                           .params = {{"length", 9}},
+                           .formats = {{"images", "png"}}};
+  auto frames = g.run("ltx2/video.generate", options);
   CHECK(!frames.contains("video"));
   CHECK_EQ(frames.at("frames").items.size(), std::size_t{9});
   CHECK_EQ(frames.at("frames").items[0].name, std::string("frames/0"));
   CHECK(frames.at("frames").items[8].bytes().size() > 0);
   CHECK_THROWS(std::logic_error, no_file, frames.at("frames").file());
   options.formats = {{"image", "png"}, {"frame", 3}};
-  auto frame = g.generate("ltx2/video.generate", options);
+  auto frame = g.run("ltx2/video.generate", options);
   CHECK(!frame.contains("frames"));
   CHECK_EQ(frame.at("image").media_type, std::string("image/png"));
   options.formats = {{"audio", "wav"}};
-  auto audio = g.generate("ltx2/video.generate", options);
+  auto audio = g.run("ltx2/video.generate", options);
   CHECK(!audio.contains("video"));
   CHECK_EQ(audio.at("audio").media_type, std::string("audio/wav"));
   options.formats = nullptr;
-  auto video = g.generate("ltx2/video.generate", options);
+  auto video = g.run("ltx2/video.generate", options);
   CHECK_EQ(video.at("video").media_type, std::string("video/webm"));
   CHECK(!video.contains("frames"));
   CHECK(video.find("frames") == nullptr);
@@ -303,7 +301,7 @@ TEST("the formats of a video choose its outputs", "server") {
 TEST("the request of a result has the upload of each media input", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
-  auto result = g.generate("qwen3_tts/audio.speech", speech());
+  auto result = g.run("qwen3_tts/audio.speech", speech());
   auto audios = result.request().at("inputs").at("audios");
   CHECK_EQ(audios.size(), std::size_t{1});
   CHECK(audios[0].at("upload").get<std::string>().starts_with("sha256:"));
@@ -315,8 +313,7 @@ TEST("download false fetches no weights", "server") {
   auto options = fake.options();
   options.download = false;
   auto g = ggen::GGen::open(options);
-  CHECK_EQ(error_of([&] { g.generate("krea2/image.generate", image_options(1)); }).code(),
-           std::string("MODEL_UNAVAILABLE"));
+  CHECK_EQ(error_of([&] { g.run("krea2/image.generate", image_options(1)); }).code(), std::string("MODEL_UNAVAILABLE"));
 }
 
 TEST("device selects the index of a device of the backend", "server") {
@@ -381,7 +378,7 @@ TEST("health reports the device and the loaded model, and fails once closed", "s
   CHECK_EQ(idle.at("device").get<int>(), 0);
   CHECK(!idle.contains("loaded") || idle["loaded"].is_null());
   CHECK_EQ(g.backend(), std::string("cpu"));
-  g.generate("krea2/image.generate", image_options(1));
+  g.run("krea2/image.generate", image_options(1));
   CHECK_EQ(g.health().at("loaded").at("family").get<std::string>(), std::string("krea2"));
   g.close();
   error_of([&] { g.health(); });
@@ -459,7 +456,7 @@ TEST("a save across file systems that fails keeps the output", "server", "posix"
   if (!fs::is_directory(shm)) SKIP("no /dev/shm");
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
-  auto result = g.generate("krea2/image.generate", image_options(1));
+  auto result = g.run("krea2/image.generate", image_options(1));
   auto source = result.at("image").file();
   auto shm_id = ggen::detail::file_identity(shm);
   auto source_id = ggen::detail::file_identity(source);
@@ -492,7 +489,7 @@ TEST("a session replaced by move in its own callback ends", "server", "posix") {
   };
   auto job = g.submit("krea2/image.generate", options);
   CHECK_THROWS(ggen::GGenError, ended, job.result());
-  CHECK(g.generate("krea2/image.generate", image_options(2)).contains("image"));
+  CHECK(g.run("krea2/image.generate", image_options(2)).contains("image"));
   bool gone = false;
   for (int i = 0; i < 500 && !gone; ++i) {
     gone = ::kill(old_pid, 0) != 0;
@@ -541,7 +538,7 @@ TEST("url relays jobs to a server with the API key", "server") {
     options.api_key = "secret";
     options.download = false;
     auto g = ggen::GGen::open(options);
-    CHECK_EQ(*g.generate("krea2/image.generate", image_options(1)).at("image").height, 256);
+    CHECK_EQ(*g.run("krea2/image.generate", image_options(1)).at("image").height, 256);
     CHECK_EQ(g.health().at("loaded").at("family").get<std::string>(), std::string("krea2"));
   }
   ggen::Options wrong;
@@ -571,7 +568,7 @@ TEST("serve starts a server that url relays to, and close ends it", "server") {
     relay.api_key = "secret";
     relay.download = false;
     auto g = ggen::GGen::open(relay);
-    CHECK_EQ(*g.generate("krea2/image.generate", image_options(1)).at("image").height, 256);
+    CHECK_EQ(*g.run("krea2/image.generate", image_options(1)).at("image").height, 256);
   }
   server.close();
   server.wait();
@@ -731,7 +728,7 @@ done
     return options;
   };
   auto run = [&](const std::string& id) {
-    return error_of([&] { g.generate("stable_audio/audio.generate", with_id(id)); }).code();
+    return error_of([&] { g.run("stable_audio/audio.generate", with_id(id)); }).code();
   };
   auto job = g.submit("stable_audio/audio.generate", with_id("status"));
   CHECK_EQ(error_of([&] { job.result(); }).code(), std::string("INTERNAL"));
@@ -747,13 +744,13 @@ done
 TEST("an unknown kind is rejected", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
-  CHECK(!error_of([&] { g.generate("constructor", image_options(1)); }).code().empty());
+  CHECK(!error_of([&] { g.run("constructor", image_options(1)); }).code().empty());
 }
 
 TEST("a save that fails leaves the target alone", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
-  auto result = g.generate("krea2/image.generate", image_options(1));
+  auto result = g.run("krea2/image.generate", image_options(1));
   g.close();
   auto target = fake.out() / "teapot.png";
   support::write_file(target, "kept");
@@ -769,9 +766,9 @@ TEST("an output saved over by another session has no path", "server") {
   auto first = ggen::GGen::open(fake.options());
   auto second = ggen::GGen::open(fake.options());
   auto target = fake.out() / "teapot.png";
-  auto a = first.generate("krea2/image.generate", image_options(1));
+  auto a = first.run("krea2/image.generate", image_options(1));
   a.at("image").save(target);
-  auto b = second.generate("krea2/image.generate", image_options(2));
+  auto b = second.run("krea2/image.generate", image_options(2));
   b.at("image").save(target);
   CHECK_THROWS(fs::filesystem_error, gone, a.at("image").file());
   CHECK_EQ(b.at("image").file(), target);
@@ -781,9 +778,9 @@ TEST("a moved-from session is empty and the moved-to one runs", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
   auto moved = std::move(g);
-  CHECK(moved.generate("krea2/image.generate", image_options(1)).contains("image"));
+  CHECK(moved.run("krea2/image.generate", image_options(1)).contains("image"));
   g = std::move(moved);
-  CHECK(g.generate("krea2/image.generate", image_options(1)).contains("image"));
+  CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
 }
 
 #ifndef _WIN32
@@ -793,7 +790,7 @@ TEST("closed sessions leave no pipes open", "server") {
   auto before = open_descriptors();
   for (int i = 0; i < 3; ++i) {
     auto g = ggen::GGen::open(fake.options());
-    g.generate("krea2/image.generate", image_options(i));
+    g.run("krea2/image.generate", image_options(i));
     g.close();
   }
   CHECK_EQ(open_descriptors(), before);

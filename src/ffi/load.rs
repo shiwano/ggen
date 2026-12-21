@@ -6,12 +6,12 @@ use std::{collections::HashMap, path::PathBuf};
 type Paths = HashMap<String, PathBuf>;
 
 impl Session for image::Session {
-    fn generate(
+    fn run(
         &mut self,
         request: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        self.generate(request, progress)
+        self.run(request, progress)
     }
 }
 

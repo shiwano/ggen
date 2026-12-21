@@ -412,7 +412,7 @@ fn fill(template: &str, values: &[(&str, &str)]) -> Result<String, Error> {
     }
 }
 
-pub(super) fn generate(
+pub(super) fn run(
     dgl: &mut Dgl,
     loaders: &Loaders,
     cache: &mut ReferenceCache,

@@ -47,8 +47,8 @@ def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close(
 ) -> None:
     out = dirs["out"]
     g = ggen.open(**options)
-    first = g.generate("krea2/image.generate", inputs=IMAGE, params={"seed": 1}, id="kept")
-    second = g.generate("krea2/image.generate", inputs=IMAGE, params={"seed": 2})
+    first = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 1}, id="kept")
+    second = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 2})
     data = first.image.read()
     assert len(data) == first.image.size
     with first.image.open() as f:
@@ -58,19 +58,19 @@ def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close(
     assert first.image.file == saved
     with open(saved, "rb") as f:
         assert f.read() == data
-    again = g.generate("krea2/image.generate", inputs=IMAGE, params={"seed": 1}, id="kept")
+    again = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 1}, id="kept")
     assert again.image.file == saved
     assert again.image.read() == data
     moved = os.path.join(out, "moved.png")
     again.image.save(moved)
     assert first.image.file == moved
-    other = g.generate("krea2/image.generate", inputs=IMAGE, params={"seed": 3})
+    other = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 3})
     overwritten = os.path.join(out, "overwritten.png")
     other.image.save(overwritten)
     first.image.save(overwritten)
     with pytest.raises(OSError, match="overwritten"):
         _ = other.image.file
-    third = g.generate("krea2/image.generate", inputs=IMAGE, params={"seed": 4})
+    third = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 4})
     linked = os.path.join(out, "linked")
     os.symlink(out, linked)
     third.image.save(os.path.join(linked, "overwritten.png"))
@@ -96,9 +96,7 @@ def test_jobs_run_concurrently_and_report_status_and_progress(g: ggen.GGen) -> N
 
 def test_generate_from_threads(g: ggen.GGen) -> None:
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
-        results = list(
-            pool.map(lambda i: g.generate("krea2/image.generate", inputs=IMAGE, params={"seed": i}), range(3))
-        )
+        results = list(pool.map(lambda i: g.run("krea2/image.generate", inputs=IMAGE, params={"seed": i}), range(3)))
     assert [r.image.width for r in results] == [256] * 3
 
 
@@ -113,7 +111,7 @@ def test_a_cancelled_job_raises_cancelled_error(g: ggen.GGen) -> None:
     with pytest.raises(concurrent.futures.CancelledError):
         job.result()
     job.cancel()
-    assert g.generate("krea2/image.generate", inputs=IMAGE).image
+    assert g.run("krea2/image.generate", inputs=IMAGE).image
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGUSR1")
@@ -129,7 +127,7 @@ def test_a_job_cancelled_from_a_signal_handler(g: ggen.GGen) -> None:
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGINT")
-def test_an_interrupt_while_generating_cancels_the_job(g: ggen.GGen) -> None:
+def test_an_interrupt_while_running_cancels_the_job(g: ggen.GGen) -> None:
     running = threading.Event()
 
     def on_progress(p: ggen.Progress) -> None:
@@ -142,7 +140,7 @@ def test_an_interrupt_while_generating_cancels_the_job(g: ggen.GGen) -> None:
 
     threading.Thread(target=interrupt).start()
     with pytest.raises(KeyboardInterrupt):
-        g.generate(
+        g.run(
             "stable_audio/audio.generate",
             inputs=RAIN,
             params={"steps": 1000},
@@ -152,7 +150,7 @@ def test_an_interrupt_while_generating_cancels_the_job(g: ggen.GGen) -> None:
     deadline = time.monotonic() + 10
     while True:
         try:
-            g.generate("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, id="interrupted")
+            g.run("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, id="interrupted")
         except ggen.GGenError as e:
             assert e.code == "JOB_CONFLICT" and time.monotonic() < deadline
             time.sleep(0.05)
@@ -185,7 +183,7 @@ def test_a_process_that_died_fails_jobs_with_process_exited_and_its_stderr(g: gg
     with pytest.raises(ggen.GGenError) as running:
         job.result()
     with pytest.raises(ggen.GGenError) as after:
-        g.generate("krea2/image.generate", inputs=IMAGE)
+        g.run("krea2/image.generate", inputs=IMAGE)
     for error in (running.value, after.value):
         assert error.code == "PROCESS_EXITED"
         assert isinstance(error.stderr, str)
@@ -207,31 +205,31 @@ def test_a_job_id_that_is_not_a_utf8_str_is_refused_before_sending(g: ggen.GGen)
 
 
 def test_a_result_is_the_class_of_its_kind_and_formats(g: ggen.GGen) -> None:
-    assert type(g.generate("krea2/image.generate", inputs=IMAGE)) is ggen.Krea2ImageGenerateResult
+    assert type(g.run("krea2/image.generate", inputs=IMAGE)) is ggen.Krea2ImageGenerateResult
     video: ggen.Ltx2VideoGenerateInputs = {"prompt": "Steam.", "width": 64, "height": 64}
-    frames = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"images": "png"})
+    frames = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"images": "png"})
     assert type(frames) is ggen.Ltx2VideoGenerateFramesResult
     assert sorted(frames) == ["frames"]
     assert len(frames.frames) == 9
-    frame = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"image": "png", "frame": 3})
+    frame = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"image": "png", "frame": 3})
     assert type(frame) is ggen.Ltx2VideoGenerateFrameResult
     assert sorted(frame) == ["image"]
     assert frame.image.media_type == "image/png"
-    audio = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"audio": "wav"})
+    audio = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"audio": "wav"})
     assert type(audio) is ggen.Ltx2VideoGenerateAudioResult
     assert sorted(audio) == ["audio"]
     assert audio.audio.media_type == "audio/wav"
-    omitted = g.generate("ltx2/video.generate", inputs=video, params={"length": 9})
+    omitted = g.run("ltx2/video.generate", inputs=video, params={"length": 9})
     assert type(omitted) is ggen.Ltx2VideoGenerateResult
     assert sorted(omitted) == ["video"]
     chosen: ggen.VideoFormats | ggen.VideoFramesFormats = {"video": "webm"}
-    either = g.generate("ltx2/video.generate", inputs=video, params={"length": 9}, formats=chosen)
+    either = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats=chosen)
     assert isinstance(either, ggen.Ltx2VideoGenerateResult)
     assert either.video.count == 9
 
 
 def test_text_is_sent_and_read_as_utf8(g: ggen.GGen) -> None:
-    result = g.generate("krea2/image.generate", inputs={"prompt": "白いティーポット", "width": 256, "height": 256})
+    result = g.run("krea2/image.generate", inputs={"prompt": "白いティーポット", "width": 256, "height": 256})
     assert result.request["inputs"]["prompt"] == "白いティーポット"
 
 
@@ -241,13 +239,13 @@ def test_waiting_in_a_progress_callback_is_refused_before_submitting(g: ggen.GGe
     def on_progress(p: ggen.Progress) -> None:
         if p.status == "running" and not nested:
             try:
-                g.generate("krea2/image.generate", inputs=IMAGE, id="nested")
+                g.run("krea2/image.generate", inputs=IMAGE, id="nested")
             except RuntimeError as e:
                 nested.append(e)
 
-    g.generate("krea2/image.generate", inputs=IMAGE, on_progress=on_progress)
+    g.run("krea2/image.generate", inputs=IMAGE, on_progress=on_progress)
     assert len(nested) == 1
-    assert g.generate("krea2/image.generate", inputs=IMAGE, id="nested").image
+    assert g.run("krea2/image.generate", inputs=IMAGE, id="nested").image
 
 
 def test_a_progress_callback_that_raises_fails_only_its_own_job(g: ggen.GGen) -> None:
@@ -269,7 +267,7 @@ def test_a_progress_callback_that_raises_fails_only_its_own_job(g: ggen.GGen) ->
     waiting = g.submit("krea2/image.generate", inputs=IMAGE, on_progress=wait)
     with pytest.raises(RuntimeError):
         waiting.result()
-    assert g.generate("krea2/image.generate", inputs=IMAGE).image
+    assert g.run("krea2/image.generate", inputs=IMAGE).image
 
 
 def test_close_in_a_progress_callback_is_refused_and_leaves_the_session_open(g: ggen.GGen) -> None:
@@ -281,29 +279,29 @@ def test_close_in_a_progress_callback_is_refused_and_leaves_the_session_open(g: 
     with pytest.raises(RuntimeError):
         job.result()
     assert not g.closed
-    assert g.generate("krea2/image.generate", inputs=IMAGE).image
+    assert g.run("krea2/image.generate", inputs=IMAGE).image
 
 
 def test_a_request_over_the_session_line_limit_is_refused_before_sending(g: ggen.GGen) -> None:
     with pytest.raises(ggen.GGenError) as raised:
-        g.generate("krea2/image.generate", inputs={"prompt": "a" * (17 << 20), "width": 256, "height": 256})
+        g.run("krea2/image.generate", inputs={"prompt": "a" * (17 << 20), "width": 256, "height": 256})
     assert raised.value.code == "PAYLOAD_TOO_LARGE"
-    assert g.generate("krea2/image.generate", inputs=IMAGE).image
+    assert g.run("krea2/image.generate", inputs=IMAGE).image
 
 
 def test_media_inputs_take_paths_and_frames(g: ggen.GGen) -> None:
     voice = pathlib.Path(support.MEDIA) / "voice.wav"
-    result = g.generate("qwen3_tts/audio.speech", inputs={"prompt": "Hello.", "audios": [voice]})
+    result = g.run("qwen3_tts/audio.speech", inputs={"prompt": "Hello.", "audios": [voice]})
     assert result.audio.channels == 1
     assert result.request["kind"] == "qwen3_tts/audio.speech"
     assert result.request["inputs"]["audios"][0]["upload"].startswith("sha256:")
-    frames = g.generate(
+    frames = g.run(
         "ltx2/video.generate",
         inputs={"prompt": "Steam.", "width": 64, "height": 64},
         params={"length": 9},
         formats={"images": "png"},
     )
-    upscaled = g.generate(
+    upscaled = g.run(
         "seedvr2/video.upscale",
         inputs={"videos": [{"frames": [frame.file for frame in frames.frames], "fps": 24}]},
     )
@@ -313,7 +311,7 @@ def test_media_inputs_take_paths_and_frames(g: ggen.GGen) -> None:
 def test_download_false_fetches_no_weights(options: dict[str, Any]) -> None:
     with ggen.open(**options, download=False) as g:
         with pytest.raises(ggen.GGenError) as raised:
-            g.generate("krea2/image.generate", inputs=IMAGE)
+            g.run("krea2/image.generate", inputs=IMAGE)
         assert raised.value.code == "MODEL_UNAVAILABLE"
 
 
@@ -368,7 +366,7 @@ def test_health_reports_the_device_and_the_loaded_model_and_fails_once_closed(op
     g = ggen.open(**options)
     idle = g.health()
     assert (idle["backend"], idle["device"], idle.get("loaded"), g.backend) == ("cpu", 0, None, "cpu")
-    g.generate("krea2/image.generate", inputs=IMAGE)
+    g.run("krea2/image.generate", inputs=IMAGE)
     assert g.health()["loaded"]["family"] == "krea2"
     g.close()
     with pytest.raises(ggen.GGenError):
@@ -434,7 +432,7 @@ def test_url_relays_jobs_to_a_server_with_the_api_key(dirs: dict[str, str]) -> N
     with support.serve(args, {"GGEN_API_KEY": "secret"}) as port:
         url = f"http://127.0.0.1:{port}"
         with ggen.open(binary_dir=dirs["bin"], url=url, api_key="secret", download=False) as g:
-            assert g.generate("krea2/image.generate", inputs=IMAGE).image.height == 256
+            assert g.run("krea2/image.generate", inputs=IMAGE).image.height == 256
             assert g.health()["loaded"]["family"] == "krea2"
         with pytest.raises(ggen.GGenError):
             ggen.open(binary_dir=dirs["bin"], url=url, api_key="wrong")
@@ -446,7 +444,7 @@ def test_serve_starts_a_server_that_url_relays_to_and_close_ends_it(dirs: dict[s
     ) as server:
         assert (server.backend, server.host, server.url) == ("cpu", "0.0.0.0", f"http://127.0.0.1:{server.port}")
         with ggen.open(binary_dir=dirs["bin"], url=server.url, api_key="secret") as g:
-            assert g.generate("krea2/image.generate", inputs=IMAGE).image.height == 256
+            assert g.run("krea2/image.generate", inputs=IMAGE).image.height == 256
     server.wait()
     with pytest.raises(ProcessLookupError):
         os.kill(server.pid, 0)
@@ -511,7 +509,7 @@ def test_a_server_that_exits_on_its_own_fails_wait(dirs: dict[str, str]) -> None
 
 def test_an_unknown_kind_is_rejected(g: ggen.GGen) -> None:
     with pytest.raises(ggen.GGenError) as raised:
-        g.generate("constructor", inputs=IMAGE)  # type: ignore[call-overload]
+        g.run("constructor", inputs=IMAGE)  # type: ignore[call-overload]
     assert raised.value.code
 
 
@@ -540,9 +538,9 @@ def test_a_number_the_session_cannot_read_is_refused_before_sending(g: ggen.GGen
         deep = [deep]
     for params in ({"cfgScale": float("nan")}, {"seed": 10**400}, {"seed": deep}):
         with pytest.raises(ggen.GGenError) as raised:
-            g.generate("krea2/image.generate", inputs=IMAGE, params=params)  # type: ignore[call-overload]
+            g.run("krea2/image.generate", inputs=IMAGE, params=params)  # type: ignore[call-overload]
         assert raised.value.code == "INPUT_INVALID"
-    assert g.generate("krea2/image.generate", inputs=IMAGE).image
+    assert g.run("krea2/image.generate", inputs=IMAGE).image
 
 
 FORK = pytest.mark.skipif(not hasattr(os, "fork"), reason="fork is not available")
@@ -575,18 +573,18 @@ def test_a_session_from_before_a_fork_is_refused_in_the_child_and_still_closes_i
 
     def child() -> str:
         try:
-            g.generate("krea2/image.generate", inputs=IMAGE)
+            g.run("krea2/image.generate", inputs=IMAGE)
             outcome = "generated"
         except ggen.GGenError as e:
             outcome = e.code
         g.close()
         with ggen.open(**options) as own:
-            width = own.generate("krea2/image.generate", inputs=IMAGE).image.width
+            width = own.run("krea2/image.generate", inputs=IMAGE).image.width
         return f"{outcome} {width}"
 
     assert _in_child(child) == "PROCESS_EXITED 256"
     pid = g.pid
-    assert g.generate("krea2/image.generate", inputs=IMAGE).image
+    assert g.run("krea2/image.generate", inputs=IMAGE).image
     g.close()
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)

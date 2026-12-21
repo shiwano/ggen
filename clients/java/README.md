@@ -16,7 +16,7 @@ public class Teapot {
   public static void main(String[] args) throws Exception {
     try (GGen ggen = GGen.open()) {
       var result =
-          ggen.generate(
+          ggen.run(
               new Krea2ImageGenerate()
                   .inputs(
                       new Krea2ImageGenerate.Inputs()
@@ -43,7 +43,7 @@ try (GGen ggen =
         new GGenOptions()
             .runpod(new GGenRunpodOptions().gpu("NVIDIA A40", "NVIDIA L40S"))
             .onProvision(p -> System.out.println(p.status() + " " + p.elapsedMs())))) {
-  ggen.generate(
+  ggen.run(
       new Krea2ImageGenerate()
           .inputs(new Krea2ImageGenerate.Inputs().prompt("A white ceramic teapot.")));
 }

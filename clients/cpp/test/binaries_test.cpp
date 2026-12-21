@@ -432,12 +432,12 @@ void run_step(const json& step, const fs::path& binary_dir, Sessions& sessions) 
       open.binary_dir = binary_dir;
       open.backend = backend;
       sessions.push(ggen::GGen::open(open));
-    } else if (step.contains("generate")) {
-      const auto& g = step["generate"];
-      ggen::GenerateOptions generate;
-      generate.inputs = g["inputs"];
-      generate.id = g["id"].get<std::string>();
-      sessions.last().generate(g["kind"].get<std::string>(), generate);
+    } else if (step.contains("run")) {
+      const auto& g = step["run"];
+      ggen::RunOptions options;
+      options.inputs = g["inputs"];
+      options.id = g["id"].get<std::string>();
+      sessions.last().run(g["kind"].get<std::string>(), options);
     } else if (step.contains("bundle")) {
       const auto& b = step["bundle"];
       support::TempDir models("models");

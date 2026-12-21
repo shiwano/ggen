@@ -1496,7 +1496,7 @@
           }
         },
         {
-          "generate": {
+          "run": {
             "kind": "stable_audio/audio.generate",
             "inputs": {
               "prompt": "Rain."
@@ -1511,7 +1511,7 @@
           }
         },
         {
-          "generate": {
+          "run": {
             "kind": "stable_audio/audio.generate",
             "inputs": {
               "prompt": "Rain."
@@ -1546,7 +1546,7 @@
           }
         },
         {
-          "generate": {
+          "run": {
             "kind": "stable_audio/audio.generate",
             "inputs": {
               "prompt": "Rain."
@@ -1561,7 +1561,7 @@
           }
         },
         {
-          "generate": {
+          "run": {
             "kind": "stable_audio/audio.generate",
             "inputs": {
               "prompt": "Rain."

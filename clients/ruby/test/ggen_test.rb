@@ -26,8 +26,8 @@ class GGenTest < Minitest::Test
 
   def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close
     ggen = start
-    first = ggen.generate("krea2/image.generate", inputs: IMAGE, params: { seed: 1 }, id: "kept")
-    second = ggen.generate("krea2/image.generate", inputs: IMAGE, params: { seed: 2 })
+    first = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 1 }, id: "kept")
+    second = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 2 })
     bytes = first[:image].read
     assert_equal first[:image].size, bytes.bytesize
     assert_equal Encoding::BINARY, bytes.encoding
@@ -36,18 +36,18 @@ class GGenTest < Minitest::Test
     assert_equal saved, first[:image].save(saved)
     assert_equal saved, first[:image].file
     assert_equal bytes, File.binread(saved)
-    again = ggen.generate("krea2/image.generate", inputs: IMAGE, params: { seed: 1 }, id: "kept")
+    again = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 1 }, id: "kept")
     assert_equal saved, again[:image].file
     assert_equal bytes, again[:image].read
     moved = File.join(@out, "moved.png")
     again[:image].save(moved)
     assert_equal moved, first[:image].file
-    other = ggen.generate("krea2/image.generate", inputs: IMAGE, params: { seed: 3 })
+    other = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 3 })
     overwritten = File.join(@out, "overwritten.png")
     other[:image].save(overwritten)
     first[:image].save(overwritten)
     assert_raises(IOError) { other[:image].file }
-    third = ggen.generate("krea2/image.generate", inputs: IMAGE, params: { seed: 4 })
+    third = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 4 })
     linked = File.join(@out, "linked")
     File.symlink(@out, linked)
     third[:image].save(File.join(linked, "overwritten.png"))
@@ -71,10 +71,10 @@ class GGenTest < Minitest::Test
     end
   end
 
-  def test_generate_from_threads
+  def test_run_from_threads
     start do |ggen|
       threads = Array.new(3) do |i|
-        Thread.new { ggen.generate("krea2/image.generate", inputs: IMAGE, params: { seed: i }) }
+        Thread.new { ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: i }) }
       end
       results = threads.map(&:value)
       assert_equal([256] * 3, results.map { |r| r[:image].width })
@@ -89,7 +89,7 @@ class GGenTest < Minitest::Test
       end
       assert_equal "CANCELLED", assert_raises(GGen::Error) { job.result }.code
       job.cancel
-      assert ggen.generate("krea2/image.generate", inputs: IMAGE)[:image]
+      assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     end
   end
 
@@ -106,15 +106,15 @@ class GGenTest < Minitest::Test
     end
   end
 
-  def test_a_timeout_while_generating_cancels_the_job
+  def test_a_timeout_while_running_cancels_the_job
     start do |ggen|
-      generate = lambda do
-        ggen.generate("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }, id: "interrupted")
+      run_job = lambda do
+        ggen.run("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }, id: "interrupted")
       end
-      assert_raises(Timeout::Error) { Timeout.timeout(0.5) { generate.call } }
+      assert_raises(Timeout::Error) { Timeout.timeout(0.5) { run_job.call } }
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
       error = loop do
-        resubmitted = assert_raises(GGen::Error) { generate.call }
+        resubmitted = assert_raises(GGen::Error) { run_job.call }
         break resubmitted unless resubmitted.code == "JOB_CONFLICT"
 
         assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC), :<, deadline
@@ -154,7 +154,7 @@ class GGenTest < Minitest::Test
       sleep 0.1
       Process.kill("KILL", ggen.pid)
       running = assert_raises(GGen::Error) { job.result }
-      after = assert_raises(GGen::Error) { ggen.generate("krea2/image.generate", inputs: IMAGE) }
+      after = assert_raises(GGen::Error) { ggen.run("krea2/image.generate", inputs: IMAGE) }
       [running, after].each do |error|
         assert_equal "PROCESS_EXITED", error.code
         assert_kind_of String, error.stderr
@@ -189,27 +189,27 @@ class GGenTest < Minitest::Test
         error = assert_raises(GGen::Error) { ggen.submit("krea2/image.generate", inputs: inputs) }
         assert_equal "INPUT_INVALID", error.code
       end
-      assert ggen.generate("krea2/image.generate", inputs: IMAGE)[:image]
+      assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     end
   end
 
   def test_a_result_is_the_class_of_its_kind_and_formats
     start do |ggen|
-      assert_instance_of GGen::Kinds::Krea2ImageGenerate, ggen.generate("krea2/image.generate", inputs: IMAGE)
+      assert_instance_of GGen::Kinds::Krea2ImageGenerate, ggen.run("krea2/image.generate", inputs: IMAGE)
       video = { prompt: "Steam.", width: 64, height: 64 }
       params = { length: 9 }
-      frames = ggen.generate("ltx2/video.generate", inputs: video, params: params, formats: { images: "png" })
+      frames = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { images: "png" })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrames, frames
       assert_equal %i[frames], frames.map(&:first)
-      frame = ggen.generate("ltx2/video.generate", inputs: video, params: params, formats: { image: "png", frame: 3 })
+      frame = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { image: "png", frame: 3 })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrame, frame
       assert_equal "image/png", frame[:image].media_type
       assert_nil frame[:frames]
-      audio = ggen.generate("ltx2/video.generate", inputs: video, params: params, formats: { audio: "wav" })
+      audio = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { audio: "wav" })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateAudio, audio
       assert_equal "audio/wav", audio[:audio].media_type
       assert_nil audio[:video]
-      omitted = ggen.generate("ltx2/video.generate", inputs: video, params: params)
+      omitted = ggen.run("ltx2/video.generate", inputs: video, params: params)
       assert_instance_of GGen::Kinds::Ltx2VideoGenerate, omitted
       assert omitted[:video]
     end
@@ -223,7 +223,7 @@ class GGenTest < Minitest::Test
       Encoding.default_internal = Encoding::US_ASCII
       $/ = nil
       start do |ggen|
-        result = ggen.generate("krea2/image.generate", inputs: IMAGE.merge(prompt: "白いティーポット"))
+        result = ggen.run("krea2/image.generate", inputs: IMAGE.merge(prompt: "白いティーポット"))
         assert_equal "白いティーポット", result.request.dig(:inputs, :prompt)
       end
     ensure
@@ -239,14 +239,14 @@ class GGenTest < Minitest::Test
         next unless p.status == "running" && nested.nil?
 
         nested = begin
-          ggen.generate("krea2/image.generate", inputs: IMAGE, id: "nested")
+          ggen.run("krea2/image.generate", inputs: IMAGE, id: "nested")
         rescue ThreadError => e
           e
         end
       end
       job.result
       assert_kind_of ThreadError, nested
-      assert ggen.generate("krea2/image.generate", inputs: IMAGE, id: "nested")[:image]
+      assert ggen.run("krea2/image.generate", inputs: IMAGE, id: "nested")[:image]
     end
   end
 
@@ -268,25 +268,25 @@ class GGenTest < Minitest::Test
         ggen.health if p.status == "running"
       end
       assert_raises(ThreadError) { waiting.result }
-      assert ggen.generate("krea2/image.generate", inputs: IMAGE)[:image]
+      assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     end
   end
 
   def test_a_request_over_the_session_line_limit_is_refused_before_sending
     start do |ggen|
       error = assert_raises(GGen::Error) do
-        ggen.generate("krea2/image.generate", inputs: IMAGE.merge(prompt: "a" * (17 << 20)))
+        ggen.run("krea2/image.generate", inputs: IMAGE.merge(prompt: "a" * (17 << 20)))
       end
       assert_equal "PAYLOAD_TOO_LARGE", error.code
-      assert ggen.generate("krea2/image.generate", inputs: IMAGE)[:image]
+      assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     end
   end
 
   def test_inputs_take_string_keys_and_pathnames
     require "pathname"
     start do |ggen|
-      result = ggen.generate(:"qwen3_tts/audio.speech",
-                             inputs: { "prompt" => "Hello.", "audios" => [Pathname(Support::MEDIA) / "voice.wav"] })
+      result = ggen.run(:"qwen3_tts/audio.speech",
+                        inputs: { "prompt" => "Hello.", "audios" => [Pathname(Support::MEDIA) / "voice.wav"] })
       assert_equal 1, result[:audio].channels
       assert_equal "qwen3_tts/audio.speech", result.request[:kind]
     end
@@ -294,7 +294,7 @@ class GGenTest < Minitest::Test
 
   def test_download_false_fetches_no_weights
     start(download: false) do |ggen|
-      error = assert_raises(GGen::Error) { ggen.generate("krea2/image.generate", inputs: IMAGE) }
+      error = assert_raises(GGen::Error) { ggen.run("krea2/image.generate", inputs: IMAGE) }
       assert_equal "MODEL_UNAVAILABLE", error.code
     end
   end
@@ -335,7 +335,7 @@ class GGenTest < Minitest::Test
     assert_equal "cpu", idle[:backend]
     assert_equal 0, idle[:device]
     assert_nil idle[:loaded]
-    ggen.generate("krea2/image.generate", inputs: IMAGE)
+    ggen.run("krea2/image.generate", inputs: IMAGE)
     assert_equal "krea2", ggen.health.dig(:loaded, :family)
     ggen.close
     assert_raises(GGen::Error) { ggen.health }
@@ -388,7 +388,7 @@ class GGenTest < Minitest::Test
     Timeout.timeout(10) do
       GGen.open(binary_dir: dir, backend: "cpu") do |ggen|
         messages = 2.times.map do
-          assert_raises(GGen::Error) { ggen.generate("krea2/image.generate", inputs: IMAGE, id: "job") }.message
+          assert_raises(GGen::Error) { ggen.run("krea2/image.generate", inputs: IMAGE, id: "job") }.message
         end
         assert_match(/\Aan unreadable event: /, messages[0])
         assert_equal "next", messages[1]
@@ -414,7 +414,7 @@ class GGenTest < Minitest::Test
     Support.serve(["--engine", "fake", "--model-dir", @models], { "GGEN_API_KEY" => "secret" }) do |port|
       url = "http://127.0.0.1:#{port}"
       GGen.open(binary_dir: @bin, url: url, api_key: "secret", download: false) do |ggen|
-        assert_equal 256, ggen.generate("krea2/image.generate", inputs: IMAGE)[:image].height
+        assert_equal 256, ggen.run("krea2/image.generate", inputs: IMAGE)[:image].height
         assert_equal "krea2", ggen.health.dig(:loaded, :family)
       end
       assert_raises(GGen::Error) { GGen.open(binary_dir: @bin, url: url, api_key: "wrong") }
@@ -426,7 +426,7 @@ class GGenTest < Minitest::Test
     begin
       assert_equal ["cpu", "0.0.0.0", "http://127.0.0.1:#{server.port}"], [server.backend, server.host, server.url]
       GGen.open(binary_dir: @bin, url: server.url, api_key: "secret") do |ggen|
-        assert_equal 256, ggen.generate("krea2/image.generate", inputs: IMAGE)[:image].height
+        assert_equal 256, ggen.run("krea2/image.generate", inputs: IMAGE)[:image].height
       end
     ensure
       server.close
@@ -508,13 +508,13 @@ class GGenTest < Minitest::Test
     child = fork do
       reader.close
       outcome = begin
-        ggen.generate("krea2/image.generate", inputs: IMAGE)
+        ggen.run("krea2/image.generate", inputs: IMAGE)
         "generated"
       rescue GGen::Error => e
         e.code
       end
       ggen.close
-      own = start { |g| g.generate("krea2/image.generate", inputs: IMAGE)[:image].width }
+      own = start { |g| g.run("krea2/image.generate", inputs: IMAGE)[:image].width }
       writer.puts("#{outcome} #{own}")
       writer.close
       exit!(0)
@@ -523,7 +523,7 @@ class GGenTest < Minitest::Test
     assert_equal "PROCESS_EXITED 256", reader.read.strip
     Process.wait(child)
     pid = ggen.pid
-    assert ggen.generate("krea2/image.generate", inputs: IMAGE)[:image]
+    assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     ggen.close
     assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
   end
@@ -559,7 +559,7 @@ class GGenTest < Minitest::Test
       job = ggen.submit("krea2/image.generate", inputs: IMAGE) { |p| ggen.close if p.status == "running" }
       assert_raises(ThreadError) { job.result }
       refute ggen.closed?
-      assert ggen.generate("krea2/image.generate", inputs: IMAGE)[:image]
+      assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     end
   end
 
@@ -589,7 +589,7 @@ class GGenTest < Minitest::Test
 
   def test_an_unknown_kind_is_rejected
     start do |ggen|
-      error = assert_raises(GGen::Error) { ggen.generate("constructor", inputs: IMAGE) }
+      error = assert_raises(GGen::Error) { ggen.run("constructor", inputs: IMAGE) }
       refute_nil error.code
     end
   end

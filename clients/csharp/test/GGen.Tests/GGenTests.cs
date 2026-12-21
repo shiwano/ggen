@@ -32,8 +32,8 @@ public class GGenTests
         using var dirs = new Dirs();
         var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var output = dirs.NewDir();
-        var first = await ggen.GenerateAsync(Image(1), new GGenJobOptions { Id = "kept" }, Token);
-        var second = await ggen.GenerateAsync(Image(2), cancellationToken: Token);
+        var first = await ggen.RunAsync(Image(1), new GGenJobOptions { Id = "kept" }, Token);
+        var second = await ggen.RunAsync(Image(2), cancellationToken: Token);
         var data = await first.Image.ReadAllBytesAsync(Token);
         Assert.Equal(first.Image.Size, data.Length);
         using (var stream = first.Image.OpenRead())
@@ -46,13 +46,13 @@ public class GGenTests
         var saved = Path.Combine(output, "nested", "teapot.png");
         await first.Image.SaveAsync(saved, Token);
         Assert.Equal(saved, first.Image.Path);
-        var again = await ggen.GenerateAsync(Image(1), new GGenJobOptions { Id = "kept" }, Token);
+        var again = await ggen.RunAsync(Image(1), new GGenJobOptions { Id = "kept" }, Token);
         Assert.Equal(saved, again.Image.Path);
         var moved = Path.Combine(output, "moved.png");
         await again.Image.SaveAsync(moved, Token);
         Assert.Equal(moved, first.Image.Path);
 
-        var other = await ggen.GenerateAsync(Image(3), cancellationToken: Token);
+        var other = await ggen.RunAsync(Image(3), cancellationToken: Token);
         var overwritten = Path.Combine(output, "overwritten.png");
         await other.Image.SaveAsync(overwritten, Token);
         await first.Image.SaveAsync(overwritten, Token);
@@ -72,14 +72,14 @@ public class GGenTests
         var seen = new List<GGenProgress>();
         var request = Image(1);
         request.Params.Steps = 40;
-        var image = ggen.GenerateAsync(request, new Reporter<GGenProgress>(p =>
+        var image = ggen.RunAsync(request, new Reporter<GGenProgress>(p =>
         {
             lock (seen)
             {
                 seen.Add(p);
             }
         }), Token);
-        var voice = ggen.GenerateAsync(Speech(), cancellationToken: Token);
+        var voice = ggen.RunAsync(Speech(), cancellationToken: Token);
         Assert.Equal(256, (await image).Image.Width);
         Assert.Equal(1, (await voice).Audio.Channels);
         Assert.Equal("queued", seen[0].Status);
@@ -91,7 +91,7 @@ public class GGenTests
     {
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        var tasks = Enumerable.Range(0, 3).Select(i => Task.Run(async () => (await ggen.GenerateAsync(Image(i), cancellationToken: Token)).Image.Width)).ToList();
+        var tasks = Enumerable.Range(0, 3).Select(i => Task.Run(async () => (await ggen.RunAsync(Image(i), cancellationToken: Token)).Image.Width)).ToList();
         Assert.All(await Task.WhenAll(tasks), width => Assert.Equal(256, width));
     }
 
@@ -101,7 +101,7 @@ public class GGenTests
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         using var cancel = new CancellationTokenSource();
-        var running = ggen.GenerateAsync(Rain(), new GGenJobOptions
+        var running = ggen.RunAsync(Rain(), new GGenJobOptions
         {
             Id = "dropped",
             Progress = new Reporter<GGenProgress>(p =>
@@ -114,9 +114,9 @@ public class GGenTests
         }, cancel.Token);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
         await Support.Code(WaitUntilEnded(ggen, "dropped"), GGenErrorCode.Cancelled);
-        await ggen.GenerateAsync(Image(1), cancellationToken: Token);
+        await ggen.RunAsync(Image(1), cancellationToken: Token);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ggen.GenerateAsync(Rain(), cancellationToken: timeout.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ggen.RunAsync(Rain(), cancellationToken: timeout.Token));
     }
 
     /// <summary>Resubmits the job of <paramref name="id"/>, which fails with a conflict while the job runs, until it ended.</summary>
@@ -126,7 +126,7 @@ public class GGenTests
         {
             try
             {
-                return await ggen.GenerateAsync(Rain(), new GGenJobOptions { Id = id }, Token);
+                return await ggen.RunAsync(Rain(), new GGenJobOptions { Id = id }, Token);
             }
             catch (GGenException e) when (e.Code == GGenErrorCode.JobConflict)
             {
@@ -141,12 +141,12 @@ public class GGenTests
     {
         using var dirs = new Dirs();
         var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        var running = ggen.GenerateAsync(Rain(), cancellationToken: Token);
+        var running = ggen.RunAsync(Rain(), cancellationToken: Token);
         await Task.Delay(100, Token);
         await ggen.CloseAsync();
         await Support.Code(running, GGenErrorCode.Cancelled);
         await ggen.CloseAsync();
-        await Support.Code(ggen.GenerateAsync(Image(1), cancellationToken: Token), GGenErrorCode.ProcessExited);
+        await Support.Code(ggen.RunAsync(Image(1), cancellationToken: Token), GGenErrorCode.ProcessExited);
     }
 
     [Fact]
@@ -154,14 +154,14 @@ public class GGenTests
     {
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        var running = ggen.GenerateAsync(Rain(), cancellationToken: Token);
+        var running = ggen.RunAsync(Rain(), cancellationToken: Token);
         await Task.Delay(100, Token);
         using (var process = Process.GetProcessById(ggen.ProcessId))
         {
             process.Kill();
         }
         var during = await Support.Code(running, GGenErrorCode.ProcessExited);
-        var after = await Support.Code(ggen.GenerateAsync(Image(1), cancellationToken: Token), GGenErrorCode.ProcessExited);
+        var after = await Support.Code(ggen.RunAsync(Image(1), cancellationToken: Token), GGenErrorCode.ProcessExited);
         Assert.Equal(during.Stderr, after.Stderr);
     }
 
@@ -173,9 +173,9 @@ public class GGenTests
         var request = Image(1);
         request.Params.Steps = 10;
         var started = new TaskCompletionSource();
-        var running = ggen.GenerateAsync(request, new GGenJobOptions { Id = "same", Progress = new Reporter<GGenProgress>(_ => started.TrySetResult()) }, Token);
+        var running = ggen.RunAsync(request, new GGenJobOptions { Id = "same", Progress = new Reporter<GGenProgress>(_ => started.TrySetResult()) }, Token);
         await started.Task;
-        await Support.Code(ggen.GenerateAsync(Image(1), new GGenJobOptions { Id = "same" }, Token), GGenErrorCode.JobConflict);
+        await Support.Code(ggen.RunAsync(Image(1), new GGenJobOptions { Id = "same" }, Token), GGenErrorCode.JobConflict);
         await running;
     }
 
@@ -189,13 +189,13 @@ public class GGenTests
             Inputs = new() { Prompt = "Steam.", Width = 64, Height = 64 },
             Params = new() { Length = 9 },
         };
-        var webm = await ggen.GenerateAsync(video, cancellationToken: Token);
+        var webm = await ggen.RunAsync(video, cancellationToken: Token);
         Assert.NotNull(webm.Video);
         Assert.Null(webm.Frames);
         Assert.Null(webm.Audio);
         Assert.Null(webm.Image);
         video.Formats = new() { Images = GGenImageFormat.Png };
-        var frames = await ggen.GenerateAsync(video, cancellationToken: Token);
+        var frames = await ggen.RunAsync(video, cancellationToken: Token);
         Assert.Null(frames.Video);
         Assert.Null(frames.Image);
         Assert.Null(frames.Audio);
@@ -204,15 +204,15 @@ public class GGenTests
         Assert.NotNull(frames.Request.Params.Seed);
         Assert.True(frames.Request.Params.Steps > 0);
         video.Formats = new() { Image = GGenImageFormat.Png, Frame = 3 };
-        var frame = await ggen.GenerateAsync(video, cancellationToken: Token);
+        var frame = await ggen.RunAsync(video, cancellationToken: Token);
         Assert.Null(frame.Frames);
         Assert.Equal("image/png", frame.Image!.MediaType);
         Assert.Equal(3, frame.Request.Formats.Frame);
         video.Formats = new() { Image = GGenImageFormat.Png };
-        var missing = await Assert.ThrowsAsync<GGenException>(() => ggen.GenerateAsync(video, cancellationToken: Token));
+        var missing = await Assert.ThrowsAsync<GGenException>(() => ggen.RunAsync(video, cancellationToken: Token));
         Assert.Equal("formats.frame", missing.Field);
         video.Formats = new() { Audio = GGenAudioFormat.Ogg };
-        var audio = await ggen.GenerateAsync(video, cancellationToken: Token);
+        var audio = await ggen.RunAsync(video, cancellationToken: Token);
         Assert.Null(audio.Video);
         Assert.Equal("audio/ogg", audio.Audio!.MediaType);
     }
@@ -222,7 +222,7 @@ public class GGenTests
     {
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        var thrown = ggen.GenerateAsync(Rain(), new GGenJobOptions
+        var thrown = ggen.RunAsync(Rain(), new GGenJobOptions
         {
             Id = "thrown",
             Progress = new Reporter<GGenProgress>(p =>
@@ -234,7 +234,7 @@ public class GGenTests
             }),
         }, Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => thrown);
-        await ggen.GenerateAsync(Image(1), cancellationToken: Token);
+        await ggen.RunAsync(Image(1), cancellationToken: Token);
         await Support.Code(WaitUntilEnded(ggen, "thrown"), GGenErrorCode.Cancelled);
     }
 
@@ -245,8 +245,8 @@ public class GGenTests
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var request = Image(1);
         request.Inputs.Prompt = new string('a', 17 << 20);
-        await Support.Code(ggen.GenerateAsync(request, cancellationToken: Token), GGenErrorCode.PayloadTooLarge);
-        await ggen.GenerateAsync(Image(1), cancellationToken: Token);
+        await Support.Code(ggen.RunAsync(request, cancellationToken: Token), GGenErrorCode.PayloadTooLarge);
+        await ggen.RunAsync(Image(1), cancellationToken: Token);
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public class GGenTests
         {
             Inputs = new() { ["prompt"] = "Hello.", ["audios"] = new JsonArray(Support.Media("voice.wav")) },
         };
-        var result = await ggen.GenerateAsync(raw, cancellationToken: Token);
+        var result = await ggen.RunAsync(raw, cancellationToken: Token);
         Assert.Equal(1, Assert.IsType<GGenAudio>(result.Outputs["audio"]).Channels);
         Assert.Equal("qwen3_tts/audio.speech", (string?)result.Request["kind"]);
     }
@@ -301,7 +301,7 @@ public class GGenTests
     {
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        var result = await ggen.GenerateAsync(Speech(), cancellationToken: Token);
+        var result = await ggen.RunAsync(Speech(), cancellationToken: Token);
         var audio = Assert.Single(result.Request.Inputs.Audios);
         Assert.Null(audio.Path);
         Assert.StartsWith("sha256:", audio.Upload, StringComparison.Ordinal);
@@ -314,7 +314,7 @@ public class GGenTests
         var options = dirs.Fake();
         options.Download = false;
         await using var ggen = await GGenSession.OpenAsync(options, Token);
-        await Support.Code(ggen.GenerateAsync(Image(1), cancellationToken: Token), GGenErrorCode.ModelUnavailable);
+        await Support.Code(ggen.RunAsync(Image(1), cancellationToken: Token), GGenErrorCode.ModelUnavailable);
     }
 
     [Fact]
@@ -375,7 +375,7 @@ public class GGenTests
         Assert.Equal(0, idle.Device);
         Assert.Null(idle.Loaded);
         Assert.Equal(GGenBackend.Cpu, ggen.Backend);
-        await ggen.GenerateAsync(Image(1), cancellationToken: Token);
+        await ggen.RunAsync(Image(1), cancellationToken: Token);
         var loaded = await ggen.GetHealthAsync(Token);
         Assert.Equal("krea2", loaded.Loaded!.Family);
         await ggen.CloseAsync();
@@ -466,7 +466,7 @@ public class GGenTests
         var bin = dirs.BinaryDir();
         await using (var ggen = await GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = url, ApiKey = "secret", Download = false }, Token))
         {
-            Assert.Equal(256, (await ggen.GenerateAsync(Image(1), cancellationToken: Token)).Image.Height);
+            Assert.Equal(256, (await ggen.RunAsync(Image(1), cancellationToken: Token)).Image.Height);
             Assert.Equal("krea2", (await ggen.GetHealthAsync(Token)).Loaded!.Family);
         }
         await Assert.ThrowsAsync<GGenException>(() => GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = url, ApiKey = "wrong" }, Token));
@@ -522,7 +522,7 @@ public class GGenTests
             Assert.Equal("0.0.0.0", server.Host);
             Assert.Equal($"http://127.0.0.1:{server.Port}", server.Url);
             await using var ggen = await GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = server.Url, ApiKey = "secret" }, Token);
-            Assert.Equal(256, (await ggen.GenerateAsync(Image(1), cancellationToken: Token)).Image.Height);
+            Assert.Equal(256, (await ggen.RunAsync(Image(1), cancellationToken: Token)).Image.Height);
         }
         await server.Exited;
         Assert.False(Alive(server.ProcessId));
@@ -586,7 +586,7 @@ public class GGenTests
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var raw = new GGenRawRequest("constructor") { Inputs = new() { ["prompt"] = "x" } };
-        await Assert.ThrowsAsync<GGenException>(() => ggen.GenerateAsync(raw, cancellationToken: Token));
+        await Assert.ThrowsAsync<GGenException>(() => ggen.RunAsync(raw, cancellationToken: Token));
     }
 
     [Fact]
@@ -594,7 +594,7 @@ public class GGenTests
     {
         using var dirs = new Dirs();
         var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        var result = await ggen.GenerateAsync(Image(1), cancellationToken: Token);
+        var result = await ggen.RunAsync(Image(1), cancellationToken: Token);
         await ggen.CloseAsync();
         var target = Path.Combine(dirs.NewDir(), "teapot.png");
         File.WriteAllText(target, "kept");
@@ -610,9 +610,9 @@ public class GGenTests
         await using var first = await GGenSession.OpenAsync(dirs.Fake(), Token);
         await using var second = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var target = Path.Combine(dirs.NewDir(), "teapot.png");
-        var a = await first.GenerateAsync(Image(1), cancellationToken: Token);
+        var a = await first.RunAsync(Image(1), cancellationToken: Token);
         await a.Image.SaveAsync(target, Token);
-        var b = await second.GenerateAsync(Image(2), cancellationToken: Token);
+        var b = await second.RunAsync(Image(2), cancellationToken: Token);
         await b.Image.SaveAsync(target, Token);
         Assert.Throws<IOException>(() => a.Image.Path);
         Assert.Equal(target, b.Image.Path);

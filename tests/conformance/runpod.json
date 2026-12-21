@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "name": "a session reports its start, creates its Pod on the first placeable GPU, generates and removes it at close",
+      "name": "a session reports its start, creates its Pod on the first placeable GPU, runs a job and removes it at close",
       "steps": [
         {
           "fake": {
@@ -65,7 +65,7 @@
           }
         },
         {
-          "generate": {
+          "run": {
             "kind": "krea2/image.generate",
             "inputs": {
               "prompt": "A white ceramic teapot.",
@@ -269,7 +269,7 @@
           }
         },
         {
-          "generate": {
+          "run": {
             "kind": "krea2/image.generate",
             "inputs": {
               "prompt": "A white ceramic teapot.",
@@ -293,7 +293,7 @@
           }
         },
         {
-          "generate": {
+          "run": {
             "kind": "krea2/image.generate",
             "inputs": {
               "prompt": "A white ceramic teapot.",

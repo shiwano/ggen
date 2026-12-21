@@ -10,7 +10,7 @@ import { GGen } from "@shiwano/ggen";
 
 await using ggen = await GGen.open();
 
-const { image } = await ggen.generate("krea2/image.generate", {
+const { image } = await ggen.run("krea2/image.generate", {
   inputs: {
     prompt: "A white ceramic teapot.",
     width: 1280,
@@ -90,7 +90,7 @@ Without a GPU, ggen can run on one rented from a cloud provider. The GPU is rent
 
 Each family's page lists its inputs, parameters, default weights and their licenses. The [request examples](examples/requests/) cover every family's operations.
 
-## Generate
+## Run
 
 The same method takes every operation.
 
@@ -99,7 +99,7 @@ The same method takes every operation.
 ```ts
 await using ggen = await GGen.open();
 
-const { image } = await ggen.generate("krea2/image.generate", {
+const { image } = await ggen.run("krea2/image.generate", {
   inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
 });
 await image.save("teapot.png");
@@ -111,7 +111,7 @@ await image.save("teapot.png");
 import ggen
 
 with ggen.open() as g:
-    teapot = g.generate(
+    teapot = g.run(
         "krea2/image.generate",
         inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720},
     )
@@ -124,7 +124,7 @@ with ggen.open() as g:
 require "ggen"
 
 GGen.open do |ggen|
-  result = ggen.generate("krea2/image.generate",
+  result = ggen.run("krea2/image.generate",
     inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
   result[:image].save("teapot.png")
 end
@@ -137,7 +137,7 @@ use GGen\GGen;
 
 $ggen = GGen::open();
 
-$teapot = $ggen->generate('krea2/image.generate',
+$teapot = $ggen->run('krea2/image.generate',
     inputs: ['prompt' => 'A white ceramic teapot.', 'width' => 1280, 'height' => 720]);
 $teapot['image']->save('teapot.png');
 
@@ -153,7 +153,7 @@ if err != nil {
 }
 defer g.Close()
 
-teapot, err := g.Generate(ctx, ggen.Krea2ImageGenerate{
+teapot, err := g.Run(ctx, ggen.Krea2ImageGenerate{
 	Inputs: ggen.Krea2ImageGenerateInputs{
 		Prompt: "A white ceramic teapot.",
 		Width:  1280,
@@ -172,7 +172,7 @@ return teapot.Image.Save("teapot.png")
 let ggen = GGen::open().await?;
 
 let teapot = ggen
-    .generate(Krea2ImageGenerate {
+    .run(Krea2ImageGenerate {
         inputs: Krea2ImageGenerateInputs {
             prompt: "A white ceramic teapot.".into(),
             width: 1280,
@@ -189,7 +189,7 @@ teapot.image.save("teapot.png").await?;
 ```csharp
 await using var ggen = await GGenSession.OpenAsync();
 
-var teapot = await ggen.GenerateAsync(new Krea2ImageGenerate
+var teapot = await ggen.RunAsync(new Krea2ImageGenerate
 {
     Inputs = new() { Prompt = "A white ceramic teapot.", Width = 1280, Height = 720 },
 });
@@ -201,7 +201,7 @@ await teapot.Image.SaveAsync("teapot.png");
 ```cpp
 auto g = ggen::GGen::open();
 
-auto teapot = g.generate("krea2/image.generate", {
+auto teapot = g.run("krea2/image.generate", {
     .inputs = {{"prompt", "A white ceramic teapot."}, {"width", 1280}, {"height", 720}},
 });
 teapot.at("image").save("teapot.png");
@@ -212,7 +212,7 @@ teapot.at("image").save("teapot.png");
 ```java
 try (var ggen = GGen.open()) {
   var teapot =
-      ggen.generate(
+      ggen.run(
           new Krea2ImageGenerate()
               .inputs(
                   new Krea2ImageGenerate.Inputs()
@@ -228,7 +228,7 @@ try (var ggen = GGen.open()) {
 ```csharp
 await using var ggen = await GGenUnity.OpenAsync();
 
-var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
+var speech = await ggen.RunAsync(new Qwen3TtsAudioSpeech
 {
     Inputs = new()
     {
@@ -253,7 +253,7 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
     FGGenRequest Request(
         TEXT("moss_soundeffect/audio.generate"),
         TEXT(R"({"prompt": "A heavy wooden door creaks open."})"));
-    Session->Generate(Request, [this](UGGenSession::FGenerateResult&& Result)
+    Session->Run(Request, [this](UGGenSession::FRunResult&& Result)
     {
         FGGenError Error;
         if (Result.HasValue())
@@ -290,7 +290,7 @@ await using ggen = await GGen.open({
 
 const controller = new AbortController();
 
-const { image, request } = await ggen.generate("krea2/image.generate", {
+const { image, request } = await ggen.run("krea2/image.generate", {
   inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
   params: { seed: 1234567, steps: 8 },
   onProgress: ({ status, fraction }) =>
@@ -320,7 +320,7 @@ Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`,
 `components` replaces the default weights of a kind, keyed by the names on its [operation page](docs/operations/). A `file` is relative to `modelDir`; with `url`, a missing file is downloaded. `loras` adds LoRA adapters to a component. `fetch` and `bundle` take the same `components`.
 
 ```ts
-await ggen.generate("krea2/image.generate", {
+await ggen.run("krea2/image.generate", {
   inputs: { prompt, width: 1280, height: 720 },
   components: {
     vae: { file: "my/vae.safetensors" },

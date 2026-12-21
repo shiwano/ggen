@@ -69,11 +69,11 @@ type step struct {
 	Open *struct {
 		Backend string `json:"backend"`
 	} `json:"open"`
-	Generate *struct {
+	Run *struct {
 		Kind   string         `json:"kind"`
 		Inputs map[string]any `json:"inputs"`
 		ID     string         `json:"id"`
-	} `json:"generate"`
+	} `json:"run"`
 	Bundle *struct {
 		Models   []bundleModel `json:"models"`
 		Platform string        `json:"platform"`
@@ -422,8 +422,8 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string, sessions 
 			if err == nil {
 				*sessions = append(*sessions, g)
 			}
-		case s.Generate != nil:
-			_, err = (*sessions)[len(*sessions)-1].Generate(ctx, Raw{Kind: s.Generate.Kind, Inputs: s.Generate.Inputs}, WithJobID(s.Generate.ID))
+		case s.Run != nil:
+			_, err = (*sessions)[len(*sessions)-1].Run(ctx, Raw{Kind: s.Run.Kind, Inputs: s.Run.Inputs}, WithJobID(s.Run.ID))
 		}
 	}()
 

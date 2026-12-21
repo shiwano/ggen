@@ -73,9 +73,9 @@ private:
 	FGGenOptions OpenOptions;
 };
 
-/** The base of the generate nodes. */
+/** The base of the run nodes. */
 UCLASS(Abstract)
-class GGEN_API UGGenGenerateAction : public UGGenAsyncAction
+class GGEN_API UGGenRunAction : public UGGenAsyncAction
 {
 	GENERATED_BODY()
 
@@ -89,7 +89,7 @@ protected:
 	void Init(UGGenSession* InSession, const FString& Kind, const FString& Inputs, const FString& Params,
 	          const FString& Formats, const FString& DefaultFormats);
 	/** Converts the output of Type and fires the success pin. */
-	virtual void Succeed(const FGGenOutput& Output) PURE_VIRTUAL(UGGenGenerateAction::Succeed, );
+	virtual void Succeed(const FGGenOutput& Output) PURE_VIRTUAL(UGGenRunAction::Succeed, );
 
 	FString Type;
 
@@ -101,7 +101,7 @@ private:
 };
 
 UCLASS()
-class GGEN_API UGGenGenerateImageAction : public UGGenGenerateAction
+class GGEN_API UGGenRunImageAction : public UGGenRunAction
 {
 	GENERATED_BODY()
 
@@ -111,18 +111,17 @@ public:
 
 	/** Runs a job and converts its image output. Formats is a JSON object; a video.* kind needs a frame. */
 	UFUNCTION(BlueprintCallable,
-	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
-	                  DisplayName = "GGen Generate Image"),
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Image"),
 	          Category = "GGen")
-	static UGGenGenerateImageAction* GenerateImage(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                               const FString& Params, const FString& Formats);
+	static UGGenRunImageAction* RunImage(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                     const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
 };
 
 UCLASS()
-class GGEN_API UGGenGenerateImagesAction : public UGGenGenerateAction
+class GGEN_API UGGenRunImagesAction : public UGGenRunAction
 {
 	GENERATED_BODY()
 
@@ -132,18 +131,17 @@ public:
 
 	/** Runs a video.* job for its frames, with Formats {"images": "png"} unless given. */
 	UFUNCTION(BlueprintCallable,
-	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
-	                  DisplayName = "GGen Generate Images"),
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Images"),
 	          Category = "GGen")
-	static UGGenGenerateImagesAction* GenerateImages(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                                 const FString& Params, const FString& Formats);
+	static UGGenRunImagesAction* RunImages(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                       const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
 };
 
 UCLASS()
-class GGEN_API UGGenGenerateAudioAction : public UGGenGenerateAction
+class GGEN_API UGGenRunAudioAction : public UGGenRunAction
 {
 	GENERATED_BODY()
 
@@ -153,18 +151,17 @@ public:
 
 	/** Runs a job and converts its audio output, with Formats {"audio": "wav"} unless given. */
 	UFUNCTION(BlueprintCallable,
-	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
-	                  DisplayName = "GGen Generate Audio"),
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Audio"),
 	          Category = "GGen")
-	static UGGenGenerateAudioAction* GenerateAudio(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                               const FString& Params, const FString& Formats);
+	static UGGenRunAudioAction* RunAudio(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                     const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
 };
 
 UCLASS()
-class GGEN_API UGGenGenerateVideoAction : public UGGenGenerateAction
+class GGEN_API UGGenRunVideoAction : public UGGenRunAction
 {
 	GENERATED_BODY()
 
@@ -174,18 +171,17 @@ public:
 
 	/** Runs a job and returns a media source of its video output. */
 	UFUNCTION(BlueprintCallable,
-	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
-	                  DisplayName = "GGen Generate Video"),
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Video"),
 	          Category = "GGen")
-	static UGGenGenerateVideoAction* GenerateVideo(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                               const FString& Params, const FString& Formats);
+	static UGGenRunVideoAction* RunVideo(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                     const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
 };
 
 UCLASS()
-class GGEN_API UGGenGenerateTranscriptAction : public UGGenGenerateAction
+class GGEN_API UGGenRunTranscriptAction : public UGGenRunAction
 {
 	GENERATED_BODY()
 
@@ -196,18 +192,17 @@ public:
 	/** Runs a job and reads its transcript output. */
 	UFUNCTION(BlueprintCallable,
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
-	                  DisplayName = "GGen Generate Transcript"),
+	                  DisplayName = "GGen Run Transcript"),
 	          Category = "GGen")
-	static UGGenGenerateTranscriptAction* GenerateTranscript(UGGenSession* Session, const FString& Kind,
-	                                                         const FString& Inputs, const FString& Params,
-	                                                         const FString& Formats);
+	static UGGenRunTranscriptAction* RunTranscript(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                               const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
 };
 
 UCLASS()
-class GGEN_API UGGenGenerateBeatsAction : public UGGenGenerateAction
+class GGEN_API UGGenRunBeatsAction : public UGGenRunAction
 {
 	GENERATED_BODY()
 
@@ -217,18 +212,17 @@ public:
 
 	/** Runs a job and reads its beats output. */
 	UFUNCTION(BlueprintCallable,
-	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
-	                  DisplayName = "GGen Generate Beats"),
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Beats"),
 	          Category = "GGen")
-	static UGGenGenerateBeatsAction* GenerateBeats(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                               const FString& Params, const FString& Formats);
+	static UGGenRunBeatsAction* RunBeats(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                     const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
 };
 
 UCLASS()
-class GGEN_API UGGenGenerateEmbeddingAction : public UGGenGenerateAction
+class GGEN_API UGGenRunEmbeddingAction : public UGGenRunAction
 {
 	GENERATED_BODY()
 
@@ -239,11 +233,10 @@ public:
 	/** Runs a job and reads its embedding output. */
 	UFUNCTION(BlueprintCallable,
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
-	                  DisplayName = "GGen Generate Embedding"),
+	                  DisplayName = "GGen Run Embedding"),
 	          Category = "GGen")
-	static UGGenGenerateEmbeddingAction* GenerateEmbedding(UGGenSession* Session, const FString& Kind,
-	                                                       const FString& Inputs, const FString& Params,
-	                                                       const FString& Formats);
+	static UGGenRunEmbeddingAction* RunEmbedding(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                             const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

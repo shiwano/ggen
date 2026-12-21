@@ -2,8 +2,8 @@
 
 # Checked by Steep, not run: the generated signatures type each kind's request and outputs.
 GGen.open(engine: "fake", prune_binaries: false) do |ggen|
-  image = ggen.generate("krea2/image.generate", inputs: { prompt: "A teapot.", width: 1280, height: 720 },
-                                                params: { steps: 4, cfgScale: 1.5 })
+  image = ggen.run("krea2/image.generate", inputs: { prompt: "A teapot.", width: 1280, height: 720 },
+                                           params: { steps: 4, cfgScale: 1.5 })
   image[:image].save("teapot.png")
   image.fetch("image").width
   image.each { |name, output| puts name, output.media_type } if image.key?(:image)
@@ -14,38 +14,38 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   end
   speech.result[:audio].sample_rate
 
-  transcript = ggen.generate("qwen3_asr/audio.transcribe", inputs: { audios: ["speech.wav"] })[:transcript].read
+  transcript = ggen.run("qwen3_asr/audio.transcribe", inputs: { audios: ["speech.wav"] })[:transcript].read
   transcript.spans.each { |span| puts span.text, span.start, span.end } if transcript.language
 
-  beats = ggen.generate("beat_this/audio.beats", inputs: { audios: ["song.wav"] })[:beats].read
+  beats = ggen.run("beat_this/audio.beats", inputs: { audios: ["song.wav"] })[:beats].read
   beats.downbeats.each { |time| puts time.round }
 
   photo = { images: ["room.png"] } # : GGen::Kinds::moge_image_geometry_inputs
-  estimate = ggen.generate("moge/image.geometry", inputs: photo)
+  estimate = ggen.run("moge/image.geometry", inputs: photo)
   puts estimate[:depth].channels, estimate[:depth].byte_order
   estimate[:intrinsics].read.matrix.first&.sum
-  ggen.generate("siglip2/image.embed", inputs: { images: ["room.png"] })[:embedding].read.vector.sum
-  ggen.generate("sam/image.segment", inputs: photo, params: { points: [{ x: 4, y: 2, foreground: false }],
-                                                              box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
+  ggen.run("siglip2/image.embed", inputs: { images: ["room.png"] })[:embedding].read.vector.sum
+  ggen.run("sam/image.segment", inputs: photo, params: { points: [{ x: 4, y: 2, foreground: false }],
+                                                         box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
 
-  video = ggen.generate("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 })
+  video = ggen.run("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 })
   video[:video].audio&.channels
 
   steam = { prompt: "Steam.", width: 768, height: 448 } # : GGen::Kinds::ltx2_video_generate_inputs
-  frames = ggen.generate("ltx2/video.generate", inputs: steam, formats: { images: "png" })
+  frames = ggen.run("ltx2/video.generate", inputs: steam, formats: { images: "png" })
   frames[:frames].items.first&.save("frame.png")
-  frame = ggen.generate("ltx2/video.generate", inputs: steam, formats: { image: "png", frame: 3 })
+  frame = ggen.run("ltx2/video.generate", inputs: steam, formats: { image: "png", frame: 3 })
   frame[:image].save("frame.png")
-  audio = ggen.generate("ltx2/video.generate", inputs: steam, formats: { audio: "ogg" })
+  audio = ggen.run("ltx2/video.generate", inputs: steam, formats: { audio: "ogg" })
   audio[:audio].channels
   formats = ENV.key?("FRAMES") ? { images: "png" } : {} # : GGen::Kinds::ltx2_video_generate_formats
-  either = ggen.generate("ltx2/video.generate", inputs: steam, formats: formats)
+  either = ggen.run("ltx2/video.generate", inputs: steam, formats: formats)
   either.fetch(:video) if either.is_a?(GGen::Kinds::Ltx2VideoGenerate)
 
-  ref = ggen.generate(:"minimax_h3:ref2va/video.generate",
-                      inputs: { prompt: "A dance.", width: 768, height: 448,
-                                videos: ["clip.webm", { frames: [Pathname("a.png"), "b.png"], fps: 24 }],
-                                guideImages: [{ frame: 0, path: "first.png" }] })
+  ref = ggen.run(:"minimax_h3:ref2va/video.generate",
+                 inputs: { prompt: "A dance.", width: 768, height: 448,
+                           videos: ["clip.webm", { frames: [Pathname("a.png"), "b.png"], fps: 24 }],
+                           guideImages: [{ frame: 0, path: "first.png" }] })
   ref[:video].count
 
   ggen.fetch("krea2/image.generate",

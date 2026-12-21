@@ -32,7 +32,7 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
         "FetchRequest".into(),
         json!({
             "type": "object",
-            "description": "Downloads the components a kind loads, the defaults with any given in `model` in their place, without generating.",
+            "description": "Downloads the components a kind loads, the defaults with any given in `model` in their place, without running the model.",
             "additionalProperties": false,
             "required": ["kind", "model"],
             "properties": {

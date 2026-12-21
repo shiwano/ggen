@@ -201,15 +201,15 @@ async fn step(
         sessions.push(builder.open().await?);
         return Ok(Done::default());
     }
-    if let Some(generate) = s["generate"].as_object() {
+    if let Some(spec) = s["run"].as_object() {
         let raw = Raw {
-            kind: string(&generate["kind"]).unwrap(),
-            inputs: generate["inputs"].as_object().cloned().unwrap_or_default(),
+            kind: string(&spec["kind"]).unwrap(),
+            inputs: spec["inputs"].as_object().cloned().unwrap_or_default(),
             params: Map::new(),
             formats: None,
             components: None,
         };
-        let result = sessions.last().unwrap().generate(raw).await?;
+        let result = sessions.last().unwrap().run(raw).await?;
         let outputs = result
             .outputs
             .iter()

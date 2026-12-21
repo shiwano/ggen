@@ -361,17 +361,13 @@ impl Session {
             .ok_or_else(|| Error::internal("empty context"))
     }
 
-    pub fn generate(
-        &mut self,
-        request: &Value,
-        notify: &mut Progress,
-    ) -> Result<Vec<Artifact>, Error> {
+    pub fn run(&mut self, request: &Value, notify: &mut Progress) -> Result<Vec<Artifact>, Error> {
         if request["family"] == "minimax_h3" {
             let loaders = self
                 .h3_loaders
                 .as_ref()
                 .ok_or_else(|| Error::internal("MiniMax-H3 requires audio VAE weights"))?;
-            return h3::generate(
+            return h3::run(
                 &mut Dgl::of(&self.ctx)?,
                 loaders,
                 &mut self.h3_references,

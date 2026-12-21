@@ -10,31 +10,29 @@ import ggen
 
 
 def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> None:
-    image = g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 256, "height": 256})
+    image = g.run("krea2/image.generate", inputs={"prompt": "x", "width": 256, "height": 256})
     assert_type(image, ggen.Krea2ImageGenerateResult)
     assert_type(image.image, ggen.Image)
     assert_type(image.image.width, int)
 
-    video = g.generate("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64})
+    video = g.run("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64})
     assert_type(video.video, ggen.Video)
     assert_type(video, ggen.Ltx2VideoGenerateResult)
-    frames = g.generate(
-        "ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats={"images": "png"}
-    )
+    frames = g.run("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats={"images": "png"})
     assert_type(frames, ggen.Ltx2VideoGenerateFramesResult)
     assert_type(frames.frames, ggen.Images)
-    frame = g.generate(
+    frame = g.run(
         "ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats={"image": "png", "frame": 3}
     )
     assert_type(frame, ggen.Ltx2VideoGenerateFrameResult)
     assert_type(frame.image, ggen.Image)
     clip: ggen.Ltx2VideoGenerateInputs = {"prompt": "x", "width": 64, "height": 64}
-    audio = g.generate("ltx2/video.generate", inputs=clip, formats={"audio": "wav"})
+    audio = g.run("ltx2/video.generate", inputs=clip, formats={"audio": "wav"})
     assert_type(audio, ggen.Ltx2VideoGenerateAudioResult)
     assert_type(audio.audio, ggen.Audio)
-    webm = g.generate("ltx2/video.generate", inputs=clip, formats={"video": "webm"})
+    webm = g.run("ltx2/video.generate", inputs=clip, formats={"video": "webm"})
     assert_type(webm, ggen.Ltx2VideoGenerateResult)
-    either = g.generate("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats=chosen)
+    either = g.run("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats=chosen)
     assert_type(
         either,
         ggen.Ltx2VideoGenerateResult
@@ -42,7 +40,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
         | ggen.Ltx2VideoGenerateFrameResult
         | ggen.Ltx2VideoGenerateAudioResult,
     )
-    png = g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"image": "png"})
+    png = g.run("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"image": "png"})
     assert_type(png, ggen.Krea2ImageGenerateResult)
 
     job = g.submit("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
@@ -50,7 +48,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     with contextlib.suppress(concurrent.futures.CancelledError):
         assert_type(job.result().audio.sample_rate, int)
 
-    transcript = g.generate("qwen3_asr/audio.transcribe", inputs={"audios": ["speech.wav"]}, params={"language": "ja"})
+    transcript = g.run("qwen3_asr/audio.transcribe", inputs={"audios": ["speech.wav"]}, params={"language": "ja"})
     assert_type(transcript.transcript, ggen.Transcript)
     content = transcript.transcript.parse()
     assert_type(content, ggen.TranscriptContent)
@@ -58,54 +56,54 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(content.spans[0], ggen.TranscriptSpan)
     assert_type(content.spans[0].start, float)
 
-    beats = g.generate("beat_this/audio.beats", inputs={"audios": ["song.wav"]})
+    beats = g.run("beat_this/audio.beats", inputs={"audios": ["song.wav"]})
     assert_type(beats.beats, ggen.Beats)
     assert_type(beats.beats.parse(), ggen.BeatsContent)
     assert_type(beats.beats.parse().downbeats[0], float)
 
-    estimate = g.generate("moge/image.geometry", inputs={"images": ["photo.png"]}, formats={"raster": "f32"})
+    estimate = g.run("moge/image.geometry", inputs={"images": ["photo.png"]}, formats={"raster": "f32"})
     assert_type(estimate.depth, ggen.Raster)
     assert_type(estimate.depth.byte_order, Literal["little"])
     assert_type(estimate.intrinsics.parse().matrix[0][0], float)
-    embedded = g.generate("siglip2/image.embed", inputs={"images": ["photo.png"]})
+    embedded = g.run("siglip2/image.embed", inputs={"images": ["photo.png"]})
     assert_type(embedded.embedding.parse(), ggen.EmbeddingContent)
     points: list[ggen.Point] = [{"x": 1, "y": 2}, {"x": 3, "y": 4, "foreground": False}]
     box: ggen.Box = {"x0": 0, "y0": 0, "x1": 8, "y1": 8}
-    segment = g.generate("sam/image.segment", inputs={"images": ["photo.png"]}, params={"points": points, "box": box})
+    segment = g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"points": points, "box": box})
     assert_type(segment, ggen.SamImageSegmentResult)
-    g.generate("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
+    g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
 
-    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
-    g.generate("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
-    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
-    g.generate("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"audio": "wav"})  # type: ignore[call-overload]
-    g.generate("ltx2/video.generate", inputs=clip, formats={"video": "png"})  # type: ignore[call-overload]
-    g.generate("ltx2/video.generate", inputs=clip, formats={"images": "png", "audio": "wav"})  # type: ignore[call-overload]
-    g.generate("ltx2/video.generate", inputs=clip, formats={"image": "png"})  # type: ignore[call-overload]
-    g.generate("ltx2/video.generate", inputs=clip, formats={"images": "png", "frame": 1})  # type: ignore[call-overload]
+    g.run("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
+    g.run("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
+    g.run("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
+    g.run("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"audio": "wav"})  # type: ignore[call-overload]
+    g.run("ltx2/video.generate", inputs=clip, formats={"video": "png"})  # type: ignore[call-overload]
+    g.run("ltx2/video.generate", inputs=clip, formats={"images": "png", "audio": "wav"})  # type: ignore[call-overload]
+    g.run("ltx2/video.generate", inputs=clip, formats={"image": "png"})  # type: ignore[call-overload]
+    g.run("ltx2/video.generate", inputs=clip, formats={"images": "png", "frame": 1})  # type: ignore[call-overload]
     one: ggen.VideoFrameFormats = {"image": "png", "frame": 3}
     every: ggen.VideoFramesFormats = one  # type: ignore[assignment]
-    g.generate("ltx2/video.generate", inputs=clip, formats={"video": "webm", "frame": 1})  # type: ignore[call-overload]
-    g.generate("minimax_h3:ref2va/image.generate", inputs={"prompt": "x", "width": 1, "height": 1})  # type: ignore[call-overload]
+    g.run("ltx2/video.generate", inputs=clip, formats={"video": "webm", "frame": 1})  # type: ignore[call-overload]
+    g.run("minimax_h3:ref2va/image.generate", inputs={"prompt": "x", "width": 1, "height": 1})  # type: ignore[call-overload]
     del every
-    g.generate("no/such.kind", inputs={})  # type: ignore[call-overload]
+    g.run("no/such.kind", inputs={})  # type: ignore[call-overload]
 
 
 def frames(g: ggen.GGen) -> None:
-    g.generate("seedvr2/video.upscale", inputs={"videos": [{"frames": ["0.png"], "fps": 29.97}]})
+    g.run("seedvr2/video.upscale", inputs={"videos": [{"frames": ["0.png"], "fps": 29.97}]})
     videos: list[ggen.VideoInput] = [{"frames": ["0.png"], "fps": 29.97}]
-    g.generate("minimax_h3:ref2va/video.generate", inputs={"prompt": "x", "width": 64, "height": 64, "videos": videos})
+    g.run("minimax_h3:ref2va/video.generate", inputs={"prompt": "x", "width": 64, "height": 64, "videos": videos})
 
 
 async def asynchronous(g: ggen.AsyncGGen) -> None:
-    speech = await g.generate("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
+    speech = await g.run("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
     assert_type(speech, ggen.Qwen3TtsAudioSpeechResult)
     assert_type(await speech.audio.save_async("speech.wav"), str)
-    heard = await g.generate("cohere_asr2/audio.transcribe", inputs={"audios": ["speech.wav"]})
+    heard = await g.run("cohere_asr2/audio.transcribe", inputs={"audios": ["speech.wav"]})
     assert_type(await heard.transcript.parse_async(), ggen.TranscriptContent)
-    analyzed = await g.generate("beat_this/audio.beats", inputs={"audios": ["song.wav"]})
+    analyzed = await g.run("beat_this/audio.beats", inputs={"audios": ["song.wav"]})
     assert_type(await analyzed.beats.parse_async(), ggen.BeatsContent)
-    embedded = await g.generate("siglip2/image.embed", inputs={"images": ["photo.png"]})
+    embedded = await g.run("siglip2/image.embed", inputs={"images": ["photo.png"]})
     assert_type(await embedded.embedding.parse_async(), ggen.EmbeddingContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)

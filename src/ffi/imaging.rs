@@ -482,7 +482,7 @@ unsafe fn floats<'a>(data: *const f32, count: usize) -> Result<&'a [f32], Error>
 }
 
 impl crate::session::Session for ImagingSession {
-    fn generate(
+    fn run(
         &mut self,
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,

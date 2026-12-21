@@ -7,7 +7,7 @@
 //! # async fn run() -> Result<(), Box<dyn std::error::Error>> {
 //! let ggen = GGen::open().await?;
 //! let teapot = ggen
-//!     .generate(Krea2ImageGenerate {
+//!     .run(Krea2ImageGenerate {
 //!         inputs: Krea2ImageGenerateInputs {
 //!             prompt: "A white ceramic teapot.".into(),
 //!             width: 1280,
@@ -499,7 +499,7 @@ impl GGen {
 
     /// A job of `request`. Awaiting it runs the job; dropping the future cancels it. Several may
     /// run at once.
-    pub fn generate<R: Request>(&self, request: R) -> Job<'_, R> {
+    pub fn run<R: Request>(&self, request: R) -> Job<'_, R> {
         Job {
             ggen: self,
             request,
@@ -509,9 +509,9 @@ impl GGen {
         }
     }
 
-    /// A job that downloads the weights a kind loads without generating.
+    /// A job that downloads the weights a kind loads without running the model.
     pub fn fetch(&self, request: impl Into<FetchRequest>) -> Job<'_, FetchRequest> {
-        self.generate(request.into())
+        self.run(request.into())
     }
 
     /// The backend, the device that runs jobs, the devices with their free memory, and the
@@ -724,7 +724,7 @@ pub struct Progress {
 type Callback<'a, T> = Box<dyn FnMut(&T) + Send + 'a>;
 type FamilyCallback<'a> = Box<dyn FnMut(&str, &Progress) + Send + 'a>;
 
-/// A job of [`GGen::generate`] or [`GGen::fetch`], run by awaiting it.
+/// A job of [`GGen::run`] or [`GGen::fetch`], run by awaiting it.
 #[must_use = "a job runs when it is awaited"]
 pub struct Job<'a, R> {
     ggen: &'a GGen,

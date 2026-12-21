@@ -10,7 +10,7 @@ composer require shiwano/ggen
 use GGen\GGen;
 
 $ggen = GGen::open();
-$result = $ggen->generate('krea2/image.generate',
+$result = $ggen->run('krea2/image.generate',
     inputs: ['prompt' => 'A white ceramic teapot on a blue linen cloth in afternoon light.', 'width' => 1280, 'height' => 720]);
 $result['image']->save('teapot.png');
 $ggen->close();
@@ -18,7 +18,7 @@ $ggen->close();
 
 It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Linux arm64 (CUDA, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal), with PHP 8.3 or later and the `openssl` and `zlib` extensions.
 
-`generate` blocks until the job ends. A `GGen\Cancellation` passed as `cancellation` cancels the job when its `cancel()` is called, from `onProgress` or a signal handler, and the job throws `GGen\GGenException` with the `errorCode` `CANCELLED`.
+`run` blocks until the job ends. A `GGen\Cancellation` passed as `cancellation` cancels the job when its `cancel()` is called, from `onProgress` or a signal handler, and the job throws `GGen\GGenException` with the `errorCode` `CANCELLED`.
 
 The process of `GGen::open()` ends with the object, so under PHP-FPM each request loads the model again. To keep the model loaded across requests, run one `ggen serve` beside PHP-FPM and pass its URL:
 

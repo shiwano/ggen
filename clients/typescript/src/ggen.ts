@@ -75,7 +75,7 @@ export interface GGenJobOptions {
   id?: string | undefined;
 }
 
-export interface GGenGenerateOptions<K extends GGenKind, F> extends GGenJobOptions {
+export interface GGenRunOptions<K extends GGenKind, F> extends GGenJobOptions {
   inputs: GGenInputs<GGenRequest<K>["inputs"]>;
   params?: GGenRequest<K>["params"];
   components?: GGenRequest<K>["components"];
@@ -385,9 +385,9 @@ export class GGen implements AsyncDisposable {
     return new GGen(session);
   }
 
-  async generate<K extends GGenKind, const F extends GGenFormats<K> | undefined = undefined>(
+  async run<K extends GGenKind, const F extends GGenFormats<K> | undefined = undefined>(
     kind: K,
-    options: GGenGenerateOptions<K, F>,
+    options: GGenRunOptions<K, F>,
   ): Promise<GGenResult<K, F>> {
     const request: Record<string, unknown> = {
       kind,
@@ -402,7 +402,7 @@ export class GGen implements AsyncDisposable {
     return result as GGenResult<K, F>;
   }
 
-  /** Downloads the weights `kind` loads, the defaults with `components` in their place, without generating. */
+  /** Downloads the weights `kind` loads, the defaults with `components` in their place, without running the model. */
   async fetch<K extends GGenKind>(kind: K, options: GGenFetchOptions<K> = {}): Promise<void> {
     const model: Record<string, unknown> = { kind };
     if (options.components !== undefined) model.components = options.components;

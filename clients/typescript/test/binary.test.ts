@@ -44,7 +44,7 @@ interface Step {
   };
   listDevices?: { download?: boolean; throw?: boolean };
   open?: { backend: "cpu" };
-  generate?: { kind: "stable_audio/audio.generate"; inputs: { prompt: string }; id: string };
+  run?: { kind: "stable_audio/audio.generate"; inputs: { prompt: string }; id: string };
   bundle?: {
     models?: (
       | "krea2/image.generate"
@@ -288,9 +288,9 @@ async function run(step: Step, binaryDir: string, sessions: GGen[]): Promise<voi
       .then(() => GGen.open({ binaryDir, backend }))
       .then((session) => sessions.push(session));
   }
-  if (step.generate) {
-    const { kind, inputs, id } = step.generate;
-    call = sessions.at(-1)!.generate(kind, { inputs, id });
+  if (step.run) {
+    const { kind, inputs, id } = step.run;
+    call = sessions.at(-1)!.run(kind, { inputs, id });
   }
   if (step.bundle) {
     const models = await temp("models");

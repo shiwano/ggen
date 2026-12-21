@@ -81,11 +81,11 @@ function resolveMedia(value: unknown): unknown {
   return value;
 }
 
-async function generate(c: Case, options: Record<string, unknown>): Promise<unknown> {
+async function runCase(c: Case, options: Record<string, unknown>): Promise<unknown> {
   const cwd = process.cwd();
   if (c.cwd !== undefined) process.chdir(join(dir, c.cwd));
   try {
-    return await ggen.generate(c.kind as GGenKind, options as never);
+    return await ggen.run(c.kind as GGenKind, options as never);
   } finally {
     process.chdir(cwd);
   }
@@ -133,7 +133,7 @@ for (const c of cases) {
           onLog,
           signal: controller.signal,
         })
-      : generate(c, {
+      : runCase(c, {
           inputs: resolveMedia(c.inputs) as never,
           params: c.params as never,
           formats: c.formats as never,

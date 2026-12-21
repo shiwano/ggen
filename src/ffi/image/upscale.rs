@@ -150,7 +150,7 @@ fn source(loaders: &str, program: &str, video: bool, params: &Value) -> Result<C
 }
 
 impl crate::session::Session for Upscaler {
-    fn generate(
+    fn run(
         &mut self,
         request: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,

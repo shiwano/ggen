@@ -169,15 +169,15 @@ def fetch_overloads(kind: str, name: str) -> dict[str, list[str]]:
 
 
 def overloads(kind: str, name: str, variants: list[tuple[str, str]]) -> dict[str, list[str]]:
-    out: dict[str, list[str]] = {"generate": [], "submit": [], "async_generate": []}
+    out: dict[str, list[str]] = {"run": [], "submit": [], "async_run": []}
     for formats, result in variants:
         args = (
             f"self, kind: Literal[{json.dumps(kind)}], *, inputs: {name}Inputs, params: {name}Params | None = None, "
             f"{formats}components: {name}Components | None = None, {JOB_OPTIONS}"
         )
-        out["generate"].append(f"    @overload\n    def generate({args}) -> {result}: ...\n")
+        out["run"].append(f"    @overload\n    def run({args}) -> {result}: ...\n")
         out["submit"].append(f"    @overload\n    def submit({args}) -> Job[{result}]: ...\n")
-        out["async_generate"].append(f"    @overload\n    async def generate({args}) -> {result}: ...\n")
+        out["async_run"].append(f"    @overload\n    async def run({args}) -> {result}: ...\n")
     return out
 
 
@@ -203,9 +203,9 @@ def main() -> None:
     results = []
     models = []
     methods: dict[str, list[str]] = {
-        "generate": [],
+        "run": [],
         "submit": [],
-        "async_generate": [],
+        "async_run": [],
         "fetch": [],
         "submit_fetch": [],
         "async_fetch": [],
@@ -435,24 +435,24 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
 
 
 class SyncKinds:
-{chr(10).join(methods["generate"])}
-    def generate({IMPLEMENTATION_ARGS}) -> Any:
+{chr(10).join(methods["run"])}
+    def run({IMPLEMENTATION_ARGS}) -> Any:
         """Runs a job and waits for it. `inputs`, `params`, `formats` and `components` take the keys of
         the request JSON; a media input is a file path. `on_progress` receives each `Progress` and
         `on_log` each `LogRecord`, on the thread that reads the session. `id` is the job ID, a random
         UUID by default. An interrupt while waiting cancels the job."""
-        return self._generate({FORWARD})
+        return self._run_kind({FORWARD})
 
 {chr(10).join(methods["submit"])}
     def submit({IMPLEMENTATION_ARGS}) -> Any:
-        """Submits a job and returns its `Job` at once. Takes the arguments of `generate`."""
+        """Submits a job and returns its `Job` at once. Takes the arguments of `run`."""
         return self._submit({FORWARD})
 
 {chr(10).join(methods["fetch"])}
     def fetch({FETCH_ARGS}) -> None:
         """Downloads the weights `kind` loads, the defaults with `components` in their place, without
-        generating, and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir`
-        instead of trusting its record. Takes the job options of `generate`."""
+        running the model, and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir`
+        instead of trusting its record. Takes the job options of `run`."""
         self._fetch({FETCH_FORWARD})
 
 {chr(10).join(methods["submit_fetch"])}
@@ -460,7 +460,7 @@ class SyncKinds:
         """Submits the job of `fetch` and returns its `Job` at once."""
         return self._submit_fetch({FETCH_FORWARD})
 
-    def _generate({IMPLEMENTATION_ARGS}) -> Any:
+    def _run_kind({IMPLEMENTATION_ARGS}) -> Any:
         raise NotImplementedError
 
     def _submit({IMPLEMENTATION_ARGS}) -> Any:
@@ -478,20 +478,20 @@ __all__ = [
 
 
 class AsyncKinds:
-{chr(10).join(methods["async_generate"])}
-    async def generate({IMPLEMENTATION_ARGS}) -> Any:
-        """Runs a job and waits for it. Takes the arguments of `GGen.generate`; `on_progress` and
+{chr(10).join(methods["async_run"])}
+    async def run({IMPLEMENTATION_ARGS}) -> Any:
+        """Runs a job and waits for it. Takes the arguments of `GGen.run`; `on_progress` and
         `on_log` run on the event loop. Cancelling the task cancels the job."""
-        return await self._generate({FORWARD})
+        return await self._run_kind({FORWARD})
 
 {chr(10).join(methods["async_fetch"])}
     async def fetch({FETCH_ARGS}) -> None:
         """Downloads the weights `kind` loads, the defaults with `components` in their place, without
-        generating, and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir`
-        instead of trusting its record. Takes the job options of `generate`."""
+        running the model, and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir`
+        instead of trusting its record. Takes the job options of `run`."""
         await self._fetch({FETCH_FORWARD})
 
-    async def _generate({IMPLEMENTATION_ARGS}) -> Any:
+    async def _run_kind({IMPLEMENTATION_ARGS}) -> Any:
         raise NotImplementedError
 
     async def _fetch({FETCH_ARGS}) -> None:

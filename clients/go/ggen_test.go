@@ -47,11 +47,11 @@ func TestOutputsCanBeReadStreamedAndSavedAndUnsavedOnesGoAtClose(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := t.TempDir()
-	first, err := g.Generate(ctx, image(1), WithJobID("kept"))
+	first, err := g.Run(ctx, image(1), WithJobID("kept"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := g.Generate(ctx, image(2))
+	second, err := g.Run(ctx, image(2))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestOutputsCanBeReadStreamedAndSavedAndUnsavedOnesGoAtClose(t *testing.T) {
 	if path, _ := first.Image.Path(); path != saved {
 		t.Fatalf("path: %s", path)
 	}
-	again, err := g.Generate(ctx, image(1), WithJobID("kept"))
+	again, err := g.Run(ctx, image(1), WithJobID("kept"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestOutputsCanBeReadStreamedAndSavedAndUnsavedOnesGoAtClose(t *testing.T) {
 		t.Fatalf("path after a move by another result: %s", path)
 	}
 
-	other, err := g.Generate(ctx, image(3))
+	other, err := g.Run(ctx, image(3))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,13 +126,13 @@ func TestJobsRunConcurrentlyAndReportStatusAndProgress(t *testing.T) {
 	var speech *Qwen3TtsAudioSpeechResult
 	var speechErr error
 	wg.Go(func() {
-		speech, speechErr = g.Generate(ctx, Qwen3TtsAudioSpeech{
+		speech, speechErr = g.Run(ctx, Qwen3TtsAudioSpeech{
 			Inputs: Qwen3TtsAudioSpeechInputs{Prompt: "Hello.", Audios: []Media{{Path: filepath.Join(mediaDir, "voice.wav")}}},
 		})
 	})
 	req := image(1)
 	req.Params.Steps = new(40)
-	res, err := g.Generate(ctx, req, WithProgress(func(p Progress) { seen = append(seen, p) }))
+	res, err := g.Run(ctx, req, WithProgress(func(p Progress) { seen = append(seen, p) }))
 	wg.Wait()
 	if err != nil || speechErr != nil {
 		t.Fatal(err, speechErr)
@@ -158,7 +158,7 @@ func TestGenerateFromGoroutines(t *testing.T) {
 	errs := make([]error, 3)
 	for i := range 3 {
 		wg.Go(func() {
-			res, err := g.Generate(context.Background(), image(int64(i)))
+			res, err := g.Run(context.Background(), image(int64(i)))
 			if err == nil && res.Image.Width != 256 {
 				err = fmt.Errorf("width %d", res.Image.Width)
 			}
@@ -174,7 +174,7 @@ func TestGenerateFromGoroutines(t *testing.T) {
 func TestACancelledContextCancelsTheJob(t *testing.T) {
 	g := openFake(t)
 	ctx, cancel := context.WithCancel(context.Background())
-	_, err := g.Generate(ctx, rain(), WithProgress(func(p Progress) {
+	_, err := g.Run(ctx, rain(), WithProgress(func(p Progress) {
 		if p.Fraction != nil {
 			cancel()
 		}
@@ -182,15 +182,15 @@ func TestACancelledContextCancelsTheJob(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("want context.Canceled, got %v", err)
 	}
-	if _, err := g.Generate(context.Background(), image(1)); err != nil {
+	if _, err := g.Run(context.Background(), image(1)); err != nil {
 		t.Fatal(err)
 	}
 	timeout, stop := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer stop()
-	if _, err := g.Generate(timeout, rain()); !errors.Is(err, context.DeadlineExceeded) {
+	if _, err := g.Run(timeout, rain()); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("want context.DeadlineExceeded, got %v", err)
 	}
-	if _, err := g.Generate(timeout, image(1)); !errors.Is(err, context.DeadlineExceeded) {
+	if _, err := g.Run(timeout, image(1)); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("an ended context submits: %v", err)
 	}
 }
@@ -202,7 +202,7 @@ func TestCloseCancelsRunningJobs(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := g.Generate(context.Background(), rain())
+		_, err := g.Run(context.Background(), rain())
 		done <- err
 	}()
 	time.Sleep(100 * time.Millisecond)
@@ -213,14 +213,14 @@ func TestCloseCancelsRunningJobs(t *testing.T) {
 	if err := g.Close(); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, func() error { _, err := g.Generate(context.Background(), image(1)); return err }(), CodeProcessExited)
+	wantCode(t, func() error { _, err := g.Run(context.Background(), image(1)); return err }(), CodeProcessExited)
 }
 
 func TestAProcessThatDiedFailsJobsWithProcessExitedAndItsStderr(t *testing.T) {
 	g := openFake(t)
 	done := make(chan error, 1)
 	go func() {
-		_, err := g.Generate(context.Background(), rain())
+		_, err := g.Run(context.Background(), rain())
 		done <- err
 	}()
 	time.Sleep(100 * time.Millisecond)
@@ -232,7 +232,7 @@ func TestAProcessThatDiedFailsJobsWithProcessExitedAndItsStderr(t *testing.T) {
 		t.Fatal(err)
 	}
 	running := wantCode(t, <-done, CodeProcessExited)
-	_, err = g.Generate(context.Background(), image(1))
+	_, err = g.Run(context.Background(), image(1))
 	after := wantCode(t, err, CodeProcessExited)
 	if running.Stderr != after.Stderr {
 		t.Fatalf("stderr differs: %q, %q", running.Stderr, after.Stderr)
@@ -247,7 +247,7 @@ func TestAJobIDResubmittedWhileRunningIsAConflict(t *testing.T) {
 	started := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		_, err := g.Generate(ctx, req, WithJobID("same"), WithProgress(func(Progress) {
+		_, err := g.Run(ctx, req, WithJobID("same"), WithProgress(func(Progress) {
 			select {
 			case <-started:
 			default:
@@ -257,7 +257,7 @@ func TestAJobIDResubmittedWhileRunningIsAConflict(t *testing.T) {
 		done <- err
 	}()
 	<-started
-	_, err := g.Generate(ctx, image(1), WithJobID("same"))
+	_, err := g.Run(ctx, image(1), WithJobID("same"))
 	wantCode(t, err, CodeJobConflict)
 	if err := <-done; err != nil {
 		t.Fatal(err)
@@ -266,7 +266,7 @@ func TestAJobIDResubmittedWhileRunningIsAConflict(t *testing.T) {
 
 func TestAJobIDThatIsNotUTF8IsRefusedBeforeSending(t *testing.T) {
 	g := openFake(t)
-	_, err := g.Generate(context.Background(), image(1), WithJobID("\xff"))
+	_, err := g.Run(context.Background(), image(1), WithJobID("\xff"))
 	if e := wantCode(t, err, CodeInputInvalid); e.Field != "id" {
 		t.Fatalf("field: %s", e.Field)
 	}
@@ -279,7 +279,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 		Inputs: Ltx2VideoGenerateInputs{Prompt: "Steam.", Width: 64, Height: 64},
 		Params: Ltx2VideoGenerateParams{Length: new(9)},
 	}
-	webm, err := g.Generate(ctx, video)
+	webm, err := g.Run(ctx, video)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,7 +287,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 		t.Fatalf("webm: %+v", webm)
 	}
 	video.Formats = VideoFormats{Images: "png"}
-	frames, err := g.Generate(ctx, video)
+	frames, err := g.Run(ctx, video)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 		t.Fatalf("request: %+v", frames.Request)
 	}
 	video.Formats = VideoFormats{Image: "png", Frame: new(3)}
-	frame, err := g.Generate(ctx, video)
+	frame, err := g.Run(ctx, video)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,7 +309,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 		t.Fatalf("request: %+v", frame.Request)
 	}
 	video.Formats = VideoFormats{Audio: "wav"}
-	audio, err := g.Generate(ctx, video)
+	audio, err := g.Run(ctx, video)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -318,14 +318,14 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	}
 }
 
-func TestAProgressCallbackRunsOnTheWaitingGoroutineAndMayGenerate(t *testing.T) {
+func TestAProgressCallbackRunsOnTheWaitingGoroutineAndMayRun(t *testing.T) {
 	g := openFake(t)
 	ctx := context.Background()
 	var nested *Krea2ImageGenerateResult
 	var nestedErr error
-	_, err := g.Generate(ctx, image(1), WithProgress(func(p Progress) {
+	_, err := g.Run(ctx, image(1), WithProgress(func(p Progress) {
 		if p.Status == "running" && nested == nil && nestedErr == nil {
-			nested, nestedErr = g.Generate(ctx, image(2))
+			nested, nestedErr = g.Run(ctx, image(2))
 		}
 	}))
 	if err != nil || nestedErr != nil {
@@ -345,18 +345,18 @@ func TestAProgressCallbackThatPanicsCancelsOnlyItsOwnJob(t *testing.T) {
 				t.Fatal("the panic did not reach the caller")
 			}
 		}()
-		_, _ = g.Generate(ctx, rain(), WithJobID("panicked"), WithProgress(func(p Progress) {
+		_, _ = g.Run(ctx, rain(), WithJobID("panicked"), WithProgress(func(p Progress) {
 			if p.Fraction != nil {
 				panic("callback")
 			}
 		}))
 	}()
-	if _, err := g.Generate(ctx, image(1)); err != nil {
+	if _, err := g.Run(ctx, image(1)); err != nil {
 		t.Fatal(err)
 	}
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		_, err := g.Generate(ctx, rain(), WithJobID("panicked"))
+		_, err := g.Run(ctx, rain(), WithJobID("panicked"))
 		var e *Error
 		if !errors.As(err, &e) || e.Code != CodeJobConflict {
 			wantCode(t, err, CodeCancelled)
@@ -373,16 +373,16 @@ func TestARequestOverTheSessionLineLimitIsRefusedBeforeSending(t *testing.T) {
 	g := openFake(t)
 	req := image(1)
 	req.Inputs.Prompt = strings.Repeat("a", 17<<20)
-	_, err := g.Generate(context.Background(), req)
+	_, err := g.Run(context.Background(), req)
 	wantCode(t, err, CodePayloadTooLarge)
-	if _, err := g.Generate(context.Background(), image(1)); err != nil {
+	if _, err := g.Run(context.Background(), image(1)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestRawRequestsTakeMediaPaths(t *testing.T) {
 	g := openFake(t)
-	res, err := g.Generate(context.Background(), Raw{
+	res, err := g.Run(context.Background(), Raw{
 		Kind:   "qwen3_tts/audio.speech",
 		Inputs: map[string]any{"prompt": "Hello.", "audios": []string{filepath.Join(mediaDir, "voice.wav")}},
 	})
@@ -426,7 +426,7 @@ func TestVideoInputsEncodeAFileOrFrames(t *testing.T) {
 
 func TestTheRequestOfAResultHasTheUploadOfEachMediaInput(t *testing.T) {
 	g := openFake(t)
-	res, err := g.Generate(context.Background(), Qwen3TtsAudioSpeech{
+	res, err := g.Run(context.Background(), Qwen3TtsAudioSpeech{
 		Inputs: Qwen3TtsAudioSpeechInputs{Prompt: "Hello.", Audios: []Media{{Path: filepath.Join(mediaDir, "voice.wav")}}},
 	})
 	if err != nil {
@@ -455,7 +455,7 @@ func TestBundleTakesBinaryDirAndBackendsTogether(t *testing.T) {
 
 func TestDownloadFalseFetchesNoWeights(t *testing.T) {
 	g := openFake(t, WithDownload(false))
-	_, err := g.Generate(context.Background(), image(1))
+	_, err := g.Run(context.Background(), image(1))
 	wantCode(t, err, CodeModelUnavailable)
 }
 
@@ -501,7 +501,7 @@ func TestHealthReportsTheDeviceAndTheLoadedModelAndFailsOnceClosed(t *testing.T)
 	if idle.Backend != "cpu" || idle.Device != 0 || idle.Loaded != nil || g.Backend() != "cpu" {
 		t.Fatalf("idle: %+v", idle)
 	}
-	if _, err := g.Generate(ctx, image(1)); err != nil {
+	if _, err := g.Run(ctx, image(1)); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := g.Health(ctx)
@@ -594,7 +594,7 @@ func TestURLRelaysJobsToAServerWithTheAPIKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer g.Close()
-	res, err := g.Generate(ctx, image(1))
+	res, err := g.Run(ctx, image(1))
 	if err != nil || res.Image.Height != 256 {
 		t.Fatalf("got %+v, %v", res, err)
 	}
@@ -640,7 +640,7 @@ func TestAnEmptyAPIKeyStartsNoServer(t *testing.T) {
 
 func TestAnUnknownKindIsRejected(t *testing.T) {
 	g := openFake(t)
-	_, err := g.Generate(context.Background(), Raw{Kind: "constructor", Inputs: map[string]any{"prompt": "x"}})
+	_, err := g.Run(context.Background(), Raw{Kind: "constructor", Inputs: map[string]any{"prompt": "x"}})
 	asError(t, err)
 }
 
@@ -674,7 +674,7 @@ func TestServeStartsAServerThatURLRelaysToAndCloseEndsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := g.Generate(ctx, image(1))
+	res, err := g.Run(ctx, image(1))
 	g.Close()
 	if err != nil || res.Image.Height != 256 {
 		t.Fatalf("got %+v, %v", res, err)

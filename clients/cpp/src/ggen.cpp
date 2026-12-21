@@ -460,19 +460,19 @@ GGen::~GGen() {
   }
 }
 
-Result GGen::generate(std::string_view kind, GenerateOptions options) {
+Result GGen::run(std::string_view kind, RunOptions options) {
   session_->check_waiting();
   return submit(kind, std::move(options)).result();
 }
 
-Job GGen::submit(std::string_view kind, GenerateOptions options) {
+Job GGen::submit(std::string_view kind, RunOptions options) {
   json request{{"kind", kind},
                {"inputs", media_refs(kind, options.inputs)},
                {"params", options.params.is_null() ? json::object() : options.params}};
   if (!options.components.is_null()) request["components"] = options.components;
   if (!options.formats.is_null()) request["formats"] = options.formats;
-  return run(std::move(request), std::move(options.id), std::move(options.on_progress), std::move(options.on_log),
-             options.stop_token);
+  return submit_request(std::move(request), std::move(options.id), std::move(options.on_progress),
+                        std::move(options.on_log), options.stop_token);
 }
 
 void GGen::fetch(std::string_view kind, FetchOptions options) {
@@ -485,12 +485,12 @@ Job GGen::submit_fetch(std::string_view kind, FetchOptions options) {
   if (!options.components.is_null()) model["components"] = options.components;
   json request{{"kind", "fetch"}, {"model", std::move(model)}};
   if (options.verify) request["verify"] = true;
-  return run(std::move(request), std::move(options.id), std::move(options.on_progress), std::move(options.on_log),
-             options.stop_token);
+  return submit_request(std::move(request), std::move(options.id), std::move(options.on_progress),
+                        std::move(options.on_log), options.stop_token);
 }
 
-Job GGen::run(json request, std::string id, std::function<void(const Progress&)> on_progress,
-              std::function<void(const LogRecord&)> on_log, std::stop_token stop_token) {
+Job GGen::submit_request(json request, std::string id, std::function<void(const Progress&)> on_progress,
+                         std::function<void(const LogRecord&)> on_log, std::stop_token stop_token) {
   if (id.empty()) id = detail::random_uuid();
   std::weak_ptr<detail::Session> weak = session_;
   auto convert = [weak](const json& message) {

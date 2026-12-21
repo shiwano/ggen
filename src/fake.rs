@@ -45,7 +45,7 @@ fn png(width: u32, height: u32, shade: u64) -> Result<Vec<u8>, Error> {
 }
 
 impl Session for FakeSession {
-    fn generate(
+    fn run(
         &mut self,
         request: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,

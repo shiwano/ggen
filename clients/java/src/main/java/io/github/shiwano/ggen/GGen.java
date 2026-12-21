@@ -393,9 +393,9 @@ public final class GGen implements AutoCloseable {
     session.close();
   }
 
-  /** Runs a job and waits for it, as {@link #generate(GGenRequest, GGenJobOptions)}. */
-  public <R> R generate(GGenRequest<R> request) throws InterruptedException {
-    return generate(request, new GGenJobOptions());
+  /** Runs a job and waits for it, as {@link #run(GGenRequest, GGenJobOptions)}. */
+  public <R> R run(GGenRequest<R> request) throws InterruptedException {
+    return run(request, new GGenJobOptions());
   }
 
   /**
@@ -406,8 +406,7 @@ public final class GGen implements AutoCloseable {
    * @throws CancellationException if the job was cancelled through {@link GGenJob#cancel}
    * @throws InterruptedException if the thread is interrupted
    */
-  public <R> R generate(GGenRequest<R> request, GGenJobOptions options)
-      throws InterruptedException {
+  public <R> R run(GGenRequest<R> request, GGenJobOptions options) throws InterruptedException {
     GGenJob<R> job = submit(request, options);
     try {
       return job.get();
@@ -453,19 +452,19 @@ public final class GGen implements AutoCloseable {
     return job;
   }
 
-  /** Downloads the default weights of {@code kind} without generating, and waits for it. */
+  /** Downloads the default weights of {@code kind} without running the model, and waits for it. */
   public void fetch(String kind) throws InterruptedException {
     fetch(new GGenFetchRequest(kind), new GGenJobOptions());
   }
 
-  /** Downloads the weights {@code request} names, as {@link #generate}. */
+  /** Downloads the weights {@code request} names, as {@link #run}. */
   public void fetch(GGenFetchRequest request) throws InterruptedException {
     fetch(request, new GGenJobOptions());
   }
 
-  /** Downloads the weights {@code request} names, as {@link #generate}. */
+  /** Downloads the weights {@code request} names, as {@link #run}. */
   public void fetch(GGenFetchRequest request, GGenJobOptions options) throws InterruptedException {
-    generate(request, options);
+    run(request, options);
   }
 
   /**

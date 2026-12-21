@@ -1,6 +1,6 @@
 //go:generate go run ./internal/generate
 
-// Package ggen generates images, video and audio with a `ggen session` child process, which it
+// Package ggen runs image, video and audio models with a `ggen session` child process, which it
 // downloads on first use.
 package ggen
 
@@ -551,10 +551,10 @@ func WithProgress(f func(Progress)) JobOption { return func(o *jobOptions) { o.o
 // WithLog calls f with each line added to the job log, on the goroutine that waits for it.
 func WithLog(f func(LogRecord)) JobOption { return func(o *jobOptions) { o.onLog = f } }
 
-// Generate runs a job and waits for it. Several may run at once from several goroutines. When ctx
-// ends first, Generate cancels the job and returns ctx's error at once; the job ID stays taken until
+// Run runs a job and waits for it. Several may run at once from several goroutines. When ctx
+// ends first, Run cancels the job and returns ctx's error at once; the job ID stays taken until
 // the session ends the job.
-func (g *GGen) Generate[R any](ctx context.Context, req Request[R], opts ...JobOption) (R, error) {
+func (g *GGen) Run[R any](ctx context.Context, req Request[R], opts ...JobOption) (R, error) {
 	var zero R
 	request, err := req.encode()
 	if err != nil {
@@ -579,7 +579,7 @@ func (g *GGen) Generate[R any](ctx context.Context, req Request[R], opts ...JobO
 	return req.newResult(result)
 }
 
-// Fetch downloads the weights req.Kind loads without generating, and waits for it.
+// Fetch downloads the weights req.Kind loads without running the model, and waits for it.
 func (g *GGen) Fetch(ctx context.Context, req FetchRequest, opts ...JobOption) error {
 	request, err := withKind("fetch", struct {
 		Model  FetchRequest `json:"model"`

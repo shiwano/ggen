@@ -365,12 +365,12 @@ async fn run_step(
             sessions.push(ggen);
             Outcome::Path(PathBuf::new())
         }))
-    } else if let Some(spec) = step.get("generate") {
+    } else if let Some(spec) = step.get("run") {
         let mut request = Raw::new(spec["kind"].as_str().unwrap());
         request.inputs = spec["inputs"].as_object().unwrap().clone();
         let id = spec["id"].as_str().unwrap();
-        let generated = sessions.last().unwrap().generate(request).id(id).await;
-        Ok(generated.map(|_| Outcome::Path(PathBuf::new())))
+        let ran = sessions.last().unwrap().run(request).id(id).await;
+        Ok(ran.map(|_| Outcome::Path(PathBuf::new())))
     } else if let Some(spec) = step.get("bundle") {
         let models = tempfile::TempDir::new().unwrap();
         let mut bundle = GGen::bundle()

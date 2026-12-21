@@ -83,8 +83,8 @@ void UGGenOpenSessionAction::Activate()
 	    }));
 }
 
-void UGGenGenerateAction::Init(UGGenSession* InSession, const FString& Kind, const FString& Inputs,
-                               const FString& Params, const FString& Formats, const FString& DefaultFormats)
+void UGGenRunAction::Init(UGGenSession* InSession, const FString& Kind, const FString& Inputs, const FString& Params,
+                          const FString& Formats, const FString& DefaultFormats)
 {
 	Target = InSession;
 	Request.Kind = Kind;
@@ -93,7 +93,7 @@ void UGGenGenerateAction::Init(UGGenSession* InSession, const FString& Kind, con
 	Request.Formats = Formats.TrimStartAndEnd().IsEmpty() ? DefaultFormats : Formats;
 }
 
-void UGGenGenerateAction::Activate()
+void UGGenRunAction::Activate()
 {
 	if (!Target)
 	{
@@ -101,12 +101,12 @@ void UGGenGenerateAction::Activate()
 		Fail(NewError(TEXT("PROCESS_EXITED"), TEXT("no session")));
 		return;
 	}
-	TWeakObjectPtr<UGGenGenerateAction> Self(this);
-	Started(Target->Generate(
+	TWeakObjectPtr<UGGenRunAction> Self(this);
+	Started(Target->Run(
 	    Request,
-	    [Self](UGGenSession::FGenerateResult&& Result)
+	    [Self](UGGenSession::FRunResult&& Result)
 	    {
-		    UGGenGenerateAction* Action = Self.Get();
+		    UGGenRunAction* Action = Self.Get();
 		    if (!Action || !Action->bActive)
 		    {
 			    return;
@@ -128,24 +128,23 @@ void UGGenGenerateAction::Activate()
 	    },
 	    [Self](const FGGenProgress& Progress)
 	    {
-		    if (UGGenGenerateAction* Action = Self.Get(); Action && Action->bActive)
+		    if (UGGenRunAction* Action = Self.Get(); Action && Action->bActive)
 		    {
 			    Action->OnProgress.Broadcast(Progress);
 		    }
 	    }));
 }
 
-UGGenGenerateImageAction* UGGenGenerateImageAction::GenerateImage(UGGenSession* Session, const FString& Kind,
-                                                                  const FString& Inputs, const FString& Params,
-                                                                  const FString& Formats)
+UGGenRunImageAction* UGGenRunImageAction::RunImage(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                   const FString& Params, const FString& Formats)
 {
-	UGGenGenerateImageAction* Action = NewObject<UGGenGenerateImageAction>();
+	UGGenRunImageAction* Action = NewObject<UGGenRunImageAction>();
 	Action->Type = TEXT("image");
 	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
 	return Action;
 }
 
-void UGGenGenerateImageAction::Succeed(const FGGenOutput& Output)
+void UGGenRunImageAction::Succeed(const FGGenOutput& Output)
 {
 	FGGenError Error;
 	if (UTexture2D* Texture = UGGenOutputs::ToTexture2D(Output, Error))
@@ -158,17 +157,16 @@ void UGGenGenerateImageAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
-UGGenGenerateImagesAction* UGGenGenerateImagesAction::GenerateImages(UGGenSession* Session, const FString& Kind,
-                                                                     const FString& Inputs, const FString& Params,
-                                                                     const FString& Formats)
+UGGenRunImagesAction* UGGenRunImagesAction::RunImages(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                      const FString& Params, const FString& Formats)
 {
-	UGGenGenerateImagesAction* Action = NewObject<UGGenGenerateImagesAction>();
+	UGGenRunImagesAction* Action = NewObject<UGGenRunImagesAction>();
 	Action->Type = TEXT("images");
 	Action->Init(Session, Kind, Inputs, Params, Formats, TEXT("{\"images\": \"png\"}"));
 	return Action;
 }
 
-void UGGenGenerateImagesAction::Succeed(const FGGenOutput& Output)
+void UGGenRunImagesAction::Succeed(const FGGenOutput& Output)
 {
 	FGGenError Error;
 	TArray<UTexture2D*> Textures = UGGenOutputs::ToTexture2DArray(Output, Error);
@@ -182,17 +180,16 @@ void UGGenGenerateImagesAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
-UGGenGenerateAudioAction* UGGenGenerateAudioAction::GenerateAudio(UGGenSession* Session, const FString& Kind,
-                                                                  const FString& Inputs, const FString& Params,
-                                                                  const FString& Formats)
+UGGenRunAudioAction* UGGenRunAudioAction::RunAudio(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                   const FString& Params, const FString& Formats)
 {
-	UGGenGenerateAudioAction* Action = NewObject<UGGenGenerateAudioAction>();
+	UGGenRunAudioAction* Action = NewObject<UGGenRunAudioAction>();
 	Action->Type = TEXT("audio");
 	Action->Init(Session, Kind, Inputs, Params, Formats, TEXT("{\"audio\": \"wav\"}"));
 	return Action;
 }
 
-void UGGenGenerateAudioAction::Succeed(const FGGenOutput& Output)
+void UGGenRunAudioAction::Succeed(const FGGenOutput& Output)
 {
 	FGGenError Error;
 	if (USoundWave* Sound = UGGenOutputs::ToSoundWave(Output, Error))
@@ -205,17 +202,16 @@ void UGGenGenerateAudioAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
-UGGenGenerateVideoAction* UGGenGenerateVideoAction::GenerateVideo(UGGenSession* Session, const FString& Kind,
-                                                                  const FString& Inputs, const FString& Params,
-                                                                  const FString& Formats)
+UGGenRunVideoAction* UGGenRunVideoAction::RunVideo(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                   const FString& Params, const FString& Formats)
 {
-	UGGenGenerateVideoAction* Action = NewObject<UGGenGenerateVideoAction>();
+	UGGenRunVideoAction* Action = NewObject<UGGenRunVideoAction>();
 	Action->Type = TEXT("video");
 	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
 	return Action;
 }
 
-void UGGenGenerateVideoAction::Succeed(const FGGenOutput& Output)
+void UGGenRunVideoAction::Succeed(const FGGenOutput& Output)
 {
 	FGGenError Error;
 	if (UFileMediaSource* Source = UGGenOutputs::ToMediaSource(Output, Error))
@@ -228,17 +224,17 @@ void UGGenGenerateVideoAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
-UGGenGenerateTranscriptAction*
-UGGenGenerateTranscriptAction::GenerateTranscript(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                  const FString& Params, const FString& Formats)
+UGGenRunTranscriptAction* UGGenRunTranscriptAction::RunTranscript(UGGenSession* Session, const FString& Kind,
+                                                                  const FString& Inputs, const FString& Params,
+                                                                  const FString& Formats)
 {
-	UGGenGenerateTranscriptAction* Action = NewObject<UGGenGenerateTranscriptAction>();
+	UGGenRunTranscriptAction* Action = NewObject<UGGenRunTranscriptAction>();
 	Action->Type = TEXT("transcript");
 	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
 	return Action;
 }
 
-void UGGenGenerateTranscriptAction::Succeed(const FGGenOutput& Output)
+void UGGenRunTranscriptAction::Succeed(const FGGenOutput& Output)
 {
 	FGGenError Error;
 	const FGGenTranscript Transcript = UGGenOutputs::ToTranscript(Output, Error);
@@ -252,17 +248,16 @@ void UGGenGenerateTranscriptAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
-UGGenGenerateBeatsAction* UGGenGenerateBeatsAction::GenerateBeats(UGGenSession* Session, const FString& Kind,
-                                                                  const FString& Inputs, const FString& Params,
-                                                                  const FString& Formats)
+UGGenRunBeatsAction* UGGenRunBeatsAction::RunBeats(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                   const FString& Params, const FString& Formats)
 {
-	UGGenGenerateBeatsAction* Action = NewObject<UGGenGenerateBeatsAction>();
+	UGGenRunBeatsAction* Action = NewObject<UGGenRunBeatsAction>();
 	Action->Type = TEXT("beats");
 	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
 	return Action;
 }
 
-void UGGenGenerateBeatsAction::Succeed(const FGGenOutput& Output)
+void UGGenRunBeatsAction::Succeed(const FGGenOutput& Output)
 {
 	FGGenError Error;
 	const FGGenBeats Beats = UGGenOutputs::ToBeats(Output, Error);
@@ -276,17 +271,17 @@ void UGGenGenerateBeatsAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
-UGGenGenerateEmbeddingAction*
-UGGenGenerateEmbeddingAction::GenerateEmbedding(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                const FString& Params, const FString& Formats)
+UGGenRunEmbeddingAction* UGGenRunEmbeddingAction::RunEmbedding(UGGenSession* Session, const FString& Kind,
+                                                               const FString& Inputs, const FString& Params,
+                                                               const FString& Formats)
 {
-	UGGenGenerateEmbeddingAction* Action = NewObject<UGGenGenerateEmbeddingAction>();
+	UGGenRunEmbeddingAction* Action = NewObject<UGGenRunEmbeddingAction>();
 	Action->Type = TEXT("embedding");
 	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
 	return Action;
 }
 
-void UGGenGenerateEmbeddingAction::Succeed(const FGGenOutput& Output)
+void UGGenRunEmbeddingAction::Succeed(const FGGenOutput& Output)
 {
 	FGGenError Error;
 	const FGGenEmbedding Embedding = UGGenOutputs::ToEmbedding(Output, Error);

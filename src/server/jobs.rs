@@ -1089,10 +1089,10 @@ impl Jobs {
             log_device_memory(backend, "after_drop");
         }
         *stamps = current;
-        Outcome::Finished(self.generate(task, &paths, session, engine, backend))
+        Outcome::Finished(self.run_on_session(task, &paths, session, engine, backend))
     }
 
-    fn generate(
+    fn run_on_session(
         &self,
         task: &mut Task,
         paths: &Paths,
@@ -1105,7 +1105,7 @@ impl Jobs {
             self.state.lock().unwrap().proceed(id, seq).is_some()
         })?;
         let reused = session.is_some();
-        let result = self.generate_prepared(task, paths, session, engine, backend);
+        let result = self.run_prepared(task, paths, session, engine, backend);
         if !reused || !matches!(&result, Err(error) if error.code == Code::OutOfMemory) {
             return result;
         }
@@ -1119,14 +1119,14 @@ impl Jobs {
         drop(state);
         crate::joblog::write(
             Level::Warn,
-            "Retrying generation with a fresh session after out of memory.\n",
+            "Retrying the job with a fresh session after out of memory.\n",
         );
         self.release(session);
         log_device_memory(backend, "after_drop");
-        self.generate_prepared(task, paths, session, engine, backend)
+        self.run_prepared(task, paths, session, engine, backend)
     }
 
-    fn generate_prepared(
+    fn run_prepared(
         &self,
         task: &Task,
         paths: &Paths,
@@ -1177,7 +1177,7 @@ impl Jobs {
             }
             true
         };
-        let files = session.generate(&task.request, &mut progress)?;
+        let files = session.run(&task.request, &mut progress)?;
         crate::output::apply_formats(&task.request, files, &mut progress)
     }
 
@@ -1255,7 +1255,7 @@ fn session_release_keeps_job_state_accessible() {
     struct BlockingDrop(Sender<Sender<()>>);
 
     impl Session for BlockingDrop {
-        fn generate(
+        fn run(
             &mut self,
             _: &Value,
             _: &mut dyn FnMut(&str, i64, i64) -> bool,

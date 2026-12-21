@@ -628,7 +628,7 @@ impl Request {
 }
 
 impl Session for AudioSession {
-    fn generate(
+    fn run(
         &mut self,
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,

@@ -4,7 +4,7 @@
 
 Each client runs `tests/conformance/cases.json` against `ggen session --engine fake` with an empty model dir, through its high-level API, with one `open` for all cases.
 
-A case either generates (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the kind, and optionally `components` and `verify`). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `{"$relative": "<name>"}` is the path `<name>` as given, passed the same way. With `"cwd": "<dir>"` the call runs with the process's current directory changed to `tests/conformance/<dir>` after `open`, and changed back after it. Java, whose process cannot change its current directory, skips such a case. `{"$nested": <n>}` is `<n>` arrays, each holding the next, the innermost empty. `"cancel": "onProgress"` cancels the job at its first progress notification with a `fraction`. A generating case passes its `"id"` as the job ID.
+A case either runs (`kind`, `inputs`, and optionally `params`, `formats`) or fetches (`fetch` names the kind, and optionally `components` and `verify`). `{"$media": "<name>"}` in `inputs` is the absolute path of `tests/conformance/media/<name>`, passed the way the client takes a file path. `{"$relative": "<name>"}` is the path `<name>` as given, passed the same way. With `"cwd": "<dir>"` the call runs with the process's current directory changed to `tests/conformance/<dir>` after `open`, and changed back after it. Java, whose process cannot change its current directory, skips such a case. `{"$nested": <n>}` is `<n>` arrays, each holding the next, the innermost empty. `"cancel": "onProgress"` cancels the job at its first progress notification with a `fraction`. A running case passes its `"id"` as the job ID.
 
 `expect` holds what must hold; each key is optional:
 
@@ -52,7 +52,7 @@ A manifest is given as `{"version", "archives", "probe"}`. `version` defaults to
 | `bundle`           | bundles `models` with `verify`, and with `backends` their binaries for `platform` into `binaryDir`, run by the binary under test with `--engine fake` and a fresh model dir                                                            |
 | `defaultBinaryDir` | gives the default `binaryDir` with `env` set; `null` unsets one                                                                                                                                                                        |
 | `open`             | opens a local session with `backend`                                                                                                                                                                                                   |
-| `generate`         | generates `kind` with `inputs` and the job ID `id` on the session opened last                                                                                                                                                          |
+| `run`              | runs `kind` with `inputs` and the job ID `id` on the session opened last                                                                                                                                                               |
 
 `expect` holds what must hold after the step; each key is optional. Without `error`, the step succeeds.
 
@@ -81,7 +81,7 @@ Steps run in order, through the client's high-level API with a `binaryDir` linki
 | `fake`      | sends this object to the control API's `PATCH state`                                                                                                                                         |
 | `open`      | opens a session on Runpod with these options: `gpu`, `name`, `containerDisk`, `unusedTimeout`, `apiKey`, the tokens `hfToken` and `civitaiToken`, and `ggenApiKey` as the session's `apiKey` |
 | `connect`   | opens a session with the `url` of the listed instance named `name`, and `ggenApiKey` as its `apiKey`                                                                                         |
-| `generate`  | generates `kind` with `inputs` on the session opened last                                                                                                                                    |
+| `run`       | runs `kind` with `inputs` on the session opened last                                                                                                                                         |
 | `close`     | closes the session opened last                                                                                                                                                               |
 | `instances` | lists the instances, with `apiKey`                                                                                                                                                           |
 | `stop`      | stops the instances of `names`, every one when absent, with `force` and `apiKey`                                                                                                             |

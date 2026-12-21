@@ -6,7 +6,7 @@ namespace GGen\Tests;
 
 use PHPUnit\Framework\TestCase;
 
-/** Runs `fpm/generate.php` under php-fpm, whose workers start without the environment of the test. */
+/** Runs `fpm/run.php` under php-fpm, whose workers start without the environment of the test. */
 final class FpmTest extends TestCase
 {
     private string $dir;
@@ -122,7 +122,7 @@ final class FpmTest extends TestCase
     }
 
     /**
-     * Sends one FastCGI request for `fpm/generate.php` and returns its JSON body.
+     * Sends one FastCGI request for `fpm/run.php` and returns its JSON body.
      *
      * @param array<string, mixed> $options
      *
@@ -130,13 +130,13 @@ final class FpmTest extends TestCase
      */
     private function request(array $options, string $out): array
     {
-        $script = __DIR__ . '/fpm/generate.php';
+        $script = __DIR__ . '/fpm/run.php';
         $params = [
             'GATEWAY_INTERFACE' => 'FastCGI/1.0',
             'REQUEST_METHOD' => 'GET',
             'SCRIPT_FILENAME' => $script,
-            'SCRIPT_NAME' => '/generate.php',
-            'REQUEST_URI' => '/generate.php',
+            'SCRIPT_NAME' => '/run.php',
+            'REQUEST_URI' => '/run.php',
             'QUERY_STRING' => '',
             'SERVER_PROTOCOL' => 'HTTP/1.1',
             'SERVER_NAME' => 'localhost',

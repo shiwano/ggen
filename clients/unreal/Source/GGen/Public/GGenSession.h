@@ -19,7 +19,7 @@ class GGEN_API UGGenSession : public UObject
 
 public:
 	using FOpenResult = TValueOrError<UGGenSession*, FGGenError>;
-	using FGenerateResult = TValueOrError<FGGenResult, FGGenError>;
+	using FRunResult = TValueOrError<FGGenResult, FGGenError>;
 	using FBundleResult = TValueOrError<void, FGGenError>;
 
 	/**
@@ -36,8 +36,8 @@ public:
 	                                TFunction<void(const FString& Kind, const FGGenProgress&)> OnProgress = nullptr);
 
 	/** Runs a job and calls OnDone with its result. The log of the job goes to LogGGen. */
-	FGGenCancellation Generate(const FGGenRequest& Request, TFunction<void(FGenerateResult&&)> OnDone,
-	                           TFunction<void(const FGGenProgress&)> OnProgress = nullptr);
+	FGGenCancellation Run(const FGGenRequest& Request, TFunction<void(FRunResult&&)> OnDone,
+	                      TFunction<void(const FGGenProgress&)> OnProgress = nullptr);
 
 	/** Cancels unfinished jobs, removes unsaved outputs and waits for the process to exit. */
 	UFUNCTION(BlueprintCallable, Category = "GGen")

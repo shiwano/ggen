@@ -146,7 +146,7 @@ namespace GGen
         public async Task ConvertsAnImageToATextureOfItsSize()
         {
             var session = await Open();
-            var result = await session.GenerateAsync(Image());
+            var result = await session.RunAsync(Image());
             var texture = result.Image.ToTexture2D();
             try
             {
@@ -165,7 +165,7 @@ namespace GGen
             var session = await Open();
             var video = Video();
             video.Formats = new() { Images = GGenImageFormat.Png };
-            var result = await session.GenerateAsync(video);
+            var result = await session.RunAsync(video);
             Assert.AreEqual(9, result.Frames!.Items.Count);
             foreach (var frame in result.Frames.Items)
             {
@@ -180,7 +180,7 @@ namespace GGen
         public async Task ConvertsAnAudioToAClipOfItsLength()
         {
             var session = await Open();
-            var result = await session.GenerateAsync(Audio());
+            var result = await session.RunAsync(Audio());
             var clip = await result.Audio.ToAudioClipAsync();
             try
             {
@@ -198,7 +198,7 @@ namespace GGen
         public async Task ToAudioClipAsyncThrowsWhenCancelled()
         {
             var session = await Open();
-            var result = await session.GenerateAsync(Audio());
+            var result = await session.RunAsync(Audio());
             using var cancel = new CancellationTokenSource();
             cancel.Cancel();
             await Throws<OperationCanceledException>(() => result.Audio.ToAudioClipAsync(cancel.Token));
@@ -208,7 +208,7 @@ namespace GGen
         public async Task GivesAVideoAsAFileToPlay()
         {
             var session = await Open();
-            var result = await session.GenerateAsync(Video());
+            var result = await session.RunAsync(Video());
             FileAssert.Exists(result.Video!.Path);
         }
 
@@ -216,8 +216,8 @@ namespace GGen
         public async Task ToTexture2DThrowsForAFileThatIsNotAnImage()
         {
             var session = await Open();
-            var result = await session.GenerateAsync(Audio());
-            var image = await session.GenerateAsync(Image());
+            var result = await session.RunAsync(Audio());
+            var image = await session.RunAsync(Image());
             File.Copy(result.Audio.Path, image.Image.Path, overwrite: true);
             await Throws<IOException>(() => Task.FromResult(image.Image.ToTexture2D()));
         }
@@ -228,7 +228,7 @@ namespace GGen
             var session = await Open();
             var video = Video();
             video.Params.Length = 4;
-            var e = await Throws<GGenException>(() => session.GenerateAsync(video));
+            var e = await Throws<GGenException>(() => session.RunAsync(video));
             Assert.AreEqual(GGenErrorCode.InputInvalid, e.Code);
             Assert.AreEqual("params.length", e.Field);
         }
@@ -239,7 +239,7 @@ namespace GGen
             var session = await Open();
             var image = Image();
             image.Inputs.Prompt = "fail: boom";
-            var e = await Throws<GGenException>(() => session.GenerateAsync(image));
+            var e = await Throws<GGenException>(() => session.RunAsync(image));
             Assert.AreEqual(GGenErrorCode.Internal, e.Code);
             StringAssert.Contains("boom", e.Message);
         }
@@ -251,7 +251,7 @@ namespace GGen
             var image = Image();
             image.Params.Steps = 1000;
             using var cancel = new CancellationTokenSource();
-            var running = session.GenerateAsync(image, cancellationToken: cancel.Token);
+            var running = session.RunAsync(image, cancellationToken: cancel.Token);
             cancel.Cancel();
             await Throws<OperationCanceledException>(() => running);
         }
@@ -260,8 +260,8 @@ namespace GGen
         public async Task KeepsASavedOutputAndRemovesAnUnsavedOneAtClose()
         {
             var session = await Open();
-            var saved = await session.GenerateAsync(Image());
-            var unsaved = await session.GenerateAsync(Image());
+            var saved = await session.RunAsync(Image());
+            var unsaved = await session.RunAsync(Image());
             var outDir = Path.Combine(TestDir, "out");
             if (Directory.Exists(outDir))
             {

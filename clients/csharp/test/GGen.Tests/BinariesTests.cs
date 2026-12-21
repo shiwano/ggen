@@ -354,13 +354,13 @@ public class BinariesTests
                     Releases = release.Url,
                 }));
             }
-            else if (step.TryGetProperty("generate", out var generate))
+            else if (step.TryGetProperty("run", out var job))
             {
-                var request = new GGenRawRequest(generate.GetProperty("kind").GetString()!)
+                var request = new GGenRawRequest(job.GetProperty("kind").GetString()!)
                 {
-                    Inputs = (JsonObject)JsonNode.Parse(generate.GetProperty("inputs").GetRawText())!,
+                    Inputs = (JsonObject)JsonNode.Parse(job.GetProperty("inputs").GetRawText())!,
                 };
-                outcome = await sessions[^1].GenerateAsync(request, new GGenJobOptions { Id = generate.GetProperty("id").GetString() });
+                outcome = await sessions[^1].RunAsync(request, new GGenJobOptions { Id = job.GetProperty("id").GetString() });
             }
             else if (step.TryGetProperty("bundle", out var bundle))
             {

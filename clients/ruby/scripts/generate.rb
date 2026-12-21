@@ -67,7 +67,7 @@ def overloads(kind, alias_name, formats, result)
   arguments = "(#{kind_type(kind)} kind, inputs: #{typed(alias_name, 'inputs')}, #{formats}, " \
               "?params: #{typed(alias_name, 'params')}?, ?components: #{typed(alias_name, 'components')}?, " \
               "#{JOB_OPTIONS}) ?{ (Progress) -> void }"
-  { generate: "#{arguments} -> #{result}", submit: "#{arguments} -> Job[#{result}]" }
+  { run: "#{arguments} -> #{result}", submit: "#{arguments} -> Job[#{result}]" }
 end
 
 def fetch_overloads(kind, alias_name)
@@ -193,7 +193,7 @@ File.write(File.join(__dir__, "../sig/ggen/kinds.rbs"), <<~RBS)
 
     RESULTS: Hash[String, Hash[Symbol, singleton(Result)]]
 
-  #{signature.call('generate', methods)}
+  #{signature.call('run', methods)}
 
   #{signature.call('submit', methods)}
 

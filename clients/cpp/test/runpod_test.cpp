@@ -177,9 +177,8 @@ json step(const json& s, Sessions& sessions, const FakeRunpod& fake, const fs::p
     sessions.open.push_back(ggen::GGen::open(std::move(options)));
     return json::object();
   }
-  if (s.contains("generate")) {
-    auto result =
-        sessions.open.back().generate(s["generate"]["kind"].get<std::string>(), {.inputs = s["generate"]["inputs"]});
+  if (s.contains("run")) {
+    auto result = sessions.open.back().run(s["run"]["kind"].get<std::string>(), {.inputs = s["run"]["inputs"]});
     json outputs = json::object();
     for (const auto& [name, output] : result.outputs()) {
       json o{{"type", output.type}, {"mediaType", output.media_type}};

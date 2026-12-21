@@ -371,11 +371,11 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Runs a job of <paramref name="request"/>. Cancelling the token cancels the job. Several may run at once.</summary>
-    public Task<TResult> GenerateAsync<TResult>(GGenRequest<TResult> request, IProgress<GGenProgress>? progress = null, CancellationToken cancellationToken = default) =>
-        GenerateAsync(request, new GGenJobOptions { Progress = progress }, cancellationToken);
+    public Task<TResult> RunAsync<TResult>(GGenRequest<TResult> request, IProgress<GGenProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        RunAsync(request, new GGenJobOptions { Progress = progress }, cancellationToken);
 
     /// <summary>Runs a job of <paramref name="request"/>. Cancelling the token cancels the job. Several may run at once.</summary>
-    public async Task<TResult> GenerateAsync<TResult>(GGenRequest<TResult> request, GGenJobOptions options, CancellationToken cancellationToken = default)
+    public async Task<TResult> RunAsync<TResult>(GGenRequest<TResult> request, GGenJobOptions options, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var id = string.IsNullOrEmpty(options.Id) ? Guid.NewGuid().ToString() : options.Id!;
@@ -439,13 +439,13 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         }
     }
 
-    /// <summary>Downloads the default weights <paramref name="kind"/> loads without generating.</summary>
+    /// <summary>Downloads the default weights <paramref name="kind"/> loads without running the model.</summary>
     public Task FetchAsync(string kind, IProgress<GGenProgress>? progress = null, CancellationToken cancellationToken = default) =>
-        GenerateAsync(new GGenFetchRequest(kind), new GGenJobOptions { Progress = progress }, cancellationToken);
+        RunAsync(new GGenFetchRequest(kind), new GGenJobOptions { Progress = progress }, cancellationToken);
 
-    /// <summary>Downloads the weights a kind loads, the defaults with any components in their place, without generating.</summary>
+    /// <summary>Downloads the weights a kind loads, the defaults with any components in their place, without running the model.</summary>
     public Task FetchAsync(GGenFetchRequest request, GGenJobOptions options, CancellationToken cancellationToken = default) =>
-        GenerateAsync(request, options, cancellationToken);
+        RunAsync(request, options, cancellationToken);
 
     /// <summary>The backend, the device that runs jobs, the devices with their free memory, and the loaded model.</summary>
     public Task<GGenHealth> GetHealthAsync(CancellationToken cancellationToken = default) => _session.Health(cancellationToken);

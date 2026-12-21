@@ -218,9 +218,9 @@ def call(
         _binary.resolve(**common, backend=backend)
         sessions.append(ggen.open(binary_dir=binary_dir, backend=backend))
         return None
-    if "generate" in step:
-        generate = step["generate"]
-        return sessions[-1].generate(generate["kind"], inputs=generate["inputs"], id=generate["id"])
+    if "run" in step:
+        spec = step["run"]
+        return sessions[-1].run(spec["kind"], inputs=spec["inputs"], id=spec["id"])
     if "bundle" in step:
         spec = step["bundle"]
         models = support.temp("models")

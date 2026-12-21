@@ -113,8 +113,8 @@ def step(s: dict[str, Any], sessions: list[ggen.GGen], fake: FakeRunpod, bin_dir
         assert instance is not None, f"no instance named {c['name']}"
         sessions.append(ggen.open(binary_dir=bin_dir, url=instance.url, api_key=c.get("ggenApiKey")))
         return {}
-    if "generate" in s:
-        result = sessions[-1].generate(s["generate"]["kind"], inputs=s["generate"]["inputs"])
+    if "run" in s:
+        result = sessions[-1].run(s["run"]["kind"], inputs=s["run"]["inputs"])
         return {"outputs": result}
     if "close" in s:
         sessions.pop().close()
@@ -247,7 +247,7 @@ def test_open_async_reports_provision_on_the_loop_and_relays_jobs(fake: FakeRunp
             statuses.append(p.status)
 
         async with ggen.open_async(binary_dir=bin_dir, runpod=ggen.Runpod(gpu="A"), on_provision=on_provision) as g:
-            result = await g.generate(
+            result = await g.run(
                 "krea2/image.generate", inputs={"prompt": "A white ceramic teapot.", "width": 256, "height": 256}
             )
             assert result.image.width == 256

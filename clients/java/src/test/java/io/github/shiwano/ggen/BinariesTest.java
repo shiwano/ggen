@@ -368,11 +368,11 @@ class BinariesTest {
                     .binaryDir(dir)
                     .backend(GGenBackend.of(s.get("open").get("backend").asText()))
                     .releases(release.url())));
-      } else if (s.has("generate")) {
-        JsonNode g = s.get("generate");
+      } else if (s.has("run")) {
+        JsonNode g = s.get("run");
         sessions
             .getLast()
-            .generate(
+            .run(
                 new GGenRawRequest(g.get("kind").asText())
                     .inputs(
                         Json.MAPPER.convertValue(

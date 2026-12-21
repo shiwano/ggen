@@ -122,7 +122,7 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		err = g.Fetch(ctx, FetchRequest{Kind: c.Fetch, Components: c.Components, Verify: c.Verify}, opts...)
 	} else {
 		inputs := resolveMedia(c.Inputs).(map[string]any)
-		result, err = g.Generate(ctx, Raw{Kind: c.Kind, Inputs: inputs, Params: c.Params, Formats: c.Formats}, opts...)
+		result, err = g.Run(ctx, Raw{Kind: c.Kind, Inputs: inputs, Params: c.Params, Formats: c.Formats}, opts...)
 	}
 	expect := c.Expect
 	if expect.Cancelled {

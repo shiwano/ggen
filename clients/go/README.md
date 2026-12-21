@@ -26,7 +26,7 @@ func main() {
 	}
 	defer g.Close()
 
-	result, err := g.Generate(ctx, ggen.Krea2ImageGenerate{
+	result, err := g.Run(ctx, ggen.Krea2ImageGenerate{
 		Inputs: ggen.Krea2ImageGenerateInputs{
 			Prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.",
 			Width:  1280,

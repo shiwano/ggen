@@ -60,8 +60,8 @@ class GGenTest {
   void outputsCanBeReadStreamedAndSavedAndUnsavedOnesGoAtClose() throws Exception {
     GGen g = Support.openFake(temp);
     Path out = temp.resolve("out");
-    var first = g.generate(image(1), new GGenJobOptions().id("kept"));
-    var second = g.generate(image(2));
+    var first = g.run(image(1), new GGenJobOptions().id("kept"));
+    var second = g.run(image(2));
     byte[] data = first.image().bytes();
     assertEquals(first.image().size(), data.length);
     try (InputStream stream = first.image().open()) {
@@ -71,13 +71,13 @@ class GGenTest {
     Path saved = out.resolve("nested/teapot.png");
     first.image().save(saved);
     assertEquals(saved, first.image().path());
-    var again = g.generate(image(1), new GGenJobOptions().id("kept"));
+    var again = g.run(image(1), new GGenJobOptions().id("kept"));
     assertEquals(saved, again.image().path());
     Path moved = out.resolve("moved.png");
     again.image().save(moved);
     assertEquals(moved, first.image().path());
 
-    var other = g.generate(image(3));
+    var other = g.run(image(3));
     Path overwritten = out.resolve("overwritten.png");
     other.image().save(overwritten);
     first.image().save(overwritten);
@@ -101,7 +101,7 @@ class GGenTest {
                           .prompt("Hello.")
                           .audios(Support.MEDIA.resolve("voice.wav").toString())));
       var res =
-          g.generate(
+          g.run(
               image(1).params(new Krea2ImageGenerate.Params().seed(1).steps(40)),
               new GGenJobOptions().onProgress(seen::add));
       assertEquals(256, res.image().width());
@@ -116,8 +116,8 @@ class GGenTest {
   @Test
   void anEmptyIdIsARandomOne() throws Exception {
     try (GGen g = Support.openFake(temp)) {
-      assertEquals(256, g.generate(image(1), new GGenJobOptions().id("")).image().width());
-      assertEquals(256, g.generate(image(2), new GGenJobOptions().id("")).image().width());
+      assertEquals(256, g.run(image(1), new GGenJobOptions().id("")).image().width());
+      assertEquals(256, g.run(image(2), new GGenJobOptions().id("")).image().width());
     }
   }
 
@@ -132,7 +132,7 @@ class GGenTest {
             Thread.ofVirtual()
                 .start(() -> {
                   try {
-                    assertEquals(256, g.generate(image(seed)).image().width());
+                    assertEquals(256, g.run(image(seed)).image().width());
                   } catch (Throwable t) {
                     errors.add(t);
                   }
@@ -153,7 +153,7 @@ class GGenTest {
       assertThrows(
           InterruptedException.class,
           () ->
-              g.generate(
+              g.run(
                   rain(),
                   new GGenJobOptions()
                       .id(id)
@@ -163,11 +163,11 @@ class GGenTest {
                         }
                       })));
       assertFalse(Thread.interrupted());
-      assertNotNull(g.generate(image(1)).image());
+      assertNotNull(g.run(image(1)).image());
       expectCode(GGenErrorCode.CANCELLED, () -> waitForTheEnd(g, rain(), id));
 
       Thread.currentThread().interrupt();
-      assertThrows(InterruptedException.class, () -> g.generate(image(1)));
+      assertThrows(InterruptedException.class, () -> g.run(image(1)));
     }
   }
 
@@ -187,7 +187,7 @@ class GGenTest {
       submitted.complete(job);
       assertInstanceOf(CancellationException.class, failure(job));
       assertTrue(job.isCancelled());
-      assertNotNull(g.generate(image(1)).image());
+      assertNotNull(g.run(image(1)).image());
     }
   }
 
@@ -197,7 +197,7 @@ class GGenTest {
     Instant deadline = Instant.now().plusSeconds(10);
     while (true) {
       try {
-        g.generate(request, new GGenJobOptions().id(id));
+        g.run(request, new GGenJobOptions().id(id));
         return;
       } catch (GGenException e) {
         if (e.code() != GGenErrorCode.JOB_CONFLICT) {
@@ -226,7 +226,7 @@ class GGenTest {
     g.close();
     expectCode(GGenErrorCode.CANCELLED, failure(job));
     g.close();
-    expectCode(GGenErrorCode.PROCESS_EXITED, () -> g.generate(image(1)));
+    expectCode(GGenErrorCode.PROCESS_EXITED, () -> g.run(image(1)));
   }
 
   @Test
@@ -245,7 +245,7 @@ class GGenTest {
       await(running);
       ProcessHandle.of(g.pid()).orElseThrow().destroyForcibly();
       GGenException during = expectCode(GGenErrorCode.PROCESS_EXITED, failure(job));
-      GGenException after = expectCode(GGenErrorCode.PROCESS_EXITED, () -> g.generate(image(1)));
+      GGenException after = expectCode(GGenErrorCode.PROCESS_EXITED, () -> g.run(image(1)));
       assertEquals(during.stderr(), after.stderr());
     }
   }
@@ -260,7 +260,7 @@ class GGenTest {
               new GGenJobOptions().id("same").onProgress(p -> started.countDown()));
       await(started);
       expectCode(
-          GGenErrorCode.JOB_CONFLICT, () -> g.generate(image(1), new GGenJobOptions().id("same")));
+          GGenErrorCode.JOB_CONFLICT, () -> g.run(image(1), new GGenJobOptions().id("same")));
       assertNotNull(job.get().image());
     }
   }
@@ -271,7 +271,7 @@ class GGenTest {
       GGenException e =
           expectCode(
               GGenErrorCode.INPUT_INVALID,
-              () -> g.generate(image(1), new GGenJobOptions().id("\uD800")));
+              () -> g.run(image(1), new GGenJobOptions().id("\uD800")));
       assertEquals("id", e.field());
     }
   }
@@ -283,25 +283,25 @@ class GGenTest {
           new Ltx2VideoGenerate()
               .inputs(new Ltx2VideoGenerate.Inputs().prompt("Steam.").width(64).height(64))
               .params(new Ltx2VideoGenerate.Params().length(9));
-      var webm = g.generate(video);
+      var webm = g.run(video);
       assertNotNull(webm.video());
       assertNull(webm.frames());
       assertNull(webm.image());
       assertNull(webm.audio());
 
-      var frames = g.generate(video.formats(GGenVideoFormats.images(GGenImageFormat.PNG)));
+      var frames = g.run(video.formats(GGenVideoFormats.images(GGenImageFormat.PNG)));
       assertNull(frames.video());
       assertEquals(9, frames.frames().items().size());
       assertEquals(GGenImageFormat.PNG, frames.request().formats().images());
       assertNotNull(frames.request().params().seed());
       assertTrue(frames.request().params().steps() > 0);
 
-      var frame = g.generate(video.formats(GGenVideoFormats.image(GGenImageFormat.PNG, 3)));
+      var frame = g.run(video.formats(GGenVideoFormats.image(GGenImageFormat.PNG, 3)));
       assertNull(frame.frames());
       assertEquals("image/png", frame.image().mediaType());
       assertEquals(3, frame.request().formats().frame());
 
-      var audio = g.generate(video.formats(GGenVideoFormats.audio(GGenAudioFormat.WAV)));
+      var audio = g.run(video.formats(GGenVideoFormats.audio(GGenAudioFormat.WAV)));
       assertNull(audio.video());
       assertEquals("audio/wav", audio.audio().mediaType());
     }
@@ -312,7 +312,7 @@ class GGenTest {
     try (GGen g = Support.openFake(temp)) {
       AtomicReference<Krea2ImageGenerate.Result> nested = new AtomicReference<>();
       AtomicReference<Throwable> nestedError = new AtomicReference<>();
-      g.generate(
+      g.run(
           image(1),
           new GGenJobOptions()
               .onProgress(p -> {
@@ -320,7 +320,7 @@ class GGenTest {
                     && nested.get() == null
                     && nestedError.get() == null) {
                   try {
-                    nested.set(g.generate(image(2)));
+                    nested.set(g.run(image(2)));
                   } catch (Throwable t) {
                     nestedError.set(t);
                   }
@@ -339,7 +339,7 @@ class GGenTest {
           assertThrows(
               IllegalStateException.class,
               () ->
-                  g.generate(
+                  g.run(
                       rain(),
                       new GGenJobOptions()
                           .id("threw")
@@ -349,7 +349,7 @@ class GGenTest {
                             }
                           })));
       assertSame(thrown, e);
-      assertNotNull(g.generate(image(1)).image());
+      assertNotNull(g.run(image(1)).image());
       expectCode(GGenErrorCode.CANCELLED, () -> waitForTheEnd(g, rain(), "threw"));
     }
   }
@@ -359,8 +359,8 @@ class GGenTest {
     try (GGen g = Support.openFake(temp)) {
       var big = image(1);
       big.inputs().prompt("a".repeat(17 << 20));
-      expectCode(GGenErrorCode.PAYLOAD_TOO_LARGE, () -> g.generate(big));
-      assertNotNull(g.generate(image(1)).image());
+      expectCode(GGenErrorCode.PAYLOAD_TOO_LARGE, () -> g.run(big));
+      assertNotNull(g.run(image(1)).image());
     }
   }
 
@@ -368,7 +368,7 @@ class GGenTest {
   void rawRequestsTakeMediaPaths() throws Exception {
     try (GGen g = Support.openFake(temp)) {
       GGenResult res =
-          g.generate(
+          g.run(
               new GGenRawRequest("qwen3_tts/audio.speech")
                   .inputs(
                       Map.of(
@@ -413,7 +413,7 @@ class GGenTest {
   void theRequestOfAResultHasTheUploadOfEachMediaInput() throws Exception {
     try (GGen g = Support.openFake(temp)) {
       var res =
-          g.generate(
+          g.run(
               new Qwen3TtsAudioSpeech()
                   .inputs(
                       new Qwen3TtsAudioSpeech.Inputs()
@@ -444,7 +444,7 @@ class GGenTest {
   @Test
   void downloadFalseFetchesNoWeights() throws Exception {
     try (GGen g = GGen.open(Support.fakeOptions(temp).download(false))) {
-      expectCode(GGenErrorCode.MODEL_UNAVAILABLE, () -> g.generate(image(1)));
+      expectCode(GGenErrorCode.MODEL_UNAVAILABLE, () -> g.run(image(1)));
     }
   }
 
@@ -489,7 +489,7 @@ class GGenTest {
     assertEquals(0, idle.device());
     assertNull(idle.loaded());
     assertEquals(GGenBackend.CPU, g.backend());
-    g.generate(image(1));
+    g.run(image(1));
     assertEquals("krea2", g.health().loaded().family());
     g.close();
     assertThrows(GGenException.class, g::health);
@@ -557,8 +557,8 @@ class GGenTest {
     try (GGen g =
         GGen.open(new GGenOptions().binaryDir(dir).backend(GGenBackend.CPU).download(false))) {
       expectCode(GGenErrorCode.INTERNAL, g::health);
-      expectCode(GGenErrorCode.INTERNAL, () -> g.generate(rain(), new GGenJobOptions().id("log")));
-      expectCode(GGenErrorCode.INTERNAL, () -> g.generate(rain(), new GGenJobOptions().id("log")));
+      expectCode(GGenErrorCode.INTERNAL, () -> g.run(rain(), new GGenJobOptions().id("log")));
+      expectCode(GGenErrorCode.INTERNAL, () -> g.run(rain(), new GGenJobOptions().id("log")));
     }
   }
 
@@ -626,7 +626,7 @@ class GGenTest {
                   .url(served.url())
                   .apiKey("secret")
                   .download(false))) {
-        assertEquals(256, g.generate(image(1)).image().height());
+        assertEquals(256, g.run(image(1)).image().height());
         assertEquals("krea2", g.health().loaded().family());
       }
       assertThrows(
@@ -640,7 +640,7 @@ class GGenTest {
     try (GGen g = Support.openFake(temp)) {
       assertThrows(
           GGenException.class,
-          () -> g.generate(new GGenRawRequest("constructor").inputs(Map.of("prompt", "x"))));
+          () -> g.run(new GGenRawRequest("constructor").inputs(Map.of("prompt", "x"))));
     }
   }
 
@@ -700,7 +700,7 @@ class GGenTest {
       assertEquals("http://127.0.0.1:" + server.port(), server.url());
       try (GGen g =
           GGen.open(new GGenOptions().binaryDir(bin).url(server.url()).apiKey("secret"))) {
-        assertEquals(256, g.generate(image(1)).image().height());
+        assertEquals(256, g.run(image(1)).image().height());
       }
     } finally {
       server.close();

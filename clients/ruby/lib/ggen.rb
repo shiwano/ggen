@@ -302,7 +302,7 @@ class GGen
   end
 
   # Runs a job and waits for it; returns a `GGen::Result`. Takes the arguments of `submit`.
-  def generate(kind, **, &)
+  def run(kind, **, &)
     @session.check_waiting
     wait(submit_any(kind, **, &))
   end
@@ -320,13 +320,13 @@ class GGen
     request = { kind: kind, inputs: media_refs(kind, inputs), params: params || {} } # : json_object
     request[:components] = components unless components.nil?
     request[:formats] = formats unless formats.nil?
-    run(request, id: id, on_progress: on_progress, on_log: on_log) do |done|
+    submit_request(request, id: id, on_progress: on_progress, on_log: on_log) do |done|
       outputs = done[:outputs].to_h { |output| [output[:name].to_sym, GGen.to_output(output, @moves)] }
       result_class(kind, done[:request]).new(outputs, done[:request]) # : untyped
     end
   end
 
-  # Downloads the weights `kind` loads, the defaults with `components` in their place, without generating,
+  # Downloads the weights `kind` loads, the defaults with `components` in their place, without running the model,
   # and waits for it. `verify` computes the SHA-256 of each weight already in `model_dir` instead of trusting
   # its record.
   def fetch(kind, **, &)
@@ -345,7 +345,7 @@ class GGen
     model[:components] = components unless components.nil?
     request = { kind: "fetch", model: model } # : json_object
     request[:verify] = true if verify
-    run(request, id: id, on_progress: on_progress, on_log: on_log) { nil }
+    submit_request(request, id: id, on_progress: on_progress, on_log: on_log) { nil }
   end
 
   # The backend, the device that runs jobs, the devices with their free memory, and the loaded model.
@@ -367,7 +367,7 @@ class GGen
     job.cancel
   end
 
-  def run(request, id:, on_progress:, on_log:, &)
+  def submit_request(request, id:, on_progress:, on_log:, &)
     id = SecureRandom.uuid if id.nil? || (id.is_a?(String) && id.empty?)
     @session.submit(id, request, on_progress: on_progress, on_log: on_log, &)
   end

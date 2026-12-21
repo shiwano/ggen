@@ -10,7 +10,7 @@ gem install ggen
 require "ggen"
 
 GGen.open do |ggen|
-  result = ggen.generate("krea2/image.generate",
+  result = ggen.run("krea2/image.generate",
     inputs: { prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.", width: 1280, height: 720 })
   result[:image].save("teapot.png")
 end
@@ -33,7 +33,7 @@ module Generator
   end
 end
 
-Generator.ggen.generate("krea2/image.generate", inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
+Generator.ggen.run("krea2/image.generate", inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
 ```
 
 The operations, progress and cancellation, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
@@ -45,7 +45,7 @@ A [provider](https://github.com/shiwano/ggen#rented-gpus)'s option starts the se
 ```ruby
 GGen.open(runpod: { gpu: ["NVIDIA A40", "NVIDIA L40S"] },
           on_provision: ->(provision) { puts provision.status, provision.elapsed_ms }) do |ggen|
-  ggen.generate("krea2/image.generate", inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
+  ggen.run("krea2/image.generate", inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
 end
 ```
 

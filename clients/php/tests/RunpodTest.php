@@ -252,11 +252,11 @@ final class RunpodTest extends TestCase
 
             return [];
         }
-        if (isset($step['generate'])) {
+        if (isset($step['run'])) {
             $ggen = end($sessions);
             self::assertNotFalse($ggen);
 
-            return ['outputs' => $ggen->generate($step['generate']['kind'], $step['generate']['inputs'])];
+            return ['outputs' => $ggen->run($step['run']['kind'], $step['run']['inputs'])];
         }
         if (isset($step['close'])) {
             array_pop($sessions)?->close();

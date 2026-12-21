@@ -11,7 +11,7 @@ import { GGen } from "@shiwano/ggen";
 
 await using ggen = await GGen.open();
 
-const { image } = await ggen.generate("krea2/image.generate", {
+const { image } = await ggen.run("krea2/image.generate", {
   inputs: {
     prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.",
     width: 1280,

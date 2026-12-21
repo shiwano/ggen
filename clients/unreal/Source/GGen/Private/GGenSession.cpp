@@ -362,8 +362,8 @@ FGGenCancellation UGGenSession::Bundle(const FGGenBundleOptions& Options, TFunct
 	return FGGenCancellation(Stop);
 }
 
-FGGenCancellation UGGenSession::Generate(const FGGenRequest& Request, TFunction<void(FGenerateResult&&)> OnDone,
-                                         TFunction<void(const FGGenProgress&)> OnProgress)
+FGGenCancellation UGGenSession::Run(const FGGenRequest& Request, TFunction<void(FRunResult&&)> OnDone,
+                                    TFunction<void(const FGGenProgress&)> OnProgress)
 {
 	check(IsInGameThread());
 	TSharedPtr<FGGenStop> Stop = MakeShared<FGGenStop>();
@@ -375,7 +375,7 @@ FGGenCancellation UGGenSession::Generate(const FGGenRequest& Request, TFunction<
 		{
 			throw ggen::GGenError("PROCESS_EXITED", "the session is closed");
 		}
-		ggen::GenerateOptions Options;
+		ggen::RunOptions Options;
 		Options.inputs = ParseObject(Request.Inputs, "inputs");
 		if (Options.inputs.is_null())
 		{

@@ -17,7 +17,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ggen = GGen::open().await?;
 
     let result = ggen
-        .generate(Krea2ImageGenerate {
+        .run(Krea2ImageGenerate {
             inputs: Krea2ImageGenerateInputs {
                 prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.".into(),
                 width: 1280,

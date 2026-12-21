@@ -20,7 +20,7 @@ interface Step {
     ggenApiKey?: string;
   };
   connect?: { name: string; ggenApiKey?: string };
-  generate?: { kind: string; inputs: Record<string, unknown> };
+  run?: { kind: string; inputs: Record<string, unknown> };
   close?: Record<string, never>;
   instances?: { apiKey?: string };
   stop?: { names?: string[]; force?: boolean; apiKey?: string };
@@ -118,9 +118,9 @@ async function step(
     sessions.push(ggen);
     return {};
   }
-  if (s.generate) {
-    const outputs = await sessions.at(-1)!.generate(s.generate.kind as GGenKind, {
-      inputs: s.generate.inputs as never,
+  if (s.run) {
+    const outputs = await sessions.at(-1)!.run(s.run.kind as GGenKind, {
+      inputs: s.run.inputs as never,
     });
     return { outputs };
   }

@@ -12,7 +12,7 @@ await using ggen = await GGen.open({
   onProvision: ({ status, elapsedMs }) => console.log(status, elapsedMs),
 });
 
-const { image } = await ggen.generate("krea2/image.generate", {
+const { image } = await ggen.run("krea2/image.generate", {
   inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
 });
 await image.save("teapot.png");

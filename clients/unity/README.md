@@ -35,19 +35,19 @@ public class Teapot : MonoBehaviour
     {
         ggen = await GGenUnity.OpenAsync();
 
-        var teapot = await ggen.GenerateAsync(new Krea2ImageGenerate
+        var teapot = await ggen.RunAsync(new Krea2ImageGenerate
         {
             Inputs = new() { Prompt = "A white ceramic teapot on a blue linen cloth.", Width = 1280, Height = 720 },
         });
         cloth.material.mainTexture = teapot.Image.ToTexture2D();
 
-        var speech = await ggen.GenerateAsync(new Qwen3TtsAudioSpeech
+        var speech = await ggen.RunAsync(new Qwen3TtsAudioSpeech
         {
             Inputs = new() { Prompt = "The tea is ready." },
         });
         voice.PlayOneShot(await speech.Audio.ToAudioClipAsync());
 
-        var video = await ggen.GenerateAsync(new Ltx2VideoGenerate
+        var video = await ggen.RunAsync(new Ltx2VideoGenerate
         {
             Inputs = new() { Prompt = "Steam rises from the spout.", Images = new() { teapot.Image.Path }, Width = 768, Height = 448 },
         });
@@ -72,7 +72,7 @@ An editor script generates assets the same way, in edit mode. Save the output an
 ```csharp
 await using var ggen = await GGenUnity.OpenAsync();
 
-var result = await ggen.GenerateAsync(new Krea2ImageGenerate
+var result = await ggen.RunAsync(new Krea2ImageGenerate
 {
     Inputs = new() { Prompt = "A mossy stone wall, seamless texture.", Width = 1024, Height = 1024 },
 });

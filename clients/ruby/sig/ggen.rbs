@@ -107,7 +107,7 @@ class GGen
 
   def wait: [T] (Job[T] job) -> T
 
-  def run: [T] (json_object request, id: String?, on_progress: progress_block?, on_log: log_block?)
+  def submit_request: [T] (json_object request, id: String?, on_progress: progress_block?, on_log: log_block?)
            { (json_object) -> T } -> Job[T]
 
   def media_refs: (String kind, json inputs) -> json

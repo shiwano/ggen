@@ -55,7 +55,7 @@ final class GGenTest extends TestCase
 
     private static function image(GGen $ggen, array $params = [], ?string $id = null): Image
     {
-        $image = $ggen->generate('krea2/image.generate', self::IMAGE, $params, id: $id)['image'];
+        $image = $ggen->run('krea2/image.generate', self::IMAGE, $params, id: $id)['image'];
         self::assertInstanceOf(Image::class, $image);
 
         return $image;
@@ -107,13 +107,13 @@ final class GGenTest extends TestCase
     {
         $ggen = $this->start();
         $seen = [];
-        $result = $ggen->generate('krea2/image.generate', self::IMAGE, ['steps' => 40], onProgress: static function (Progress $p) use (&$seen): void {
+        $result = $ggen->run('krea2/image.generate', self::IMAGE, ['steps' => 40], onProgress: static function (Progress $p) use (&$seen): void {
             $seen[] = $p;
         });
         self::assertSame(256, $result['image']->width ?? null);
         self::assertSame('queued', $seen[0]->status);
         self::assertNotEmpty(array_filter($seen, static fn(Progress $p): bool => $p->status === 'running' && \is_float($p->fraction)));
-        $speech = $ggen->generate('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'audios' => [new \SplFileInfo(Support::media('voice.wav'))]]);
+        $speech = $ggen->run('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'audios' => [new \SplFileInfo(Support::media('voice.wav'))]]);
         self::assertInstanceOf(Audio::class, $speech['audio']);
         self::assertSame(1, $speech['audio']->channels);
         self::assertSame('qwen3_tts/audio.speech', $speech->request['kind']);
@@ -124,13 +124,13 @@ final class GGenTest extends TestCase
     {
         $ggen = $this->start();
         $cancellation = new Cancellation();
-        $error = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p) use ($cancellation): void {
+        $error = self::error(static fn() => $ggen->run('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p) use ($cancellation): void {
             if ($p->fraction !== null) {
                 $cancellation->cancel();
             }
         }, cancellation: $cancellation));
         self::assertSame('CANCELLED', $error->errorCode);
-        $already = self::error(static fn() => $ggen->generate('krea2/image.generate', self::IMAGE, cancellation: $cancellation));
+        $already = self::error(static fn() => $ggen->run('krea2/image.generate', self::IMAGE, cancellation: $cancellation));
         self::assertSame('CANCELLED', $already->errorCode);
         self::image($ggen);
         $ggen->close();
@@ -142,7 +142,7 @@ final class GGenTest extends TestCase
         self::image($ggen, id: 'done');
         $cancellation = new Cancellation();
         $cancellation->cancel();
-        $error = self::error(static fn() => $ggen->generate('krea2/image.generate', self::IMAGE, id: 'done', cancellation: $cancellation));
+        $error = self::error(static fn() => $ggen->run('krea2/image.generate', self::IMAGE, id: 'done', cancellation: $cancellation));
         self::assertSame('CANCELLED', $error->errorCode);
         $ggen->close();
     }
@@ -154,7 +154,7 @@ final class GGenTest extends TestCase
         chdir($this->out);
         try {
             copy(Support::media('voice.wav'), 'voice.wav');
-            $speech = $ggen->generate('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'audios' => ['voice.wav']]);
+            $speech = $ggen->run('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'audios' => ['voice.wav']]);
             self::assertInstanceOf(Audio::class, $speech['audio']);
         } finally {
             chdir($cwd);
@@ -195,7 +195,7 @@ final class GGenTest extends TestCase
         $async = pcntl_async_signals(true);
         pcntl_signal(SIGUSR1, static fn() => $cancellation->cancel());
         try {
-            $error = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p): void {
+            $error = self::error(static fn() => $ggen->run('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p): void {
                 if ($p->status === 'running') {
                     posix_kill(getmypid(), SIGUSR1);
                 }
@@ -212,7 +212,7 @@ final class GGenTest extends TestCase
     {
         $ggen = $this->start();
         try {
-            $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p): void {
+            $ggen->run('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p): void {
                 if ($p->fraction !== null) {
                     throw new \DomainException('callback');
                 }
@@ -236,7 +236,7 @@ final class GGenTest extends TestCase
         try {
             pcntl_alarm(1);
             try {
-                $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], id: 'interrupted');
+                $ggen->run('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], id: 'interrupted');
                 self::fail('the alarm did not interrupt the wait');
             } catch (\DomainException $e) {
                 self::assertSame('alarm', $e->getMessage());
@@ -246,9 +246,9 @@ final class GGenTest extends TestCase
             pcntl_signal(SIGALRM, SIG_DFL);
             pcntl_async_signals($async);
         }
-        $conflict = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', ['prompt' => 'Wind.'], ['steps' => 1000], id: 'interrupted'));
+        $conflict = self::error(static fn() => $ggen->run('stable_audio/audio.generate', ['prompt' => 'Wind.'], ['steps' => 1000], id: 'interrupted'));
         self::assertSame('JOB_CONFLICT', $conflict->errorCode);
-        $error = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], id: 'interrupted'));
+        $error = self::error(static fn() => $ggen->run('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], id: 'interrupted'));
         self::assertSame('CANCELLED', $error->errorCode);
         self::image($ggen);
         $ggen->close();
@@ -263,7 +263,7 @@ final class GGenTest extends TestCase
             static fn() => $ggen->close(),
         ] as $wait) {
             try {
-                $ggen->generate('krea2/image.generate', self::IMAGE, onProgress: static function (Progress $p) use ($wait): void {
+                $ggen->run('krea2/image.generate', self::IMAGE, onProgress: static function (Progress $p) use ($wait): void {
                     if ($p->status === 'running') {
                         $wait();
                     }
@@ -305,7 +305,7 @@ final class GGenTest extends TestCase
             self::markTestSkipped('posix is not available');
         }
         $ggen = $this->start();
-        $running = self::error(static fn() => $ggen->generate('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p) use ($ggen): void {
+        $running = self::error(static fn() => $ggen->run('stable_audio/audio.generate', self::RAIN, ['steps' => 1000], onProgress: static function (Progress $p) use ($ggen): void {
             if ($p->fraction !== null) {
                 posix_kill($ggen->pid(), SIGKILL);
             }
@@ -331,7 +331,7 @@ final class GGenTest extends TestCase
     public function testInputsThatAreNotUtf8AreRefusedBeforeSending(): void
     {
         $ggen = $this->start();
-        $error = self::error(static fn() => $ggen->generate('krea2/image.generate', ['prompt' => "\xff"] + self::IMAGE));
+        $error = self::error(static fn() => $ggen->run('krea2/image.generate', ['prompt' => "\xff"] + self::IMAGE));
         self::assertSame('INPUT_INVALID', $error->errorCode);
         self::image($ggen);
         $ggen->close();
@@ -340,7 +340,7 @@ final class GGenTest extends TestCase
     public function testARequestOverTheSessionLineLimitIsRefusedBeforeSending(): void
     {
         $ggen = $this->start();
-        $error = self::error(static fn() => $ggen->generate('krea2/image.generate', ['prompt' => str_repeat('a', 17 << 20)] + self::IMAGE));
+        $error = self::error(static fn() => $ggen->run('krea2/image.generate', ['prompt' => str_repeat('a', 17 << 20)] + self::IMAGE));
         self::assertSame('PAYLOAD_TOO_LARGE', $error->errorCode);
         self::image($ggen);
         $ggen->close();
@@ -349,7 +349,7 @@ final class GGenTest extends TestCase
     public function testEmptyParamsAndFormatsAreSentAsObjects(): void
     {
         $ggen = $this->start();
-        $result = $ggen->generate('krea2/image.generate', self::IMAGE, [], [], []);
+        $result = $ggen->run('krea2/image.generate', self::IMAGE, [], [], []);
         self::assertSame(['image'], $result->names());
         self::assertTrue(isset($result['image']));
         self::assertFalse(isset($result['audio']));
@@ -366,11 +366,11 @@ final class GGenTest extends TestCase
     {
         $ggen = $this->start();
         $inputs = ['prompt' => 'Steam.', 'width' => 64, 'height' => 64];
-        $frames = $ggen->generate('ltx2/video.generate', $inputs, ['length' => 9], ['images' => 'png'])['frames'];
+        $frames = $ggen->run('ltx2/video.generate', $inputs, ['length' => 9], ['images' => 'png'])['frames'];
         self::assertInstanceOf(Images::class, $frames);
         self::assertCount(9, $frames);
         self::assertSame('frames/0', $frames->items[0]->name);
-        self::assertSame('audio/ogg', $ggen->generate('ltx2/video.generate', $inputs, ['length' => 9], ['audio' => 'ogg'])['audio']->mediaType);
+        self::assertSame('audio/ogg', $ggen->run('ltx2/video.generate', $inputs, ['length' => 9], ['audio' => 'ogg'])['audio']->mediaType);
         $ggen->close();
     }
 
@@ -568,7 +568,7 @@ final class GGenTest extends TestCase
     public function testAnUnknownKindIsRejected(): void
     {
         $ggen = $this->start();
-        self::assertNotSame('', self::error(static fn() => $ggen->generate('constructor', self::IMAGE))->errorCode);
+        self::assertNotSame('', self::error(static fn() => $ggen->run('constructor', self::IMAGE))->errorCode);
         $ggen->close();
     }
 

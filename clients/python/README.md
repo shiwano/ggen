@@ -10,7 +10,7 @@ pip install ggen-py
 import ggen
 
 with ggen.open() as g:
-    result = g.generate(
+    result = g.run(
         "krea2/image.generate",
         inputs={
             "prompt": "A white ceramic teapot on a blue linen cloth in afternoon light.",
@@ -31,7 +31,7 @@ import ggen
 
 async def main() -> None:
     async with ggen.open_async() as g:
-        result = await g.generate(
+        result = await g.run(
             "krea2/image.generate",
             inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720},
         )
@@ -63,7 +63,7 @@ def session() -> ggen.GGen:
         return _session[1]
 
 
-session().generate("krea2/image.generate", inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720})
+session().run("krea2/image.generate", inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720})
 ```
 
 The operations, progress and cancellation, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
@@ -79,7 +79,7 @@ with ggen.open(
     runpod=ggen.Runpod(gpu=["NVIDIA A40", "NVIDIA L40S"]),
     on_provision=lambda p: print(p.status, p.elapsed_ms),
 ) as g:
-    g.generate("krea2/image.generate", inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720})
+    g.run("krea2/image.generate", inputs={"prompt": "A white ceramic teapot.", "width": 1280, "height": 720})
 ```
 
 ## License

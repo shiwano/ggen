@@ -12,7 +12,7 @@ use support::assert_response;
 
 struct TestSession;
 impl Session for TestSession {
-    fn generate(
+    fn run(
         &mut self,
         _: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,
@@ -105,7 +105,7 @@ fn retries_and_outputs_follow_job_lifetime() {
 
 struct CancelSession;
 impl Session for CancelSession {
-    fn generate(
+    fn run(
         &mut self,
         request: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,
@@ -209,7 +209,7 @@ fn resident_configuration_runs_before_older_jobs() {
     static ORDER: AtomicU8 = AtomicU8::new(0);
     struct Recording;
     impl Session for Recording {
-        fn generate(
+        fn run(
             &mut self,
             request: &Value,
             progress: &mut dyn FnMut(&str, i64, i64) -> bool,
@@ -282,7 +282,7 @@ fn valid_model_precedes_a_broken_symlink() {
 
 struct RepeatSession;
 impl Session for RepeatSession {
-    fn generate(
+    fn run(
         &mut self,
         request: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,
@@ -320,7 +320,7 @@ fn unchanged_progress_keeps_the_revision() {
 
 struct LoggingSession;
 impl Session for LoggingSession {
-    fn generate(
+    fn run(
         &mut self,
         request: &Value,
         _: &mut dyn FnMut(&str, i64, i64) -> bool,
@@ -462,18 +462,18 @@ fn a_variant_loads_its_own_session_and_is_reported_as_loaded() {
 }
 
 #[test]
-fn only_reused_generation_retries_out_of_memory() {
+fn only_a_reused_session_retries_out_of_memory() {
     use std::sync::{OnceLock, mpsc};
     use std::time::Duration;
 
     enum Event {
         Load(mpsc::Sender<()>),
-        Generate(Value, mpsc::Sender<Result<Vec<Artifact>, Error>>),
+        Run(Value, mpsc::Sender<Result<Vec<Artifact>, Error>>),
     }
     static EVENTS: OnceLock<mpsc::Sender<Event>> = OnceLock::new();
     struct ControlledSession;
     impl Session for ControlledSession {
-        fn generate(
+        fn run(
             &mut self,
             request: &Value,
             _: &mut dyn FnMut(&str, i64, i64) -> bool,
@@ -482,7 +482,7 @@ fn only_reused_generation_retries_out_of_memory() {
             EVENTS
                 .get()
                 .unwrap()
-                .send(Event::Generate(request.clone(), reply))
+                .send(Event::Run(request.clone(), reply))
                 .unwrap();
             wait.recv().unwrap()
         }
@@ -508,9 +508,9 @@ fn only_reused_generation_retries_out_of_memory() {
         Event::Load(reply) => reply,
         _ => panic!("expected load"),
     };
-    let generate = || match next() {
-        Event::Generate(request, reply) => (request, reply),
-        _ => panic!("expected generate"),
+    let run = || match next() {
+        Event::Run(request, reply) => (request, reply),
+        _ => panic!("expected run"),
     };
     let wait = |id, status| {
         let mut job = jobs.get(id, None, 0).unwrap();
@@ -525,12 +525,12 @@ fn only_reused_generation_retries_out_of_memory() {
 
     submit("warmup");
     load().send(()).unwrap();
-    generate().1.send(Ok(Vec::new())).unwrap();
+    run().1.send(Ok(Vec::new())).unwrap();
     wait("warmup", "succeeded");
 
     for (id, succeeds) in [("recover", true), ("exhausted", false)] {
         submit(id);
-        let (first, reply) = generate();
+        let (first, reply) = run();
         let started = jobs.get(id, None, 0).unwrap()["startedAt"].clone();
         reply.send(oom()).unwrap();
         let resume = load();
@@ -539,7 +539,7 @@ fn only_reused_generation_retries_out_of_memory() {
         assert_eq!(loading["fraction"], Value::Null);
         assert_eq!(jobs.loaded(), Value::Null);
         resume.send(()).unwrap();
-        let (retry, reply) = generate();
+        let (retry, reply) = run();
         assert_eq!(first, retry);
         if succeeds {
             reply.send(Ok(vec![image(b"recovered")])).unwrap();
@@ -557,7 +557,7 @@ fn only_reused_generation_retries_out_of_memory() {
                 r["message"]
                     .as_str()
                     .unwrap()
-                    .starts_with("Retrying generation")
+                    .starts_with("Retrying the job")
             })
             .collect();
         assert_eq!(retries.len(), 1);
@@ -565,25 +565,22 @@ fn only_reused_generation_retries_out_of_memory() {
     }
 
     submit("cancel");
-    let (_, reply) = generate();
+    let (_, reply) = run();
     jobs.cancel("cancel").unwrap();
     reply.send(oom()).unwrap();
     submit("next");
-    generate().1.send(Ok(Vec::new())).unwrap();
+    run().1.send(Ok(Vec::new())).unwrap();
     wait("next", "succeeded");
     assert_eq!(jobs.get("cancel", None, 0).unwrap()["status"], "cancelled");
     assert!(jobs.log("cancel", 0).unwrap().0.is_empty());
 
     submit("cancel-reload");
-    generate().1.send(oom()).unwrap();
+    run().1.send(oom()).unwrap();
     let resume = load();
     jobs.cancel("cancel-reload").unwrap();
     resume.send(()).unwrap();
     submit("non-oom");
-    generate()
-        .1
-        .send(Err(Error::internal("test failure")))
-        .unwrap();
+    run().1.send(Err(Error::internal("test failure"))).unwrap();
     assert_eq!(
         wait("non-oom", "failed")["error"]["code"],
         Code::Internal.as_str()
@@ -596,7 +593,7 @@ fn only_reused_generation_retries_out_of_memory() {
     jobs.unload().unwrap();
     submit("fresh");
     load().send(()).unwrap();
-    generate().1.send(oom()).unwrap();
+    run().1.send(oom()).unwrap();
     assert_eq!(
         wait("fresh", "failed")["error"]["code"],
         Code::OutOfMemory.as_str()
@@ -612,7 +609,7 @@ fn session_reloads_when_weights_change_in_place() {
 
     struct Weights(Vec<u8>);
     impl Session for Weights {
-        fn generate(
+        fn run(
             &mut self,
             _: &Value,
             _: &mut dyn FnMut(&str, i64, i64) -> bool,

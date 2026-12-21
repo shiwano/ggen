@@ -218,7 +218,7 @@ async def _run_async(g: ggen.AsyncGGen, case: dict[str, Any]) -> None:
         )
     else:
         task = asyncio.ensure_future(
-            g.generate(
+            g.run(
                 case["kind"],
                 inputs=resolve_media(case["inputs"]),
                 params=case.get("params"),

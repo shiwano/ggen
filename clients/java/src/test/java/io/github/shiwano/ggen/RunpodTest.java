@@ -249,12 +249,12 @@ class RunpodTest {
         options.apiKey(c.get("ggenApiKey").asText());
       }
       sessions.add(GGen.open(options));
-    } else if (s.has("generate")) {
-      JsonNode g = s.get("generate");
+    } else if (s.has("run")) {
+      JsonNode g = s.get("run");
       GGenResult r =
           sessions
               .getLast()
-              .generate(
+              .run(
                   new GGenRawRequest(g.get("kind").asText())
                       .inputs(Json.MAPPER.convertValue(g.get("inputs"), Map.class)));
       ObjectNode outputs = result.putObject("outputs");

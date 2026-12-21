@@ -13,7 +13,7 @@ using GGen;
 
 await using var ggen = await GGenSession.OpenAsync();
 
-var result = await ggen.GenerateAsync(new Krea2ImageGenerate
+var result = await ggen.RunAsync(new Krea2ImageGenerate
 {
     Inputs = new()
     {

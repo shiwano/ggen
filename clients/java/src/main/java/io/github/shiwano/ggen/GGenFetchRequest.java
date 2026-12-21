@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * Downloads the components a kind loads, the defaults with any of {@code components} in their
- * place, without generating.
+ * place, without running the model.
  */
 public final class GGenFetchRequest extends GGenRequest<Void> {
   private final String kind;

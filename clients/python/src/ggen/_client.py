@@ -407,7 +407,7 @@ class GGen(SyncKinds):
         self._session.submit(job, request)
         return job
 
-    def _generate(
+    def _run_kind(
         self,
         kind: str,
         *,
@@ -593,7 +593,7 @@ class AsyncGGen(AsyncKinds):
             self._session.cancel(state)
             raise
 
-    async def _generate(
+    async def _run_kind(
         self,
         kind: str,
         *,

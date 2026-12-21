@@ -4,7 +4,7 @@ export {
   type GGenDevicesOptions,
   type GGenFetchOptions,
   type GGenFormats,
-  type GGenGenerateOptions,
+  type GGenRunOptions,
   type GGenInputs,
   type GGenInstance,
   type GGenInstancesOptions,

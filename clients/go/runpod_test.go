@@ -36,10 +36,10 @@ type runpodStep struct {
 		Name       string  `json:"name"`
 		GGenAPIKey *string `json:"ggenApiKey"`
 	} `json:"connect"`
-	Generate *struct {
+	Run *struct {
 		Kind   string         `json:"kind"`
 		Inputs map[string]any `json:"inputs"`
-	} `json:"generate"`
+	} `json:"run"`
 	Close     *struct{} `json:"close"`
 	Instances *struct {
 		APIKey string `json:"apiKey"`
@@ -265,9 +265,9 @@ func runRunpodStep(t *testing.T, s runpodStep, bin string, fake *fakeRunpod, ses
 			*sessions = append(*sessions, g)
 		}
 		return r, err
-	case s.Generate != nil:
+	case s.Run != nil:
 		g := (*sessions)[len(*sessions)-1]
-		result, err := g.Generate(ctx, Raw{Kind: s.Generate.Kind, Inputs: s.Generate.Inputs})
+		result, err := g.Run(ctx, Raw{Kind: s.Run.Kind, Inputs: s.Run.Inputs})
 		r.outputs = result
 		return r, err
 	case s.Close != nil:

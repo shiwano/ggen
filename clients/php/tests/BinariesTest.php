@@ -303,11 +303,11 @@ final class BinariesTest extends TestCase
 
             return null;
         }
-        if (isset($step['generate'])) {
-            $generate = $step['generate'];
+        if (isset($step['run'])) {
+            $spec = $step['run'];
             self::assertNotSame([], $sessions, 'no session is open');
 
-            return $sessions[\count($sessions) - 1]->generate($generate['kind'], $generate['inputs'], id: $generate['id']);
+            return $sessions[\count($sessions) - 1]->run($spec['kind'], $spec['inputs'], id: $spec['id']);
         }
         if (isset($step['bundle'])) {
             $bundle = $step['bundle'];

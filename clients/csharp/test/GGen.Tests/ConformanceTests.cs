@@ -97,7 +97,7 @@ public class ConformanceTests
                     Params = Object(Json(c, "params")),
                     Formats = Json(c, "formats").ValueKind == JsonValueKind.Object ? Object(Json(c, "formats")) : null,
                 };
-                result = await ggen.GenerateAsync(raw, options, cancel.Token);
+                result = await ggen.RunAsync(raw, options, cancel.Token);
             }
         }
         catch (Exception e)

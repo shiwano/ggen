@@ -65,36 +65,36 @@ TStrongObjectPtr<UGGenTestListener> Listener;
 
 void ExpectResult(const FGGenRequest& Request, const FDoneDelegate& Done, TFunction<void(const FGGenResult&)> Check)
 {
-	Session->Generate(Request,
-	                  [this, Done, Check = MoveTemp(Check)](UGGenSession::FGenerateResult&& Result)
-	                  {
-		                  if (Result.HasError())
-		                  {
-			                  AddError(ErrorText(Result.GetError()));
-		                  }
-		                  else
-		                  {
-			                  Check(Result.GetValue());
-		                  }
-		                  Done.Execute();
-	                  });
+	Session->Run(Request,
+	             [this, Done, Check = MoveTemp(Check)](UGGenSession::FRunResult&& Result)
+	             {
+		             if (Result.HasError())
+		             {
+			             AddError(ErrorText(Result.GetError()));
+		             }
+		             else
+		             {
+			             Check(Result.GetValue());
+		             }
+		             Done.Execute();
+	             });
 }
 
 void ExpectError(const FGGenRequest& Request, const FDoneDelegate& Done, TFunction<void(const FGGenError&)> Check)
 {
-	Session->Generate(Request,
-	                  [this, Done, Check = MoveTemp(Check)](UGGenSession::FGenerateResult&& Result)
-	                  {
-		                  if (Result.HasError())
-		                  {
-			                  Check(Result.GetError());
-		                  }
-		                  else
-		                  {
-			                  AddError(TEXT("the job succeeded"));
-		                  }
-		                  Done.Execute();
-	                  });
+	Session->Run(Request,
+	             [this, Done, Check = MoveTemp(Check)](UGGenSession::FRunResult&& Result)
+	             {
+		             if (Result.HasError())
+		             {
+			             Check(Result.GetError());
+		             }
+		             else
+		             {
+			             AddError(TEXT("the job succeeded"));
+		             }
+		             Done.Execute();
+	             });
 }
 END_DEFINE_SPEC(FGGenSpec)
 
@@ -286,9 +286,9 @@ void FGGenSpec::Define()
 		        "reads a transcript output's text, language and spans",
 		        [this](const FDoneDelegate& Done)
 		        {
-			        Session->Generate(
+			        Session->Run(
 			            FGGenRequest(AudioKind, AudioInputs, AudioParams),
-			            [this, Done](UGGenSession::FGenerateResult&& Audio)
+			            [this, Done](UGGenSession::FRunResult&& Audio)
 			            {
 				            if (Audio.HasError())
 				            {
@@ -323,9 +323,9 @@ void FGGenSpec::Define()
 		        "reads a beats output's beats and downbeats",
 		        [this](const FDoneDelegate& Done)
 		        {
-			        Session->Generate(
+			        Session->Run(
 			            FGGenRequest(AudioKind, AudioInputs, AudioParams),
-			            [this, Done](UGGenSession::FGenerateResult&& Audio)
+			            [this, Done](UGGenSession::FRunResult&& Audio)
 			            {
 				            if (Audio.HasError())
 				            {
@@ -359,9 +359,9 @@ void FGGenSpec::Define()
 		        "reads an estimate's rasters and intrinsics",
 		        [this](const FDoneDelegate& Done)
 		        {
-			        Session->Generate(
+			        Session->Run(
 			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FGenerateResult&& Image)
+			            [this, Done](UGGenSession::FRunResult&& Image)
 			            {
 				            if (Image.HasError())
 				            {
@@ -400,9 +400,9 @@ void FGGenSpec::Define()
 		        "reads an embedding output's vector",
 		        [this](const FDoneDelegate& Done)
 		        {
-			        Session->Generate(
+			        Session->Run(
 			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FGenerateResult&& Image)
+			            [this, Done](UGGenSession::FRunResult&& Image)
 			            {
 				            if (Image.HasError())
 				            {
@@ -470,17 +470,17 @@ void FGGenSpec::Define()
 		    LatentIt("cancels a job",
 		             [this](const FDoneDelegate& Done)
 		             {
-			             FGGenCancellation Cancellation = Session->Generate(
-			                 FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
-			                 [this, Done](UGGenSession::FGenerateResult&& Result)
-			                 {
-				                 TestTrue(TEXT("failed"), Result.HasError());
-				                 if (Result.HasError())
-				                 {
-					                 TestEqual(TEXT("Code"), Result.GetError().Code, TEXT("CANCELLED"));
-				                 }
-				                 Done.Execute();
-			                 });
+			             FGGenCancellation Cancellation =
+			                 Session->Run(FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
+			                              [this, Done](UGGenSession::FRunResult&& Result)
+			                              {
+				                              TestTrue(TEXT("failed"), Result.HasError());
+				                              if (Result.HasError())
+				                              {
+					                              TestEqual(TEXT("Code"), Result.GetError().Code, TEXT("CANCELLED"));
+				                              }
+				                              Done.Execute();
+			                              });
 			             Cancellation.Cancel();
 		             });
 
@@ -530,23 +530,23 @@ void FGGenSpec::Define()
 		    LatentIt("cancels a running job when the session is garbage collected",
 		             [this](const FDoneDelegate& Done)
 		             {
-			             Session->Generate(FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
-			                               [this, Done](UGGenSession::FGenerateResult&& Result)
-			                               {
-				                               TestTrue(TEXT("failed"), Result.HasError());
-				                               if (Result.HasError())
-				                               {
-					                               TestEqual(TEXT("Code"), Result.GetError().Code, TEXT("CANCELLED"));
-				                               }
-				                               Done.Execute();
-			                               });
+			             Session->Run(FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
+			                          [this, Done](UGGenSession::FRunResult&& Result)
+			                          {
+				                          TestTrue(TEXT("failed"), Result.HasError());
+				                          if (Result.HasError())
+				                          {
+					                          TestEqual(TEXT("Code"), Result.GetError().Code, TEXT("CANCELLED"));
+				                          }
+				                          Done.Execute();
+			                          });
 			             TWeakObjectPtr<UGGenSession> Collected = Session.Get();
 			             Session.Reset();
 			             CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 			             TestFalse(TEXT("the session is collected"), Collected.IsValid());
 		             });
 
-		    LatentIt("GGen Generate Image fires OnProgress and OnSucceeded with a texture",
+		    LatentIt("GGen Run Image fires OnProgress and OnSucceeded with a texture",
 		             [this](const FDoneDelegate& Done)
 		             {
 			             Listener->Image = [this, Done](UTexture2D* Texture, const FGGenOutput& Output)
@@ -562,15 +562,15 @@ void FGGenSpec::Define()
 				             AddError(ErrorText(Error));
 				             Done.Execute();
 			             };
-			             UGGenGenerateImageAction* Action = UGGenGenerateImageAction::GenerateImage(
-			                 Session.Get(), ImageKind, ImageInputs, FString(), FString());
+			             UGGenRunImageAction* Action =
+			                 UGGenRunImageAction::RunImage(Session.Get(), ImageKind, ImageInputs, FString(), FString());
 			             Action->OnSucceeded.AddDynamic(Listener.Get(), &UGGenTestListener::OnImage);
 			             Action->OnProgress.AddDynamic(Listener.Get(), &UGGenTestListener::OnProgress);
 			             Action->OnFailed.AddDynamic(Listener.Get(), &UGGenTestListener::OnFailed);
 			             Action->Activate();
 		             });
 
-		    LatentIt("GGen Generate Image fires OnFailed without a session",
+		    LatentIt("GGen Run Image fires OnFailed without a session",
 		             [this](const FDoneDelegate& Done)
 		             {
 			             Listener->Image = [this, Done](UTexture2D*, const FGGenOutput&)
@@ -583,8 +583,8 @@ void FGGenSpec::Define()
 				             TestEqual(TEXT("Code"), Error.Code, TEXT("PROCESS_EXITED"));
 				             Done.Execute();
 			             };
-			             UGGenGenerateImageAction* Action = UGGenGenerateImageAction::GenerateImage(
-			                 nullptr, ImageKind, ImageInputs, FString(), FString());
+			             UGGenRunImageAction* Action =
+			                 UGGenRunImageAction::RunImage(nullptr, ImageKind, ImageInputs, FString(), FString());
 			             Action->OnSucceeded.AddDynamic(Listener.Get(), &UGGenTestListener::OnImage);
 			             Action->OnFailed.AddDynamic(Listener.Get(), &UGGenTestListener::OnFailed);
 			             Action->Activate();

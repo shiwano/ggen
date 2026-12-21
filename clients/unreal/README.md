@@ -8,17 +8,17 @@ It is the [C++ client](https://github.com/shiwano/ggen/tree/main/clients/cpp) wi
 
 ## Blueprint
 
-| Node                       | Succeeds with                                              |
-| -------------------------- | ---------------------------------------------------------- |
-| `Open GGen Session`        | `UGGenSession`                                             |
-| `GGen Generate Image`      | `UTexture2D`                                               |
-| `GGen Generate Images`     | an array of `UTexture2D`, one per frame                    |
-| `GGen Generate Audio`      | `USoundWave`                                               |
-| `GGen Generate Video`      | `UFileMediaSource`                                         |
-| `GGen Generate Transcript` | `FGGenTranscript`, with its text, language and timed spans |
-| `GGen Generate Beats`      | `FGGenBeats`, with its beat and downbeat times             |
-| `GGen Generate Embedding`  | `FGGenEmbedding`, with its unit vector                     |
-| `GGen Bundle`              | the binaries and weights in `GGen/` to ship                |
+| Node                  | Succeeds with                                              |
+| --------------------- | ---------------------------------------------------------- |
+| `Open GGen Session`   | `UGGenSession`                                             |
+| `GGen Run Image`      | `UTexture2D`                                               |
+| `GGen Run Images`     | an array of `UTexture2D`, one per frame                    |
+| `GGen Run Audio`      | `USoundWave`                                               |
+| `GGen Run Video`      | `UFileMediaSource`                                         |
+| `GGen Run Transcript` | `FGGenTranscript`, with its text, language and timed spans |
+| `GGen Run Beats`      | `FGGenBeats`, with its beat and downbeat times             |
+| `GGen Run Embedding`  | `FGGenEmbedding`, with its unit vector                     |
+| `GGen Bundle`         | the binaries and weights in `GGen/` to ship                |
 
 `Kind` is the operation, such as `krea2/image.generate`. `Inputs` and `Params` are JSON objects with the keys of the request, such as `{"prompt": "A mossy stone wall.", "width": 1024}`; a media input is a file path. Each node also fires `On Progress` and, on a failure, `On Failed` with the error. `Cancel` on the node stops it.
 
@@ -41,7 +41,7 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
     Session = Opened.GetValue();
 
     FGGenRequest Request(TEXT("moss_soundeffect/audio.generate"), TEXT(R"({"prompt": "A heavy wooden door creaks open."})"));
-    Session->Generate(Request, [this](UGGenSession::FGenerateResult&& Result)
+    Session->Run(Request, [this](UGGenSession::FRunResult&& Result)
     {
         FGGenError Error;
         if (Result.HasValue())
@@ -54,7 +54,7 @@ UGGenSession::Open(FGGenOptions(), [this](UGGenSession::FOpenResult&& Opened)
 
 `Session` is a `UPROPERTY() TObjectPtr<UGGenSession>` of the caller. ggen runs until `Close` or until the session is garbage collected; in the editor, a session opened in play closes when play ends. An output's file is removed when the session closes; `UGGenOutputs::Save` keeps it.
 
-`ToSoundWave` reads WAV, the default of audio operations; the `GGen Generate Audio` node asks for it. A video is WebM with VP8 and Vorbis, which a media player plugin that decodes it, such as WebM Media Player, plays.
+`ToSoundWave` reads WAV, the default of audio operations; the `GGen Run Audio` node asks for it. A video is WebM with VP8 and Vorbis, which a media player plugin that decodes it, such as WebM Media Player, plays.
 
 It runs in the editor and in packaged games on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal), and in packaged games on Linux arm64 (CUDA, CPU). macOS needs Xcode 16 or later.
 

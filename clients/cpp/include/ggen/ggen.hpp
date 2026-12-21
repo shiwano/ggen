@@ -219,7 +219,7 @@ class Result {
 // media input is a file path. `on_progress` and `on_log` run on the thread that reads the session;
 // one that throws cancels its job, which then fails with that exception. A stop request on
 // `stop_token` cancels the job. `id` is the job ID, a random UUID when empty.
-struct GenerateOptions {
+struct RunOptions {
   json inputs = json::object();
   json params = json::object();
   json formats = nullptr;
@@ -459,11 +459,11 @@ class GGen {
   ~GGen();
 
   // Runs a job and waits for it.
-  Result generate(std::string_view kind, GenerateOptions options = {});
+  Result run(std::string_view kind, RunOptions options = {});
   // Submits a job and returns at once.
-  Job submit(std::string_view kind, GenerateOptions options = {});
+  Job submit(std::string_view kind, RunOptions options = {});
   // Downloads the weights `kind` loads, the defaults with `components` in their place, without
-  // generating, and waits for it.
+  // running the model, and waits for it.
   void fetch(std::string_view kind, FetchOptions options = {});
   Job submit_fetch(std::string_view kind, FetchOptions options = {});
 
@@ -480,8 +480,8 @@ class GGen {
 
  private:
   explicit GGen(std::shared_ptr<detail::Session> session);
-  Job run(json request, std::string id, std::function<void(const Progress&)> on_progress,
-          std::function<void(const LogRecord&)> on_log, std::stop_token stop_token);
+  Job submit_request(json request, std::string id, std::function<void(const Progress&)> on_progress,
+                     std::function<void(const LogRecord&)> on_log, std::stop_token stop_token);
 
   std::shared_ptr<detail::Session> session_;
 };

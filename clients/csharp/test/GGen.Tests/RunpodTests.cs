@@ -200,10 +200,10 @@ public sealed class RunpodTests : IDisposable
             sessions.Add(await GGenSession.OpenAsync(new GGenOptions { BinaryDir = _bin, Url = instance.Url, ApiKey = Str(connect, "ggenApiKey") }, Token));
             return [];
         }
-        if (Has(s, "generate", out var generate))
+        if (Has(s, "run", out var spec))
         {
-            var request = new GGenRawRequest(generate.GetProperty("kind").GetString()!) { Inputs = (JsonObject)JsonNode.Parse(generate.GetProperty("inputs").GetRawText())! };
-            var result = await sessions[^1].GenerateAsync(request, cancellationToken: Token);
+            var request = new GGenRawRequest(spec.GetProperty("kind").GetString()!) { Inputs = (JsonObject)JsonNode.Parse(spec.GetProperty("inputs").GetRawText())! };
+            var result = await sessions[^1].RunAsync(request, cancellationToken: Token);
             return new() { ["outputs"] = new JsonObject(result.Outputs.Select(o => KeyValuePair.Create(o.Key, (JsonNode?)ConformanceTests.View(o.Value)))) };
         }
         if (Has(s, "close", out _))
