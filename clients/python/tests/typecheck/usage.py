@@ -61,7 +61,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(beats.beats.parse(), ggen.BeatsContent)
     assert_type(beats.beats.parse().downbeats[0], float)
 
-    estimate = g.run("moge/image.geometry", inputs={"images": ["photo.png"]}, formats={"raster": "f32"})
+    estimate = g.run("moge3/image.geometry", inputs={"images": ["photo.png"]}, formats={"raster": "f32"})
     assert_type(estimate.depth, ggen.Raster)
     assert_type(estimate.depth.byte_order, Literal["little"])
     assert_type(estimate.intrinsics.parse().matrix[0][0], float)

@@ -9,6 +9,7 @@ class GGen
     "beat_this/audio.beats" => ["audios"].freeze,
     "ben2/image.matte" => ["images"].freeze,
     "birefnet/image.matte" => ["images"].freeze,
+    "birefnet:matting/image.matte" => ["images"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
@@ -28,7 +29,8 @@ class GGen
     "minimax_h3:ref2va/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
     "minimax_h3_image/image.edit" => ["images"].freeze,
     "minimax_music3/audio.generate" => [].freeze,
-    "moge/image.geometry" => ["images"].freeze,
+    "moge2/image.geometry" => ["images"].freeze,
+    "moge3/image.geometry" => ["images"].freeze,
     "moss_image/image.generate" => [].freeze,
     "moss_soundeffect/audio.generate" => [].freeze,
     "moss_transcribe_diarize/audio.transcribe" => ["audios"].freeze,
@@ -38,13 +40,16 @@ class GGen
     "qwen_image2_1/image.edit" => ["images"].freeze,
     "qwen_image2_1/image.generate" => [].freeze,
     "realesrgan/image.upscale" => ["images"].freeze,
+    "realesrgan:animevideov3/image.upscale" => ["images"].freeze,
     "relay_vsr/video.upscale" => ["videos"].freeze,
     "sam/image.segment" => ["images"].freeze,
+    "sam2_1/image.segment" => ["images"].freeze,
     "seedvr2/video.upscale" => ["videos"].freeze,
     "sidon/audio.enhance" => ["audios"].freeze,
     "siglip2/image.embed" => ["images"].freeze,
     "siglip2/text.embed" => [].freeze,
     "stable_audio/audio.generate" => [].freeze,
+    "vitmatte/image.matte" => ["images","masks"].freeze,
     "voice_isolator/audio.enhance" => ["audios"].freeze,
     "voxcpm2/audio.speech" => ["audios"].freeze,
     "yue2/audio.generate" => [].freeze,
@@ -60,6 +65,7 @@ class GGen
     class BeatThisAudioBeats < Result; end
     class Ben2ImageMatte < Result; end
     class BirefnetImageMatte < Result; end
+    class BirefnetMattingImageMatte < Result; end
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
     class DepthAnything3ImageGeometry < Result; end
@@ -88,7 +94,8 @@ class GGen
     class MinimaxH3Ref2vaVideoGenerateAudio < Result; end
     class MinimaxH3ImageImageEdit < Result; end
     class MinimaxMusic3AudioGenerate < Result; end
-    class MogeImageGeometry < Result; end
+    class Moge2ImageGeometry < Result; end
+    class Moge3ImageGeometry < Result; end
     class MossImageImageGenerate < Result; end
     class MossSoundeffectAudioGenerate < Result; end
     class MossTranscribeDiarizeAudioTranscribe < Result; end
@@ -98,11 +105,13 @@ class GGen
     class QwenImage21ImageEdit < Result; end
     class QwenImage21ImageGenerate < Result; end
     class RealesrganImageUpscale < Result; end
+    class RealesrganAnimevideov3ImageUpscale < Result; end
     class RelayVsrVideoUpscale < Result; end
     class RelayVsrVideoUpscaleFrames < Result; end
     class RelayVsrVideoUpscaleFrame < Result; end
     class RelayVsrVideoUpscaleAudio < Result; end
     class SamImageSegment < Result; end
+    class Sam21ImageSegment < Result; end
     class Seedvr2VideoUpscale < Result; end
     class Seedvr2VideoUpscaleFrames < Result; end
     class Seedvr2VideoUpscaleFrame < Result; end
@@ -111,6 +120,7 @@ class GGen
     class Siglip2ImageEmbed < Result; end
     class Siglip2TextEmbed < Result; end
     class StableAudioAudioGenerate < Result; end
+    class VitmatteImageMatte < Result; end
     class VoiceIsolatorAudioEnhance < Result; end
     class Voxcpm2AudioSpeech < Result; end
     class Yue2AudioGenerate < Result; end
@@ -127,6 +137,7 @@ class GGen
     "beat_this/audio.beats" => { default: Kinds::BeatThisAudioBeats }.freeze,
     "ben2/image.matte" => { default: Kinds::Ben2ImageMatte }.freeze,
     "birefnet/image.matte" => { default: Kinds::BirefnetImageMatte }.freeze,
+    "birefnet:matting/image.matte" => { default: Kinds::BirefnetMattingImageMatte }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
@@ -146,7 +157,8 @@ class GGen
     "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
     "minimax_h3_image/image.edit" => { default: Kinds::MinimaxH3ImageImageEdit }.freeze,
     "minimax_music3/audio.generate" => { default: Kinds::MinimaxMusic3AudioGenerate }.freeze,
-    "moge/image.geometry" => { default: Kinds::MogeImageGeometry }.freeze,
+    "moge2/image.geometry" => { default: Kinds::Moge2ImageGeometry }.freeze,
+    "moge3/image.geometry" => { default: Kinds::Moge3ImageGeometry }.freeze,
     "moss_image/image.generate" => { default: Kinds::MossImageImageGenerate }.freeze,
     "moss_soundeffect/audio.generate" => { default: Kinds::MossSoundeffectAudioGenerate }.freeze,
     "moss_transcribe_diarize/audio.transcribe" => { default: Kinds::MossTranscribeDiarizeAudioTranscribe }.freeze,
@@ -156,13 +168,16 @@ class GGen
     "qwen_image2_1/image.edit" => { default: Kinds::QwenImage21ImageEdit }.freeze,
     "qwen_image2_1/image.generate" => { default: Kinds::QwenImage21ImageGenerate }.freeze,
     "realesrgan/image.upscale" => { default: Kinds::RealesrganImageUpscale }.freeze,
+    "realesrgan:animevideov3/image.upscale" => { default: Kinds::RealesrganAnimevideov3ImageUpscale }.freeze,
     "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
+    "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,
     "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
     "sidon/audio.enhance" => { default: Kinds::SidonAudioEnhance }.freeze,
     "siglip2/image.embed" => { default: Kinds::Siglip2ImageEmbed }.freeze,
     "siglip2/text.embed" => { default: Kinds::Siglip2TextEmbed }.freeze,
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,
+    "vitmatte/image.matte" => { default: Kinds::VitmatteImageMatte }.freeze,
     "voice_isolator/audio.enhance" => { default: Kinds::VoiceIsolatorAudioEnhance }.freeze,
     "voxcpm2/audio.speech" => { default: Kinds::Voxcpm2AudioSpeech }.freeze,
     "yue2/audio.generate" => { default: Kinds::Yue2AudioGenerate }.freeze,

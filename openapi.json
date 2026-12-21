@@ -741,6 +741,97 @@
           }
         }
       },
+      "BirefnetMattingImageMatteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/birefnet-gguf/birefnet-matting-f16.gguf",
+                  "sha256": "f81e723bff2135335fd9ef61083c5c68c1b2f70f2a5ea9b856dba16d80c0817b",
+                  "url": "https://huggingface.co/shiwano/birefnet-gguf/resolve/main/birefnet-matting-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "birefnet:matting/image.matte"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 1024,
+                "description": "The edge of the square the image is resized to for the model.",
+                "maximum": 1024,
+                "minimum": 512,
+                "multipleOf": 512,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          },
+          "mask": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
       "Box": {
         "additionalProperties": false,
         "properties": {
@@ -1255,6 +1346,7 @@
               "beat_this/audio.beats",
               "ben2/image.matte",
               "birefnet/image.matte",
+              "birefnet:matting/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
               "depth_anything3/image.geometry",
@@ -1274,7 +1366,8 @@
               "minimax_h3:ref2va/video.generate",
               "minimax_h3_image/image.edit",
               "minimax_music3/audio.generate",
-              "moge/image.geometry",
+              "moge2/image.geometry",
+              "moge3/image.geometry",
               "moss_image/image.generate",
               "moss_soundeffect/audio.generate",
               "moss_transcribe_diarize/audio.transcribe",
@@ -1284,13 +1377,16 @@
               "qwen_image2_1/image.edit",
               "qwen_image2_1/image.generate",
               "realesrgan/image.upscale",
+              "realesrgan:animevideov3/image.upscale",
               "relay_vsr/video.upscale",
               "sam/image.segment",
+              "sam2_1/image.segment",
               "seedvr2/video.upscale",
               "sidon/audio.enhance",
               "siglip2/image.embed",
               "siglip2/text.embed",
               "stable_audio/audio.generate",
+              "vitmatte/image.matte",
               "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
               "yue2/audio.generate",
@@ -2835,6 +2931,7 @@
             "beat_this/audio.beats": "#/components/schemas/BeatThisAudioBeatsRequest",
             "ben2/image.matte": "#/components/schemas/Ben2ImageMatteRequest",
             "birefnet/image.matte": "#/components/schemas/BirefnetImageMatteRequest",
+            "birefnet:matting/image.matte": "#/components/schemas/BirefnetMattingImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
@@ -2855,7 +2952,8 @@
             "minimax_h3:ref2va/video.generate": "#/components/schemas/MinimaxH3Ref2vaVideoGenerateRequest",
             "minimax_h3_image/image.edit": "#/components/schemas/MinimaxH3ImageImageEditRequest",
             "minimax_music3/audio.generate": "#/components/schemas/MinimaxMusic3AudioGenerateRequest",
-            "moge/image.geometry": "#/components/schemas/MogeImageGeometryRequest",
+            "moge2/image.geometry": "#/components/schemas/Moge2ImageGeometryRequest",
+            "moge3/image.geometry": "#/components/schemas/Moge3ImageGeometryRequest",
             "moss_image/image.generate": "#/components/schemas/MossImageImageGenerateRequest",
             "moss_soundeffect/audio.generate": "#/components/schemas/MossSoundeffectAudioGenerateRequest",
             "moss_transcribe_diarize/audio.transcribe": "#/components/schemas/MossTranscribeDiarizeAudioTranscribeRequest",
@@ -2865,13 +2963,16 @@
             "qwen_image2_1/image.edit": "#/components/schemas/QwenImage21ImageEditRequest",
             "qwen_image2_1/image.generate": "#/components/schemas/QwenImage21ImageGenerateRequest",
             "realesrgan/image.upscale": "#/components/schemas/RealesrganImageUpscaleRequest",
+            "realesrgan:animevideov3/image.upscale": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
+            "sam2_1/image.segment": "#/components/schemas/Sam21ImageSegmentRequest",
             "seedvr2/video.upscale": "#/components/schemas/Seedvr2VideoUpscaleRequest",
             "sidon/audio.enhance": "#/components/schemas/SidonAudioEnhanceRequest",
             "siglip2/image.embed": "#/components/schemas/Siglip2ImageEmbedRequest",
             "siglip2/text.embed": "#/components/schemas/Siglip2TextEmbedRequest",
             "stable_audio/audio.generate": "#/components/schemas/StableAudioAudioGenerateRequest",
+            "vitmatte/image.matte": "#/components/schemas/VitmatteImageMatteRequest",
             "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
             "yue2/audio.generate": "#/components/schemas/Yue2AudioGenerateRequest",
@@ -2937,7 +3038,10 @@
             "$ref": "#/components/schemas/KandinskyImagesrImageUpscaleRequest"
           },
           {
-            "$ref": "#/components/schemas/MogeImageGeometryRequest"
+            "$ref": "#/components/schemas/Moge3ImageGeometryRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Moge2ImageGeometryRequest"
           },
           {
             "$ref": "#/components/schemas/DepthAnything3ImageGeometryRequest"
@@ -2949,6 +3053,15 @@
             "$ref": "#/components/schemas/BirefnetImageMatteRequest"
           },
           {
+            "$ref": "#/components/schemas/BirefnetMattingImageMatteRequest"
+          },
+          {
+            "$ref": "#/components/schemas/VitmatteImageMatteRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Sam21ImageSegmentRequest"
+          },
+          {
             "$ref": "#/components/schemas/SamImageSegmentRequest"
           },
           {
@@ -2956,6 +3069,9 @@
           },
           {
             "$ref": "#/components/schemas/RealesrganImageUpscaleRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest"
           },
           {
             "$ref": "#/components/schemas/Siglip2ImageEmbedRequest"
@@ -4655,7 +4771,109 @@
           }
         }
       },
-      "MogeImageGeometryRequest": {
+      "Moge2ImageGeometryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/moge-gguf/moge-2-vitl-normal-f16.gguf",
+                  "sha256": "905e6e800245a27f89da81065efb7533a418c3950b9fadc0833fdd13015d52f9",
+                  "url": "https://huggingface.co/shiwano/moge-gguf/resolve/main/moge-2-vitl-normal-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "raster": {
+                "default": "f32",
+                "enum": [
+                  "f32"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "moge2/image.geometry"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "tokens": {
+                "default": 1200,
+                "description": "The ViT tokens the image is resized to, keeping its aspect ratio.",
+                "maximum": 3600,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "depth": {
+            "required": true,
+            "type": "raster"
+          },
+          "intrinsics": {
+            "required": true,
+            "type": "intrinsics"
+          },
+          "mask": {
+            "required": true,
+            "type": "image"
+          },
+          "normal": {
+            "required": true,
+            "type": "raster"
+          },
+          "points": {
+            "required": true,
+            "type": "raster"
+          }
+        }
+      },
+      "Moge3ImageGeometryRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -4706,7 +4924,7 @@
           },
           "kind": {
             "enum": [
-              "moge/image.geometry"
+              "moge3/image.geometry"
             ],
             "type": "string"
           },
@@ -5909,6 +6127,85 @@
         ],
         "type": "object"
       },
+      "RealesrganAnimevideov3ImageUpscaleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-animevideov3-f16.gguf",
+                  "sha256": "f863c10418afe6323f4288856b7d9a6e2986d1765ebd3d0320cfe3d22fe61a4b",
+                  "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "Upscaled 4×.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "realesrgan:animevideov3/image.upscale"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
       "RealesrganImageUpscaleRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6200,6 +6497,110 @@
           "video": {
             "required": true,
             "type": "video"
+          }
+        }
+      },
+      "Sam21ImageSegmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/sam-gguf/sam2.1-hiera-tiny-f16.gguf",
+                  "sha256": "ea2f85bbe2a869a4af26cbdc09b2e689b688e685f3662487a51bfb9f5bd5bb61",
+                  "url": "https://huggingface.co/shiwano/sam-gguf/resolve/main/sam2.1-hiera-tiny-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam2_1/image.segment"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "points"
+                ]
+              },
+              {
+                "required": [
+                  "box"
+                ]
+              }
+            ],
+            "properties": {
+              "box": {
+                "$ref": "#/components/schemas/Box",
+                "description": "The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject."
+              },
+              "points": {
+                "description": "Pixels in the image. Omitted, `box` alone selects the subject.",
+                "items": {
+                  "$ref": "#/components/schemas/Point"
+                },
+                "maxItems": 256,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "mask": {
+            "required": true,
+            "type": "image"
           }
         }
       },
@@ -7978,6 +8379,114 @@
           "fps"
         ],
         "type": "object"
+      },
+      "VitmatteImageMatteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/vitmatte-gguf/vitmatte-small-composition-1k-f16.gguf",
+                  "sha256": "957981ea2d4dfb8843c453473466b40f69eaebdd64d091e2fdb338db6bdf627c",
+                  "url": "https://huggingface.co/shiwano/vitmatte-gguf/resolve/main/vitmatte-small-composition-1k-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "masks": {
+                "description": "A grayscale trimap at the size of `images`: 0 for background, 128 for unknown and 255 for foreground. Only unknown pixels receive predicted alpha. With `trimapRadius`, a binary mask of 0 and 255.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images",
+              "masks"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "vitmatte/image.matte"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 1024,
+                "description": "The edge of the square the image is resized to for the model.",
+                "maximum": 1024,
+                "minimum": 512,
+                "multipleOf": 512,
+                "type": "integer"
+              },
+              "trimapRadius": {
+                "description": "Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap.",
+                "maximum": 16384,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images",
+          "masks"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          },
+          "mask": {
+            "required": true,
+            "type": "image"
+          }
+        }
       },
       "VoiceIsolatorAudioEnhanceRequest": {
         "additionalProperties": false,

@@ -61,12 +61,15 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 8] = [
-    "moge",
+pub(crate) const IMAGING_FAMILIES: [&str; 11] = [
+    "moge2",
+    "moge3",
     "depth_anything3",
     "ben2",
     "birefnet",
+    "vitmatte",
     "sam",
+    "sam2_1",
     "lama",
     "realesrgan",
     "siglip2",
@@ -181,7 +184,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "voxcpm2" => voxcpm2(request),
         "zonos3" => zonos3(request),
         "fish_drama3" => fish_drama3(request),
-        "sam" => sam(request),
+        "sam" | "sam2_1" => sam(request),
         _ => Ok(()),
     }
 }

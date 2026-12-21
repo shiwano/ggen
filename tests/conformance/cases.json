@@ -217,7 +217,7 @@
     },
     {
       "name": "estimate",
-      "kind": "moge/image.geometry",
+      "kind": "moge3/image.geometry",
       "inputs": {
         "images": [
           {

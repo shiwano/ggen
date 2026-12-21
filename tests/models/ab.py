@@ -27,8 +27,8 @@ from compare import compare_sessions, mismatches
 ROOT = Path(__file__).resolve().parent
 CROSS_ENGINES = {
     "cross-engine/stable_audio-krea2": ("stable_audio/generate", "krea2/generate"),
-    "cross-engine/moge-krea2": ("moge/geometry", "krea2/generate"),
-    "cross-engine/stable_audio-moge": ("stable_audio/generate", "moge/geometry"),
+    "cross-engine/moge3-krea2": ("moge3/geometry", "krea2/generate"),
+    "cross-engine/stable_audio-moge3": ("stable_audio/generate", "moge3/geometry"),
 }
 EXTENSIONS = {media: suffix for suffix, media in MEDIA_TYPES.items()}
 

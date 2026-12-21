@@ -1,5 +1,5 @@
 {
-  "kind": "moge/image.geometry",
+  "kind": "sam2_1/image.segment",
   "inputs": {
     "images": [
       {
@@ -8,6 +8,11 @@
     ]
   },
   "params": {
-    "tokens": 1200
+    "box": {
+      "x0": 20,
+      "y0": 35,
+      "x1": 225,
+      "y1": 170
+    }
   }
 }

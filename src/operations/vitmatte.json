@@ -1,0 +1,58 @@
+{
+  "family": "vitmatte",
+  "operation": "image.matte",
+  "homepage": "https://huggingface.co/hustvl/vitmatte-small-composition-1k",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/vitmatte-gguf/vitmatte-small-composition-1k-f16.gguf",
+        "url": "https://huggingface.co/shiwano/vitmatte-gguf/resolve/main/vitmatte-small-composition-1k-f16.gguf",
+        "sha256": "957981ea2d4dfb8843c453473466b40f69eaebdd64d091e2fdb338db6bdf627c"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "masks": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "A grayscale trimap at the size of `images`: 0 for background, 128 for unknown and 255 for foreground. Only unknown pixels receive predicted alpha. With `trimapRadius`, a binary mask of 0 and 255."
+    }
+  },
+  "params": {
+    "trimapRadius": {
+      "type": "integer",
+      "required": false,
+      "min": 1,
+      "max": 16384,
+      "description": "Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap."
+    },
+    "inputSize": {
+      "type": "integer",
+      "default": 1024,
+      "min": 512,
+      "max": 1024,
+      "multipleOf": 512,
+      "description": "The edge of the square the image is resized to for the model."
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    },
+    "mask": {
+      "type": "image"
+    }
+  }
+}

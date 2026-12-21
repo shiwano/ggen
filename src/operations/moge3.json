@@ -1,0 +1,52 @@
+{
+  "family": "moge3",
+  "operation": "image.geometry",
+  "homepage": "https://huggingface.co/microsoft/moge-3-vitl",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/moge-gguf/moge-3-vitl-f16.gguf",
+        "url": "https://huggingface.co/shiwano/moge-gguf/resolve/main/moge-3-vitl-f16.gguf",
+        "sha256": "3797b1a11fd9c925f824a1c08d9e15945595711d067bef5e92d6ecfbecc94b09"
+      },
+      "license": {
+        "name": "CC-BY-NC-SA-4.0",
+        "url": "https://spdx.org/licenses/CC-BY-NC-SA-4.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "tokens": {
+      "type": "integer",
+      "default": 1200,
+      "min": 1,
+      "max": 3600,
+      "description": "The ViT tokens the image is resized to, keeping its aspect ratio."
+    }
+  },
+  "outputs": {
+    "depth": {
+      "type": "raster"
+    },
+    "normal": {
+      "type": "raster"
+    },
+    "points": {
+      "type": "raster"
+    },
+    "mask": {
+      "type": "image"
+    },
+    "intrinsics": {
+      "type": "intrinsics"
+    }
+  }
+}

@@ -17,3 +17,19 @@ Model: https://github.com/xinntao/Real-ESRGAN
 | Name     | Type      | Required | Default | Constraints | Description  |
 | -------- | --------- | -------- | ------- | ----------- | ------------ |
 | `images` | `image[]` | yes      |         | 1 items     | Upscaled 4×. |
+
+## realesrgan:animevideov3/image.upscale
+
+Model: https://github.com/xinntao/Real-ESRGAN/blob/master/docs/anime_video_model.md
+
+### Components
+
+| Name    | LoRAs | Default weights                                                                                                            | License                                                                    |
+| ------- | ----- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `model` |       | [realesr-animevideov3-f16.gguf](https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f16.gguf) | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) |
+
+### Inputs
+
+| Name     | Type      | Required | Default | Constraints | Description  |
+| -------- | --------- | -------- | ------- | ----------- | ------------ |
+| `images` | `image[]` | yes      |         | 1 items     | Upscaled 4×. |

@@ -1,0 +1,34 @@
+{
+  "family": "realesrgan",
+  "variant": "animevideov3",
+  "operation": "image.upscale",
+  "homepage": "https://github.com/xinntao/Real-ESRGAN/blob/master/docs/anime_video_model.md",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-animevideov3-f16.gguf",
+        "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f16.gguf",
+        "sha256": "f863c10418afe6323f4288856b7d9a6e2986d1765ebd3d0320cfe3d22fe61a4b"
+      },
+      "license": {
+        "name": "BSD-3-Clause",
+        "url": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Upscaled 4×."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

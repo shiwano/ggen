@@ -1,0 +1,18 @@
+{
+  "kind": "vitmatte/image.matte",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      }
+    ],
+    "masks": [
+      {
+        "upload": "sha256:c343fd9b41393a8682157204f52dd4fbae5d3a5fd4500cf7ded55b9ea1fbe0ec"
+      }
+    ]
+  },
+  "params": {
+    "inputSize": 1024
+  }
+}

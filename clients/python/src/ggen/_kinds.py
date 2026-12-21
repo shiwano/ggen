@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "sam2_1/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -145,6 +145,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "beat_this/audio.beats": ("audios",),
     "ben2/image.matte": ("images",),
     "birefnet/image.matte": ("images",),
+    "birefnet:matting/image.matte": ("images",),
     "bs_roformer/audio.separate": ("audios",),
     "cohere_asr2/audio.transcribe": ("audios",),
     "depth_anything3/image.geometry": ("images",),
@@ -164,7 +165,8 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "minimax_h3:ref2va/video.generate": ("audios", "guideAudios", "guideImages", "images", "videos",),
     "minimax_h3_image/image.edit": ("images",),
     "minimax_music3/audio.generate": (),
-    "moge/image.geometry": ("images",),
+    "moge2/image.geometry": ("images",),
+    "moge3/image.geometry": ("images",),
     "moss_image/image.generate": (),
     "moss_soundeffect/audio.generate": (),
     "moss_transcribe_diarize/audio.transcribe": ("audios",),
@@ -174,13 +176,16 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "qwen_image2_1/image.edit": ("images",),
     "qwen_image2_1/image.generate": (),
     "realesrgan/image.upscale": ("images",),
+    "realesrgan:animevideov3/image.upscale": ("images",),
     "relay_vsr/video.upscale": ("videos",),
     "sam/image.segment": ("images",),
+    "sam2_1/image.segment": ("images",),
     "seedvr2/video.upscale": ("videos",),
     "sidon/audio.enhance": ("audios",),
     "siglip2/image.embed": ("images",),
     "siglip2/text.embed": (),
     "stable_audio/audio.generate": (),
+    "vitmatte/image.matte": ("images", "masks",),
     "voice_isolator/audio.enhance": ("audios",),
     "voxcpm2/audio.speech": ("audios",),
     "yue2/audio.generate": (),
@@ -371,6 +376,43 @@ class BirefnetImageMatteModel(TypedDict):
 
 class BirefnetImageMatteResult(Result):
     """The result of "birefnet/image.matte"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+    @property
+    def mask(self) -> Image:
+        return cast(Image, self["mask"])
+
+
+class BirefnetMattingImageMatteInputs(TypedDict):
+    """The inputs of "birefnet:matting/image.matte"."""
+
+    images: list[Media]
+
+
+class BirefnetMattingImageMatteParams(TypedDict, total=False):
+    """The params of "birefnet:matting/image.matte"; an absent key takes the default."""
+
+    inputSize: int
+
+
+class BirefnetMattingImageMatteComponents(TypedDict, total=False):
+    """The components of "birefnet:matting/image.matte"; an absent key takes the default."""
+
+    model: Component
+
+
+class BirefnetMattingImageMatteModel(TypedDict):
+    """The kind "birefnet:matting/image.matte", with the components that replace its defaults."""
+
+    kind: Literal["birefnet:matting/image.matte"]
+    components: NotRequired[BirefnetMattingImageMatteComponents]
+
+
+class BirefnetMattingImageMatteResult(Result):
+    """The result of "birefnet:matting/image.matte"."""
 
     @property
     def image(self) -> Image:
@@ -1239,33 +1281,82 @@ class MinimaxMusic3AudioGenerateResult(Result):
         return cast(Audio, self["audio"])
 
 
-class MogeImageGeometryInputs(TypedDict):
-    """The inputs of "moge/image.geometry"."""
+class Moge2ImageGeometryInputs(TypedDict):
+    """The inputs of "moge2/image.geometry"."""
 
     images: list[Media]
 
 
-class MogeImageGeometryParams(TypedDict, total=False):
-    """The params of "moge/image.geometry"; an absent key takes the default."""
+class Moge2ImageGeometryParams(TypedDict, total=False):
+    """The params of "moge2/image.geometry"; an absent key takes the default."""
 
     tokens: int
 
 
-class MogeImageGeometryComponents(TypedDict, total=False):
-    """The components of "moge/image.geometry"; an absent key takes the default."""
+class Moge2ImageGeometryComponents(TypedDict, total=False):
+    """The components of "moge2/image.geometry"; an absent key takes the default."""
 
     model: Component
 
 
-class MogeImageGeometryModel(TypedDict):
-    """The kind "moge/image.geometry", with the components that replace its defaults."""
+class Moge2ImageGeometryModel(TypedDict):
+    """The kind "moge2/image.geometry", with the components that replace its defaults."""
 
-    kind: Literal["moge/image.geometry"]
-    components: NotRequired[MogeImageGeometryComponents]
+    kind: Literal["moge2/image.geometry"]
+    components: NotRequired[Moge2ImageGeometryComponents]
 
 
-class MogeImageGeometryResult(Result):
-    """The result of "moge/image.geometry"."""
+class Moge2ImageGeometryResult(Result):
+    """The result of "moge2/image.geometry"."""
+
+    @property
+    def depth(self) -> Raster:
+        return cast(Raster, self["depth"])
+
+    @property
+    def intrinsics(self) -> Intrinsics:
+        return cast(Intrinsics, self["intrinsics"])
+
+    @property
+    def mask(self) -> Image:
+        return cast(Image, self["mask"])
+
+    @property
+    def normal(self) -> Raster:
+        return cast(Raster, self["normal"])
+
+    @property
+    def points(self) -> Raster:
+        return cast(Raster, self["points"])
+
+
+class Moge3ImageGeometryInputs(TypedDict):
+    """The inputs of "moge3/image.geometry"."""
+
+    images: list[Media]
+
+
+class Moge3ImageGeometryParams(TypedDict, total=False):
+    """The params of "moge3/image.geometry"; an absent key takes the default."""
+
+    tokens: int
+
+
+class Moge3ImageGeometryComponents(TypedDict, total=False):
+    """The components of "moge3/image.geometry"; an absent key takes the default."""
+
+    model: Component
+
+
+class Moge3ImageGeometryModel(TypedDict):
+    """The kind "moge3/image.geometry", with the components that replace its defaults."""
+
+    kind: Literal["moge3/image.geometry"]
+    components: NotRequired[Moge3ImageGeometryComponents]
+
+
+class Moge3ImageGeometryResult(Result):
+    """The result of "moge3/image.geometry"."""
 
     @property
     def depth(self) -> Raster:
@@ -1628,6 +1719,38 @@ class RealesrganImageUpscaleResult(Result):
         return cast(Image, self["image"])
 
 
+class RealesrganAnimevideov3ImageUpscaleInputs(TypedDict):
+    """The inputs of "realesrgan:animevideov3/image.upscale"."""
+
+    images: list[Media]
+
+
+class RealesrganAnimevideov3ImageUpscaleParams(TypedDict, total=False):
+    """The params of "realesrgan:animevideov3/image.upscale"; an absent key takes the default."""
+
+
+
+class RealesrganAnimevideov3ImageUpscaleComponents(TypedDict, total=False):
+    """The components of "realesrgan:animevideov3/image.upscale"; an absent key takes the default."""
+
+    model: Component
+
+
+class RealesrganAnimevideov3ImageUpscaleModel(TypedDict):
+    """The kind "realesrgan:animevideov3/image.upscale", with the components that replace its defaults."""
+
+    kind: Literal["realesrgan:animevideov3/image.upscale"]
+    components: NotRequired[RealesrganAnimevideov3ImageUpscaleComponents]
+
+
+class RealesrganAnimevideov3ImageUpscaleResult(Result):
+    """The result of "realesrgan:animevideov3/image.upscale"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
 class RelayVsrVideoUpscaleInputs(TypedDict):
     """The inputs of "relay_vsr/video.upscale"."""
 
@@ -1716,6 +1839,40 @@ class SamImageSegmentModel(TypedDict):
 
 class SamImageSegmentResult(Result):
     """The result of "sam/image.segment"."""
+
+    @property
+    def mask(self) -> Image:
+        return cast(Image, self["mask"])
+
+
+class Sam21ImageSegmentInputs(TypedDict):
+    """The inputs of "sam2_1/image.segment"."""
+
+    images: list[Media]
+
+
+class Sam21ImageSegmentParams(TypedDict, total=False):
+    """The params of "sam2_1/image.segment"; an absent key takes the default."""
+
+    box: Box
+    points: list[Point]
+
+
+class Sam21ImageSegmentComponents(TypedDict, total=False):
+    """The components of "sam2_1/image.segment"; an absent key takes the default."""
+
+    model: Component
+
+
+class Sam21ImageSegmentModel(TypedDict):
+    """The kind "sam2_1/image.segment", with the components that replace its defaults."""
+
+    kind: Literal["sam2_1/image.segment"]
+    components: NotRequired[Sam21ImageSegmentComponents]
+
+
+class Sam21ImageSegmentResult(Result):
+    """The result of "sam2_1/image.segment"."""
 
     @property
     def mask(self) -> Image:
@@ -1913,6 +2070,45 @@ class StableAudioAudioGenerateResult(Result):
     @property
     def audio(self) -> Audio:
         return cast(Audio, self["audio"])
+
+
+class VitmatteImageMatteInputs(TypedDict):
+    """The inputs of "vitmatte/image.matte"."""
+
+    images: list[Media]
+    masks: list[Media]
+
+
+class VitmatteImageMatteParams(TypedDict, total=False):
+    """The params of "vitmatte/image.matte"; an absent key takes the default."""
+
+    inputSize: int
+    trimapRadius: int
+
+
+class VitmatteImageMatteComponents(TypedDict, total=False):
+    """The components of "vitmatte/image.matte"; an absent key takes the default."""
+
+    model: Component
+
+
+class VitmatteImageMatteModel(TypedDict):
+    """The kind "vitmatte/image.matte", with the components that replace its defaults."""
+
+    kind: Literal["vitmatte/image.matte"]
+    components: NotRequired[VitmatteImageMatteComponents]
+
+
+class VitmatteImageMatteResult(Result):
+    """The result of "vitmatte/image.matte"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+    @property
+    def mask(self) -> Image:
+        return cast(Image, self["mask"])
 
 
 class VoiceIsolatorAudioEnhanceInputs(TypedDict):
@@ -2148,7 +2344,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MogeImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Sam21ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2157,6 +2353,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "beat_this/audio.beats": (BeatThisAudioBeatsResult, ()),
     "ben2/image.matte": (Ben2ImageMatteResult, ()),
     "birefnet/image.matte": (BirefnetImageMatteResult, ()),
+    "birefnet:matting/image.matte": (BirefnetMattingImageMatteResult, ()),
     "bs_roformer/audio.separate": (BsRoformerAudioSeparateResult, ()),
     "cohere_asr2/audio.transcribe": (CohereAsr2AudioTranscribeResult, ()),
     "depth_anything3/image.geometry": (DepthAnything3ImageGeometryResult, ()),
@@ -2176,7 +2373,8 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "minimax_h3:ref2va/video.generate": (MinimaxH3Ref2vaVideoGenerateResult, (("images", MinimaxH3Ref2vaVideoGenerateFramesResult), ("image", MinimaxH3Ref2vaVideoGenerateFrameResult), ("audio", MinimaxH3Ref2vaVideoGenerateAudioResult),)),
     "minimax_h3_image/image.edit": (MinimaxH3ImageImageEditResult, ()),
     "minimax_music3/audio.generate": (MinimaxMusic3AudioGenerateResult, ()),
-    "moge/image.geometry": (MogeImageGeometryResult, ()),
+    "moge2/image.geometry": (Moge2ImageGeometryResult, ()),
+    "moge3/image.geometry": (Moge3ImageGeometryResult, ()),
     "moss_image/image.generate": (MossImageImageGenerateResult, ()),
     "moss_soundeffect/audio.generate": (MossSoundeffectAudioGenerateResult, ()),
     "moss_transcribe_diarize/audio.transcribe": (MossTranscribeDiarizeAudioTranscribeResult, ()),
@@ -2186,13 +2384,16 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "qwen_image2_1/image.edit": (QwenImage21ImageEditResult, ()),
     "qwen_image2_1/image.generate": (QwenImage21ImageGenerateResult, ()),
     "realesrgan/image.upscale": (RealesrganImageUpscaleResult, ()),
+    "realesrgan:animevideov3/image.upscale": (RealesrganAnimevideov3ImageUpscaleResult, ()),
     "relay_vsr/video.upscale": (RelayVsrVideoUpscaleResult, (("images", RelayVsrVideoUpscaleFramesResult), ("image", RelayVsrVideoUpscaleFrameResult), ("audio", RelayVsrVideoUpscaleAudioResult),)),
     "sam/image.segment": (SamImageSegmentResult, ()),
+    "sam2_1/image.segment": (Sam21ImageSegmentResult, ()),
     "seedvr2/video.upscale": (Seedvr2VideoUpscaleResult, (("images", Seedvr2VideoUpscaleFramesResult), ("image", Seedvr2VideoUpscaleFrameResult), ("audio", Seedvr2VideoUpscaleAudioResult),)),
     "sidon/audio.enhance": (SidonAudioEnhanceResult, ()),
     "siglip2/image.embed": (Siglip2ImageEmbedResult, ()),
     "siglip2/text.embed": (Siglip2TextEmbedResult, ()),
     "stable_audio/audio.generate": (StableAudioAudioGenerateResult, ()),
+    "vitmatte/image.matte": (VitmatteImageMatteResult, ()),
     "voice_isolator/audio.enhance": (VoiceIsolatorAudioEnhanceResult, ()),
     "voxcpm2/audio.speech": (Voxcpm2AudioSpeechResult, ()),
     "yue2/audio.generate": (Yue2AudioGenerateResult, ()),
@@ -2218,6 +2419,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["birefnet/image.matte"], *, inputs: BirefnetImageMatteInputs, params: BirefnetImageMatteParams | None = None, formats: ImageFormats | None = None, components: BirefnetImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BirefnetImageMatteResult: ...
+
+    @overload
+    def run(self, kind: Literal["birefnet:matting/image.matte"], *, inputs: BirefnetMattingImageMatteInputs, params: BirefnetMattingImageMatteParams | None = None, formats: ImageFormats | None = None, components: BirefnetMattingImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BirefnetMattingImageMatteResult: ...
 
     @overload
     def run(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, params: BsRoformerAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BsRoformerAudioSeparateResult: ...
@@ -2313,7 +2517,10 @@ class SyncKinds:
     def run(self, kind: Literal["minimax_music3/audio.generate"], *, inputs: MinimaxMusic3AudioGenerateInputs, params: MinimaxMusic3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxMusic3AudioGenerateResult: ...
 
     @overload
-    def run(self, kind: Literal["moge/image.geometry"], *, inputs: MogeImageGeometryInputs, params: MogeImageGeometryParams | None = None, formats: RasterFormats | None = None, components: MogeImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MogeImageGeometryResult: ...
+    def run(self, kind: Literal["moge2/image.geometry"], *, inputs: Moge2ImageGeometryInputs, params: Moge2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: Moge2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Moge2ImageGeometryResult: ...
+
+    @overload
+    def run(self, kind: Literal["moge3/image.geometry"], *, inputs: Moge3ImageGeometryInputs, params: Moge3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: Moge3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Moge3ImageGeometryResult: ...
 
     @overload
     def run(self, kind: Literal["moss_image/image.generate"], *, inputs: MossImageImageGenerateInputs, params: MossImageImageGenerateParams | None = None, formats: ImageFormats | None = None, components: MossImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossImageImageGenerateResult: ...
@@ -2343,6 +2550,9 @@ class SyncKinds:
     def run(self, kind: Literal["realesrgan/image.upscale"], *, inputs: RealesrganImageUpscaleInputs, params: RealesrganImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganImageUpscaleResult: ...
 
     @overload
+    def run(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, inputs: RealesrganAnimevideov3ImageUpscaleInputs, params: RealesrganAnimevideov3ImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganAnimevideov3ImageUpscaleResult: ...
+
+    @overload
     def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleFramesResult: ...
 
     @overload
@@ -2359,6 +2569,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam2_1/image.segment"], *, inputs: Sam21ImageSegmentInputs, params: Sam21ImageSegmentParams | None = None, formats: ImageFormats | None = None, components: Sam21ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21ImageSegmentResult: ...
 
     @overload
     def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleFramesResult: ...
@@ -2386,6 +2599,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
+
+    @overload
+    def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...
 
     @overload
     def run(self, kind: Literal["voice_isolator/audio.enhance"], *, inputs: VoiceIsolatorAudioEnhanceInputs, params: VoiceIsolatorAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: VoiceIsolatorAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VoiceIsolatorAudioEnhanceResult: ...
@@ -2426,6 +2642,9 @@ class SyncKinds:
 
     @overload
     def submit(self, kind: Literal["birefnet/image.matte"], *, inputs: BirefnetImageMatteInputs, params: BirefnetImageMatteParams | None = None, formats: ImageFormats | None = None, components: BirefnetImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[BirefnetImageMatteResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["birefnet:matting/image.matte"], *, inputs: BirefnetMattingImageMatteInputs, params: BirefnetMattingImageMatteParams | None = None, formats: ImageFormats | None = None, components: BirefnetMattingImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[BirefnetMattingImageMatteResult]: ...
 
     @overload
     def submit(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, params: BsRoformerAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[BsRoformerAudioSeparateResult]: ...
@@ -2521,7 +2740,10 @@ class SyncKinds:
     def submit(self, kind: Literal["minimax_music3/audio.generate"], *, inputs: MinimaxMusic3AudioGenerateInputs, params: MinimaxMusic3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxMusic3AudioGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["moge/image.geometry"], *, inputs: MogeImageGeometryInputs, params: MogeImageGeometryParams | None = None, formats: RasterFormats | None = None, components: MogeImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MogeImageGeometryResult]: ...
+    def submit(self, kind: Literal["moge2/image.geometry"], *, inputs: Moge2ImageGeometryInputs, params: Moge2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: Moge2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Moge2ImageGeometryResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["moge3/image.geometry"], *, inputs: Moge3ImageGeometryInputs, params: Moge3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: Moge3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Moge3ImageGeometryResult]: ...
 
     @overload
     def submit(self, kind: Literal["moss_image/image.generate"], *, inputs: MossImageImageGenerateInputs, params: MossImageImageGenerateParams | None = None, formats: ImageFormats | None = None, components: MossImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MossImageImageGenerateResult]: ...
@@ -2551,6 +2773,9 @@ class SyncKinds:
     def submit(self, kind: Literal["realesrgan/image.upscale"], *, inputs: RealesrganImageUpscaleInputs, params: RealesrganImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RealesrganImageUpscaleResult]: ...
 
     @overload
+    def submit(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, inputs: RealesrganAnimevideov3ImageUpscaleInputs, params: RealesrganAnimevideov3ImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RealesrganAnimevideov3ImageUpscaleResult]: ...
+
+    @overload
     def submit(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RelayVsrVideoUpscaleFramesResult]: ...
 
     @overload
@@ -2567,6 +2792,9 @@ class SyncKinds:
 
     @overload
     def submit(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SamImageSegmentResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["sam2_1/image.segment"], *, inputs: Sam21ImageSegmentInputs, params: Sam21ImageSegmentParams | None = None, formats: ImageFormats | None = None, components: Sam21ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam21ImageSegmentResult]: ...
 
     @overload
     def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleFramesResult]: ...
@@ -2594,6 +2822,9 @@ class SyncKinds:
 
     @overload
     def submit(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[StableAudioAudioGenerateResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VitmatteImageMatteResult]: ...
 
     @overload
     def submit(self, kind: Literal["voice_isolator/audio.enhance"], *, inputs: VoiceIsolatorAudioEnhanceInputs, params: VoiceIsolatorAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: VoiceIsolatorAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VoiceIsolatorAudioEnhanceResult]: ...
@@ -2631,6 +2862,9 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["birefnet/image.matte"], *, components: BirefnetImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["birefnet:matting/image.matte"], *, components: BirefnetMattingImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2690,7 +2924,10 @@ class SyncKinds:
     def fetch(self, kind: Literal["minimax_music3/audio.generate"], *, components: MinimaxMusic3AudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    def fetch(self, kind: Literal["moge/image.geometry"], *, components: MogeImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    def fetch(self, kind: Literal["moge2/image.geometry"], *, components: Moge2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["moge3/image.geometry"], *, components: Moge3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["moss_image/image.generate"], *, components: MossImageImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2720,10 +2957,16 @@ class SyncKinds:
     def fetch(self, kind: Literal["realesrgan/image.upscale"], *, components: RealesrganImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["relay_vsr/video.upscale"], *, components: RelayVsrVideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["sam2_1/image.segment"], *, components: Sam21ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2739,6 +2982,9 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["voice_isolator/audio.enhance"], *, components: VoiceIsolatorAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2778,6 +3024,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["birefnet/image.matte"], *, components: BirefnetImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["birefnet:matting/image.matte"], *, components: BirefnetMattingImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2837,7 +3086,10 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["minimax_music3/audio.generate"], *, components: MinimaxMusic3AudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
-    def submit_fetch(self, kind: Literal["moge/image.geometry"], *, components: MogeImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+    def submit_fetch(self, kind: Literal["moge2/image.geometry"], *, components: Moge2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["moge3/image.geometry"], *, components: Moge3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["moss_image/image.generate"], *, components: MossImageImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2867,10 +3119,16 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["realesrgan/image.upscale"], *, components: RealesrganImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
+    def submit_fetch(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
     def submit_fetch(self, kind: Literal["relay_vsr/video.upscale"], *, components: RelayVsrVideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["sam2_1/image.segment"], *, components: Sam21ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2886,6 +3144,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["voice_isolator/audio.enhance"], *, components: VoiceIsolatorAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2950,6 +3211,11 @@ __all__ = [
     "BirefnetImageMatteModel",
     "BirefnetImageMatteParams",
     "BirefnetImageMatteResult",
+    "BirefnetMattingImageMatteComponents",
+    "BirefnetMattingImageMatteInputs",
+    "BirefnetMattingImageMatteModel",
+    "BirefnetMattingImageMatteParams",
+    "BirefnetMattingImageMatteResult",
     "Box",
     "BsRoformerAudioSeparateComponents",
     "BsRoformerAudioSeparateInputs",
@@ -3065,11 +3331,16 @@ __all__ = [
     "MinimaxMusic3AudioGenerateParams",
     "MinimaxMusic3AudioGenerateResult",
     "Model",
-    "MogeImageGeometryComponents",
-    "MogeImageGeometryInputs",
-    "MogeImageGeometryModel",
-    "MogeImageGeometryParams",
-    "MogeImageGeometryResult",
+    "Moge2ImageGeometryComponents",
+    "Moge2ImageGeometryInputs",
+    "Moge2ImageGeometryModel",
+    "Moge2ImageGeometryParams",
+    "Moge2ImageGeometryResult",
+    "Moge3ImageGeometryComponents",
+    "Moge3ImageGeometryInputs",
+    "Moge3ImageGeometryModel",
+    "Moge3ImageGeometryParams",
+    "Moge3ImageGeometryResult",
     "MossImageImageGenerateComponents",
     "MossImageImageGenerateInputs",
     "MossImageImageGenerateModel",
@@ -3113,6 +3384,11 @@ __all__ = [
     "QwenImage21ImageGenerateParams",
     "QwenImage21ImageGenerateResult",
     "RasterFormats",
+    "RealesrganAnimevideov3ImageUpscaleComponents",
+    "RealesrganAnimevideov3ImageUpscaleInputs",
+    "RealesrganAnimevideov3ImageUpscaleModel",
+    "RealesrganAnimevideov3ImageUpscaleParams",
+    "RealesrganAnimevideov3ImageUpscaleResult",
     "RealesrganImageUpscaleComponents",
     "RealesrganImageUpscaleInputs",
     "RealesrganImageUpscaleModel",
@@ -3127,6 +3403,11 @@ __all__ = [
     "RelayVsrVideoUpscaleModel",
     "RelayVsrVideoUpscaleParams",
     "RelayVsrVideoUpscaleResult",
+    "Sam21ImageSegmentComponents",
+    "Sam21ImageSegmentInputs",
+    "Sam21ImageSegmentModel",
+    "Sam21ImageSegmentParams",
+    "Sam21ImageSegmentResult",
     "SamImageSegmentComponents",
     "SamImageSegmentInputs",
     "SamImageSegmentModel",
@@ -3169,6 +3450,11 @@ __all__ = [
     "VideoFrames",
     "VideoFramesFormats",
     "VideoInput",
+    "VitmatteImageMatteComponents",
+    "VitmatteImageMatteInputs",
+    "VitmatteImageMatteModel",
+    "VitmatteImageMatteParams",
+    "VitmatteImageMatteResult",
     "VoiceIsolatorAudioEnhanceComponents",
     "VoiceIsolatorAudioEnhanceInputs",
     "VoiceIsolatorAudioEnhanceModel",
@@ -3217,6 +3503,9 @@ class AsyncKinds:
 
     @overload
     async def run(self, kind: Literal["birefnet/image.matte"], *, inputs: BirefnetImageMatteInputs, params: BirefnetImageMatteParams | None = None, formats: ImageFormats | None = None, components: BirefnetImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BirefnetImageMatteResult: ...
+
+    @overload
+    async def run(self, kind: Literal["birefnet:matting/image.matte"], *, inputs: BirefnetMattingImageMatteInputs, params: BirefnetMattingImageMatteParams | None = None, formats: ImageFormats | None = None, components: BirefnetMattingImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BirefnetMattingImageMatteResult: ...
 
     @overload
     async def run(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, params: BsRoformerAudioSeparateParams | None = None, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BsRoformerAudioSeparateResult: ...
@@ -3312,7 +3601,10 @@ class AsyncKinds:
     async def run(self, kind: Literal["minimax_music3/audio.generate"], *, inputs: MinimaxMusic3AudioGenerateInputs, params: MinimaxMusic3AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: MinimaxMusic3AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxMusic3AudioGenerateResult: ...
 
     @overload
-    async def run(self, kind: Literal["moge/image.geometry"], *, inputs: MogeImageGeometryInputs, params: MogeImageGeometryParams | None = None, formats: RasterFormats | None = None, components: MogeImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MogeImageGeometryResult: ...
+    async def run(self, kind: Literal["moge2/image.geometry"], *, inputs: Moge2ImageGeometryInputs, params: Moge2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: Moge2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Moge2ImageGeometryResult: ...
+
+    @overload
+    async def run(self, kind: Literal["moge3/image.geometry"], *, inputs: Moge3ImageGeometryInputs, params: Moge3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: Moge3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Moge3ImageGeometryResult: ...
 
     @overload
     async def run(self, kind: Literal["moss_image/image.generate"], *, inputs: MossImageImageGenerateInputs, params: MossImageImageGenerateParams | None = None, formats: ImageFormats | None = None, components: MossImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossImageImageGenerateResult: ...
@@ -3342,6 +3634,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["realesrgan/image.upscale"], *, inputs: RealesrganImageUpscaleInputs, params: RealesrganImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganImageUpscaleResult: ...
 
     @overload
+    async def run(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, inputs: RealesrganAnimevideov3ImageUpscaleInputs, params: RealesrganAnimevideov3ImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganAnimevideov3ImageUpscaleResult: ...
+
+    @overload
     async def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleFramesResult: ...
 
     @overload
@@ -3358,6 +3653,9 @@ class AsyncKinds:
 
     @overload
     async def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
+
+    @overload
+    async def run(self, kind: Literal["sam2_1/image.segment"], *, inputs: Sam21ImageSegmentInputs, params: Sam21ImageSegmentParams | None = None, formats: ImageFormats | None = None, components: Sam21ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21ImageSegmentResult: ...
 
     @overload
     async def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleFramesResult: ...
@@ -3385,6 +3683,9 @@ class AsyncKinds:
 
     @overload
     async def run(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
+
+    @overload
+    async def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...
 
     @overload
     async def run(self, kind: Literal["voice_isolator/audio.enhance"], *, inputs: VoiceIsolatorAudioEnhanceInputs, params: VoiceIsolatorAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: VoiceIsolatorAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VoiceIsolatorAudioEnhanceResult: ...
@@ -3423,6 +3724,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["birefnet/image.matte"], *, components: BirefnetImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["birefnet:matting/image.matte"], *, components: BirefnetMattingImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -3482,7 +3786,10 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["minimax_music3/audio.generate"], *, components: MinimaxMusic3AudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    async def fetch(self, kind: Literal["moge/image.geometry"], *, components: MogeImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    async def fetch(self, kind: Literal["moge2/image.geometry"], *, components: Moge2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["moge3/image.geometry"], *, components: Moge3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["moss_image/image.generate"], *, components: MossImageImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -3512,10 +3819,16 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["realesrgan/image.upscale"], *, components: RealesrganImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    async def fetch(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     async def fetch(self, kind: Literal["relay_vsr/video.upscale"], *, components: RelayVsrVideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["sam2_1/image.segment"], *, components: Sam21ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -3531,6 +3844,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["voice_isolator/audio.enhance"], *, components: VoiceIsolatorAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

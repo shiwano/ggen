@@ -1,5 +1,5 @@
 {
-  "kind": "moge/image.geometry",
+  "kind": "birefnet:matting/image.matte",
   "inputs": {
     "images": [
       {
@@ -8,6 +8,6 @@
     ]
   },
   "params": {
-    "tokens": 1200
+    "inputSize": 1024
   }
 }

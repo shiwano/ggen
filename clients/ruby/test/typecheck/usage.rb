@@ -22,8 +22,8 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   beats = ggen.run("beat_this/audio.beats", inputs: { audios: ["song.wav"] })[:beats].read
   beats.downbeats.each { |time| puts time.round }
 
-  photo = { images: ["room.png"] } # : GGen::Kinds::moge_image_geometry_inputs
-  estimate = ggen.run("moge/image.geometry", inputs: photo)
+  photo = { images: ["room.png"] } # : GGen::Kinds::moge3_image_geometry_inputs
+  estimate = ggen.run("moge3/image.geometry", inputs: photo)
   puts estimate[:depth].channels, estimate[:depth].byte_order
   estimate[:intrinsics].read.matrix.first&.sum
   ggen.run("siglip2/image.embed", inputs: { images: ["room.png"] })[:embedding].read.vector.sum

@@ -1,0 +1,23 @@
+{
+  "kind": "sam2_1/image.segment",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      }
+    ]
+  },
+  "params": {
+    "points": [
+      {
+        "x": 130,
+        "y": 110
+      },
+      {
+        "x": 280,
+        "y": 20,
+        "foreground": false
+      }
+    ]
+  }
+}

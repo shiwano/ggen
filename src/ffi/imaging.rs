@@ -112,15 +112,21 @@ const TASKS: [(&str, &CStr); 7] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 8] = [
-    ("moge", &["moge-2-vitl-normal", "moge-3-vitl"]),
+const ARCHITECTURES: [(&str, &[&str]); 11] = [
+    ("moge2", &["moge-2-vitl-normal"]),
+    ("moge3", &["moge-3-vitl"]),
     (
         "depth_anything3",
         &["depth-anything-3-small", "depth-anything-3-base"],
     ),
     ("ben2", &["ben2-base"]),
-    ("birefnet", &["birefnet", "birefnet-lite"]),
+    (
+        "birefnet",
+        &["birefnet", "birefnet-lite", "birefnet-matting"],
+    ),
+    ("vitmatte", &["vitmatte-small-composition-1k"]),
     ("sam", &["sam-vit-base"]),
+    ("sam2_1", &["sam2.1-hiera-tiny"]),
     ("lama", &["big-lama"]),
     (
         "realesrgan",
@@ -237,6 +243,7 @@ impl ImagingSession {
             ("tokens", c"tokens"),
             ("inputSize", c"input_size"),
             ("refineForeground", c"refine_foreground"),
+            ("trimapRadius", c"trimap_radius"),
         ] {
             let value = match &params[key] {
                 Value::Bool(b) => i32::from(*b),

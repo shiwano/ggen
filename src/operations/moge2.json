@@ -1,13 +1,13 @@
 {
-  "family": "moge",
+  "family": "moge2",
   "operation": "image.geometry",
-  "homepage": "https://huggingface.co/microsoft/moge-3-vitl",
+  "homepage": "https://huggingface.co/microsoft/moge-2-vitl-normal",
   "components": {
     "model": {
       "default": {
-        "file": "huggingface.co/shiwano/moge-gguf/moge-3-vitl-f16.gguf",
-        "url": "https://huggingface.co/shiwano/moge-gguf/resolve/main/moge-3-vitl-f16.gguf",
-        "sha256": "3797b1a11fd9c925f824a1c08d9e15945595711d067bef5e92d6ecfbecc94b09"
+        "file": "huggingface.co/shiwano/moge-gguf/moge-2-vitl-normal-f16.gguf",
+        "url": "https://huggingface.co/shiwano/moge-gguf/resolve/main/moge-2-vitl-normal-f16.gguf",
+        "sha256": "905e6e800245a27f89da81065efb7533a418c3950b9fadc0833fdd13015d52f9"
       },
       "license": {
         "name": "CC-BY-NC-SA-4.0",

@@ -240,6 +240,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "beat_this/audio.beats" => &["audios"],
         "ben2/image.matte" => &["images"],
         "birefnet/image.matte" => &["images"],
+        "birefnet:matting/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
         "depth_anything3/image.geometry" => &["images"],
@@ -256,17 +257,21 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
             &["audios", "guideAudios", "guideImages", "images", "videos"]
         }
         "minimax_h3_image/image.edit" => &["images"],
-        "moge/image.geometry" => &["images"],
+        "moge2/image.geometry" => &["images"],
+        "moge3/image.geometry" => &["images"],
         "moss_transcribe_diarize/audio.transcribe" => &["audios"],
         "qwen3_asr/audio.transcribe" => &["audios"],
         "qwen3_tts/audio.speech" => &["audios"],
         "qwen_image2_1/image.edit" => &["images"],
         "realesrgan/image.upscale" => &["images"],
+        "realesrgan:animevideov3/image.upscale" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
         "sam/image.segment" => &["images"],
+        "sam2_1/image.segment" => &["images"],
         "seedvr2/video.upscale" => &["videos"],
         "sidon/audio.enhance" => &["audios"],
         "siglip2/image.embed" => &["images"],
+        "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["audios"],
         "zonos2/audio.speech" => &["audios"],
@@ -591,6 +596,66 @@ impl Request for BirefnetImageMatte {
 
     fn decode(mut result: RawResult) -> Result<BirefnetImageMatteResult> {
         Ok(BirefnetImageMatteResult {
+            image: take(&mut result.outputs, "image")?,
+            mask: take(&mut result.outputs, "mask")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `birefnet:matting/image.matte`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BirefnetMattingImageMatte {
+    pub inputs: BirefnetMattingImageMatteInputs,
+    #[serde(default)]
+    pub params: BirefnetMattingImageMatteParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: BirefnetMattingImageMatteComponents,
+}
+
+/// The inputs of `birefnet:matting/image.matte`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BirefnetMattingImageMatteInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `birefnet:matting/image.matte`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BirefnetMattingImageMatteParams {
+    #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
+    pub input_size: Option<u32>,
+}
+
+/// The components of `birefnet:matting/image.matte`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BirefnetMattingImageMatteComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `birefnet:matting/image.matte`.
+#[derive(Clone, Debug)]
+pub struct BirefnetMattingImageMatteResult {
+    pub image: Image,
+    pub mask: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: BirefnetMattingImageMatte,
+}
+
+impl sealed::Sealed for BirefnetMattingImageMatte {}
+
+impl Request for BirefnetMattingImageMatte {
+    type Result = BirefnetMattingImageMatteResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("birefnet:matting/image.matte", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<BirefnetMattingImageMatteResult> {
+        Ok(BirefnetMattingImageMatteResult {
             image: take(&mut result.outputs, "image")?,
             mask: take(&mut result.outputs, "mask")?,
             request: decode_request(result.request)?,
@@ -1988,62 +2053,128 @@ impl Request for MinimaxMusic3AudioGenerate {
     }
 }
 
-/// A request of `moge/image.geometry`.
+/// A request of `moge2/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageGeometry {
-    pub inputs: MogeImageGeometryInputs,
+pub struct Moge2ImageGeometry {
+    pub inputs: Moge2ImageGeometryInputs,
     #[serde(default)]
-    pub params: MogeImageGeometryParams,
+    pub params: Moge2ImageGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: MogeImageGeometryComponents,
+    pub components: Moge2ImageGeometryComponents,
 }
 
-/// The inputs of `moge/image.geometry`.
+/// The inputs of `moge2/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageGeometryInputs {
+pub struct Moge2ImageGeometryInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
 
-/// The params of `moge/image.geometry`; `None` takes the default.
+/// The params of `moge2/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageGeometryParams {
+pub struct Moge2ImageGeometryParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tokens: Option<u32>,
 }
 
-/// The components of `moge/image.geometry`; `None` takes the default.
+/// The components of `moge2/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageGeometryComponents {
+pub struct Moge2ImageGeometryComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `moge/image.geometry`.
+/// The result of `moge2/image.geometry`.
 #[derive(Clone, Debug)]
-pub struct MogeImageGeometryResult {
+pub struct Moge2ImageGeometryResult {
     pub depth: Raster,
     pub intrinsics: Intrinsics,
     pub mask: Image,
     pub normal: Raster,
     pub points: Raster,
     /// The request as run, with defaults and the seed filled in.
-    pub request: MogeImageGeometry,
+    pub request: Moge2ImageGeometry,
 }
 
-impl sealed::Sealed for MogeImageGeometry {}
+impl sealed::Sealed for Moge2ImageGeometry {}
 
-impl Request for MogeImageGeometry {
-    type Result = MogeImageGeometryResult;
+impl Request for Moge2ImageGeometry {
+    type Result = Moge2ImageGeometryResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("moge/image.geometry", self)
+        encode("moge2/image.geometry", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<MogeImageGeometryResult> {
-        Ok(MogeImageGeometryResult {
+    fn decode(mut result: RawResult) -> Result<Moge2ImageGeometryResult> {
+        Ok(Moge2ImageGeometryResult {
+            depth: take(&mut result.outputs, "depth")?,
+            intrinsics: take(&mut result.outputs, "intrinsics")?,
+            mask: take(&mut result.outputs, "mask")?,
+            normal: take(&mut result.outputs, "normal")?,
+            points: take(&mut result.outputs, "points")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `moge3/image.geometry`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Moge3ImageGeometry {
+    pub inputs: Moge3ImageGeometryInputs,
+    #[serde(default)]
+    pub params: Moge3ImageGeometryParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: RasterFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Moge3ImageGeometryComponents,
+}
+
+/// The inputs of `moge3/image.geometry`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Moge3ImageGeometryInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `moge3/image.geometry`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Moge3ImageGeometryParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tokens: Option<u32>,
+}
+
+/// The components of `moge3/image.geometry`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Moge3ImageGeometryComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `moge3/image.geometry`.
+#[derive(Clone, Debug)]
+pub struct Moge3ImageGeometryResult {
+    pub depth: Raster,
+    pub intrinsics: Intrinsics,
+    pub mask: Image,
+    pub normal: Raster,
+    pub points: Raster,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Moge3ImageGeometry,
+}
+
+impl sealed::Sealed for Moge3ImageGeometry {}
+
+impl Request for Moge3ImageGeometry {
+    type Result = Moge3ImageGeometryResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("moge3/image.geometry", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Moge3ImageGeometryResult> {
+        Ok(Moge3ImageGeometryResult {
             depth: take(&mut result.outputs, "depth")?,
             intrinsics: take(&mut result.outputs, "intrinsics")?,
             mask: take(&mut result.outputs, "mask")?,
@@ -2647,6 +2778,61 @@ impl Request for RealesrganImageUpscale {
     }
 }
 
+/// A request of `realesrgan:animevideov3/image.upscale`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealesrganAnimevideov3ImageUpscale {
+    pub inputs: RealesrganAnimevideov3ImageUpscaleInputs,
+    #[serde(default)]
+    pub params: RealesrganAnimevideov3ImageUpscaleParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: RealesrganAnimevideov3ImageUpscaleComponents,
+}
+
+/// The inputs of `realesrgan:animevideov3/image.upscale`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealesrganAnimevideov3ImageUpscaleInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `realesrgan:animevideov3/image.upscale`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealesrganAnimevideov3ImageUpscaleParams {}
+
+/// The components of `realesrgan:animevideov3/image.upscale`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealesrganAnimevideov3ImageUpscaleComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `realesrgan:animevideov3/image.upscale`.
+#[derive(Clone, Debug)]
+pub struct RealesrganAnimevideov3ImageUpscaleResult {
+    pub image: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: RealesrganAnimevideov3ImageUpscale,
+}
+
+impl sealed::Sealed for RealesrganAnimevideov3ImageUpscale {}
+
+impl Request for RealesrganAnimevideov3ImageUpscale {
+    type Result = RealesrganAnimevideov3ImageUpscaleResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("realesrgan:animevideov3/image.upscale", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<RealesrganAnimevideov3ImageUpscaleResult> {
+        Ok(RealesrganAnimevideov3ImageUpscaleResult {
+            image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
 /// A request of `relay_vsr/video.upscale`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RelayVsrVideoUpscale {
@@ -2775,6 +2961,66 @@ impl Request for SamImageSegment {
 
     fn decode(mut result: RawResult) -> Result<SamImageSegmentResult> {
         Ok(SamImageSegmentResult {
+            mask: take(&mut result.outputs, "mask")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `sam2_1/image.segment`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21ImageSegment {
+    pub inputs: Sam21ImageSegmentInputs,
+    #[serde(default)]
+    pub params: Sam21ImageSegmentParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Sam21ImageSegmentComponents,
+}
+
+/// The inputs of `sam2_1/image.segment`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21ImageSegmentInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `sam2_1/image.segment`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21ImageSegmentParams {
+    #[serde(rename = "box", skip_serializing_if = "Option::is_none")]
+    pub bounding_box: Option<BoundingBox>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub points: Vec<Point>,
+}
+
+/// The components of `sam2_1/image.segment`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21ImageSegmentComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `sam2_1/image.segment`.
+#[derive(Clone, Debug)]
+pub struct Sam21ImageSegmentResult {
+    pub mask: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Sam21ImageSegment,
+}
+
+impl sealed::Sealed for Sam21ImageSegment {}
+
+impl Request for Sam21ImageSegment {
+    type Result = Sam21ImageSegmentResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("sam2_1/image.segment", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Sam21ImageSegmentResult> {
+        Ok(Sam21ImageSegmentResult {
             mask: take(&mut result.outputs, "mask")?,
             request: decode_request(result.request)?,
         })
@@ -3079,6 +3325,70 @@ impl Request for StableAudioAudioGenerate {
     fn decode(mut result: RawResult) -> Result<StableAudioAudioGenerateResult> {
         Ok(StableAudioAudioGenerateResult {
             audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `vitmatte/image.matte`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VitmatteImageMatte {
+    pub inputs: VitmatteImageMatteInputs,
+    #[serde(default)]
+    pub params: VitmatteImageMatteParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: VitmatteImageMatteComponents,
+}
+
+/// The inputs of `vitmatte/image.matte`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VitmatteImageMatteInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+    #[serde(default)]
+    pub masks: Vec<Media>,
+}
+
+/// The params of `vitmatte/image.matte`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VitmatteImageMatteParams {
+    #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
+    pub input_size: Option<u32>,
+    #[serde(rename = "trimapRadius", skip_serializing_if = "Option::is_none")]
+    pub trimap_radius: Option<u32>,
+}
+
+/// The components of `vitmatte/image.matte`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VitmatteImageMatteComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `vitmatte/image.matte`.
+#[derive(Clone, Debug)]
+pub struct VitmatteImageMatteResult {
+    pub image: Image,
+    pub mask: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: VitmatteImageMatte,
+}
+
+impl sealed::Sealed for VitmatteImageMatte {}
+
+impl Request for VitmatteImageMatte {
+    type Result = VitmatteImageMatteResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("vitmatte/image.matte", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<VitmatteImageMatteResult> {
+        Ok(VitmatteImageMatteResult {
+            image: take(&mut result.outputs, "image")?,
+            mask: take(&mut result.outputs, "mask")?,
             request: decode_request(result.request)?,
         })
     }

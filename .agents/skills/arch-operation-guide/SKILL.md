@@ -25,7 +25,7 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 
 - The family is the engine's name for the model (sd.cpp's and imaging.cpp's `docs/models/<name>.md`, audio.cpp's `model_specs/<name>.json`), with its version number, without a `v`, joined to the word before it and `.` as `_`: `qwen_image_2.1` is `qwen_image2_1`, `xtts_v2` is `xtts2`.
 - The default variant has no `variant`: the one the engine uses for its basic mode. Another is named after its upstream checkpoint, lowercased (`ref2va`, `voicedesign`).
-- Weights the default's inputs fit, another size or quantization, are not a variant: callers pass them in `components`.
+- A variant is another upstream checkpoint of the family, trained for another task or data. Another size or quantization is not a variant: callers pass it in `components`.
 - `fetch` downloads every variant's defaults; a component whose default differs from the default variant's is keyed `<variant>:<key>`.
 - The request reaching `src/ffi/` carries `family` and, for a variant, `variant`.
 

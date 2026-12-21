@@ -40,6 +40,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage; mask: GGenImage };
     formatOutputs: {};
   };
+  "birefnet:matting/image.matte": {
+    request: S["BirefnetMattingImageMatteRequest"];
+    outputs: { image: GGenImage; mask: GGenImage };
+    formatOutputs: {};
+  };
   "bs_roformer/audio.separate": {
     request: S["BsRoformerAudioSeparateRequest"];
     outputs: { instrumental: GGenAudio; vocals: GGenAudio };
@@ -152,8 +157,19 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
-  "moge/image.geometry": {
-    request: S["MogeImageGeometryRequest"];
+  "moge2/image.geometry": {
+    request: S["Moge2ImageGeometryRequest"];
+    outputs: {
+      depth: GGenRaster;
+      intrinsics: GGenIntrinsics;
+      mask: GGenImage;
+      normal: GGenRaster;
+      points: GGenRaster;
+    };
+    formatOutputs: {};
+  };
+  "moge3/image.geometry": {
+    request: S["Moge3ImageGeometryRequest"];
     outputs: {
       depth: GGenRaster;
       intrinsics: GGenIntrinsics;
@@ -208,6 +224,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
+  "realesrgan:animevideov3/image.upscale": {
+    request: S["RealesrganAnimevideov3ImageUpscaleRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
   "relay_vsr/video.upscale": {
     request: S["RelayVsrVideoUpscaleRequest"];
     outputs: { video: GGenVideo };
@@ -219,6 +240,11 @@ export interface GGenKinds {
   };
   "sam/image.segment": {
     request: S["SamImageSegmentRequest"];
+    outputs: { mask: GGenImage };
+    formatOutputs: {};
+  };
+  "sam2_1/image.segment": {
+    request: S["Sam21ImageSegmentRequest"];
     outputs: { mask: GGenImage };
     formatOutputs: {};
   };
@@ -249,6 +275,11 @@ export interface GGenKinds {
   "stable_audio/audio.generate": {
     request: S["StableAudioAudioGenerateRequest"];
     outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
+  "vitmatte/image.matte": {
+    request: S["VitmatteImageMatteRequest"];
+    outputs: { image: GGenImage; mask: GGenImage };
     formatOutputs: {};
   };
   "voice_isolator/audio.enhance": {
@@ -289,6 +320,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "beat_this/audio.beats": ["audios"],
   "ben2/image.matte": ["images"],
   "birefnet/image.matte": ["images"],
+  "birefnet:matting/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
   "depth_anything3/image.geometry": ["images"],
@@ -308,7 +340,8 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "minimax_h3:ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
   "minimax_h3_image/image.edit": ["images"],
   "minimax_music3/audio.generate": [],
-  "moge/image.geometry": ["images"],
+  "moge2/image.geometry": ["images"],
+  "moge3/image.geometry": ["images"],
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],
   "moss_transcribe_diarize/audio.transcribe": ["audios"],
@@ -318,13 +351,16 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "qwen_image2_1/image.edit": ["images"],
   "qwen_image2_1/image.generate": [],
   "realesrgan/image.upscale": ["images"],
+  "realesrgan:animevideov3/image.upscale": ["images"],
   "relay_vsr/video.upscale": ["videos"],
   "sam/image.segment": ["images"],
+  "sam2_1/image.segment": ["images"],
   "seedvr2/video.upscale": ["videos"],
   "sidon/audio.enhance": ["audios"],
   "siglip2/image.embed": ["images"],
   "siglip2/text.embed": [],
   "stable_audio/audio.generate": [],
+  "vitmatte/image.matte": ["images", "masks"],
   "voice_isolator/audio.enhance": ["audios"],
   "voxcpm2/audio.speech": ["audios"],
   "yue2/audio.generate": [],

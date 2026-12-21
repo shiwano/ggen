@@ -5,14 +5,15 @@ package io.github.shiwano.ggen;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A request of {@code moge/image.geometry}. */
-public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Result> {
+/** A request of {@code birefnet:matting/image.matte}. */
+public final class BirefnetMattingImageMatte extends GGenRequest<BirefnetMattingImageMatte.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
+  private GGenImageFormats formats;
   private Components components;
 
   /** An empty request. */
-  public MogeImageGeometry() {}
+  public BirefnetMattingImageMatte() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -20,7 +21,7 @@ public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Resul
   }
 
   /** Sets the inputs. */
-  public MogeImageGeometry inputs(Inputs inputs) {
+  public BirefnetMattingImageMatte inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -31,8 +32,19 @@ public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Resul
   }
 
   /** Sets the params. */
-  public MogeImageGeometry params(Params params) {
+  public BirefnetMattingImageMatte params(Params params) {
     this.params = params;
+    return this;
+  }
+
+  /** The output formats, or null for the default. */
+  public GGenImageFormats formats() {
+    return formats;
+  }
+
+  /** Sets the output formats. */
+  public BirefnetMattingImageMatte formats(GGenImageFormats formats) {
+    this.formats = formats;
     return this;
   }
 
@@ -42,28 +54,25 @@ public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Resul
   }
 
   /** Sets the components that replace the defaults. */
-  public MogeImageGeometry components(Components components) {
+  public BirefnetMattingImageMatte components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("moge/image.geometry", Json.MAPPER.valueToTree(this));
+    return withKind("birefnet:matting/image.matte", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
-        result.take(GGenRaster.class, "depth"),
-        result.take(GGenIntrinsics.class, "intrinsics"),
+        result.take(GGenImage.class, "image"),
         result.take(GGenImage.class, "mask"),
-        result.take(GGenRaster.class, "normal"),
-        result.take(GGenRaster.class, "points"),
-        Json.convert(result.request(), MogeImageGeometry.class));
+        Json.convert(result.request(), BirefnetMattingImageMatte.class));
   }
 
-  /** The inputs of {@code moge/image.geometry}. */
+  /** The inputs of {@code birefnet:matting/image.matte}. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -94,26 +103,26 @@ public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Resul
     }
   }
 
-  /** The params of {@code moge/image.geometry}; null takes the default. */
+  /** The params of {@code birefnet:matting/image.matte}; null takes the default. */
   public static final class Params {
-    private Integer tokens;
+    private Integer inputSize;
 
     /** No values. */
     public Params() {}
 
-    /** The value of {@code tokens}, or null. */
-    public Integer tokens() {
-      return tokens;
+    /** The value of {@code inputSize}, or null. */
+    public Integer inputSize() {
+      return inputSize;
     }
 
-    /** Sets {@code tokens}. */
-    public Params tokens(int tokens) {
-      this.tokens = tokens;
+    /** Sets {@code inputSize}. */
+    public Params inputSize(int inputSize) {
+      this.inputSize = inputSize;
       return this;
     }
   }
 
-  /** The components of {@code moge/image.geometry}; null takes the default. */
+  /** The components of {@code birefnet:matting/image.matte}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -132,38 +141,21 @@ public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Resul
     }
   }
 
-  /** The result of {@code moge/image.geometry}. */
+  /** The result of {@code birefnet:matting/image.matte}. */
   public static final class Result {
-    private final GGenRaster depth;
-    private final GGenIntrinsics intrinsics;
+    private final GGenImage image;
     private final GGenImage mask;
-    private final GGenRaster normal;
-    private final GGenRaster points;
-    private final MogeImageGeometry request;
+    private final BirefnetMattingImageMatte request;
 
-    Result(
-        GGenRaster depth,
-        GGenIntrinsics intrinsics,
-        GGenImage mask,
-        GGenRaster normal,
-        GGenRaster points,
-        MogeImageGeometry request) {
-      this.depth = depth;
-      this.intrinsics = intrinsics;
+    Result(GGenImage image, GGenImage mask, BirefnetMattingImageMatte request) {
+      this.image = image;
       this.mask = mask;
-      this.normal = normal;
-      this.points = points;
       this.request = request;
     }
 
-    /** The output {@code depth}. */
-    public GGenRaster depth() {
-      return depth;
-    }
-
-    /** The output {@code intrinsics}. */
-    public GGenIntrinsics intrinsics() {
-      return intrinsics;
+    /** The output {@code image}. */
+    public GGenImage image() {
+      return image;
     }
 
     /** The output {@code mask}. */
@@ -171,18 +163,8 @@ public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Resul
       return mask;
     }
 
-    /** The output {@code normal}. */
-    public GGenRaster normal() {
-      return normal;
-    }
-
-    /** The output {@code points}. */
-    public GGenRaster points() {
-      return points;
-    }
-
     /** The request as run, with defaults and the seed filled in. */
-    public MogeImageGeometry request() {
+    public BirefnetMattingImageMatte request() {
       return request;
     }
   }

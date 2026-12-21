@@ -1,0 +1,45 @@
+{
+  "family": "birefnet",
+  "variant": "matting",
+  "operation": "image.matte",
+  "homepage": "https://huggingface.co/ZhengPeng7/BiRefNet-matting",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/birefnet-gguf/birefnet-matting-f16.gguf",
+        "url": "https://huggingface.co/shiwano/birefnet-gguf/resolve/main/birefnet-matting-f16.gguf",
+        "sha256": "f81e723bff2135335fd9ef61083c5c68c1b2f70f2a5ea9b856dba16d80c0817b"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "inputSize": {
+      "type": "integer",
+      "default": 1024,
+      "min": 512,
+      "max": 1024,
+      "multipleOf": 512,
+      "description": "The edge of the square the image is resized to for the model."
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    },
+    "mask": {
+      "type": "image"
+    }
+  }
+}

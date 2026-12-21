@@ -22,7 +22,6 @@
     "name": "imaging.cpp",
     "files": [
       "engines/imaging.cpp/LICENSE",
-      "engines/imaging.cpp/NOTICE",
       "engines/imaging.cpp/THIRD_PARTY_NOTICES.md"
     ]
   },
@@ -72,6 +71,54 @@
     "name": "LaMa",
     "files": [
       "engines/imaging.cpp/licenses/LaMa.txt"
+    ]
+  },
+  {
+    "name": "Depth Anything 3",
+    "files": [
+      "engines/imaging.cpp/licenses/Depth-Anything-3.txt"
+    ]
+  },
+  {
+    "name": "SAM 2",
+    "files": [
+      "engines/imaging.cpp/licenses/SAM2.txt"
+    ]
+  },
+  {
+    "name": "NAFNet",
+    "files": [
+      "engines/imaging.cpp/licenses/NAFNet.txt"
+    ]
+  },
+  {
+    "name": "BasicSR",
+    "files": [
+      "engines/imaging.cpp/licenses/BasicSR.txt"
+    ]
+  },
+  {
+    "name": "RF-DETR",
+    "files": [
+      "engines/imaging.cpp/licenses/RF-DETR.txt"
+    ]
+  },
+  {
+    "name": "Anyline",
+    "files": [
+      "engines/imaging.cpp/licenses/Anyline.txt"
+    ]
+  },
+  {
+    "name": "TEED",
+    "files": [
+      "engines/imaging.cpp/licenses/TEED.txt"
+    ]
+  },
+  {
+    "name": "comfyui_controlnet_aux",
+    "files": [
+      "engines/imaging.cpp/licenses/comfyui_controlnet_aux.txt"
     ]
   },
   {
