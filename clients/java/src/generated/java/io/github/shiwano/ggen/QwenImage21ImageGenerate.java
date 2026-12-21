@@ -2,7 +2,7 @@
 
 package io.github.shiwano.ggen;
 
-/** A request of {@code qwen_image_2_1/image.generate}. */
+/** A request of {@code qwen_image2_1/image.generate}. */
 public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21ImageGenerate.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
@@ -58,7 +58,7 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("qwen_image_2_1/image.generate", Json.MAPPER.valueToTree(this));
+    return withKind("qwen_image2_1/image.generate", Json.MAPPER.valueToTree(this));
   }
 
   @Override
@@ -68,7 +68,7 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
         Json.convert(result.request(), QwenImage21ImageGenerate.class));
   }
 
-  /** The inputs of {@code qwen_image_2_1/image.generate}. */
+  /** The inputs of {@code qwen_image2_1/image.generate}. */
   public static final class Inputs {
     private Integer height;
     private String negativePrompt;
@@ -123,7 +123,7 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
     }
   }
 
-  /** The params of {@code qwen_image_2_1/image.generate}; null takes the default. */
+  /** The params of {@code qwen_image2_1/image.generate}; null takes the default. */
   public static final class Params {
     private Boolean alpha;
     private Double cfgScale;
@@ -202,7 +202,7 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
     }
   }
 
-  /** The components of {@code qwen_image_2_1/image.generate}; null takes the default. */
+  /** The components of {@code qwen_image2_1/image.generate}; null takes the default. */
   public static final class Components {
     private GGenComponentWithLoras diffusionModel;
     private GGenComponent llm;
@@ -245,7 +245,7 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
     }
   }
 
-  /** The result of {@code qwen_image_2_1/image.generate}. */
+  /** The result of {@code qwen_image2_1/image.generate}. */
   public static final class Result {
     private final GGenImage image;
     private final QwenImage21ImageGenerate request;

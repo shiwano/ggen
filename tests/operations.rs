@@ -715,10 +715,10 @@ fn download_hosts_restrict_every_url() {
 }
 
 #[test]
-fn qwen_image_2_1_requires_dimensions_in_multiples_of_32() {
+fn qwen_image2_1_requires_dimensions_in_multiples_of_32() {
     for example in [
-        include_str!("../examples/requests/qwen_image_2_1-image-generate.json"),
-        include_str!("../examples/requests/qwen_image_2_1-image-edit.json"),
+        include_str!("../examples/requests/qwen_image2_1-image-generate.json"),
+        include_str!("../examples/requests/qwen_image2_1-image-edit.json"),
     ] {
         let mut body: Value = serde_json::from_str(example).unwrap();
         body["inputs"]["width"] = json!(272);

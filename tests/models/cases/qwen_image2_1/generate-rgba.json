@@ -1,5 +1,5 @@
 {
-  "kind": "qwen_image_2_1/image.generate",
+  "kind": "qwen_image2_1/image.generate",
   "inputs": {
     "prompt": "This is an RGBA image with transparency. A red apple game item icon with a soft highlight. The image has alpha channel and the background is transparent.",
     "width": 512,

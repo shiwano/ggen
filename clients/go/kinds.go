@@ -177,8 +177,8 @@ var mediaInputs = map[string][]string{
 	"qwen3_asr/audio.transcribe":               {"audios"},
 	"qwen3_tts/audio.speech":                   {"audios"},
 	"qwen3_tts:voicedesign/audio.speech":       {},
-	"qwen_image_2_1/image.edit":                {"images"},
-	"qwen_image_2_1/image.generate":            {},
+	"qwen_image2_1/image.edit":                 {"images"},
+	"qwen_image2_1/image.generate":             {},
 	"realesrgan/image.upscale":                 {"images"},
 	"relay_vsr/video.upscale":                  {"videos"},
 	"sam/image.segment":                        {"images"},
@@ -1803,7 +1803,7 @@ func (Qwen3TtsVoicedesignAudioSpeech) newResult(r *Result) (*Qwen3TtsVoicedesign
 	return result, nil
 }
 
-// QwenImage21ImageEdit is a request of "qwen_image_2_1/image.edit".
+// QwenImage21ImageEdit is a request of "qwen_image2_1/image.edit".
 type QwenImage21ImageEdit struct {
 	Inputs     QwenImage21ImageEditInputs     `json:"inputs"`
 	Params     QwenImage21ImageEditParams     `json:"params"`
@@ -1811,7 +1811,7 @@ type QwenImage21ImageEdit struct {
 	Components QwenImage21ImageEditComponents `json:"components,omitzero"`
 }
 
-// QwenImage21ImageEditInputs are the inputs of "qwen_image_2_1/image.edit".
+// QwenImage21ImageEditInputs are the inputs of "qwen_image2_1/image.edit".
 type QwenImage21ImageEditInputs struct {
 	Height         int     `json:"height"`
 	Images         []Media `json:"images"`
@@ -1820,7 +1820,7 @@ type QwenImage21ImageEditInputs struct {
 	Width          int     `json:"width"`
 }
 
-// QwenImage21ImageEditParams are the params of "qwen_image_2_1/image.edit"; nil takes the default.
+// QwenImage21ImageEditParams are the params of "qwen_image2_1/image.edit"; nil takes the default.
 type QwenImage21ImageEditParams struct {
 	Alpha     *bool    `json:"alpha,omitempty"`
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
@@ -1830,21 +1830,21 @@ type QwenImage21ImageEditParams struct {
 	Steps     *int     `json:"steps,omitempty"`
 }
 
-// QwenImage21ImageEditComponents are the components of "qwen_image_2_1/image.edit"; nil takes the default.
+// QwenImage21ImageEditComponents are the components of "qwen_image2_1/image.edit"; nil takes the default.
 type QwenImage21ImageEditComponents struct {
 	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
 	LLM            *Component          `json:"llm,omitempty"`
 	VAE            *Component          `json:"vae,omitempty"`
 }
 
-// QwenImage21ImageEditResult is the result of "qwen_image_2_1/image.edit".
+// QwenImage21ImageEditResult is the result of "qwen_image2_1/image.edit".
 type QwenImage21ImageEditResult struct {
 	Image *Image
 	// Request is the request as run, with defaults and the seed filled in.
 	Request QwenImage21ImageEdit
 }
 
-func (QwenImage21ImageEdit) kind() string { return "qwen_image_2_1/image.edit" }
+func (QwenImage21ImageEdit) kind() string { return "qwen_image2_1/image.edit" }
 
 func (r QwenImage21ImageEdit) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
@@ -1857,7 +1857,7 @@ func (QwenImage21ImageEdit) newResult(r *Result) (*QwenImage21ImageEditResult, e
 	return result, nil
 }
 
-// QwenImage21ImageGenerate is a request of "qwen_image_2_1/image.generate".
+// QwenImage21ImageGenerate is a request of "qwen_image2_1/image.generate".
 type QwenImage21ImageGenerate struct {
 	Inputs     QwenImage21ImageGenerateInputs     `json:"inputs"`
 	Params     QwenImage21ImageGenerateParams     `json:"params"`
@@ -1865,7 +1865,7 @@ type QwenImage21ImageGenerate struct {
 	Components QwenImage21ImageGenerateComponents `json:"components,omitzero"`
 }
 
-// QwenImage21ImageGenerateInputs are the inputs of "qwen_image_2_1/image.generate".
+// QwenImage21ImageGenerateInputs are the inputs of "qwen_image2_1/image.generate".
 type QwenImage21ImageGenerateInputs struct {
 	Height         int     `json:"height"`
 	NegativePrompt *string `json:"negativePrompt,omitempty"`
@@ -1873,7 +1873,7 @@ type QwenImage21ImageGenerateInputs struct {
 	Width          int     `json:"width"`
 }
 
-// QwenImage21ImageGenerateParams are the params of "qwen_image_2_1/image.generate"; nil takes the default.
+// QwenImage21ImageGenerateParams are the params of "qwen_image2_1/image.generate"; nil takes the default.
 type QwenImage21ImageGenerateParams struct {
 	Alpha     *bool    `json:"alpha,omitempty"`
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
@@ -1883,21 +1883,21 @@ type QwenImage21ImageGenerateParams struct {
 	Steps     *int     `json:"steps,omitempty"`
 }
 
-// QwenImage21ImageGenerateComponents are the components of "qwen_image_2_1/image.generate"; nil takes the default.
+// QwenImage21ImageGenerateComponents are the components of "qwen_image2_1/image.generate"; nil takes the default.
 type QwenImage21ImageGenerateComponents struct {
 	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
 	LLM            *Component          `json:"llm,omitempty"`
 	VAE            *Component          `json:"vae,omitempty"`
 }
 
-// QwenImage21ImageGenerateResult is the result of "qwen_image_2_1/image.generate".
+// QwenImage21ImageGenerateResult is the result of "qwen_image2_1/image.generate".
 type QwenImage21ImageGenerateResult struct {
 	Image *Image
 	// Request is the request as run, with defaults and the seed filled in.
 	Request QwenImage21ImageGenerate
 }
 
-func (QwenImage21ImageGenerate) kind() string { return "qwen_image_2_1/image.generate" }
+func (QwenImage21ImageGenerate) kind() string { return "qwen_image2_1/image.generate" }
 
 func (r QwenImage21ImageGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 

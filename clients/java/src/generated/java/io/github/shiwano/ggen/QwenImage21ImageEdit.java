@@ -5,7 +5,7 @@ package io.github.shiwano.ggen;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A request of {@code qwen_image_2_1/image.edit}. */
+/** A request of {@code qwen_image2_1/image.edit}. */
 public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
@@ -61,7 +61,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("qwen_image_2_1/image.edit", Json.MAPPER.valueToTree(this));
+    return withKind("qwen_image2_1/image.edit", Json.MAPPER.valueToTree(this));
   }
 
   @Override
@@ -71,7 +71,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
         Json.convert(result.request(), QwenImage21ImageEdit.class));
   }
 
-  /** The inputs of {@code qwen_image_2_1/image.edit}. */
+  /** The inputs of {@code qwen_image2_1/image.edit}. */
   public static final class Inputs {
     private Integer height;
     private List<GGenMedia> images;
@@ -150,7 +150,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
     }
   }
 
-  /** The params of {@code qwen_image_2_1/image.edit}; null takes the default. */
+  /** The params of {@code qwen_image2_1/image.edit}; null takes the default. */
   public static final class Params {
     private Boolean alpha;
     private Double cfgScale;
@@ -229,7 +229,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
     }
   }
 
-  /** The components of {@code qwen_image_2_1/image.edit}; null takes the default. */
+  /** The components of {@code qwen_image2_1/image.edit}; null takes the default. */
   public static final class Components {
     private GGenComponentWithLoras diffusionModel;
     private GGenComponent llm;
@@ -272,7 +272,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
     }
   }
 
-  /** The result of {@code qwen_image_2_1/image.edit}. */
+  /** The result of {@code qwen_image2_1/image.edit}. */
   public static final class Result {
     private final GGenImage image;
     private final QwenImage21ImageEdit request;

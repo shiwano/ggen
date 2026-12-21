@@ -198,12 +198,12 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
-  "qwen_image_2_1/image.edit": {
+  "qwen_image2_1/image.edit": {
     request: S["QwenImage21ImageEditRequest"];
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
-  "qwen_image_2_1/image.generate": {
+  "qwen_image2_1/image.generate": {
     request: S["QwenImage21ImageGenerateRequest"];
     outputs: { image: GGenImage };
     formatOutputs: {};
@@ -316,8 +316,8 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "qwen3_asr/audio.transcribe": ["audios"],
   "qwen3_tts/audio.speech": ["audios"],
   "qwen3_tts:voicedesign/audio.speech": [],
-  "qwen_image_2_1/image.edit": ["images"],
-  "qwen_image_2_1/image.generate": [],
+  "qwen_image2_1/image.edit": ["images"],
+  "qwen_image2_1/image.generate": [],
   "realesrgan/image.upscale": ["images"],
   "relay_vsr/video.upscale": ["videos"],
   "sam/image.segment": ["images"],

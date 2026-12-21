@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything2/image.geometry", "depth_anything3/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip/image.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything2/image.geometry", "depth_anything3/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip/image.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -172,8 +172,8 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "qwen3_asr/audio.transcribe": ("audios",),
     "qwen3_tts/audio.speech": ("audios",),
     "qwen3_tts:voicedesign/audio.speech": (),
-    "qwen_image_2_1/image.edit": ("images",),
-    "qwen_image_2_1/image.generate": (),
+    "qwen_image2_1/image.edit": ("images",),
+    "qwen_image2_1/image.generate": (),
     "realesrgan/image.upscale": ("images",),
     "relay_vsr/video.upscale": ("videos",),
     "sam/image.segment": ("images",),
@@ -1543,7 +1543,7 @@ class Qwen3TtsVoicedesignAudioSpeechResult(Result):
 
 
 class QwenImage21ImageEditInputs(TypedDict):
-    """The inputs of "qwen_image_2_1/image.edit"."""
+    """The inputs of "qwen_image2_1/image.edit"."""
 
     height: int
     images: list[Media]
@@ -1553,7 +1553,7 @@ class QwenImage21ImageEditInputs(TypedDict):
 
 
 class QwenImage21ImageEditParams(TypedDict, total=False):
-    """The params of "qwen_image_2_1/image.edit"; an absent key takes the default."""
+    """The params of "qwen_image2_1/image.edit"; an absent key takes the default."""
 
     alpha: bool
     cfgScale: float
@@ -1564,7 +1564,7 @@ class QwenImage21ImageEditParams(TypedDict, total=False):
 
 
 class QwenImage21ImageEditComponents(TypedDict, total=False):
-    """The components of "qwen_image_2_1/image.edit"; an absent key takes the default."""
+    """The components of "qwen_image2_1/image.edit"; an absent key takes the default."""
 
     diffusionModel: ComponentWithLoras
     llm: Component
@@ -1572,14 +1572,14 @@ class QwenImage21ImageEditComponents(TypedDict, total=False):
 
 
 class QwenImage21ImageEditModel(TypedDict):
-    """The kind "qwen_image_2_1/image.edit", with the components that replace its defaults."""
+    """The kind "qwen_image2_1/image.edit", with the components that replace its defaults."""
 
-    kind: Literal["qwen_image_2_1/image.edit"]
+    kind: Literal["qwen_image2_1/image.edit"]
     components: NotRequired[QwenImage21ImageEditComponents]
 
 
 class QwenImage21ImageEditResult(Result):
-    """The result of "qwen_image_2_1/image.edit"."""
+    """The result of "qwen_image2_1/image.edit"."""
 
     @property
     def image(self) -> Image:
@@ -1587,7 +1587,7 @@ class QwenImage21ImageEditResult(Result):
 
 
 class QwenImage21ImageGenerateInputs(TypedDict):
-    """The inputs of "qwen_image_2_1/image.generate"."""
+    """The inputs of "qwen_image2_1/image.generate"."""
 
     height: int
     negativePrompt: NotRequired[str]
@@ -1596,7 +1596,7 @@ class QwenImage21ImageGenerateInputs(TypedDict):
 
 
 class QwenImage21ImageGenerateParams(TypedDict, total=False):
-    """The params of "qwen_image_2_1/image.generate"; an absent key takes the default."""
+    """The params of "qwen_image2_1/image.generate"; an absent key takes the default."""
 
     alpha: bool
     cfgScale: float
@@ -1607,7 +1607,7 @@ class QwenImage21ImageGenerateParams(TypedDict, total=False):
 
 
 class QwenImage21ImageGenerateComponents(TypedDict, total=False):
-    """The components of "qwen_image_2_1/image.generate"; an absent key takes the default."""
+    """The components of "qwen_image2_1/image.generate"; an absent key takes the default."""
 
     diffusionModel: ComponentWithLoras
     llm: Component
@@ -1615,14 +1615,14 @@ class QwenImage21ImageGenerateComponents(TypedDict, total=False):
 
 
 class QwenImage21ImageGenerateModel(TypedDict):
-    """The kind "qwen_image_2_1/image.generate", with the components that replace its defaults."""
+    """The kind "qwen_image2_1/image.generate", with the components that replace its defaults."""
 
-    kind: Literal["qwen_image_2_1/image.generate"]
+    kind: Literal["qwen_image2_1/image.generate"]
     components: NotRequired[QwenImage21ImageGenerateComponents]
 
 
 class QwenImage21ImageGenerateResult(Result):
-    """The result of "qwen_image_2_1/image.generate"."""
+    """The result of "qwen_image2_1/image.generate"."""
 
     @property
     def image(self) -> Image:
@@ -2185,8 +2185,8 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "qwen3_asr/audio.transcribe": (Qwen3AsrAudioTranscribeResult, ()),
     "qwen3_tts/audio.speech": (Qwen3TtsAudioSpeechResult, ()),
     "qwen3_tts:voicedesign/audio.speech": (Qwen3TtsVoicedesignAudioSpeechResult, ()),
-    "qwen_image_2_1/image.edit": (QwenImage21ImageEditResult, ()),
-    "qwen_image_2_1/image.generate": (QwenImage21ImageGenerateResult, ()),
+    "qwen_image2_1/image.edit": (QwenImage21ImageEditResult, ()),
+    "qwen_image2_1/image.generate": (QwenImage21ImageGenerateResult, ()),
     "realesrgan/image.upscale": (RealesrganImageUpscaleResult, ()),
     "relay_vsr/video.upscale": (RelayVsrVideoUpscaleResult, (("images", RelayVsrVideoUpscaleFramesResult), ("image", RelayVsrVideoUpscaleFrameResult), ("audio", RelayVsrVideoUpscaleAudioResult),)),
     "sam/image.segment": (SamImageSegmentResult, ()),
@@ -2338,10 +2338,10 @@ class SyncKinds:
     def generate(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, inputs: Qwen3TtsVoicedesignAudioSpeechInputs, params: Qwen3TtsVoicedesignAudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3TtsVoicedesignAudioSpeechResult: ...
 
     @overload
-    def generate(self, kind: Literal["qwen_image_2_1/image.edit"], *, inputs: QwenImage21ImageEditInputs, params: QwenImage21ImageEditParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageEditResult: ...
+    def generate(self, kind: Literal["qwen_image2_1/image.edit"], *, inputs: QwenImage21ImageEditInputs, params: QwenImage21ImageEditParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageEditResult: ...
 
     @overload
-    def generate(self, kind: Literal["qwen_image_2_1/image.generate"], *, inputs: QwenImage21ImageGenerateInputs, params: QwenImage21ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageGenerateResult: ...
+    def generate(self, kind: Literal["qwen_image2_1/image.generate"], *, inputs: QwenImage21ImageGenerateInputs, params: QwenImage21ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageGenerateResult: ...
 
     @overload
     def generate(self, kind: Literal["realesrgan/image.upscale"], *, inputs: RealesrganImageUpscaleInputs, params: RealesrganImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganImageUpscaleResult: ...
@@ -2546,10 +2546,10 @@ class SyncKinds:
     def submit(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, inputs: Qwen3TtsVoicedesignAudioSpeechInputs, params: Qwen3TtsVoicedesignAudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Qwen3TtsVoicedesignAudioSpeechResult]: ...
 
     @overload
-    def submit(self, kind: Literal["qwen_image_2_1/image.edit"], *, inputs: QwenImage21ImageEditInputs, params: QwenImage21ImageEditParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[QwenImage21ImageEditResult]: ...
+    def submit(self, kind: Literal["qwen_image2_1/image.edit"], *, inputs: QwenImage21ImageEditInputs, params: QwenImage21ImageEditParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[QwenImage21ImageEditResult]: ...
 
     @overload
-    def submit(self, kind: Literal["qwen_image_2_1/image.generate"], *, inputs: QwenImage21ImageGenerateInputs, params: QwenImage21ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[QwenImage21ImageGenerateResult]: ...
+    def submit(self, kind: Literal["qwen_image2_1/image.generate"], *, inputs: QwenImage21ImageGenerateInputs, params: QwenImage21ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[QwenImage21ImageGenerateResult]: ...
 
     @overload
     def submit(self, kind: Literal["realesrgan/image.upscale"], *, inputs: RealesrganImageUpscaleInputs, params: RealesrganImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RealesrganImageUpscaleResult]: ...
@@ -2715,10 +2715,10 @@ class SyncKinds:
     def fetch(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    def fetch(self, kind: Literal["qwen_image_2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    def fetch(self, kind: Literal["qwen_image2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    def fetch(self, kind: Literal["qwen_image_2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    def fetch(self, kind: Literal["qwen_image2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["realesrgan/image.upscale"], *, components: RealesrganImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2862,10 +2862,10 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
-    def submit_fetch(self, kind: Literal["qwen_image_2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+    def submit_fetch(self, kind: Literal["qwen_image2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
-    def submit_fetch(self, kind: Literal["qwen_image_2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+    def submit_fetch(self, kind: Literal["qwen_image2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["realesrgan/image.upscale"], *, components: RealesrganImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -3337,10 +3337,10 @@ class AsyncKinds:
     async def generate(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, inputs: Qwen3TtsVoicedesignAudioSpeechInputs, params: Qwen3TtsVoicedesignAudioSpeechParams | None = None, formats: AudioFormats | None = None, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3TtsVoicedesignAudioSpeechResult: ...
 
     @overload
-    async def generate(self, kind: Literal["qwen_image_2_1/image.edit"], *, inputs: QwenImage21ImageEditInputs, params: QwenImage21ImageEditParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageEditResult: ...
+    async def generate(self, kind: Literal["qwen_image2_1/image.edit"], *, inputs: QwenImage21ImageEditInputs, params: QwenImage21ImageEditParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageEditResult: ...
 
     @overload
-    async def generate(self, kind: Literal["qwen_image_2_1/image.generate"], *, inputs: QwenImage21ImageGenerateInputs, params: QwenImage21ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageGenerateResult: ...
+    async def generate(self, kind: Literal["qwen_image2_1/image.generate"], *, inputs: QwenImage21ImageGenerateInputs, params: QwenImage21ImageGenerateParams | None = None, formats: ImageFormats | None = None, components: QwenImage21ImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> QwenImage21ImageGenerateResult: ...
 
     @overload
     async def generate(self, kind: Literal["realesrgan/image.upscale"], *, inputs: RealesrganImageUpscaleInputs, params: RealesrganImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganImageUpscaleResult: ...
@@ -3507,10 +3507,10 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["qwen3_tts:voicedesign/audio.speech"], *, components: Qwen3TtsVoicedesignAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    async def fetch(self, kind: Literal["qwen_image_2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    async def fetch(self, kind: Literal["qwen_image2_1/image.edit"], *, components: QwenImage21ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    async def fetch(self, kind: Literal["qwen_image_2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    async def fetch(self, kind: Literal["qwen_image2_1/image.generate"], *, components: QwenImage21ImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["realesrgan/image.upscale"], *, components: RealesrganImageUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

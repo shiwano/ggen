@@ -491,7 +491,7 @@ internal static class MediaInputs
         "moss_transcribe_diarize/audio.transcribe" => ["audios"],
         "qwen3_asr/audio.transcribe" => ["audios"],
         "qwen3_tts/audio.speech" => ["audios"],
-        "qwen_image_2_1/image.edit" => ["images"],
+        "qwen_image2_1/image.edit" => ["images"],
         "realesrgan/image.upscale" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
         "sam/image.segment" => ["images"],
@@ -5692,7 +5692,7 @@ public sealed class Qwen3TtsVoicedesignAudioSpeechResult
     public Qwen3TtsVoicedesignAudioSpeech Request { get; }
 }
 
-/// <summary>A request of <c>qwen_image_2_1/image.edit</c>.</summary>
+/// <summary>A request of <c>qwen_image2_1/image.edit</c>.</summary>
 public sealed class QwenImage21ImageEdit : GGenRequest<QwenImage21ImageEditResult>
 {
     public QwenImage21ImageEditInputs Inputs { get; set; } = new();
@@ -5706,7 +5706,7 @@ public sealed class QwenImage21ImageEdit : GGenRequest<QwenImage21ImageEditResul
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "qwen_image_2_1/image.edit");
+        w.WriteString("kind", "qwen_image2_1/image.edit");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -5737,7 +5737,7 @@ public sealed class QwenImage21ImageEdit : GGenRequest<QwenImage21ImageEditResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>qwen_image_2_1/image.edit</c>.</summary>
+/// <summary>The inputs of <c>qwen_image2_1/image.edit</c>.</summary>
 public sealed class QwenImage21ImageEditInputs
 {
     public int Height { get; set; }
@@ -5774,7 +5774,7 @@ public sealed class QwenImage21ImageEditInputs
     };
 }
 
-/// <summary>The params of <c>qwen_image_2_1/image.edit</c>; <c>null</c> takes the default.</summary>
+/// <summary>The params of <c>qwen_image2_1/image.edit</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageEditParams
 {
     public bool? Alpha { get; set; }
@@ -5830,7 +5830,7 @@ public sealed class QwenImage21ImageEditParams
     };
 }
 
-/// <summary>The components of <c>qwen_image_2_1/image.edit</c>; <c>null</c> takes the default.</summary>
+/// <summary>The components of <c>qwen_image2_1/image.edit</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageEditComponents
 {
     public GGenComponentWithLoras? DiffusionModel { get; set; }
@@ -5870,7 +5870,7 @@ public sealed class QwenImage21ImageEditComponents
     };
 }
 
-/// <summary>The result of <c>qwen_image_2_1/image.edit</c>.</summary>
+/// <summary>The result of <c>qwen_image2_1/image.edit</c>.</summary>
 public sealed class QwenImage21ImageEditResult
 {
     internal QwenImage21ImageEditResult(GGenImage image, QwenImage21ImageEdit request)
@@ -5885,7 +5885,7 @@ public sealed class QwenImage21ImageEditResult
     public QwenImage21ImageEdit Request { get; }
 }
 
-/// <summary>A request of <c>qwen_image_2_1/image.generate</c>.</summary>
+/// <summary>A request of <c>qwen_image2_1/image.generate</c>.</summary>
 public sealed class QwenImage21ImageGenerate : GGenRequest<QwenImage21ImageGenerateResult>
 {
     public QwenImage21ImageGenerateInputs Inputs { get; set; } = new();
@@ -5899,7 +5899,7 @@ public sealed class QwenImage21ImageGenerate : GGenRequest<QwenImage21ImageGener
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "qwen_image_2_1/image.generate");
+        w.WriteString("kind", "qwen_image2_1/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -5930,7 +5930,7 @@ public sealed class QwenImage21ImageGenerate : GGenRequest<QwenImage21ImageGener
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>qwen_image_2_1/image.generate</c>.</summary>
+/// <summary>The inputs of <c>qwen_image2_1/image.generate</c>.</summary>
 public sealed class QwenImage21ImageGenerateInputs
 {
     public int Height { get; set; }
@@ -5963,7 +5963,7 @@ public sealed class QwenImage21ImageGenerateInputs
     };
 }
 
-/// <summary>The params of <c>qwen_image_2_1/image.generate</c>; <c>null</c> takes the default.</summary>
+/// <summary>The params of <c>qwen_image2_1/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageGenerateParams
 {
     public bool? Alpha { get; set; }
@@ -6019,7 +6019,7 @@ public sealed class QwenImage21ImageGenerateParams
     };
 }
 
-/// <summary>The components of <c>qwen_image_2_1/image.generate</c>; <c>null</c> takes the default.</summary>
+/// <summary>The components of <c>qwen_image2_1/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageGenerateComponents
 {
     public GGenComponentWithLoras? DiffusionModel { get; set; }
@@ -6059,7 +6059,7 @@ public sealed class QwenImage21ImageGenerateComponents
     };
 }
 
-/// <summary>The result of <c>qwen_image_2_1/image.generate</c>.</summary>
+/// <summary>The result of <c>qwen_image2_1/image.generate</c>.</summary>
 public sealed class QwenImage21ImageGenerateResult
 {
     internal QwenImage21ImageGenerateResult(GGenImage image, QwenImage21ImageGenerate request)

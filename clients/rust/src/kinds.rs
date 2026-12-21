@@ -261,7 +261,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "moss_transcribe_diarize/audio.transcribe" => &["audios"],
         "qwen3_asr/audio.transcribe" => &["audios"],
         "qwen3_tts/audio.speech" => &["audios"],
-        "qwen_image_2_1/image.edit" => &["images"],
+        "qwen_image2_1/image.edit" => &["images"],
         "realesrgan/image.upscale" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
         "sam/image.segment" => &["images"],
@@ -2499,7 +2499,7 @@ impl Request for Qwen3TtsVoicedesignAudioSpeech {
     }
 }
 
-/// A request of `qwen_image_2_1/image.edit`.
+/// A request of `qwen_image2_1/image.edit`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageEdit {
     pub inputs: QwenImage21ImageEditInputs,
@@ -2511,7 +2511,7 @@ pub struct QwenImage21ImageEdit {
     pub components: QwenImage21ImageEditComponents,
 }
 
-/// The inputs of `qwen_image_2_1/image.edit`.
+/// The inputs of `qwen_image2_1/image.edit`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageEditInputs {
     pub height: u32,
@@ -2523,7 +2523,7 @@ pub struct QwenImage21ImageEditInputs {
     pub width: u32,
 }
 
-/// The params of `qwen_image_2_1/image.edit`; `None` takes the default.
+/// The params of `qwen_image2_1/image.edit`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageEditParams {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2540,7 +2540,7 @@ pub struct QwenImage21ImageEditParams {
     pub steps: Option<u32>,
 }
 
-/// The components of `qwen_image_2_1/image.edit`; `None` takes the default.
+/// The components of `qwen_image2_1/image.edit`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageEditComponents {
     #[serde(rename = "diffusionModel", skip_serializing_if = "Option::is_none")]
@@ -2551,7 +2551,7 @@ pub struct QwenImage21ImageEditComponents {
     pub vae: Option<Component>,
 }
 
-/// The result of `qwen_image_2_1/image.edit`.
+/// The result of `qwen_image2_1/image.edit`.
 #[derive(Clone, Debug)]
 pub struct QwenImage21ImageEditResult {
     pub image: Image,
@@ -2565,7 +2565,7 @@ impl Request for QwenImage21ImageEdit {
     type Result = QwenImage21ImageEditResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("qwen_image_2_1/image.edit", self)
+        encode("qwen_image2_1/image.edit", self)
     }
 
     fn decode(mut result: RawResult) -> Result<QwenImage21ImageEditResult> {
@@ -2576,7 +2576,7 @@ impl Request for QwenImage21ImageEdit {
     }
 }
 
-/// A request of `qwen_image_2_1/image.generate`.
+/// A request of `qwen_image2_1/image.generate`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageGenerate {
     pub inputs: QwenImage21ImageGenerateInputs,
@@ -2588,7 +2588,7 @@ pub struct QwenImage21ImageGenerate {
     pub components: QwenImage21ImageGenerateComponents,
 }
 
-/// The inputs of `qwen_image_2_1/image.generate`.
+/// The inputs of `qwen_image2_1/image.generate`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageGenerateInputs {
     pub height: u32,
@@ -2598,7 +2598,7 @@ pub struct QwenImage21ImageGenerateInputs {
     pub width: u32,
 }
 
-/// The params of `qwen_image_2_1/image.generate`; `None` takes the default.
+/// The params of `qwen_image2_1/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageGenerateParams {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2615,7 +2615,7 @@ pub struct QwenImage21ImageGenerateParams {
     pub steps: Option<u32>,
 }
 
-/// The components of `qwen_image_2_1/image.generate`; `None` takes the default.
+/// The components of `qwen_image2_1/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageGenerateComponents {
     #[serde(rename = "diffusionModel", skip_serializing_if = "Option::is_none")]
@@ -2626,7 +2626,7 @@ pub struct QwenImage21ImageGenerateComponents {
     pub vae: Option<Component>,
 }
 
-/// The result of `qwen_image_2_1/image.generate`.
+/// The result of `qwen_image2_1/image.generate`.
 #[derive(Clone, Debug)]
 pub struct QwenImage21ImageGenerateResult {
     pub image: Image,
@@ -2640,7 +2640,7 @@ impl Request for QwenImage21ImageGenerate {
     type Result = QwenImage21ImageGenerateResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("qwen_image_2_1/image.generate", self)
+        encode("qwen_image2_1/image.generate", self)
     }
 
     fn decode(mut result: RawResult) -> Result<QwenImage21ImageGenerateResult> {

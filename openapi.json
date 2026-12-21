@@ -1369,8 +1369,8 @@
               "qwen3_asr/audio.transcribe",
               "qwen3_tts/audio.speech",
               "qwen3_tts:voicedesign/audio.speech",
-              "qwen_image_2_1/image.edit",
-              "qwen_image_2_1/image.generate",
+              "qwen_image2_1/image.edit",
+              "qwen_image2_1/image.generate",
               "realesrgan/image.upscale",
               "relay_vsr/video.upscale",
               "sam/image.segment",
@@ -2950,8 +2950,8 @@
             "qwen3_asr/audio.transcribe": "#/components/schemas/Qwen3AsrAudioTranscribeRequest",
             "qwen3_tts/audio.speech": "#/components/schemas/Qwen3TtsAudioSpeechRequest",
             "qwen3_tts:voicedesign/audio.speech": "#/components/schemas/Qwen3TtsVoicedesignAudioSpeechRequest",
-            "qwen_image_2_1/image.edit": "#/components/schemas/QwenImage21ImageEditRequest",
-            "qwen_image_2_1/image.generate": "#/components/schemas/QwenImage21ImageGenerateRequest",
+            "qwen_image2_1/image.edit": "#/components/schemas/QwenImage21ImageEditRequest",
+            "qwen_image2_1/image.generate": "#/components/schemas/QwenImage21ImageGenerateRequest",
             "realesrgan/image.upscale": "#/components/schemas/RealesrganImageUpscaleRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
@@ -5715,7 +5715,7 @@
           },
           "kind": {
             "enum": [
-              "qwen_image_2_1/image.edit"
+              "qwen_image2_1/image.edit"
             ],
             "type": "string"
           },
@@ -5861,7 +5861,7 @@
           },
           "kind": {
             "enum": [
-              "qwen_image_2_1/image.generate"
+              "qwen_image2_1/image.generate"
             ],
             "type": "string"
           },
