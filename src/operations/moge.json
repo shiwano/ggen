@@ -1,6 +1,6 @@
 {
   "family": "moge",
-  "operation": "image.estimate",
+  "operation": "image.geometry",
   "homepage": "https://huggingface.co/microsoft/moge-3-vitl",
   "components": {
     "model": {

@@ -5,14 +5,14 @@ package io.github.shiwano.ggen;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A request of {@code beat_this/audio.analyze}. */
-public final class BeatThisAudioAnalyze extends GGenRequest<BeatThisAudioAnalyze.Result> {
+/** A request of {@code beat_this/audio.beats}. */
+public final class BeatThisAudioBeats extends GGenRequest<BeatThisAudioBeats.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public BeatThisAudioAnalyze() {}
+  public BeatThisAudioBeats() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -20,7 +20,7 @@ public final class BeatThisAudioAnalyze extends GGenRequest<BeatThisAudioAnalyze
   }
 
   /** Sets the inputs. */
-  public BeatThisAudioAnalyze inputs(Inputs inputs) {
+  public BeatThisAudioBeats inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -31,7 +31,7 @@ public final class BeatThisAudioAnalyze extends GGenRequest<BeatThisAudioAnalyze
   }
 
   /** Sets the params. */
-  public BeatThisAudioAnalyze params(Params params) {
+  public BeatThisAudioBeats params(Params params) {
     this.params = params;
     return this;
   }
@@ -42,24 +42,24 @@ public final class BeatThisAudioAnalyze extends GGenRequest<BeatThisAudioAnalyze
   }
 
   /** Sets the components that replace the defaults. */
-  public BeatThisAudioAnalyze components(Components components) {
+  public BeatThisAudioBeats components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("beat_this/audio.analyze", Json.MAPPER.valueToTree(this));
+    return withKind("beat_this/audio.beats", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
         result.take(GGenBeats.class, "beats"),
-        Json.convert(result.request(), BeatThisAudioAnalyze.class));
+        Json.convert(result.request(), BeatThisAudioBeats.class));
   }
 
-  /** The inputs of {@code beat_this/audio.analyze}. */
+  /** The inputs of {@code beat_this/audio.beats}. */
   public static final class Inputs {
     private List<GGenMedia> audios;
 
@@ -90,14 +90,14 @@ public final class BeatThisAudioAnalyze extends GGenRequest<BeatThisAudioAnalyze
     }
   }
 
-  /** The params of {@code beat_this/audio.analyze}; null takes the default. */
+  /** The params of {@code beat_this/audio.beats}; null takes the default. */
   public static final class Params {
 
     /** No values. */
     public Params() {}
   }
 
-  /** The components of {@code beat_this/audio.analyze}; null takes the default. */
+  /** The components of {@code beat_this/audio.beats}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -116,12 +116,12 @@ public final class BeatThisAudioAnalyze extends GGenRequest<BeatThisAudioAnalyze
     }
   }
 
-  /** The result of {@code beat_this/audio.analyze}. */
+  /** The result of {@code beat_this/audio.beats}. */
   public static final class Result {
     private final GGenBeats beats;
-    private final BeatThisAudioAnalyze request;
+    private final BeatThisAudioBeats request;
 
-    Result(GGenBeats beats, BeatThisAudioAnalyze request) {
+    Result(GGenBeats beats, BeatThisAudioBeats request) {
       this.beats = beats;
       this.request = request;
     }
@@ -132,7 +132,7 @@ public final class BeatThisAudioAnalyze extends GGenRequest<BeatThisAudioAnalyze
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public BeatThisAudioAnalyze request() {
+    public BeatThisAudioBeats request() {
       return request;
     }
   }

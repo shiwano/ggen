@@ -184,7 +184,7 @@
     },
     {
       "name": "beats",
-      "kind": "beat_this/audio.analyze",
+      "kind": "beat_this/audio.beats",
       "inputs": {
         "audios": [
           {
@@ -217,7 +217,7 @@
     },
     {
       "name": "estimate",
-      "kind": "moge/image.estimate",
+      "kind": "moge/image.geometry",
       "inputs": {
         "images": [
           {

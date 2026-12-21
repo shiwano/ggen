@@ -6,12 +6,12 @@ class GGen
   MEDIA_INPUTS = {
     "ace_step/audio.generate" => [].freeze,
     "anima/image.generate" => [].freeze,
-    "beat_this/audio.analyze" => ["audios"].freeze,
+    "beat_this/audio.beats" => ["audios"].freeze,
     "ben2/image.matte" => ["images"].freeze,
     "birefnet/image.matte" => ["images"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
-    "depth_anything/image.estimate" => ["images"].freeze,
+    "depth_anything/image.geometry" => ["images"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
     "fibo2/image.generate" => [].freeze,
     "fish_drama3/audio.speech" => ["previousTakes","references"].freeze,
@@ -27,7 +27,7 @@ class GGen
     "minimax_h3:ref2va/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
     "minimax_h3_image/image.edit" => ["images"].freeze,
     "minimax_music3/audio.generate" => [].freeze,
-    "moge/image.estimate" => ["images"].freeze,
+    "moge/image.geometry" => ["images"].freeze,
     "moss_image/image.generate" => [].freeze,
     "moss_soundeffect/audio.generate" => [].freeze,
     "moss_transcribe_diarize/audio.transcribe" => ["audios"].freeze,
@@ -55,12 +55,12 @@ class GGen
   module Kinds
     class AceStepAudioGenerate < Result; end
     class AnimaImageGenerate < Result; end
-    class BeatThisAudioAnalyze < Result; end
+    class BeatThisAudioBeats < Result; end
     class Ben2ImageMatte < Result; end
     class BirefnetImageMatte < Result; end
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
-    class DepthAnythingImageEstimate < Result; end
+    class DepthAnythingImageGeometry < Result; end
     class Fibo2ImageEdit < Result; end
     class Fibo2ImageGenerate < Result; end
     class FishDrama3AudioSpeech < Result; end
@@ -85,7 +85,7 @@ class GGen
     class MinimaxH3Ref2vaVideoGenerateAudio < Result; end
     class MinimaxH3ImageImageEdit < Result; end
     class MinimaxMusic3AudioGenerate < Result; end
-    class MogeImageEstimate < Result; end
+    class MogeImageGeometry < Result; end
     class MossImageImageGenerate < Result; end
     class MossSoundeffectAudioGenerate < Result; end
     class MossTranscribeDiarizeAudioTranscribe < Result; end
@@ -120,12 +120,12 @@ class GGen
   RESULTS = {
     "ace_step/audio.generate" => { default: Kinds::AceStepAudioGenerate }.freeze,
     "anima/image.generate" => { default: Kinds::AnimaImageGenerate }.freeze,
-    "beat_this/audio.analyze" => { default: Kinds::BeatThisAudioAnalyze }.freeze,
+    "beat_this/audio.beats" => { default: Kinds::BeatThisAudioBeats }.freeze,
     "ben2/image.matte" => { default: Kinds::Ben2ImageMatte }.freeze,
     "birefnet/image.matte" => { default: Kinds::BirefnetImageMatte }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
-    "depth_anything/image.estimate" => { default: Kinds::DepthAnythingImageEstimate }.freeze,
+    "depth_anything/image.geometry" => { default: Kinds::DepthAnythingImageGeometry }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,
     "fibo2/image.generate" => { default: Kinds::Fibo2ImageGenerate }.freeze,
     "fish_drama3/audio.speech" => { default: Kinds::FishDrama3AudioSpeech }.freeze,
@@ -141,7 +141,7 @@ class GGen
     "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
     "minimax_h3_image/image.edit" => { default: Kinds::MinimaxH3ImageImageEdit }.freeze,
     "minimax_music3/audio.generate" => { default: Kinds::MinimaxMusic3AudioGenerate }.freeze,
-    "moge/image.estimate" => { default: Kinds::MogeImageEstimate }.freeze,
+    "moge/image.geometry" => { default: Kinds::MogeImageGeometry }.freeze,
     "moss_image/image.generate" => { default: Kinds::MossImageImageGenerate }.freeze,
     "moss_soundeffect/audio.generate" => { default: Kinds::MossSoundeffectAudioGenerate }.freeze,
     "moss_transcribe_diarize/audio.transcribe" => { default: Kinds::MossTranscribeDiarizeAudioTranscribe }.freeze,

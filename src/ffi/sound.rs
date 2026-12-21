@@ -349,7 +349,7 @@ impl AudioSession {
         ])
     }
 
-    fn analyze(
+    fn beats(
         &mut self,
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
@@ -638,8 +638,8 @@ impl Session for AudioSession {
         if body["operation"] == "audio.enhance" {
             return self.enhance(body, notify);
         }
-        if body["operation"] == "audio.analyze" {
-            return self.analyze(body, notify);
+        if body["operation"] == "audio.beats" {
+            return self.beats(body, notify);
         }
         let req = Request::new()?;
         let inputs = &body["inputs"];

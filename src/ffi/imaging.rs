@@ -102,7 +102,7 @@ impl Drop for ImagingSession {
 }
 
 const TASKS: [(&str, &CStr); 6] = [
-    ("image.estimate", c"image.estimate"),
+    ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
     ("image.inpaint", c"image.inpaint"),

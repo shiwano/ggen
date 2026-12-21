@@ -469,12 +469,12 @@ internal static class MediaInputs
     /// <summary>The input keys of <paramref name="kind"/> that hold files.</summary>
     public static string[] Of(string kind) => kind switch
     {
-        "beat_this/audio.analyze" => ["audios"],
+        "beat_this/audio.beats" => ["audios"],
         "ben2/image.matte" => ["images"],
         "birefnet/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
-        "depth_anything/image.estimate" => ["images"],
+        "depth_anything/image.geometry" => ["images"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
@@ -485,7 +485,7 @@ internal static class MediaInputs
         "minimax_h3/video.generate" => ["images"],
         "minimax_h3:ref2va/video.generate" => ["audios", "guideAudios", "guideImages", "images", "videos"],
         "minimax_h3_image/image.edit" => ["images"],
-        "moge/image.estimate" => ["images"],
+        "moge/image.geometry" => ["images"],
         "moss_transcribe_diarize/audio.transcribe" => ["audios"],
         "qwen3_asr/audio.transcribe" => ["audios"],
         "qwen3_tts/audio.speech" => ["audios"],
@@ -865,21 +865,21 @@ public sealed class AnimaImageGenerateResult
     public AnimaImageGenerate Request { get; }
 }
 
-/// <summary>A request of <c>beat_this/audio.analyze</c>.</summary>
-public sealed class BeatThisAudioAnalyze : GGenRequest<BeatThisAudioAnalyzeResult>
+/// <summary>A request of <c>beat_this/audio.beats</c>.</summary>
+public sealed class BeatThisAudioBeats : GGenRequest<BeatThisAudioBeatsResult>
 {
-    public BeatThisAudioAnalyzeInputs Inputs { get; set; } = new();
+    public BeatThisAudioBeatsInputs Inputs { get; set; } = new();
 
-    public BeatThisAudioAnalyzeParams Params { get; set; } = new();
+    public BeatThisAudioBeatsParams Params { get; set; } = new();
 
     public GGenBeatsFormats Formats { get; set; } = new();
 
-    public BeatThisAudioAnalyzeComponents Components { get; set; } = new();
+    public BeatThisAudioBeatsComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "beat_this/audio.analyze");
+        w.WriteString("kind", "beat_this/audio.beats");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -897,21 +897,21 @@ public sealed class BeatThisAudioAnalyze : GGenRequest<BeatThisAudioAnalyzeResul
         w.WriteEndObject();
     }
 
-    internal static BeatThisAudioAnalyze Read(JsonElement e) => new()
+    internal static BeatThisAudioBeats Read(JsonElement e) => new()
     {
-        Inputs = BeatThisAudioAnalyzeInputs.Read(Json.Get(e, "inputs")),
-        Params = BeatThisAudioAnalyzeParams.Read(Json.Get(e, "params")),
+        Inputs = BeatThisAudioBeatsInputs.Read(Json.Get(e, "inputs")),
+        Params = BeatThisAudioBeatsParams.Read(Json.Get(e, "params")),
         Formats = GGenBeatsFormats.Read(Json.Get(e, "formats")),
-        Components = BeatThisAudioAnalyzeComponents.Read(Json.Get(e, "components")),
+        Components = BeatThisAudioBeatsComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override BeatThisAudioAnalyzeResult Decode(GGenRawResult result) => new(
+    internal override BeatThisAudioBeatsResult Decode(GGenRawResult result) => new(
         result.Take<GGenBeats>("beats"),
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>beat_this/audio.analyze</c>.</summary>
-public sealed class BeatThisAudioAnalyzeInputs
+/// <summary>The inputs of <c>beat_this/audio.beats</c>.</summary>
+public sealed class BeatThisAudioBeatsInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
 
@@ -922,14 +922,14 @@ public sealed class BeatThisAudioAnalyzeInputs
         w.WriteEndObject();
     }
 
-    internal static BeatThisAudioAnalyzeInputs Read(JsonElement e) => new()
+    internal static BeatThisAudioBeatsInputs Read(JsonElement e) => new()
     {
         Audios = Json.List(e, "audios", GGenMedia.Read),
     };
 }
 
-/// <summary>The params of <c>beat_this/audio.analyze</c>; <c>null</c> takes the default.</summary>
-public sealed class BeatThisAudioAnalyzeParams
+/// <summary>The params of <c>beat_this/audio.beats</c>; <c>null</c> takes the default.</summary>
+public sealed class BeatThisAudioBeatsParams
 {
     internal void Write(Utf8JsonWriter w)
     {
@@ -937,13 +937,13 @@ public sealed class BeatThisAudioAnalyzeParams
         w.WriteEndObject();
     }
 
-    internal static BeatThisAudioAnalyzeParams Read(JsonElement e) => new()
+    internal static BeatThisAudioBeatsParams Read(JsonElement e) => new()
     {
     };
 }
 
-/// <summary>The components of <c>beat_this/audio.analyze</c>; <c>null</c> takes the default.</summary>
-public sealed class BeatThisAudioAnalyzeComponents
+/// <summary>The components of <c>beat_this/audio.beats</c>; <c>null</c> takes the default.</summary>
+public sealed class BeatThisAudioBeatsComponents
 {
     public GGenComponent? Model { get; set; }
 
@@ -960,16 +960,16 @@ public sealed class BeatThisAudioAnalyzeComponents
         w.WriteEndObject();
     }
 
-    internal static BeatThisAudioAnalyzeComponents Read(JsonElement e) => new()
+    internal static BeatThisAudioBeatsComponents Read(JsonElement e) => new()
     {
         Model = Json.Object(e, "model", GGenComponent.Read),
     };
 }
 
-/// <summary>The result of <c>beat_this/audio.analyze</c>.</summary>
-public sealed class BeatThisAudioAnalyzeResult
+/// <summary>The result of <c>beat_this/audio.beats</c>.</summary>
+public sealed class BeatThisAudioBeatsResult
 {
-    internal BeatThisAudioAnalyzeResult(GGenBeats beats, BeatThisAudioAnalyze request)
+    internal BeatThisAudioBeatsResult(GGenBeats beats, BeatThisAudioBeats request)
     {
         Beats = beats;
         Request = request;
@@ -978,7 +978,7 @@ public sealed class BeatThisAudioAnalyzeResult
     public GGenBeats Beats { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public BeatThisAudioAnalyze Request { get; }
+    public BeatThisAudioBeats Request { get; }
 }
 
 /// <summary>A request of <c>ben2/image.matte</c>.</summary>
@@ -1506,21 +1506,21 @@ public sealed class CohereAsr2AudioTranscribeResult
     public CohereAsr2AudioTranscribe Request { get; }
 }
 
-/// <summary>A request of <c>depth_anything/image.estimate</c>.</summary>
-public sealed class DepthAnythingImageEstimate : GGenRequest<DepthAnythingImageEstimateResult>
+/// <summary>A request of <c>depth_anything/image.geometry</c>.</summary>
+public sealed class DepthAnythingImageGeometry : GGenRequest<DepthAnythingImageGeometryResult>
 {
-    public DepthAnythingImageEstimateInputs Inputs { get; set; } = new();
+    public DepthAnythingImageGeometryInputs Inputs { get; set; } = new();
 
-    public DepthAnythingImageEstimateParams Params { get; set; } = new();
+    public DepthAnythingImageGeometryParams Params { get; set; } = new();
 
     public GGenRasterFormats Formats { get; set; } = new();
 
-    public DepthAnythingImageEstimateComponents Components { get; set; } = new();
+    public DepthAnythingImageGeometryComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "depth_anything/image.estimate");
+        w.WriteString("kind", "depth_anything/image.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -1538,21 +1538,21 @@ public sealed class DepthAnythingImageEstimate : GGenRequest<DepthAnythingImageE
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageEstimate Read(JsonElement e) => new()
+    internal static DepthAnythingImageGeometry Read(JsonElement e) => new()
     {
-        Inputs = DepthAnythingImageEstimateInputs.Read(Json.Get(e, "inputs")),
-        Params = DepthAnythingImageEstimateParams.Read(Json.Get(e, "params")),
+        Inputs = DepthAnythingImageGeometryInputs.Read(Json.Get(e, "inputs")),
+        Params = DepthAnythingImageGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
-        Components = DepthAnythingImageEstimateComponents.Read(Json.Get(e, "components")),
+        Components = DepthAnythingImageGeometryComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override DepthAnythingImageEstimateResult Decode(GGenRawResult result) => new(
+    internal override DepthAnythingImageGeometryResult Decode(GGenRawResult result) => new(
         result.Take<GGenRaster>("disparity"),
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>depth_anything/image.estimate</c>.</summary>
-public sealed class DepthAnythingImageEstimateInputs
+/// <summary>The inputs of <c>depth_anything/image.geometry</c>.</summary>
+public sealed class DepthAnythingImageGeometryInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
@@ -1563,14 +1563,14 @@ public sealed class DepthAnythingImageEstimateInputs
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageEstimateInputs Read(JsonElement e) => new()
+    internal static DepthAnythingImageGeometryInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
     };
 }
 
-/// <summary>The params of <c>depth_anything/image.estimate</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnythingImageEstimateParams
+/// <summary>The params of <c>depth_anything/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnythingImageGeometryParams
 {
     public int? InputSize { get; set; }
 
@@ -1584,14 +1584,14 @@ public sealed class DepthAnythingImageEstimateParams
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageEstimateParams Read(JsonElement e) => new()
+    internal static DepthAnythingImageGeometryParams Read(JsonElement e) => new()
     {
         InputSize = Json.OptInt(e, "inputSize"),
     };
 }
 
-/// <summary>The components of <c>depth_anything/image.estimate</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnythingImageEstimateComponents
+/// <summary>The components of <c>depth_anything/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnythingImageGeometryComponents
 {
     public GGenComponent? Model { get; set; }
 
@@ -1608,16 +1608,16 @@ public sealed class DepthAnythingImageEstimateComponents
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageEstimateComponents Read(JsonElement e) => new()
+    internal static DepthAnythingImageGeometryComponents Read(JsonElement e) => new()
     {
         Model = Json.Object(e, "model", GGenComponent.Read),
     };
 }
 
-/// <summary>The result of <c>depth_anything/image.estimate</c>.</summary>
-public sealed class DepthAnythingImageEstimateResult
+/// <summary>The result of <c>depth_anything/image.geometry</c>.</summary>
+public sealed class DepthAnythingImageGeometryResult
 {
-    internal DepthAnythingImageEstimateResult(GGenRaster disparity, DepthAnythingImageEstimate request)
+    internal DepthAnythingImageGeometryResult(GGenRaster disparity, DepthAnythingImageGeometry request)
     {
         Disparity = disparity;
         Request = request;
@@ -1626,7 +1626,7 @@ public sealed class DepthAnythingImageEstimateResult
     public GGenRaster Disparity { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public DepthAnythingImageEstimate Request { get; }
+    public DepthAnythingImageGeometry Request { get; }
 }
 
 /// <summary>A request of <c>fibo2/image.edit</c>.</summary>
@@ -4396,21 +4396,21 @@ public sealed class MinimaxMusic3AudioGenerateResult
     public MinimaxMusic3AudioGenerate Request { get; }
 }
 
-/// <summary>A request of <c>moge/image.estimate</c>.</summary>
-public sealed class MogeImageEstimate : GGenRequest<MogeImageEstimateResult>
+/// <summary>A request of <c>moge/image.geometry</c>.</summary>
+public sealed class MogeImageGeometry : GGenRequest<MogeImageGeometryResult>
 {
-    public MogeImageEstimateInputs Inputs { get; set; } = new();
+    public MogeImageGeometryInputs Inputs { get; set; } = new();
 
-    public MogeImageEstimateParams Params { get; set; } = new();
+    public MogeImageGeometryParams Params { get; set; } = new();
 
     public GGenRasterFormats Formats { get; set; } = new();
 
-    public MogeImageEstimateComponents Components { get; set; } = new();
+    public MogeImageGeometryComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "moge/image.estimate");
+        w.WriteString("kind", "moge/image.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -4428,15 +4428,15 @@ public sealed class MogeImageEstimate : GGenRequest<MogeImageEstimateResult>
         w.WriteEndObject();
     }
 
-    internal static MogeImageEstimate Read(JsonElement e) => new()
+    internal static MogeImageGeometry Read(JsonElement e) => new()
     {
-        Inputs = MogeImageEstimateInputs.Read(Json.Get(e, "inputs")),
-        Params = MogeImageEstimateParams.Read(Json.Get(e, "params")),
+        Inputs = MogeImageGeometryInputs.Read(Json.Get(e, "inputs")),
+        Params = MogeImageGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
-        Components = MogeImageEstimateComponents.Read(Json.Get(e, "components")),
+        Components = MogeImageGeometryComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override MogeImageEstimateResult Decode(GGenRawResult result) => new(
+    internal override MogeImageGeometryResult Decode(GGenRawResult result) => new(
         result.Take<GGenRaster>("depth"),
         result.Take<GGenIntrinsics>("intrinsics"),
         result.Take<GGenImage>("mask"),
@@ -4445,8 +4445,8 @@ public sealed class MogeImageEstimate : GGenRequest<MogeImageEstimateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>moge/image.estimate</c>.</summary>
-public sealed class MogeImageEstimateInputs
+/// <summary>The inputs of <c>moge/image.geometry</c>.</summary>
+public sealed class MogeImageGeometryInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
@@ -4457,14 +4457,14 @@ public sealed class MogeImageEstimateInputs
         w.WriteEndObject();
     }
 
-    internal static MogeImageEstimateInputs Read(JsonElement e) => new()
+    internal static MogeImageGeometryInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
     };
 }
 
-/// <summary>The params of <c>moge/image.estimate</c>; <c>null</c> takes the default.</summary>
-public sealed class MogeImageEstimateParams
+/// <summary>The params of <c>moge/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class MogeImageGeometryParams
 {
     public int? Tokens { get; set; }
 
@@ -4478,14 +4478,14 @@ public sealed class MogeImageEstimateParams
         w.WriteEndObject();
     }
 
-    internal static MogeImageEstimateParams Read(JsonElement e) => new()
+    internal static MogeImageGeometryParams Read(JsonElement e) => new()
     {
         Tokens = Json.OptInt(e, "tokens"),
     };
 }
 
-/// <summary>The components of <c>moge/image.estimate</c>; <c>null</c> takes the default.</summary>
-public sealed class MogeImageEstimateComponents
+/// <summary>The components of <c>moge/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class MogeImageGeometryComponents
 {
     public GGenComponent? Model { get; set; }
 
@@ -4502,16 +4502,16 @@ public sealed class MogeImageEstimateComponents
         w.WriteEndObject();
     }
 
-    internal static MogeImageEstimateComponents Read(JsonElement e) => new()
+    internal static MogeImageGeometryComponents Read(JsonElement e) => new()
     {
         Model = Json.Object(e, "model", GGenComponent.Read),
     };
 }
 
-/// <summary>The result of <c>moge/image.estimate</c>.</summary>
-public sealed class MogeImageEstimateResult
+/// <summary>The result of <c>moge/image.geometry</c>.</summary>
+public sealed class MogeImageGeometryResult
 {
-    internal MogeImageEstimateResult(GGenRaster depth, GGenIntrinsics intrinsics, GGenImage mask, GGenRaster normal, GGenRaster points, MogeImageEstimate request)
+    internal MogeImageGeometryResult(GGenRaster depth, GGenIntrinsics intrinsics, GGenImage mask, GGenRaster normal, GGenRaster points, MogeImageGeometry request)
     {
         Depth = depth;
         Intrinsics = intrinsics;
@@ -4532,7 +4532,7 @@ public sealed class MogeImageEstimateResult
     public GGenRaster Points { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public MogeImageEstimate Request { get; }
+    public MogeImageGeometry Request { get; }
 }
 
 /// <summary>A request of <c>moss_image/image.generate</c>.</summary>

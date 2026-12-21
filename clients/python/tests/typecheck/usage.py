@@ -58,12 +58,12 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(content.spans[0], ggen.TranscriptSpan)
     assert_type(content.spans[0].start, float)
 
-    beats = g.generate("beat_this/audio.analyze", inputs={"audios": ["song.wav"]})
+    beats = g.generate("beat_this/audio.beats", inputs={"audios": ["song.wav"]})
     assert_type(beats.beats, ggen.Beats)
     assert_type(beats.beats.parse(), ggen.BeatsContent)
     assert_type(beats.beats.parse().downbeats[0], float)
 
-    estimate = g.generate("moge/image.estimate", inputs={"images": ["photo.png"]}, formats={"raster": "f32"})
+    estimate = g.generate("moge/image.geometry", inputs={"images": ["photo.png"]}, formats={"raster": "f32"})
     assert_type(estimate.depth, ggen.Raster)
     assert_type(estimate.depth.byte_order, Literal["little"])
     assert_type(estimate.intrinsics.parse().matrix[0][0], float)
@@ -103,7 +103,7 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await speech.audio.save_async("speech.wav"), str)
     heard = await g.generate("cohere_asr2/audio.transcribe", inputs={"audios": ["speech.wav"]})
     assert_type(await heard.transcript.parse_async(), ggen.TranscriptContent)
-    analyzed = await g.generate("beat_this/audio.analyze", inputs={"audios": ["song.wav"]})
+    analyzed = await g.generate("beat_this/audio.beats", inputs={"audios": ["song.wav"]})
     assert_type(await analyzed.beats.parse_async(), ggen.BeatsContent)
     embedded = await g.generate("siglip/image.embed", inputs={"images": ["photo.png"]})
     assert_type(await embedded.embedding.parse_async(), ggen.EmbeddingContent)

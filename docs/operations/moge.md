@@ -2,7 +2,7 @@
 
 # moge
 
-## moge/image.estimate
+## moge/image.geometry
 
 Model: https://huggingface.co/microsoft/moge-3-vitl
 

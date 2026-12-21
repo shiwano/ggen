@@ -1,6 +1,6 @@
 {
   "family": "depth_anything",
-  "operation": "image.estimate",
+  "operation": "image.geometry",
   "homepage": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small",
   "components": {
     "model": {

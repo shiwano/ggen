@@ -237,12 +237,12 @@ pub struct EmbeddingContent {
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
-        "beat_this/audio.analyze" => &["audios"],
+        "beat_this/audio.beats" => &["audios"],
         "ben2/image.matte" => &["images"],
         "birefnet/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
-        "depth_anything/image.estimate" => &["images"],
+        "depth_anything/image.geometry" => &["images"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
         "flux3/image.edit" => &["images"],
@@ -255,7 +255,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
             &["audios", "guideAudios", "guideImages", "images", "videos"]
         }
         "minimax_h3_image/image.edit" => &["images"],
-        "moge/image.estimate" => &["images"],
+        "moge/image.geometry" => &["images"],
         "moss_transcribe_diarize/audio.transcribe" => &["audios"],
         "qwen3_asr/audio.transcribe" => &["audios"],
         "qwen3_tts/audio.speech" => &["audios"],
@@ -420,55 +420,55 @@ impl Request for AnimaImageGenerate {
     }
 }
 
-/// A request of `beat_this/audio.analyze`.
+/// A request of `beat_this/audio.beats`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BeatThisAudioAnalyze {
-    pub inputs: BeatThisAudioAnalyzeInputs,
+pub struct BeatThisAudioBeats {
+    pub inputs: BeatThisAudioBeatsInputs,
     #[serde(default)]
-    pub params: BeatThisAudioAnalyzeParams,
+    pub params: BeatThisAudioBeatsParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: BeatsFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: BeatThisAudioAnalyzeComponents,
+    pub components: BeatThisAudioBeatsComponents,
 }
 
-/// The inputs of `beat_this/audio.analyze`.
+/// The inputs of `beat_this/audio.beats`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BeatThisAudioAnalyzeInputs {
+pub struct BeatThisAudioBeatsInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
 }
 
-/// The params of `beat_this/audio.analyze`; `None` takes the default.
+/// The params of `beat_this/audio.beats`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BeatThisAudioAnalyzeParams {}
+pub struct BeatThisAudioBeatsParams {}
 
-/// The components of `beat_this/audio.analyze`; `None` takes the default.
+/// The components of `beat_this/audio.beats`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BeatThisAudioAnalyzeComponents {
+pub struct BeatThisAudioBeatsComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `beat_this/audio.analyze`.
+/// The result of `beat_this/audio.beats`.
 #[derive(Clone, Debug)]
-pub struct BeatThisAudioAnalyzeResult {
+pub struct BeatThisAudioBeatsResult {
     pub beats: Beats,
     /// The request as run, with defaults and the seed filled in.
-    pub request: BeatThisAudioAnalyze,
+    pub request: BeatThisAudioBeats,
 }
 
-impl sealed::Sealed for BeatThisAudioAnalyze {}
+impl sealed::Sealed for BeatThisAudioBeats {}
 
-impl Request for BeatThisAudioAnalyze {
-    type Result = BeatThisAudioAnalyzeResult;
+impl Request for BeatThisAudioBeats {
+    type Result = BeatThisAudioBeatsResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("beat_this/audio.analyze", self)
+        encode("beat_this/audio.beats", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<BeatThisAudioAnalyzeResult> {
-        Ok(BeatThisAudioAnalyzeResult {
+    fn decode(mut result: RawResult) -> Result<BeatThisAudioBeatsResult> {
+        Ok(BeatThisAudioBeatsResult {
             beats: take(&mut result.outputs, "beats")?,
             request: decode_request(result.request)?,
         })
@@ -718,58 +718,58 @@ impl Request for CohereAsr2AudioTranscribe {
     }
 }
 
-/// A request of `depth_anything/image.estimate`.
+/// A request of `depth_anything/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageEstimate {
-    pub inputs: DepthAnythingImageEstimateInputs,
+pub struct DepthAnythingImageGeometry {
+    pub inputs: DepthAnythingImageGeometryInputs,
     #[serde(default)]
-    pub params: DepthAnythingImageEstimateParams,
+    pub params: DepthAnythingImageGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: DepthAnythingImageEstimateComponents,
+    pub components: DepthAnythingImageGeometryComponents,
 }
 
-/// The inputs of `depth_anything/image.estimate`.
+/// The inputs of `depth_anything/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageEstimateInputs {
+pub struct DepthAnythingImageGeometryInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
 
-/// The params of `depth_anything/image.estimate`; `None` takes the default.
+/// The params of `depth_anything/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageEstimateParams {
+pub struct DepthAnythingImageGeometryParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
 }
 
-/// The components of `depth_anything/image.estimate`; `None` takes the default.
+/// The components of `depth_anything/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageEstimateComponents {
+pub struct DepthAnythingImageGeometryComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `depth_anything/image.estimate`.
+/// The result of `depth_anything/image.geometry`.
 #[derive(Clone, Debug)]
-pub struct DepthAnythingImageEstimateResult {
+pub struct DepthAnythingImageGeometryResult {
     pub disparity: Raster,
     /// The request as run, with defaults and the seed filled in.
-    pub request: DepthAnythingImageEstimate,
+    pub request: DepthAnythingImageGeometry,
 }
 
-impl sealed::Sealed for DepthAnythingImageEstimate {}
+impl sealed::Sealed for DepthAnythingImageGeometry {}
 
-impl Request for DepthAnythingImageEstimate {
-    type Result = DepthAnythingImageEstimateResult;
+impl Request for DepthAnythingImageGeometry {
+    type Result = DepthAnythingImageGeometryResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("depth_anything/image.estimate", self)
+        encode("depth_anything/image.geometry", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<DepthAnythingImageEstimateResult> {
-        Ok(DepthAnythingImageEstimateResult {
+    fn decode(mut result: RawResult) -> Result<DepthAnythingImageGeometryResult> {
+        Ok(DepthAnythingImageGeometryResult {
             disparity: take(&mut result.outputs, "disparity")?,
             request: decode_request(result.request)?,
         })
@@ -1920,62 +1920,62 @@ impl Request for MinimaxMusic3AudioGenerate {
     }
 }
 
-/// A request of `moge/image.estimate`.
+/// A request of `moge/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageEstimate {
-    pub inputs: MogeImageEstimateInputs,
+pub struct MogeImageGeometry {
+    pub inputs: MogeImageGeometryInputs,
     #[serde(default)]
-    pub params: MogeImageEstimateParams,
+    pub params: MogeImageGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: MogeImageEstimateComponents,
+    pub components: MogeImageGeometryComponents,
 }
 
-/// The inputs of `moge/image.estimate`.
+/// The inputs of `moge/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageEstimateInputs {
+pub struct MogeImageGeometryInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
 
-/// The params of `moge/image.estimate`; `None` takes the default.
+/// The params of `moge/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageEstimateParams {
+pub struct MogeImageGeometryParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tokens: Option<u32>,
 }
 
-/// The components of `moge/image.estimate`; `None` takes the default.
+/// The components of `moge/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MogeImageEstimateComponents {
+pub struct MogeImageGeometryComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `moge/image.estimate`.
+/// The result of `moge/image.geometry`.
 #[derive(Clone, Debug)]
-pub struct MogeImageEstimateResult {
+pub struct MogeImageGeometryResult {
     pub depth: Raster,
     pub intrinsics: Intrinsics,
     pub mask: Image,
     pub normal: Raster,
     pub points: Raster,
     /// The request as run, with defaults and the seed filled in.
-    pub request: MogeImageEstimate,
+    pub request: MogeImageGeometry,
 }
 
-impl sealed::Sealed for MogeImageEstimate {}
+impl sealed::Sealed for MogeImageGeometry {}
 
-impl Request for MogeImageEstimate {
-    type Result = MogeImageEstimateResult;
+impl Request for MogeImageGeometry {
+    type Result = MogeImageGeometryResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("moge/image.estimate", self)
+        encode("moge/image.geometry", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<MogeImageEstimateResult> {
-        Ok(MogeImageEstimateResult {
+    fn decode(mut result: RawResult) -> Result<MogeImageGeometryResult> {
+        Ok(MogeImageGeometryResult {
             depth: take(&mut result.outputs, "depth")?,
             intrinsics: take(&mut result.outputs, "intrinsics")?,
             mask: take(&mut result.outputs, "mask")?,

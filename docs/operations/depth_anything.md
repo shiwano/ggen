@@ -2,7 +2,7 @@
 
 # depth_anything
 
-## depth_anything/image.estimate
+## depth_anything/image.geometry
 
 Model: https://huggingface.co/depth-anything/Depth-Anything-V2-Small
 

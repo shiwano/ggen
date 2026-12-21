@@ -32,9 +32,9 @@ final class Usage
         foreach ($transcript->spans as $span) {
             echo $span->text, $span->end - $span->start;
         }
-        $beats = $ggen->generate('beat_this/audio.analyze', inputs: ['audios' => ['music.wav']])['beats']->read();
+        $beats = $ggen->generate('beat_this/audio.beats', inputs: ['audios' => ['music.wav']])['beats']->read();
         echo \count($beats->downbeats), $beats->beats[0] ?? 0.0;
-        $estimate = $ggen->generate('moge/image.estimate', inputs: ['images' => ['room.png']]);
+        $estimate = $ggen->generate('moge/image.geometry', inputs: ['images' => ['room.png']]);
         echo $estimate['depth']->channels, $estimate['depth']->byteOrder, $estimate['intrinsics']->read()->matrix[0][0] ?? 0.0;
         $vector = $ggen->generate('siglip/image.embed', inputs: ['images' => ['room.png']])['embedding']->read()->vector;
         echo \count($vector);

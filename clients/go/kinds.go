@@ -147,12 +147,12 @@ type VideoInput struct {
 var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":                  {},
 	"anima/image.generate":                     {},
-	"beat_this/audio.analyze":                  {"audios"},
+	"beat_this/audio.beats":                    {"audios"},
 	"ben2/image.matte":                         {"images"},
 	"birefnet/image.matte":                     {"images"},
 	"bs_roformer/audio.separate":               {"audios"},
 	"cohere_asr2/audio.transcribe":             {"audios"},
-	"depth_anything/image.estimate":            {"images"},
+	"depth_anything/image.geometry":            {"images"},
 	"fibo2/image.edit":                         {"images"},
 	"fibo2/image.generate":                     {},
 	"fish_drama3/audio.speech":                 {"previousTakes", "references"},
@@ -168,7 +168,7 @@ var mediaInputs = map[string][]string{
 	"minimax_h3:ref2va/video.generate":         {"audios", "guideAudios", "guideImages", "images", "videos"},
 	"minimax_h3_image/image.edit":              {"images"},
 	"minimax_music3/audio.generate":            {},
-	"moge/image.estimate":                      {"images"},
+	"moge/image.geometry":                      {"images"},
 	"moss_image/image.generate":                {},
 	"moss_soundeffect/audio.generate":          {},
 	"moss_transcribe_diarize/audio.transcribe": {"audios"},
@@ -295,41 +295,41 @@ func (AnimaImageGenerate) newResult(r *Result) (*AnimaImageGenerateResult, error
 	return result, nil
 }
 
-// BeatThisAudioAnalyze is a request of "beat_this/audio.analyze".
-type BeatThisAudioAnalyze struct {
-	Inputs     BeatThisAudioAnalyzeInputs     `json:"inputs"`
-	Params     BeatThisAudioAnalyzeParams     `json:"params"`
-	Formats    BeatsFormats                   `json:"formats,omitzero"`
-	Components BeatThisAudioAnalyzeComponents `json:"components,omitzero"`
+// BeatThisAudioBeats is a request of "beat_this/audio.beats".
+type BeatThisAudioBeats struct {
+	Inputs     BeatThisAudioBeatsInputs     `json:"inputs"`
+	Params     BeatThisAudioBeatsParams     `json:"params"`
+	Formats    BeatsFormats                 `json:"formats,omitzero"`
+	Components BeatThisAudioBeatsComponents `json:"components,omitzero"`
 }
 
-// BeatThisAudioAnalyzeInputs are the inputs of "beat_this/audio.analyze".
-type BeatThisAudioAnalyzeInputs struct {
+// BeatThisAudioBeatsInputs are the inputs of "beat_this/audio.beats".
+type BeatThisAudioBeatsInputs struct {
 	Audios []Media `json:"audios"`
 }
 
-// BeatThisAudioAnalyzeParams are the params of "beat_this/audio.analyze"; nil takes the default.
-type BeatThisAudioAnalyzeParams struct {
+// BeatThisAudioBeatsParams are the params of "beat_this/audio.beats"; nil takes the default.
+type BeatThisAudioBeatsParams struct {
 }
 
-// BeatThisAudioAnalyzeComponents are the components of "beat_this/audio.analyze"; nil takes the default.
-type BeatThisAudioAnalyzeComponents struct {
+// BeatThisAudioBeatsComponents are the components of "beat_this/audio.beats"; nil takes the default.
+type BeatThisAudioBeatsComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// BeatThisAudioAnalyzeResult is the result of "beat_this/audio.analyze".
-type BeatThisAudioAnalyzeResult struct {
+// BeatThisAudioBeatsResult is the result of "beat_this/audio.beats".
+type BeatThisAudioBeatsResult struct {
 	Beats *Beats
 	// Request is the request as run, with defaults and the seed filled in.
-	Request BeatThisAudioAnalyze
+	Request BeatThisAudioBeats
 }
 
-func (BeatThisAudioAnalyze) kind() string { return "beat_this/audio.analyze" }
+func (BeatThisAudioBeats) kind() string { return "beat_this/audio.beats" }
 
-func (r BeatThisAudioAnalyze) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r BeatThisAudioBeats) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (BeatThisAudioAnalyze) newResult(r *Result) (*BeatThisAudioAnalyzeResult, error) {
-	result := &BeatThisAudioAnalyzeResult{}
+func (BeatThisAudioBeats) newResult(r *Result) (*BeatThisAudioBeatsResult, error) {
+	result := &BeatThisAudioBeatsResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
@@ -518,42 +518,42 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 	return result, nil
 }
 
-// DepthAnythingImageEstimate is a request of "depth_anything/image.estimate".
-type DepthAnythingImageEstimate struct {
-	Inputs     DepthAnythingImageEstimateInputs     `json:"inputs"`
-	Params     DepthAnythingImageEstimateParams     `json:"params"`
+// DepthAnythingImageGeometry is a request of "depth_anything/image.geometry".
+type DepthAnythingImageGeometry struct {
+	Inputs     DepthAnythingImageGeometryInputs     `json:"inputs"`
+	Params     DepthAnythingImageGeometryParams     `json:"params"`
 	Formats    RasterFormats                        `json:"formats,omitzero"`
-	Components DepthAnythingImageEstimateComponents `json:"components,omitzero"`
+	Components DepthAnythingImageGeometryComponents `json:"components,omitzero"`
 }
 
-// DepthAnythingImageEstimateInputs are the inputs of "depth_anything/image.estimate".
-type DepthAnythingImageEstimateInputs struct {
+// DepthAnythingImageGeometryInputs are the inputs of "depth_anything/image.geometry".
+type DepthAnythingImageGeometryInputs struct {
 	Images []Media `json:"images"`
 }
 
-// DepthAnythingImageEstimateParams are the params of "depth_anything/image.estimate"; nil takes the default.
-type DepthAnythingImageEstimateParams struct {
+// DepthAnythingImageGeometryParams are the params of "depth_anything/image.geometry"; nil takes the default.
+type DepthAnythingImageGeometryParams struct {
 	InputSize *int `json:"inputSize,omitempty"`
 }
 
-// DepthAnythingImageEstimateComponents are the components of "depth_anything/image.estimate"; nil takes the default.
-type DepthAnythingImageEstimateComponents struct {
+// DepthAnythingImageGeometryComponents are the components of "depth_anything/image.geometry"; nil takes the default.
+type DepthAnythingImageGeometryComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// DepthAnythingImageEstimateResult is the result of "depth_anything/image.estimate".
-type DepthAnythingImageEstimateResult struct {
+// DepthAnythingImageGeometryResult is the result of "depth_anything/image.geometry".
+type DepthAnythingImageGeometryResult struct {
 	Disparity *Raster
 	// Request is the request as run, with defaults and the seed filled in.
-	Request DepthAnythingImageEstimate
+	Request DepthAnythingImageGeometry
 }
 
-func (DepthAnythingImageEstimate) kind() string { return "depth_anything/image.estimate" }
+func (DepthAnythingImageGeometry) kind() string { return "depth_anything/image.geometry" }
 
-func (r DepthAnythingImageEstimate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r DepthAnythingImageGeometry) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (DepthAnythingImageEstimate) newResult(r *Result) (*DepthAnythingImageEstimateResult, error) {
-	result := &DepthAnythingImageEstimateResult{}
+func (DepthAnythingImageGeometry) newResult(r *Result) (*DepthAnythingImageGeometryResult, error) {
+	result := &DepthAnythingImageGeometryResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
@@ -1366,46 +1366,46 @@ func (MinimaxMusic3AudioGenerate) newResult(r *Result) (*MinimaxMusic3AudioGener
 	return result, nil
 }
 
-// MogeImageEstimate is a request of "moge/image.estimate".
-type MogeImageEstimate struct {
-	Inputs     MogeImageEstimateInputs     `json:"inputs"`
-	Params     MogeImageEstimateParams     `json:"params"`
+// MogeImageGeometry is a request of "moge/image.geometry".
+type MogeImageGeometry struct {
+	Inputs     MogeImageGeometryInputs     `json:"inputs"`
+	Params     MogeImageGeometryParams     `json:"params"`
 	Formats    RasterFormats               `json:"formats,omitzero"`
-	Components MogeImageEstimateComponents `json:"components,omitzero"`
+	Components MogeImageGeometryComponents `json:"components,omitzero"`
 }
 
-// MogeImageEstimateInputs are the inputs of "moge/image.estimate".
-type MogeImageEstimateInputs struct {
+// MogeImageGeometryInputs are the inputs of "moge/image.geometry".
+type MogeImageGeometryInputs struct {
 	Images []Media `json:"images"`
 }
 
-// MogeImageEstimateParams are the params of "moge/image.estimate"; nil takes the default.
-type MogeImageEstimateParams struct {
+// MogeImageGeometryParams are the params of "moge/image.geometry"; nil takes the default.
+type MogeImageGeometryParams struct {
 	Tokens *int `json:"tokens,omitempty"`
 }
 
-// MogeImageEstimateComponents are the components of "moge/image.estimate"; nil takes the default.
-type MogeImageEstimateComponents struct {
+// MogeImageGeometryComponents are the components of "moge/image.geometry"; nil takes the default.
+type MogeImageGeometryComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// MogeImageEstimateResult is the result of "moge/image.estimate".
-type MogeImageEstimateResult struct {
+// MogeImageGeometryResult is the result of "moge/image.geometry".
+type MogeImageGeometryResult struct {
 	Depth      *Raster
 	Intrinsics *Intrinsics
 	Mask       *Image
 	Normal     *Raster
 	Points     *Raster
 	// Request is the request as run, with defaults and the seed filled in.
-	Request MogeImageEstimate
+	Request MogeImageGeometry
 }
 
-func (MogeImageEstimate) kind() string { return "moge/image.estimate" }
+func (MogeImageGeometry) kind() string { return "moge/image.geometry" }
 
-func (r MogeImageEstimate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r MogeImageGeometry) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (MogeImageEstimate) newResult(r *Result) (*MogeImageEstimateResult, error) {
-	result := &MogeImageEstimateResult{}
+func (MogeImageGeometry) newResult(r *Result) (*MogeImageGeometryResult, error) {
+	result := &MogeImageGeometryResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

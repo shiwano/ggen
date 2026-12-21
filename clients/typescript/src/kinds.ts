@@ -25,8 +25,8 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
-  "beat_this/audio.analyze": {
-    request: S["BeatThisAudioAnalyzeRequest"];
+  "beat_this/audio.beats": {
+    request: S["BeatThisAudioBeatsRequest"];
     outputs: { beats: GGenBeats };
     formatOutputs: {};
   };
@@ -50,8 +50,8 @@ export interface GGenKinds {
     outputs: { transcript: GGenTranscript };
     formatOutputs: {};
   };
-  "depth_anything/image.estimate": {
-    request: S["DepthAnythingImageEstimateRequest"];
+  "depth_anything/image.geometry": {
+    request: S["DepthAnythingImageGeometryRequest"];
     outputs: { disparity: GGenRaster };
     formatOutputs: {};
   };
@@ -142,8 +142,8 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
-  "moge/image.estimate": {
-    request: S["MogeImageEstimateRequest"];
+  "moge/image.geometry": {
+    request: S["MogeImageGeometryRequest"];
     outputs: {
       depth: GGenRaster;
       intrinsics: GGenIntrinsics;
@@ -271,12 +271,12 @@ export interface GGenKinds {
 export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "ace_step/audio.generate": [],
   "anima/image.generate": [],
-  "beat_this/audio.analyze": ["audios"],
+  "beat_this/audio.beats": ["audios"],
   "ben2/image.matte": ["images"],
   "birefnet/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
-  "depth_anything/image.estimate": ["images"],
+  "depth_anything/image.geometry": ["images"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
   "fish_drama3/audio.speech": ["previousTakes", "references"],
@@ -292,7 +292,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "minimax_h3:ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
   "minimax_h3_image/image.edit": ["images"],
   "minimax_music3/audio.generate": [],
-  "moge/image.estimate": ["images"],
+  "moge/image.geometry": ["images"],
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],
   "moss_transcribe_diarize/audio.transcribe": ["audios"],

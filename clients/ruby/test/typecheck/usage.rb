@@ -17,11 +17,11 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   transcript = ggen.generate("qwen3_asr/audio.transcribe", inputs: { audios: ["speech.wav"] })[:transcript].read
   transcript.spans.each { |span| puts span.text, span.start, span.end } if transcript.language
 
-  beats = ggen.generate("beat_this/audio.analyze", inputs: { audios: ["song.wav"] })[:beats].read
+  beats = ggen.generate("beat_this/audio.beats", inputs: { audios: ["song.wav"] })[:beats].read
   beats.downbeats.each { |time| puts time.round }
 
-  photo = { images: ["room.png"] } # : GGen::Kinds::moge_image_estimate_inputs
-  estimate = ggen.generate("moge/image.estimate", inputs: photo)
+  photo = { images: ["room.png"] } # : GGen::Kinds::moge_image_geometry_inputs
+  estimate = ggen.generate("moge/image.geometry", inputs: photo)
   puts estimate[:depth].channels, estimate[:depth].byte_order
   estimate[:intrinsics].read.matrix.first&.sum
   ggen.generate("siglip/image.embed", inputs: { images: ["room.png"] })[:embedding].read.vector.sum

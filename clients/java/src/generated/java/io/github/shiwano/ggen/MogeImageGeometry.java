@@ -5,15 +5,14 @@ package io.github.shiwano.ggen;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A request of {@code depth_anything/image.estimate}. */
-public final class DepthAnythingImageEstimate
-    extends GGenRequest<DepthAnythingImageEstimate.Result> {
+/** A request of {@code moge/image.geometry}. */
+public final class MogeImageGeometry extends GGenRequest<MogeImageGeometry.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public DepthAnythingImageEstimate() {}
+  public MogeImageGeometry() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -21,7 +20,7 @@ public final class DepthAnythingImageEstimate
   }
 
   /** Sets the inputs. */
-  public DepthAnythingImageEstimate inputs(Inputs inputs) {
+  public MogeImageGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -32,7 +31,7 @@ public final class DepthAnythingImageEstimate
   }
 
   /** Sets the params. */
-  public DepthAnythingImageEstimate params(Params params) {
+  public MogeImageGeometry params(Params params) {
     this.params = params;
     return this;
   }
@@ -43,24 +42,28 @@ public final class DepthAnythingImageEstimate
   }
 
   /** Sets the components that replace the defaults. */
-  public DepthAnythingImageEstimate components(Components components) {
+  public MogeImageGeometry components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("depth_anything/image.estimate", Json.MAPPER.valueToTree(this));
+    return withKind("moge/image.geometry", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
-        result.take(GGenRaster.class, "disparity"),
-        Json.convert(result.request(), DepthAnythingImageEstimate.class));
+        result.take(GGenRaster.class, "depth"),
+        result.take(GGenIntrinsics.class, "intrinsics"),
+        result.take(GGenImage.class, "mask"),
+        result.take(GGenRaster.class, "normal"),
+        result.take(GGenRaster.class, "points"),
+        Json.convert(result.request(), MogeImageGeometry.class));
   }
 
-  /** The inputs of {@code depth_anything/image.estimate}. */
+  /** The inputs of {@code moge/image.geometry}. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -91,26 +94,26 @@ public final class DepthAnythingImageEstimate
     }
   }
 
-  /** The params of {@code depth_anything/image.estimate}; null takes the default. */
+  /** The params of {@code moge/image.geometry}; null takes the default. */
   public static final class Params {
-    private Integer inputSize;
+    private Integer tokens;
 
     /** No values. */
     public Params() {}
 
-    /** The value of {@code inputSize}, or null. */
-    public Integer inputSize() {
-      return inputSize;
+    /** The value of {@code tokens}, or null. */
+    public Integer tokens() {
+      return tokens;
     }
 
-    /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
-      this.inputSize = inputSize;
+    /** Sets {@code tokens}. */
+    public Params tokens(int tokens) {
+      this.tokens = tokens;
       return this;
     }
   }
 
-  /** The components of {@code depth_anything/image.estimate}; null takes the default. */
+  /** The components of {@code moge/image.geometry}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -129,23 +132,57 @@ public final class DepthAnythingImageEstimate
     }
   }
 
-  /** The result of {@code depth_anything/image.estimate}. */
+  /** The result of {@code moge/image.geometry}. */
   public static final class Result {
-    private final GGenRaster disparity;
-    private final DepthAnythingImageEstimate request;
+    private final GGenRaster depth;
+    private final GGenIntrinsics intrinsics;
+    private final GGenImage mask;
+    private final GGenRaster normal;
+    private final GGenRaster points;
+    private final MogeImageGeometry request;
 
-    Result(GGenRaster disparity, DepthAnythingImageEstimate request) {
-      this.disparity = disparity;
+    Result(
+        GGenRaster depth,
+        GGenIntrinsics intrinsics,
+        GGenImage mask,
+        GGenRaster normal,
+        GGenRaster points,
+        MogeImageGeometry request) {
+      this.depth = depth;
+      this.intrinsics = intrinsics;
+      this.mask = mask;
+      this.normal = normal;
+      this.points = points;
       this.request = request;
     }
 
-    /** The output {@code disparity}. */
-    public GGenRaster disparity() {
-      return disparity;
+    /** The output {@code depth}. */
+    public GGenRaster depth() {
+      return depth;
+    }
+
+    /** The output {@code intrinsics}. */
+    public GGenIntrinsics intrinsics() {
+      return intrinsics;
+    }
+
+    /** The output {@code mask}. */
+    public GGenImage mask() {
+      return mask;
+    }
+
+    /** The output {@code normal}. */
+    public GGenRaster normal() {
+      return normal;
+    }
+
+    /** The output {@code points}. */
+    public GGenRaster points() {
+      return points;
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public DepthAnythingImageEstimate request() {
+    public MogeImageGeometry request() {
       return request;
     }
   }

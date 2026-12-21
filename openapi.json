@@ -413,7 +413,7 @@
         ],
         "type": "object"
       },
-      "BeatThisAudioAnalyzeRequest": {
+      "BeatThisAudioBeatsRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -465,7 +465,7 @@
           },
           "kind": {
             "enum": [
-              "beat_this/audio.analyze"
+              "beat_this/audio.beats"
             ],
             "type": "string"
           },
@@ -1036,7 +1036,7 @@
         },
         "type": "object"
       },
-      "DepthAnythingImageEstimateRequest": {
+      "DepthAnythingImageGeometryRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -1087,7 +1087,7 @@
           },
           "kind": {
             "enum": [
-              "depth_anything/image.estimate"
+              "depth_anything/image.geometry"
             ],
             "type": "string"
           },
@@ -1240,12 +1240,12 @@
             "enum": [
               "ace_step/audio.generate",
               "anima/image.generate",
-              "beat_this/audio.analyze",
+              "beat_this/audio.beats",
               "ben2/image.matte",
               "birefnet/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
-              "depth_anything/image.estimate",
+              "depth_anything/image.geometry",
               "fibo2/image.edit",
               "fibo2/image.generate",
               "fish_drama3/audio.speech",
@@ -1261,7 +1261,7 @@
               "minimax_h3:ref2va/video.generate",
               "minimax_h3_image/image.edit",
               "minimax_music3/audio.generate",
-              "moge/image.estimate",
+              "moge/image.geometry",
               "moss_image/image.generate",
               "moss_soundeffect/audio.generate",
               "moss_transcribe_diarize/audio.transcribe",
@@ -2726,12 +2726,12 @@
           "mapping": {
             "ace_step/audio.generate": "#/components/schemas/AceStepAudioGenerateRequest",
             "anima/image.generate": "#/components/schemas/AnimaImageGenerateRequest",
-            "beat_this/audio.analyze": "#/components/schemas/BeatThisAudioAnalyzeRequest",
+            "beat_this/audio.beats": "#/components/schemas/BeatThisAudioBeatsRequest",
             "ben2/image.matte": "#/components/schemas/Ben2ImageMatteRequest",
             "birefnet/image.matte": "#/components/schemas/BirefnetImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
-            "depth_anything/image.estimate": "#/components/schemas/DepthAnythingImageEstimateRequest",
+            "depth_anything/image.geometry": "#/components/schemas/DepthAnythingImageGeometryRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
             "fibo2/image.generate": "#/components/schemas/Fibo2ImageGenerateRequest",
@@ -2748,7 +2748,7 @@
             "minimax_h3:ref2va/video.generate": "#/components/schemas/MinimaxH3Ref2vaVideoGenerateRequest",
             "minimax_h3_image/image.edit": "#/components/schemas/MinimaxH3ImageImageEditRequest",
             "minimax_music3/audio.generate": "#/components/schemas/MinimaxMusic3AudioGenerateRequest",
-            "moge/image.estimate": "#/components/schemas/MogeImageEstimateRequest",
+            "moge/image.geometry": "#/components/schemas/MogeImageGeometryRequest",
             "moss_image/image.generate": "#/components/schemas/MossImageImageGenerateRequest",
             "moss_soundeffect/audio.generate": "#/components/schemas/MossSoundeffectAudioGenerateRequest",
             "moss_transcribe_diarize/audio.transcribe": "#/components/schemas/MossTranscribeDiarizeAudioTranscribeRequest",
@@ -2829,10 +2829,10 @@
             "$ref": "#/components/schemas/KandinskyImagesrImageUpscaleRequest"
           },
           {
-            "$ref": "#/components/schemas/MogeImageEstimateRequest"
+            "$ref": "#/components/schemas/MogeImageGeometryRequest"
           },
           {
-            "$ref": "#/components/schemas/DepthAnythingImageEstimateRequest"
+            "$ref": "#/components/schemas/DepthAnythingImageGeometryRequest"
           },
           {
             "$ref": "#/components/schemas/Ben2ImageMatteRequest"
@@ -2907,7 +2907,7 @@
             "$ref": "#/components/schemas/SidonAudioEnhanceRequest"
           },
           {
-            "$ref": "#/components/schemas/BeatThisAudioAnalyzeRequest"
+            "$ref": "#/components/schemas/BeatThisAudioBeatsRequest"
           },
           {
             "$ref": "#/components/schemas/FetchRequest"
@@ -4541,7 +4541,7 @@
           }
         }
       },
-      "MogeImageEstimateRequest": {
+      "MogeImageGeometryRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -4592,7 +4592,7 @@
           },
           "kind": {
             "enum": [
-              "moge/image.estimate"
+              "moge/image.geometry"
             ],
             "type": "string"
           },

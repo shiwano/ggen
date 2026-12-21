@@ -850,7 +850,7 @@ fn sam_takes_points_or_a_box() {
 #[test]
 fn imaging_estimates_default_to_float_rasters() {
     let request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/moge-image-estimate.json"
+        "../examples/requests/moge-image-geometry.json"
     ))
     .unwrap();
     assert_eq!(

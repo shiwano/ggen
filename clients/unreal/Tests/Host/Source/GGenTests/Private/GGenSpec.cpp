@@ -28,8 +28,8 @@ const TCHAR* AudioKind = TEXT("stable_audio/audio.generate");
 const TCHAR* AudioInputs = TEXT(R"({"prompt": "Rain."})");
 const TCHAR* AudioParams = TEXT(R"({"duration": 0.5})");
 const TCHAR* TranscriptKind = TEXT("qwen3_asr/audio.transcribe");
-const TCHAR* BeatsKind = TEXT("beat_this/audio.analyze");
-const TCHAR* EstimateKind = TEXT("moge/image.estimate");
+const TCHAR* BeatsKind = TEXT("beat_this/audio.beats");
+const TCHAR* EstimateKind = TEXT("moge/image.geometry");
 const TCHAR* EmbeddingKind = TEXT("siglip/image.embed");
 
 #if PLATFORM_MAC

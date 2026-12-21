@@ -1,5 +1,5 @@
 {
-  "kind": "beat_this/audio.analyze",
+  "kind": "beat_this/audio.beats",
   "inputs": {
     "audios": [
       {

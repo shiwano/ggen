@@ -377,7 +377,7 @@ fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
         .unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.audios[0]"));
     let analyze = |audio: String| {
-        json!({"kind": "beat_this/audio.analyze",
+        json!({"kind": "beat_this/audio.beats",
             "inputs": {"audios": [{"upload": audio}]}, "params": {}})
     };
     let error = jobs

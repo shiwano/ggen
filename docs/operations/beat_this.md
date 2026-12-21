@@ -2,7 +2,7 @@
 
 # beat_this
 
-## beat_this/audio.analyze
+## beat_this/audio.beats
 
 Model: https://github.com/CPJKU/beat_this
 

@@ -1,6 +1,6 @@
 {
   "family": "beat_this",
-  "operation": "audio.analyze",
+  "operation": "audio.beats",
   "homepage": "https://github.com/CPJKU/beat_this",
   "components": {
     "model": {

@@ -1,5 +1,5 @@
 {
-  "kind": "depth_anything/image.estimate",
+  "kind": "moge/image.geometry",
   "inputs": {
     "images": [
       {
@@ -8,6 +8,6 @@
     ]
   },
   "params": {
-    "inputSize": 518
+    "tokens": 1200
   }
 }
