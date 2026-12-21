@@ -1,0 +1,50 @@
+{
+  "family": "depth_anything3",
+  "operation": "image.geometry",
+  "homepage": "https://huggingface.co/depth-anything/DA3-SMALL",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-3-small-f16.gguf",
+        "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-small-f16.gguf",
+        "sha256": "5a0237f36fd35275d6bbd53da168a5bef0d2874ddde58ef40984b832da2d1296"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "inputSize": {
+      "type": "integer",
+      "default": 504,
+      "min": 14,
+      "max": 896,
+      "multipleOf": 14,
+      "description": "The long side the image is resized to for the model."
+    }
+  },
+  "outputs": {
+    "depth": {
+      "type": "raster"
+    },
+    "confidence": {
+      "type": "raster"
+    },
+    "points": {
+      "type": "raster"
+    },
+    "intrinsics": {
+      "type": "intrinsics"
+    }
+  }
+}

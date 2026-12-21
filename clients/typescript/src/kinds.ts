@@ -50,9 +50,19 @@ export interface GGenKinds {
     outputs: { transcript: GGenTranscript };
     formatOutputs: {};
   };
-  "depth_anything/image.geometry": {
-    request: S["DepthAnythingImageGeometryRequest"];
+  "depth_anything2/image.geometry": {
+    request: S["DepthAnything2ImageGeometryRequest"];
     outputs: { disparity: GGenRaster };
+    formatOutputs: {};
+  };
+  "depth_anything3/image.geometry": {
+    request: S["DepthAnything3ImageGeometryRequest"];
+    outputs: {
+      confidence: GGenRaster;
+      depth: GGenRaster;
+      intrinsics: GGenIntrinsics;
+      points: GGenRaster;
+    };
     formatOutputs: {};
   };
   "fibo2/image.edit": {
@@ -281,7 +291,8 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "birefnet/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
-  "depth_anything/image.geometry": ["images"],
+  "depth_anything2/image.geometry": ["images"],
+  "depth_anything3/image.geometry": ["images"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
   "fish_drama3/audio.speech": ["previousTakes", "references"],

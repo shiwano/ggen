@@ -1,5 +1,5 @@
 {
-  "kind": "depth_anything/image.geometry",
+  "kind": "depth_anything3/image.geometry",
   "inputs": {
     "images": [
       {
@@ -8,6 +8,6 @@
     ]
   },
   "params": {
-    "inputSize": 518
+    "inputSize": 504
   }
 }

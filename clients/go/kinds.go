@@ -152,7 +152,8 @@ var mediaInputs = map[string][]string{
 	"birefnet/image.matte":                     {"images"},
 	"bs_roformer/audio.separate":               {"audios"},
 	"cohere_asr2/audio.transcribe":             {"audios"},
-	"depth_anything/image.geometry":            {"images"},
+	"depth_anything2/image.geometry":           {"images"},
+	"depth_anything3/image.geometry":           {"images"},
 	"fibo2/image.edit":                         {"images"},
 	"fibo2/image.generate":                     {},
 	"fish_drama3/audio.speech":                 {"previousTakes", "references"},
@@ -519,46 +520,95 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 	return result, nil
 }
 
-// DepthAnythingImageGeometry is a request of "depth_anything/image.geometry".
-type DepthAnythingImageGeometry struct {
-	Inputs     DepthAnythingImageGeometryInputs     `json:"inputs"`
-	Params     DepthAnythingImageGeometryParams     `json:"params"`
-	Formats    RasterFormats                        `json:"formats,omitzero"`
-	Components DepthAnythingImageGeometryComponents `json:"components,omitzero"`
+// DepthAnything2ImageGeometry is a request of "depth_anything2/image.geometry".
+type DepthAnything2ImageGeometry struct {
+	Inputs     DepthAnything2ImageGeometryInputs     `json:"inputs"`
+	Params     DepthAnything2ImageGeometryParams     `json:"params"`
+	Formats    RasterFormats                         `json:"formats,omitzero"`
+	Components DepthAnything2ImageGeometryComponents `json:"components,omitzero"`
 }
 
-// DepthAnythingImageGeometryInputs are the inputs of "depth_anything/image.geometry".
-type DepthAnythingImageGeometryInputs struct {
+// DepthAnything2ImageGeometryInputs are the inputs of "depth_anything2/image.geometry".
+type DepthAnything2ImageGeometryInputs struct {
 	Images []Media `json:"images"`
 }
 
-// DepthAnythingImageGeometryParams are the params of "depth_anything/image.geometry"; nil takes the default.
-type DepthAnythingImageGeometryParams struct {
+// DepthAnything2ImageGeometryParams are the params of "depth_anything2/image.geometry"; nil takes the default.
+type DepthAnything2ImageGeometryParams struct {
 	InputSize *int `json:"inputSize,omitempty"`
 }
 
-// DepthAnythingImageGeometryComponents are the components of "depth_anything/image.geometry"; nil takes the default.
-type DepthAnythingImageGeometryComponents struct {
+// DepthAnything2ImageGeometryComponents are the components of "depth_anything2/image.geometry"; nil takes the default.
+type DepthAnything2ImageGeometryComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// DepthAnythingImageGeometryResult is the result of "depth_anything/image.geometry".
-type DepthAnythingImageGeometryResult struct {
+// DepthAnything2ImageGeometryResult is the result of "depth_anything2/image.geometry".
+type DepthAnything2ImageGeometryResult struct {
 	Disparity *Raster
 	// Request is the request as run, with defaults and the seed filled in.
-	Request DepthAnythingImageGeometry
+	Request DepthAnything2ImageGeometry
 }
 
-func (DepthAnythingImageGeometry) kind() string { return "depth_anything/image.geometry" }
+func (DepthAnything2ImageGeometry) kind() string { return "depth_anything2/image.geometry" }
 
-func (r DepthAnythingImageGeometry) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r DepthAnything2ImageGeometry) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (DepthAnythingImageGeometry) newResult(r *Result) (*DepthAnythingImageGeometryResult, error) {
-	result := &DepthAnythingImageGeometryResult{}
+func (DepthAnything2ImageGeometry) newResult(r *Result) (*DepthAnything2ImageGeometryResult, error) {
+	result := &DepthAnything2ImageGeometryResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
 	result.Disparity, _ = r.Outputs["disparity"].(*Raster)
+	return result, nil
+}
+
+// DepthAnything3ImageGeometry is a request of "depth_anything3/image.geometry".
+type DepthAnything3ImageGeometry struct {
+	Inputs     DepthAnything3ImageGeometryInputs     `json:"inputs"`
+	Params     DepthAnything3ImageGeometryParams     `json:"params"`
+	Formats    RasterFormats                         `json:"formats,omitzero"`
+	Components DepthAnything3ImageGeometryComponents `json:"components,omitzero"`
+}
+
+// DepthAnything3ImageGeometryInputs are the inputs of "depth_anything3/image.geometry".
+type DepthAnything3ImageGeometryInputs struct {
+	Images []Media `json:"images"`
+}
+
+// DepthAnything3ImageGeometryParams are the params of "depth_anything3/image.geometry"; nil takes the default.
+type DepthAnything3ImageGeometryParams struct {
+	InputSize *int `json:"inputSize,omitempty"`
+}
+
+// DepthAnything3ImageGeometryComponents are the components of "depth_anything3/image.geometry"; nil takes the default.
+type DepthAnything3ImageGeometryComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// DepthAnything3ImageGeometryResult is the result of "depth_anything3/image.geometry".
+type DepthAnything3ImageGeometryResult struct {
+	Confidence *Raster
+	Depth      *Raster
+	Intrinsics *Intrinsics
+	Points     *Raster
+	// Request is the request as run, with defaults and the seed filled in.
+	Request DepthAnything3ImageGeometry
+}
+
+func (DepthAnything3ImageGeometry) kind() string { return "depth_anything3/image.geometry" }
+
+func (r DepthAnything3ImageGeometry) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (DepthAnything3ImageGeometry) newResult(r *Result) (*DepthAnything3ImageGeometryResult, error) {
+	result := &DepthAnything3ImageGeometryResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Confidence, _ = r.Outputs["confidence"].(*Raster)
+	result.Depth, _ = r.Outputs["depth"].(*Raster)
+	result.Intrinsics, _ = r.Outputs["intrinsics"].(*Intrinsics)
+	result.Points, _ = r.Outputs["points"].(*Raster)
 	return result, nil
 }
 

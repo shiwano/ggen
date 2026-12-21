@@ -1036,7 +1036,7 @@
         },
         "type": "object"
       },
-      "DepthAnythingImageGeometryRequest": {
+      "DepthAnything2ImageGeometryRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -1087,7 +1087,7 @@
           },
           "kind": {
             "enum": [
-              "depth_anything/image.geometry"
+              "depth_anything2/image.geometry"
             ],
             "type": "string"
           },
@@ -1118,6 +1118,105 @@
         ],
         "x-outputs": {
           "disparity": {
+            "required": true,
+            "type": "raster"
+          }
+        }
+      },
+      "DepthAnything3ImageGeometryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-3-small-f16.gguf",
+                  "sha256": "5a0237f36fd35275d6bbd53da168a5bef0d2874ddde58ef40984b832da2d1296",
+                  "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-small-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "raster": {
+                "default": "f32",
+                "enum": [
+                  "f32"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "depth_anything3/image.geometry"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 504,
+                "description": "The long side the image is resized to for the model.",
+                "maximum": 896,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "confidence": {
+            "required": true,
+            "type": "raster"
+          },
+          "depth": {
+            "required": true,
+            "type": "raster"
+          },
+          "intrinsics": {
+            "required": true,
+            "type": "intrinsics"
+          },
+          "points": {
             "required": true,
             "type": "raster"
           }
@@ -1245,7 +1344,8 @@
               "birefnet/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
-              "depth_anything/image.geometry",
+              "depth_anything2/image.geometry",
+              "depth_anything3/image.geometry",
               "fibo2/image.edit",
               "fibo2/image.generate",
               "fish_drama3/audio.speech",
@@ -2824,7 +2924,8 @@
             "birefnet/image.matte": "#/components/schemas/BirefnetImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
-            "depth_anything/image.geometry": "#/components/schemas/DepthAnythingImageGeometryRequest",
+            "depth_anything2/image.geometry": "#/components/schemas/DepthAnything2ImageGeometryRequest",
+            "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
             "fibo2/image.generate": "#/components/schemas/Fibo2ImageGenerateRequest",
@@ -2926,7 +3027,10 @@
             "$ref": "#/components/schemas/MogeImageGeometryRequest"
           },
           {
-            "$ref": "#/components/schemas/DepthAnythingImageGeometryRequest"
+            "$ref": "#/components/schemas/DepthAnything2ImageGeometryRequest"
+          },
+          {
+            "$ref": "#/components/schemas/DepthAnything3ImageGeometryRequest"
           },
           {
             "$ref": "#/components/schemas/Ben2ImageMatteRequest"

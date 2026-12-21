@@ -43,10 +43,14 @@ class GGen
     type cohere_asr2_audio_transcribe_params = { ?language: "ar" | "de" | "el" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt" | "vi" | "zh", ?numBeams: Integer, ?timestamps: bool, ?transcriptMode: "verbatim" | "clean" }
     type cohere_asr2_audio_transcribe_formats = { ?transcript: "json" }
     type cohere_asr2_audio_transcribe_components = { ?model: component }
-    type depth_anything_image_geometry_inputs = { images: Array[media] }
-    type depth_anything_image_geometry_params = { ?inputSize: Integer }
-    type depth_anything_image_geometry_formats = { ?raster: "f32" }
-    type depth_anything_image_geometry_components = { ?model: component }
+    type depth_anything2_image_geometry_inputs = { images: Array[media] }
+    type depth_anything2_image_geometry_params = { ?inputSize: Integer }
+    type depth_anything2_image_geometry_formats = { ?raster: "f32" }
+    type depth_anything2_image_geometry_components = { ?model: component }
+    type depth_anything3_image_geometry_inputs = { images: Array[media] }
+    type depth_anything3_image_geometry_params = { ?inputSize: Integer }
+    type depth_anything3_image_geometry_formats = { ?raster: "f32" }
+    type depth_anything3_image_geometry_components = { ?model: component }
     type fibo2_image_edit_inputs = { height: Integer, images: Array[media], ?negativePrompt: String, prompt: String, width: Integer }
     type fibo2_image_edit_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type fibo2_image_edit_formats = { ?image: "png" }
@@ -207,7 +211,8 @@ class GGen
               | "birefnet/image.matte" | :"birefnet/image.matte"
               | "bs_roformer/audio.separate" | :"bs_roformer/audio.separate"
               | "cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe"
-              | "depth_anything/image.geometry" | :"depth_anything/image.geometry"
+              | "depth_anything2/image.geometry" | :"depth_anything2/image.geometry"
+              | "depth_anything3/image.geometry" | :"depth_anything3/image.geometry"
               | "fibo2/image.edit" | :"fibo2/image.edit"
               | "fibo2/image.generate" | :"fibo2/image.generate"
               | "fish_drama3/audio.speech" | :"fish_drama3/audio.speech"
@@ -288,9 +293,20 @@ class GGen
       def fetch: (:transcript | "transcript") -> Transcript
     end
 
-    class DepthAnythingImageGeometry < Result
+    class DepthAnything2ImageGeometry < Result
       def []: (:disparity | "disparity") -> Raster
       def fetch: (:disparity | "disparity") -> Raster
+    end
+
+    class DepthAnything3ImageGeometry < Result
+      def []: (:confidence | "confidence") -> Raster
+            | (:depth | "depth") -> Raster
+            | (:intrinsics | "intrinsics") -> Intrinsics
+            | (:points | "points") -> Raster
+      def fetch: (:confidence | "confidence") -> Raster
+               | (:depth | "depth") -> Raster
+               | (:intrinsics | "intrinsics") -> Intrinsics
+               | (:points | "points") -> Raster
     end
 
     class Fibo2ImageEdit < Result
@@ -582,7 +598,8 @@ class GGen
              | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BirefnetImageMatte
              | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BsRoformerAudioSeparate
              | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::CohereAsr2AudioTranscribe
-             | ("depth_anything/image.geometry" | :"depth_anything/image.geometry" kind, inputs: (Kinds::depth_anything_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnythingImageGeometry
+             | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, inputs: (Kinds::depth_anything2_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything2_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything2_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything2ImageGeometry
+             | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything3ImageGeometry
              | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageEdit
              | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageGenerate
              | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FishDrama3AudioSpeech
@@ -649,7 +666,8 @@ class GGen
            | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BirefnetImageMatte]
            | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BsRoformerAudioSeparate]
            | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::CohereAsr2AudioTranscribe]
-           | ("depth_anything/image.geometry" | :"depth_anything/image.geometry" kind, inputs: (Kinds::depth_anything_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnythingImageGeometry]
+           | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, inputs: (Kinds::depth_anything2_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything2_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything2_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything2ImageGeometry]
+           | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything3ImageGeometry]
            | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageEdit]
            | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageGenerate]
            | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FishDrama3AudioSpeech]
@@ -716,7 +734,8 @@ class GGen
           | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
-          | ("depth_anything/image.geometry" | :"depth_anything/image.geometry" kind, ?components: (Kinds::depth_anything_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -764,7 +783,8 @@ class GGen
                  | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
-                 | ("depth_anything/image.geometry" | :"depth_anything/image.geometry" kind, ?components: (Kinds::depth_anything_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

@@ -11,7 +11,8 @@ class GGen
     "birefnet/image.matte" => ["images"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
-    "depth_anything/image.geometry" => ["images"].freeze,
+    "depth_anything2/image.geometry" => ["images"].freeze,
+    "depth_anything3/image.geometry" => ["images"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
     "fibo2/image.generate" => [].freeze,
     "fish_drama3/audio.speech" => ["previousTakes","references"].freeze,
@@ -61,7 +62,8 @@ class GGen
     class BirefnetImageMatte < Result; end
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
-    class DepthAnythingImageGeometry < Result; end
+    class DepthAnything2ImageGeometry < Result; end
+    class DepthAnything3ImageGeometry < Result; end
     class Fibo2ImageEdit < Result; end
     class Fibo2ImageGenerate < Result; end
     class FishDrama3AudioSpeech < Result; end
@@ -127,7 +129,8 @@ class GGen
     "birefnet/image.matte" => { default: Kinds::BirefnetImageMatte }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
-    "depth_anything/image.geometry" => { default: Kinds::DepthAnythingImageGeometry }.freeze,
+    "depth_anything2/image.geometry" => { default: Kinds::DepthAnything2ImageGeometry }.freeze,
+    "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,
     "fibo2/image.generate" => { default: Kinds::Fibo2ImageGenerate }.freeze,
     "fish_drama3/audio.speech" => { default: Kinds::FishDrama3AudioSpeech }.freeze,

@@ -187,6 +187,31 @@ fn formats_are_validated_at_submission() {
     worker.join().unwrap();
 }
 
+#[test]
+fn depth_anything3_confidence_has_one_channel_per_pixel() {
+    let dir = tempfile::tempdir().unwrap();
+    let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
+    let uploads = Uploads::new().unwrap();
+    let bytes = include_bytes!("models/media/reference.png").as_slice();
+    let id = format!("sha256:{:x}", Sha256::digest(bytes));
+    uploads.put(&id, "image/png", bytes).unwrap();
+    let request = json!({"kind": "depth_anything3/image.geometry", "params": {},
+        "inputs": {"images": [{"upload": id}]}});
+    jobs.submit_with_uploads("geometry", request, Some(&uploads))
+        .unwrap();
+    let job = finished(&jobs, "geometry");
+    let confidence = job["outputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["name"] == "confidence")
+        .unwrap();
+    assert_eq!(confidence["channels"], 1);
+    assert_eq!(output(&jobs, "geometry", "confidence").len(), 320 * 192 * 4);
+    jobs.stop();
+    worker.join().unwrap();
+}
+
 fn upload(uploads: &Uploads, bytes: &[u8]) -> String {
     let id = format!("sha256:{:x}", Sha256::digest(bytes));
     uploads.put(&id, "video/webm", bytes).unwrap();

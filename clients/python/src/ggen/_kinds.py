@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip/image.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything2/image.geometry", "depth_anything3/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image_2_1/image.edit", "qwen_image_2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip/image.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -147,7 +147,8 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "birefnet/image.matte": ("images",),
     "bs_roformer/audio.separate": ("audios",),
     "cohere_asr2/audio.transcribe": ("audios",),
-    "depth_anything/image.geometry": ("images",),
+    "depth_anything2/image.geometry": ("images",),
+    "depth_anything3/image.geometry": ("images",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
     "fish_drama3/audio.speech": ("previousTakes", "references",),
@@ -452,37 +453,82 @@ class CohereAsr2AudioTranscribeResult(Result):
         return cast(Transcript, self["transcript"])
 
 
-class DepthAnythingImageGeometryInputs(TypedDict):
-    """The inputs of "depth_anything/image.geometry"."""
+class DepthAnything2ImageGeometryInputs(TypedDict):
+    """The inputs of "depth_anything2/image.geometry"."""
 
     images: list[Media]
 
 
-class DepthAnythingImageGeometryParams(TypedDict, total=False):
-    """The params of "depth_anything/image.geometry"; an absent key takes the default."""
+class DepthAnything2ImageGeometryParams(TypedDict, total=False):
+    """The params of "depth_anything2/image.geometry"; an absent key takes the default."""
 
     inputSize: int
 
 
-class DepthAnythingImageGeometryComponents(TypedDict, total=False):
-    """The components of "depth_anything/image.geometry"; an absent key takes the default."""
+class DepthAnything2ImageGeometryComponents(TypedDict, total=False):
+    """The components of "depth_anything2/image.geometry"; an absent key takes the default."""
 
     model: Component
 
 
-class DepthAnythingImageGeometryModel(TypedDict):
-    """The kind "depth_anything/image.geometry", with the components that replace its defaults."""
+class DepthAnything2ImageGeometryModel(TypedDict):
+    """The kind "depth_anything2/image.geometry", with the components that replace its defaults."""
 
-    kind: Literal["depth_anything/image.geometry"]
-    components: NotRequired[DepthAnythingImageGeometryComponents]
+    kind: Literal["depth_anything2/image.geometry"]
+    components: NotRequired[DepthAnything2ImageGeometryComponents]
 
 
-class DepthAnythingImageGeometryResult(Result):
-    """The result of "depth_anything/image.geometry"."""
+class DepthAnything2ImageGeometryResult(Result):
+    """The result of "depth_anything2/image.geometry"."""
 
     @property
     def disparity(self) -> Raster:
         return cast(Raster, self["disparity"])
+
+
+class DepthAnything3ImageGeometryInputs(TypedDict):
+    """The inputs of "depth_anything3/image.geometry"."""
+
+    images: list[Media]
+
+
+class DepthAnything3ImageGeometryParams(TypedDict, total=False):
+    """The params of "depth_anything3/image.geometry"; an absent key takes the default."""
+
+    inputSize: int
+
+
+class DepthAnything3ImageGeometryComponents(TypedDict, total=False):
+    """The components of "depth_anything3/image.geometry"; an absent key takes the default."""
+
+    model: Component
+
+
+class DepthAnything3ImageGeometryModel(TypedDict):
+    """The kind "depth_anything3/image.geometry", with the components that replace its defaults."""
+
+    kind: Literal["depth_anything3/image.geometry"]
+    components: NotRequired[DepthAnything3ImageGeometryComponents]
+
+
+class DepthAnything3ImageGeometryResult(Result):
+    """The result of "depth_anything3/image.geometry"."""
+
+    @property
+    def confidence(self) -> Raster:
+        return cast(Raster, self["confidence"])
+
+    @property
+    def depth(self) -> Raster:
+        return cast(Raster, self["depth"])
+
+    @property
+    def intrinsics(self) -> Intrinsics:
+        return cast(Intrinsics, self["intrinsics"])
+
+    @property
+    def points(self) -> Raster:
+        return cast(Raster, self["points"])
 
 
 class Fibo2ImageEditInputs(TypedDict):
@@ -2103,7 +2149,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnythingImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MogeImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | SiglipImageEmbedModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything2ImageGeometryModel | DepthAnything3ImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MogeImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | SiglipImageEmbedModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2114,7 +2160,8 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "birefnet/image.matte": (BirefnetImageMatteResult, ()),
     "bs_roformer/audio.separate": (BsRoformerAudioSeparateResult, ()),
     "cohere_asr2/audio.transcribe": (CohereAsr2AudioTranscribeResult, ()),
-    "depth_anything/image.geometry": (DepthAnythingImageGeometryResult, ()),
+    "depth_anything2/image.geometry": (DepthAnything2ImageGeometryResult, ()),
+    "depth_anything3/image.geometry": (DepthAnything3ImageGeometryResult, ()),
     "fibo2/image.edit": (Fibo2ImageEditResult, ()),
     "fibo2/image.generate": (Fibo2ImageGenerateResult, ()),
     "fish_drama3/audio.speech": (FishDrama3AudioSpeechResult, ()),
@@ -2180,7 +2227,10 @@ class SyncKinds:
     def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
 
     @overload
-    def generate(self, kind: Literal["depth_anything/image.geometry"], *, inputs: DepthAnythingImageGeometryInputs, params: DepthAnythingImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnythingImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnythingImageGeometryResult: ...
+    def generate(self, kind: Literal["depth_anything2/image.geometry"], *, inputs: DepthAnything2ImageGeometryInputs, params: DepthAnything2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything2ImageGeometryResult: ...
+
+    @overload
+    def generate(self, kind: Literal["depth_anything3/image.geometry"], *, inputs: DepthAnything3ImageGeometryInputs, params: DepthAnything3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything3ImageGeometryResult: ...
 
     @overload
     def generate(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Fibo2ImageEditResult: ...
@@ -2385,7 +2435,10 @@ class SyncKinds:
     def submit(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[CohereAsr2AudioTranscribeResult]: ...
 
     @overload
-    def submit(self, kind: Literal["depth_anything/image.geometry"], *, inputs: DepthAnythingImageGeometryInputs, params: DepthAnythingImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnythingImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[DepthAnythingImageGeometryResult]: ...
+    def submit(self, kind: Literal["depth_anything2/image.geometry"], *, inputs: DepthAnything2ImageGeometryInputs, params: DepthAnything2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[DepthAnything2ImageGeometryResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["depth_anything3/image.geometry"], *, inputs: DepthAnything3ImageGeometryInputs, params: DepthAnything3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[DepthAnything3ImageGeometryResult]: ...
 
     @overload
     def submit(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Fibo2ImageEditResult]: ...
@@ -2587,7 +2640,10 @@ class SyncKinds:
     def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    def fetch(self, kind: Literal["depth_anything/image.geometry"], *, components: DepthAnythingImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    def fetch(self, kind: Literal["depth_anything2/image.geometry"], *, components: DepthAnything2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["depth_anything3/image.geometry"], *, components: DepthAnything3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2731,7 +2787,10 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
-    def submit_fetch(self, kind: Literal["depth_anything/image.geometry"], *, components: DepthAnythingImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+    def submit_fetch(self, kind: Literal["depth_anything2/image.geometry"], *, components: DepthAnything2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["depth_anything3/image.geometry"], *, components: DepthAnything3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2905,11 +2964,16 @@ __all__ = [
     "CohereAsr2AudioTranscribeResult",
     "Component",
     "ComponentWithLoras",
-    "DepthAnythingImageGeometryComponents",
-    "DepthAnythingImageGeometryInputs",
-    "DepthAnythingImageGeometryModel",
-    "DepthAnythingImageGeometryParams",
-    "DepthAnythingImageGeometryResult",
+    "DepthAnything2ImageGeometryComponents",
+    "DepthAnything2ImageGeometryInputs",
+    "DepthAnything2ImageGeometryModel",
+    "DepthAnything2ImageGeometryParams",
+    "DepthAnything2ImageGeometryResult",
+    "DepthAnything3ImageGeometryComponents",
+    "DepthAnything3ImageGeometryInputs",
+    "DepthAnything3ImageGeometryModel",
+    "DepthAnything3ImageGeometryParams",
+    "DepthAnything3ImageGeometryResult",
     "EmbeddingFormats",
     "ErrorCode",
     "Fibo2ImageEditComponents",
@@ -3162,7 +3226,10 @@ class AsyncKinds:
     async def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
 
     @overload
-    async def generate(self, kind: Literal["depth_anything/image.geometry"], *, inputs: DepthAnythingImageGeometryInputs, params: DepthAnythingImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnythingImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnythingImageGeometryResult: ...
+    async def generate(self, kind: Literal["depth_anything2/image.geometry"], *, inputs: DepthAnything2ImageGeometryInputs, params: DepthAnything2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything2ImageGeometryResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["depth_anything3/image.geometry"], *, inputs: DepthAnything3ImageGeometryInputs, params: DepthAnything3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything3ImageGeometryResult: ...
 
     @overload
     async def generate(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Fibo2ImageEditResult: ...
@@ -3365,7 +3432,10 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    async def fetch(self, kind: Literal["depth_anything/image.geometry"], *, components: DepthAnythingImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    async def fetch(self, kind: Literal["depth_anything2/image.geometry"], *, components: DepthAnything2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["depth_anything3/image.geometry"], *, components: DepthAnything3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

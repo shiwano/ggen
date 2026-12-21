@@ -5,15 +5,15 @@ package io.github.shiwano.ggen;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A request of {@code depth_anything/image.geometry}. */
-public final class DepthAnythingImageGeometry
-    extends GGenRequest<DepthAnythingImageGeometry.Result> {
+/** A request of {@code depth_anything3/image.geometry}. */
+public final class DepthAnything3ImageGeometry
+    extends GGenRequest<DepthAnything3ImageGeometry.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public DepthAnythingImageGeometry() {}
+  public DepthAnything3ImageGeometry() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -21,7 +21,7 @@ public final class DepthAnythingImageGeometry
   }
 
   /** Sets the inputs. */
-  public DepthAnythingImageGeometry inputs(Inputs inputs) {
+  public DepthAnything3ImageGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -32,7 +32,7 @@ public final class DepthAnythingImageGeometry
   }
 
   /** Sets the params. */
-  public DepthAnythingImageGeometry params(Params params) {
+  public DepthAnything3ImageGeometry params(Params params) {
     this.params = params;
     return this;
   }
@@ -43,24 +43,27 @@ public final class DepthAnythingImageGeometry
   }
 
   /** Sets the components that replace the defaults. */
-  public DepthAnythingImageGeometry components(Components components) {
+  public DepthAnything3ImageGeometry components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("depth_anything/image.geometry", Json.MAPPER.valueToTree(this));
+    return withKind("depth_anything3/image.geometry", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
-        result.take(GGenRaster.class, "disparity"),
-        Json.convert(result.request(), DepthAnythingImageGeometry.class));
+        result.take(GGenRaster.class, "confidence"),
+        result.take(GGenRaster.class, "depth"),
+        result.take(GGenIntrinsics.class, "intrinsics"),
+        result.take(GGenRaster.class, "points"),
+        Json.convert(result.request(), DepthAnything3ImageGeometry.class));
   }
 
-  /** The inputs of {@code depth_anything/image.geometry}. */
+  /** The inputs of {@code depth_anything3/image.geometry}. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -91,7 +94,7 @@ public final class DepthAnythingImageGeometry
     }
   }
 
-  /** The params of {@code depth_anything/image.geometry}; null takes the default. */
+  /** The params of {@code depth_anything3/image.geometry}; null takes the default. */
   public static final class Params {
     private Integer inputSize;
 
@@ -110,7 +113,7 @@ public final class DepthAnythingImageGeometry
     }
   }
 
-  /** The components of {@code depth_anything/image.geometry}; null takes the default. */
+  /** The components of {@code depth_anything3/image.geometry}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -129,23 +132,49 @@ public final class DepthAnythingImageGeometry
     }
   }
 
-  /** The result of {@code depth_anything/image.geometry}. */
+  /** The result of {@code depth_anything3/image.geometry}. */
   public static final class Result {
-    private final GGenRaster disparity;
-    private final DepthAnythingImageGeometry request;
+    private final GGenRaster confidence;
+    private final GGenRaster depth;
+    private final GGenIntrinsics intrinsics;
+    private final GGenRaster points;
+    private final DepthAnything3ImageGeometry request;
 
-    Result(GGenRaster disparity, DepthAnythingImageGeometry request) {
-      this.disparity = disparity;
+    Result(
+        GGenRaster confidence,
+        GGenRaster depth,
+        GGenIntrinsics intrinsics,
+        GGenRaster points,
+        DepthAnything3ImageGeometry request) {
+      this.confidence = confidence;
+      this.depth = depth;
+      this.intrinsics = intrinsics;
+      this.points = points;
       this.request = request;
     }
 
-    /** The output {@code disparity}. */
-    public GGenRaster disparity() {
-      return disparity;
+    /** The output {@code confidence}. */
+    public GGenRaster confidence() {
+      return confidence;
+    }
+
+    /** The output {@code depth}. */
+    public GGenRaster depth() {
+      return depth;
+    }
+
+    /** The output {@code intrinsics}. */
+    public GGenIntrinsics intrinsics() {
+      return intrinsics;
+    }
+
+    /** The output {@code points}. */
+    public GGenRaster points() {
+      return points;
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public DepthAnythingImageGeometry request() {
+    public DepthAnything3ImageGeometry request() {
       return request;
     }
   }

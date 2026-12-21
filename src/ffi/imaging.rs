@@ -111,9 +111,13 @@ const TASKS: [(&str, &CStr); 6] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 8] = [
+const ARCHITECTURES: [(&str, &[&str]); 9] = [
     ("moge", &["moge-2-vitl-normal", "moge-3-vitl"]),
-    ("depth_anything", &["depth-anything-v2-vits"]),
+    ("depth_anything2", &["depth-anything-v2-vits"]),
+    (
+        "depth_anything3",
+        &["depth-anything-3-small", "depth-anything-3-base"],
+    ),
     ("ben2", &["ben2-base"]),
     ("birefnet", &["birefnet", "birefnet-lite"]),
     ("sam", &["sam-vit-base"]),

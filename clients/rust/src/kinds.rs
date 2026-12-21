@@ -242,7 +242,8 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "birefnet/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
-        "depth_anything/image.geometry" => &["images"],
+        "depth_anything2/image.geometry" => &["images"],
+        "depth_anything3/image.geometry" => &["images"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
         "flux3/image.edit" => &["images"],
@@ -719,59 +720,123 @@ impl Request for CohereAsr2AudioTranscribe {
     }
 }
 
-/// A request of `depth_anything/image.geometry`.
+/// A request of `depth_anything2/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageGeometry {
-    pub inputs: DepthAnythingImageGeometryInputs,
+pub struct DepthAnything2ImageGeometry {
+    pub inputs: DepthAnything2ImageGeometryInputs,
     #[serde(default)]
-    pub params: DepthAnythingImageGeometryParams,
+    pub params: DepthAnything2ImageGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: DepthAnythingImageGeometryComponents,
+    pub components: DepthAnything2ImageGeometryComponents,
 }
 
-/// The inputs of `depth_anything/image.geometry`.
+/// The inputs of `depth_anything2/image.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageGeometryInputs {
+pub struct DepthAnything2ImageGeometryInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
 
-/// The params of `depth_anything/image.geometry`; `None` takes the default.
+/// The params of `depth_anything2/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageGeometryParams {
+pub struct DepthAnything2ImageGeometryParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
 }
 
-/// The components of `depth_anything/image.geometry`; `None` takes the default.
+/// The components of `depth_anything2/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnythingImageGeometryComponents {
+pub struct DepthAnything2ImageGeometryComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `depth_anything/image.geometry`.
+/// The result of `depth_anything2/image.geometry`.
 #[derive(Clone, Debug)]
-pub struct DepthAnythingImageGeometryResult {
+pub struct DepthAnything2ImageGeometryResult {
     pub disparity: Raster,
     /// The request as run, with defaults and the seed filled in.
-    pub request: DepthAnythingImageGeometry,
+    pub request: DepthAnything2ImageGeometry,
 }
 
-impl sealed::Sealed for DepthAnythingImageGeometry {}
+impl sealed::Sealed for DepthAnything2ImageGeometry {}
 
-impl Request for DepthAnythingImageGeometry {
-    type Result = DepthAnythingImageGeometryResult;
+impl Request for DepthAnything2ImageGeometry {
+    type Result = DepthAnything2ImageGeometryResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("depth_anything/image.geometry", self)
+        encode("depth_anything2/image.geometry", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<DepthAnythingImageGeometryResult> {
-        Ok(DepthAnythingImageGeometryResult {
+    fn decode(mut result: RawResult) -> Result<DepthAnything2ImageGeometryResult> {
+        Ok(DepthAnything2ImageGeometryResult {
             disparity: take(&mut result.outputs, "disparity")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `depth_anything3/image.geometry`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3ImageGeometry {
+    pub inputs: DepthAnything3ImageGeometryInputs,
+    #[serde(default)]
+    pub params: DepthAnything3ImageGeometryParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: RasterFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: DepthAnything3ImageGeometryComponents,
+}
+
+/// The inputs of `depth_anything3/image.geometry`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3ImageGeometryInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `depth_anything3/image.geometry`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3ImageGeometryParams {
+    #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
+    pub input_size: Option<u32>,
+}
+
+/// The components of `depth_anything3/image.geometry`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3ImageGeometryComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `depth_anything3/image.geometry`.
+#[derive(Clone, Debug)]
+pub struct DepthAnything3ImageGeometryResult {
+    pub confidence: Raster,
+    pub depth: Raster,
+    pub intrinsics: Intrinsics,
+    pub points: Raster,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: DepthAnything3ImageGeometry,
+}
+
+impl sealed::Sealed for DepthAnything3ImageGeometry {}
+
+impl Request for DepthAnything3ImageGeometry {
+    type Result = DepthAnything3ImageGeometryResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("depth_anything3/image.geometry", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<DepthAnything3ImageGeometryResult> {
+        Ok(DepthAnything3ImageGeometryResult {
+            confidence: take(&mut result.outputs, "confidence")?,
+            depth: take(&mut result.outputs, "depth")?,
+            intrinsics: take(&mut result.outputs, "intrinsics")?,
+            points: take(&mut result.outputs, "points")?,
             request: decode_request(result.request)?,
         })
     }

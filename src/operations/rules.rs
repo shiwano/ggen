@@ -61,9 +61,10 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 8] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 9] = [
     "moge",
-    "depth_anything",
+    "depth_anything2",
+    "depth_anything3",
     "ben2",
     "birefnet",
     "sam",
@@ -113,6 +114,17 @@ pub(crate) fn check_images(
         ));
     }
     let params = &request["params"];
+    if family == "depth_anything3" {
+        let scale = params["inputSize"].as_f64().unwrap() / f64::from(width.max(height));
+        let short = (f64::from(width.min(height)) * scale).round_ties_even();
+        if short < 7.0 {
+            return Err(error(
+                Code::InputInvalid,
+                "params.inputSize",
+                "must resize the shorter edge to at least 7 pixels",
+            ));
+        }
+    }
     for (i, point) in params["points"]
         .as_array()
         .into_iter()
@@ -599,6 +611,19 @@ fn webm_output_limit_uses_the_relay_vsr_scale() {
     assert!(check_output_size("relay_vsr", &request(2), None, size).is_ok());
     let error = check_output_size("relay_vsr", &request(4), None, size).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("params.scale"));
+}
+
+#[test]
+fn depth_anything3_needs_at_least_one_patch_on_the_short_side() {
+    let request = serde_json::json!({"params": {"inputSize": 14}});
+    for (w, h) in [(300, 100), (13, 28), (28, 13)] {
+        let image = [("inputs.images[0]".to_owned(), (w, h))];
+        let error = check_images("depth_anything3", &request, &image).unwrap_err();
+        assert_eq!(error.field.as_deref(), Some("params.inputSize"));
+        assert!(check_images("depth_anything2", &request, &image).is_ok());
+    }
+    let image = [("inputs.images[0]".to_owned(), (28, 14))];
+    assert!(check_images("depth_anything3", &request, &image).is_ok());
 }
 
 #[test]

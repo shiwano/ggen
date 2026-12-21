@@ -474,7 +474,8 @@ internal static class MediaInputs
         "birefnet/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
-        "depth_anything/image.geometry" => ["images"],
+        "depth_anything2/image.geometry" => ["images"],
+        "depth_anything3/image.geometry" => ["images"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
@@ -1507,21 +1508,21 @@ public sealed class CohereAsr2AudioTranscribeResult
     public CohereAsr2AudioTranscribe Request { get; }
 }
 
-/// <summary>A request of <c>depth_anything/image.geometry</c>.</summary>
-public sealed class DepthAnythingImageGeometry : GGenRequest<DepthAnythingImageGeometryResult>
+/// <summary>A request of <c>depth_anything2/image.geometry</c>.</summary>
+public sealed class DepthAnything2ImageGeometry : GGenRequest<DepthAnything2ImageGeometryResult>
 {
-    public DepthAnythingImageGeometryInputs Inputs { get; set; } = new();
+    public DepthAnything2ImageGeometryInputs Inputs { get; set; } = new();
 
-    public DepthAnythingImageGeometryParams Params { get; set; } = new();
+    public DepthAnything2ImageGeometryParams Params { get; set; } = new();
 
     public GGenRasterFormats Formats { get; set; } = new();
 
-    public DepthAnythingImageGeometryComponents Components { get; set; } = new();
+    public DepthAnything2ImageGeometryComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "depth_anything/image.geometry");
+        w.WriteString("kind", "depth_anything2/image.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -1539,21 +1540,21 @@ public sealed class DepthAnythingImageGeometry : GGenRequest<DepthAnythingImageG
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageGeometry Read(JsonElement e) => new()
+    internal static DepthAnything2ImageGeometry Read(JsonElement e) => new()
     {
-        Inputs = DepthAnythingImageGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = DepthAnythingImageGeometryParams.Read(Json.Get(e, "params")),
+        Inputs = DepthAnything2ImageGeometryInputs.Read(Json.Get(e, "inputs")),
+        Params = DepthAnything2ImageGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
-        Components = DepthAnythingImageGeometryComponents.Read(Json.Get(e, "components")),
+        Components = DepthAnything2ImageGeometryComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override DepthAnythingImageGeometryResult Decode(GGenRawResult result) => new(
+    internal override DepthAnything2ImageGeometryResult Decode(GGenRawResult result) => new(
         result.Take<GGenRaster>("disparity"),
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>depth_anything/image.geometry</c>.</summary>
-public sealed class DepthAnythingImageGeometryInputs
+/// <summary>The inputs of <c>depth_anything2/image.geometry</c>.</summary>
+public sealed class DepthAnything2ImageGeometryInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
@@ -1564,14 +1565,14 @@ public sealed class DepthAnythingImageGeometryInputs
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageGeometryInputs Read(JsonElement e) => new()
+    internal static DepthAnything2ImageGeometryInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
     };
 }
 
-/// <summary>The params of <c>depth_anything/image.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnythingImageGeometryParams
+/// <summary>The params of <c>depth_anything2/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything2ImageGeometryParams
 {
     public int? InputSize { get; set; }
 
@@ -1585,14 +1586,14 @@ public sealed class DepthAnythingImageGeometryParams
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageGeometryParams Read(JsonElement e) => new()
+    internal static DepthAnything2ImageGeometryParams Read(JsonElement e) => new()
     {
         InputSize = Json.OptInt(e, "inputSize"),
     };
 }
 
-/// <summary>The components of <c>depth_anything/image.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnythingImageGeometryComponents
+/// <summary>The components of <c>depth_anything2/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything2ImageGeometryComponents
 {
     public GGenComponent? Model { get; set; }
 
@@ -1609,16 +1610,16 @@ public sealed class DepthAnythingImageGeometryComponents
         w.WriteEndObject();
     }
 
-    internal static DepthAnythingImageGeometryComponents Read(JsonElement e) => new()
+    internal static DepthAnything2ImageGeometryComponents Read(JsonElement e) => new()
     {
         Model = Json.Object(e, "model", GGenComponent.Read),
     };
 }
 
-/// <summary>The result of <c>depth_anything/image.geometry</c>.</summary>
-public sealed class DepthAnythingImageGeometryResult
+/// <summary>The result of <c>depth_anything2/image.geometry</c>.</summary>
+public sealed class DepthAnything2ImageGeometryResult
 {
-    internal DepthAnythingImageGeometryResult(GGenRaster disparity, DepthAnythingImageGeometry request)
+    internal DepthAnything2ImageGeometryResult(GGenRaster disparity, DepthAnything2ImageGeometry request)
     {
         Disparity = disparity;
         Request = request;
@@ -1627,7 +1628,142 @@ public sealed class DepthAnythingImageGeometryResult
     public GGenRaster Disparity { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public DepthAnythingImageGeometry Request { get; }
+    public DepthAnything2ImageGeometry Request { get; }
+}
+
+/// <summary>A request of <c>depth_anything3/image.geometry</c>.</summary>
+public sealed class DepthAnything3ImageGeometry : GGenRequest<DepthAnything3ImageGeometryResult>
+{
+    public DepthAnything3ImageGeometryInputs Inputs { get; set; } = new();
+
+    public DepthAnything3ImageGeometryParams Params { get; set; } = new();
+
+    public GGenRasterFormats Formats { get; set; } = new();
+
+    public DepthAnything3ImageGeometryComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "depth_anything3/image.geometry");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3ImageGeometry Read(JsonElement e) => new()
+    {
+        Inputs = DepthAnything3ImageGeometryInputs.Read(Json.Get(e, "inputs")),
+        Params = DepthAnything3ImageGeometryParams.Read(Json.Get(e, "params")),
+        Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
+        Components = DepthAnything3ImageGeometryComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override DepthAnything3ImageGeometryResult Decode(GGenRawResult result) => new(
+        result.Take<GGenRaster>("confidence"),
+        result.Take<GGenRaster>("depth"),
+        result.Take<GGenIntrinsics>("intrinsics"),
+        result.Take<GGenRaster>("points"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>depth_anything3/image.geometry</c>.</summary>
+public sealed class DepthAnything3ImageGeometryInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3ImageGeometryInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>depth_anything3/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything3ImageGeometryParams
+{
+    public int? InputSize { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (InputSize != null)
+        {
+            w.WriteNumber("inputSize", InputSize.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3ImageGeometryParams Read(JsonElement e) => new()
+    {
+        InputSize = Json.OptInt(e, "inputSize"),
+    };
+}
+
+/// <summary>The components of <c>depth_anything3/image.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything3ImageGeometryComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3ImageGeometryComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>depth_anything3/image.geometry</c>.</summary>
+public sealed class DepthAnything3ImageGeometryResult
+{
+    internal DepthAnything3ImageGeometryResult(GGenRaster confidence, GGenRaster depth, GGenIntrinsics intrinsics, GGenRaster points, DepthAnything3ImageGeometry request)
+    {
+        Confidence = confidence;
+        Depth = depth;
+        Intrinsics = intrinsics;
+        Points = points;
+        Request = request;
+    }
+
+    public GGenRaster Confidence { get; }
+
+    public GGenRaster Depth { get; }
+
+    public GGenIntrinsics Intrinsics { get; }
+
+    public GGenRaster Points { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public DepthAnything3ImageGeometry Request { get; }
 }
 
 /// <summary>A request of <c>fibo2/image.edit</c>.</summary>

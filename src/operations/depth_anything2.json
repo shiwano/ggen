@@ -1,5 +1,5 @@
 {
-  "family": "depth_anything",
+  "family": "depth_anything2",
   "operation": "image.geometry",
   "homepage": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small",
   "components": {
