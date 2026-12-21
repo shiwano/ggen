@@ -583,7 +583,7 @@ dependencies = [
 
 [[package]]
 name = "ggen"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "aotuv_lancer_vorbis_sys",
  "bindgen",

@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 1,
-  "VersionName": "0.6.0",
+  "VersionName": "0.7.0",
   "FriendlyName": "ggen",
   "Description": "Run image, video, and audio models on the local GPU with a ggen child process, with outputs as UTexture2D and USoundWave",
   "Category": "AI",
