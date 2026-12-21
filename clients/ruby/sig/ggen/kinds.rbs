@@ -43,10 +43,6 @@ class GGen
     type cohere_asr2_audio_transcribe_params = { ?language: "ar" | "de" | "el" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt" | "vi" | "zh", ?numBeams: Integer, ?timestamps: bool, ?transcriptMode: "verbatim" | "clean" }
     type cohere_asr2_audio_transcribe_formats = { ?transcript: "json" }
     type cohere_asr2_audio_transcribe_components = { ?model: component }
-    type depth_anything2_image_geometry_inputs = { images: Array[media] }
-    type depth_anything2_image_geometry_params = { ?inputSize: Integer }
-    type depth_anything2_image_geometry_formats = { ?raster: "f32" }
-    type depth_anything2_image_geometry_components = { ?model: component }
     type depth_anything3_image_geometry_inputs = { images: Array[media] }
     type depth_anything3_image_geometry_params = { ?inputSize: Integer }
     type depth_anything3_image_geometry_formats = { ?raster: "f32" }
@@ -171,10 +167,14 @@ class GGen
     type sidon_audio_enhance_params = { }
     type sidon_audio_enhance_formats = { ?audio: "wav" | "ogg" }
     type sidon_audio_enhance_components = { ?model: component }
-    type siglip_image_embed_inputs = { images: Array[media] }
-    type siglip_image_embed_params = { }
-    type siglip_image_embed_formats = { ?embedding: "json" }
-    type siglip_image_embed_components = { ?model: component }
+    type siglip2_image_embed_inputs = { images: Array[media] }
+    type siglip2_image_embed_params = { }
+    type siglip2_image_embed_formats = { ?embedding: "json" }
+    type siglip2_image_embed_components = { ?model: component }
+    type siglip2_text_embed_inputs = { prompt: String }
+    type siglip2_text_embed_params = { }
+    type siglip2_text_embed_formats = { ?embedding: "json" }
+    type siglip2_text_embed_components = { ?model: component }
     type stable_audio_audio_generate_inputs = { ?negativePrompt: String, prompt: String }
     type stable_audio_audio_generate_params = { ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?seed: Integer, ?steps: Integer }
     type stable_audio_audio_generate_formats = { ?audio: "wav" | "ogg" }
@@ -211,7 +211,6 @@ class GGen
               | "birefnet/image.matte" | :"birefnet/image.matte"
               | "bs_roformer/audio.separate" | :"bs_roformer/audio.separate"
               | "cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe"
-              | "depth_anything2/image.geometry" | :"depth_anything2/image.geometry"
               | "depth_anything3/image.geometry" | :"depth_anything3/image.geometry"
               | "fibo2/image.edit" | :"fibo2/image.edit"
               | "fibo2/image.generate" | :"fibo2/image.generate"
@@ -243,7 +242,8 @@ class GGen
               | "sam/image.segment" | :"sam/image.segment"
               | "seedvr2/video.upscale" | :"seedvr2/video.upscale"
               | "sidon/audio.enhance" | :"sidon/audio.enhance"
-              | "siglip/image.embed" | :"siglip/image.embed"
+              | "siglip2/image.embed" | :"siglip2/image.embed"
+              | "siglip2/text.embed" | :"siglip2/text.embed"
               | "stable_audio/audio.generate" | :"stable_audio/audio.generate"
               | "voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance"
               | "voxcpm2/audio.speech" | :"voxcpm2/audio.speech"
@@ -291,11 +291,6 @@ class GGen
     class CohereAsr2AudioTranscribe < Result
       def []: (:transcript | "transcript") -> Transcript
       def fetch: (:transcript | "transcript") -> Transcript
-    end
-
-    class DepthAnything2ImageGeometry < Result
-      def []: (:disparity | "disparity") -> Raster
-      def fetch: (:disparity | "disparity") -> Raster
     end
 
     class DepthAnything3ImageGeometry < Result
@@ -548,7 +543,12 @@ class GGen
       def fetch: (:audio | "audio") -> Audio
     end
 
-    class SiglipImageEmbed < Result
+    class Siglip2ImageEmbed < Result
+      def []: (:embedding | "embedding") -> Embedding
+      def fetch: (:embedding | "embedding") -> Embedding
+    end
+
+    class Siglip2TextEmbed < Result
       def []: (:embedding | "embedding") -> Embedding
       def fetch: (:embedding | "embedding") -> Embedding
     end
@@ -598,7 +598,6 @@ class GGen
              | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BirefnetImageMatte
              | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BsRoformerAudioSeparate
              | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::CohereAsr2AudioTranscribe
-             | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, inputs: (Kinds::depth_anything2_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything2_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything2_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything2ImageGeometry
              | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything3ImageGeometry
              | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageEdit
              | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageGenerate
@@ -650,7 +649,8 @@ class GGen
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscaleAudio
              | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::seedvr2_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::Seedvr2VideoUpscale | Kinds::Seedvr2VideoUpscaleFrames | Kinds::Seedvr2VideoUpscaleFrame | Kinds::Seedvr2VideoUpscaleAudio)
              | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, inputs: (Kinds::sidon_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::sidon_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::sidon_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SidonAudioEnhance
-             | ("siglip/image.embed" | :"siglip/image.embed" kind, inputs: (Kinds::siglip_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SiglipImageEmbed
+             | ("siglip2/image.embed" | :"siglip2/image.embed" kind, inputs: (Kinds::siglip2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Siglip2ImageEmbed
+             | ("siglip2/text.embed" | :"siglip2/text.embed" kind, inputs: (Kinds::siglip2_text_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_text_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_text_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Siglip2TextEmbed
              | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::StableAudioAudioGenerate
              | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VoiceIsolatorAudioEnhance
              | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Voxcpm2AudioSpeech
@@ -666,7 +666,6 @@ class GGen
            | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BirefnetImageMatte]
            | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::bs_roformer_audio_separate_params | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BsRoformerAudioSeparate]
            | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::CohereAsr2AudioTranscribe]
-           | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, inputs: (Kinds::depth_anything2_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything2_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything2_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything2ImageGeometry]
            | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything3ImageGeometry]
            | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageEdit]
            | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageGenerate]
@@ -718,7 +717,8 @@ class GGen
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscaleAudio]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::seedvr2_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::Seedvr2VideoUpscale | Kinds::Seedvr2VideoUpscaleFrames | Kinds::Seedvr2VideoUpscaleFrame | Kinds::Seedvr2VideoUpscaleAudio)]
            | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, inputs: (Kinds::sidon_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::sidon_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::sidon_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SidonAudioEnhance]
-           | ("siglip/image.embed" | :"siglip/image.embed" kind, inputs: (Kinds::siglip_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SiglipImageEmbed]
+           | ("siglip2/image.embed" | :"siglip2/image.embed" kind, inputs: (Kinds::siglip2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Siglip2ImageEmbed]
+           | ("siglip2/text.embed" | :"siglip2/text.embed" kind, inputs: (Kinds::siglip2_text_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_text_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_text_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Siglip2TextEmbed]
            | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::StableAudioAudioGenerate]
            | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VoiceIsolatorAudioEnhance]
            | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Voxcpm2AudioSpeech]
@@ -734,7 +734,6 @@ class GGen
           | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
-          | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -766,7 +765,8 @@ class GGen
           | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
-          | ("siglip/image.embed" | :"siglip/image.embed" kind, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("siglip2/image.embed" | :"siglip2/image.embed" kind, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("siglip2/text.embed" | :"siglip2/text.embed" kind, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -783,7 +783,6 @@ class GGen
                  | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
-                 | ("depth_anything2/image.geometry" | :"depth_anything2/image.geometry" kind, ?components: (Kinds::depth_anything2_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
@@ -815,7 +814,8 @@ class GGen
                  | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
-                 | ("siglip/image.embed" | :"siglip/image.embed" kind, ?components: (Kinds::siglip_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("siglip2/image.embed" | :"siglip2/image.embed" kind, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("siglip2/text.embed" | :"siglip2/text.embed" kind, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

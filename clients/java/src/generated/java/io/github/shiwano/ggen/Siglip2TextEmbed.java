@@ -2,17 +2,14 @@
 
 package io.github.shiwano.ggen;
 
-import java.util.List;
-import java.util.stream.Stream;
-
-/** A request of {@code siglip/image.embed}. */
-public final class SiglipImageEmbed extends GGenRequest<SiglipImageEmbed.Result> {
+/** A request of {@code siglip2/text.embed}. */
+public final class Siglip2TextEmbed extends GGenRequest<Siglip2TextEmbed.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public SiglipImageEmbed() {}
+  public Siglip2TextEmbed() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -20,7 +17,7 @@ public final class SiglipImageEmbed extends GGenRequest<SiglipImageEmbed.Result>
   }
 
   /** Sets the inputs. */
-  public SiglipImageEmbed inputs(Inputs inputs) {
+  public Siglip2TextEmbed inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -31,7 +28,7 @@ public final class SiglipImageEmbed extends GGenRequest<SiglipImageEmbed.Result>
   }
 
   /** Sets the params. */
-  public SiglipImageEmbed params(Params params) {
+  public Siglip2TextEmbed params(Params params) {
     this.params = params;
     return this;
   }
@@ -42,62 +39,50 @@ public final class SiglipImageEmbed extends GGenRequest<SiglipImageEmbed.Result>
   }
 
   /** Sets the components that replace the defaults. */
-  public SiglipImageEmbed components(Components components) {
+  public Siglip2TextEmbed components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("siglip/image.embed", Json.MAPPER.valueToTree(this));
+    return withKind("siglip2/text.embed", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
         result.take(GGenEmbedding.class, "embedding"),
-        Json.convert(result.request(), SiglipImageEmbed.class));
+        Json.convert(result.request(), Siglip2TextEmbed.class));
   }
 
-  /** The inputs of {@code siglip/image.embed}. */
+  /** The inputs of {@code siglip2/text.embed}. */
   public static final class Inputs {
-    private List<GGenMedia> images;
+    private String prompt;
 
     /** No values. */
     public Inputs() {}
 
-    /** The value of {@code images}, or null. */
-    public List<GGenMedia> images() {
-      return images;
+    /** The value of {@code prompt}, or null. */
+    public String prompt() {
+      return prompt;
     }
 
-    /** Sets {@code images}. */
-    public Inputs images(List<GGenMedia> images) {
-      this.images = images;
-      return this;
-    }
-
-    /** Sets {@code images}. */
-    public Inputs images(GGenMedia... images) {
-      this.images = List.of(images);
-      return this;
-    }
-
-    /** Sets {@code images} to the files at {@code paths}. */
-    public Inputs images(String... paths) {
-      this.images = Stream.of(paths).map(GGenInputs::media).toList();
+    /** Sets {@code prompt}. */
+    public Inputs prompt(String prompt) {
+      this.prompt = prompt;
       return this;
     }
   }
 
-  /** The params of {@code siglip/image.embed}; null takes the default. */
+  /** The params of {@code siglip2/text.embed}; null takes the default. */
   public static final class Params {
 
     /** No values. */
     public Params() {}
   }
 
-  /** The components of {@code siglip/image.embed}; null takes the default. */
+  /** The components of {@code siglip2/text.embed}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -116,12 +101,12 @@ public final class SiglipImageEmbed extends GGenRequest<SiglipImageEmbed.Result>
     }
   }
 
-  /** The result of {@code siglip/image.embed}. */
+  /** The result of {@code siglip2/text.embed}. */
   public static final class Result {
     private final GGenEmbedding embedding;
-    private final SiglipImageEmbed request;
+    private final Siglip2TextEmbed request;
 
-    Result(GGenEmbedding embedding, SiglipImageEmbed request) {
+    Result(GGenEmbedding embedding, Siglip2TextEmbed request) {
       this.embedding = embedding;
       this.request = request;
     }
@@ -132,7 +117,7 @@ public final class SiglipImageEmbed extends GGenRequest<SiglipImageEmbed.Result>
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public SiglipImageEmbed request() {
+    public Siglip2TextEmbed request() {
       return request;
     }
   }

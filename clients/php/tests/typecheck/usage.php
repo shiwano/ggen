@@ -36,7 +36,7 @@ final class Usage
         echo \count($beats->downbeats), $beats->beats[0] ?? 0.0;
         $estimate = $ggen->generate('moge/image.geometry', inputs: ['images' => ['room.png']]);
         echo $estimate['depth']->channels, $estimate['depth']->byteOrder, $estimate['intrinsics']->read()->matrix[0][0] ?? 0.0;
-        $vector = $ggen->generate('siglip/image.embed', inputs: ['images' => ['room.png']])['embedding']->read()->vector;
+        $vector = $ggen->generate('siglip2/image.embed', inputs: ['images' => ['room.png']])['embedding']->read()->vector;
         echo \count($vector);
         $mask = $ggen->generate('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],

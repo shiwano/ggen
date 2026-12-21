@@ -11,7 +11,6 @@ class GGen
     "birefnet/image.matte" => ["images"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
-    "depth_anything2/image.geometry" => ["images"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
     "fibo2/image.generate" => [].freeze,
@@ -43,7 +42,8 @@ class GGen
     "sam/image.segment" => ["images"].freeze,
     "seedvr2/video.upscale" => ["videos"].freeze,
     "sidon/audio.enhance" => ["audios"].freeze,
-    "siglip/image.embed" => ["images"].freeze,
+    "siglip2/image.embed" => ["images"].freeze,
+    "siglip2/text.embed" => [].freeze,
     "stable_audio/audio.generate" => [].freeze,
     "voice_isolator/audio.enhance" => ["audios"].freeze,
     "voxcpm2/audio.speech" => ["audios"].freeze,
@@ -62,7 +62,6 @@ class GGen
     class BirefnetImageMatte < Result; end
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
-    class DepthAnything2ImageGeometry < Result; end
     class DepthAnything3ImageGeometry < Result; end
     class Fibo2ImageEdit < Result; end
     class Fibo2ImageGenerate < Result; end
@@ -109,7 +108,8 @@ class GGen
     class Seedvr2VideoUpscaleFrame < Result; end
     class Seedvr2VideoUpscaleAudio < Result; end
     class SidonAudioEnhance < Result; end
-    class SiglipImageEmbed < Result; end
+    class Siglip2ImageEmbed < Result; end
+    class Siglip2TextEmbed < Result; end
     class StableAudioAudioGenerate < Result; end
     class VoiceIsolatorAudioEnhance < Result; end
     class Voxcpm2AudioSpeech < Result; end
@@ -129,7 +129,6 @@ class GGen
     "birefnet/image.matte" => { default: Kinds::BirefnetImageMatte }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
-    "depth_anything2/image.geometry" => { default: Kinds::DepthAnything2ImageGeometry }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,
     "fibo2/image.generate" => { default: Kinds::Fibo2ImageGenerate }.freeze,
@@ -161,7 +160,8 @@ class GGen
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
     "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
     "sidon/audio.enhance" => { default: Kinds::SidonAudioEnhance }.freeze,
-    "siglip/image.embed" => { default: Kinds::SiglipImageEmbed }.freeze,
+    "siglip2/image.embed" => { default: Kinds::Siglip2ImageEmbed }.freeze,
+    "siglip2/text.embed" => { default: Kinds::Siglip2TextEmbed }.freeze,
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,
     "voice_isolator/audio.enhance" => { default: Kinds::VoiceIsolatorAudioEnhance }.freeze,
     "voxcpm2/audio.speech" => { default: Kinds::Voxcpm2AudioSpeech }.freeze,

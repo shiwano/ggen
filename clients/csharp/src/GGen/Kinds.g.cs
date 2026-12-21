@@ -474,7 +474,6 @@ internal static class MediaInputs
         "birefnet/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
-        "depth_anything2/image.geometry" => ["images"],
         "depth_anything3/image.geometry" => ["images"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
@@ -497,7 +496,7 @@ internal static class MediaInputs
         "sam/image.segment" => ["images"],
         "seedvr2/video.upscale" => ["videos"],
         "sidon/audio.enhance" => ["audios"],
-        "siglip/image.embed" => ["images"],
+        "siglip2/image.embed" => ["images"],
         "voice_isolator/audio.enhance" => ["audios"],
         "voxcpm2/audio.speech" => ["audios"],
         "zonos2/audio.speech" => ["audios"],
@@ -1506,129 +1505,6 @@ public sealed class CohereAsr2AudioTranscribeResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public CohereAsr2AudioTranscribe Request { get; }
-}
-
-/// <summary>A request of <c>depth_anything2/image.geometry</c>.</summary>
-public sealed class DepthAnything2ImageGeometry : GGenRequest<DepthAnything2ImageGeometryResult>
-{
-    public DepthAnything2ImageGeometryInputs Inputs { get; set; } = new();
-
-    public DepthAnything2ImageGeometryParams Params { get; set; } = new();
-
-    public GGenRasterFormats Formats { get; set; } = new();
-
-    public DepthAnything2ImageGeometryComponents Components { get; set; } = new();
-
-    internal override void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("kind", "depth_anything2/image.geometry");
-        w.WritePropertyName("inputs");
-        Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
-        if (!Formats.IsDefault)
-        {
-            w.WritePropertyName("formats");
-            Formats.Write(w);
-        }
-        if (!Components.IsDefault)
-        {
-            w.WritePropertyName("components");
-            Components.Write(w);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static DepthAnything2ImageGeometry Read(JsonElement e) => new()
-    {
-        Inputs = DepthAnything2ImageGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = DepthAnything2ImageGeometryParams.Read(Json.Get(e, "params")),
-        Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
-        Components = DepthAnything2ImageGeometryComponents.Read(Json.Get(e, "components")),
-    };
-
-    internal override DepthAnything2ImageGeometryResult Decode(GGenRawResult result) => new(
-        result.Take<GGenRaster>("disparity"),
-        Read(result.RequestElement));
-}
-
-/// <summary>The inputs of <c>depth_anything2/image.geometry</c>.</summary>
-public sealed class DepthAnything2ImageGeometryInputs
-{
-    public List<GGenMedia> Images { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static DepthAnything2ImageGeometryInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>depth_anything2/image.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnything2ImageGeometryParams
-{
-    public int? InputSize { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (InputSize != null)
-        {
-            w.WriteNumber("inputSize", InputSize.Value);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static DepthAnything2ImageGeometryParams Read(JsonElement e) => new()
-    {
-        InputSize = Json.OptInt(e, "inputSize"),
-    };
-}
-
-/// <summary>The components of <c>depth_anything2/image.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnything2ImageGeometryComponents
-{
-    public GGenComponent? Model { get; set; }
-
-    internal bool IsDefault => Model == null;
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (Model != null)
-        {
-            w.WritePropertyName("model");
-            Model.Write(w);
-        }
-        w.WriteEndObject();
-    }
-
-    internal static DepthAnything2ImageGeometryComponents Read(JsonElement e) => new()
-    {
-        Model = Json.Object(e, "model", GGenComponent.Read),
-    };
-}
-
-/// <summary>The result of <c>depth_anything2/image.geometry</c>.</summary>
-public sealed class DepthAnything2ImageGeometryResult
-{
-    internal DepthAnything2ImageGeometryResult(GGenRaster disparity, DepthAnything2ImageGeometry request)
-    {
-        Disparity = disparity;
-        Request = request;
-    }
-
-    public GGenRaster Disparity { get; }
-
-    /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public DepthAnything2ImageGeometry Request { get; }
 }
 
 /// <summary>A request of <c>depth_anything3/image.geometry</c>.</summary>
@@ -6759,21 +6635,21 @@ public sealed class SidonAudioEnhanceResult
     public SidonAudioEnhance Request { get; }
 }
 
-/// <summary>A request of <c>siglip/image.embed</c>.</summary>
-public sealed class SiglipImageEmbed : GGenRequest<SiglipImageEmbedResult>
+/// <summary>A request of <c>siglip2/image.embed</c>.</summary>
+public sealed class Siglip2ImageEmbed : GGenRequest<Siglip2ImageEmbedResult>
 {
-    public SiglipImageEmbedInputs Inputs { get; set; } = new();
+    public Siglip2ImageEmbedInputs Inputs { get; set; } = new();
 
-    public SiglipImageEmbedParams Params { get; set; } = new();
+    public Siglip2ImageEmbedParams Params { get; set; } = new();
 
     public GGenEmbeddingFormats Formats { get; set; } = new();
 
-    public SiglipImageEmbedComponents Components { get; set; } = new();
+    public Siglip2ImageEmbedComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "siglip/image.embed");
+        w.WriteString("kind", "siglip2/image.embed");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -6791,21 +6667,21 @@ public sealed class SiglipImageEmbed : GGenRequest<SiglipImageEmbedResult>
         w.WriteEndObject();
     }
 
-    internal static SiglipImageEmbed Read(JsonElement e) => new()
+    internal static Siglip2ImageEmbed Read(JsonElement e) => new()
     {
-        Inputs = SiglipImageEmbedInputs.Read(Json.Get(e, "inputs")),
-        Params = SiglipImageEmbedParams.Read(Json.Get(e, "params")),
+        Inputs = Siglip2ImageEmbedInputs.Read(Json.Get(e, "inputs")),
+        Params = Siglip2ImageEmbedParams.Read(Json.Get(e, "params")),
         Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
-        Components = SiglipImageEmbedComponents.Read(Json.Get(e, "components")),
+        Components = Siglip2ImageEmbedComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override SiglipImageEmbedResult Decode(GGenRawResult result) => new(
+    internal override Siglip2ImageEmbedResult Decode(GGenRawResult result) => new(
         result.Take<GGenEmbedding>("embedding"),
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>siglip/image.embed</c>.</summary>
-public sealed class SiglipImageEmbedInputs
+/// <summary>The inputs of <c>siglip2/image.embed</c>.</summary>
+public sealed class Siglip2ImageEmbedInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
@@ -6816,14 +6692,14 @@ public sealed class SiglipImageEmbedInputs
         w.WriteEndObject();
     }
 
-    internal static SiglipImageEmbedInputs Read(JsonElement e) => new()
+    internal static Siglip2ImageEmbedInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
     };
 }
 
-/// <summary>The params of <c>siglip/image.embed</c>; <c>null</c> takes the default.</summary>
-public sealed class SiglipImageEmbedParams
+/// <summary>The params of <c>siglip2/image.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class Siglip2ImageEmbedParams
 {
     internal void Write(Utf8JsonWriter w)
     {
@@ -6831,13 +6707,13 @@ public sealed class SiglipImageEmbedParams
         w.WriteEndObject();
     }
 
-    internal static SiglipImageEmbedParams Read(JsonElement e) => new()
+    internal static Siglip2ImageEmbedParams Read(JsonElement e) => new()
     {
     };
 }
 
-/// <summary>The components of <c>siglip/image.embed</c>; <c>null</c> takes the default.</summary>
-public sealed class SiglipImageEmbedComponents
+/// <summary>The components of <c>siglip2/image.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class Siglip2ImageEmbedComponents
 {
     public GGenComponent? Model { get; set; }
 
@@ -6854,16 +6730,16 @@ public sealed class SiglipImageEmbedComponents
         w.WriteEndObject();
     }
 
-    internal static SiglipImageEmbedComponents Read(JsonElement e) => new()
+    internal static Siglip2ImageEmbedComponents Read(JsonElement e) => new()
     {
         Model = Json.Object(e, "model", GGenComponent.Read),
     };
 }
 
-/// <summary>The result of <c>siglip/image.embed</c>.</summary>
-public sealed class SiglipImageEmbedResult
+/// <summary>The result of <c>siglip2/image.embed</c>.</summary>
+public sealed class Siglip2ImageEmbedResult
 {
-    internal SiglipImageEmbedResult(GGenEmbedding embedding, SiglipImageEmbed request)
+    internal Siglip2ImageEmbedResult(GGenEmbedding embedding, Siglip2ImageEmbed request)
     {
         Embedding = embedding;
         Request = request;
@@ -6872,7 +6748,123 @@ public sealed class SiglipImageEmbedResult
     public GGenEmbedding Embedding { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public SiglipImageEmbed Request { get; }
+    public Siglip2ImageEmbed Request { get; }
+}
+
+/// <summary>A request of <c>siglip2/text.embed</c>.</summary>
+public sealed class Siglip2TextEmbed : GGenRequest<Siglip2TextEmbedResult>
+{
+    public Siglip2TextEmbedInputs Inputs { get; set; } = new();
+
+    public Siglip2TextEmbedParams Params { get; set; } = new();
+
+    public GGenEmbeddingFormats Formats { get; set; } = new();
+
+    public Siglip2TextEmbedComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "siglip2/text.embed");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Siglip2TextEmbed Read(JsonElement e) => new()
+    {
+        Inputs = Siglip2TextEmbedInputs.Read(Json.Get(e, "inputs")),
+        Params = Siglip2TextEmbedParams.Read(Json.Get(e, "params")),
+        Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
+        Components = Siglip2TextEmbedComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Siglip2TextEmbedResult Decode(GGenRawResult result) => new(
+        result.Take<GGenEmbedding>("embedding"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>siglip2/text.embed</c>.</summary>
+public sealed class Siglip2TextEmbedInputs
+{
+    public string Prompt { get; set; } = "";
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("prompt", Prompt);
+        w.WriteEndObject();
+    }
+
+    internal static Siglip2TextEmbedInputs Read(JsonElement e) => new()
+    {
+        Prompt = Json.String(e, "prompt"),
+    };
+}
+
+/// <summary>The params of <c>siglip2/text.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class Siglip2TextEmbedParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static Siglip2TextEmbedParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>siglip2/text.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class Siglip2TextEmbedComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Siglip2TextEmbedComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>siglip2/text.embed</c>.</summary>
+public sealed class Siglip2TextEmbedResult
+{
+    internal Siglip2TextEmbedResult(GGenEmbedding embedding, Siglip2TextEmbed request)
+    {
+        Embedding = embedding;
+        Request = request;
+    }
+
+    public GGenEmbedding Embedding { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Siglip2TextEmbed Request { get; }
 }
 
 /// <summary>A request of <c>stable_audio/audio.generate</c>.</summary>

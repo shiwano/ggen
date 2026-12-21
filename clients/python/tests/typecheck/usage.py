@@ -67,7 +67,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(estimate.depth, ggen.Raster)
     assert_type(estimate.depth.byte_order, Literal["little"])
     assert_type(estimate.intrinsics.parse().matrix[0][0], float)
-    embedded = g.generate("siglip/image.embed", inputs={"images": ["photo.png"]})
+    embedded = g.generate("siglip2/image.embed", inputs={"images": ["photo.png"]})
     assert_type(embedded.embedding.parse(), ggen.EmbeddingContent)
     points: list[ggen.Point] = [{"x": 1, "y": 2}, {"x": 3, "y": 4, "foreground": False}]
     box: ggen.Box = {"x0": 0, "y0": 0, "x1": 8, "y1": 8}
@@ -105,7 +105,7 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await heard.transcript.parse_async(), ggen.TranscriptContent)
     analyzed = await g.generate("beat_this/audio.beats", inputs={"audios": ["song.wav"]})
     assert_type(await analyzed.beats.parse_async(), ggen.BeatsContent)
-    embedded = await g.generate("siglip/image.embed", inputs={"images": ["photo.png"]})
+    embedded = await g.generate("siglip2/image.embed", inputs={"images": ["photo.png"]})
     assert_type(await embedded.embedding.parse_async(), ggen.EmbeddingContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)

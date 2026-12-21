@@ -149,7 +149,7 @@ impl Session for FakeSession {
                 }
                 "raster" => {
                     let channels = match name.as_str() {
-                        "depth" | "disparity" | "confidence" => 1,
+                        "depth" | "confidence" => 1,
                         _ => 3,
                     };
                     let values: Vec<f32> = (0..width * height * channels)

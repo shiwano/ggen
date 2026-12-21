@@ -1,13 +1,13 @@
 {
-  "family": "siglip",
+  "family": "siglip2",
   "operation": "image.embed",
-  "homepage": "https://huggingface.co/google/siglip-base-patch16-224",
+  "homepage": "https://huggingface.co/google/siglip2-base-patch16-256",
   "components": {
     "model": {
       "default": {
-        "file": "huggingface.co/shiwano/siglip-gguf/siglip-base-patch16-224-f16.gguf",
-        "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip-base-patch16-224-f16.gguf",
-        "sha256": "da4f3938657379599361534ad5626bb56da2654de4561fbb8653803047e951f1"
+        "file": "huggingface.co/shiwano/siglip-gguf/siglip2-base-patch16-256-f16.gguf",
+        "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip2-base-patch16-256-f16.gguf",
+        "sha256": "de4be959cdd188bf5955c27c5a18c9a3fc62a8c8e8dd71029d4d7a228c1bd457"
       },
       "license": {
         "name": "Apache-2.0",

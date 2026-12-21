@@ -152,7 +152,6 @@ var mediaInputs = map[string][]string{
 	"birefnet/image.matte":                     {"images"},
 	"bs_roformer/audio.separate":               {"audios"},
 	"cohere_asr2/audio.transcribe":             {"audios"},
-	"depth_anything2/image.geometry":           {"images"},
 	"depth_anything3/image.geometry":           {"images"},
 	"fibo2/image.edit":                         {"images"},
 	"fibo2/image.generate":                     {},
@@ -184,7 +183,8 @@ var mediaInputs = map[string][]string{
 	"sam/image.segment":                        {"images"},
 	"seedvr2/video.upscale":                    {"videos"},
 	"sidon/audio.enhance":                      {"audios"},
-	"siglip/image.embed":                       {"images"},
+	"siglip2/image.embed":                      {"images"},
+	"siglip2/text.embed":                       {},
 	"stable_audio/audio.generate":              {},
 	"voice_isolator/audio.enhance":             {"audios"},
 	"voxcpm2/audio.speech":                     {"audios"},
@@ -517,49 +517,6 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 		return nil, err
 	}
 	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
-	return result, nil
-}
-
-// DepthAnything2ImageGeometry is a request of "depth_anything2/image.geometry".
-type DepthAnything2ImageGeometry struct {
-	Inputs     DepthAnything2ImageGeometryInputs     `json:"inputs"`
-	Params     DepthAnything2ImageGeometryParams     `json:"params"`
-	Formats    RasterFormats                         `json:"formats,omitzero"`
-	Components DepthAnything2ImageGeometryComponents `json:"components,omitzero"`
-}
-
-// DepthAnything2ImageGeometryInputs are the inputs of "depth_anything2/image.geometry".
-type DepthAnything2ImageGeometryInputs struct {
-	Images []Media `json:"images"`
-}
-
-// DepthAnything2ImageGeometryParams are the params of "depth_anything2/image.geometry"; nil takes the default.
-type DepthAnything2ImageGeometryParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
-}
-
-// DepthAnything2ImageGeometryComponents are the components of "depth_anything2/image.geometry"; nil takes the default.
-type DepthAnything2ImageGeometryComponents struct {
-	Model *Component `json:"model,omitempty"`
-}
-
-// DepthAnything2ImageGeometryResult is the result of "depth_anything2/image.geometry".
-type DepthAnything2ImageGeometryResult struct {
-	Disparity *Raster
-	// Request is the request as run, with defaults and the seed filled in.
-	Request DepthAnything2ImageGeometry
-}
-
-func (DepthAnything2ImageGeometry) kind() string { return "depth_anything2/image.geometry" }
-
-func (r DepthAnything2ImageGeometry) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
-
-func (DepthAnything2ImageGeometry) newResult(r *Result) (*DepthAnything2ImageGeometryResult, error) {
-	result := &DepthAnything2ImageGeometryResult{}
-	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
-		return nil, err
-	}
-	result.Disparity, _ = r.Outputs["disparity"].(*Raster)
 	return result, nil
 }
 
@@ -2150,41 +2107,83 @@ func (SidonAudioEnhance) newResult(r *Result) (*SidonAudioEnhanceResult, error) 
 	return result, nil
 }
 
-// SiglipImageEmbed is a request of "siglip/image.embed".
-type SiglipImageEmbed struct {
-	Inputs     SiglipImageEmbedInputs     `json:"inputs"`
-	Params     SiglipImageEmbedParams     `json:"params"`
-	Formats    EmbeddingFormats           `json:"formats,omitzero"`
-	Components SiglipImageEmbedComponents `json:"components,omitzero"`
+// Siglip2ImageEmbed is a request of "siglip2/image.embed".
+type Siglip2ImageEmbed struct {
+	Inputs     Siglip2ImageEmbedInputs     `json:"inputs"`
+	Params     Siglip2ImageEmbedParams     `json:"params"`
+	Formats    EmbeddingFormats            `json:"formats,omitzero"`
+	Components Siglip2ImageEmbedComponents `json:"components,omitzero"`
 }
 
-// SiglipImageEmbedInputs are the inputs of "siglip/image.embed".
-type SiglipImageEmbedInputs struct {
+// Siglip2ImageEmbedInputs are the inputs of "siglip2/image.embed".
+type Siglip2ImageEmbedInputs struct {
 	Images []Media `json:"images"`
 }
 
-// SiglipImageEmbedParams are the params of "siglip/image.embed"; nil takes the default.
-type SiglipImageEmbedParams struct {
+// Siglip2ImageEmbedParams are the params of "siglip2/image.embed"; nil takes the default.
+type Siglip2ImageEmbedParams struct {
 }
 
-// SiglipImageEmbedComponents are the components of "siglip/image.embed"; nil takes the default.
-type SiglipImageEmbedComponents struct {
+// Siglip2ImageEmbedComponents are the components of "siglip2/image.embed"; nil takes the default.
+type Siglip2ImageEmbedComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// SiglipImageEmbedResult is the result of "siglip/image.embed".
-type SiglipImageEmbedResult struct {
+// Siglip2ImageEmbedResult is the result of "siglip2/image.embed".
+type Siglip2ImageEmbedResult struct {
 	Embedding *Embedding
 	// Request is the request as run, with defaults and the seed filled in.
-	Request SiglipImageEmbed
+	Request Siglip2ImageEmbed
 }
 
-func (SiglipImageEmbed) kind() string { return "siglip/image.embed" }
+func (Siglip2ImageEmbed) kind() string { return "siglip2/image.embed" }
 
-func (r SiglipImageEmbed) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r Siglip2ImageEmbed) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (SiglipImageEmbed) newResult(r *Result) (*SiglipImageEmbedResult, error) {
-	result := &SiglipImageEmbedResult{}
+func (Siglip2ImageEmbed) newResult(r *Result) (*Siglip2ImageEmbedResult, error) {
+	result := &Siglip2ImageEmbedResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Embedding, _ = r.Outputs["embedding"].(*Embedding)
+	return result, nil
+}
+
+// Siglip2TextEmbed is a request of "siglip2/text.embed".
+type Siglip2TextEmbed struct {
+	Inputs     Siglip2TextEmbedInputs     `json:"inputs"`
+	Params     Siglip2TextEmbedParams     `json:"params"`
+	Formats    EmbeddingFormats           `json:"formats,omitzero"`
+	Components Siglip2TextEmbedComponents `json:"components,omitzero"`
+}
+
+// Siglip2TextEmbedInputs are the inputs of "siglip2/text.embed".
+type Siglip2TextEmbedInputs struct {
+	Prompt string `json:"prompt"`
+}
+
+// Siglip2TextEmbedParams are the params of "siglip2/text.embed"; nil takes the default.
+type Siglip2TextEmbedParams struct {
+}
+
+// Siglip2TextEmbedComponents are the components of "siglip2/text.embed"; nil takes the default.
+type Siglip2TextEmbedComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Siglip2TextEmbedResult is the result of "siglip2/text.embed".
+type Siglip2TextEmbedResult struct {
+	Embedding *Embedding
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Siglip2TextEmbed
+}
+
+func (Siglip2TextEmbed) kind() string { return "siglip2/text.embed" }
+
+func (r Siglip2TextEmbed) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Siglip2TextEmbed) newResult(r *Result) (*Siglip2TextEmbedResult, error) {
+	result := &Siglip2TextEmbedResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

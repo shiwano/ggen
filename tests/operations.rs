@@ -857,8 +857,10 @@ fn imaging_estimates_default_to_float_rasters() {
         validate(&request, &[]).unwrap()["formats"],
         json!({"raster": "f32"})
     );
-    let mut request: Value =
-        serde_json::from_str(include_str!("../examples/requests/siglip-image-embed.json")).unwrap();
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/siglip2-image-embed.json"
+    ))
+    .unwrap();
     assert_eq!(
         validate(&request, &[]).unwrap()["formats"],
         json!({"embedding": "json"})

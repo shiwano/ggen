@@ -5,15 +5,14 @@ package io.github.shiwano.ggen;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A request of {@code depth_anything2/image.geometry}. */
-public final class DepthAnything2ImageGeometry
-    extends GGenRequest<DepthAnything2ImageGeometry.Result> {
+/** A request of {@code siglip2/image.embed}. */
+public final class Siglip2ImageEmbed extends GGenRequest<Siglip2ImageEmbed.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public DepthAnything2ImageGeometry() {}
+  public Siglip2ImageEmbed() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -21,7 +20,7 @@ public final class DepthAnything2ImageGeometry
   }
 
   /** Sets the inputs. */
-  public DepthAnything2ImageGeometry inputs(Inputs inputs) {
+  public Siglip2ImageEmbed inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -32,7 +31,7 @@ public final class DepthAnything2ImageGeometry
   }
 
   /** Sets the params. */
-  public DepthAnything2ImageGeometry params(Params params) {
+  public Siglip2ImageEmbed params(Params params) {
     this.params = params;
     return this;
   }
@@ -43,24 +42,24 @@ public final class DepthAnything2ImageGeometry
   }
 
   /** Sets the components that replace the defaults. */
-  public DepthAnything2ImageGeometry components(Components components) {
+  public Siglip2ImageEmbed components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("depth_anything2/image.geometry", Json.MAPPER.valueToTree(this));
+    return withKind("siglip2/image.embed", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
-        result.take(GGenRaster.class, "disparity"),
-        Json.convert(result.request(), DepthAnything2ImageGeometry.class));
+        result.take(GGenEmbedding.class, "embedding"),
+        Json.convert(result.request(), Siglip2ImageEmbed.class));
   }
 
-  /** The inputs of {@code depth_anything2/image.geometry}. */
+  /** The inputs of {@code siglip2/image.embed}. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -91,26 +90,14 @@ public final class DepthAnything2ImageGeometry
     }
   }
 
-  /** The params of {@code depth_anything2/image.geometry}; null takes the default. */
+  /** The params of {@code siglip2/image.embed}; null takes the default. */
   public static final class Params {
-    private Integer inputSize;
 
     /** No values. */
     public Params() {}
-
-    /** The value of {@code inputSize}, or null. */
-    public Integer inputSize() {
-      return inputSize;
-    }
-
-    /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
-      this.inputSize = inputSize;
-      return this;
-    }
   }
 
-  /** The components of {@code depth_anything2/image.geometry}; null takes the default. */
+  /** The components of {@code siglip2/image.embed}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -129,23 +116,23 @@ public final class DepthAnything2ImageGeometry
     }
   }
 
-  /** The result of {@code depth_anything2/image.geometry}. */
+  /** The result of {@code siglip2/image.embed}. */
   public static final class Result {
-    private final GGenRaster disparity;
-    private final DepthAnything2ImageGeometry request;
+    private final GGenEmbedding embedding;
+    private final Siglip2ImageEmbed request;
 
-    Result(GGenRaster disparity, DepthAnything2ImageGeometry request) {
-      this.disparity = disparity;
+    Result(GGenEmbedding embedding, Siglip2ImageEmbed request) {
+      this.embedding = embedding;
       this.request = request;
     }
 
-    /** The output {@code disparity}. */
-    public GGenRaster disparity() {
-      return disparity;
+    /** The output {@code embedding}. */
+    public GGenEmbedding embedding() {
+      return embedding;
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public DepthAnything2ImageGeometry request() {
+    public Siglip2ImageEmbed request() {
       return request;
     }
   }

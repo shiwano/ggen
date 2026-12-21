@@ -1,0 +1,31 @@
+{
+  "family": "siglip2",
+  "operation": "text.embed",
+  "homepage": "https://huggingface.co/google/siglip2-base-patch16-256",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/siglip-gguf/siglip2-base-patch16-256-f16.gguf",
+        "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip2-base-patch16-256-f16.gguf",
+        "sha256": "de4be959cdd188bf5955c27c5a18c9a3fc62a8c8e8dd71029d4d7a228c1bd457"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "description": "Lowercased; tokens past the 63rd are ignored."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "embedding": {
+      "type": "embedding"
+    }
+  }
+}

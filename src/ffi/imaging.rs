@@ -101,19 +101,19 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 6] = [
+const TASKS: [(&str, &CStr); 7] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
     ("image.inpaint", c"image.inpaint"),
     ("image.upscale", c"image.upscale"),
     ("image.embed", c"image.embed"),
+    ("text.embed", c"text.embed"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 9] = [
+const ARCHITECTURES: [(&str, &[&str]); 8] = [
     ("moge", &["moge-2-vitl-normal", "moge-3-vitl"]),
-    ("depth_anything2", &["depth-anything-v2-vits"]),
     (
         "depth_anything3",
         &["depth-anything-3-small", "depth-anything-3-base"],
@@ -126,7 +126,7 @@ const ARCHITECTURES: [(&str, &[&str]); 9] = [
         "realesrgan",
         &["realesr-general-x4v3", "realesr-animevideov3"],
     ),
-    ("siglip", &["siglip-base-patch16-224"]),
+    ("siglip2", &["siglip2"]),
 ];
 
 fn task(operation: &str) -> Result<&'static CStr, Error> {
@@ -192,6 +192,23 @@ impl ImagingSession {
         let inputs = &body["inputs"];
         let params = &body["params"];
         let operation = body["operation"].as_str().unwrap_or("");
+        let mut request = ptr::null_mut();
+        if let Some(text) = inputs["prompt"].as_str() {
+            check(
+                unsafe {
+                    imaging_request_create_for_text(
+                        task(operation)?.as_ptr(),
+                        text.as_ptr().cast(),
+                        text.len(),
+                        &mut request,
+                    )
+                },
+                Some("inputs.prompt"),
+            )?;
+            let request =
+                Request(NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?);
+            return Ok((request, Vec::new()));
+        }
         let source = inputs["images"][0]
             .as_str()
             .ok_or_else(|| Error::internal("missing image"))?;
@@ -204,7 +221,6 @@ impl ImagingSession {
             height: height as i32,
             format: imaging_format_IMAGING_RGB8,
         };
-        let mut request = ptr::null_mut();
         check(
             unsafe {
                 imaging_request_create_for_task(task(operation)?.as_ptr(), &image, &mut request)
@@ -339,21 +355,14 @@ fn artifacts(result: &Output) -> Result<Vec<Artifact>, Error> {
     let result = result.0.as_ptr();
     let mut out = OutputWriter::new()?;
     let mut files = Vec::new();
-    let mut depth = 0;
-    let relative_inverse = unsafe { imaging_result_depth_kind(result, &mut depth) }
-        == imaging_status_IMAGING_OK
-        && depth == imaging_depth_kind_IMAGING_DEPTH_RELATIVE_INVERSE;
     for i in 0..unsafe { imaging_result_count(result) } {
         let name = unsafe { imaging_result_name(result, i) };
         if name.is_null() {
             return Err(Error::internal("missing output name"));
         }
-        let mut key = unsafe { CStr::from_ptr(name) }
+        let key = unsafe { CStr::from_ptr(name) }
             .to_string_lossy()
             .into_owned();
-        if key == "depth" && relative_inverse {
-            key = "disparity".into();
-        }
         let mut info = imaging_output_info {
             format: 0,
             width: 0,

@@ -1,5 +1,5 @@
 {
-  "kind": "depth_anything2/image.geometry",
+  "kind": "siglip2/image.embed",
   "inputs": {
     "images": [
       {
@@ -7,7 +7,5 @@
       }
     ]
   },
-  "params": {
-    "inputSize": 518
-  }
+  "params": {}
 }

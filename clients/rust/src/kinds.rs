@@ -242,7 +242,6 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "birefnet/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
-        "depth_anything2/image.geometry" => &["images"],
         "depth_anything3/image.geometry" => &["images"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
@@ -267,7 +266,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "sam/image.segment" => &["images"],
         "seedvr2/video.upscale" => &["videos"],
         "sidon/audio.enhance" => &["audios"],
-        "siglip/image.embed" => &["images"],
+        "siglip2/image.embed" => &["images"],
         "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["audios"],
         "zonos2/audio.speech" => &["audios"],
@@ -715,64 +714,6 @@ impl Request for CohereAsr2AudioTranscribe {
     fn decode(mut result: RawResult) -> Result<CohereAsr2AudioTranscribeResult> {
         Ok(CohereAsr2AudioTranscribeResult {
             transcript: take(&mut result.outputs, "transcript")?,
-            request: decode_request(result.request)?,
-        })
-    }
-}
-
-/// A request of `depth_anything2/image.geometry`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything2ImageGeometry {
-    pub inputs: DepthAnything2ImageGeometryInputs,
-    #[serde(default)]
-    pub params: DepthAnything2ImageGeometryParams,
-    #[serde(default, skip_serializing_if = "is_default")]
-    pub formats: RasterFormats,
-    #[serde(default, skip_serializing_if = "is_default")]
-    pub components: DepthAnything2ImageGeometryComponents,
-}
-
-/// The inputs of `depth_anything2/image.geometry`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything2ImageGeometryInputs {
-    #[serde(default)]
-    pub images: Vec<Media>,
-}
-
-/// The params of `depth_anything2/image.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything2ImageGeometryParams {
-    #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
-    pub input_size: Option<u32>,
-}
-
-/// The components of `depth_anything2/image.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything2ImageGeometryComponents {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model: Option<Component>,
-}
-
-/// The result of `depth_anything2/image.geometry`.
-#[derive(Clone, Debug)]
-pub struct DepthAnything2ImageGeometryResult {
-    pub disparity: Raster,
-    /// The request as run, with defaults and the seed filled in.
-    pub request: DepthAnything2ImageGeometry,
-}
-
-impl sealed::Sealed for DepthAnything2ImageGeometry {}
-
-impl Request for DepthAnything2ImageGeometry {
-    type Result = DepthAnything2ImageGeometryResult;
-
-    fn encode(&self) -> Result<Value> {
-        encode("depth_anything2/image.geometry", self)
-    }
-
-    fn decode(mut result: RawResult) -> Result<DepthAnything2ImageGeometryResult> {
-        Ok(DepthAnything2ImageGeometryResult {
-            disparity: take(&mut result.outputs, "disparity")?,
             request: decode_request(result.request)?,
         })
     }
@@ -2969,55 +2910,109 @@ impl Request for SidonAudioEnhance {
     }
 }
 
-/// A request of `siglip/image.embed`.
+/// A request of `siglip2/image.embed`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SiglipImageEmbed {
-    pub inputs: SiglipImageEmbedInputs,
+pub struct Siglip2ImageEmbed {
+    pub inputs: Siglip2ImageEmbedInputs,
     #[serde(default)]
-    pub params: SiglipImageEmbedParams,
+    pub params: Siglip2ImageEmbedParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: EmbeddingFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: SiglipImageEmbedComponents,
+    pub components: Siglip2ImageEmbedComponents,
 }
 
-/// The inputs of `siglip/image.embed`.
+/// The inputs of `siglip2/image.embed`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SiglipImageEmbedInputs {
+pub struct Siglip2ImageEmbedInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
 
-/// The params of `siglip/image.embed`; `None` takes the default.
+/// The params of `siglip2/image.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SiglipImageEmbedParams {}
+pub struct Siglip2ImageEmbedParams {}
 
-/// The components of `siglip/image.embed`; `None` takes the default.
+/// The components of `siglip2/image.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SiglipImageEmbedComponents {
+pub struct Siglip2ImageEmbedComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `siglip/image.embed`.
+/// The result of `siglip2/image.embed`.
 #[derive(Clone, Debug)]
-pub struct SiglipImageEmbedResult {
+pub struct Siglip2ImageEmbedResult {
     pub embedding: Embedding,
     /// The request as run, with defaults and the seed filled in.
-    pub request: SiglipImageEmbed,
+    pub request: Siglip2ImageEmbed,
 }
 
-impl sealed::Sealed for SiglipImageEmbed {}
+impl sealed::Sealed for Siglip2ImageEmbed {}
 
-impl Request for SiglipImageEmbed {
-    type Result = SiglipImageEmbedResult;
+impl Request for Siglip2ImageEmbed {
+    type Result = Siglip2ImageEmbedResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("siglip/image.embed", self)
+        encode("siglip2/image.embed", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<SiglipImageEmbedResult> {
-        Ok(SiglipImageEmbedResult {
+    fn decode(mut result: RawResult) -> Result<Siglip2ImageEmbedResult> {
+        Ok(Siglip2ImageEmbedResult {
+            embedding: take(&mut result.outputs, "embedding")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `siglip2/text.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Siglip2TextEmbed {
+    pub inputs: Siglip2TextEmbedInputs,
+    #[serde(default)]
+    pub params: Siglip2TextEmbedParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: EmbeddingFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Siglip2TextEmbedComponents,
+}
+
+/// The inputs of `siglip2/text.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Siglip2TextEmbedInputs {
+    pub prompt: String,
+}
+
+/// The params of `siglip2/text.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Siglip2TextEmbedParams {}
+
+/// The components of `siglip2/text.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Siglip2TextEmbedComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `siglip2/text.embed`.
+#[derive(Clone, Debug)]
+pub struct Siglip2TextEmbedResult {
+    pub embedding: Embedding,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Siglip2TextEmbed,
+}
+
+impl sealed::Sealed for Siglip2TextEmbed {}
+
+impl Request for Siglip2TextEmbed {
+    type Result = Siglip2TextEmbedResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("siglip2/text.embed", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Siglip2TextEmbedResult> {
+        Ok(Siglip2TextEmbedResult {
             embedding: take(&mut result.outputs, "embedding")?,
             request: decode_request(result.request)?,
         })

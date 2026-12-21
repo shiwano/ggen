@@ -292,7 +292,7 @@
     },
     {
       "name": "embedding",
-      "kind": "siglip/image.embed",
+      "kind": "siglip2/image.embed",
       "inputs": {
         "images": [
           {

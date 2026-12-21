@@ -1036,93 +1036,6 @@
         },
         "type": "object"
       },
-      "DepthAnything2ImageGeometryRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "components": {
-            "additionalProperties": false,
-            "properties": {
-              "model": {
-                "$ref": "#/components/schemas/Component",
-                "default": {
-                  "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-v2-vits-f16.gguf",
-                  "sha256": "65a1a970103e5d1160875d2bcbf3faf6d698981285c77af9023e6467cf6648ab",
-                  "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-v2-vits-f16.gguf"
-                }
-              }
-            },
-            "required": [],
-            "type": "object"
-          },
-          "formats": {
-            "additionalProperties": false,
-            "description": "Output formats.",
-            "properties": {
-              "raster": {
-                "default": "f32",
-                "enum": [
-                  "f32"
-                ],
-                "type": "string"
-              }
-            },
-            "type": "object"
-          },
-          "inputs": {
-            "additionalProperties": false,
-            "properties": {
-              "images": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "depth_anything2/image.geometry"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 518,
-                "description": "The short side the image is resized to for the model.",
-                "maximum": 896,
-                "minimum": 14,
-                "multipleOf": 14,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
-          }
-        },
-        "required": [
-          "kind",
-          "inputs",
-          "params"
-        ],
-        "type": "object",
-        "x-media-inputs": [
-          "images"
-        ],
-        "x-outputs": {
-          "disparity": {
-            "required": true,
-            "type": "raster"
-          }
-        }
-      },
       "DepthAnything3ImageGeometryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1344,7 +1257,6 @@
               "birefnet/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
-              "depth_anything2/image.geometry",
               "depth_anything3/image.geometry",
               "fibo2/image.edit",
               "fibo2/image.generate",
@@ -1376,7 +1288,8 @@
               "sam/image.segment",
               "seedvr2/video.upscale",
               "sidon/audio.enhance",
-              "siglip/image.embed",
+              "siglip2/image.embed",
+              "siglip2/text.embed",
               "stable_audio/audio.generate",
               "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
@@ -2924,7 +2837,6 @@
             "birefnet/image.matte": "#/components/schemas/BirefnetImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
-            "depth_anything2/image.geometry": "#/components/schemas/DepthAnything2ImageGeometryRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
@@ -2957,7 +2869,8 @@
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
             "seedvr2/video.upscale": "#/components/schemas/Seedvr2VideoUpscaleRequest",
             "sidon/audio.enhance": "#/components/schemas/SidonAudioEnhanceRequest",
-            "siglip/image.embed": "#/components/schemas/SiglipImageEmbedRequest",
+            "siglip2/image.embed": "#/components/schemas/Siglip2ImageEmbedRequest",
+            "siglip2/text.embed": "#/components/schemas/Siglip2TextEmbedRequest",
             "stable_audio/audio.generate": "#/components/schemas/StableAudioAudioGenerateRequest",
             "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
@@ -3027,9 +2940,6 @@
             "$ref": "#/components/schemas/MogeImageGeometryRequest"
           },
           {
-            "$ref": "#/components/schemas/DepthAnything2ImageGeometryRequest"
-          },
-          {
             "$ref": "#/components/schemas/DepthAnything3ImageGeometryRequest"
           },
           {
@@ -3048,7 +2958,10 @@
             "$ref": "#/components/schemas/RealesrganImageUpscaleRequest"
           },
           {
-            "$ref": "#/components/schemas/SiglipImageEmbedRequest"
+            "$ref": "#/components/schemas/Siglip2ImageEmbedRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Siglip2TextEmbedRequest"
           },
           {
             "$ref": "#/components/schemas/StableAudioAudioGenerateRequest"
@@ -7564,7 +7477,7 @@
           }
         }
       },
-      "SiglipImageEmbedRequest": {
+      "Siglip2ImageEmbedRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -7573,9 +7486,9 @@
               "model": {
                 "$ref": "#/components/schemas/Component",
                 "default": {
-                  "file": "huggingface.co/shiwano/siglip-gguf/siglip-base-patch16-224-f16.gguf",
-                  "sha256": "da4f3938657379599361534ad5626bb56da2654de4561fbb8653803047e951f1",
-                  "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip-base-patch16-224-f16.gguf"
+                  "file": "huggingface.co/shiwano/siglip-gguf/siglip2-base-patch16-256-f16.gguf",
+                  "sha256": "de4be959cdd188bf5955c27c5a18c9a3fc62a8c8e8dd71029d4d7a228c1bd457",
+                  "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip2-base-patch16-256-f16.gguf"
                 }
               }
             },
@@ -7615,7 +7528,7 @@
           },
           "kind": {
             "enum": [
-              "siglip/image.embed"
+              "siglip2/image.embed"
             ],
             "type": "string"
           },
@@ -7635,6 +7548,78 @@
         "x-media-inputs": [
           "images"
         ],
+        "x-outputs": {
+          "embedding": {
+            "required": true,
+            "type": "embedding"
+          }
+        }
+      },
+      "Siglip2TextEmbedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/siglip-gguf/siglip2-base-patch16-256-f16.gguf",
+                  "sha256": "de4be959cdd188bf5955c27c5a18c9a3fc62a8c8e8dd71029d4d7a228c1bd457",
+                  "url": "https://huggingface.co/shiwano/siglip-gguf/resolve/main/siglip2-base-patch16-256-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "embedding": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "prompt": {
+                "description": "Lowercased; tokens past the 63rd are ignored.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "prompt"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "siglip2/text.embed"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [],
         "x-outputs": {
           "embedding": {
             "required": true,

@@ -50,11 +50,6 @@ export interface GGenKinds {
     outputs: { transcript: GGenTranscript };
     formatOutputs: {};
   };
-  "depth_anything2/image.geometry": {
-    request: S["DepthAnything2ImageGeometryRequest"];
-    outputs: { disparity: GGenRaster };
-    formatOutputs: {};
-  };
   "depth_anything3/image.geometry": {
     request: S["DepthAnything3ImageGeometryRequest"];
     outputs: {
@@ -241,8 +236,13 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
-  "siglip/image.embed": {
-    request: S["SiglipImageEmbedRequest"];
+  "siglip2/image.embed": {
+    request: S["Siglip2ImageEmbedRequest"];
+    outputs: { embedding: GGenEmbedding };
+    formatOutputs: {};
+  };
+  "siglip2/text.embed": {
+    request: S["Siglip2TextEmbedRequest"];
     outputs: { embedding: GGenEmbedding };
     formatOutputs: {};
   };
@@ -291,7 +291,6 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "birefnet/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
-  "depth_anything2/image.geometry": ["images"],
   "depth_anything3/image.geometry": ["images"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
@@ -323,7 +322,8 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "sam/image.segment": ["images"],
   "seedvr2/video.upscale": ["videos"],
   "sidon/audio.enhance": ["audios"],
-  "siglip/image.embed": ["images"],
+  "siglip2/image.embed": ["images"],
+  "siglip2/text.embed": [],
   "stable_audio/audio.generate": [],
   "voice_isolator/audio.enhance": ["audios"],
   "voxcpm2/audio.speech": ["audios"],

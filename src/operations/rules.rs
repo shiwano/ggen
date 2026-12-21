@@ -61,16 +61,15 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 9] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 8] = [
     "moge",
-    "depth_anything2",
     "depth_anything3",
     "ben2",
     "birefnet",
     "sam",
     "lama",
     "realesrgan",
-    "siglip",
+    "siglip2",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -620,7 +619,6 @@ fn depth_anything3_needs_at_least_one_patch_on_the_short_side() {
         let image = [("inputs.images[0]".to_owned(), (w, h))];
         let error = check_images("depth_anything3", &request, &image).unwrap_err();
         assert_eq!(error.field.as_deref(), Some("params.inputSize"));
-        assert!(check_images("depth_anything2", &request, &image).is_ok());
     }
     let image = [("inputs.images[0]".to_owned(), (28, 14))];
     assert!(check_images("depth_anything3", &request, &image).is_ok());
@@ -640,7 +638,7 @@ fn imaging_inputs_must_fit_the_image() {
     assert_eq!(error.field.as_deref(), Some("inputs.masks[0]"));
     let large = [("inputs.images[0]".to_owned(), (16385, 1))];
     assert!(check_images("krea2", &request, &large).is_ok());
-    let error = check_images("siglip", &request, &large).unwrap_err();
+    let error = check_images("siglip2", &request, &large).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
     let image = [("inputs.images[0]".to_owned(), (320, 192))];
     for (params, field) in [

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything2/image.geometry", "depth_anything3/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip/image.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "realesrgan/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -147,7 +147,6 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "birefnet/image.matte": ("images",),
     "bs_roformer/audio.separate": ("audios",),
     "cohere_asr2/audio.transcribe": ("audios",),
-    "depth_anything2/image.geometry": ("images",),
     "depth_anything3/image.geometry": ("images",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
@@ -179,7 +178,8 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "sam/image.segment": ("images",),
     "seedvr2/video.upscale": ("videos",),
     "sidon/audio.enhance": ("audios",),
-    "siglip/image.embed": ("images",),
+    "siglip2/image.embed": ("images",),
+    "siglip2/text.embed": (),
     "stable_audio/audio.generate": (),
     "voice_isolator/audio.enhance": ("audios",),
     "voxcpm2/audio.speech": ("audios",),
@@ -451,39 +451,6 @@ class CohereAsr2AudioTranscribeResult(Result):
     @property
     def transcript(self) -> Transcript:
         return cast(Transcript, self["transcript"])
-
-
-class DepthAnything2ImageGeometryInputs(TypedDict):
-    """The inputs of "depth_anything2/image.geometry"."""
-
-    images: list[Media]
-
-
-class DepthAnything2ImageGeometryParams(TypedDict, total=False):
-    """The params of "depth_anything2/image.geometry"; an absent key takes the default."""
-
-    inputSize: int
-
-
-class DepthAnything2ImageGeometryComponents(TypedDict, total=False):
-    """The components of "depth_anything2/image.geometry"; an absent key takes the default."""
-
-    model: Component
-
-
-class DepthAnything2ImageGeometryModel(TypedDict):
-    """The kind "depth_anything2/image.geometry", with the components that replace its defaults."""
-
-    kind: Literal["depth_anything2/image.geometry"]
-    components: NotRequired[DepthAnything2ImageGeometryComponents]
-
-
-class DepthAnything2ImageGeometryResult(Result):
-    """The result of "depth_anything2/image.geometry"."""
-
-    @property
-    def disparity(self) -> Raster:
-        return cast(Raster, self["disparity"])
 
 
 class DepthAnything3ImageGeometryInputs(TypedDict):
@@ -1847,32 +1814,64 @@ class SidonAudioEnhanceResult(Result):
         return cast(Audio, self["audio"])
 
 
-class SiglipImageEmbedInputs(TypedDict):
-    """The inputs of "siglip/image.embed"."""
+class Siglip2ImageEmbedInputs(TypedDict):
+    """The inputs of "siglip2/image.embed"."""
 
     images: list[Media]
 
 
-class SiglipImageEmbedParams(TypedDict, total=False):
-    """The params of "siglip/image.embed"; an absent key takes the default."""
+class Siglip2ImageEmbedParams(TypedDict, total=False):
+    """The params of "siglip2/image.embed"; an absent key takes the default."""
 
 
 
-class SiglipImageEmbedComponents(TypedDict, total=False):
-    """The components of "siglip/image.embed"; an absent key takes the default."""
+class Siglip2ImageEmbedComponents(TypedDict, total=False):
+    """The components of "siglip2/image.embed"; an absent key takes the default."""
 
     model: Component
 
 
-class SiglipImageEmbedModel(TypedDict):
-    """The kind "siglip/image.embed", with the components that replace its defaults."""
+class Siglip2ImageEmbedModel(TypedDict):
+    """The kind "siglip2/image.embed", with the components that replace its defaults."""
 
-    kind: Literal["siglip/image.embed"]
-    components: NotRequired[SiglipImageEmbedComponents]
+    kind: Literal["siglip2/image.embed"]
+    components: NotRequired[Siglip2ImageEmbedComponents]
 
 
-class SiglipImageEmbedResult(Result):
-    """The result of "siglip/image.embed"."""
+class Siglip2ImageEmbedResult(Result):
+    """The result of "siglip2/image.embed"."""
+
+    @property
+    def embedding(self) -> Embedding:
+        return cast(Embedding, self["embedding"])
+
+
+class Siglip2TextEmbedInputs(TypedDict):
+    """The inputs of "siglip2/text.embed"."""
+
+    prompt: str
+
+
+class Siglip2TextEmbedParams(TypedDict, total=False):
+    """The params of "siglip2/text.embed"; an absent key takes the default."""
+
+
+
+class Siglip2TextEmbedComponents(TypedDict, total=False):
+    """The components of "siglip2/text.embed"; an absent key takes the default."""
+
+    model: Component
+
+
+class Siglip2TextEmbedModel(TypedDict):
+    """The kind "siglip2/text.embed", with the components that replace its defaults."""
+
+    kind: Literal["siglip2/text.embed"]
+    components: NotRequired[Siglip2TextEmbedComponents]
+
+
+class Siglip2TextEmbedResult(Result):
+    """The result of "siglip2/text.embed"."""
 
     @property
     def embedding(self) -> Embedding:
@@ -2149,7 +2148,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything2ImageGeometryModel | DepthAnything3ImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MogeImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | SiglipImageEmbedModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | MogeImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealesrganImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2160,7 +2159,6 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "birefnet/image.matte": (BirefnetImageMatteResult, ()),
     "bs_roformer/audio.separate": (BsRoformerAudioSeparateResult, ()),
     "cohere_asr2/audio.transcribe": (CohereAsr2AudioTranscribeResult, ()),
-    "depth_anything2/image.geometry": (DepthAnything2ImageGeometryResult, ()),
     "depth_anything3/image.geometry": (DepthAnything3ImageGeometryResult, ()),
     "fibo2/image.edit": (Fibo2ImageEditResult, ()),
     "fibo2/image.generate": (Fibo2ImageGenerateResult, ()),
@@ -2192,7 +2190,8 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "sam/image.segment": (SamImageSegmentResult, ()),
     "seedvr2/video.upscale": (Seedvr2VideoUpscaleResult, (("images", Seedvr2VideoUpscaleFramesResult), ("image", Seedvr2VideoUpscaleFrameResult), ("audio", Seedvr2VideoUpscaleAudioResult),)),
     "sidon/audio.enhance": (SidonAudioEnhanceResult, ()),
-    "siglip/image.embed": (SiglipImageEmbedResult, ()),
+    "siglip2/image.embed": (Siglip2ImageEmbedResult, ()),
+    "siglip2/text.embed": (Siglip2TextEmbedResult, ()),
     "stable_audio/audio.generate": (StableAudioAudioGenerateResult, ()),
     "voice_isolator/audio.enhance": (VoiceIsolatorAudioEnhanceResult, ()),
     "voxcpm2/audio.speech": (Voxcpm2AudioSpeechResult, ()),
@@ -2225,9 +2224,6 @@ class SyncKinds:
 
     @overload
     def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
-
-    @overload
-    def generate(self, kind: Literal["depth_anything2/image.geometry"], *, inputs: DepthAnything2ImageGeometryInputs, params: DepthAnything2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything2ImageGeometryResult: ...
 
     @overload
     def generate(self, kind: Literal["depth_anything3/image.geometry"], *, inputs: DepthAnything3ImageGeometryInputs, params: DepthAnything3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything3ImageGeometryResult: ...
@@ -2383,7 +2379,10 @@ class SyncKinds:
     def generate(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SidonAudioEnhanceResult: ...
 
     @overload
-    def generate(self, kind: Literal["siglip/image.embed"], *, inputs: SiglipImageEmbedInputs, params: SiglipImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: SiglipImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SiglipImageEmbedResult: ...
+    def generate(self, kind: Literal["siglip2/image.embed"], *, inputs: Siglip2ImageEmbedInputs, params: Siglip2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Siglip2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Siglip2ImageEmbedResult: ...
+
+    @overload
+    def generate(self, kind: Literal["siglip2/text.embed"], *, inputs: Siglip2TextEmbedInputs, params: Siglip2TextEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Siglip2TextEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Siglip2TextEmbedResult: ...
 
     @overload
     def generate(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
@@ -2433,9 +2432,6 @@ class SyncKinds:
 
     @overload
     def submit(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[CohereAsr2AudioTranscribeResult]: ...
-
-    @overload
-    def submit(self, kind: Literal["depth_anything2/image.geometry"], *, inputs: DepthAnything2ImageGeometryInputs, params: DepthAnything2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[DepthAnything2ImageGeometryResult]: ...
 
     @overload
     def submit(self, kind: Literal["depth_anything3/image.geometry"], *, inputs: DepthAnything3ImageGeometryInputs, params: DepthAnything3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[DepthAnything3ImageGeometryResult]: ...
@@ -2591,7 +2587,10 @@ class SyncKinds:
     def submit(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SidonAudioEnhanceResult]: ...
 
     @overload
-    def submit(self, kind: Literal["siglip/image.embed"], *, inputs: SiglipImageEmbedInputs, params: SiglipImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: SiglipImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SiglipImageEmbedResult]: ...
+    def submit(self, kind: Literal["siglip2/image.embed"], *, inputs: Siglip2ImageEmbedInputs, params: Siglip2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Siglip2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Siglip2ImageEmbedResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["siglip2/text.embed"], *, inputs: Siglip2TextEmbedInputs, params: Siglip2TextEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Siglip2TextEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Siglip2TextEmbedResult]: ...
 
     @overload
     def submit(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[StableAudioAudioGenerateResult]: ...
@@ -2638,9 +2637,6 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
-
-    @overload
-    def fetch(self, kind: Literal["depth_anything2/image.geometry"], *, components: DepthAnything2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["depth_anything3/image.geometry"], *, components: DepthAnything3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2736,7 +2732,10 @@ class SyncKinds:
     def fetch(self, kind: Literal["sidon/audio.enhance"], *, components: SidonAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    def fetch(self, kind: Literal["siglip/image.embed"], *, components: SiglipImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    def fetch(self, kind: Literal["siglip2/image.embed"], *, components: Siglip2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["siglip2/text.embed"], *, components: Siglip2TextEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -2785,9 +2784,6 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
-
-    @overload
-    def submit_fetch(self, kind: Literal["depth_anything2/image.geometry"], *, components: DepthAnything2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["depth_anything3/image.geometry"], *, components: DepthAnything3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2883,7 +2879,10 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["sidon/audio.enhance"], *, components: SidonAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
-    def submit_fetch(self, kind: Literal["siglip/image.embed"], *, components: SiglipImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+    def submit_fetch(self, kind: Literal["siglip2/image.embed"], *, components: Siglip2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["siglip2/text.embed"], *, components: Siglip2TextEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -2964,11 +2963,6 @@ __all__ = [
     "CohereAsr2AudioTranscribeResult",
     "Component",
     "ComponentWithLoras",
-    "DepthAnything2ImageGeometryComponents",
-    "DepthAnything2ImageGeometryInputs",
-    "DepthAnything2ImageGeometryModel",
-    "DepthAnything2ImageGeometryParams",
-    "DepthAnything2ImageGeometryResult",
     "DepthAnything3ImageGeometryComponents",
     "DepthAnything3ImageGeometryInputs",
     "DepthAnything3ImageGeometryModel",
@@ -3151,11 +3145,16 @@ __all__ = [
     "SidonAudioEnhanceModel",
     "SidonAudioEnhanceParams",
     "SidonAudioEnhanceResult",
-    "SiglipImageEmbedComponents",
-    "SiglipImageEmbedInputs",
-    "SiglipImageEmbedModel",
-    "SiglipImageEmbedParams",
-    "SiglipImageEmbedResult",
+    "Siglip2ImageEmbedComponents",
+    "Siglip2ImageEmbedInputs",
+    "Siglip2ImageEmbedModel",
+    "Siglip2ImageEmbedParams",
+    "Siglip2ImageEmbedResult",
+    "Siglip2TextEmbedComponents",
+    "Siglip2TextEmbedInputs",
+    "Siglip2TextEmbedModel",
+    "Siglip2TextEmbedParams",
+    "Siglip2TextEmbedResult",
     "StableAudioAudioGenerateComponents",
     "StableAudioAudioGenerateInputs",
     "StableAudioAudioGenerateModel",
@@ -3224,9 +3223,6 @@ class AsyncKinds:
 
     @overload
     async def generate(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, params: CohereAsr2AudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
-
-    @overload
-    async def generate(self, kind: Literal["depth_anything2/image.geometry"], *, inputs: DepthAnything2ImageGeometryInputs, params: DepthAnything2ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything2ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything2ImageGeometryResult: ...
 
     @overload
     async def generate(self, kind: Literal["depth_anything3/image.geometry"], *, inputs: DepthAnything3ImageGeometryInputs, params: DepthAnything3ImageGeometryParams | None = None, formats: RasterFormats | None = None, components: DepthAnything3ImageGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DepthAnything3ImageGeometryResult: ...
@@ -3382,7 +3378,10 @@ class AsyncKinds:
     async def generate(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SidonAudioEnhanceResult: ...
 
     @overload
-    async def generate(self, kind: Literal["siglip/image.embed"], *, inputs: SiglipImageEmbedInputs, params: SiglipImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: SiglipImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SiglipImageEmbedResult: ...
+    async def generate(self, kind: Literal["siglip2/image.embed"], *, inputs: Siglip2ImageEmbedInputs, params: Siglip2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Siglip2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Siglip2ImageEmbedResult: ...
+
+    @overload
+    async def generate(self, kind: Literal["siglip2/text.embed"], *, inputs: Siglip2TextEmbedInputs, params: Siglip2TextEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Siglip2TextEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Siglip2TextEmbedResult: ...
 
     @overload
     async def generate(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
@@ -3430,9 +3429,6 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
-
-    @overload
-    async def fetch(self, kind: Literal["depth_anything2/image.geometry"], *, components: DepthAnything2ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["depth_anything3/image.geometry"], *, components: DepthAnything3ImageGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -3528,7 +3524,10 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["sidon/audio.enhance"], *, components: SidonAudioEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
-    async def fetch(self, kind: Literal["siglip/image.embed"], *, components: SiglipImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+    async def fetch(self, kind: Literal["siglip2/image.embed"], *, components: Siglip2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["siglip2/text.embed"], *, components: Siglip2TextEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
