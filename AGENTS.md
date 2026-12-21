@@ -4,7 +4,7 @@
 
 **The binary is the whole install.** No feature needs an interpreter, a helper process or an install step.
 
-**One request is one generation.** A request carries resolved inputs and never names another job; chaining and retries are the caller's.
+**One request runs one model.** A request carries resolved inputs and never names another job; chaining and retries are the caller's.
 
 **Nothing drifts.** An operation's schema, its defaults and the sha256 of its default weights ship in the binary, and on the same machine a job gives the same bytes on a reused session as on a fresh server.
 

@@ -6,7 +6,7 @@ Gem::Specification.new do |spec|
   spec.name = "ggen"
   spec.version = GGen::VERSION
   spec.authors = ["shiwano"]
-  spec.summary = "Generate images, video and audio with ggen from Ruby"
+  spec.summary = "Run image, video, and audio models with ggen from Ruby"
   spec.homepage = "https://github.com/shiwano/ggen"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.3"

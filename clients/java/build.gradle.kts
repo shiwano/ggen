@@ -79,7 +79,7 @@ mavenPublishing {
     pom {
         name = "ggen"
         description =
-            "Image, video, and audio generation on the local GPU with a ggen child process"
+            "Run image, video, and audio models on the local GPU with a ggen child process"
         url = "https://github.com/shiwano/ggen/tree/main/clients/java"
         licenses {
             license {

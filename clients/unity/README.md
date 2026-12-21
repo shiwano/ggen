@@ -1,6 +1,6 @@
 # ggen for Unity
 
-Image, video, and audio generation for Unity 6. `GGenUnity.OpenAsync()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a generation downloads the weights it needs.
+Run image, video, and audio models in Unity 6. `GGenUnity.OpenAsync()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a job downloads the weights it needs.
 
 It is published to npm. Add the registry to `Packages/manifest.json`, then install `io.github.shiwano.ggen.unity` from My Registries in the Package Manager:
 

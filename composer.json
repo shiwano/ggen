@@ -1,6 +1,6 @@
 {
   "name": "shiwano/ggen",
-  "description": "Image, video, and audio generation on the local GPU",
+  "description": "Run image, video, and audio models on the local GPU",
   "type": "library",
   "license": "MIT",
   "homepage": "https://github.com/shiwano/ggen",

@@ -1,4 +1,4 @@
-//! Image, video and audio generation with a `ggen session` child process, which [`GGen::open`]
+//! Runs image, video, and audio models through a `ggen session` child process, which [`GGen::open`]
 //! downloads on first use.
 //!
 //! ```no_run

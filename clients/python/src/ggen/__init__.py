@@ -1,4 +1,4 @@
-"""Image, video, and audio generation with ggen."""
+"""Run image, video, and audio models with ggen."""
 
 from . import _kinds
 from ._binary import Device, DownloadProgress, Platform

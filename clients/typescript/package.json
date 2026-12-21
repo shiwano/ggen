@@ -1,7 +1,7 @@
 {
   "name": "@shiwano/ggen",
   "version": "0.6.0",
-  "description": "Generate images, video and audio with ggen from TypeScript",
+  "description": "Run image, video, and audio models with ggen from TypeScript",
   "license": "MIT",
   "repository": {
     "type": "git",

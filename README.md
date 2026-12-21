@@ -3,7 +3,7 @@
 [![Tag](https://img.shields.io/github/v/tag/shiwano/ggen?filter=v*)](https://github.com/shiwano/ggen/releases)
 [![Build Status](https://github.com/shiwano/ggen/actions/workflows/ci.yml/badge.svg)](https://github.com/shiwano/ggen/actions/workflows/ci.yml)
 
-Image, video, and audio generation as a library for many languages. No Python required.
+Run image, video, and audio models as a library from many languages. No Python required.
 
 ```ts
 import { GGen } from "@shiwano/ggen";
@@ -21,11 +21,11 @@ const { image } = await ggen.generate("krea2/image.generate", {
 await image.save("teapot.png");
 ```
 
-`GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a generation downloads the weights it needs. ggen runs for as long as the object lives and keeps the last model loaded; a request for another model unloads it first.
+`GGen.open()` downloads the ggen binary for your platform on first use and starts it, and a job downloads the weights it needs. ggen runs for as long as the object lives and keeps the last model loaded; a request for another model unloads it first.
 
 - **Nothing to set up.** No Python environment, and no second app to keep running.
 - **No platform lock-in.** No API to sign up for, no per-call billing, no vendor app, agent, skill, or MCP server.
-- **No workflow graphs.** One request is one generation. Chaining, prompts, and editing belong to your app.
+- **No workflow graphs.** One request runs one model. Chaining, prompts, and editing belong to your app.
 - **Nothing drifts.** The same library version gives the same results on the same machine.
 
 ## Install

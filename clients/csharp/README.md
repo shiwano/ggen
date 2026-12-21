@@ -1,6 +1,6 @@
 # GGen
 
-Image, video, and audio generation for .NET. `GGenSession.OpenAsync()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a generation downloads the weights it needs.
+Run image, video, and audio models from .NET. `GGenSession.OpenAsync()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a job downloads the weights it needs.
 
 ```sh
 dotnet add package GGen

@@ -5,7 +5,7 @@
     <PackageId>GGen</PackageId>
     <Version>0.6.0</Version>
     <Authors>shiwano</Authors>
-    <Description>Image, video, and audio generation on the local GPU with a ggen child process</Description>
+    <Description>Run image, video, and audio models on the local GPU with a ggen child process</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/shiwano/ggen/tree/main/clients/csharp</PackageProjectUrl>
     <RepositoryUrl>https://github.com/shiwano/ggen</RepositoryUrl>

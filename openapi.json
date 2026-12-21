@@ -8717,7 +8717,7 @@
     }
   },
   "info": {
-    "description": "Local HTTP inference server for image, video, and audio generation. On a loopback address, a request whose Host is not `localhost` or an IP address, or that carries an Origin header, is `UNAUTHORIZED`.",
+    "description": "Local HTTP inference server for image, video, and audio models. On a loopback address, a request whose Host is not `localhost` or an IP address, or that carries an Origin header, is `UNAUTHORIZED`.",
     "title": "ggen",
     "version": "1"
   },

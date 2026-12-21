@@ -1,6 +1,6 @@
 # ggen
 
-Image, video, and audio generation for Java. `GGen.open()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a generation downloads the weights it needs.
+Run image, video, and audio models from Java. `GGen.open()` downloads the [ggen](https://github.com/shiwano/ggen) binary for your platform on first use and runs it on the local GPU, and a job downloads the weights it needs.
 
 ```kotlin
 implementation("io.github.shiwano:ggen:0.6.0")

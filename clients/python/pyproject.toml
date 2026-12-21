@@ -1,7 +1,7 @@
 [project]
 name = "ggen-py"
 dynamic = ["version"]
-description = "Generate images, video and audio with ggen from Python"
+description = "Run image, video, and audio models with ggen from Python"
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "shiwano" }]
@@ -26,12 +26,7 @@ packages = ["src/ggen"]
 include = ["src/ggen", "README.md", "LICENSE"]
 
 [dependency-groups]
-dev = [
-    "mypy",
-    "pyright[nodejs]",
-    "pytest",
-    "ruff",
-]
+dev = ["mypy", "pyright[nodejs]", "pytest", "ruff"]
 
 [tool.ruff]
 line-length = 120
