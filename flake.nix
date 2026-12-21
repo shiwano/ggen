@@ -43,11 +43,11 @@
               cargoLock.lockFile = ./Cargo.lock;
               buildFeatures = lib.optional (backend != "cpu") backend;
               nativeBuildInputs = [ pkgs.cmake pkgs.pkg-config pkgs.nasm pkgs.perl pkgs.rustPlatform.bindgenHook ]
-                ++ lib.optionals cuda [ pkgs.cudaPackages.cuda_nvcc pkgs.autoAddDriverRunpath ]
+                ++ lib.optionals cuda [ pkgs.cudaPackages_12_9.cuda_nvcc pkgs.autoAddDriverRunpath ]
                 ++ lib.optionals vulkan [ pkgs.glslang pkgs.shaderc ]
                 ++ lib.optionals rocm [ pkgs.rocmPackages.clr ];
               buildInputs = lib.optionals pkgs.stdenv.isDarwin [ pkgs.llvmPackages.openmp ]
-                ++ lib.optionals cuda [ pkgs.cudaPackages.cudatoolkit ]
+                ++ lib.optionals cuda [ pkgs.cudaPackages_12_9.cudatoolkit ]
                 ++ lib.optionals vulkan [ pkgs.vulkan-headers pkgs.vulkan-loader ]
                 ++ lib.optionals rocm (with pkgs.rocmPackages; [ hipblas rocblas hipcub rocprim rocm-device-libs rocm-comgr rocm-runtime ]);
               env = lib.optionalAttrs cuda { CUDAARCHS = if pkgs.stdenv.hostPlatform.isAarch64 then "121" else "120"; }

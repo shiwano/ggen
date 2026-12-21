@@ -91,7 +91,7 @@ jobs:
           sudo docker image prune -af
           df -h /
       - if: runner.os == 'Linux' && runner.arch == 'ARM64'
-        run: rustup update stable --no-self-update && rustup default stable
+        run: rustup toolchain install
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libclang-dev patchelf ccache ${{ runner.arch == 'X64' && 'nasm' || '' }}
       - if: runner.os == 'Windows' && (matrix.backend == 'cuda' || matrix.backend == 'rocm')
@@ -357,7 +357,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - if: runner.os == 'Linux' && runner.arch == 'ARM64'
-        run: rustup update stable --no-self-update && rustup default stable
+        run: rustup toolchain install
       - run: python scripts/build_probe.py
       - uses: actions/upload-artifact@v7.0.2
         with:
