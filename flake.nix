@@ -46,7 +46,7 @@
                 ++ lib.optionals cuda [ pkgs.cudaPackages_12_9.cuda_nvcc pkgs.autoAddDriverRunpath ]
                 ++ lib.optionals vulkan [ pkgs.glslang pkgs.shaderc ]
                 ++ lib.optionals rocm [ pkgs.rocmPackages.clr ];
-              buildInputs = lib.optionals pkgs.stdenv.isDarwin [ pkgs.llvmPackages.openmp ]
+              buildInputs = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.llvmPackages.openmp ]
                 ++ lib.optionals cuda [ pkgs.cudaPackages_12_9.cudatoolkit ]
                 ++ lib.optionals vulkan [ pkgs.vulkan-headers pkgs.vulkan-loader ]
                 ++ lib.optionals rocm (with pkgs.rocmPackages; [ hipblas rocblas hipcub rocprim rocm-device-libs rocm-comgr rocm-runtime ]);
@@ -58,7 +58,7 @@
               '';
               passthru = { inherit backend; };
               doCheck = backend == "cpu";
-              doInstallCheck = pkgs.stdenv.isDarwin;
+              doInstallCheck = pkgs.stdenv.hostPlatform.isDarwin;
               installCheckPhase = ''
                 "$out/bin/ggen" --help > /dev/null
               '';
@@ -68,17 +68,17 @@
                   engineDir=$(find target -type d -path "*/engines/*/$engine/bin" -print -quit)
                   find "$engineDir" -maxdepth 1 \( -name '*.so*' -o -name '*.dylib' \) -exec cp -P {} $out/lib/ \;
                 done
-              '' + lib.optionalString pkgs.stdenv.isLinux ''
+              '' + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
                 server="$out/bin/ggen"
                 runtime=$(patchelf --print-rpath "$server" | tr ':' '\n' | sed '/^\/build\//d' | paste -sd:)
                 patchelf --set-rpath "$out/lib:$runtime" "$server"
               '';
             };
-          backends = if pkgs.stdenv.isDarwin then [ "metal" ]
+          backends = if pkgs.stdenv.hostPlatform.isDarwin then [ "metal" ]
             else if pkgs.stdenv.hostPlatform.isAarch64 then [ "cpu" "cuda" ]
             else [ "cpu" "cuda" "rocm" "vulkan" ];
           variants = lib.genAttrs backends build;
-        in variants // { default = if pkgs.stdenv.isDarwin then variants.metal else variants.cpu; });
+        in variants // { default = if pkgs.stdenv.hostPlatform.isDarwin then variants.metal else variants.cpu; });
     in {
       inherit packages;
       checks.x86_64-linux.cpu = packages.x86_64-linux.cpu;
@@ -113,7 +113,7 @@
         in builtins.mapAttrs (_: package: pkgs.mkShell ({
             inputsFrom = [ package ];
             packages = [ pkgs.python3 pkgs.clippy pkgs.ccache pkgs.nodejs_24 pkgs.ruby_3_4 pkgs.php85 pkgs.php85Packages.composer pkgs.uv pkgs.dotnet-sdk_10 pkgs.jdk21_headless pkgs.clang-tools pkgs.crane pkgs.podman nixpkgs-go.legacyPackages.${system}.go_1_27 gh-actions-lock ]
-              ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.nvidia-container-toolkit pkgs.nvidia-container-toolkit.tools ];
+              ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.nvidia-container-toolkit pkgs.nvidia-container-toolkit.tools ];
             GGEN_BACKEND = package.backend;
             CMAKE_C_COMPILER_LAUNCHER = "ccache";
             CMAKE_CXX_COMPILER_LAUNCHER = "ccache";
