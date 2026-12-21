@@ -292,6 +292,14 @@ class GGenTest < Minitest::Test
     end
   end
 
+  def test_a_result_matches_a_hash_pattern_of_its_outputs
+    start do |ggen|
+      ggen.run("krea2/image.generate", inputs: IMAGE) => { image: }
+      assert_equal 256, image.width
+      assert_raises(NoMatchingPatternKeyError) { ggen.run("krea2/image.generate", inputs: IMAGE) => { audio: } }
+    end
+  end
+
   def test_download_false_fetches_no_weights
     start(download: false) do |ggen|
       error = assert_raises(GGen::Error) { ggen.run("krea2/image.generate", inputs: IMAGE) }

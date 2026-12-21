@@ -10,9 +10,9 @@ gem install ggen
 require "ggen"
 
 GGen.open do |ggen|
-  result = ggen.run("krea2/image.generate",
-    inputs: { prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.", width: 1280, height: 720 })
-  result[:image].save("teapot.png")
+  ggen.run("krea2/image.generate",
+    inputs: { prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.", width: 1280, height: 720 }) => { image: }
+  image.save "teapot.png"
 end
 ```
 

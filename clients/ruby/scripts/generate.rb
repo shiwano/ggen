@@ -51,10 +51,14 @@ def result_class(name, outputs)
   lookups = outputs.map do |output, spec|
     lookup.call(output, CLASSES.fetch(spec["type"]) + (spec["required"] ? "" : "?"))
   end
+  keys = outputs.map do |output, spec|
+    "#{'?' unless spec['required']}#{output}: #{CLASSES.fetch(spec['type'])}"
+  end
   <<~RBS.lines.map { |line| line.strip.empty? ? line : "    #{line}" }.join
     class #{name} < Result
       def []: #{lookups.join("\n        | ")}
       def fetch: #{fetches.join("\n           | ")}
+      def deconstruct_keys: (Array[Symbol]? keys) -> { #{keys.join(', ')} }
     end
   RBS
 end

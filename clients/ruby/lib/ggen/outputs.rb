@@ -234,6 +234,8 @@ class GGen
     end
 
     def to_h = @outputs.dup
+
+    def deconstruct_keys(_keys) = to_h
   end
 
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,

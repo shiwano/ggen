@@ -119,9 +119,9 @@ with ggen.open() as g:
 require "ggen"
 
 GGen.open do |ggen|
-  teapot = ggen.run("krea2/image.generate",
-    inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 })
-  teapot[:image].save "teapot.png"
+  ggen.run("krea2/image.generate",
+    inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 }) => { image: }
+  image.save "teapot.png"
 end
 ```
 

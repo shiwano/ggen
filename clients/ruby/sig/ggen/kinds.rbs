@@ -255,16 +255,19 @@ class GGen
     class AceStepAudioGenerate < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class AnimaImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class BeatThisAudioBeats < Result
       def []: (:beats | "beats") -> Beats
       def fetch: (:beats | "beats") -> Beats
+      def deconstruct_keys: (Array[Symbol]? keys) -> { beats: Beats }
     end
 
     class Ben2ImageMatte < Result
@@ -272,6 +275,7 @@ class GGen
             | (:mask | "mask") -> Image
       def fetch: (:image | "image") -> Image
                | (:mask | "mask") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image, mask: Image }
     end
 
     class BirefnetImageMatte < Result
@@ -279,6 +283,7 @@ class GGen
             | (:mask | "mask") -> Image
       def fetch: (:image | "image") -> Image
                | (:mask | "mask") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image, mask: Image }
     end
 
     class BsRoformerAudioSeparate < Result
@@ -286,11 +291,13 @@ class GGen
             | (:vocals | "vocals") -> Audio
       def fetch: (:instrumental | "instrumental") -> Audio
                | (:vocals | "vocals") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { instrumental: Audio, vocals: Audio }
     end
 
     class CohereAsr2AudioTranscribe < Result
       def []: (:transcript | "transcript") -> Transcript
       def fetch: (:transcript | "transcript") -> Transcript
+      def deconstruct_keys: (Array[Symbol]? keys) -> { transcript: Transcript }
     end
 
     class DepthAnything3ImageGeometry < Result
@@ -302,31 +309,37 @@ class GGen
                | (:depth | "depth") -> Raster
                | (:intrinsics | "intrinsics") -> Intrinsics
                | (:points | "points") -> Raster
+      def deconstruct_keys: (Array[Symbol]? keys) -> { confidence: Raster, depth: Raster, intrinsics: Intrinsics, points: Raster }
     end
 
     class Fibo2ImageEdit < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class Fibo2ImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class FishDrama3AudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class Flux3ImageEdit < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class Flux3ImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class HtdemucsAudioSeparate < Result
@@ -338,101 +351,121 @@ class GGen
                | (:drums | "drums") -> Audio
                | (:other | "other") -> Audio
                | (:vocals | "vocals") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { bass: Audio, drums: Audio, other: Audio, vocals: Audio }
     end
 
     class Ideogram4ImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class IrodoriTtsAudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class KandinskyImagesrImageUpscale < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class Krea2ImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class LamaImageInpaint < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class Ltx2VideoGenerate < Result
       def []: (:video | "video") -> Video
       def fetch: (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { video: Video }
     end
 
     class Ltx2VideoGenerateFrames < Result
       def []: (:frames | "frames") -> Images
       def fetch: (:frames | "frames") -> Images
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images }
     end
 
     class Ltx2VideoGenerateFrame < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class Ltx2VideoGenerateAudio < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class MinimaxH3VideoGenerate < Result
       def []: (:video | "video") -> Video
       def fetch: (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { video: Video }
     end
 
     class MinimaxH3VideoGenerateFrames < Result
       def []: (:frames | "frames") -> Images
       def fetch: (:frames | "frames") -> Images
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images }
     end
 
     class MinimaxH3VideoGenerateFrame < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class MinimaxH3VideoGenerateAudio < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class MinimaxH3Ref2vaVideoGenerate < Result
       def []: (:video | "video") -> Video
       def fetch: (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { video: Video }
     end
 
     class MinimaxH3Ref2vaVideoGenerateFrames < Result
       def []: (:frames | "frames") -> Images
       def fetch: (:frames | "frames") -> Images
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images }
     end
 
     class MinimaxH3Ref2vaVideoGenerateFrame < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class MinimaxH3Ref2vaVideoGenerateAudio < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class MinimaxH3ImageImageEdit < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class MinimaxMusic3AudioGenerate < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class MogeImageGeometry < Result
@@ -446,146 +479,175 @@ class GGen
                | (:mask | "mask") -> Image
                | (:normal | "normal") -> Raster
                | (:points | "points") -> Raster
+      def deconstruct_keys: (Array[Symbol]? keys) -> { depth: Raster, intrinsics: Intrinsics, mask: Image, normal: Raster, points: Raster }
     end
 
     class MossImageImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class MossSoundeffectAudioGenerate < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class MossTranscribeDiarizeAudioTranscribe < Result
       def []: (:transcript | "transcript") -> Transcript
       def fetch: (:transcript | "transcript") -> Transcript
+      def deconstruct_keys: (Array[Symbol]? keys) -> { transcript: Transcript }
     end
 
     class Qwen3AsrAudioTranscribe < Result
       def []: (:transcript | "transcript") -> Transcript
       def fetch: (:transcript | "transcript") -> Transcript
+      def deconstruct_keys: (Array[Symbol]? keys) -> { transcript: Transcript }
     end
 
     class Qwen3TtsAudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class Qwen3TtsVoicedesignAudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class QwenImage21ImageEdit < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class QwenImage21ImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class RealesrganImageUpscale < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class RelayVsrVideoUpscale < Result
       def []: (:video | "video") -> Video
       def fetch: (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { video: Video }
     end
 
     class RelayVsrVideoUpscaleFrames < Result
       def []: (:frames | "frames") -> Images
       def fetch: (:frames | "frames") -> Images
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images }
     end
 
     class RelayVsrVideoUpscaleFrame < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class RelayVsrVideoUpscaleAudio < Result
       def []: (:audio | "audio") -> Audio?
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { ?audio: Audio }
     end
 
     class SamImageSegment < Result
       def []: (:mask | "mask") -> Image
       def fetch: (:mask | "mask") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { mask: Image }
     end
 
     class Seedvr2VideoUpscale < Result
       def []: (:video | "video") -> Video
       def fetch: (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { video: Video }
     end
 
     class Seedvr2VideoUpscaleFrames < Result
       def []: (:frames | "frames") -> Images
       def fetch: (:frames | "frames") -> Images
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images }
     end
 
     class Seedvr2VideoUpscaleFrame < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class Seedvr2VideoUpscaleAudio < Result
       def []: (:audio | "audio") -> Audio?
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { ?audio: Audio }
     end
 
     class SidonAudioEnhance < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class Siglip2ImageEmbed < Result
       def []: (:embedding | "embedding") -> Embedding
       def fetch: (:embedding | "embedding") -> Embedding
+      def deconstruct_keys: (Array[Symbol]? keys) -> { embedding: Embedding }
     end
 
     class Siglip2TextEmbed < Result
       def []: (:embedding | "embedding") -> Embedding
       def fetch: (:embedding | "embedding") -> Embedding
+      def deconstruct_keys: (Array[Symbol]? keys) -> { embedding: Embedding }
     end
 
     class StableAudioAudioGenerate < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class VoiceIsolatorAudioEnhance < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class Voxcpm2AudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class Yue2AudioGenerate < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class ZImageImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
     class Zonos2AudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class Zonos3AudioSpeech < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
   end
 

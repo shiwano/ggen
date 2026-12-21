@@ -8,6 +8,8 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   image.fetch("image").width
   image.each { |name, output| puts name, output.media_type } if image.key?(:image)
   image.map(&:first).first&.to_s
+  image => { image: teapot }
+  teapot.save("teapot.png")
 
   speech = ggen.submit("qwen3_tts/audio.speech", inputs: { prompt: "Hello.", audios: ["voice.wav"] }) do |progress|
     progress.fraction&.floor

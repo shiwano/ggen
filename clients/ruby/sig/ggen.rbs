@@ -383,6 +383,8 @@ class GGen
 
     def to_h: () -> Hash[Symbol, output]
 
+    def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, output]
+
     @outputs: Hash[Symbol, output]
   end
 
