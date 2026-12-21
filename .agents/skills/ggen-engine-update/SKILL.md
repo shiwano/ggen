@@ -5,7 +5,7 @@ user-invocable: true
 argument-hint: "<sd.cpp|audio.cpp|imaging.cpp> [ref]"
 ---
 
-Move one engine to a new upstream ref. Done = one PR titled `engine: ` that holds the engine commit and any `ggen` follow-up commit, builds, passes the tests, and has an A/B report.
+Move one engine to a new upstream ref. Done = one PR titled `engine: ` that holds the engine commit and any `ggen` follow-up commit, builds, passes the tests, and has an A/B report. Commit on the current branch.
 
 ## Refs
 
