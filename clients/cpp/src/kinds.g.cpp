@@ -42,6 +42,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"qwen3_tts:voicedesign/audio.speech", {}},
     {"qwen_image2_1/image.edit", {"images"}},
     {"qwen_image2_1/image.generate", {}},
+    {"real_cugan/image.upscale", {"images"}},
     {"realesrgan/image.upscale", {"images"}},
     {"realesrgan:animevideov3/image.upscale", {"images"}},
     {"relay_vsr/video.upscale", {"videos"}},

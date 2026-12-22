@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 12] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 13] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -72,6 +72,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 12] = [
     "sam2_1",
     "lama",
     "realesrgan",
+    "real_cugan",
     "siglip2",
     "dinov2",
 ];
@@ -84,6 +85,8 @@ pub(crate) fn imaging(family: &str) -> bool {
 pub(crate) const IMAGING_MAX_EDGE: u32 = 16384;
 const REALESRGAN_SCALE: u64 = 4;
 const REALESRGAN_MAX_OUTPUT_EDGE: u32 = 16384;
+/// The scale, 2 or 4, is known only once the model is loaded.
+const REAL_CUGAN_MAX_EDGE: u32 = 4096;
 
 /// Checks the uploaded images of an imaging.cpp family against each other and the params.
 pub(crate) fn check_images(
@@ -321,6 +324,13 @@ pub(crate) fn check_output_size(
                     u64::from(width) * REALESRGAN_SCALE,
                     u64::from(height) * REALESRGAN_SCALE
                 ),
+            ));
+        }
+        ("real_cugan", Some((width, height)), _) if width.max(height) > REAL_CUGAN_MAX_EDGE => {
+            return Err(error(
+                Code::InputInvalid,
+                "inputs.images[0]",
+                &format!("must be at most {REAL_CUGAN_MAX_EDGE} pixels per edge"),
             ));
         }
         ("kandinsky_imagesr", Some((width, height)), _) => {
@@ -663,6 +673,14 @@ fn imaging_inputs_must_fit_the_image() {
         let result = check_images("sam", &serde_json::json!({"params": params}), &image);
         assert_eq!(result.err().and_then(|e| e.field), field.map(str::to_owned));
     }
+}
+
+#[test]
+fn real_cugan_input_is_at_most_4096_per_edge() {
+    let request = serde_json::json!({"formats": {"image": "png"}});
+    assert!(check_output_size("real_cugan", &request, Some((4096, 1)), None).is_ok());
+    let error = check_output_size("real_cugan", &request, Some((1, 4097)), None).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
 }
 
 #[test]

@@ -1456,6 +1456,7 @@
               "qwen3_tts:voicedesign/audio.speech",
               "qwen_image2_1/image.edit",
               "qwen_image2_1/image.generate",
+              "real_cugan/image.upscale",
               "realesrgan/image.upscale",
               "realesrgan:animevideov3/image.upscale",
               "relay_vsr/video.upscale",
@@ -3043,6 +3044,7 @@
             "qwen3_tts:voicedesign/audio.speech": "#/components/schemas/Qwen3TtsVoicedesignAudioSpeechRequest",
             "qwen_image2_1/image.edit": "#/components/schemas/QwenImage21ImageEditRequest",
             "qwen_image2_1/image.generate": "#/components/schemas/QwenImage21ImageGenerateRequest",
+            "real_cugan/image.upscale": "#/components/schemas/RealCuganImageUpscaleRequest",
             "realesrgan/image.upscale": "#/components/schemas/RealesrganImageUpscaleRequest",
             "realesrgan:animevideov3/image.upscale": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
@@ -3153,6 +3155,9 @@
           },
           {
             "$ref": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RealCuganImageUpscaleRequest"
           },
           {
             "$ref": "#/components/schemas/Siglip2ImageEmbedRequest"
@@ -6210,6 +6215,85 @@
           "layout"
         ],
         "type": "object"
+      },
+      "RealCuganImageUpscaleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/real-cugan-gguf/real-cugan-x2-conservative-f32.gguf",
+                  "sha256": "3237521510789e95ea00daa227aa8ef3819fc880bee99aa833101031b64e39a6",
+                  "url": "https://huggingface.co/shiwano/real-cugan-gguf/resolve/main/real-cugan-x2-conservative-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "An anime image of at most 4096 pixels per edge. Upscaled by the scale of `model`, 2× by default.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "real_cugan/image.upscale"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          }
+        }
       },
       "RealesrganAnimevideov3ImageUpscaleRequest": {
         "additionalProperties": false,

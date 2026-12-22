@@ -224,6 +224,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
+  "real_cugan/image.upscale": {
+    request: S["RealCuganImageUpscaleRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
   "realesrgan/image.upscale": {
     request: S["RealesrganImageUpscaleRequest"];
     outputs: { image: GGenImage };
@@ -356,6 +361,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "qwen3_tts:voicedesign/audio.speech": [],
   "qwen_image2_1/image.edit": ["images"],
   "qwen_image2_1/image.generate": [],
+  "real_cugan/image.upscale": ["images"],
   "realesrgan/image.upscale": ["images"],
   "realesrgan:animevideov3/image.upscale": ["images"],
   "relay_vsr/video.upscale": ["videos"],

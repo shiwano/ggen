@@ -1,0 +1,33 @@
+{
+  "family": "real_cugan",
+  "operation": "image.upscale",
+  "homepage": "https://github.com/bilibili/ailab/tree/main/Real-CUGAN",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/real-cugan-gguf/real-cugan-x2-conservative-f32.gguf",
+        "url": "https://huggingface.co/shiwano/real-cugan-gguf/resolve/main/real-cugan-x2-conservative-f32.gguf",
+        "sha256": "3237521510789e95ea00daa227aa8ef3819fc880bee99aa833101031b64e39a6"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/bilibili/ailab/blob/main/Real-CUGAN/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "An anime image of at most 4096 pixels per edge. Upscaled by the scale of `model`, 2× by default."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

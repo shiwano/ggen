@@ -47,6 +47,7 @@ final class Kinds {
           Map.entry("qwen3_tts:voicedesign/audio.speech", List.of()),
           Map.entry("qwen_image2_1/image.edit", List.of("images")),
           Map.entry("qwen_image2_1/image.generate", List.of()),
+          Map.entry("real_cugan/image.upscale", List.of("images")),
           Map.entry("realesrgan/image.upscale", List.of("images")),
           Map.entry("realesrgan:animevideov3/image.upscale", List.of("images")),
           Map.entry("relay_vsr/video.upscale", List.of("videos")),

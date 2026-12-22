@@ -181,6 +181,7 @@ var mediaInputs = map[string][]string{
 	"qwen3_tts:voicedesign/audio.speech":       {},
 	"qwen_image2_1/image.edit":                 {"images"},
 	"qwen_image2_1/image.generate":             {},
+	"real_cugan/image.upscale":                 {"images"},
 	"realesrgan/image.upscale":                 {"images"},
 	"realesrgan:animevideov3/image.upscale":    {"images"},
 	"relay_vsr/video.upscale":                  {"videos"},
@@ -2004,6 +2005,48 @@ func (r QwenImage21ImageGenerate) encode() (json.RawMessage, error) { return wit
 
 func (QwenImage21ImageGenerate) newResult(r *Result) (*QwenImage21ImageGenerateResult, error) {
 	result := &QwenImage21ImageGenerateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// RealCuganImageUpscale is a request of "real_cugan/image.upscale".
+type RealCuganImageUpscale struct {
+	Inputs     RealCuganImageUpscaleInputs     `json:"inputs"`
+	Params     RealCuganImageUpscaleParams     `json:"params"`
+	Formats    ImageFormats                    `json:"formats,omitzero"`
+	Components RealCuganImageUpscaleComponents `json:"components,omitzero"`
+}
+
+// RealCuganImageUpscaleInputs are the inputs of "real_cugan/image.upscale".
+type RealCuganImageUpscaleInputs struct {
+	Images []Media `json:"images"`
+}
+
+// RealCuganImageUpscaleParams are the params of "real_cugan/image.upscale"; nil takes the default.
+type RealCuganImageUpscaleParams struct {
+}
+
+// RealCuganImageUpscaleComponents are the components of "real_cugan/image.upscale"; nil takes the default.
+type RealCuganImageUpscaleComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// RealCuganImageUpscaleResult is the result of "real_cugan/image.upscale".
+type RealCuganImageUpscaleResult struct {
+	Image *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request RealCuganImageUpscale
+}
+
+func (RealCuganImageUpscale) kind() string { return "real_cugan/image.upscale" }
+
+func (r RealCuganImageUpscale) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (RealCuganImageUpscale) newResult(r *Result) (*RealCuganImageUpscaleResult, error) {
+	result := &RealCuganImageUpscaleResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

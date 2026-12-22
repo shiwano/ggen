@@ -1,0 +1,18 @@
+{
+  "kind": "real_cugan/image.upscale",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      }
+    ]
+  },
+  "params": {},
+  "components": {
+    "model": {
+      "file": "huggingface.co/shiwano/real-cugan-gguf/real-cugan-x4-conservative-f32.gguf",
+      "url": "https://huggingface.co/shiwano/real-cugan-gguf/resolve/main/real-cugan-x4-conservative-f32.gguf",
+      "sha256": "4a90dcfbbab9d1f2b752bc516c9992c3035e2046f7ab77be4886aed99bf9aa85"
+    }
+  }
+}

@@ -159,6 +159,10 @@ class GGen
     type qwen_image2_1_image_generate_params = { ?alpha: bool, ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type qwen_image2_1_image_generate_formats = { ?image: "png" }
     type qwen_image2_1_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
+    type real_cugan_image_upscale_inputs = { images: Array[media] }
+    type real_cugan_image_upscale_params = { }
+    type real_cugan_image_upscale_formats = { ?image: "png" }
+    type real_cugan_image_upscale_components = { ?model: component }
     type realesrgan_image_upscale_inputs = { images: Array[media] }
     type realesrgan_image_upscale_params = { }
     type realesrgan_image_upscale_formats = { ?image: "png" }
@@ -264,6 +268,7 @@ class GGen
               | "qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech"
               | "qwen_image2_1/image.edit" | :"qwen_image2_1/image.edit"
               | "qwen_image2_1/image.generate" | :"qwen_image2_1/image.generate"
+              | "real_cugan/image.upscale" | :"real_cugan/image.upscale"
               | "realesrgan/image.upscale" | :"realesrgan/image.upscale"
               | "realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale"
               | "relay_vsr/video.upscale" | :"relay_vsr/video.upscale"
@@ -588,6 +593,12 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
     end
 
+    class RealCuganImageUpscale < Result
+      def []: (:image | "image") -> Image
+      def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
+    end
+
     class RealesrganImageUpscale < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
@@ -779,6 +790,7 @@ class GGen
         | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, inputs: (Kinds::qwen3_tts_voicedesign_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::qwen3_tts_voicedesign_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::qwen3_tts_voicedesign_audio_speech_params | Hash[String, json])?, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Qwen3TtsVoicedesignAudioSpeech
         | ("qwen_image2_1/image.edit" | :"qwen_image2_1/image.edit" kind, inputs: (Kinds::qwen_image2_1_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image2_1_image_edit_formats | Hash[String, json])?, ?params: (Kinds::qwen_image2_1_image_edit_params | Hash[String, json])?, ?components: (Kinds::qwen_image2_1_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImage21ImageEdit
         | ("qwen_image2_1/image.generate" | :"qwen_image2_1/image.generate" kind, inputs: (Kinds::qwen_image2_1_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image2_1_image_generate_formats | Hash[String, json])?, ?params: (Kinds::qwen_image2_1_image_generate_params | Hash[String, json])?, ?components: (Kinds::qwen_image2_1_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::QwenImage21ImageGenerate
+        | ("real_cugan/image.upscale" | :"real_cugan/image.upscale" kind, inputs: (Kinds::real_cugan_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::real_cugan_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::real_cugan_image_upscale_params | Hash[String, json])?, ?components: (Kinds::real_cugan_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RealCuganImageUpscale
         | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, inputs: (Kinds::realesrgan_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::realesrgan_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::realesrgan_image_upscale_params | Hash[String, json])?, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RealesrganImageUpscale
         | ("realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale" kind, inputs: (Kinds::realesrgan_animevideov3_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::realesrgan_animevideov3_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::realesrgan_animevideov3_image_upscale_params | Hash[String, json])?, ?components: (Kinds::realesrgan_animevideov3_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RealesrganAnimevideov3ImageUpscale
         | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscale
@@ -853,6 +865,7 @@ class GGen
            | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, inputs: (Kinds::qwen3_tts_voicedesign_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::qwen3_tts_voicedesign_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::qwen3_tts_voicedesign_audio_speech_params | Hash[String, json])?, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Qwen3TtsVoicedesignAudioSpeech]
            | ("qwen_image2_1/image.edit" | :"qwen_image2_1/image.edit" kind, inputs: (Kinds::qwen_image2_1_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image2_1_image_edit_formats | Hash[String, json])?, ?params: (Kinds::qwen_image2_1_image_edit_params | Hash[String, json])?, ?components: (Kinds::qwen_image2_1_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImage21ImageEdit]
            | ("qwen_image2_1/image.generate" | :"qwen_image2_1/image.generate" kind, inputs: (Kinds::qwen_image2_1_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::qwen_image2_1_image_generate_formats | Hash[String, json])?, ?params: (Kinds::qwen_image2_1_image_generate_params | Hash[String, json])?, ?components: (Kinds::qwen_image2_1_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::QwenImage21ImageGenerate]
+           | ("real_cugan/image.upscale" | :"real_cugan/image.upscale" kind, inputs: (Kinds::real_cugan_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::real_cugan_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::real_cugan_image_upscale_params | Hash[String, json])?, ?components: (Kinds::real_cugan_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RealCuganImageUpscale]
            | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, inputs: (Kinds::realesrgan_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::realesrgan_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::realesrgan_image_upscale_params | Hash[String, json])?, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RealesrganImageUpscale]
            | ("realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale" kind, inputs: (Kinds::realesrgan_animevideov3_image_upscale_inputs | Hash[String, json]), ?formats: (Kinds::realesrgan_animevideov3_image_upscale_formats | Hash[String, json])?, ?params: (Kinds::realesrgan_animevideov3_image_upscale_params | Hash[String, json])?, ?components: (Kinds::realesrgan_animevideov3_image_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RealesrganAnimevideov3ImageUpscale]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscale]
@@ -915,6 +928,7 @@ class GGen
           | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("qwen_image2_1/image.edit" | :"qwen_image2_1/image.edit" kind, ?components: (Kinds::qwen_image2_1_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("qwen_image2_1/image.generate" | :"qwen_image2_1/image.generate" kind, ?components: (Kinds::qwen_image2_1_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("real_cugan/image.upscale" | :"real_cugan/image.upscale" kind, ?components: (Kinds::real_cugan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale" kind, ?components: (Kinds::realesrgan_animevideov3_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -970,6 +984,7 @@ class GGen
                  | ("qwen3_tts:voicedesign/audio.speech" | :"qwen3_tts:voicedesign/audio.speech" kind, ?components: (Kinds::qwen3_tts_voicedesign_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("qwen_image2_1/image.edit" | :"qwen_image2_1/image.edit" kind, ?components: (Kinds::qwen_image2_1_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("qwen_image2_1/image.generate" | :"qwen_image2_1/image.generate" kind, ?components: (Kinds::qwen_image2_1_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("real_cugan/image.upscale" | :"real_cugan/image.upscale" kind, ?components: (Kinds::real_cugan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale" kind, ?components: (Kinds::realesrgan_animevideov3_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

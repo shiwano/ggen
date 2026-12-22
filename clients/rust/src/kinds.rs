@@ -264,6 +264,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "qwen3_asr/audio.transcribe" => &["audios"],
         "qwen3_tts/audio.speech" => &["audios"],
         "qwen_image2_1/image.edit" => &["images"],
+        "real_cugan/image.upscale" => &["images"],
         "realesrgan/image.upscale" => &["images"],
         "realesrgan:animevideov3/image.upscale" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
@@ -2773,6 +2774,61 @@ impl Request for QwenImage21ImageGenerate {
 
     fn decode(mut result: RawResult) -> Result<QwenImage21ImageGenerateResult> {
         Ok(QwenImage21ImageGenerateResult {
+            image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `real_cugan/image.upscale`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealCuganImageUpscale {
+    pub inputs: RealCuganImageUpscaleInputs,
+    #[serde(default)]
+    pub params: RealCuganImageUpscaleParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: RealCuganImageUpscaleComponents,
+}
+
+/// The inputs of `real_cugan/image.upscale`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealCuganImageUpscaleInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `real_cugan/image.upscale`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealCuganImageUpscaleParams {}
+
+/// The components of `real_cugan/image.upscale`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RealCuganImageUpscaleComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `real_cugan/image.upscale`.
+#[derive(Clone, Debug)]
+pub struct RealCuganImageUpscaleResult {
+    pub image: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: RealCuganImageUpscale,
+}
+
+impl sealed::Sealed for RealCuganImageUpscale {}
+
+impl Request for RealCuganImageUpscale {
+    type Result = RealCuganImageUpscaleResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("real_cugan/image.upscale", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<RealCuganImageUpscaleResult> {
+        Ok(RealCuganImageUpscaleResult {
             image: take(&mut result.outputs, "image")?,
             request: decode_request(result.request)?,
         })

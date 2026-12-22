@@ -23,6 +23,7 @@ fn input_size(request: &Value) -> Option<(u32, u32)> {
     let (width, height, _) = crate::codec::read_png(Path::new(path)).ok()?;
     let scale = match request["kind"].as_str() {
         Some("realesrgan/image.upscale") => 4,
+        Some("real_cugan/image.upscale") => 2,
         _ => request["params"]["scale"].as_u64().unwrap_or(1) as u32,
     };
     Some((width * scale, height * scale))

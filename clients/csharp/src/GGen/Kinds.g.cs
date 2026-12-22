@@ -494,6 +494,7 @@ internal static class MediaInputs
         "qwen3_asr/audio.transcribe" => ["audios"],
         "qwen3_tts/audio.speech" => ["audios"],
         "qwen_image2_1/image.edit" => ["images"],
+        "real_cugan/image.upscale" => ["images"],
         "realesrgan/image.upscale" => ["images"],
         "realesrgan:animevideov3/image.upscale" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
@@ -6336,6 +6337,122 @@ public sealed class QwenImage21ImageGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public QwenImage21ImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>real_cugan/image.upscale</c>.</summary>
+public sealed class RealCuganImageUpscale : GGenRequest<RealCuganImageUpscaleResult>
+{
+    public RealCuganImageUpscaleInputs Inputs { get; set; } = new();
+
+    public RealCuganImageUpscaleParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public RealCuganImageUpscaleComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "real_cugan/image.upscale");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RealCuganImageUpscale Read(JsonElement e) => new()
+    {
+        Inputs = RealCuganImageUpscaleInputs.Read(Json.Get(e, "inputs")),
+        Params = RealCuganImageUpscaleParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = RealCuganImageUpscaleComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override RealCuganImageUpscaleResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>real_cugan/image.upscale</c>.</summary>
+public sealed class RealCuganImageUpscaleInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static RealCuganImageUpscaleInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>real_cugan/image.upscale</c>; <c>null</c> takes the default.</summary>
+public sealed class RealCuganImageUpscaleParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static RealCuganImageUpscaleParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>real_cugan/image.upscale</c>; <c>null</c> takes the default.</summary>
+public sealed class RealCuganImageUpscaleComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RealCuganImageUpscaleComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>real_cugan/image.upscale</c>.</summary>
+public sealed class RealCuganImageUpscaleResult
+{
+    internal RealCuganImageUpscaleResult(GGenImage image, RealCuganImageUpscale request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public RealCuganImageUpscale Request { get; }
 }
 
 /// <summary>A request of <c>realesrgan/image.upscale</c>.</summary>

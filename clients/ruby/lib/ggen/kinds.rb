@@ -40,6 +40,7 @@ class GGen
     "qwen3_tts:voicedesign/audio.speech" => [].freeze,
     "qwen_image2_1/image.edit" => ["images"].freeze,
     "qwen_image2_1/image.generate" => [].freeze,
+    "real_cugan/image.upscale" => ["images"].freeze,
     "realesrgan/image.upscale" => ["images"].freeze,
     "realesrgan:animevideov3/image.upscale" => ["images"].freeze,
     "relay_vsr/video.upscale" => ["videos"].freeze,
@@ -106,6 +107,7 @@ class GGen
     class Qwen3TtsVoicedesignAudioSpeech < Result; end
     class QwenImage21ImageEdit < Result; end
     class QwenImage21ImageGenerate < Result; end
+    class RealCuganImageUpscale < Result; end
     class RealesrganImageUpscale < Result; end
     class RealesrganAnimevideov3ImageUpscale < Result; end
     class RelayVsrVideoUpscale < Result; end
@@ -170,6 +172,7 @@ class GGen
     "qwen3_tts:voicedesign/audio.speech" => { default: Kinds::Qwen3TtsVoicedesignAudioSpeech }.freeze,
     "qwen_image2_1/image.edit" => { default: Kinds::QwenImage21ImageEdit }.freeze,
     "qwen_image2_1/image.generate" => { default: Kinds::QwenImage21ImageGenerate }.freeze,
+    "real_cugan/image.upscale" => { default: Kinds::RealCuganImageUpscale }.freeze,
     "realesrgan/image.upscale" => { default: Kinds::RealesrganImageUpscale }.freeze,
     "realesrgan:animevideov3/image.upscale" => { default: Kinds::RealesrganAnimevideov3ImageUpscale }.freeze,
     "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,

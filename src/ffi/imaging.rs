@@ -112,7 +112,7 @@ const TASKS: [(&str, &CStr); 7] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 12] = [
+const ARCHITECTURES: [(&str, &[&str]); 13] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -131,6 +131,10 @@ const ARCHITECTURES: [(&str, &[&str]); 12] = [
     (
         "realesrgan",
         &["realesr-general-x4v3", "realesr-animevideov3"],
+    ),
+    (
+        "real_cugan",
+        &["real-cugan-x2-conservative", "real-cugan-x4-conservative"],
     ),
     ("siglip2", &["siglip2"]),
     ("dinov2", &["dinov2-small"]),
