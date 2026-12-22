@@ -122,6 +122,24 @@
     ]
   },
   {
+    "name": "Real-CUGAN",
+    "files": [
+      "engines/imaging.cpp/licenses/Real-CUGAN.txt"
+    ]
+  },
+  {
+    "name": "SAM 3",
+    "files": [
+      "engines/imaging.cpp/licenses/SAM3.txt"
+    ]
+  },
+  {
+    "name": "utf8proc",
+    "files": [
+      "engines/imaging.cpp/external/utf8proc/LICENSE.md"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"
