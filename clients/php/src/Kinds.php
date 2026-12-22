@@ -124,7 +124,7 @@ namespace GGen;
  * @phpstan-type Krea2ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Krea2ImageGenerateResult Result<array{image: Image}>
  * @phpstan-type LamaImageInpaintInputs array{images: list<Media>, masks: list<Media>}
- * @phpstan-type LamaImageInpaintParams array{}
+ * @phpstan-type LamaImageInpaintParams array{cropPadding?: int}
  * @phpstan-type LamaImageInpaintFormats array{image?: 'png'}
  * @phpstan-type LamaImageInpaintComponents array{model?: Component}
  * @phpstan-type LamaImageInpaintResult Result<array{image: Image}>

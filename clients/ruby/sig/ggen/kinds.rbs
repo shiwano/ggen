@@ -96,7 +96,7 @@ class GGen
     type krea2_image_generate_formats = { ?image: "png" }
     type krea2_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
     type lama_image_inpaint_inputs = { images: Array[media], masks: Array[media] }
-    type lama_image_inpaint_params = { }
+    type lama_image_inpaint_params = { ?cropPadding: Integer }
     type lama_image_inpaint_formats = { ?image: "png" }
     type lama_image_inpaint_components = { ?model: component }
     type ltx2_video_generate_inputs = { height: Integer, ?images: Array[media], ?negativePrompt: String, prompt: String, width: Integer }

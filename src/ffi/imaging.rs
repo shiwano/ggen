@@ -249,6 +249,7 @@ impl ImagingSession {
             ("inputSize", c"input_size"),
             ("refineForeground", c"refine_foreground"),
             ("trimapRadius", c"trimap_radius"),
+            ("cropPadding", c"crop_padding"),
         ] {
             let value = match &params[key] {
                 Value::Bool(b) => i32::from(*b),

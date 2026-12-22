@@ -1,0 +1,18 @@
+{
+  "kind": "lama/image.inpaint",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
+      }
+    ],
+    "masks": [
+      {
+        "upload": "sha256:f11035942a3c6466fc3ed00dc19156b3657923b64095f56f18135c760ebf13d7"
+      }
+    ]
+  },
+  "params": {
+    "cropPadding": 32
+  }
+}

@@ -987,6 +987,7 @@ class LamaImageInpaintInputs(TypedDict):
 class LamaImageInpaintParams(TypedDict, total=False):
     """The params of "lama/image.inpaint"; an absent key takes the default."""
 
+    cropPadding: int
 
 
 class LamaImageInpaintComponents(TypedDict, total=False):

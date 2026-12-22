@@ -1622,7 +1622,10 @@ pub struct LamaImageInpaintInputs {
 
 /// The params of `lama/image.inpaint`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct LamaImageInpaintParams {}
+pub struct LamaImageInpaintParams {
+    #[serde(rename = "cropPadding", skip_serializing_if = "Option::is_none")]
+    pub crop_padding: Option<u32>,
+}
 
 /// The components of `lama/image.inpaint`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

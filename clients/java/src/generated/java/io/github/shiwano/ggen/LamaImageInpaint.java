@@ -128,9 +128,21 @@ public final class LamaImageInpaint extends GGenRequest<LamaImageInpaint.Result>
 
   /** The params of {@code lama/image.inpaint}; null takes the default. */
   public static final class Params {
+    private Integer cropPadding;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code cropPadding}, or null. */
+    public Integer cropPadding() {
+      return cropPadding;
+    }
+
+    /** Sets {@code cropPadding}. */
+    public Params cropPadding(int cropPadding) {
+      this.cropPadding = cropPadding;
+      return this;
+    }
   }
 
   /** The components of {@code lama/image.inpaint}; null takes the default. */

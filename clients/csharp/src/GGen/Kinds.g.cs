@@ -3604,14 +3604,21 @@ public sealed class LamaImageInpaintInputs
 /// <summary>The params of <c>lama/image.inpaint</c>; <c>null</c> takes the default.</summary>
 public sealed class LamaImageInpaintParams
 {
+    public int? CropPadding { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (CropPadding != null)
+        {
+            w.WriteNumber("cropPadding", CropPadding.Value);
+        }
         w.WriteEndObject();
     }
 
     internal static LamaImageInpaintParams Read(JsonElement e) => new()
     {
+        CropPadding = Json.OptInt(e, "cropPadding"),
     };
 }
 

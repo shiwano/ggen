@@ -1550,7 +1550,13 @@ export interface components {
              * @enum {string}
              */
             kind: "lama/image.inpaint";
-            params: Record<string, unknown>;
+            params: {
+                /**
+                 * @description Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge.
+                 * @default 0
+                 */
+                cropPadding?: number;
+            };
         };
         LoadedSession: {
             configId: string;

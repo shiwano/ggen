@@ -1176,6 +1176,7 @@ type LamaImageInpaintInputs struct {
 
 // LamaImageInpaintParams are the params of "lama/image.inpaint"; nil takes the default.
 type LamaImageInpaintParams struct {
+	CropPadding *int `json:"cropPadding,omitempty"`
 }
 
 // LamaImageInpaintComponents are the components of "lama/image.inpaint"; nil takes the default.

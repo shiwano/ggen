@@ -30,7 +30,15 @@
       "description": "The pixels to fill, nonzero in any color channel, at the size of `images`."
     }
   },
-  "params": {},
+  "params": {
+    "cropPadding": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 16384,
+      "description": "Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge."
+    }
+  },
   "outputs": {
     "image": {
       "type": "image"
