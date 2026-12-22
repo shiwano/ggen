@@ -1,6 +1,6 @@
 # ggen
 
-**Supported backends:** [![CPU](https://img.shields.io/badge/CPU-555555)](#hardware) [![CUDA](https://img.shields.io/badge/CUDA-76B900?logo=nvidia&logoColor=white)](#hardware) [![ROCm](https://img.shields.io/badge/ROCm-ED1C24?logo=amd&logoColor=white)](#hardware) [![Vulkan](https://img.shields.io/badge/Vulkan-AC162C?logo=vulkan&logoColor=white)](#hardware) [![Metal](https://img.shields.io/badge/Metal-000000?logo=apple&logoColor=white)](#hardware)
+[![CPU](https://img.shields.io/badge/CPU-555555)](#hardware) [![CUDA](https://img.shields.io/badge/CUDA-76B900?logo=nvidia&logoColor=white)](#hardware) [![ROCm](https://img.shields.io/badge/ROCm-ED1C24?logo=amd&logoColor=white)](#hardware) [![Vulkan](https://img.shields.io/badge/Vulkan-AC162C?logo=vulkan&logoColor=white)](#hardware) [![Metal](https://img.shields.io/badge/Metal-000000?logo=apple&logoColor=white)](#hardware)
 
 Run image, video, and audio models as a library from many languages. No Python required.
 
@@ -16,7 +16,6 @@ const { image } = await ggen.generate("krea2/image.generate", {
     height: 720,
   },
 });
-
 await image.save("teapot.png");
 ```
 
