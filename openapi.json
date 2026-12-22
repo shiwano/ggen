@@ -1226,6 +1226,85 @@
           }
         }
       },
+      "Dinov2ImageEmbedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/dinov2-gguf/dinov2-small-f16.gguf",
+                  "sha256": "a133f8f6c4cc0633e6b6ba27ef1fa7ef1ca76bbadb667ab00e188263e5006629",
+                  "url": "https://huggingface.co/shiwano/dinov2-gguf/resolve/main/dinov2-small-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "embedding": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "Only the central square, 7/8 of the shorter edge on each side, is embedded.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "dinov2/image.embed"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "embedding": {
+            "required": true,
+            "type": "embedding"
+          }
+        }
+      },
       "Embedding": {
         "properties": {
           "vector": {
@@ -1350,6 +1429,7 @@
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
               "depth_anything3/image.geometry",
+              "dinov2/image.embed",
               "fibo2/image.edit",
               "fibo2/image.generate",
               "fish_drama3/audio.speech",
@@ -2935,6 +3015,7 @@
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
+            "dinov2/image.embed": "#/components/schemas/Dinov2ImageEmbedRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
             "fibo2/image.generate": "#/components/schemas/Fibo2ImageGenerateRequest",
@@ -3078,6 +3159,9 @@
           },
           {
             "$ref": "#/components/schemas/Siglip2TextEmbedRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Dinov2ImageEmbedRequest"
           },
           {
             "$ref": "#/components/schemas/StableAudioAudioGenerateRequest"

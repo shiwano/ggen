@@ -13,6 +13,7 @@ class GGen
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
+    "dinov2/image.embed" => ["images"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
     "fibo2/image.generate" => [].freeze,
     "fish_drama3/audio.speech" => ["previousTakes","references"].freeze,
@@ -69,6 +70,7 @@ class GGen
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
     class DepthAnything3ImageGeometry < Result; end
+    class Dinov2ImageEmbed < Result; end
     class Fibo2ImageEdit < Result; end
     class Fibo2ImageGenerate < Result; end
     class FishDrama3AudioSpeech < Result; end
@@ -141,6 +143,7 @@ class GGen
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
+    "dinov2/image.embed" => { default: Kinds::Dinov2ImageEmbed }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,
     "fibo2/image.generate" => { default: Kinds::Fibo2ImageGenerate }.freeze,
     "fish_drama3/audio.speech" => { default: Kinds::FishDrama3AudioSpeech }.freeze,

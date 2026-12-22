@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 11] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 12] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -73,6 +73,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 11] = [
     "lama",
     "realesrgan",
     "siglip2",
+    "dinov2",
 ];
 
 /// Whether imaging.cpp runs the family.

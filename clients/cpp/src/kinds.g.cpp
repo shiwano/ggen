@@ -15,6 +15,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"bs_roformer/audio.separate", {"audios"}},
     {"cohere_asr2/audio.transcribe", {"audios"}},
     {"depth_anything3/image.geometry", {"images"}},
+    {"dinov2/image.embed", {"images"}},
     {"fibo2/image.edit", {"images"}},
     {"fibo2/image.generate", {}},
     {"fish_drama3/audio.speech", {"previousTakes", "references"}},

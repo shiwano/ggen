@@ -476,6 +476,7 @@ internal static class MediaInputs
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
         "depth_anything3/image.geometry" => ["images"],
+        "dinov2/image.embed" => ["images"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
@@ -1772,6 +1773,122 @@ public sealed class DepthAnything3ImageGeometryResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public DepthAnything3ImageGeometry Request { get; }
+}
+
+/// <summary>A request of <c>dinov2/image.embed</c>.</summary>
+public sealed class Dinov2ImageEmbed : GGenRequest<Dinov2ImageEmbedResult>
+{
+    public Dinov2ImageEmbedInputs Inputs { get; set; } = new();
+
+    public Dinov2ImageEmbedParams Params { get; set; } = new();
+
+    public GGenEmbeddingFormats Formats { get; set; } = new();
+
+    public Dinov2ImageEmbedComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "dinov2/image.embed");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Dinov2ImageEmbed Read(JsonElement e) => new()
+    {
+        Inputs = Dinov2ImageEmbedInputs.Read(Json.Get(e, "inputs")),
+        Params = Dinov2ImageEmbedParams.Read(Json.Get(e, "params")),
+        Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
+        Components = Dinov2ImageEmbedComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Dinov2ImageEmbedResult Decode(GGenRawResult result) => new(
+        result.Take<GGenEmbedding>("embedding"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>dinov2/image.embed</c>.</summary>
+public sealed class Dinov2ImageEmbedInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static Dinov2ImageEmbedInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>dinov2/image.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class Dinov2ImageEmbedParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static Dinov2ImageEmbedParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>dinov2/image.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class Dinov2ImageEmbedComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Dinov2ImageEmbedComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>dinov2/image.embed</c>.</summary>
+public sealed class Dinov2ImageEmbedResult
+{
+    internal Dinov2ImageEmbedResult(GGenEmbedding embedding, Dinov2ImageEmbed request)
+    {
+        Embedding = embedding;
+        Request = request;
+    }
+
+    public GGenEmbedding Embedding { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Dinov2ImageEmbed Request { get; }
 }
 
 /// <summary>A request of <c>fibo2/image.edit</c>.</summary>

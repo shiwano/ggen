@@ -244,6 +244,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
         "depth_anything3/image.geometry" => &["images"],
+        "dinov2/image.embed" => &["images"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
         "flux3/image.edit" => &["images"],
@@ -843,6 +844,61 @@ impl Request for DepthAnything3ImageGeometry {
             depth: take(&mut result.outputs, "depth")?,
             intrinsics: take(&mut result.outputs, "intrinsics")?,
             points: take(&mut result.outputs, "points")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `dinov2/image.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Dinov2ImageEmbed {
+    pub inputs: Dinov2ImageEmbedInputs,
+    #[serde(default)]
+    pub params: Dinov2ImageEmbedParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: EmbeddingFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Dinov2ImageEmbedComponents,
+}
+
+/// The inputs of `dinov2/image.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Dinov2ImageEmbedInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `dinov2/image.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Dinov2ImageEmbedParams {}
+
+/// The components of `dinov2/image.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Dinov2ImageEmbedComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `dinov2/image.embed`.
+#[derive(Clone, Debug)]
+pub struct Dinov2ImageEmbedResult {
+    pub embedding: Embedding,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Dinov2ImageEmbed,
+}
+
+impl sealed::Sealed for Dinov2ImageEmbed {}
+
+impl Request for Dinov2ImageEmbed {
+    type Result = Dinov2ImageEmbedResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("dinov2/image.embed", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Dinov2ImageEmbedResult> {
+        Ok(Dinov2ImageEmbedResult {
+            embedding: take(&mut result.outputs, "embedding")?,
             request: decode_request(result.request)?,
         })
     }

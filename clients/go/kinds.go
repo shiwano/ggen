@@ -154,6 +154,7 @@ var mediaInputs = map[string][]string{
 	"bs_roformer/audio.separate":               {"audios"},
 	"cohere_asr2/audio.transcribe":             {"audios"},
 	"depth_anything3/image.geometry":           {"images"},
+	"dinov2/image.embed":                       {"images"},
 	"fibo2/image.edit":                         {"images"},
 	"fibo2/image.generate":                     {},
 	"fish_drama3/audio.speech":                 {"previousTakes", "references"},
@@ -616,6 +617,48 @@ func (DepthAnything3ImageGeometry) newResult(r *Result) (*DepthAnything3ImageGeo
 	result.Depth, _ = r.Outputs["depth"].(*Raster)
 	result.Intrinsics, _ = r.Outputs["intrinsics"].(*Intrinsics)
 	result.Points, _ = r.Outputs["points"].(*Raster)
+	return result, nil
+}
+
+// Dinov2ImageEmbed is a request of "dinov2/image.embed".
+type Dinov2ImageEmbed struct {
+	Inputs     Dinov2ImageEmbedInputs     `json:"inputs"`
+	Params     Dinov2ImageEmbedParams     `json:"params"`
+	Formats    EmbeddingFormats           `json:"formats,omitzero"`
+	Components Dinov2ImageEmbedComponents `json:"components,omitzero"`
+}
+
+// Dinov2ImageEmbedInputs are the inputs of "dinov2/image.embed".
+type Dinov2ImageEmbedInputs struct {
+	Images []Media `json:"images"`
+}
+
+// Dinov2ImageEmbedParams are the params of "dinov2/image.embed"; nil takes the default.
+type Dinov2ImageEmbedParams struct {
+}
+
+// Dinov2ImageEmbedComponents are the components of "dinov2/image.embed"; nil takes the default.
+type Dinov2ImageEmbedComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Dinov2ImageEmbedResult is the result of "dinov2/image.embed".
+type Dinov2ImageEmbedResult struct {
+	Embedding *Embedding
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Dinov2ImageEmbed
+}
+
+func (Dinov2ImageEmbed) kind() string { return "dinov2/image.embed" }
+
+func (r Dinov2ImageEmbed) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Dinov2ImageEmbed) newResult(r *Result) (*Dinov2ImageEmbedResult, error) {
+	result := &Dinov2ImageEmbedResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Embedding, _ = r.Outputs["embedding"].(*Embedding)
 	return result, nil
 }
 

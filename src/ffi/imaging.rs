@@ -112,7 +112,7 @@ const TASKS: [(&str, &CStr); 7] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 11] = [
+const ARCHITECTURES: [(&str, &[&str]); 12] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -133,6 +133,7 @@ const ARCHITECTURES: [(&str, &[&str]); 11] = [
         &["realesr-general-x4v3", "realesr-animevideov3"],
     ),
     ("siglip2", &["siglip2"]),
+    ("dinov2", &["dinov2-small"]),
 ];
 
 fn task(operation: &str) -> Result<&'static CStr, Error> {

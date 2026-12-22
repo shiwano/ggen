@@ -1,0 +1,33 @@
+{
+  "family": "dinov2",
+  "operation": "image.embed",
+  "homepage": "https://huggingface.co/facebook/dinov2-small",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/dinov2-gguf/dinov2-small-f16.gguf",
+        "url": "https://huggingface.co/shiwano/dinov2-gguf/resolve/main/dinov2-small-f16.gguf",
+        "sha256": "a133f8f6c4cc0633e6b6ba27ef1fa7ef1ca76bbadb667ab00e188263e5006629"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Only the central square, 7/8 of the shorter edge on each side, is embedded."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "embedding": {
+      "type": "embedding"
+    }
+  }
+}
