@@ -1136,9 +1136,9 @@
               "model": {
                 "$ref": "#/components/schemas/Component",
                 "default": {
-                  "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-3-small-f16.gguf",
-                  "sha256": "5a0237f36fd35275d6bbd53da168a5bef0d2874ddde58ef40984b832da2d1296",
-                  "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-small-f16.gguf"
+                  "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-3-base-f16.gguf",
+                  "sha256": "6aaaa3e7c0f59f0cec61d6b6d7b2c15bf845bcb2d9dbedd744fde5a20b8d54fd",
+                  "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-base-f16.gguf"
                 }
               }
             },

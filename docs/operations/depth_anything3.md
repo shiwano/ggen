@@ -4,13 +4,13 @@
 
 ## depth_anything3/image.geometry
 
-Model: https://huggingface.co/depth-anything/DA3-SMALL
+Model: https://huggingface.co/depth-anything/DA3-BASE
 
 ### Components
 
-| Name    | LoRAs | Default weights                                                                                                                    | License                                                 |
-| ------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `model` |       | [depth-anything-3-small-f16.gguf](https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-small-f16.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+| Name    | LoRAs | Default weights                                                                                                                  | License                                                 |
+| ------- | ----- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `model` |       | [depth-anything-3-base-f16.gguf](https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-base-f16.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
 
 ### Inputs
 
