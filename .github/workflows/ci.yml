@@ -65,17 +65,17 @@ jobs:
             fi
           }
           {
-            client typescript '^clients/typescript/|^README\.md$'
-            client ruby '^clients/ruby/|^README\.md$'
-            client go '^clients/go/|^README\.md$'
-            client python '^clients/python/|^README\.md$'
-            client rust '^clients/rust/|^README\.md$'
-            client csharp '^clients/csharp/|^README\.md$'
-            client cpp '^clients/cpp/|^README\.md$'
-            client java '^clients/java/|^README\.md$'
-            client php '^clients/php/|^README\.md$|^composer\.json$'
-            client unity '^clients/unity/|^clients/csharp/|^README\.md$'
-            client unreal '^clients/unreal/|^clients/cpp/|^README\.md$'
+            client typescript '^clients/typescript/'
+            client ruby '^clients/ruby/'
+            client go '^clients/go/'
+            client python '^clients/python/'
+            client rust '^clients/rust/'
+            client csharp '^clients/csharp/'
+            client cpp '^clients/cpp/'
+            client java '^clients/java/'
+            client php '^clients/php/|^composer\.json$'
+            client unity '^clients/unity/|^clients/csharp/'
+            client unreal '^clients/unreal/|^clients/cpp/'
             echo "server=$server"
             echo "markdown=$markdown"
             if [ "$all" = true ] || grep -qE '^scripts/|^\.github/workflows/|^tests/conformance/|^clients/' <<<"$files"; then
@@ -83,7 +83,7 @@ jobs:
             else
               echo "scripts=false"
             fi
-            if [ "$all" = true ] || grep -qE '^clients/cpp/|^README\.md$|^tests/conformance/binaries\.json$|^\.github/workflows/ci\.yml$' <<<"$files"; then
+            if [ "$all" = true ] || grep -qE '^clients/cpp/|^tests/conformance/binaries\.json$|^\.github/workflows/ci\.yml$' <<<"$files"; then
               echo "cpp-platforms=true"
             else
               echo "cpp-platforms=false"
