@@ -79,7 +79,31 @@ pub fn write_png(
     height: u32,
     pixels: &[u8],
 ) -> Result<(), Error> {
-    encode_png(file, width, height, png::ColorType::Rgb, pixels)
+    encode_png(
+        file,
+        width,
+        height,
+        png::ColorType::Rgb,
+        png::Compression::Balanced,
+        pixels,
+    )
+}
+
+/// `write_png` for a file only ggen reads: many times faster, and slightly larger.
+pub fn write_temporary_png(
+    file: impl io::Write,
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+) -> Result<(), Error> {
+    encode_png(
+        file,
+        width,
+        height,
+        png::ColorType::Rgb,
+        png::Compression::Fast,
+        pixels,
+    )
 }
 
 pub fn write_gray_png(
@@ -88,7 +112,14 @@ pub fn write_gray_png(
     height: u32,
     pixels: &[u8],
 ) -> Result<(), Error> {
-    encode_png(file, width, height, png::ColorType::Grayscale, pixels)
+    encode_png(
+        file,
+        width,
+        height,
+        png::ColorType::Grayscale,
+        png::Compression::Balanced,
+        pixels,
+    )
 }
 
 pub fn write_rgba_png(
@@ -97,7 +128,14 @@ pub fn write_rgba_png(
     height: u32,
     pixels: &[u8],
 ) -> Result<(), Error> {
-    encode_png(file, width, height, png::ColorType::Rgba, pixels)
+    encode_png(
+        file,
+        width,
+        height,
+        png::ColorType::Rgba,
+        png::Compression::Balanced,
+        pixels,
+    )
 }
 
 fn encode_png(
@@ -105,11 +143,13 @@ fn encode_png(
     width: u32,
     height: u32,
     color: png::ColorType,
+    compression: png::Compression,
     pixels: &[u8],
 ) -> Result<(), Error> {
     let mut encoder = png::Encoder::new(file, width, height);
     encoder.set_color(color);
     encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(compression);
     encoder.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
     encoder
         .write_header()

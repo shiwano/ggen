@@ -1,6 +1,6 @@
 use super::uploads::{Upload, Uploads};
 use crate::{
-    codec::{read_png, read_wav, webm, write_png},
+    codec::{read_png, read_wav, webm, write_temporary_png},
     error::Error,
     operations::VIDEO_FPS,
 };
@@ -59,7 +59,7 @@ fn decode_webm(path: &Path, directory: &Path) -> Result<(Value, (u32, u32)), Err
     let mut frames = Vec::new();
     let decoded = webm::decode(file, |width, height, rgb| {
         let path = directory.join(format!("{}.png", frames.len()));
-        write_png(
+        write_temporary_png(
             BufWriter::new(std::fs::File::create(&path)?),
             width,
             height,
