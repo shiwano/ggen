@@ -270,6 +270,7 @@ pub struct ShotsContent {
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
+        "anyline/image.lineart" => &["images"],
         "beat_this/audio.beats" => &["audios"],
         "ben2/image.matte" => &["images"],
         "birefnet/image.matte" => &["images"],
@@ -461,6 +462,64 @@ impl Request for AnimaImageGenerate {
 
     fn decode(mut result: RawResult) -> Result<AnimaImageGenerateResult> {
         Ok(AnimaImageGenerateResult {
+            image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `anyline/image.lineart`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AnylineImageLineart {
+    pub inputs: AnylineImageLineartInputs,
+    #[serde(default)]
+    pub params: AnylineImageLineartParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: AnylineImageLineartComponents,
+}
+
+/// The inputs of `anyline/image.lineart`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AnylineImageLineartInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `anyline/image.lineart`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AnylineImageLineartParams {
+    #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
+    pub input_size: Option<u32>,
+}
+
+/// The components of `anyline/image.lineart`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AnylineImageLineartComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `anyline/image.lineart`.
+#[derive(Clone, Debug)]
+pub struct AnylineImageLineartResult {
+    pub image: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: AnylineImageLineart,
+}
+
+impl sealed::Sealed for AnylineImageLineart {}
+
+impl Request for AnylineImageLineart {
+    type Result = AnylineImageLineartResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("anyline/image.lineart", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<AnylineImageLineartResult> {
+        Ok(AnylineImageLineartResult {
             image: take(&mut result.outputs, "image")?,
             request: decode_request(result.request)?,
         })

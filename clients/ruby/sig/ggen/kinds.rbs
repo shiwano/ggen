@@ -23,6 +23,10 @@ class GGen
     type anima_image_generate_params = { ?cfgScale: (Integer | Float), ?sampler: "euler", ?scheduler: "simple", ?seed: Integer, ?steps: Integer }
     type anima_image_generate_formats = { ?image: "png" }
     type anima_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
+    type anyline_image_lineart_inputs = { images: Array[media] }
+    type anyline_image_lineart_params = { ?inputSize: Integer }
+    type anyline_image_lineart_formats = { ?image: "png" }
+    type anyline_image_lineart_components = { ?model: component }
     type beat_this_audio_beats_inputs = { audios: Array[media] }
     type beat_this_audio_beats_params = { }
     type beat_this_audio_beats_formats = { ?beats: "json" }
@@ -258,6 +262,7 @@ class GGen
 
     type kind = "ace_step/audio.generate" | :"ace_step/audio.generate"
               | "anima/image.generate" | :"anima/image.generate"
+              | "anyline/image.lineart" | :"anyline/image.lineart"
               | "beat_this/audio.beats" | :"beat_this/audio.beats"
               | "ben2/image.matte" | :"ben2/image.matte"
               | "birefnet/image.matte" | :"birefnet/image.matte"
@@ -324,6 +329,12 @@ class GGen
     end
 
     class AnimaImageGenerate < Result
+      def []: (:image | "image") -> Image
+      def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
+    end
+
+    class AnylineImageLineart < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
       def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
@@ -830,6 +841,7 @@ class GGen
 
   def run: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, inputs: (Kinds::ace_step_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::ace_step_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::ace_step_audio_generate_params | Hash[String, json])?, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::AceStepAudioGenerate
         | ("anima/image.generate" | :"anima/image.generate" kind, inputs: (Kinds::anima_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::anima_image_generate_formats | Hash[String, json])?, ?params: (Kinds::anima_image_generate_params | Hash[String, json])?, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::AnimaImageGenerate
+        | ("anyline/image.lineart" | :"anyline/image.lineart" kind, inputs: (Kinds::anyline_image_lineart_inputs | Hash[String, json]), ?formats: (Kinds::anyline_image_lineart_formats | Hash[String, json])?, ?params: (Kinds::anyline_image_lineart_params | Hash[String, json])?, ?components: (Kinds::anyline_image_lineart_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::AnylineImageLineart
         | ("beat_this/audio.beats" | :"beat_this/audio.beats" kind, inputs: (Kinds::beat_this_audio_beats_inputs | Hash[String, json]), ?formats: (Kinds::beat_this_audio_beats_formats | Hash[String, json])?, ?params: (Kinds::beat_this_audio_beats_params | Hash[String, json])?, ?components: (Kinds::beat_this_audio_beats_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BeatThisAudioBeats
         | ("ben2/image.matte" | :"ben2/image.matte" kind, inputs: (Kinds::ben2_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::ben2_image_matte_formats | Hash[String, json])?, ?params: (Kinds::ben2_image_matte_params | Hash[String, json])?, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ben2ImageMatte
         | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BirefnetImageMatte
@@ -915,6 +927,7 @@ class GGen
 
   def submit: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, inputs: (Kinds::ace_step_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::ace_step_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::ace_step_audio_generate_params | Hash[String, json])?, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::AceStepAudioGenerate]
            | ("anima/image.generate" | :"anima/image.generate" kind, inputs: (Kinds::anima_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::anima_image_generate_formats | Hash[String, json])?, ?params: (Kinds::anima_image_generate_params | Hash[String, json])?, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::AnimaImageGenerate]
+           | ("anyline/image.lineart" | :"anyline/image.lineart" kind, inputs: (Kinds::anyline_image_lineart_inputs | Hash[String, json]), ?formats: (Kinds::anyline_image_lineart_formats | Hash[String, json])?, ?params: (Kinds::anyline_image_lineart_params | Hash[String, json])?, ?components: (Kinds::anyline_image_lineart_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::AnylineImageLineart]
            | ("beat_this/audio.beats" | :"beat_this/audio.beats" kind, inputs: (Kinds::beat_this_audio_beats_inputs | Hash[String, json]), ?formats: (Kinds::beat_this_audio_beats_formats | Hash[String, json])?, ?params: (Kinds::beat_this_audio_beats_params | Hash[String, json])?, ?components: (Kinds::beat_this_audio_beats_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BeatThisAudioBeats]
            | ("ben2/image.matte" | :"ben2/image.matte" kind, inputs: (Kinds::ben2_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::ben2_image_matte_formats | Hash[String, json])?, ?params: (Kinds::ben2_image_matte_params | Hash[String, json])?, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ben2ImageMatte]
            | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?params: (Kinds::birefnet_image_matte_params | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BirefnetImageMatte]
@@ -1000,6 +1013,7 @@ class GGen
 
   def fetch: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("anima/image.generate" | :"anima/image.generate" kind, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("anyline/image.lineart" | :"anyline/image.lineart" kind, ?components: (Kinds::anyline_image_lineart_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("beat_this/audio.beats" | :"beat_this/audio.beats" kind, ?components: (Kinds::beat_this_audio_beats_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ben2/image.matte" | :"ben2/image.matte" kind, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1062,6 +1076,7 @@ class GGen
 
   def submit_fetch: ("ace_step/audio.generate" | :"ace_step/audio.generate" kind, ?components: (Kinds::ace_step_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("anima/image.generate" | :"anima/image.generate" kind, ?components: (Kinds::anima_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("anyline/image.lineart" | :"anyline/image.lineart" kind, ?components: (Kinds::anyline_image_lineart_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("beat_this/audio.beats" | :"beat_this/audio.beats" kind, ?components: (Kinds::beat_this_audio_beats_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ben2/image.matte" | :"ben2/image.matte" kind, ?components: (Kinds::ben2_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -155,6 +155,7 @@ class VideoAudioFormats(TypedDict):
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "ace_step/audio.generate": (),
     "anima/image.generate": (),
+    "anyline/image.lineart": ("images",),
     "beat_this/audio.beats": ("audios",),
     "ben2/image.matte": ("images",),
     "birefnet/image.matte": ("images",),
@@ -294,6 +295,39 @@ class AnimaImageGenerateModel(TypedDict):
 
 class AnimaImageGenerateResult(Result):
     """The result of "anima/image.generate"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
+class AnylineImageLineartInputs(TypedDict):
+    """The inputs of "anyline/image.lineart"."""
+
+    images: list[Media]
+
+
+class AnylineImageLineartParams(TypedDict, total=False):
+    """The params of "anyline/image.lineart"; an absent key takes the default."""
+
+    inputSize: int
+
+
+class AnylineImageLineartComponents(TypedDict, total=False):
+    """The components of "anyline/image.lineart"; an absent key takes the default."""
+
+    model: Component
+
+
+class AnylineImageLineartModel(TypedDict):
+    """The kind "anyline/image.lineart", with the components that replace its defaults."""
+
+    kind: Literal["anyline/image.lineart"]
+    components: NotRequired[AnylineImageLineartComponents]
+
+
+class AnylineImageLineartResult(Result):
+    """The result of "anyline/image.lineart"."""
 
     @property
     def image(self) -> Image:
@@ -2655,12 +2689,13 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
     "ace_step/audio.generate": (AceStepAudioGenerateResult, ()),
     "anima/image.generate": (AnimaImageGenerateResult, ()),
+    "anyline/image.lineart": (AnylineImageLineartResult, ()),
     "beat_this/audio.beats": (BeatThisAudioBeatsResult, ()),
     "ben2/image.matte": (Ben2ImageMatteResult, ()),
     "birefnet/image.matte": (BirefnetImageMatteResult, ()),
@@ -2729,6 +2764,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnimaImageGenerateResult: ...
+
+    @overload
+    def run(self, kind: Literal["anyline/image.lineart"], *, inputs: AnylineImageLineartInputs, params: AnylineImageLineartParams | None = None, formats: ImageFormats | None = None, components: AnylineImageLineartComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnylineImageLineartResult: ...
 
     @overload
     def run(self, kind: Literal["beat_this/audio.beats"], *, inputs: BeatThisAudioBeatsInputs, params: BeatThisAudioBeatsParams | None = None, formats: BeatsFormats | None = None, components: BeatThisAudioBeatsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BeatThisAudioBeatsResult: ...
@@ -2990,6 +3028,9 @@ class SyncKinds:
     def submit(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[AnimaImageGenerateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["anyline/image.lineart"], *, inputs: AnylineImageLineartInputs, params: AnylineImageLineartParams | None = None, formats: ImageFormats | None = None, components: AnylineImageLineartComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[AnylineImageLineartResult]: ...
+
+    @overload
     def submit(self, kind: Literal["beat_this/audio.beats"], *, inputs: BeatThisAudioBeatsInputs, params: BeatThisAudioBeatsParams | None = None, formats: BeatsFormats | None = None, components: BeatThisAudioBeatsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[BeatThisAudioBeatsResult]: ...
 
     @overload
@@ -3246,6 +3287,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["anyline/image.lineart"], *, components: AnylineImageLineartComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["beat_this/audio.beats"], *, components: BeatThisAudioBeatsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -3430,6 +3474,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["anyline/image.lineart"], *, components: AnylineImageLineartComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["beat_this/audio.beats"], *, components: BeatThisAudioBeatsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -3633,6 +3680,11 @@ __all__ = [
     "AnimaImageGenerateModel",
     "AnimaImageGenerateParams",
     "AnimaImageGenerateResult",
+    "AnylineImageLineartComponents",
+    "AnylineImageLineartInputs",
+    "AnylineImageLineartModel",
+    "AnylineImageLineartParams",
+    "AnylineImageLineartResult",
     "AudioFormats",
     "BeatThisAudioBeatsComponents",
     "BeatThisAudioBeatsInputs",
@@ -3980,6 +4032,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["anima/image.generate"], *, inputs: AnimaImageGenerateInputs, params: AnimaImageGenerateParams | None = None, formats: ImageFormats | None = None, components: AnimaImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnimaImageGenerateResult: ...
 
     @overload
+    async def run(self, kind: Literal["anyline/image.lineart"], *, inputs: AnylineImageLineartInputs, params: AnylineImageLineartParams | None = None, formats: ImageFormats | None = None, components: AnylineImageLineartComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> AnylineImageLineartResult: ...
+
+    @overload
     async def run(self, kind: Literal["beat_this/audio.beats"], *, inputs: BeatThisAudioBeatsInputs, params: BeatThisAudioBeatsParams | None = None, formats: BeatsFormats | None = None, components: BeatThisAudioBeatsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BeatThisAudioBeatsResult: ...
 
     @overload
@@ -4235,6 +4290,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["anima/image.generate"], *, components: AnimaImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["anyline/image.lineart"], *, components: AnylineImageLineartComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["beat_this/audio.beats"], *, components: BeatThisAudioBeatsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

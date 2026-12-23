@@ -530,6 +530,7 @@ internal static class MediaInputs
     /// <summary>The input keys of <paramref name="kind"/> that hold files.</summary>
     public static string[] Of(string kind) => kind switch
     {
+        "anyline/image.lineart" => ["images"],
         "beat_this/audio.beats" => ["audios"],
         "ben2/image.matte" => ["images"],
         "birefnet/image.matte" => ["images"],
@@ -938,6 +939,129 @@ public sealed class AnimaImageGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public AnimaImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>anyline/image.lineart</c>.</summary>
+public sealed class AnylineImageLineart : GGenRequest<AnylineImageLineartResult>
+{
+    public AnylineImageLineartInputs Inputs { get; set; } = new();
+
+    public AnylineImageLineartParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public AnylineImageLineartComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "anyline/image.lineart");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static AnylineImageLineart Read(JsonElement e) => new()
+    {
+        Inputs = AnylineImageLineartInputs.Read(Json.Get(e, "inputs")),
+        Params = AnylineImageLineartParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = AnylineImageLineartComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override AnylineImageLineartResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>anyline/image.lineart</c>.</summary>
+public sealed class AnylineImageLineartInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static AnylineImageLineartInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>anyline/image.lineart</c>; <c>null</c> takes the default.</summary>
+public sealed class AnylineImageLineartParams
+{
+    public int? InputSize { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (InputSize != null)
+        {
+            w.WriteNumber("inputSize", InputSize.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static AnylineImageLineartParams Read(JsonElement e) => new()
+    {
+        InputSize = Json.OptInt(e, "inputSize"),
+    };
+}
+
+/// <summary>The components of <c>anyline/image.lineart</c>; <c>null</c> takes the default.</summary>
+public sealed class AnylineImageLineartComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static AnylineImageLineartComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>anyline/image.lineart</c>.</summary>
+public sealed class AnylineImageLineartResult
+{
+    internal AnylineImageLineartResult(GGenImage image, AnylineImageLineart request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public AnylineImageLineart Request { get; }
 }
 
 /// <summary>A request of <c>beat_this/audio.beats</c>.</summary>

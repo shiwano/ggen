@@ -6,6 +6,7 @@ class GGen
   MEDIA_INPUTS = {
     "ace_step/audio.generate" => [].freeze,
     "anima/image.generate" => [].freeze,
+    "anyline/image.lineart" => ["images"].freeze,
     "beat_this/audio.beats" => ["audios"].freeze,
     "ben2/image.matte" => ["images"].freeze,
     "birefnet/image.matte" => ["images"].freeze,
@@ -70,6 +71,7 @@ class GGen
   module Kinds
     class AceStepAudioGenerate < Result; end
     class AnimaImageGenerate < Result; end
+    class AnylineImageLineart < Result; end
     class BeatThisAudioBeats < Result; end
     class Ben2ImageMatte < Result; end
     class BirefnetImageMatte < Result; end
@@ -153,6 +155,7 @@ class GGen
   RESULTS = {
     "ace_step/audio.generate" => { default: Kinds::AceStepAudioGenerate }.freeze,
     "anima/image.generate" => { default: Kinds::AnimaImageGenerate }.freeze,
+    "anyline/image.lineart" => { default: Kinds::AnylineImageLineart }.freeze,
     "beat_this/audio.beats" => { default: Kinds::BeatThisAudioBeats }.freeze,
     "ben2/image.matte" => { default: Kinds::Ben2ImageMatte }.freeze,
     "birefnet/image.matte" => { default: Kinds::BirefnetImageMatte }.freeze,

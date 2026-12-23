@@ -1,0 +1,41 @@
+{
+  "family": "anyline",
+  "operation": "image.lineart",
+  "homepage": "https://huggingface.co/TheMistoAI/MistoLine",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/anyline-gguf/anyline-f32.gguf",
+        "url": "https://huggingface.co/shiwano/anyline-gguf/resolve/main/anyline-f32.gguf",
+        "sha256": "08f637e7d2cb84b6e3f22f08e12b103626c6e3b967ec3330948fcd445532c969"
+      },
+      "license": {
+        "name": "CreativeML Open RAIL++-M License",
+        "url": "https://huggingface.co/TheMistoAI/MistoLine/blob/main/LICENSE.md"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The lines are returned in grayscale, white on black."
+    }
+  },
+  "params": {
+    "inputSize": {
+      "type": "integer",
+      "default": 1280,
+      "min": 64,
+      "max": 1280,
+      "description": "The shorter edge of the output. The image is resized to it, up or down, keeping its aspect ratio; the longer edge must not exceed 16384 pixels."
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

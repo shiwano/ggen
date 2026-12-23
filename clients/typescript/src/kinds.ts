@@ -27,6 +27,11 @@ export interface GGenKinds {
     outputs: { image: GGenImage };
     formatOutputs: {};
   };
+  "anyline/image.lineart": {
+    request: S["AnylineImageLineartRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
   "beat_this/audio.beats": {
     request: S["BeatThisAudioBeatsRequest"];
     outputs: { beats: GGenBeats };
@@ -363,6 +368,7 @@ export interface GGenKinds {
 export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "ace_step/audio.generate": [],
   "anima/image.generate": [],
+  "anyline/image.lineart": ["images"],
   "beat_this/audio.beats": ["audios"],
   "ben2/image.matte": ["images"],
   "birefnet/image.matte": ["images"],

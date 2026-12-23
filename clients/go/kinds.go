@@ -174,6 +174,7 @@ type VideoInput struct {
 var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":                  {},
 	"anima/image.generate":                     {},
+	"anyline/image.lineart":                    {"images"},
 	"beat_this/audio.beats":                    {"audios"},
 	"ben2/image.matte":                         {"images"},
 	"birefnet/image.matte":                     {"images"},
@@ -330,6 +331,49 @@ func (r AnimaImageGenerate) encode() (json.RawMessage, error) { return withKind(
 
 func (AnimaImageGenerate) newResult(r *Result) (*AnimaImageGenerateResult, error) {
 	result := &AnimaImageGenerateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// AnylineImageLineart is a request of "anyline/image.lineart".
+type AnylineImageLineart struct {
+	Inputs     AnylineImageLineartInputs     `json:"inputs"`
+	Params     AnylineImageLineartParams     `json:"params"`
+	Formats    ImageFormats                  `json:"formats,omitzero"`
+	Components AnylineImageLineartComponents `json:"components,omitzero"`
+}
+
+// AnylineImageLineartInputs are the inputs of "anyline/image.lineart".
+type AnylineImageLineartInputs struct {
+	Images []Media `json:"images"`
+}
+
+// AnylineImageLineartParams are the params of "anyline/image.lineart"; nil takes the default.
+type AnylineImageLineartParams struct {
+	InputSize *int `json:"inputSize,omitempty"`
+}
+
+// AnylineImageLineartComponents are the components of "anyline/image.lineart"; nil takes the default.
+type AnylineImageLineartComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// AnylineImageLineartResult is the result of "anyline/image.lineart".
+type AnylineImageLineartResult struct {
+	Image *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request AnylineImageLineart
+}
+
+func (AnylineImageLineart) kind() string { return "anyline/image.lineart" }
+
+func (r AnylineImageLineart) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (AnylineImageLineart) newResult(r *Result) (*AnylineImageLineartResult, error) {
+	result := &AnylineImageLineartResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

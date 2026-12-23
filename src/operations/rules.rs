@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 18] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 19] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -72,6 +72,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 18] = [
     "sam2_1",
     "sam3",
     "rf_detr",
+    "anyline",
     "lama",
     "realesrgan",
     "real_cugan",
@@ -136,6 +137,17 @@ pub(crate) fn check_images(
                 Code::InputInvalid,
                 "params.inputSize",
                 "must resize the shorter edge to at least 7 pixels",
+            ));
+        }
+    }
+    if family == "anyline" {
+        let scale = params["inputSize"].as_f64().unwrap() / f64::from(width.min(height));
+        let long = (f64::from(width.max(height)) * scale).round_ties_even();
+        if long > f64::from(IMAGING_MAX_EDGE) {
+            return Err(error(
+                Code::InputInvalid,
+                "params.inputSize",
+                &format!("must resize the longer edge to at most {IMAGING_MAX_EDGE} pixels"),
             ));
         }
     }
@@ -735,6 +747,19 @@ fn depth_anything3_needs_at_least_one_patch_on_the_short_side() {
     }
     let image = [("inputs.images[0]".to_owned(), (28, 14))];
     assert!(check_images("depth_anything3", &request, &image).is_ok());
+}
+
+#[test]
+fn anyline_output_is_at_most_16384_on_the_longer_edge() {
+    let check = |size: u32, width, height| {
+        let request = serde_json::json!({"params": {"inputSize": size}});
+        let image = [("inputs.images[0]".to_owned(), (width, height))];
+        check_images("anyline", &request, &image)
+    };
+    assert!(check(1280, 100, 1280).is_ok());
+    assert!(check(640, 1281, 100).is_ok());
+    let error = check(1280, 1281, 100).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("params.inputSize"));
 }
 
 #[test]

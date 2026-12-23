@@ -366,6 +366,93 @@
           }
         }
       },
+      "AnylineImageLineartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/anyline-gguf/anyline-f32.gguf",
+                  "sha256": "08f637e7d2cb84b6e3f22f08e12b103626c6e3b967ec3330948fcd445532c969",
+                  "url": "https://huggingface.co/shiwano/anyline-gguf/resolve/main/anyline-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "The lines are returned in grayscale, white on black.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "anyline/image.lineart"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 1280,
+                "description": "The shorter edge of the output. The image is resized to it, up or down, keeping its aspect ratio; the longer edge must not exceed 16384 pixels.",
+                "maximum": 1280,
+                "minimum": 64,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
       "AudioOutput": {
         "properties": {
           "channels": {
@@ -1497,6 +1584,7 @@
             "enum": [
               "ace_step/audio.generate",
               "anima/image.generate",
+              "anyline/image.lineart",
               "beat_this/audio.beats",
               "ben2/image.matte",
               "birefnet/image.matte",
@@ -3098,6 +3186,7 @@
           "mapping": {
             "ace_step/audio.generate": "#/components/schemas/AceStepAudioGenerateRequest",
             "anima/image.generate": "#/components/schemas/AnimaImageGenerateRequest",
+            "anyline/image.lineart": "#/components/schemas/AnylineImageLineartRequest",
             "beat_this/audio.beats": "#/components/schemas/BeatThisAudioBeatsRequest",
             "ben2/image.matte": "#/components/schemas/Ben2ImageMatteRequest",
             "birefnet/image.matte": "#/components/schemas/BirefnetImageMatteRequest",
@@ -3253,6 +3342,9 @@
           },
           {
             "$ref": "#/components/schemas/RfDetrImageDetectRequest"
+          },
+          {
+            "$ref": "#/components/schemas/AnylineImageLineartRequest"
           },
           {
             "$ref": "#/components/schemas/LamaImageInpaintRequest"

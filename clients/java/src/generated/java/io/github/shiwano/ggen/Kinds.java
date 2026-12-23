@@ -11,6 +11,7 @@ final class Kinds {
       Map.ofEntries(
           Map.entry("ace_step/audio.generate", List.of()),
           Map.entry("anima/image.generate", List.of()),
+          Map.entry("anyline/image.lineart", List.of("images")),
           Map.entry("beat_this/audio.beats", List.of("audios")),
           Map.entry("ben2/image.matte", List.of("images")),
           Map.entry("birefnet/image.matte", List.of("images")),

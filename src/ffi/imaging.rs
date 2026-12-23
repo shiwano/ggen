@@ -101,11 +101,12 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 10] = [
+const TASKS: [(&str, &CStr); 11] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
     ("image.detect", c"image.detect"),
+    ("image.lineart", c"image.lineart"),
     ("image.inpaint", c"image.inpaint"),
     ("image.upscale", c"image.upscale"),
     ("image.embed", c"image.embed"),
@@ -115,7 +116,7 @@ const TASKS: [(&str, &CStr); 10] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 18] = [
+const ARCHITECTURES: [(&str, &[&str]); 19] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -132,6 +133,7 @@ const ARCHITECTURES: [(&str, &[&str]); 18] = [
     ("sam2_1", &["sam2.1-hiera-tiny"]),
     ("sam3", &["sam3"]),
     ("rf_detr", &["rf-detr-nano"]),
+    ("anyline", &["anyline"]),
     ("lama", &["big-lama"]),
     (
         "realesrgan",
