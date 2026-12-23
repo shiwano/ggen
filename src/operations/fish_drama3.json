@@ -6,6 +6,12 @@
   "components": {
     "model": {
       "packageFile": "drama-3-backbone-8bit-experts-Q2_K.gguf",
+      "smallGpu": {
+        "belowGib": 20,
+        "sessionOptions": {
+          "moe_cpu_expert_layers": "24"
+        }
+      },
       "default": {
         "file": "huggingface.co/Jmica/Drama-3-GGUF/drama-3-backbone-8bit-experts-Q2_K.gguf",
         "url": "https://huggingface.co/Jmica/Drama-3-GGUF/resolve/main/drama-3-backbone-8bit-experts-Q2_K.gguf",

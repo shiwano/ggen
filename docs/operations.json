@@ -5,10 +5,9 @@
       "weights": "7b34490de36783a62edcbb49938f62b58d61d05bdb22b8fd1cb416c2ec181bbf",
       "date": "2026-12-24",
       "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "commit": "cd8f430d3",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
       "weightBytes": 10710565056,
       "outputs": [
         {
@@ -22,18 +21,18 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 16474402816,
-          "peakRamBytes": 1534763008,
-          "peakAnonymousRamBytes": 1223159808,
-          "firstSeconds": 24.127,
-          "loadSeconds": 0.567,
-          "nextSeconds": 0.897,
+          "peakVramBytes": 16620613632,
+          "peakRamBytes": 1461776384,
+          "firstSeconds": 22.02,
+          "loadSeconds": 0.453,
+          "nextSeconds": 0.909,
           "nextRuns": [
-            0.954,
-            0.897,
-            0.864
+            0.979,
+            0.909,
+            0.886
           ],
-          "nextJoules": 227.2
+          "peakAnonymousRamBytes": 1209864192,
+          "nextJoules": 233.4
         },
         {
           "gib": 24,
@@ -41,11 +40,22 @@
         },
         {
           "gib": 16,
-          "error": "INTERNAL",
-          "message": "ACE-Step VAE backend buffer allocation failed",
-          "failedRun": 0
+          "peakVramBytes": 13813706752,
+          "peakRamBytes": 1502826496,
+          "firstSeconds": 21.93,
+          "loadSeconds": 0.491,
+          "nextSeconds": 0.982,
+          "nextRuns": [
+            1.05,
+            0.982,
+            0.93
+          ],
+          "peakAnonymousRamBytes": 1226563584,
+          "nextJoules": 292.3,
+          "sameOutput": false
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
       "request": "e3c77f24a24e505ba76097fefdadbb0542391e688a7576aa2969c4d3214e834b",
@@ -783,10 +793,9 @@
       "weights": "18188ae443fb7eb4c8795c5aa65f3b881cf2862b25408fc76e9f3f8a0b3d2692",
       "date": "2026-12-24",
       "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "commit": "cd8f430d3",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
       "weightBytes": 19526664960,
       "outputs": [
         {
@@ -800,18 +809,18 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 17283903488,
-          "peakRamBytes": 2666024960,
-          "peakAnonymousRamBytes": 2522464256,
-          "firstSeconds": 26.221,
-          "loadSeconds": 10.151,
-          "nextSeconds": 4.815,
+          "peakVramBytes": 17322635264,
+          "peakRamBytes": 2685308928,
+          "firstSeconds": 27.968,
+          "loadSeconds": 10.834,
+          "nextSeconds": 4.995,
           "nextRuns": [
-            4.815,
-            4.907,
-            4.704
+            4.995,
+            5.019,
+            4.917
           ],
-          "nextJoules": 619.8
+          "peakAnonymousRamBytes": 2541748224,
+          "nextJoules": 634.2
         },
         {
           "gib": 24,
@@ -819,11 +828,22 @@
         },
         {
           "gib": 16,
-          "error": "INTERNAL",
-          "message": "failed to allocate Fish DAC codec encode graph",
-          "failedRun": 0
+          "peakVramBytes": 11963035648,
+          "peakRamBytes": 7932342272,
+          "firstSeconds": 43.748,
+          "loadSeconds": 14.307,
+          "nextSeconds": 18.713,
+          "nextRuns": [
+            19.346,
+            18.713,
+            18.167
+          ],
+          "peakAnonymousRamBytes": 7788847104,
+          "nextJoules": 1115.9,
+          "sameOutput": false
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
       "request": "6333c4f30042bbb8015a1a857ffd849978703798757c425e58bcae90f9510636",

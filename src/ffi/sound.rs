@@ -117,6 +117,35 @@ impl Drop for Request {
         unsafe { audiocpp_request_free(self.0) }
     }
 }
+
+fn memory_total(backend: &str) -> usize {
+    crate::device::devices()
+        .into_iter()
+        .find(|device| device.id == backend)
+        .map_or(0, |device| device.memory_total)
+}
+
+/// The engine's options for a GPU too small for its defaults. They depend on the total, not the
+/// free memory, so that a machine always gives the same output.
+fn small_gpu_options<'a>(
+    small_gpu: &'a Value,
+    backend: &str,
+    memory_total: usize,
+) -> Vec<(&'a str, String)> {
+    let small = small_gpu["belowGib"]
+        .as_u64()
+        .is_some_and(|gib| (1..gib << 30).contains(&(memory_total as u64)));
+    if !small || crate::backend_kind(backend) == "cpu" {
+        return Vec::new();
+    }
+    small_gpu["sessionOptions"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(key, value)| (key.as_str(), value.as_str().unwrap().to_owned()))
+        .collect()
+}
+
 struct SessionOptions(*mut audiocpp_options);
 impl Drop for SessionOptions {
     fn drop(&mut self) {
@@ -124,17 +153,14 @@ impl Drop for SessionOptions {
     }
 }
 impl SessionOptions {
-    fn new(options: &[(&str, std::path::PathBuf)]) -> Result<Self, Error> {
+    fn new(options: &[(&str, String)]) -> Result<Self, Error> {
         let created = Self(unsafe { audiocpp_options_create() });
         if created.0.is_null() {
             return Err(Error::out_of_memory("options allocation failed"));
         }
-        for (key, path) in options {
+        for (key, value) in options {
             let key = string(key)?;
-            let value = string(
-                path.to_str()
-                    .ok_or_else(|| Error::internal("invalid option path"))?,
-            )?;
+            let value = string(value)?;
             check(unsafe { audiocpp_options_set(created.0, key.as_ptr(), value.as_ptr()) })?;
         }
         Ok(created)
@@ -156,8 +182,10 @@ impl AudioSession {
         backend: &str,
     ) -> Result<Self, Error> {
         let package = tempfile::tempdir().map_err(|e| Error::internal(e.to_string()))?;
+        let mut options =
+            small_gpu_options(&layout["model"]["smallGpu"], backend, memory_total(backend));
         if family == "fish_drama3" {
-            return Self::open(family, &paths["model"], package, backend, &[]);
+            return Self::open(family, &paths["model"], package, backend, &options);
         }
         for (key, definition) in layout {
             let Some(file) = definition["packageFile"].as_str() else {
@@ -188,9 +216,11 @@ impl AudioSession {
         } else {
             main
         };
-        let mut options = Vec::new();
         if let Some(aligner) = paths.get("aligner") {
-            options.push(("qwen3_asr.forced_aligner_path", aligner.clone()));
+            let aligner = aligner
+                .to_str()
+                .ok_or_else(|| Error::internal("invalid option path"))?;
+            options.push(("qwen3_asr.forced_aligner_path", aligner.to_owned()));
         }
         Self::open(family, path.as_path(), package, backend, &options)
     }
@@ -200,7 +230,7 @@ impl AudioSession {
         path: &Path,
         package: tempfile::TempDir,
         backend: &str,
-        options: &[(&str, std::path::PathBuf)],
+        options: &[(&str, String)],
     ) -> Result<Self, Error> {
         let model_spec = match family {
             "fish_drama3" => include_str!("../../engines/audio.cpp/model_specs/fish_drama3.json"),
@@ -1024,4 +1054,15 @@ fn zonos3_text_is_normalized_for_the_language() {
         "It costs forty two dollars. <laugh/>"
     );
     assert_eq!(zonos3_text("我有3本书", "cmn"), "我有三本书");
+}
+
+#[test]
+fn small_gpu_options_apply_below_the_size_only() {
+    let small_gpu = serde_json::json!({"belowGib": 20, "sessionOptions": {"key": "24"}});
+    let options = |backend, gib: usize| small_gpu_options(&small_gpu, backend, gib << 30);
+    assert_eq!(options("cuda0", 16), [("key", "24".to_owned())]);
+    assert!(options("cuda0", 20).is_empty());
+    assert!(options("cuda0", 0).is_empty());
+    assert!(options("cpu", 16).is_empty());
+    assert!(small_gpu_options(&Value::Null, "cuda0", 16 << 30).is_empty());
 }

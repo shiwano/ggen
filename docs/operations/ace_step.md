@@ -20,10 +20,10 @@ Output:
 
 ### Measurements
 
-| GPU memory | Peak VRAM    | Peak RAM | First run | Next runs |
-| ---------- | ------------ | -------- | --------- | --------- |
-| 32 GiB     | 15.3 GiB     | 1.4 GiB  | 24 s      | 0.9 s     |
-| 16 GiB     | does not run |          |           |           |
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 15.5 GiB  | 1.4 GiB  | 22 s      | 0.9 s     |
+| 16 GiB     | 12.9 GiB  | 1.4 GiB  | 22 s      | 1.0 s     |
 
 The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 10.0 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
 

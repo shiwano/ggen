@@ -6,6 +6,12 @@
   "components": {
     "model": {
       "packageFile": "xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
+      "smallGpu": {
+        "belowGib": 20,
+        "sessionOptions": {
+          "ace_step.vae_tile_frames": "128"
+        }
+      },
       "default": {
         "file": "huggingface.co/CaptainArni/audio.cpp-gguf/ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
         "url": "https://huggingface.co/CaptainArni/audio.cpp-gguf/resolve/main/ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",
