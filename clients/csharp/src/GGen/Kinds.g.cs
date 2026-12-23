@@ -621,6 +621,7 @@ internal static class MediaInputs
         "rife/video.interpolate" => ["videos"],
         "sam/image.segment" => ["images"],
         "sam2_1/image.segment" => ["images"],
+        "sam2_1/video.segment" => ["videos"],
         "sam3/image.segment" => ["images"],
         "seedvr2/video.upscale" => ["videos"],
         "sidon/audio.enhance" => ["audios"],
@@ -7992,6 +7993,148 @@ public sealed class Sam21ImageSegmentResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Sam21ImageSegment Request { get; }
+}
+
+/// <summary>A request of <c>sam2_1/video.segment</c>.</summary>
+public sealed class Sam21VideoSegment : GGenRequest<Sam21VideoSegmentResult>
+{
+    public Sam21VideoSegmentInputs Inputs { get; set; } = new();
+
+    public Sam21VideoSegmentParams Params { get; set; } = new();
+
+    public GGenVideoFormats Formats { get; set; } = new();
+
+    public Sam21VideoSegmentComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "sam2_1/video.segment");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Sam21VideoSegment Read(JsonElement e) => new()
+    {
+        Inputs = Sam21VideoSegmentInputs.Read(Json.Get(e, "inputs")),
+        Params = Sam21VideoSegmentParams.Read(Json.Get(e, "params")),
+        Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
+        Components = Sam21VideoSegmentComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Sam21VideoSegmentResult Decode(GGenRawResult result) => new(
+        result.TakeOptional<GGenImages>("frames"),
+        result.TakeOptional<GGenImage>("image"),
+        result.TakeOptional<GGenVideo>("video"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>sam2_1/video.segment</c>.</summary>
+public sealed class Sam21VideoSegmentInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static Sam21VideoSegmentInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>sam2_1/video.segment</c>; <c>null</c> takes the default.</summary>
+public sealed class Sam21VideoSegmentParams
+{
+    public GGenBox? Box { get; set; }
+
+    public List<GGenPoint> Points { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Box != null)
+        {
+            w.WritePropertyName("box");
+            Box.Write(w);
+        }
+        if (Points.Count > 0)
+        {
+            Json.List(w, "points", Points, (w, x) => x.Write(w));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Sam21VideoSegmentParams Read(JsonElement e) => new()
+    {
+        Box = Json.Object(e, "box", GGenBox.Read),
+        Points = Json.List(e, "points", GGenPoint.Read),
+    };
+}
+
+/// <summary>The components of <c>sam2_1/video.segment</c>; <c>null</c> takes the default.</summary>
+public sealed class Sam21VideoSegmentComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Sam21VideoSegmentComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>sam2_1/video.segment</c>; <see cref="Sam21VideoSegment.Formats"/> chooses which output it has.</summary>
+public sealed class Sam21VideoSegmentResult
+{
+    internal Sam21VideoSegmentResult(GGenImages? frames, GGenImage? image, GGenVideo? video, Sam21VideoSegment request)
+    {
+        Frames = frames;
+        Image = image;
+        Video = video;
+        Request = request;
+    }
+
+    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    public GGenImages? Frames { get; }
+
+    /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
+    public GGenImage? Image { get; }
+
+    /// <summary>Without <see cref="GGenVideoFormats.Images"/> or <see cref="GGenVideoFormats.Image"/>.</summary>
+    public GGenVideo? Video { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Sam21VideoSegment Request { get; }
 }
 
 /// <summary>A request of <c>sam3/image.segment</c>.</summary>

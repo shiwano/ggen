@@ -438,7 +438,8 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
     b.push_str("request: decode_request(result.request)?,\n})\n}\n}\n");
 }
 
-/// `VideoFormats` after checking that the `oneOf` of `formats` is its JSON.
+/// `VideoFormats` after checking that the `oneOf` of `formats` is its JSON, `audio` only where the
+/// operation has it.
 fn video_formats(kind: &str, f: &Value) -> &'static str {
     let shapes: Vec<(Vec<&str>, Vec<&str>)> = f["oneOf"]
         .as_array()
@@ -459,8 +460,9 @@ fn video_formats(kind: &str, f: &Value) -> &'static str {
         (vec!["frame", "image"], vec!["image", "frame"]),
         (vec!["audio"], vec!["audio"]),
     ];
+    let audio = shapes.len() == expected.len();
     assert!(
-        shapes == expected,
+        shapes == expected || shapes == expected[..3],
         "{kind}: formats {shapes:?} differ from VideoFormats"
     );
     let values = |i: usize, key: &str| f["oneOf"][i]["properties"][key]["enum"].clone();
@@ -468,7 +470,7 @@ fn video_formats(kind: &str, f: &Value) -> &'static str {
         values(0, "video") == serde_json::json!(["webm"])
             && values(1, "images") == serde_json::json!(["png"])
             && values(2, "image") == serde_json::json!(["png"])
-            && values(3, "audio") == serde_json::json!(["wav", "ogg"]),
+            && (!audio || values(3, "audio") == serde_json::json!(["wav", "ogg"])),
         "{kind}: formats values differ from VideoFormats"
     );
     "VideoFormats"

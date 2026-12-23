@@ -5,9 +5,9 @@
   "components": {
     "model": {
       "default": {
-        "file": "huggingface.co/shiwano/sam-gguf/sam2.1-hiera-tiny-f16.gguf",
-        "url": "https://huggingface.co/shiwano/sam-gguf/resolve/main/sam2.1-hiera-tiny-f16.gguf",
-        "sha256": "ea2f85bbe2a869a4af26cbdc09b2e689b688e685f3662487a51bfb9f5bd5bb61"
+        "file": "huggingface.co/shiwano/sam2-gguf/sam2.1-hiera-tiny-video-f16.gguf",
+        "url": "https://huggingface.co/shiwano/sam2-gguf/resolve/main/sam2.1-hiera-tiny-video-f16.gguf",
+        "sha256": "7f620853b299db9be99139600044a11728389be63214840ecfba86374f3abda0"
       },
       "license": {
         "name": "Apache-2.0",

@@ -340,6 +340,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "rife/video.interpolate" => &["videos"],
         "sam/image.segment" => &["images"],
         "sam2_1/image.segment" => &["images"],
+        "sam2_1/video.segment" => &["videos"],
         "sam3/image.segment" => &["images"],
         "seedvr2/video.upscale" => &["videos"],
         "sidon/audio.enhance" => &["audios"],
@@ -3565,6 +3566,73 @@ impl Request for Sam21ImageSegment {
     fn decode(mut result: RawResult) -> Result<Sam21ImageSegmentResult> {
         Ok(Sam21ImageSegmentResult {
             mask: take(&mut result.outputs, "mask")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `sam2_1/video.segment`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21VideoSegment {
+    pub inputs: Sam21VideoSegmentInputs,
+    #[serde(default)]
+    pub params: Sam21VideoSegmentParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: VideoFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Sam21VideoSegmentComponents,
+}
+
+/// The inputs of `sam2_1/video.segment`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21VideoSegmentInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `sam2_1/video.segment`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21VideoSegmentParams {
+    #[serde(rename = "box", skip_serializing_if = "Option::is_none")]
+    pub bounding_box: Option<BoundingBox>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub points: Vec<Point>,
+}
+
+/// The components of `sam2_1/video.segment`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam21VideoSegmentComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `sam2_1/video.segment`. It has the outputs of its [`VideoFormats`].
+#[derive(Clone, Debug)]
+pub struct Sam21VideoSegmentResult {
+    /// With [`VideoFormats::Frames`].
+    pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`].
+    pub video: Option<Video>,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Sam21VideoSegment,
+}
+
+impl sealed::Sealed for Sam21VideoSegment {}
+
+impl Request for Sam21VideoSegment {
+    type Result = Sam21VideoSegmentResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("sam2_1/video.segment", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Sam21VideoSegmentResult> {
+        Ok(Sam21VideoSegmentResult {
+            frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
+            video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
     }

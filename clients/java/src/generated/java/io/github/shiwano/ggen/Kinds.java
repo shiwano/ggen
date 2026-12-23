@@ -59,6 +59,7 @@ final class Kinds {
           Map.entry("rife/video.interpolate", List.of("videos")),
           Map.entry("sam/image.segment", List.of("images")),
           Map.entry("sam2_1/image.segment", List.of("images")),
+          Map.entry("sam2_1/video.segment", List.of("videos")),
           Map.entry("sam3/image.segment", List.of("images")),
           Map.entry("seedvr2/video.upscale", List.of("videos")),
           Map.entry("sidon/audio.enhance", List.of("audios")),

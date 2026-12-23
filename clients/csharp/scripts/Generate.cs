@@ -202,8 +202,8 @@ static class Generator
         if (props.TryGetProperty("formats", out var f))
         {
             if (f.TryGetProperty("oneOf", out var oneOf)
-                && oneOf.EnumerateArray().Select(v => string.Join(",", Sorted(v.GetProperty("properties")).Select(p => p.Name)))
-                    .SequenceEqual(["video", "images", "frame,image", "audio"]))
+                && string.Join(" ", oneOf.EnumerateArray().Select(v => string.Join(",", Sorted(v.GetProperty("properties")).Select(p => p.Name))))
+                    is "video images frame,image audio" or "video images frame,image")
             {
                 formats = "GGenVideoFormats";
             }

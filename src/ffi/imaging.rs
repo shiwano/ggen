@@ -3,7 +3,7 @@ pub mod sys {
 }
 
 use crate::{
-    codec::{write_gray_png, write_png, write_rgba_png},
+    codec::{write_gray_png, write_png, write_rgba_png, write_temporary_png},
     error::{Code, Error},
     output::{Artifact, OutputWriter},
 };
@@ -101,7 +101,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 12] = [
+const TASKS: [(&str, &CStr); 13] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -114,6 +114,7 @@ const TASKS: [(&str, &CStr); 12] = [
     ("video.interpolate", c"video.interpolate"),
     ("video.shots", c"video.detect_shots"),
     ("video.track", c"image.detect"),
+    ("video.segment", c"video.segment"),
 ];
 
 /// The GGUF architectures of each family.
@@ -131,7 +132,7 @@ const ARCHITECTURES: [(&str, &[&str]); 19] = [
     ),
     ("vitmatte", &["vitmatte-small-composition-1k"]),
     ("sam", &["sam-vit-base"]),
-    ("sam2_1", &["sam2.1-hiera-tiny"]),
+    ("sam2_1", &["sam2.1-hiera-tiny-video", "sam2.1-hiera-tiny"]),
     ("sam3", &["sam3"]),
     ("rf_detr", &["rf-detr-nano"]),
     ("anyline", &["anyline"]),
@@ -402,42 +403,7 @@ impl ImagingSession {
                 Some("params.scoreThreshold"),
             )?;
         }
-        for (i, point) in params["points"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .enumerate()
-        {
-            let coordinate = |key: &str| point[key].as_i64().and_then(|n| i32::try_from(n).ok());
-            let (Some(x), Some(y)) = (coordinate("x"), coordinate("y")) else {
-                return Err(Error::internal("invalid point"));
-            };
-            let foreground = point["foreground"] != false;
-            check(
-                unsafe { imaging_request_add_point(request.0.as_ptr(), x, y, foreground.into()) },
-                Some(&format!("params.points[{i}]")),
-            )?;
-        }
-        if let Some(region) = params["box"].as_object() {
-            let coordinate = |key: &str| {
-                region[key]
-                    .as_i64()
-                    .and_then(|n| i32::try_from(n).ok())
-                    .ok_or_else(|| Error::internal("invalid box"))
-            };
-            check(
-                unsafe {
-                    imaging_request_set_box(
-                        request.0.as_ptr(),
-                        coordinate("x0")?,
-                        coordinate("y0")?,
-                        coordinate("x1")?,
-                        coordinate("y1")?,
-                    )
-                },
-                Some("params.box"),
-            )?;
-        }
+        set_subject(&request, params)?;
         if let Some(path) = inputs["masks"][0].as_str() {
             let (width, height, mask) = crate::codec::read_png_gray(Path::new(path))?;
             let image = imaging_image {
@@ -586,62 +552,106 @@ impl ImagingSession {
         let total = paths.len() as i64 * PROGRESS_STEPS;
         let mut found = Vec::<Value>::new();
         let mut indices = HashMap::new();
-        std::thread::scope(|scope| {
-            let (sender, frames) = std::sync::mpsc::sync_channel(1);
-            scope.spawn(move || {
-                for path in paths {
-                    let frame = crate::codec::read_png(Path::new(path.as_str().unwrap_or("")));
-                    if sender.send(frame).is_err() {
-                        break;
+        read_ahead(paths, |index, width, height, pixels| {
+            if cuts.contains(&(index as u64)) {
+                check(unsafe { imaging_session_reset_tracks(session) }, None)?;
+                indices.clear();
+            }
+            let request = image_request(task, width, height, &pixels)?;
+            check(
+                unsafe {
+                    imaging_request_set_score_threshold(request.0.as_ptr(), TRACKED_DETECTION_SCORE)
+                },
+                None,
+            )?;
+            let result = self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
+                notify(stage, index as i64 * PROGRESS_STEPS + done, total)
+            })?;
+            for track in update_tracks(session, &result)? {
+                let Some(region) = tracked_region(track, width, height) else {
+                    continue;
+                };
+                let at = match indices.entry(track.track_id) {
+                    Entry::Occupied(entry) => *entry.get(),
+                    Entry::Vacant(entry) => {
+                        found.push(json!({
+                            "id": found.len() + 1,
+                            "label": rf_detr_label(track.class_id)?,
+                            "boxes": [],
+                        }));
+                        *entry.insert(found.len() - 1)
                     }
-                }
-            });
-            for (index, frame) in frames.into_iter().enumerate() {
-                let (width, height, pixels) = frame?;
-                if cuts.contains(&(index as u64)) {
-                    check(unsafe { imaging_session_reset_tracks(session) }, None)?;
-                    indices.clear();
-                }
-                let request = image_request(task, width, height, &pixels)?;
-                check(
-                    unsafe {
-                        imaging_request_set_score_threshold(
-                            request.0.as_ptr(),
-                            TRACKED_DETECTION_SCORE,
-                        )
-                    },
-                    None,
-                )?;
-                let result =
-                    self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
-                        notify(stage, index as i64 * PROGRESS_STEPS + done, total)
-                    })?;
-                for track in update_tracks(session, &result)? {
-                    let Some(region) = tracked_region(track, width, height) else {
-                        continue;
-                    };
-                    let at = match indices.entry(track.track_id) {
-                        Entry::Occupied(entry) => *entry.get(),
-                        Entry::Vacant(entry) => {
-                            found.push(json!({
-                                "id": found.len() + 1,
-                                "label": rf_detr_label(track.class_id)?,
-                                "boxes": [],
-                            }));
-                            *entry.insert(found.len() - 1)
-                        }
-                    };
-                    if let Some(boxes) = found[at]["boxes"].as_array_mut() {
-                        boxes.push(json!({"frame": index, "score": track.score, "box": region}));
-                    }
+                };
+                if let Some(boxes) = found[at]["boxes"].as_array_mut() {
+                    boxes.push(json!({"frame": index, "score": track.score, "box": region}));
                 }
             }
-            Ok::<_, Error>(())
+            Ok(())
         })?;
         let mut content = json!({"fps": video["fps"]});
         content["tracks"] = Value::Array(found);
         let mut out = OutputWriter::new()?;
         Ok(vec![out.tracks("tracks", &content)?])
+    }
+
+    /// Follows the subject selected in the first frame. A prompt also clears what the session
+    /// remembers of the last video.
+    fn segment(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let task = task("video.segment", None)?;
+        if unsafe { imaging_model_supports(self._model.0.as_ptr(), task.as_ptr()) } == 0 {
+            return Err(
+                Error::rejected_after_load("the model does not support video.segment")
+                    .at("components.model"),
+            );
+        }
+        let paths = body["inputs"]["videos"][0]["frames"]
+            .as_array()
+            .ok_or_else(|| Error::internal("missing frames"))?;
+        let only = body["formats"]["frame"].as_u64().map(|n| n as usize);
+        let paths = only.and_then(|frame| paths.get(..=frame)).unwrap_or(paths);
+        let total = paths.len() as i64 * PROGRESS_STEPS;
+        let webm = body["formats"]["video"] == "webm";
+        let mut out = OutputWriter::new()?;
+        let mut files = Vec::with_capacity(paths.len());
+        let mut pending = Vec::with_capacity(FRAME_BATCH);
+        read_ahead(paths, |index, width, height, frame| {
+            let request = image_request(task, width, height, &frame)?;
+            if index == 0 {
+                set_subject(&request, &body["params"])?;
+            }
+            let result = self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
+                notify(stage, index as i64 * PROGRESS_STEPS + done, total)
+            })?;
+            if only.is_some_and(|frame| frame != index) {
+                return Ok(());
+            }
+            let (_, _, _, mask) = pixels(result.0.as_ptr(), c"mask".as_ptr())?;
+            pending.push(mask);
+            if pending.len() >= FRAME_BATCH || index + 1 == paths.len() {
+                let masks: Vec<_> = pending.iter().map(Vec::as_slice).collect();
+                files.extend(super::image::encode_frames(
+                    &mut out,
+                    only.unwrap_or(files.len()),
+                    &masks,
+                    FRAME_BATCH,
+                    |file, mask| {
+                        if webm {
+                            let rgb: Vec<_> = mask.iter().flat_map(|v| [*v; 3]).collect();
+                            write_temporary_png(file, width, height, &rgb)
+                        } else {
+                            write_gray_png(file, width, height, mask)
+                        }
+                    },
+                )?);
+                pending.clear();
+            }
+            Ok(())
+        })?;
+        Ok(files)
     }
 
     /// Writes every frame followed by its midpoint with the next, and the last frame of each shot
@@ -719,6 +729,70 @@ fn cuts(body: &Value) -> Vec<u64> {
         .flatten()
         .filter_map(Value::as_u64)
         .collect()
+}
+
+/// Points and a box that select what to segment.
+fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
+    for (i, point) in params["points"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let coordinate = |key: &str| point[key].as_i64().and_then(|n| i32::try_from(n).ok());
+        let (Some(x), Some(y)) = (coordinate("x"), coordinate("y")) else {
+            return Err(Error::internal("invalid point"));
+        };
+        let foreground = point["foreground"] != false;
+        check(
+            unsafe { imaging_request_add_point(request.0.as_ptr(), x, y, foreground.into()) },
+            Some(&format!("params.points[{i}]")),
+        )?;
+    }
+    if let Some(region) = params["box"].as_object() {
+        let coordinate = |key: &str| {
+            region[key]
+                .as_i64()
+                .and_then(|n| i32::try_from(n).ok())
+                .ok_or_else(|| Error::internal("invalid box"))
+        };
+        check(
+            unsafe {
+                imaging_request_set_box(
+                    request.0.as_ptr(),
+                    coordinate("x0")?,
+                    coordinate("y0")?,
+                    coordinate("x1")?,
+                    coordinate("y1")?,
+                )
+            },
+            Some("params.box"),
+        )?;
+    }
+    Ok(())
+}
+
+/// Reads the next frame while `each` runs on the one before it.
+fn read_ahead(
+    paths: &[Value],
+    mut each: impl FnMut(usize, u32, u32, Vec<u8>) -> Result<(), Error>,
+) -> Result<(), Error> {
+    std::thread::scope(|scope| {
+        let (sender, frames) = std::sync::mpsc::sync_channel(1);
+        scope.spawn(move || {
+            for path in paths {
+                let frame = crate::codec::read_png(Path::new(path.as_str().unwrap_or("")));
+                if sender.send(frame).is_err() {
+                    break;
+                }
+            }
+        });
+        for (index, frame) in frames.into_iter().enumerate() {
+            let (width, height, pixels) = frame?;
+            each(index, width, height, pixels)?;
+        }
+        Ok(())
+    })
 }
 
 /// The request borrows `pixels`, which must outlive it.
@@ -1051,6 +1125,9 @@ impl crate::session::Session for ImagingSession {
         }
         if body["operation"] == "video.track" {
             return self.track(body, notify);
+        }
+        if body["operation"] == "video.segment" {
+            return self.segment(body, notify);
         }
         if body["operation"] == "video.shots" {
             return self.shots(body, notify);

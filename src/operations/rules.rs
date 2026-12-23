@@ -163,6 +163,11 @@ pub(crate) fn check_images(
             ),
         ));
     }
+    check_subject(params, (width, height))
+}
+
+/// Checks the points and the box that select what to segment against the size of the image.
+fn check_subject(params: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
     for (i, point) in params["points"]
         .as_array()
         .into_iter()
@@ -375,7 +380,7 @@ pub(crate) fn check_output_size(
                 let scale = request["params"]["scale"].as_u64().unwrap_or(2) as u32;
                 Some(((width * scale, height * scale), "params.scale"))
             }
-            ("rife", Some(size)) => Some((size, "inputs.videos[0]")),
+            ("rife" | "sam2_1", Some(size)) => Some((size, "inputs.videos[0]")),
             _ => None,
         };
         if let Some(((width, height), field)) = output
@@ -439,8 +444,9 @@ pub(crate) fn check_output_size(
                 ));
             }
         }
-        ("transnet2" | "rf_detr", _, Some((width, height))) => {
+        ("transnet2" | "rf_detr" | "sam2_1", _, Some((width, height))) => {
             check_cuts(request)?;
+            check_subject(&request["params"], (width, height))?;
             if width.max(height) > IMAGING_MAX_EDGE {
                 return Err(error(
                     Code::InputInvalid,
@@ -854,11 +860,34 @@ fn rife_cuts_are_less_than_the_frame_count() {
 #[test]
 fn a_video_only_read_is_at_most_16384_per_edge() {
     let request = serde_json::json!({});
-    for family in ["transnet2", "rf_detr"] {
+    for family in ["transnet2", "rf_detr", "sam2_1"] {
         assert!(check_output_size(family, &request, None, Some((16384, 1))).is_ok());
         let error = check_output_size(family, &request, None, Some((1, 16385))).unwrap_err();
         assert_eq!(error.field.as_deref(), Some("inputs.videos[0]"));
     }
+}
+
+#[test]
+fn a_tracked_subject_lies_inside_the_video() {
+    let field = |params: Value, size| {
+        let request = serde_json::json!({"params": params, "formats": {"video": "webm"}});
+        check_output_size("sam2_1", &request, None, Some(size))
+            .err()
+            .and_then(|e| e.field)
+    };
+    let point = |x| serde_json::json!({"points": [{"x": x, "y": 0}]});
+    assert_eq!(field(point(63), (64, 32)), None);
+    assert_eq!(
+        field(point(64), (64, 32)).as_deref(),
+        Some("params.points[0]")
+    );
+    let region = |y1| serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 64, "y1": y1}});
+    assert_eq!(field(region(32), (64, 32)), None);
+    assert_eq!(field(region(33), (64, 32)).as_deref(), Some("params.box"));
+    assert_eq!(
+        field(point(0), (16384, 1)).as_deref(),
+        Some("inputs.videos[0]")
+    );
 }
 
 #[test]

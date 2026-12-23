@@ -8,9 +8,9 @@ Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 
 ### Components
 
-| Name    | LoRAs | Default weights                                                                                               | License                                                 |
-| ------- | ----- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `model` |       | [sam2.1-hiera-tiny-f16.gguf](https://huggingface.co/shiwano/sam-gguf/resolve/main/sam2.1-hiera-tiny-f16.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+| Name    | LoRAs | Default weights                                                                                                            | License                                                 |
+| ------- | ----- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `model` |       | [sam2.1-hiera-tiny-video-f16.gguf](https://huggingface.co/shiwano/sam2-gguf/resolve/main/sam2.1-hiera-tiny-video-f16.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
 
 ### Inputs
 
@@ -24,3 +24,26 @@ Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 | -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------- |
 | `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. |
 | `points` | `point[]` |          |         | 1–256 items | Pixels in the image. Omitted, `box` alone selects the subject.                           |
+
+## sam2_1/video.segment
+
+Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
+
+### Components
+
+| Name    | LoRAs | Default weights                                                                                                            | License                                                 |
+| ------- | ----- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `model` |       | [sam2.1-hiera-tiny-video-f16.gguf](https://huggingface.co/shiwano/sam2-gguf/resolve/main/sam2.1-hiera-tiny-video-f16.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+
+### Inputs
+
+| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                       |
+| -------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `videos` | `video[]` | yes      |         | 1 items     | One subject is followed. Each output frame is its mask, white on black, and black where it is not visible. `images` keeps the two values exact; `video` is lossy. |
+
+### Params
+
+| Name     | Type      | Required | Default | Constraints | Description                                                                                    |
+| -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the first frame. Omitted, `points` alone select the subject. |
+| `points` | `point[]` |          |         | 1–256 items | Pixels in the first frame. Omitted, `box` alone selects the subject.                           |

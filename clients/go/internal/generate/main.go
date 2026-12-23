@@ -368,7 +368,7 @@ func componentFieldType(schemas map[string]*schema, path string, s *schema) (str
 }
 
 func formatsType(kind string, s *schema) string {
-	if len(s.OneOf) == 4 {
+	if len(s.OneOf) >= 3 {
 		return "VideoFormats"
 	}
 	switch keys := sortedKeys(s.Properties); {

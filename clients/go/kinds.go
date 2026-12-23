@@ -242,6 +242,7 @@ var mediaInputs = map[string][]string{
 	"rife/video.interpolate":                   {"videos"},
 	"sam/image.segment":                        {"images"},
 	"sam2_1/image.segment":                     {"images"},
+	"sam2_1/video.segment":                     {"videos"},
 	"sam3/image.segment":                       {"images"},
 	"seedvr2/video.upscale":                    {"videos"},
 	"sidon/audio.enhance":                      {"audios"},
@@ -2609,6 +2610,57 @@ func (Sam21ImageSegment) newResult(r *Result) (*Sam21ImageSegmentResult, error) 
 		return nil, err
 	}
 	result.Mask, _ = r.Outputs["mask"].(*Image)
+	return result, nil
+}
+
+// Sam21VideoSegment is a request of "sam2_1/video.segment".
+type Sam21VideoSegment struct {
+	Inputs     Sam21VideoSegmentInputs     `json:"inputs"`
+	Params     Sam21VideoSegmentParams     `json:"params"`
+	Formats    VideoFormats                `json:"formats,omitzero"`
+	Components Sam21VideoSegmentComponents `json:"components,omitzero"`
+}
+
+// Sam21VideoSegmentInputs are the inputs of "sam2_1/video.segment".
+type Sam21VideoSegmentInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// Sam21VideoSegmentParams are the params of "sam2_1/video.segment"; nil takes the default.
+type Sam21VideoSegmentParams struct {
+	Box    *Box    `json:"box,omitempty"`
+	Points []Point `json:"points,omitempty"`
+}
+
+// Sam21VideoSegmentComponents are the components of "sam2_1/video.segment"; nil takes the default.
+type Sam21VideoSegmentComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Sam21VideoSegmentResult is the result of "sam2_1/video.segment". Only the outputs of its formats are set.
+type Sam21VideoSegmentResult struct {
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Sam21VideoSegment
+}
+
+func (Sam21VideoSegment) kind() string { return "sam2_1/video.segment" }
+
+func (r Sam21VideoSegment) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Sam21VideoSegment) newResult(r *Result) (*Sam21VideoSegmentResult, error) {
+	result := &Sam21VideoSegmentResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
 	return result, nil
 }
 

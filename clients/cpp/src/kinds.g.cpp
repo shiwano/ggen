@@ -54,6 +54,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"rife/video.interpolate", {"videos"}},
     {"sam/image.segment", {"images"}},
     {"sam2_1/image.segment", {"images"}},
+    {"sam2_1/video.segment", {"videos"}},
     {"sam3/image.segment", {"images"}},
     {"seedvr2/video.upscale", {"videos"}},
     {"sidon/audio.enhance", {"audios"}},

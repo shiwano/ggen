@@ -295,6 +295,14 @@ export interface GGenKinds {
     outputs: { mask: GGenImage };
     formatOutputs: {};
   };
+  "sam2_1/video.segment": {
+    request: S["Sam21VideoSegmentRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+    };
+  };
   "sam3/image.segment": {
     request: S["Sam3ImageSegmentRequest"];
     outputs: { detections: GGenDetections; masks?: GGenImages };
@@ -420,6 +428,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "rife/video.interpolate": ["videos"],
   "sam/image.segment": ["images"],
   "sam2_1/image.segment": ["images"],
+  "sam2_1/video.segment": ["videos"],
   "sam3/image.segment": ["images"],
   "seedvr2/video.upscale": ["videos"],
   "sidon/audio.enhance": ["audios"],

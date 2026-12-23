@@ -707,7 +707,7 @@ public final class Generate {
   }
 
   private static String formatsType(String kind, JsonNode s) {
-    if (s.path("oneOf").size() == 4) {
+    if (s.path("oneOf").size() >= 3) {
       return "GGenVideoFormats";
     }
     List<String> keys = new ArrayList<>();

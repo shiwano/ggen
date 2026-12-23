@@ -207,6 +207,10 @@ class GGen
     type sam2_1_image_segment_params = { ?box: box, ?points: Array[point] }
     type sam2_1_image_segment_formats = { ?image: "png" }
     type sam2_1_image_segment_components = { ?model: component }
+    type sam2_1_video_segment_inputs = { videos: Array[video_input] }
+    type sam2_1_video_segment_params = { ?box: box, ?points: Array[point] }
+    type sam2_1_video_segment_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" }
+    type sam2_1_video_segment_components = { ?model: component }
     type sam3_image_segment_inputs = { images: Array[media], prompt: String }
     type sam3_image_segment_params = { ?scoreThreshold: (Integer | Float) }
     type sam3_image_segment_formats = { ?detections: "json" }
@@ -312,6 +316,7 @@ class GGen
               | "rife/video.interpolate" | :"rife/video.interpolate"
               | "sam/image.segment" | :"sam/image.segment"
               | "sam2_1/image.segment" | :"sam2_1/image.segment"
+              | "sam2_1/video.segment" | :"sam2_1/video.segment"
               | "sam3/image.segment" | :"sam3/image.segment"
               | "seedvr2/video.upscale" | :"seedvr2/video.upscale"
               | "sidon/audio.enhance" | :"sidon/audio.enhance"
@@ -741,6 +746,24 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { mask: Image }
     end
 
+    class Sam21VideoSegment < Result
+      def []: (:video | "video") -> Video
+      def fetch: (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { video: Video }
+    end
+
+    class Sam21VideoSegmentFrames < Result
+      def []: (:frames | "frames") -> Images
+      def fetch: (:frames | "frames") -> Images
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images }
+    end
+
+    class Sam21VideoSegmentFrame < Result
+      def []: (:image | "image") -> Image
+      def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
+    end
+
     class Sam3ImageSegment < Result
       def []: (:detections | "detections") -> Detections
             | (:masks | "masks") -> Images?
@@ -918,6 +941,10 @@ class GGen
         | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), ?formats: (Kinds::rife_video_interpolate_formats | Hash[String, json])?, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::RifeVideoInterpolate | Kinds::RifeVideoInterpolateFrames | Kinds::RifeVideoInterpolateFrame | Kinds::RifeVideoInterpolateAudio)
         | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SamImageSegment
         | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, inputs: (Kinds::sam2_1_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam21ImageSegment
+        | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam21VideoSegment
+        | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam21VideoSegmentFrames
+        | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam21VideoSegmentFrame
+        | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_video_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::Sam21VideoSegment | Kinds::Sam21VideoSegmentFrames | Kinds::Sam21VideoSegmentFrame)
         | ("sam3/image.segment" | :"sam3/image.segment" kind, inputs: (Kinds::sam3_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam3_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam3_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam3_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam3ImageSegment
         | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscale
         | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscaleFrames
@@ -1005,6 +1032,10 @@ class GGen
            | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), ?formats: (Kinds::rife_video_interpolate_formats | Hash[String, json])?, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::RifeVideoInterpolate | Kinds::RifeVideoInterpolateFrames | Kinds::RifeVideoInterpolateFrame | Kinds::RifeVideoInterpolateAudio)]
            | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SamImageSegment]
            | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, inputs: (Kinds::sam2_1_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam21ImageSegment]
+           | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam21VideoSegment]
+           | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam21VideoSegmentFrames]
+           | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam21VideoSegmentFrame]
+           | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_video_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::Sam21VideoSegment | Kinds::Sam21VideoSegmentFrames | Kinds::Sam21VideoSegmentFrame)]
            | ("sam3/image.segment" | :"sam3/image.segment" kind, inputs: (Kinds::sam3_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam3_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam3_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam3_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam3ImageSegment]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscale]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscaleFrames]
@@ -1072,6 +1103,7 @@ class GGen
           | ("rife/video.interpolate" | :"rife/video.interpolate" kind, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam3/image.segment" | :"sam3/image.segment" kind, ?components: (Kinds::sam3_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1136,6 +1168,7 @@ class GGen
                  | ("rife/video.interpolate" | :"rife/video.interpolate" kind, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam3/image.segment" | :"sam3/image.segment" kind, ?components: (Kinds::sam3_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sidon/audio.enhance" | :"sidon/audio.enhance" kind, ?components: (Kinds::sidon_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
