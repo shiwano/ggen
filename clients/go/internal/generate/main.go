@@ -62,7 +62,8 @@ var componentTypes = map[string]string{
 	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
 	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent",
 	"Detections": "DetectionsContent", "Detection": "Detection",
-	"Shots": "ShotsContent", "Shot": "Shot", "Point": "Point", "Box": "Box",
+	"Shots": "ShotsContent", "Shot": "Shot",
+	"Tracks": "TracksContent", "ObjectTrack": "ObjectTrack", "TrackedBox": "TrackedBox", "Point": "Point", "Box": "Box",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
@@ -92,6 +93,11 @@ var docs = map[string]string{
 	"ShotsContent.fps":             "FPS is the frame rate of the video.",
 	"ShotsContent.shots":           "Shots are the shots, in order.",
 	"Shot":                         "Shot is the frames [Start, End) of a video.",
+	"TracksContent":                "TracksContent is the contents of a Tracks.",
+	"TracksContent.fps":            "FPS is the frame rate of the video.",
+	"TracksContent.tracks":         "Tracks are the objects, by ID.",
+	"ObjectTrack":                  "ObjectTrack is an object followed through a video: the name of its class and its boxes, by frame.",
+	"TrackedBox":                   "TrackedBox is where an object is in a frame of a video, with a score from 0 to 1.",
 	"Point":                        "Point is a pixel in an image.",
 	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
@@ -101,7 +107,7 @@ var docs = map[string]string{
 }
 
 var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
-	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections", "shots": "*Shots",
+	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections", "shots": "*Shots", "tracks": "*Tracks",
 }
 
 func main() {
@@ -382,6 +388,8 @@ func formatsType(kind string, s *schema) string {
 		return "DetectionsFormats"
 	case slices.Equal(keys, []string{"shots"}):
 		return "ShotsFormats"
+	case slices.Equal(keys, []string{"tracks"}):
+		return "TracksFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

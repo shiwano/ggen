@@ -217,6 +217,26 @@ class GGen
     end
   end
 
+  class Tracks < Output
+    # Where an object is in a 0-based frame of a video: `score` is from 0 to 1; `box` is `{ x0:, y0:, x1:, y1: }`, the
+    # region [x0, x1) × [y0, y1).
+    TrackedBox = Data.define(:frame, :score, :box)
+    # An object followed through a video: `label` is the name of its class; `boxes` are by frame.
+    ObjectTrack = Data.define(:id, :label, :boxes)
+    # `fps` is the frame rate of the video; `tracks` are its objects, by `id`.
+    Content = Data.define(:fps, :tracks)
+
+    # The tracks the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      tracks = content[:tracks].map do |track|
+        boxes = track[:boxes].map { |box| TrackedBox.new(frame: box[:frame], score: box[:score], box: box[:box]) }
+        ObjectTrack.new(id: track[:id], label: track[:label], boxes: boxes)
+      end
+      Content.new(fps: content[:fps], tracks: tracks)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -271,7 +291,7 @@ class GGen
 
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
-                     "embedding" => Embedding, "detections" => Detections, "shots" => Shots }.freeze
+                     "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

@@ -10,6 +10,7 @@ import type {
   GGenIntrinsics,
   GGenRaster,
   GGenShots,
+  GGenTracks,
   GGenTranscript,
   GGenVideo,
 } from "./outputs.ts";
@@ -270,6 +271,11 @@ export interface GGenKinds {
     outputs: { detections: GGenDetections };
     formatOutputs: {};
   };
+  "rf_detr/video.track": {
+    request: S["RfDetrVideoTrackRequest"];
+    outputs: { tracks: GGenTracks };
+    formatOutputs: {};
+  };
   "rife/video.interpolate": {
     request: S["RifeVideoInterpolateRequest"];
     outputs: { video: GGenVideo };
@@ -410,6 +416,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "realesrgan:animevideov3/image.upscale": ["images"],
   "relay_vsr/video.upscale": ["videos"],
   "rf_detr/image.detect": ["images"],
+  "rf_detr/video.track": ["videos"],
   "rife/video.interpolate": ["videos"],
   "sam/image.segment": ["images"],
   "sam2_1/image.segment": ["images"],

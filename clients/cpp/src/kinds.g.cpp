@@ -50,6 +50,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"realesrgan:animevideov3/image.upscale", {"images"}},
     {"relay_vsr/video.upscale", {"videos"}},
     {"rf_detr/image.detect", {"images"}},
+    {"rf_detr/video.track", {"videos"}},
     {"rife/video.interpolate", {"videos"}},
     {"sam/image.segment", {"images"}},
     {"sam2_1/image.segment", {"images"}},

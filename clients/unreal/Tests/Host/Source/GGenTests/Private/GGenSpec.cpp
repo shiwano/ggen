@@ -33,6 +33,7 @@ const TCHAR* EstimateKind = TEXT("moge3/image.geometry");
 const TCHAR* EmbeddingKind = TEXT("siglip2/image.embed");
 const TCHAR* DetectionsKind = TEXT("rf_detr/image.detect");
 const TCHAR* ShotsKind = TEXT("transnet2/video.shots");
+const TCHAR* TracksKind = TEXT("rf_detr/video.track");
 
 #if PLATFORM_MAC
 const TCHAR* Backend = TEXT("metal");
@@ -496,6 +497,46 @@ void FGGenSpec::Define()
 					                         {
 						                         TestEqual(TEXT("Start"), Shots.Shots[1].Start, 1);
 						                         TestEqual(TEXT("End"), Shots.Shots[1].End, 2);
+					                         }
+				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a tracks output's tracks",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Run(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FRunResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(
+				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
+				            ExpectResult(FGGenRequest(TracksKind, Inputs, TEXT("{}")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenTracks Tracks = UGGenOutputs::ToTracks(
+					                             Result.Outputs.FindChecked(TEXT("tracks")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         TestEqual(TEXT("Fps"), Tracks.Fps, 24.0);
+					                         if (TestEqual(TEXT("Tracks"), Tracks.Tracks.Num(), 2))
+					                         {
+						                         const FGGenObjectTrack& Track = Tracks.Tracks[0];
+						                         TestEqual(TEXT("Id"), Track.Id, 1);
+						                         TestEqual(TEXT("Label"), Track.Label, FString(TEXT("cup")));
+						                         if (TestEqual(TEXT("Boxes"), Track.Boxes.Num(), 2))
+						                         {
+							                         TestEqual(TEXT("Frame"), Track.Boxes[1].Frame, 1);
+						                         }
 					                         }
 				                         });
 			            });

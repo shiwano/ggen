@@ -23,3 +23,27 @@ Model: https://huggingface.co/Roboflow/rf-detr-nano
 | Name             | Type     | Required | Default | Constraints | Description                                       |
 | ---------------- | -------- | -------- | ------- | ----------- | ------------------------------------------------- |
 | `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned. |
+
+## rf_detr/video.track
+
+Model: https://huggingface.co/Roboflow/rf-detr-nano
+
+### Components
+
+| Name    | LoRAs | Default weights                                                                                         | License                                                 |
+| ------- | ----- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `model` |       | [rf-detr-nano-f16.gguf](https://huggingface.co/shiwano/rf-detr-gguf/resolve/main/rf-detr-nano-f16.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+
+### Inputs
+
+| Name     | Type      | Required | Default | Constraints | Description                                  |
+| -------- | --------- | -------- | ------- | ----------- | -------------------------------------------- |
+| `videos` | `video[]` | yes      |         | 1 items     | Objects of the 80 COCO classes are followed. |
+
+### Params
+
+| Name             | Type        | Required | Default | Constraints  | Description                                                                                                                                                                         |
+| ---------------- | ----------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cuts`           | `integer[]` |          | `[]`    | ≥ 1          | The 0-based frames that start a new shot. No object is followed across one.                                                                                                         |
+| `maxLostFrames`  | `integer`   |          | `30`    | 0–2147483647 | An object not found for more frames than this gets a new `id` when it returns.                                                                                                      |
+| `scoreThreshold` | `number`    |          | `0.5`   | 0.1–0.9      | An object starts to be followed at a detection with a score at least 0.1 higher. In any but the first frame of a shot, it is returned from the next frame on, if found there again. |

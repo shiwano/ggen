@@ -48,6 +48,7 @@ class GGen
     "realesrgan:animevideov3/image.upscale" => ["images"].freeze,
     "relay_vsr/video.upscale" => ["videos"].freeze,
     "rf_detr/image.detect" => ["images"].freeze,
+    "rf_detr/video.track" => ["videos"].freeze,
     "rife/video.interpolate" => ["videos"].freeze,
     "sam/image.segment" => ["images"].freeze,
     "sam2_1/image.segment" => ["images"].freeze,
@@ -125,6 +126,7 @@ class GGen
     class RelayVsrVideoUpscaleFrame < Result; end
     class RelayVsrVideoUpscaleAudio < Result; end
     class RfDetrImageDetect < Result; end
+    class RfDetrVideoTrack < Result; end
     class RifeVideoInterpolate < Result; end
     class RifeVideoInterpolateFrames < Result; end
     class RifeVideoInterpolateFrame < Result; end
@@ -197,6 +199,7 @@ class GGen
     "realesrgan:animevideov3/image.upscale" => { default: Kinds::RealesrganAnimevideov3ImageUpscale }.freeze,
     "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
     "rf_detr/image.detect" => { default: Kinds::RfDetrImageDetect }.freeze,
+    "rf_detr/video.track" => { default: Kinds::RfDetrVideoTrack }.freeze,
     "rife/video.interpolate" => { default: Kinds::RifeVideoInterpolate, frames: Kinds::RifeVideoInterpolateFrames, frame: Kinds::RifeVideoInterpolateFrame, audio: Kinds::RifeVideoInterpolateAudio }.freeze,
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
     "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,

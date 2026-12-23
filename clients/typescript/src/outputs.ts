@@ -219,6 +219,22 @@ export class GGenShots extends GGenFile {
   }
 }
 
+export type GGenTrackedBox = S["TrackedBox"];
+
+export type GGenObjectTrack = S["ObjectTrack"];
+
+export type GGenTracksContent = S["Tracks"];
+
+export class GGenTracks extends GGenFile {
+  constructor(output: S["SessionTracksOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenTracksContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenTracksContent;
+  }
+}
+
 export class GGenImages {
   readonly name: string;
   readonly mediaType: string;
@@ -263,7 +279,8 @@ export type GGenOutput =
   | GGenIntrinsics
   | GGenEmbedding
   | GGenDetections
-  | GGenShots;
+  | GGenShots
+  | GGenTracks;
 
 export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
   switch (output.type) {
@@ -289,5 +306,7 @@ export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput 
       return new GGenDetections(output, moves);
     case "shots":
       return new GGenShots(output, moves);
+    case "tracks":
+      return new GGenTracks(output, moves);
   }
 }

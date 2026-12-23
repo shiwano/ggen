@@ -79,6 +79,9 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     cut = g.run("transnet2/video.shots", inputs={"videos": ["clip.webm"]}).shots.parse()
     assert_type(cut.fps, float)
     assert_type(cut.shots[0], ggen.Shot)
+    followed = g.run("rf_detr/video.track", inputs={"videos": ["clip.webm"]}).tracks.parse()
+    assert_type(followed.tracks[0], ggen.ObjectTrack)
+    assert_type(followed.tracks[0].boxes[0], ggen.TrackedBox)
     g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
 
     g.run("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
@@ -117,6 +120,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await detected.detections.parse_async(), ggen.DetectionsContent)
     cut = await g.run("transnet2/video.shots", inputs={"videos": ["clip.webm"]})
     assert_type(await cut.shots.parse_async(), ggen.ShotsContent)
+    followed = await g.run("rf_detr/video.track", inputs={"videos": ["clip.webm"]})
+    assert_type(await followed.tracks.parse_async(), ggen.TracksContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

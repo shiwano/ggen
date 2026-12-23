@@ -77,7 +77,7 @@ class GGen
                                download: bool, on_download: download_block?) -> Array[Instance]
 
   def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video | Transcript | Beats | Raster
-                                                              | Intrinsics | Embedding | Detections | Shots)
+                                                              | Intrinsics | Embedding | Detections | Shots | Tracks)
 
   def self.log_record: (json_object record) -> LogRecord
 
@@ -380,6 +380,33 @@ class GGen
     def read: () -> Content
   end
 
+  class Tracks < Output
+    class TrackedBox < Data
+      attr_reader frame: Integer
+      attr_reader score: Numeric
+      attr_reader box: Kinds::box
+
+      def self.new: (frame: Integer, score: Numeric, box: Kinds::box) -> instance
+    end
+
+    class ObjectTrack < Data
+      attr_reader id: Integer
+      attr_reader label: String
+      attr_reader boxes: Array[TrackedBox]
+
+      def self.new: (id: Integer, label: String, boxes: Array[TrackedBox]) -> instance
+    end
+
+    class Content < Data
+      attr_reader fps: Numeric
+      attr_reader tracks: Array[ObjectTrack]
+
+      def self.new: (fps: Numeric, tracks: Array[ObjectTrack]) -> instance
+    end
+
+    def read: () -> Content
+  end
+
   class Images
     include Enumerable[Image]
 
@@ -399,7 +426,7 @@ class GGen
 
   class Result
     type output = Image | Images | Audio | Video | Transcript | Beats | Raster | Intrinsics | Embedding
-                | Detections | Shots
+                | Detections | Shots | Tracks
 
     include Enumerable[[Symbol, output]]
 
@@ -428,7 +455,7 @@ class GGen
   OUTPUT_CLASSES: Hash[String, singleton(Image) | singleton(Images) | singleton(Audio) | singleton(Video)
                           | singleton(Transcript) | singleton(Beats) | singleton(Raster)
                           | singleton(Intrinsics) | singleton(Embedding) | singleton(Detections)
-                          | singleton(Shots)]
+                          | singleton(Shots) | singleton(Tracks)]
 
   module Zip
     CHUNK: Integer

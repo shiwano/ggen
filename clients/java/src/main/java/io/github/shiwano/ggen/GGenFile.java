@@ -20,7 +20,8 @@ public abstract sealed class GGenFile extends GGenOutput
         GGenIntrinsics,
         GGenEmbedding,
         GGenDetections,
-        GGenShots {
+        GGenShots,
+        GGenTracks {
   private final long size;
   private final String sha256;
   private final Path origin;

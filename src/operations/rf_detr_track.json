@@ -1,0 +1,54 @@
+{
+  "family": "rf_detr",
+  "operation": "video.track",
+  "homepage": "https://huggingface.co/Roboflow/rf-detr-nano",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/rf-detr-gguf/rf-detr-nano-f16.gguf",
+        "url": "https://huggingface.co/shiwano/rf-detr-gguf/resolve/main/rf-detr-nano-f16.gguf",
+        "sha256": "e29218fed953b0d62110c829820797e1483eb781023d66c13b5d91c7895af481"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Objects of the 80 COCO classes are followed."
+    }
+  },
+  "params": {
+    "scoreThreshold": {
+      "type": "number",
+      "default": 0.5,
+      "min": 0.1,
+      "max": 0.9,
+      "description": "An object starts to be followed at a detection with a score at least 0.1 higher. In any but the first frame of a shot, it is returned from the next frame on, if found there again."
+    },
+    "maxLostFrames": {
+      "type": "integer",
+      "default": 30,
+      "min": 0,
+      "max": 2147483647,
+      "description": "An object not found for more frames than this gets a new `id` when it returns."
+    },
+    "cuts": {
+      "type": "integer[]",
+      "default": [],
+      "min": 1,
+      "description": "The 0-based frames that start a new shot. No object is followed across one."
+    }
+  },
+  "outputs": {
+    "tracks": {
+      "type": "tracks"
+    }
+  }
+}

@@ -324,6 +324,55 @@ class Shots(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class TrackedBox:
+    """Where an object is in a 0-based frame of a video, with a score from 0 to 1."""
+
+    frame: int
+    score: float
+    box: Box
+
+
+@dataclass(frozen=True)
+class ObjectTrack:
+    """An object followed through a video: the name of its class and its boxes, by frame."""
+
+    id: int
+    label: str
+    boxes: list[TrackedBox]
+
+
+@dataclass(frozen=True)
+class TracksContent:
+    """The frame rate of the video and its objects, by `id`."""
+
+    fps: float
+    tracks: list[ObjectTrack]
+
+
+class Tracks(Output):
+    """Tracks as JSON; `parse` reads them."""
+
+    def parse(self) -> TracksContent:
+        """The tracks in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return TracksContent(
+            fps=data["fps"],
+            tracks=[
+                ObjectTrack(
+                    id=t["id"],
+                    label=t["label"],
+                    boxes=[TrackedBox(frame=b["frame"], score=b["score"], box=b["box"]) for b in t["boxes"]],
+                )
+                for t in data["tracks"]
+            ],
+        )
+
+    async def parse_async(self) -> TracksContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -396,6 +445,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "embedding": Embedding,
     "detections": Detections,
     "shots": Shots,
+    "tracks": Tracks,
 }
 
 

@@ -20,6 +20,7 @@ use GGen\Progress;
 use GGen\Raster;
 use GGen\Result;
 use GGen\Shots;
+use GGen\Tracks;
 use GGen\Transcript;
 use GGen\Video;
 use PHPUnit\Framework\AssertionFailedError;
@@ -198,6 +199,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Embedding => 'embedding',
             $output instanceof Detections => 'detections',
             $output instanceof Shots => 'shots',
+            $output instanceof Tracks => 'tracks',
             default => 'unknown',
         };
     }
@@ -281,6 +283,11 @@ final class ConformanceTest extends TestCase
             $output = $result['shots'];
             self::assertInstanceOf(Shots::class, $output, 'shots: type');
             $this->contains($output->read(), $expect['shots'], 'shots');
+        }
+        if (isset($expect['tracks'])) {
+            $output = $result['tracks'];
+            self::assertInstanceOf(Tracks::class, $output, 'tracks: type');
+            $this->contains($output->read(), $expect['tracks'], 'tracks');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

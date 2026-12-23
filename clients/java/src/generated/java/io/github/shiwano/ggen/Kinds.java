@@ -55,6 +55,7 @@ final class Kinds {
           Map.entry("realesrgan:animevideov3/image.upscale", List.of("images")),
           Map.entry("relay_vsr/video.upscale", List.of("videos")),
           Map.entry("rf_detr/image.detect", List.of("images")),
+          Map.entry("rf_detr/video.track", List.of("videos")),
           Map.entry("rife/video.interpolate", List.of("videos")),
           Map.entry("sam/image.segment", List.of("images")),
           Map.entry("sam2_1/image.segment", List.of("images")),

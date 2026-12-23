@@ -381,6 +381,56 @@ FGGenShots UGGenOutputs::ToShots(const FGGenOutput& Shots, FGGenError& Error)
 	}
 }
 
+FGGenTracks UGGenOutputs::ToTracks(const FGGenOutput& Tracks, FGGenError& Error)
+{
+	FGGenTracks Result;
+	if (Tracks.Type != TEXT("tracks"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Tracks.Name + TEXT(" is not a tracks output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Tracks, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Tracks Source = ggen::json::parse(In).get<ggen::Tracks>();
+		Result.Fps = Source.fps;
+		for (const ggen::ObjectTrack& From : Source.tracks)
+		{
+			FGGenObjectTrack Added;
+			Added.Id = From.id;
+			Added.Label = FromUtf8(From.label);
+			for (const ggen::TrackedBox& Tracked : From.boxes)
+			{
+				FGGenTrackedBox Box;
+				Box.Frame = Tracked.frame;
+				Box.Score = Tracked.score;
+				Box.Box.X0 = Tracked.box.x0;
+				Box.Box.Y0 = Tracked.box.y0;
+				Box.Box.X1 = Tracked.box.x1;
+				Box.Box.Y1 = Tracked.box.y1;
+				Added.Boxes.Add(Box);
+			}
+			Result.Tracks.Add(MoveTemp(Added));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenTracks();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

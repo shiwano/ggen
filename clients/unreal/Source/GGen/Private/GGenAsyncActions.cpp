@@ -342,6 +342,29 @@ void UGGenRunShotsAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunTracksAction* UGGenRunTracksAction::RunTracks(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                      const FString& Params, const FString& Formats)
+{
+	UGGenRunTracksAction* Action = NewObject<UGGenRunTracksAction>();
+	Action->Type = TEXT("tracks");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunTracksAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenTracks Tracks = UGGenOutputs::ToTracks(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Tracks, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

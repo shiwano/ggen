@@ -414,6 +414,13 @@ pub enum ShotsFormat {
     Json,
 }
 
+/// A tracks output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TracksFormat {
+    Json,
+}
+
 /// The output formats of an audio operation. `None` is WAV.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioFormats {
@@ -468,6 +475,13 @@ pub struct DetectionsFormats {
 pub struct ShotsFormats {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shots: Option<ShotsFormat>,
+}
+
+/// The output formats of a object tracking. `None` is JSON.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TracksFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tracks: Option<TracksFormat>,
 }
 
 /// The output of a video operation.

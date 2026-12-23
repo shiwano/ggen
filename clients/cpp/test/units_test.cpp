@@ -141,6 +141,16 @@ TEST("only a shots output reads as shots") {
   CHECK(std::string(error.what()).find("not shots") != std::string::npos);
 }
 
+TEST("only a tracks output reads as tracks") {
+  auto source = json::parse(R"({"fps": 29.97, "tracks": [{"id": 1, "label": "cat", "boxes":
+      [{"frame": 2, "score": 0.5, "box": {"x0": 1, "y0": 2, "x1": 3, "y1": 4}}]}]})");
+  CHECK_EQ(json(source.get<ggen::Tracks>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_tracks());
+  CHECK(std::string(error.what()).find("not tracks") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

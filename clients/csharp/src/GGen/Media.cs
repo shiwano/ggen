@@ -145,6 +145,12 @@ public enum GGenShotsFormat
     Json,
 }
 
+/// <summary>A tracks output format.</summary>
+public enum GGenTracksFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -164,6 +170,8 @@ internal static class Formats
     public static string Name(GGenDetectionsFormat format) => "json";
 
     public static string Name(GGenShotsFormat format) => "json";
+
+    public static string Name(GGenTracksFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -217,6 +225,12 @@ internal static class Formats
     public static GGenShotsFormat? Shots(string? name) => name switch
     {
         "json" => GGenShotsFormat.Json,
+        _ => null,
+    };
+
+    public static GGenTracksFormat? Tracks(string? name) => name switch
+    {
+        "json" => GGenTracksFormat.Json,
         _ => null,
     };
 }
@@ -379,6 +393,26 @@ public sealed record GGenShotsFormats
     }
 
     internal static GGenShotsFormats Read(JsonElement e) => new() { Shots = Formats.Shots(Json.OptString(e, "shots")) };
+}
+
+/// <summary>The output formats of a object tracking. <c>null</c> is JSON.</summary>
+public sealed record GGenTracksFormats
+{
+    public GGenTracksFormat? Tracks { get; set; }
+
+    internal bool IsDefault => Tracks == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Tracks is { } tracks)
+        {
+            w.WriteString("tracks", Formats.Name(tracks));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenTracksFormats Read(JsonElement e) => new() { Tracks = Formats.Tracks(Json.OptString(e, "tracks")) };
 }
 
 /// <summary>

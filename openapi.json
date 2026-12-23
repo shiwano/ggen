@@ -1626,6 +1626,7 @@
               "realesrgan:animevideov3/image.upscale",
               "relay_vsr/video.upscale",
               "rf_detr/image.detect",
+              "rf_detr/video.track",
               "rife/video.interpolate",
               "sam/image.segment",
               "sam2_1/image.segment",
@@ -3140,6 +3141,7 @@
             "intrinsics": "#/components/schemas/IntrinsicsOutput",
             "raster": "#/components/schemas/RasterOutput",
             "shots": "#/components/schemas/ShotsOutput",
+            "tracks": "#/components/schemas/TracksOutput",
             "transcript": "#/components/schemas/TranscriptOutput",
             "video": "#/components/schemas/VideoOutput"
           },
@@ -3178,6 +3180,9 @@
           },
           {
             "$ref": "#/components/schemas/ShotsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/TracksOutput"
           }
         ]
       },
@@ -3229,6 +3234,7 @@
             "realesrgan:animevideov3/image.upscale": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
             "rf_detr/image.detect": "#/components/schemas/RfDetrImageDetectRequest",
+            "rf_detr/video.track": "#/components/schemas/RfDetrVideoTrackRequest",
             "rife/video.interpolate": "#/components/schemas/RifeVideoInterpolateRequest",
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
             "sam2_1/image.segment": "#/components/schemas/Sam21ImageSegmentRequest",
@@ -3342,6 +3348,9 @@
           },
           {
             "$ref": "#/components/schemas/RfDetrImageDetectRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RfDetrVideoTrackRequest"
           },
           {
             "$ref": "#/components/schemas/AnylineImageLineartRequest"
@@ -5759,6 +5768,32 @@
           }
         }
       },
+      "ObjectTrack": {
+        "description": "An object followed through a video.",
+        "properties": {
+          "boxes": {
+            "description": "Where the object is, by frame.",
+            "items": {
+              "$ref": "#/components/schemas/TrackedBox"
+            },
+            "type": "array"
+          },
+          "id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "label": {
+            "description": "The name of the object's class.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "boxes"
+        ],
+        "type": "object"
+      },
       "OperationDefinition": {
         "properties": {
           "components": {
@@ -7126,6 +7161,109 @@
           }
         }
       },
+      "RfDetrVideoTrackRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/rf-detr-gguf/rf-detr-nano-f16.gguf",
+                  "sha256": "e29218fed953b0d62110c829820797e1483eb781023d66c13b5d91c7895af481",
+                  "url": "https://huggingface.co/shiwano/rf-detr-gguf/resolve/main/rf-detr-nano-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "tracks": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "description": "Objects of the 80 COCO classes are followed.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "rf_detr/video.track"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "cuts": {
+                "default": [],
+                "description": "The 0-based frames that start a new shot. No object is followed across one.",
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "maxLostFrames": {
+                "default": 30,
+                "description": "An object not found for more frames than this gets a new `id` when it returns.",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "An object starts to be followed at a detection with a score at least 0.1 higher. In any but the first frame of a shot, it is returned from the next frame on, if found there again.",
+                "maximum": 0.9,
+                "minimum": 0.1,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "tracks": {
+            "required": true,
+            "type": "tracks"
+          }
+        }
+      },
       "RifeVideoInterpolateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8371,6 +8509,7 @@
             "intrinsics": "#/components/schemas/SessionIntrinsicsOutput",
             "raster": "#/components/schemas/SessionRasterOutput",
             "shots": "#/components/schemas/SessionShotsOutput",
+            "tracks": "#/components/schemas/SessionTracksOutput",
             "transcript": "#/components/schemas/SessionTranscriptOutput",
             "video": "#/components/schemas/SessionVideoOutput"
           },
@@ -8403,6 +8542,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionShotsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionTracksOutput"
           },
           {
             "$ref": "#/components/schemas/SessionTranscriptOutput"
@@ -8674,6 +8816,46 @@
           "id",
           "request",
           "outputs"
+        ],
+        "type": "object"
+      },
+      "SessionTracksOutput": {
+        "description": "`Tracks` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "tracks"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
         ],
         "type": "object"
       },
@@ -9211,6 +9393,88 @@
         "required": [
           "text",
           "audio"
+        ],
+        "type": "object"
+      },
+      "TrackedBox": {
+        "description": "Where an object is in a frame of a video.",
+        "properties": {
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "frame": {
+            "description": "0-based.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "score": {
+            "description": "From 0 to 1.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "frame",
+          "score",
+          "box"
+        ],
+        "type": "object"
+      },
+      "Tracks": {
+        "properties": {
+          "fps": {
+            "description": "The frame rate of the video.",
+            "type": "number"
+          },
+          "tracks": {
+            "description": "The objects, by `id`.",
+            "items": {
+              "$ref": "#/components/schemas/ObjectTrack"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "fps",
+          "tracks"
+        ],
+        "type": "object"
+      },
+      "TracksOutput": {
+        "description": "`Tracks` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "tracks"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
         ],
         "type": "object"
       },

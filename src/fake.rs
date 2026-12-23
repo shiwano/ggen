@@ -196,6 +196,28 @@ impl Session for FakeSession {
                     };
                     artifacts.push(out.shots(name, &json!({"fps": video["fps"], "shots": shots}))?);
                 }
+                "tracks" => {
+                    let cuts = params["cuts"].as_array().into_iter().flatten();
+                    let mut edges: Vec<u64> = cuts.filter_map(Value::as_u64).collect();
+                    edges.extend([0, frames]);
+                    edges.sort_unstable();
+                    edges.dedup();
+                    let mut tracks = Vec::new();
+                    for shot in edges.windows(2) {
+                        for object in &found {
+                            let boxes: Vec<_> = (shot[0]..shot[1])
+                                .map(|frame| {
+                                    json!({"frame": frame, "score": object["score"], "box": object["box"]})
+                                })
+                                .collect();
+                            tracks.push(json!({
+                                "id": tracks.len() + 1, "label": object["label"], "boxes": boxes,
+                            }));
+                        }
+                    }
+                    artifacts
+                        .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
+                }
                 "beats" => {
                     artifacts.push(out.beats(&json!({
                         "beats": [0.5, 1.0, 1.5, 2.0, 2.5],

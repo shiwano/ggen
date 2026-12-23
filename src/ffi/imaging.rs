@@ -9,7 +9,7 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap, hash_map::Entry},
     ffi::{CStr, CString, c_char, c_void},
     path::Path,
     ptr::{self, NonNull},
@@ -101,7 +101,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 11] = [
+const TASKS: [(&str, &CStr); 12] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -113,6 +113,7 @@ const TASKS: [(&str, &CStr); 11] = [
     ("text.embed", c"text.embed"),
     ("video.interpolate", c"video.interpolate"),
     ("video.shots", c"video.detect_shots"),
+    ("video.track", c"image.detect"),
 ];
 
 /// The GGUF architectures of each family.
@@ -245,6 +246,14 @@ const RF_DETR_LABELS: [&str; 91] = [
     "hair drier",
     "toothbrush",
 ];
+
+fn rf_detr_label(class: i32) -> Result<&'static str, Error> {
+    usize::try_from(class)
+        .ok()
+        .and_then(|class| RF_DETR_LABELS.get(class))
+        .copied()
+        .ok_or_else(|| Error::internal("unknown class"))
+}
 
 fn task(operation: &str, variant: Option<&str>) -> Result<&'static CStr, Error> {
     if operation == "image.enhance" {
@@ -548,6 +557,93 @@ impl ImagingSession {
         )?])
     }
 
+    /// Follows objects with ByteTrack, whose IDs restart at every cut and skip the objects it drops
+    /// unconfirmed; the output numbers its objects in the order they appear.
+    fn track(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let video = &body["inputs"]["videos"][0];
+        let params = &body["params"];
+        let paths = video["frames"]
+            .as_array()
+            .ok_or_else(|| Error::internal("missing frames"))?;
+        let threshold = params["scoreThreshold"]
+            .as_f64()
+            .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
+        let lost = params["maxLostFrames"]
+            .as_i64()
+            .and_then(|n| i32::try_from(n).ok())
+            .ok_or_else(|| Error::internal("missing maxLostFrames"))?;
+        let session = self.session.as_ptr();
+        check(
+            unsafe { imaging_session_set_track_params(session, threshold as f32, lost) },
+            None,
+        )?;
+        let cuts = cuts(body);
+        let task = task("video.track", None)?;
+        let total = paths.len() as i64 * PROGRESS_STEPS;
+        let mut found = Vec::<Value>::new();
+        let mut indices = HashMap::new();
+        std::thread::scope(|scope| {
+            let (sender, frames) = std::sync::mpsc::sync_channel(1);
+            scope.spawn(move || {
+                for path in paths {
+                    let frame = crate::codec::read_png(Path::new(path.as_str().unwrap_or("")));
+                    if sender.send(frame).is_err() {
+                        break;
+                    }
+                }
+            });
+            for (index, frame) in frames.into_iter().enumerate() {
+                let (width, height, pixels) = frame?;
+                if cuts.contains(&(index as u64)) {
+                    check(unsafe { imaging_session_reset_tracks(session) }, None)?;
+                    indices.clear();
+                }
+                let request = image_request(task, width, height, &pixels)?;
+                check(
+                    unsafe {
+                        imaging_request_set_score_threshold(
+                            request.0.as_ptr(),
+                            TRACKED_DETECTION_SCORE,
+                        )
+                    },
+                    None,
+                )?;
+                let result =
+                    self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
+                        notify(stage, index as i64 * PROGRESS_STEPS + done, total)
+                    })?;
+                for track in update_tracks(session, &result)? {
+                    let Some(region) = tracked_region(track, width, height) else {
+                        continue;
+                    };
+                    let at = match indices.entry(track.track_id) {
+                        Entry::Occupied(entry) => *entry.get(),
+                        Entry::Vacant(entry) => {
+                            found.push(json!({
+                                "id": found.len() + 1,
+                                "label": rf_detr_label(track.class_id)?,
+                                "boxes": [],
+                            }));
+                            *entry.insert(found.len() - 1)
+                        }
+                    };
+                    if let Some(boxes) = found[at]["boxes"].as_array_mut() {
+                        boxes.push(json!({"frame": index, "score": track.score, "box": region}));
+                    }
+                }
+            }
+            Ok::<_, Error>(())
+        })?;
+        let mut content = json!({"fps": video["fps"]});
+        content["tracks"] = Value::Array(found);
+        let mut out = OutputWriter::new()?;
+        Ok(vec![out.tracks("tracks", &content)?])
+    }
+
     /// Writes every frame followed by its midpoint with the next, and the last frame of each shot
     /// twice.
     fn interpolate(
@@ -564,12 +660,7 @@ impl ImagingSession {
             crate::codec::read_png(Path::new(path)).map_err(Error::from)
         };
         let task = task("video.interpolate", None)?;
-        let cuts: Vec<_> = body["params"]["cuts"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_u64)
-            .collect();
+        let cuts = cuts(body);
         let pairs = paths.len() as i64 - 1;
         let mut out = OutputWriter::new()?;
         let mut files = Vec::with_capacity(paths.len() * 2 + 1);
@@ -616,6 +707,77 @@ impl ImagingSession {
         }
         Ok(files)
     }
+}
+
+/// ByteTrack also takes the detections too weak to start a track.
+const TRACKED_DETECTION_SCORE: f32 = 0.1;
+
+fn cuts(body: &Value) -> Vec<u64> {
+    body["params"]["cuts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_u64)
+        .collect()
+}
+
+/// The request borrows `pixels`, which must outlive it.
+fn image_request(task: &CStr, width: u32, height: u32, pixels: &[u8]) -> Result<Request, Error> {
+    let image = imaging_image {
+        data: pixels.as_ptr(),
+        size: pixels.len(),
+        stride: width as usize * 3,
+        width: width as i32,
+        height: height as i32,
+        format: imaging_format_IMAGING_RGB8,
+    };
+    let mut request = ptr::null_mut();
+    check(
+        unsafe { imaging_request_create_for_task(task.as_ptr(), &image, &mut request) },
+        Some("inputs.videos[0]"),
+    )?;
+    Ok(Request(
+        NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?,
+    ))
+}
+
+/// Advances the tracker of `session` by the detections of a frame.
+fn update_tracks(
+    session: *mut imaging_session,
+    result: &Output,
+) -> Result<Vec<imaging_track>, Error> {
+    let (mut data, mut count) = (ptr::null(), 0);
+    check(
+        unsafe {
+            imaging_result_get_detections(
+                result.0.as_ptr(),
+                c"detections".as_ptr(),
+                &mut data,
+                &mut count,
+            )
+        },
+        None,
+    )?;
+    let (mut tracks, mut found) = (ptr::null(), 0);
+    check(
+        unsafe { imaging_session_update_tracks(session, data, count, &mut tracks, &mut found) },
+        None,
+    )?;
+    if found == 0 {
+        return Ok(Vec::new());
+    }
+    if tracks.is_null() {
+        return Err(Error::internal("missing tracks"));
+    }
+    Ok(unsafe { crate::raw::slice(tracks, found) }.to_vec())
+}
+
+/// The part of the box inside the frame, in whole pixels.
+fn tracked_region(track: imaging_track, width: u32, height: u32) -> Option<Value> {
+    let clamp = |edge: f32, limit: u32| (edge.round() as u32).min(limit);
+    let (x0, x1) = (clamp(track.x0, width), clamp(track.x1, width));
+    let (y0, y1) = (clamp(track.y0, height), clamp(track.y1, height));
+    (x0 < x1 && y0 < y1).then(|| json!({"x0": x0, "y0": y0, "x1": x1, "y1": y1}))
 }
 
 const SHOTS_WIDTH: u32 = 48;
@@ -849,10 +1011,10 @@ fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Erro
                 let detections = found
                     .iter()
                     .map(|d| {
-                        let class = || RF_DETR_LABELS.get(usize::try_from(d.class_id).ok()?);
-                        let label = label
-                            .or_else(|| class().copied())
-                            .ok_or_else(|| Error::internal(format!("{key}: unknown class")))?;
+                        let label = match label {
+                            Some(label) => label,
+                            None => rf_detr_label(d.class_id)?,
+                        };
                         Ok(json!({
                             "box": {"x0": d.x0, "y0": d.y0, "x1": d.x1, "y1": d.y1},
                             "label": label,
@@ -887,6 +1049,9 @@ impl crate::session::Session for ImagingSession {
         if body["operation"] == "video.interpolate" {
             return self.interpolate(body, notify);
         }
+        if body["operation"] == "video.track" {
+            return self.track(body, notify);
+        }
         if body["operation"] == "video.shots" {
             return self.shots(body, notify);
         }
@@ -909,4 +1074,24 @@ fn shots_end_with_the_first_frame_of_a_transition() {
     assert_eq!(shots(&[0.9, 0., 0.9, 0.9, 0., 0.9], 0.5), [(1, 3), (4, 6)]);
     assert_eq!(shots(&[0.5, 0.5], 0.5), [(0, 2)]);
     assert_eq!(shots(&[0.9, 0.9], 0.5), [(0, 2)]);
+}
+
+#[test]
+fn a_tracked_region_is_the_part_inside_the_frame() {
+    let region = |x0, y0, x1, y1| {
+        let track = imaging_track {
+            track_id: 1,
+            class_id: 1,
+            x0,
+            y0,
+            x1,
+            y1,
+            score: 1.,
+        };
+        tracked_region(track, 64, 48)
+    };
+    let expected = json!({"x0": 0, "y0": 2, "x1": 64, "y1": 48});
+    assert_eq!(region(-3.2, 1.6, 70.1, 48.4), Some(expected));
+    assert_eq!(region(-9., 1., -0.6, 9.), None);
+    assert_eq!(region(64.2, 1., 80., 9.), None);
 }

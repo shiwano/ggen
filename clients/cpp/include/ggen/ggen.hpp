@@ -176,6 +176,32 @@ struct Shots {
   bool operator==(const Shots&) const = default;
 };
 
+// Where an object is in a frame of a video.
+struct TrackedBox {
+  int frame = 0;
+  double score = 0;
+  Box box;
+
+  bool operator==(const TrackedBox&) const = default;
+};
+
+// An object followed through a video: the name of its class and its boxes, by frame.
+struct ObjectTrack {
+  int id = 0;
+  std::string label;
+  std::vector<TrackedBox> boxes;
+
+  bool operator==(const ObjectTrack&) const = default;
+};
+
+// The contents of a `tracks` output: the frame rate of the video and its objects, by `id`.
+struct Tracks {
+  double fps = 0;
+  std::vector<ObjectTrack> tracks;
+
+  bool operator==(const Tracks&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -196,16 +222,22 @@ void to_json(json& j, const Shot& shot);
 void from_json(const json& j, Shot& shot);
 void to_json(json& j, const Shots& shots);
 void from_json(const json& j, Shots& shots);
+void to_json(json& j, const TrackedBox& box);
+void from_json(const json& j, TrackedBox& box);
+void to_json(json& j, const ObjectTrack& track);
+void from_json(const json& j, ObjectTrack& track);
+void to_json(json& j, const Tracks& tracks);
+void from_json(const json& j, Tracks& tracks);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections` and `shots` are files, removed at `close` unless saved; `images` holds
-// one `image` per frame in `items`. A `raster` holds float32 values without a header, `channels`
-// per pixel, row by row from the top left.
+// `embedding`, `detections`, `shots` and `tracks` are files, removed at `close` unless saved;
+// `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a
+// header, `channels` per pixel, row by row from the top left.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections` or `shots`.
+  // `embedding`, `detections`, `shots` or `tracks`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -245,6 +277,8 @@ class Output {
   Detections read_detections() const;
   // Parses the file of a `shots`.
   Shots read_shots() const;
+  // Parses the file of a `tracks`.
+  Tracks read_tracks() const;
 
  private:
   friend class detail::Session;

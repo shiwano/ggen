@@ -32,6 +32,7 @@ static class Generator
         ["embedding"] = "GGenEmbedding",
         ["detections"] = "GGenDetections",
         ["shots"] = "GGenShots",
+        ["tracks"] = "GGenTracks",
     };
 
     /// <summary>The formats type of an operation whose formats have this one key.</summary>
@@ -45,6 +46,7 @@ static class Generator
         ["embedding"] = "GGenEmbeddingFormats",
         ["detections"] = "GGenDetectionsFormats",
         ["shots"] = "GGenShotsFormats",
+        ["tracks"] = "GGenTracksFormats",
     };
 
     /// <summary>
@@ -73,6 +75,9 @@ static class Generator
         ("Detection", "GGenDetection", false, "An object found in an image."),
         ("Shots", "GGenShotsContent", false, "The contents of a <see cref=\"GGenShots\"/>."),
         ("Shot", "GGenShot", false, "The frames from <see cref=\"Start\"/> up to but not including <see cref=\"End\"/>."),
+        ("Tracks", "GGenTracksContent", false, "The contents of a <see cref=\"GGenTracks\"/>."),
+        ("ObjectTrack", "GGenObjectTrack", false, "An object followed through a video."),
+        ("TrackedBox", "GGenTrackedBox", false, "Where an object is in a frame of a video."),
         ("Point", "GGenPoint", true, "A pixel of an image."),
         ("Box", "GGenBox", true, "A region of an image."),
     ];

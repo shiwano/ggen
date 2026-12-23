@@ -1157,6 +1157,9 @@
           },
           {
             "$ref": "#/components/schemas/ShotsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/TracksOutput"
           }
         ],
         "discriminator": {
@@ -1172,7 +1175,8 @@
             "intrinsics": "#/components/schemas/IntrinsicsOutput",
             "embedding": "#/components/schemas/EmbeddingOutput",
             "detections": "#/components/schemas/DetectionsOutput",
-            "shots": "#/components/schemas/ShotsOutput"
+            "shots": "#/components/schemas/ShotsOutput",
+            "tracks": "#/components/schemas/TracksOutput"
           }
         }
       },
@@ -1762,6 +1766,114 @@
           "end": {
             "type": "integer",
             "minimum": 1
+          }
+        }
+      },
+      "TracksOutput": {
+        "type": "object",
+        "description": "`Tracks` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "tracks"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Tracks": {
+        "type": "object",
+        "required": [
+          "fps",
+          "tracks"
+        ],
+        "properties": {
+          "fps": {
+            "type": "number",
+            "description": "The frame rate of the video."
+          },
+          "tracks": {
+            "type": "array",
+            "description": "The objects, by `id`.",
+            "items": {
+              "$ref": "#/components/schemas/ObjectTrack"
+            }
+          }
+        }
+      },
+      "ObjectTrack": {
+        "type": "object",
+        "description": "An object followed through a video.",
+        "required": [
+          "id",
+          "label",
+          "boxes"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "type": "string",
+            "description": "The name of the object's class."
+          },
+          "boxes": {
+            "type": "array",
+            "description": "Where the object is, by frame.",
+            "items": {
+              "$ref": "#/components/schemas/TrackedBox"
+            }
+          }
+        }
+      },
+      "TrackedBox": {
+        "type": "object",
+        "description": "Where an object is in a frame of a video.",
+        "required": [
+          "frame",
+          "score",
+          "box"
+        ],
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0-based."
+          },
+          "score": {
+            "type": "number",
+            "description": "From 0 to 1."
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box"
           }
         }
       },

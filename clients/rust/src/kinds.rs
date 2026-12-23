@@ -9,12 +9,12 @@ use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
     Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Shots,
-    Transcript, Video, take, take_optional,
+    Tracks, Transcript, Video, take, take_optional,
 };
 use crate::request::{
     AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,
-    ImageFormats, RasterFormats, Request, ShotsFormats, TranscriptFormats, VideoFormats,
-    decode_request, encode, is_default, sealed,
+    ImageFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,
+    VideoFormats, decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -267,6 +267,37 @@ pub struct ShotsContent {
     pub shots: Vec<Shot>,
 }
 
+/// Where an object is in a frame of a video.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct TrackedBox {
+    #[serde(rename = "box")]
+    pub bounding_box: BoundingBox,
+    /// The 0-based frame.
+    pub frame: u32,
+    /// From 0 to 1.
+    pub score: f64,
+}
+
+/// An object followed through a video.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ObjectTrack {
+    /// Where the object is, by frame.
+    pub boxes: Vec<TrackedBox>,
+    /// The number of the object, from 1.
+    pub id: u32,
+    /// The name of the object's class.
+    pub label: String,
+}
+
+/// The contents of a [`Tracks`](crate::Tracks).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct TracksContent {
+    /// The frame rate of the video.
+    pub fps: f64,
+    /// The objects, by `id`.
+    pub tracks: Vec<ObjectTrack>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -305,6 +336,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "realesrgan:animevideov3/image.upscale" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
         "rf_detr/image.detect" => &["images"],
+        "rf_detr/video.track" => &["videos"],
         "rife/video.interpolate" => &["videos"],
         "sam/image.segment" => &["images"],
         "sam2_1/image.segment" => &["images"],
@@ -3283,6 +3315,68 @@ impl Request for RfDetrImageDetect {
     fn decode(mut result: RawResult) -> Result<RfDetrImageDetectResult> {
         Ok(RfDetrImageDetectResult {
             detections: take(&mut result.outputs, "detections")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `rf_detr/video.track`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrVideoTrack {
+    pub inputs: RfDetrVideoTrackInputs,
+    #[serde(default)]
+    pub params: RfDetrVideoTrackParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: TracksFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: RfDetrVideoTrackComponents,
+}
+
+/// The inputs of `rf_detr/video.track`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrVideoTrackInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `rf_detr/video.track`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrVideoTrackParams {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cuts: Vec<u32>,
+    #[serde(rename = "maxLostFrames", skip_serializing_if = "Option::is_none")]
+    pub max_lost_frames: Option<u32>,
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
+}
+
+/// The components of `rf_detr/video.track`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrVideoTrackComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `rf_detr/video.track`.
+#[derive(Clone, Debug)]
+pub struct RfDetrVideoTrackResult {
+    pub tracks: Tracks,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: RfDetrVideoTrack,
+}
+
+impl sealed::Sealed for RfDetrVideoTrack {}
+
+impl Request for RfDetrVideoTrack {
+    type Result = RfDetrVideoTrackResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("rf_detr/video.track", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<RfDetrVideoTrackResult> {
+        Ok(RfDetrVideoTrackResult {
+            tracks: take(&mut result.outputs, "tracks")?,
             request: decode_request(result.request)?,
         })
     }

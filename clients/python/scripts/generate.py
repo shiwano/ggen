@@ -23,6 +23,7 @@ OUTPUT_CLASSES = {
     "embedding": "Embedding",
     "detections": "Detections",
     "shots": "Shots",
+    "tracks": "Tracks",
 }
 RESERVED = {"get", "items", "keys", "values", "request"}
 JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
@@ -152,6 +153,8 @@ def formats_variants(
         return [("formats: DetectionsFormats | None = None, ", name + "Result")]
     if keys == ["shots"]:
         return [("formats: ShotsFormats | None = None, ", name + "Result")]
+    if keys == ["tracks"]:
+        return [("formats: TracksFormats | None = None, ", name + "Result")]
     raise SystemExit(f"{kind}: unsupported formats")
 
 
@@ -272,6 +275,7 @@ def main() -> None:
         "RasterFormats",
         "Reference",
         "ShotsFormats",
+        "TracksFormats",
         "Take",
         "UploadRef",
         "ImageFormats",
@@ -305,6 +309,7 @@ from ._outputs import (
     Raster,
     Result,
     Shots,
+    Tracks,
     Transcript,
     Video,
 )
@@ -409,6 +414,10 @@ class RasterFormats(TypedDict, total=False):
 
 class ShotsFormats(TypedDict, total=False):
     shots: Literal["json"]
+
+
+class TracksFormats(TypedDict, total=False):
+    tracks: Literal["json"]
 
 
 class TranscriptFormats(TypedDict, total=False):

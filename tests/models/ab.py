@@ -298,6 +298,21 @@ def shots(a, b):
     return f"same count, shift up to {shift} frames"
 
 
+def tracks(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8"))["tracks"] for path in (a, b))
+    frames = [
+        [(t["id"], t["label"], [p["frame"] for p in t["boxes"]]) for t in x]
+        for x in (a, b)
+    ]
+    if frames[0] != frames[1]:
+        return f"{len(a)} → {len(b)} tracks, different objects or frames"
+    pairs = [p for x, y in zip(a, b) for p in zip(x["boxes"], y["boxes"])]
+    shift = max(
+        (abs(x["box"][k] - y["box"][k]) for x, y in pairs for k in x["box"]), default=0
+    )
+    return f"same objects and frames, boxes shift up to {shift} px"
+
+
 def float_difference(a, b):
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} values"
@@ -354,6 +369,8 @@ def compare(base, head):
             return detections(base[0], head[0])
         if base[0].stem == "shots":
             return shots(base[0], head[0])
+        if base[0].stem == "tracks":
+            return tracks(base[0], head[0])
         if base[0].stem in ("intrinsics", "embedding"):
             return numbers(base[0], head[0])
         return transcripts(base[0], head[0])

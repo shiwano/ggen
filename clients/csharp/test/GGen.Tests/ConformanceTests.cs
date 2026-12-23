@@ -242,6 +242,17 @@ public class ConformanceTests
                 failures.Add("shots: type");
             }
         }
+        if (expect.TryGetProperty("tracks", out var wantTracks))
+        {
+            if (result.Outputs.GetValueOrDefault("tracks") is GGenTracks tracks)
+            {
+                Contains(failures, "tracks", View(await tracks.ReadAsync()), wantTracks);
+            }
+            else
+            {
+                failures.Add("tracks: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -301,6 +312,7 @@ public class ConformanceTests
         GGenEmbedding o => new() { ["type"] = "embedding", ["mediaType"] = o.MediaType },
         GGenDetections o => new() { ["type"] = "detections", ["mediaType"] = o.MediaType },
         GGenShots o => new() { ["type"] = "shots", ["mediaType"] = o.MediaType },
+        GGenTracks o => new() { ["type"] = "tracks", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -350,6 +362,22 @@ public class ConformanceTests
     {
         ["fps"] = s.Fps,
         ["shots"] = new JsonArray([.. s.Shots.Select(x => new JsonObject { ["start"] = x.Start, ["end"] = x.End })]),
+    };
+
+    private static JsonObject View(GGenTracksContent t) => new()
+    {
+        ["fps"] = t.Fps,
+        ["tracks"] = new JsonArray([.. t.Tracks.Select(x => new JsonObject
+        {
+            ["id"] = x.Id,
+            ["label"] = x.Label,
+            ["boxes"] = new JsonArray([.. x.Boxes.Select(b => new JsonObject
+            {
+                ["frame"] = b.Frame,
+                ["score"] = b.Score,
+                ["box"] = new JsonObject { ["x0"] = b.Box.X0, ["y0"] = b.Box.Y0, ["x1"] = b.Box.X1, ["y1"] = b.Box.Y1 },
+            })]),
+        })]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

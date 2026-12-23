@@ -34,6 +34,9 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   ggen.run("transnet2/video.shots", inputs: { videos: ["clip.webm"] })[:shots].read.shots.each do |shot|
     puts shot.end - shot.start
   end
+  ggen.run("rf_detr/video.track", inputs: { videos: ["clip.webm"] })[:tracks].read.tracks.each do |track|
+    puts track.id, track.label, track.boxes.map(&:frame).max
+  end
   ggen.run("sam/image.segment", inputs: photo, params: { points: [{ x: 4, y: 2, foreground: false }],
                                                          box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
 

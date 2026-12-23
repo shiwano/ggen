@@ -37,7 +37,7 @@ class ConformanceTest < Minitest::Test
     { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video",
       GGen::Transcript => "transcript", GGen::Beats => "beats", GGen::Raster => "raster",
       GGen::Intrinsics => "intrinsics", GGen::Embedding => "embedding",
-      GGen::Detections => "detections", GGen::Shots => "shots" }
+      GGen::Detections => "detections", GGen::Shots => "shots", GGen::Tracks => "tracks" }
       .find { |klass, _| output.instance_of?(klass) }&.last
   end
 
@@ -97,6 +97,11 @@ class ConformanceTest < Minitest::Test
       output = result[:shots]
       assert_instance_of GGen::Shots, output, "shots: type"
       contains(output.read, expect["shots"], "shots")
+    end
+    if expect["tracks"]
+      output = result[:tracks]
+      assert_instance_of GGen::Tracks, output, "tracks: type"
+      contains(output.read, expect["tracks"], "tracks")
     end
     contains(result.request, expect["request"], "request") if expect["request"]
     return unless expect["progress"]

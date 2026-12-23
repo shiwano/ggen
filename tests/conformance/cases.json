@@ -434,6 +434,130 @@
       }
     },
     {
+      "name": "tracks",
+      "kind": "rf_detr/video.track",
+      "inputs": {
+        "videos": [
+          {
+            "fps": 24,
+            "frames": [
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              }
+            ]
+          }
+        ]
+      },
+      "params": {
+        "cuts": [
+          2
+        ]
+      },
+      "expect": {
+        "outputs": {
+          "tracks": {
+            "type": "tracks",
+            "mediaType": "application/json"
+          }
+        },
+        "tracks": {
+          "fps": 24,
+          "tracks": [
+            {
+              "id": 1,
+              "label": "cup",
+              "boxes": [
+                {
+                  "frame": 0,
+                  "score": 0.75,
+                  "box": {
+                    "x0": 0,
+                    "y0": 0,
+                    "x1": 24,
+                    "y1": 32
+                  }
+                },
+                {
+                  "frame": 1,
+                  "score": 0.75,
+                  "box": {
+                    "x0": 0,
+                    "y0": 0,
+                    "x1": 24,
+                    "y1": 32
+                  }
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "label": "spoon",
+              "boxes": [
+                {
+                  "frame": 0,
+                  "score": 0.625,
+                  "box": {
+                    "x0": 24,
+                    "y0": 0,
+                    "x1": 48,
+                    "y1": 32
+                  }
+                },
+                {
+                  "frame": 1,
+                  "score": 0.625,
+                  "box": {
+                    "x0": 24,
+                    "y0": 0,
+                    "x1": 48,
+                    "y1": 32
+                  }
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "label": "cup",
+              "boxes": [
+                {
+                  "frame": 2,
+                  "score": 0.75,
+                  "box": {
+                    "x0": 0,
+                    "y0": 0,
+                    "x1": 24,
+                    "y1": 32
+                  }
+                }
+              ]
+            },
+            {
+              "id": 4,
+              "label": "spoon",
+              "boxes": [
+                {
+                  "frame": 2,
+                  "score": 0.625,
+                  "box": {
+                    "x0": 24,
+                    "y0": 0,
+                    "x1": 48,
+                    "y1": 32
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "cuts",
       "kind": "rife/video.interpolate",
       "inputs": {

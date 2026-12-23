@@ -59,6 +59,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static FGGenShots ToShots(const FGGenOutput& Shots, FGGenError& Error);
 
+	/** The tracks a tracks output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenTracks ToTracks(const FGGenOutput& Tracks, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

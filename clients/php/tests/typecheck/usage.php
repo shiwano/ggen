@@ -47,6 +47,10 @@ final class Usage
         foreach ($cuts->shots as $shot) {
             echo $shot->start, $shot->end;
         }
+        $followed = $ggen->run('rf_detr/video.track', inputs: ['videos' => ['clip.webm']])['tracks']->read();
+        foreach ($followed->tracks as $track) {
+            echo $track->id, $track->label, $track->boxes[0]->frame, $track->boxes[0]->box['x0'];
+        }
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

@@ -86,6 +86,12 @@ Shots Output::read_shots() const {
   return json::parse(in).get<Shots>();
 }
 
+Tracks Output::read_tracks() const {
+  if (type != "tracks") throw std::logic_error(name + " is not tracks");
+  auto in = open();
+  return json::parse(in).get<Tracks>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -166,6 +172,31 @@ void to_json(json& j, const Shots& shots) { j = json{{"fps", shots.fps}, {"shots
 void from_json(const json& j, Shots& shots) {
   shots.fps = j.at("fps").get<double>();
   shots.shots = j.at("shots").get<std::vector<Shot>>();
+}
+
+void to_json(json& j, const TrackedBox& box) { j = json{{"frame", box.frame}, {"score", box.score}, {"box", box.box}}; }
+
+void from_json(const json& j, TrackedBox& box) {
+  box.frame = j.at("frame").get<int>();
+  box.score = j.at("score").get<double>();
+  box.box = j.at("box").get<Box>();
+}
+
+void to_json(json& j, const ObjectTrack& track) {
+  j = json{{"id", track.id}, {"label", track.label}, {"boxes", track.boxes}};
+}
+
+void from_json(const json& j, ObjectTrack& track) {
+  track.id = j.at("id").get<int>();
+  track.label = j.at("label").get<std::string>();
+  track.boxes = j.at("boxes").get<std::vector<TrackedBox>>();
+}
+
+void to_json(json& j, const Tracks& tracks) { j = json{{"fps", tracks.fps}, {"tracks", tracks.tracks}}; }
+
+void from_json(const json& j, Tracks& tracks) {
+  tracks.fps = j.at("fps").get<double>();
+  tracks.tracks = j.at("tracks").get<std::vector<ObjectTrack>>();
 }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)

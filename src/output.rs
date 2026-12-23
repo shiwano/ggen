@@ -269,6 +269,9 @@ impl OutputWriter {
     pub fn shots(&mut self, name: &str, shots: &Value) -> Result<Artifact, Error> {
         self.named_json(name, "shots", shots)
     }
+    pub fn tracks(&mut self, name: &str, tracks: &Value) -> Result<Artifact, Error> {
+        self.named_json(name, "tracks", tracks)
+    }
     fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
         self.named_json(kind, kind, value)
     }
@@ -408,6 +411,7 @@ pub fn apply_formats(
         "embedding",
         "detections",
         "shots",
+        "tracks",
     ]
     .iter()
     .any(|key| formats[key].is_string())

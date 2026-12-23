@@ -109,6 +109,13 @@ type Media struct {
 	Upload string `json:"upload,omitempty"`
 }
 
+// ObjectTrack is an object followed through a video: the name of its class and its boxes, by frame.
+type ObjectTrack struct {
+	Boxes []TrackedBox `json:"boxes"`
+	ID    int          `json:"id"`
+	Label string       `json:"label"`
+}
+
 // Point is a pixel in an image.
 type Point struct {
 	// Foreground is whether the pixel belongs to the subject; nil is true.
@@ -141,6 +148,21 @@ type ShotsContent struct {
 type Take struct {
 	Audio Media  `json:"audio"`
 	Text  string `json:"text"`
+}
+
+// TrackedBox is where an object is in a frame of a video, with a score from 0 to 1.
+type TrackedBox struct {
+	Box   Box     `json:"box"`
+	Frame int     `json:"frame"`
+	Score float64 `json:"score"`
+}
+
+// TracksContent is the contents of a Tracks.
+type TracksContent struct {
+	// FPS is the frame rate of the video.
+	FPS float64 `json:"fps"`
+	// Tracks are the objects, by ID.
+	Tracks []ObjectTrack `json:"tracks"`
 }
 
 // TranscriptContent is the contents of a Transcript.
@@ -216,6 +238,7 @@ var mediaInputs = map[string][]string{
 	"realesrgan:animevideov3/image.upscale":    {"images"},
 	"relay_vsr/video.upscale":                  {"videos"},
 	"rf_detr/image.detect":                     {"images"},
+	"rf_detr/video.track":                      {"videos"},
 	"rife/video.interpolate":                   {"videos"},
 	"sam/image.segment":                        {"images"},
 	"sam2_1/image.segment":                     {"images"},
@@ -2400,6 +2423,51 @@ func (RfDetrImageDetect) newResult(r *Result) (*RfDetrImageDetectResult, error) 
 		return nil, err
 	}
 	result.Detections, _ = r.Outputs["detections"].(*Detections)
+	return result, nil
+}
+
+// RfDetrVideoTrack is a request of "rf_detr/video.track".
+type RfDetrVideoTrack struct {
+	Inputs     RfDetrVideoTrackInputs     `json:"inputs"`
+	Params     RfDetrVideoTrackParams     `json:"params"`
+	Formats    TracksFormats              `json:"formats,omitzero"`
+	Components RfDetrVideoTrackComponents `json:"components,omitzero"`
+}
+
+// RfDetrVideoTrackInputs are the inputs of "rf_detr/video.track".
+type RfDetrVideoTrackInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// RfDetrVideoTrackParams are the params of "rf_detr/video.track"; nil takes the default.
+type RfDetrVideoTrackParams struct {
+	Cuts           []int    `json:"cuts,omitempty"`
+	MaxLostFrames  *int     `json:"maxLostFrames,omitempty"`
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// RfDetrVideoTrackComponents are the components of "rf_detr/video.track"; nil takes the default.
+type RfDetrVideoTrackComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// RfDetrVideoTrackResult is the result of "rf_detr/video.track".
+type RfDetrVideoTrackResult struct {
+	Tracks *Tracks
+	// Request is the request as run, with defaults and the seed filled in.
+	Request RfDetrVideoTrack
+}
+
+func (RfDetrVideoTrack) kind() string { return "rf_detr/video.track" }
+
+func (r RfDetrVideoTrack) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (RfDetrVideoTrack) newResult(r *Result) (*RfDetrVideoTrackResult, error) {
+	result := &RfDetrVideoTrackResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Tracks, _ = r.Outputs["tracks"].(*Tracks)
 	return result, nil
 }
 

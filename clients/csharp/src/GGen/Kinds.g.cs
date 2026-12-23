@@ -465,6 +465,60 @@ public sealed partial record GGenShot
     };
 }
 
+/// <summary>The contents of a <see cref="GGenTracks"/>.</summary>
+public sealed partial record GGenTracksContent
+{
+    /// <summary>The frame rate of the video.</summary>
+    public double Fps { get; init; }
+
+    /// <summary>The objects, by <c>id</c>.</summary>
+    public IReadOnlyList<GGenObjectTrack> Tracks { get; init; } = [];
+
+    internal static GGenTracksContent Read(JsonElement e) => new()
+    {
+        Fps = Json.Double(e, "fps"),
+        Tracks = Json.List(e, "tracks", GGenObjectTrack.Read),
+    };
+}
+
+/// <summary>An object followed through a video.</summary>
+public sealed partial record GGenObjectTrack
+{
+    /// <summary>Where the object is, by frame.</summary>
+    public IReadOnlyList<GGenTrackedBox> Boxes { get; init; } = [];
+
+    public int Id { get; init; }
+
+    /// <summary>The name of the object's class.</summary>
+    public string Label { get; init; } = "";
+
+    internal static GGenObjectTrack Read(JsonElement e) => new()
+    {
+        Boxes = Json.List(e, "boxes", GGenTrackedBox.Read),
+        Id = Json.Int(e, "id"),
+        Label = Json.String(e, "label"),
+    };
+}
+
+/// <summary>Where an object is in a frame of a video.</summary>
+public sealed partial record GGenTrackedBox
+{
+    public GGenBox Box { get; init; } = new();
+
+    /// <summary>0-based.</summary>
+    public int Frame { get; init; }
+
+    /// <summary>From 0 to 1.</summary>
+    public double Score { get; init; }
+
+    internal static GGenTrackedBox Read(JsonElement e) => new()
+    {
+        Box = Json.Object(e, "box", GGenBox.Read) ?? new(),
+        Frame = Json.Int(e, "frame"),
+        Score = Json.Double(e, "score"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -563,6 +617,7 @@ internal static class MediaInputs
         "realesrgan:animevideov3/image.upscale" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
         "rf_detr/image.detect" => ["images"],
+        "rf_detr/video.track" => ["videos"],
         "rife/video.interpolate" => ["videos"],
         "sam/image.segment" => ["images"],
         "sam2_1/image.segment" => ["images"],
@@ -7399,6 +7454,143 @@ public sealed class RfDetrImageDetectResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public RfDetrImageDetect Request { get; }
+}
+
+/// <summary>A request of <c>rf_detr/video.track</c>.</summary>
+public sealed class RfDetrVideoTrack : GGenRequest<RfDetrVideoTrackResult>
+{
+    public RfDetrVideoTrackInputs Inputs { get; set; } = new();
+
+    public RfDetrVideoTrackParams Params { get; set; } = new();
+
+    public GGenTracksFormats Formats { get; set; } = new();
+
+    public RfDetrVideoTrackComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "rf_detr/video.track");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrVideoTrack Read(JsonElement e) => new()
+    {
+        Inputs = RfDetrVideoTrackInputs.Read(Json.Get(e, "inputs")),
+        Params = RfDetrVideoTrackParams.Read(Json.Get(e, "params")),
+        Formats = GGenTracksFormats.Read(Json.Get(e, "formats")),
+        Components = RfDetrVideoTrackComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override RfDetrVideoTrackResult Decode(GGenRawResult result) => new(
+        result.Take<GGenTracks>("tracks"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>rf_detr/video.track</c>.</summary>
+public sealed class RfDetrVideoTrackInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrVideoTrackInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>rf_detr/video.track</c>; <c>null</c> takes the default.</summary>
+public sealed class RfDetrVideoTrackParams
+{
+    public List<int> Cuts { get; set; } = [];
+
+    public int? MaxLostFrames { get; set; }
+
+    public double? ScoreThreshold { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Cuts.Count > 0)
+        {
+            Json.List(w, "cuts", Cuts, (w, x) => w.WriteNumberValue(x));
+        }
+        if (MaxLostFrames != null)
+        {
+            w.WriteNumber("maxLostFrames", MaxLostFrames.Value);
+        }
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrVideoTrackParams Read(JsonElement e) => new()
+    {
+        Cuts = Json.List(e, "cuts", x => x.GetInt32()),
+        MaxLostFrames = Json.OptInt(e, "maxLostFrames"),
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+    };
+}
+
+/// <summary>The components of <c>rf_detr/video.track</c>; <c>null</c> takes the default.</summary>
+public sealed class RfDetrVideoTrackComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrVideoTrackComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>rf_detr/video.track</c>.</summary>
+public sealed class RfDetrVideoTrackResult
+{
+    internal RfDetrVideoTrackResult(GGenTracks tracks, RfDetrVideoTrack request)
+    {
+        Tracks = tracks;
+        Request = request;
+    }
+
+    public GGenTracks Tracks { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public RfDetrVideoTrack Request { get; }
 }
 
 /// <summary>A request of <c>rife/video.interpolate</c>.</summary>

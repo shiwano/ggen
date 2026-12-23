@@ -312,6 +312,58 @@ struct GGEN_API FGGenShots
 	TArray<FGGenShot> Shots;
 };
 
+/** Where an object is in a frame of a video. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenTrackedBox
+{
+	GENERATED_BODY()
+
+	/** The 0-based frame. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Frame = 0;
+
+	/** From 0 to 1. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Score = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FGGenBox Box;
+};
+
+/** An object followed through a video. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenObjectTrack
+{
+	GENERATED_BODY()
+
+	/** The number of the object, from 1. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Id = 0;
+
+	/** The name of the object's class. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Label;
+
+	/** Where the object is, by frame. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenTrackedBox> Boxes;
+};
+
+/** The contents of a tracks output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenTracks
+{
+	GENERATED_BODY()
+
+	/** The frame rate of the video. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Fps = 0;
+
+	/** The objects, by Id. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenObjectTrack> Tracks;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -325,7 +377,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections or shots. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots or tracks. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

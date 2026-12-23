@@ -37,7 +37,8 @@ public final class Generate {
           Map.entry("intrinsics", "GGenIntrinsics"),
           Map.entry("embedding", "GGenEmbedding"),
           Map.entry("detections", "GGenDetections"),
-          Map.entry("shots", "GGenShots"));
+          Map.entry("shots", "GGenShots"),
+          Map.entry("tracks", "GGenTracks"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -55,6 +56,9 @@ public final class Generate {
           Map.entry("Detection", "GGenDetection"),
           Map.entry("Shots", "GGenShotsContent"),
           Map.entry("Shot", "GGenShot"),
+          Map.entry("Tracks", "GGenTracksContent"),
+          Map.entry("ObjectTrack", "GGenObjectTrack"),
+          Map.entry("TrackedBox", "GGenTrackedBox"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -164,6 +168,26 @@ public final class Generate {
                   doc("The frames from {@code start} up to but not including {@code end}."),
                   doc("start", "the first frame"),
                   doc("end", "the frame after the last"))),
+          Map.entry(
+              "Tracks",
+              List.of(
+                  doc("The contents of a {@link GGenTracks}."),
+                  doc("fps", "the frame rate of the video"),
+                  doc("tracks", "the objects, by ID"))),
+          Map.entry(
+              "ObjectTrack",
+              List.of(
+                  doc("An object followed through a video."),
+                  doc("id", "the number of the object, from 1"),
+                  doc("label", "the name of the object's class"),
+                  doc("boxes", "where the object is, by frame"))),
+          Map.entry(
+              "TrackedBox",
+              List.of(
+                  doc("Where an object is in a frame of a video."),
+                  doc("frame", "the 0-based frame"),
+                  doc("score", "the score, from 0 to 1"),
+                  doc("box", "the region of the object"))),
           Map.entry(
               "Point",
               List.of(
@@ -699,7 +723,8 @@ public final class Generate {
         || keys.equals(List.of("raster"))
         || keys.equals(List.of("embedding"))
         || keys.equals(List.of("detections"))
-        || keys.equals(List.of("shots"))) {
+        || keys.equals(List.of("shots"))
+        || keys.equals(List.of("tracks"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

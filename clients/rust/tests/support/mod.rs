@@ -174,6 +174,7 @@ pub fn view(output: &Output) -> Value {
         Output::Embedding(o) => json!({ "type": "embedding", "mediaType": o.media_type }),
         Output::Detections(o) => json!({ "type": "detections", "mediaType": o.media_type }),
         Output::Shots(o) => json!({ "type": "shots", "mediaType": o.media_type }),
+        Output::Tracks(o) => json!({ "type": "tracks", "mediaType": o.media_type }),
     }
 }
 

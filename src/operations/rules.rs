@@ -342,6 +342,23 @@ fn zonos3(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
+fn check_cuts(request: &Value) -> Result<(), Error> {
+    let frames = request["inputs"]["videos"][0]["frames"]
+        .as_array()
+        .map_or(0, Vec::len) as u64;
+    let cuts = request["params"]["cuts"].as_array().into_iter().flatten();
+    for (i, cut) in cuts.enumerate() {
+        if cut.as_u64().is_none_or(|cut| cut >= frames) {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("params.cuts[{i}]"),
+                "must be less than the frame count",
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn check_output_size(
     family: &str,
     request: &Value,
@@ -408,19 +425,7 @@ pub(crate) fn check_output_size(
         }
         ("rife", _, Some((width, height))) => {
             rife_fps(request, "inputs.videos[0]")?;
-            let frames = request["inputs"]["videos"][0]["frames"]
-                .as_array()
-                .map_or(0, Vec::len) as u64;
-            let cuts = request["params"]["cuts"].as_array().into_iter().flatten();
-            for (i, cut) in cuts.enumerate() {
-                if cut.as_u64().is_none_or(|cut| cut >= frames) {
-                    return Err(error(
-                        Code::InputInvalid,
-                        &format!("params.cuts[{i}]"),
-                        "must be less than the frame count",
-                    ));
-                }
-            }
+            check_cuts(request)?;
             let padded = |edge: u32| u64::from(edge).next_multiple_of(128);
             if width.max(height) > IMAGING_MAX_EDGE
                 || padded(width) * padded(height) > RIFE_PIXEL_LIMIT
@@ -434,12 +439,15 @@ pub(crate) fn check_output_size(
                 ));
             }
         }
-        ("transnet2", _, Some((width, height))) if width.max(height) > IMAGING_MAX_EDGE => {
-            return Err(error(
-                Code::InputInvalid,
-                "inputs.videos[0]",
-                &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
-            ));
+        ("transnet2" | "rf_detr", _, Some((width, height))) => {
+            check_cuts(request)?;
+            if width.max(height) > IMAGING_MAX_EDGE {
+                return Err(error(
+                    Code::InputInvalid,
+                    "inputs.videos[0]",
+                    &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
+                ));
+            }
         }
         ("relay_vsr", _, Some((width, height))) => {
             let frames = request["inputs"]["videos"][0]["frames"]
@@ -844,11 +852,29 @@ fn rife_cuts_are_less_than_the_frame_count() {
 }
 
 #[test]
-fn transnet2_input_is_at_most_16384_per_edge() {
-    let request = serde_json::json!({"formats": {"shots": "json"}});
-    assert!(check_output_size("transnet2", &request, None, Some((16384, 1))).is_ok());
-    let error = check_output_size("transnet2", &request, None, Some((1, 16385))).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.videos[0]"));
+fn a_video_only_read_is_at_most_16384_per_edge() {
+    let request = serde_json::json!({});
+    for family in ["transnet2", "rf_detr"] {
+        assert!(check_output_size(family, &request, None, Some((16384, 1))).is_ok());
+        let error = check_output_size(family, &request, None, Some((1, 16385))).unwrap_err();
+        assert_eq!(error.field.as_deref(), Some("inputs.videos[0]"));
+    }
+}
+
+#[test]
+fn cuts_lie_inside_the_video() {
+    let check = |cut: u64| {
+        let request = serde_json::json!({
+            "inputs": {"videos": [{"fps": 24, "frames": ["0.png", "1.png"]}]},
+            "params": {"cuts": [1, cut]},
+        });
+        check_output_size("rf_detr", &request, None, Some((64, 64)))
+    };
+    assert!(check(1).is_ok());
+    assert_eq!(
+        check(2).unwrap_err().field.as_deref(),
+        Some("params.cuts[1]")
+    );
 }
 
 #[test]

@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 11] = [
+const OUTPUT_TYPES: [(&str, &str); 12] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
@@ -20,11 +20,12 @@ const OUTPUT_TYPES: [(&str, &str); 11] = [
     ("embedding", "Embedding"),
     ("detections", "Detections"),
     ("shots", "Shots"),
+    ("tracks", "Tracks"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 20] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 23] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -45,9 +46,12 @@ const SCHEMA_TYPES: [(&str, &str, bool); 20] = [
     ("Detections", "DetectionsContent", false),
     ("Shot", "Shot", false),
     ("Shots", "ShotsContent", false),
+    ("TrackedBox", "TrackedBox", false),
+    ("ObjectTrack", "ObjectTrack", false),
+    ("Tracks", "TracksContent", false),
 ];
 
-const DOCS: [(&str, &str); 32] = [
+const DOCS: [(&str, &str); 42] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -140,6 +144,16 @@ const DOCS: [(&str, &str); 32] = [
         "Shot",
         "The frames from `start` up to but not including `end`.",
     ),
+    ("Tracks", "The contents of a [`Tracks`](crate::Tracks)."),
+    ("Tracks.fps", "The frame rate of the video."),
+    ("Tracks.tracks", "The objects, by `id`."),
+    ("ObjectTrack", "An object followed through a video."),
+    ("ObjectTrack.id", "The number of the object, from 1."),
+    ("ObjectTrack.label", "The name of the object's class."),
+    ("ObjectTrack.boxes", "Where the object is, by frame."),
+    ("TrackedBox", "Where an object is in a frame of a video."),
+    ("TrackedBox.frame", "The 0-based frame."),
+    ("TrackedBox.score", "From 0 to 1."),
 ];
 
 const FIELD_TYPES: [(&str, &str); 8] = [
@@ -204,8 +218,8 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Shots,\n    Transcript, Video, take, take_optional,\n};\n\
-         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, RasterFormats, Request, ShotsFormats, TranscriptFormats, VideoFormats,\n    decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
+         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -300,6 +314,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
             Some(keys) if keys == ["embedding"] => Some("EmbeddingFormats"),
             Some(keys) if keys == ["detections"] => Some("DetectionsFormats"),
             Some(keys) if keys == ["shots"] => Some("ShotsFormats"),
+            Some(keys) if keys == ["tracks"] => Some("TracksFormats"),
             _ => panic!("{kind}: unsupported formats"),
         },
     };
