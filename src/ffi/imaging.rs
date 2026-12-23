@@ -572,6 +572,7 @@ impl ImagingSession {
         let mut out = OutputWriter::new()?;
         let mut files = Vec::with_capacity(paths.len() * 2 + 1);
         let mut pending = Vec::with_capacity(FRAME_BATCH);
+        let write = super::image::frame_writer(&body["formats"]);
         let (width, height, mut frame) = read(0)?;
         for index in 0..paths.len() {
             if index + 1 < paths.len() {
@@ -603,7 +604,7 @@ impl ImagingSession {
                     files.len(),
                     &frames,
                     FRAME_BATCH,
-                    |file, frame| write_png(file, width, height, frame),
+                    |file, frame| write(file, width, height, frame),
                 )?);
                 pending.clear();
             }

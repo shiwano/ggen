@@ -602,8 +602,9 @@ fn artifacts(
                 file.write_all(&bytes)
             })?]);
         }
+        let write = frame_writer(formats);
         let mut files = encode_frames(&mut out, 0, &frames, usize::MAX, |file, frame| {
-            write_png(file, width, height, frame)
+            write(file, width, height, frame)
         })?;
         if let (false, Some(audio)) = (formats["images"].is_string(), audio) {
             files.push(encode_wav(&mut out, audio)?);
@@ -673,6 +674,17 @@ pub(super) fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact,
     let (channels, rate, samples) = crate::codec::read_wav(std::path::Path::new(path))?;
     crate::output::pcm_wav(out, "audio", channels, rate, &samples)
         .map_err(|e| Error::internal(e.to_string()))
+}
+
+type FrameWriter = fn(&mut Vec<u8>, u32, u32, &[u8]) -> Result<(), Error>;
+
+/// How to write a frame as PNG: fast when it is only the source of a WebM.
+pub(super) fn frame_writer(formats: &Value) -> FrameWriter {
+    if formats["video"] == "webm" {
+        |file, width, height, frame| crate::codec::write_temporary_png(file, width, height, frame)
+    } else {
+        |file, width, height, frame| write_png(file, width, height, frame)
+    }
 }
 
 /// `first` is the index of the first of `frames` in the output.

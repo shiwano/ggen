@@ -129,9 +129,10 @@ impl VideoUpscaler {
         } else {
             RESIZE_THREADS
         };
+        let write = frame_writer(&request["formats"]);
         let mut files = encode_frames(&mut out, 0, &frames, max_threads, |file, frame| {
             if (width, height) == (target_width, target_height) {
-                return write_png(file, width, height, frame);
+                return write(file, width, height, frame);
             }
             let source =
                 image::ImageBuffer::<image::Rgb<u8>, &[u8]>::from_raw(width, height, frame)
@@ -142,7 +143,7 @@ impl VideoUpscaler {
                 target_height,
                 image::imageops::FilterType::Lanczos3,
             );
-            write_png(file, target_width, target_height, output.as_raw())
+            write(file, target_width, target_height, output.as_raw())
         })?;
         if let Some(path) = video["audio"].as_str() {
             files.push(copy_audio(&mut out, path)?);
