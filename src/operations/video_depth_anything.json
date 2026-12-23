@@ -5,9 +5,9 @@
   "components": {
     "model": {
       "default": {
-        "file": "huggingface.co/shiwano/video-depth-anything-gguf/video-depth-anything-small-f16.gguf",
-        "url": "https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/video-depth-anything-small-f16.gguf",
-        "sha256": "10bed92733db9307ff499c5c3dd36b5eacf498f68be0d44eba54f9a1d4abc26e"
+        "file": "huggingface.co/shiwano/video-depth-anything-gguf/video-depth-anything-small-f32.gguf",
+        "url": "https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/video-depth-anything-small-f32.gguf",
+        "sha256": "aa30812cf5e4ad003bd590c07199a8e8745a5051e075a65d61f4382b97915d1b"
       },
       "license": {
         "name": "Apache-2.0",

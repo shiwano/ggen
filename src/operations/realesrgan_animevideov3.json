@@ -6,9 +6,9 @@
   "components": {
     "model": {
       "default": {
-        "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-animevideov3-f16.gguf",
-        "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f16.gguf",
-        "sha256": "f863c10418afe6323f4288856b7d9a6e2986d1765ebd3d0320cfe3d22fe61a4b"
+        "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-animevideov3-f32.gguf",
+        "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f32.gguf",
+        "sha256": "7790b39e32efb5eea77ab156b185bd81260fd8314dba6a9c39f29fb41c09eef1"
       },
       "license": {
         "name": "BSD-3-Clause",

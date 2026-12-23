@@ -6738,9 +6738,9 @@
               "model": {
                 "$ref": "#/components/schemas/Component",
                 "default": {
-                  "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-animevideov3-f16.gguf",
-                  "sha256": "f863c10418afe6323f4288856b7d9a6e2986d1765ebd3d0320cfe3d22fe61a4b",
-                  "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f16.gguf"
+                  "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-animevideov3-f32.gguf",
+                  "sha256": "7790b39e32efb5eea77ab156b185bd81260fd8314dba6a9c39f29fb41c09eef1",
+                  "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f32.gguf"
                 }
               }
             },
@@ -6817,9 +6817,9 @@
               "model": {
                 "$ref": "#/components/schemas/Component",
                 "default": {
-                  "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-general-x4v3-f16.gguf",
-                  "sha256": "e069324a60a32b82d8534a0337afc8e6f523b9a2c1a4f682eb630600a1057c9f",
-                  "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-general-x4v3-f16.gguf"
+                  "file": "huggingface.co/shiwano/realesrgan-gguf/realesr-general-x4v3-f32.gguf",
+                  "sha256": "e5a8063dce29ba4e0b45e120ec1f61b493a24d9cc66e1117a590f267e6fe3888",
+                  "url": "https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-general-x4v3-f32.gguf"
                 }
               }
             },
@@ -10164,9 +10164,9 @@
               "model": {
                 "$ref": "#/components/schemas/Component",
                 "default": {
-                  "file": "huggingface.co/shiwano/video-depth-anything-gguf/video-depth-anything-small-f16.gguf",
-                  "sha256": "10bed92733db9307ff499c5c3dd36b5eacf498f68be0d44eba54f9a1d4abc26e",
-                  "url": "https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/video-depth-anything-small-f16.gguf"
+                  "file": "huggingface.co/shiwano/video-depth-anything-gguf/video-depth-anything-small-f32.gguf",
+                  "sha256": "aa30812cf5e4ad003bd590c07199a8e8745a5051e075a65d61f4382b97915d1b",
+                  "url": "https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/video-depth-anything-small-f32.gguf"
                 }
               }
             },

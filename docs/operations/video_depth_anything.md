@@ -10,7 +10,7 @@ Model: https://huggingface.co/depth-anything/Video-Depth-Anything-Small
 
 | Name    | LoRAs | Default weights                                                                                                                                  | License                                                 |
 | ------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `model` |       | [video-depth-anything-small-f16.gguf](https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/video-depth-anything-small-f16.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+| `model` |       | [video-depth-anything-small-f32.gguf](https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/video-depth-anything-small-f32.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
 
 ### Inputs
 

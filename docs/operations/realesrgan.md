@@ -10,7 +10,7 @@ Model: https://github.com/xinntao/Real-ESRGAN
 
 | Name    | LoRAs | Default weights                                                                                                            | License                                                                    |
 | ------- | ----- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `model` |       | [realesr-general-x4v3-f16.gguf](https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-general-x4v3-f16.gguf) | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) |
+| `model` |       | [realesr-general-x4v3-f32.gguf](https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-general-x4v3-f32.gguf) | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) |
 
 ### Inputs
 
@@ -26,7 +26,7 @@ Model: https://github.com/xinntao/Real-ESRGAN/blob/master/docs/anime_video_model
 
 | Name    | LoRAs | Default weights                                                                                                            | License                                                                    |
 | ------- | ----- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `model` |       | [realesr-animevideov3-f16.gguf](https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f16.gguf) | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) |
+| `model` |       | [realesr-animevideov3-f32.gguf](https://huggingface.co/shiwano/realesrgan-gguf/resolve/main/realesr-animevideov3-f32.gguf) | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) |
 
 ### Inputs
 
