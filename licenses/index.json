@@ -140,6 +140,24 @@
     ]
   },
   {
+    "name": "Practical-RIFE",
+    "files": [
+      "engines/imaging.cpp/licenses/Practical-RIFE.txt"
+    ]
+  },
+  {
+    "name": "TransNet V2",
+    "files": [
+      "engines/imaging.cpp/licenses/TransNetV2.txt"
+    ]
+  },
+  {
+    "name": "ByteTrack",
+    "files": [
+      "engines/imaging.cpp/licenses/ByteTrack.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"
