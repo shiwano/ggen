@@ -53,6 +53,8 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   values = ggen.run("video_depth_anything/video.geometry",
                     inputs: { videos: [{ path: "clip.webm" }] }, formats: { raster: "f32" })
   values[:depth].count
+  named = ggen.run("sam3_1/video.segment", inputs: { videos: [{ path: "clip.webm" }], prompt: "cup" })
+  [named[:video], named[:tracks]]
   formats = ENV.key?("FRAMES") ? { images: "png" } : {} # : GGen::Kinds::ltx2_video_generate_formats
   either = ggen.run("ltx2/video.generate", inputs: steam, formats: formats)
   either.fetch(:video) if either.is_a?(GGen::Kinds::Ltx2VideoGenerate)

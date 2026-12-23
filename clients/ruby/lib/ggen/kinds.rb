@@ -54,6 +54,8 @@ class GGen
     "sam2_1/image.segment" => ["images"].freeze,
     "sam2_1/video.segment" => ["videos"].freeze,
     "sam3/image.segment" => ["images"].freeze,
+    "sam3_1/image.segment" => ["images"].freeze,
+    "sam3_1/video.segment" => ["videos"].freeze,
     "seedvr2/video.upscale" => ["videos"].freeze,
     "sidon/audio.enhance" => ["audios"].freeze,
     "siglip2/image.embed" => ["images"].freeze,
@@ -139,6 +141,10 @@ class GGen
     class Sam21VideoSegmentFrames < Result; end
     class Sam21VideoSegmentFrame < Result; end
     class Sam3ImageSegment < Result; end
+    class Sam31ImageSegment < Result; end
+    class Sam31VideoSegment < Result; end
+    class Sam31VideoSegmentFrames < Result; end
+    class Sam31VideoSegmentFrame < Result; end
     class Seedvr2VideoUpscale < Result; end
     class Seedvr2VideoUpscaleFrames < Result; end
     class Seedvr2VideoUpscaleFrame < Result; end
@@ -214,6 +220,8 @@ class GGen
     "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,
     "sam2_1/video.segment" => { default: Kinds::Sam21VideoSegment, frames: Kinds::Sam21VideoSegmentFrames, frame: Kinds::Sam21VideoSegmentFrame }.freeze,
     "sam3/image.segment" => { default: Kinds::Sam3ImageSegment }.freeze,
+    "sam3_1/image.segment" => { default: Kinds::Sam31ImageSegment }.freeze,
+    "sam3_1/video.segment" => { default: Kinds::Sam31VideoSegment, frames: Kinds::Sam31VideoSegmentFrames, frame: Kinds::Sam31VideoSegmentFrame }.freeze,
     "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
     "sidon/audio.enhance" => { default: Kinds::SidonAudioEnhance }.freeze,
     "siglip2/image.embed" => { default: Kinds::Siglip2ImageEmbed }.freeze,

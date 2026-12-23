@@ -40,6 +40,8 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("sam2_1_video.json"),
         include_str!("sam.json"),
         include_str!("sam3.json"),
+        include_str!("sam3_1.json"),
+        include_str!("sam3_1_video.json"),
         include_str!("rf_detr.json"),
         include_str!("rf_detr_track.json"),
         include_str!("anyline.json"),
@@ -271,7 +273,7 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
     if outputs("shots") {
         choices.push(("shots", &["json"]));
     }
-    if outputs("tracks") {
+    if outputs("tracks") && !video {
         choices.push(("tracks", &["json"]));
     }
     choices

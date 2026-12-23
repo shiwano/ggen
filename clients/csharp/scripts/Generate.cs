@@ -231,8 +231,14 @@ static class Generator
                 var type = OutputTypes.TryGetValue(o.Value.GetProperty("type").GetString()!, out var t)
                     ? t
                     : throw new InvalidOperationException($"{kind}: output {o.Name} of unknown type");
-                var required = variants.Count == 0 && o.Value.TryGetProperty("required", out var r) && r.GetBoolean();
-                if (!outputs.TryAdd(o.Name, (type, required, doc)))
+                var always = variants.All(v => v.GetProperty("outputs").TryGetProperty(o.Name, out _))
+                    && s.GetProperty("x-outputs").TryGetProperty(o.Name, out _);
+                if (always && outputs.ContainsKey(o.Name))
+                {
+                    continue;
+                }
+                var required = always && o.Value.TryGetProperty("required", out var r) && r.GetBoolean();
+                if (!outputs.TryAdd(o.Name, (type, required, always ? null : doc)))
                 {
                     throw new InvalidOperationException($"{kind}: output {o.Name} under more than one formats");
                 }

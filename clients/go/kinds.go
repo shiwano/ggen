@@ -244,6 +244,8 @@ var mediaInputs = map[string][]string{
 	"sam2_1/image.segment":                     {"images"},
 	"sam2_1/video.segment":                     {"videos"},
 	"sam3/image.segment":                       {"images"},
+	"sam3_1/image.segment":                     {"images"},
+	"sam3_1/video.segment":                     {"videos"},
 	"seedvr2/video.upscale":                    {"videos"},
 	"sidon/audio.enhance":                      {"audios"},
 	"siglip2/image.embed":                      {"images"},
@@ -2708,6 +2710,104 @@ func (Sam3ImageSegment) newResult(r *Result) (*Sam3ImageSegmentResult, error) {
 	}
 	result.Detections, _ = r.Outputs["detections"].(*Detections)
 	result.Masks, _ = r.Outputs["masks"].(*Images)
+	return result, nil
+}
+
+// Sam31ImageSegment is a request of "sam3_1/image.segment".
+type Sam31ImageSegment struct {
+	Inputs     Sam31ImageSegmentInputs     `json:"inputs"`
+	Params     Sam31ImageSegmentParams     `json:"params"`
+	Formats    DetectionsFormats           `json:"formats,omitzero"`
+	Components Sam31ImageSegmentComponents `json:"components,omitzero"`
+}
+
+// Sam31ImageSegmentInputs are the inputs of "sam3_1/image.segment".
+type Sam31ImageSegmentInputs struct {
+	Images []Media `json:"images"`
+	Prompt string  `json:"prompt"`
+}
+
+// Sam31ImageSegmentParams are the params of "sam3_1/image.segment"; nil takes the default.
+type Sam31ImageSegmentParams struct {
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// Sam31ImageSegmentComponents are the components of "sam3_1/image.segment"; nil takes the default.
+type Sam31ImageSegmentComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Sam31ImageSegmentResult is the result of "sam3_1/image.segment".
+type Sam31ImageSegmentResult struct {
+	Detections *Detections
+	Masks      *Images
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Sam31ImageSegment
+}
+
+func (Sam31ImageSegment) kind() string { return "sam3_1/image.segment" }
+
+func (r Sam31ImageSegment) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Sam31ImageSegment) newResult(r *Result) (*Sam31ImageSegmentResult, error) {
+	result := &Sam31ImageSegmentResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Detections, _ = r.Outputs["detections"].(*Detections)
+	result.Masks, _ = r.Outputs["masks"].(*Images)
+	return result, nil
+}
+
+// Sam31VideoSegment is a request of "sam3_1/video.segment".
+type Sam31VideoSegment struct {
+	Inputs     Sam31VideoSegmentInputs     `json:"inputs"`
+	Params     Sam31VideoSegmentParams     `json:"params"`
+	Formats    VideoFormats                `json:"formats,omitzero"`
+	Components Sam31VideoSegmentComponents `json:"components,omitzero"`
+}
+
+// Sam31VideoSegmentInputs are the inputs of "sam3_1/video.segment".
+type Sam31VideoSegmentInputs struct {
+	Prompt string       `json:"prompt"`
+	Videos []VideoInput `json:"videos"`
+}
+
+// Sam31VideoSegmentParams are the params of "sam3_1/video.segment"; nil takes the default.
+type Sam31VideoSegmentParams struct {
+}
+
+// Sam31VideoSegmentComponents are the components of "sam3_1/video.segment"; nil takes the default.
+type Sam31VideoSegmentComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Sam31VideoSegmentResult is the result of "sam3_1/video.segment". Only the outputs of its formats are set.
+type Sam31VideoSegmentResult struct {
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image  *Image
+	Tracks *Tracks
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Sam31VideoSegment
+}
+
+func (Sam31VideoSegment) kind() string { return "sam3_1/video.segment" }
+
+func (r Sam31VideoSegment) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Sam31VideoSegment) newResult(r *Result) (*Sam31VideoSegmentResult, error) {
+	result := &Sam31VideoSegmentResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Tracks, _ = r.Outputs["tracks"].(*Tracks)
+	result.Video, _ = r.Outputs["video"].(*Video)
 	return result, nil
 }
 

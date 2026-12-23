@@ -262,11 +262,16 @@ fn request(operation: &Value) -> Value {
             .map(|(name, o)| output(name, o))
             .collect()
     };
+    // An operation with frames returns its tracks under every format.
+    let with_tracks = |mut outputs: Map<String, Value>| {
+        outputs.extend(of_type("tracks"));
+        outputs
+    };
     let (outputs, format_outputs): (Map<String, Value>, Vec<Value>) = if takes_frame {
         let mut variants = vec![
-            json!({"name": "Frames", "key": "images", "outputs": of_type("image[]")}),
+            json!({"name": "Frames", "key": "images", "outputs": with_tracks(of_type("image[]"))}),
             json!({"name": "Frame", "key": "image",
-                "outputs": {"image": {"type": "image", "required": true}}}),
+                "outputs": with_tracks(Map::from_iter([("image".into(), json!({"type": "image", "required": true}))]))}),
         ];
         if choices.iter().any(|(key, _)| *key == "audio") {
             variants.push(json!({"name": "Audio", "key": "audio", "outputs": of_type("audio")}));
@@ -275,7 +280,10 @@ fn request(operation: &Value) -> Value {
             variants.push(json!({"name": "Raster", "key": "raster", "outputs": of_type("raster")}));
         }
         (
-            Map::from_iter([("video".into(), json!({"type": "video", "required": true}))]),
+            with_tracks(Map::from_iter([(
+                "video".into(),
+                json!({"type": "video", "required": true}),
+            )])),
             variants,
         )
     } else {

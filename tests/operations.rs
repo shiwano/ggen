@@ -911,13 +911,18 @@ fn rife_takes_cuts_from_the_second_frame_on() {
 
 #[test]
 fn sam3_takes_a_prompt_of_up_to_512_bytes() {
-    let mut request: Value =
-        serde_json::from_str(include_str!("../examples/requests/sam3-image-segment.json")).unwrap();
-    request["inputs"]["prompt"] = json!("a".repeat(512));
-    validate(&request, &[]).unwrap();
-    request["inputs"]["prompt"] = json!("a".repeat(513));
-    assert_eq!(
-        validate(&request, &[]).unwrap_err().field.unwrap(),
-        "inputs.prompt"
-    );
+    for request in [
+        include_str!("../examples/requests/sam3-image-segment.json"),
+        include_str!("../examples/requests/sam3_1-image-segment.json"),
+        include_str!("../examples/requests/sam3_1-video-segment.json"),
+    ] {
+        let mut request: Value = serde_json::from_str(request).unwrap();
+        request["inputs"]["prompt"] = json!("a".repeat(512));
+        validate(&request, &[]).unwrap();
+        request["inputs"]["prompt"] = json!("a".repeat(513));
+        assert_eq!(
+            validate(&request, &[]).unwrap_err().field.unwrap(),
+            "inputs.prompt"
+        );
+    }
 }

@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 20] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 21] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -71,6 +71,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 20] = [
     "sam",
     "sam2_1",
     "sam3",
+    "sam3_1",
     "rf_detr",
     "anyline",
     "lama",
@@ -227,7 +228,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "zonos3" => zonos3(request),
         "fish_drama3" => fish_drama3(request),
         "sam" | "sam2_1" => sam(request),
-        "sam3" => sam3(request),
+        "sam3" | "sam3_1" => sam3(request),
         "rife" => rife_fps(request, "inputs.videos[0].fps"),
         _ => Ok(()),
     }
@@ -381,7 +382,7 @@ pub(crate) fn check_output_size(
                 let scale = request["params"]["scale"].as_u64().unwrap_or(2) as u32;
                 Some(((width * scale, height * scale), "params.scale"))
             }
-            ("rife" | "sam2_1" | "video_depth_anything", Some(size)) => {
+            ("rife" | "sam2_1" | "sam3_1" | "video_depth_anything", Some(size)) => {
                 Some((size, "inputs.videos[0]"))
             }
             _ => None,
@@ -447,7 +448,7 @@ pub(crate) fn check_output_size(
                 ));
             }
         }
-        ("transnet2" | "rf_detr" | "sam2_1", _, Some((width, height))) => {
+        ("transnet2" | "rf_detr" | "sam2_1" | "sam3_1", _, Some((width, height))) => {
             check_cuts(request)?;
             check_subject(&request["params"], (width, height))?;
             if width.max(height) > IMAGING_MAX_EDGE {
@@ -456,6 +457,9 @@ pub(crate) fn check_output_size(
                     "inputs.videos[0]",
                     &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
                 ));
+            }
+            if family == "sam3_1" {
+                check_video_pixels(request, (width, height), SAM3_1_PIXEL_LIMIT)?;
             }
         }
         ("video_depth_anything", _, Some(size)) => {
@@ -507,16 +511,25 @@ fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<
             "leaves the shorter edge of so wide or tall a video below 14 pixels",
         ));
     }
+    check_video_pixels(request, (width, height), VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT)
+}
+
+fn check_video_pixels(
+    request: &Value,
+    (width, height): (u32, u32),
+    limit: u64,
+) -> Result<(), Error> {
     let frames = request["inputs"]["videos"][0]["frames"]
         .as_array()
         .map_or(0, Vec::len) as u64;
-    if frames * u64::from(width) * u64::from(height) > VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT {
+    let frame = u64::from(width) * u64::from(height);
+    if frames * frame > limit {
         return Err(error(
             Code::InputInvalid,
             "inputs.videos[0].frames",
             &format!(
-                "must have at most {VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT} pixels in all: {} frames of {width}x{height}",
-                VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT / (u64::from(width) * u64::from(height))
+                "must have at most {limit} pixels in all: {} frames of {width}x{height}",
+                limit / frame
             ),
         ));
     }
@@ -525,6 +538,8 @@ fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<
 
 /// The engine holds the RGB8 input and the float32 depth of the whole video, 7 bytes a pixel, in 8 GiB.
 const VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT: u64 = (8 << 30) / 7;
+/// The engine holds the RGB8 input and a mask for each of up to 32 objects, 35 bytes a pixel, in 8 GiB.
+const SAM3_1_PIXEL_LIMIT: u64 = (8 << 30) / 35;
 const WEBM_MAX_EDGE: u32 = 16383;
 const RELAY_VSR_WINDOW_LIMIT: u64 = 1 << 30;
 const RELAY_VSR_VIDEO_LIMIT: u64 = 4 << 30;
@@ -902,7 +917,7 @@ fn rife_cuts_are_less_than_the_frame_count() {
 #[test]
 fn a_video_only_read_is_at_most_16384_per_edge() {
     let request = serde_json::json!({});
-    for family in ["transnet2", "rf_detr", "sam2_1"] {
+    for family in ["transnet2", "rf_detr", "sam2_1", "sam3_1"] {
         assert!(check_output_size(family, &request, None, Some((16384, 1))).is_ok());
         let error = check_output_size(family, &request, None, Some((1, 16385))).unwrap_err();
         assert_eq!(error.field.as_deref(), Some("inputs.videos[0]"));
@@ -930,6 +945,19 @@ fn a_tracked_subject_lies_inside_the_video() {
         field(point(0), (16384, 1)).as_deref(),
         Some("inputs.videos[0]")
     );
+}
+
+#[test]
+fn sam3_1_holds_the_masks_in_8_gib() {
+    let field = |frames: usize| {
+        let request =
+            serde_json::json!({"inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}]}});
+        check_output_size("sam3_1", &request, None, Some((1920, 1080)))
+            .err()
+            .and_then(|e| e.field)
+    };
+    assert_eq!(field(118), None);
+    assert_eq!(field(119).as_deref(), Some("inputs.videos[0].frames"));
 }
 
 #[test]

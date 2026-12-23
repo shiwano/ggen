@@ -4,6 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{
     fs::File,
     io::{self, BufWriter, Read, Seek, SeekFrom, Write},
+    iter::once,
     sync::{Arc, Mutex},
 };
 use tempfile::{TempDir, TempPath};
@@ -414,14 +415,20 @@ pub fn apply_formats(
     progress: &mut dyn FnMut(&str, i64, i64) -> bool,
 ) -> Result<Vec<Artifact>, Error> {
     let formats = &request["formats"];
+    let (tracks, files): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.kind == "tracks");
+    if formats["tracks"].is_string() {
+        return Ok(tracks);
+    }
     if formats["video"] == "webm" {
         let fps = crate::operations::rules::output_fps(request)
             .ok_or_else(|| Error::internal("video output without fps"))?;
-        return crate::codec::webm::encode(files, &fps, progress).map(|video| vec![video]);
+        return crate::codec::webm::encode(files, &fps, progress)
+            .map(|video| once(video).chain(tracks).collect());
     }
     if formats["image"].is_string() || formats["images"].is_string() {
         let mut files: Vec<_> = files.into_iter().filter(|f| f.kind == "image").collect();
         let Some(frame) = formats["frame"].as_u64() else {
+            files.extend(tracks);
             return Ok(files);
         };
         let index = files
@@ -433,7 +440,7 @@ pub fn apply_formats(
         let mut image = files.swap_remove(index);
         image.name = "image".into();
         image.index = None;
-        return Ok(vec![image]);
+        return Ok(once(image).chain(tracks).collect());
     }
     if formats["raster"].is_string() && request["inputs"]["videos"].is_array() {
         return Ok(files.into_iter().filter(|f| f.kind == "raster").collect());
@@ -445,7 +452,6 @@ pub fn apply_formats(
         "embedding",
         "detections",
         "shots",
-        "tracks",
     ]
     .iter()
     .any(|key| formats[key].is_string())

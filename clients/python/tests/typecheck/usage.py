@@ -34,6 +34,8 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
         "video_depth_anything/video.geometry", inputs={"videos": [{"path": "clip.webm"}]}, formats={"raster": "f32"}
     )
     assert_type(values.depth, ggen.Raster)
+    named = g.run("sam3_1/video.segment", inputs={"videos": [{"path": "clip.webm"}], "prompt": "cup"})
+    assert_type((named.video, named.tracks), tuple[ggen.Video, ggen.Tracks])
     webm = g.run("ltx2/video.generate", inputs=clip, formats={"video": "webm"})
     assert_type(webm, ggen.Ltx2VideoGenerateResult)
     either = g.run("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats=chosen)

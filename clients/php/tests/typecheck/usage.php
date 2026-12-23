@@ -68,6 +68,8 @@ final class Usage
         $rate += $audio['audio']->sampleRate;
         $values = $ggen->run('video_depth_anything/video.geometry', inputs: ['videos' => [['path' => 'clip.webm']]], formats: ['raster' => 'f32']);
         $rate += $values['depth']->count ?? 0;
+        $named = $ggen->run('sam3_1/video.segment', inputs: ['videos' => [['path' => 'clip.webm']], 'prompt' => 'cup'], formats: ['images' => 'png']);
+        $rate += count($named['frames']->items) + $named['tracks']->size;
         $either = $ggen->run('ltx2/video.generate', inputs: $steam, formats: getenv('FRAMES') !== false ? ['images' => 'png'] : ['video' => 'webm']);
         if ($either->has('frames')) {
             $count = $either->get('frames')->count;

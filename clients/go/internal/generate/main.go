@@ -229,7 +229,7 @@ func writeKind(b *bytes.Buffer, kind, name string, s *schema) {
 	}
 	fmt.Fprintf(b, "\ntype %sResult struct {\n", name)
 	for _, key := range sortedKeys(outputs) {
-		if s.FormatOutputs != nil {
+		if len(conditions[key]) <= len(s.FormatOutputs) {
 			fmt.Fprintf(b, "\t// %s is set with %s.\n", goName(key, ""), strings.Join(conditions[key], ", or "))
 		}
 		fmt.Fprintf(b, "\t%s %s\n", goName(key, ""), outputs[key])

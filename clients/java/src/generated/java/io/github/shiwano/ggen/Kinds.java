@@ -61,6 +61,8 @@ final class Kinds {
           Map.entry("sam2_1/image.segment", List.of("images")),
           Map.entry("sam2_1/video.segment", List.of("videos")),
           Map.entry("sam3/image.segment", List.of("images")),
+          Map.entry("sam3_1/image.segment", List.of("images")),
+          Map.entry("sam3_1/video.segment", List.of("videos")),
           Map.entry("seedvr2/video.upscale", List.of("videos")),
           Map.entry("sidon/audio.enhance", List.of("audios")),
           Map.entry("siglip2/image.embed", List.of("images")),

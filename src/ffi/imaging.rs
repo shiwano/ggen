@@ -119,7 +119,7 @@ const TASKS: [(&str, &CStr); 14] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 20] = [
+const ARCHITECTURES: [(&str, &[&str]); 21] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -135,6 +135,7 @@ const ARCHITECTURES: [(&str, &[&str]); 20] = [
     ("sam", &["sam-vit-base"]),
     ("sam2_1", &["sam2.1-hiera-tiny-video", "sam2.1-hiera-tiny"]),
     ("sam3", &["sam3"]),
+    ("sam3_1", &["sam3.1-video", "sam3"]),
     ("rf_detr", &["rf-detr-nano"]),
     ("anyline", &["anyline"]),
     ("lama", &["big-lama"]),
@@ -589,13 +590,8 @@ impl ImagingSession {
         Ok(vec![out.tracks("tracks", &content)?])
     }
 
-    /// Follows the subject selected in the first frame. A prompt also clears what the session
-    /// remembers of the last video.
-    fn segment(
-        &mut self,
-        body: &Value,
-        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
-    ) -> Result<Vec<Artifact>, Error> {
+    /// A session loaded for `image.segment` may hold a model for images only.
+    fn segments_video(&self) -> Result<&'static CStr, Error> {
         let task = task("video.segment", None)?;
         if unsafe { imaging_model_supports(self._model.0.as_ptr(), task.as_ptr()) } == 0 {
             return Err(
@@ -603,6 +599,102 @@ impl ImagingSession {
                     .at("components.model"),
             );
         }
+        Ok(task)
+    }
+
+    /// Follows every object the prompt names, numbered from 1 in the order they appear: the value
+    /// of their pixels, which no two objects share.
+    fn segment_named(
+        &mut self,
+        prompt: &str,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let task = self.segments_video()?;
+        let video = &body["inputs"]["videos"][0];
+        let paths = video["frames"]
+            .as_array()
+            .ok_or_else(|| Error::internal("missing frames"))?;
+        let (width, height, frames) =
+            read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
+        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+        let request = frames_request(task, width, height, &slices)?;
+        check(
+            unsafe {
+                imaging_request_set_text(request.0.as_ptr(), prompt.as_ptr().cast(), prompt.len())
+            },
+            Some("inputs.prompt"),
+        )?;
+        let result = self.run(&request, Some("inputs.prompt"), notify)?;
+        drop(request);
+        drop(frames);
+        let mut masks = object_masks(&result, width as usize * height as usize)?;
+        let mut found = Vec::<Value>::new();
+        let mut ids = HashMap::new();
+        for mask in &mut masks {
+            let id = *ids.entry(mask.id).or_insert_with(|| {
+                found.push(json!({"id": found.len() + 1, "label": prompt, "boxes": []}));
+                found.len()
+            });
+            mask.id = id as i32;
+            if let Some(boxes) = found[id - 1]["boxes"].as_array_mut() {
+                let region = mask_region(mask.data, width as usize);
+                boxes.push(json!({"frame": mask.frame, "score": mask.score, "box": region}));
+            }
+        }
+        let mut frames = vec![&[][..]; paths.len()];
+        for masks in masks.chunk_by(|a, b| a.frame == b.frame) {
+            *frames
+                .get_mut(masks[0].frame)
+                .ok_or_else(|| Error::internal("unexpected frame"))? = masks;
+        }
+        let formats = &body["formats"];
+        let webm = formats["video"] == "webm";
+        if !webm && found.len() > usize::from(u8::MAX) {
+            return Err(Error::rejected_after_load(
+                "has more than the 255 objects a PNG can number",
+            )
+            .at("inputs.videos[0]"));
+        }
+        let only = formats["frame"].as_u64().map(|n| n as usize);
+        let shown = match only {
+            Some(frame) => frames.get(frame..=frame).unwrap_or(&[]),
+            None => &frames[..],
+        };
+        let mut out = OutputWriter::new()?;
+        let mut files = Vec::with_capacity(shown.len() + 1);
+        for batch in shown.chunks(FRAME_BATCH) {
+            files.extend(super::image::encode_frames(
+                &mut out,
+                only.unwrap_or(files.len()),
+                batch,
+                FRAME_BATCH,
+                |file, masks| {
+                    let mut gray = vec![0; width as usize * height as usize];
+                    for mask in masks {
+                        let value = if webm { 255 } else { mask.id as u8 };
+                        for (gray, _) in gray.iter_mut().zip(mask.data).filter(|(_, v)| **v != 0) {
+                            *gray = value;
+                        }
+                    }
+                    write_gray_frame(file, width, height, gray.into_iter(), webm)
+                },
+            )?);
+        }
+        let mut content = json!({"fps": video["fps"]});
+        content["tracks"] = Value::Array(found);
+        files.push(out.tracks("tracks", &content)?);
+        Ok(files)
+    }
+
+    /// Follows the subject selected in the first frame. A prompt also clears what the session
+    /// remembers of the last video.
+    fn segment(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let task = self.segments_video()?;
         let paths = body["inputs"]["videos"][0]["frames"]
             .as_array()
             .ok_or_else(|| Error::internal("missing frames"))?;
@@ -799,6 +891,63 @@ fn write_gray_frame(
     } else {
         write_gray_png(file, width, height, &gray.collect::<Vec<_>>())
     }
+}
+
+/// The mask of an object in a frame, nonzero inside.
+struct ObjectMask<'a> {
+    frame: usize,
+    id: i32,
+    score: f32,
+    data: &'a [u8],
+}
+
+/// The masks of a video, by frame and ID.
+fn object_masks(result: &Output, pixels: usize) -> Result<Vec<ObjectMask<'_>>, Error> {
+    let (mut data, mut count) = (ptr::null(), 0);
+    check(
+        unsafe {
+            imaging_result_get_tracks(result.0.as_ptr(), c"tracks".as_ptr(), &mut data, &mut count)
+        },
+        None,
+    )?;
+    if count == 0 {
+        return Ok(Vec::new());
+    }
+    if data.is_null() {
+        return Err(Error::internal("missing tracks"));
+    }
+    unsafe { crate::raw::slice(data, count) }
+        .iter()
+        .map(|track| {
+            let mask = &track.mask;
+            if mask.data.is_null() || mask.size != pixels || mask.stride != mask.width as usize {
+                return Err(Error::internal("invalid mask"));
+            }
+            Ok(ObjectMask {
+                frame: track.frame_index as usize,
+                id: track.track_id,
+                score: track.score,
+                data: unsafe { crate::raw::slice(mask.data, mask.size) },
+            })
+        })
+        .collect()
+}
+
+/// The box around the nonzero pixels.
+fn mask_region(mask: &[u8], width: usize) -> Value {
+    let (mut x0, mut x1, mut y0, mut y1) = (width, 0, 0, 0);
+    for (y, row) in mask.chunks(width).enumerate() {
+        let Some(first) = row.iter().position(|v| *v != 0) else {
+            continue;
+        };
+        if x1 == 0 {
+            y0 = y;
+        }
+        y1 = y + 1;
+        x0 = x0.min(first);
+        x1 = x1.max(row.iter().rposition(|v| *v != 0).map_or(0, |x| x + 1));
+    }
+    json!({"x0": x0, "y0": y0, "x1": x1, "y1": y1})
 }
 
 /// The depth of every frame, `pixels` values each.
@@ -1240,7 +1389,10 @@ impl crate::session::Session for ImagingSession {
             return self.track(body, notify);
         }
         if body["operation"] == "video.segment" {
-            return self.segment(body, notify);
+            return match body["inputs"]["prompt"].as_str() {
+                Some(prompt) => self.segment_named(prompt, body, notify),
+                None => self.segment(body, notify),
+            };
         }
         if body["operation"] == "video.geometry" {
             return self.geometry(body, notify);
@@ -1267,6 +1419,13 @@ fn shots_end_with_the_first_frame_of_a_transition() {
     assert_eq!(shots(&[0.9, 0., 0.9, 0.9, 0., 0.9], 0.5), [(1, 3), (4, 6)]);
     assert_eq!(shots(&[0.5, 0.5], 0.5), [(0, 2)]);
     assert_eq!(shots(&[0.9, 0.9], 0.5), [(0, 2)]);
+}
+
+#[test]
+fn a_mask_region_encloses_every_nonzero_pixel() {
+    let mask = [0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0];
+    let expected = json!({"x0": 1, "y0": 1, "x1": 3, "y1": 3});
+    assert_eq!(mask_region(&mask, 4), expected);
 }
 
 #[test]

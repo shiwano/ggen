@@ -1,0 +1,42 @@
+{
+  "family": "sam3_1",
+  "operation": "video.segment",
+  "homepage": "https://huggingface.co/facebook/sam3.1",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/sam3-gguf/sam3.1-video-f16.gguf",
+        "url": "https://huggingface.co/shiwano/sam3-gguf/resolve/main/sam3.1-video-f16.gguf",
+        "sha256": "ff1fcd523ead29fce33480cbf019767c16256092664b1cd6510bfc283337b035"
+      },
+      "license": {
+        "name": "SAM License",
+        "url": "https://huggingface.co/facebook/sam3.1/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Up to 32 objects are followed at a time, in a video of up to 245426702 pixels in all its frames: about 118 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame."
+    },
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true,
+      "description": "The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "frames": {
+      "type": "image[]"
+    },
+    "tracks": {
+      "type": "tracks"
+    }
+  }
+}

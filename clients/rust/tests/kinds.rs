@@ -391,7 +391,8 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
         );
         sources.push((variant, f["outputs"].as_object().unwrap()));
     }
-    let by_format = sources.len() > 1;
+    let results = sources.len();
+    let by_format = results > 1;
     let mut outputs: BTreeMap<&str, (&str, bool, Vec<String>)> = BTreeMap::new();
     for (variant, source) in sources {
         for (key, o) in source {
@@ -400,11 +401,18 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
                 .find(|(t, _)| *t == o["type"])
                 .unwrap_or_else(|| panic!("{kind}: output {key} of unknown type"))
                 .1;
-            let output = outputs.entry(key).or_insert((t, !by_format, vec![]));
+            let output = outputs.entry(key).or_insert((t, true, vec![]));
             assert!(output.0 == t, "{kind}: output {key} of two types");
             output.1 &= o["required"] == true;
             let when = if o["required"] == true { "" } else { " if any" };
             output.2.push(format!("[`VideoFormats::{variant}`]{when}"));
+        }
+    }
+    for (_, required, variants) in outputs.values_mut() {
+        if variants.len() == results {
+            variants.clear();
+        } else {
+            *required = false;
         }
     }
     write!(b, "\n/// The result of `{kind}`.").unwrap();
@@ -413,7 +421,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
     }
     writeln!(b, "\n#[derive(Clone, Debug)]\npub struct {name}Result {{").unwrap();
     for (key, (t, required, variants)) in &outputs {
-        if by_format {
+        if !variants.is_empty() {
             writeln!(b, "/// With {}.", variants.join(" or ")).unwrap();
         }
         let t = if *required {

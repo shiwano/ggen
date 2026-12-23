@@ -1319,7 +1319,7 @@
             "$ref": "#/components/schemas/Box"
           },
           "label": {
-            "description": "The name of the object's class.",
+            "description": "The name of the object's class, or the prompt that names it.",
             "type": "string"
           },
           "score": {
@@ -1632,6 +1632,8 @@
               "sam2_1/image.segment",
               "sam2_1/video.segment",
               "sam3/image.segment",
+              "sam3_1/image.segment",
+              "sam3_1/video.segment",
               "seedvr2/video.upscale",
               "sidon/audio.enhance",
               "siglip2/image.embed",
@@ -3242,6 +3244,8 @@
             "sam2_1/image.segment": "#/components/schemas/Sam21ImageSegmentRequest",
             "sam2_1/video.segment": "#/components/schemas/Sam21VideoSegmentRequest",
             "sam3/image.segment": "#/components/schemas/Sam3ImageSegmentRequest",
+            "sam3_1/image.segment": "#/components/schemas/Sam31ImageSegmentRequest",
+            "sam3_1/video.segment": "#/components/schemas/Sam31VideoSegmentRequest",
             "seedvr2/video.upscale": "#/components/schemas/Seedvr2VideoUpscaleRequest",
             "sidon/audio.enhance": "#/components/schemas/SidonAudioEnhanceRequest",
             "siglip2/image.embed": "#/components/schemas/Siglip2ImageEmbedRequest",
@@ -3355,6 +3359,12 @@
           },
           {
             "$ref": "#/components/schemas/Sam3ImageSegmentRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Sam31ImageSegmentRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Sam31VideoSegmentRequest"
           },
           {
             "$ref": "#/components/schemas/RfDetrImageDetectRequest"
@@ -5793,7 +5803,7 @@
             "type": "integer"
           },
           "label": {
-            "description": "The name of the object's class.",
+            "description": "The name of the object's class, or the prompt that names it.",
             "type": "string"
           }
         },
@@ -7729,6 +7739,263 @@
           "videos"
         ],
         "x-outputs": {
+          "video": {
+            "required": true,
+            "type": "video"
+          }
+        }
+      },
+      "Sam31ImageSegmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/sam3-gguf/sam3.1-video-f16.gguf",
+                  "sha256": "ff1fcd523ead29fce33480cbf019767c16256092664b1cd6510bfc283337b035",
+                  "url": "https://huggingface.co/shiwano/sam3-gguf/resolve/main/sam3.1-video-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "detections": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "prompt": {
+                "description": "The objects to find, as one English noun phrase of up to 30 CLIP tokens.",
+                "pattern": "\\S",
+                "type": "string"
+              }
+            },
+            "required": [
+              "images",
+              "prompt"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam3_1/image.segment"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "Only detections with a higher score are returned, up to 200, with their masks in the same order.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "detections": {
+            "required": true,
+            "type": "detections"
+          },
+          "masks": {
+            "required": false,
+            "type": "images"
+          }
+        }
+      },
+      "Sam31VideoSegmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/sam3-gguf/sam3.1-video-f16.gguf",
+                  "sha256": "ff1fcd523ead29fce33480cbf019767c16256092664b1cd6510bfc283337b035",
+                  "url": "https://huggingface.co/shiwano/sam3-gguf/resolve/main/sam3.1-video-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "description": "Output formats: one key, the first by default.",
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "video": {
+                    "default": "webm",
+                    "enum": [
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "prompt": {
+                "description": "The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`.",
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "videos": {
+                "description": "Up to 32 objects are followed at a time, in a video of up to 245426702 pixels in all its frames: about 118 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "prompt",
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam3_1/video.segment"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-format-outputs": [
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "tracks": {
+                "required": true,
+                "type": "tracks"
+              }
+            }
+          },
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              },
+              "tracks": {
+                "required": true,
+                "type": "tracks"
+              }
+            }
+          }
+        ],
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "tracks": {
+            "required": true,
+            "type": "tracks"
+          },
           "video": {
             "required": true,
             "type": "video"

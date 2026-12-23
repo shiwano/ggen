@@ -308,6 +308,19 @@ export interface GGenKinds {
     outputs: { detections: GGenDetections; masks?: GGenImages };
     formatOutputs: {};
   };
+  "sam3_1/image.segment": {
+    request: S["Sam31ImageSegmentRequest"];
+    outputs: { detections: GGenDetections; masks?: GGenImages };
+    formatOutputs: {};
+  };
+  "sam3_1/video.segment": {
+    request: S["Sam31VideoSegmentRequest"];
+    outputs: { tracks: GGenTracks; video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages; tracks: GGenTracks };
+      Frame: { image: GGenImage; tracks: GGenTracks };
+    };
+  };
   "seedvr2/video.upscale": {
     request: S["Seedvr2VideoUpscaleRequest"];
     outputs: { video: GGenVideo };
@@ -439,6 +452,8 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "sam2_1/image.segment": ["images"],
   "sam2_1/video.segment": ["videos"],
   "sam3/image.segment": ["images"],
+  "sam3_1/image.segment": ["images"],
+  "sam3_1/video.segment": ["videos"],
   "seedvr2/video.upscale": ["videos"],
   "sidon/audio.enhance": ["audios"],
   "siglip2/image.embed": ["images"],

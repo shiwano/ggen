@@ -567,7 +567,7 @@ public final class Generate {
     b.append("      this.request = request;\n    }\n");
     for (var output : outputs.entrySet()) {
       b.append("\n    /** The output {@code ").append(output.getKey()).append("}");
-      if (byFormat) {
+      if (conditions.get(output.getKey()).size() <= s.path("x-format-outputs").size()) {
         b.append(", set with ").append(String.join(", or ", conditions.get(output.getKey())));
       }
       b.append(". */\n    public ").append(output.getValue()).append(" ").append(output.getKey());

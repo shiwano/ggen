@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -214,6 +214,8 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "sam2_1/image.segment": ("images",),
     "sam2_1/video.segment": ("videos",),
     "sam3/image.segment": ("images",),
+    "sam3_1/image.segment": ("images",),
+    "sam3_1/video.segment": ("videos",),
     "seedvr2/video.upscale": ("videos",),
     "sidon/audio.enhance": ("audios",),
     "siglip2/image.embed": ("images",),
@@ -2290,6 +2292,105 @@ class Sam3ImageSegmentResult(Result):
         return cast(Images | None, self.get("masks"))
 
 
+class Sam31ImageSegmentInputs(TypedDict):
+    """The inputs of "sam3_1/image.segment"."""
+
+    images: list[Media]
+    prompt: str
+
+
+class Sam31ImageSegmentParams(TypedDict, total=False):
+    """The params of "sam3_1/image.segment"; an absent key takes the default."""
+
+    scoreThreshold: float
+
+
+class Sam31ImageSegmentComponents(TypedDict, total=False):
+    """The components of "sam3_1/image.segment"; an absent key takes the default."""
+
+    model: Component
+
+
+class Sam31ImageSegmentModel(TypedDict):
+    """The kind "sam3_1/image.segment", with the components that replace its defaults."""
+
+    kind: Literal["sam3_1/image.segment"]
+    components: NotRequired[Sam31ImageSegmentComponents]
+
+
+class Sam31ImageSegmentResult(Result):
+    """The result of "sam3_1/image.segment"."""
+
+    @property
+    def detections(self) -> Detections:
+        return cast(Detections, self["detections"])
+
+    @property
+    def masks(self) -> Images | None:
+        return cast(Images | None, self.get("masks"))
+
+
+class Sam31VideoSegmentInputs(TypedDict):
+    """The inputs of "sam3_1/video.segment"."""
+
+    prompt: str
+    videos: list[VideoInput]
+
+
+class Sam31VideoSegmentParams(TypedDict, total=False):
+    """The params of "sam3_1/video.segment"; an absent key takes the default."""
+
+
+
+class Sam31VideoSegmentComponents(TypedDict, total=False):
+    """The components of "sam3_1/video.segment"; an absent key takes the default."""
+
+    model: Component
+
+
+class Sam31VideoSegmentModel(TypedDict):
+    """The kind "sam3_1/video.segment", with the components that replace its defaults."""
+
+    kind: Literal["sam3_1/video.segment"]
+    components: NotRequired[Sam31VideoSegmentComponents]
+
+
+class Sam31VideoSegmentResult(Result):
+    """The result of "sam3_1/video.segment", with `formats.video` or no `formats`."""
+
+    @property
+    def tracks(self) -> Tracks:
+        return cast(Tracks, self["tracks"])
+
+    @property
+    def video(self) -> Video:
+        return cast(Video, self["video"])
+
+
+class Sam31VideoSegmentFramesResult(Result):
+    """The result of "sam3_1/video.segment", with `formats.images`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+    @property
+    def tracks(self) -> Tracks:
+        return cast(Tracks, self["tracks"])
+
+
+class Sam31VideoSegmentFrameResult(Result):
+    """The result of "sam3_1/video.segment", with `formats.image`."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+    @property
+    def tracks(self) -> Tracks:
+        return cast(Tracks, self["tracks"])
+
+
 class Seedvr2VideoUpscaleInputs(TypedDict):
     """The inputs of "seedvr2/video.upscale"."""
 
@@ -2845,7 +2946,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2899,6 +3000,8 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "sam2_1/image.segment": (Sam21ImageSegmentResult, ()),
     "sam2_1/video.segment": (Sam21VideoSegmentResult, (("images", Sam21VideoSegmentFramesResult), ("image", Sam21VideoSegmentFrameResult),)),
     "sam3/image.segment": (Sam3ImageSegmentResult, ()),
+    "sam3_1/image.segment": (Sam31ImageSegmentResult, ()),
+    "sam3_1/video.segment": (Sam31VideoSegmentResult, (("images", Sam31VideoSegmentFramesResult), ("image", Sam31VideoSegmentFrameResult),)),
     "seedvr2/video.upscale": (Seedvr2VideoUpscaleResult, (("images", Seedvr2VideoUpscaleFramesResult), ("image", Seedvr2VideoUpscaleFrameResult), ("audio", Seedvr2VideoUpscaleAudioResult),)),
     "sidon/audio.enhance": (SidonAudioEnhanceResult, ()),
     "siglip2/image.embed": (Siglip2ImageEmbedResult, ()),
@@ -3136,6 +3239,21 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["sam3/image.segment"], *, inputs: Sam3ImageSegmentInputs, params: Sam3ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam3ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam3ImageSegmentResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam3_1/image.segment"], *, inputs: Sam31ImageSegmentInputs, params: Sam31ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam31ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31ImageSegmentResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentFramesResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentFrameResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult: ...
 
     @overload
     def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleFramesResult: ...
@@ -3430,6 +3548,21 @@ class SyncKinds:
     def submit(self, kind: Literal["sam3/image.segment"], *, inputs: Sam3ImageSegmentInputs, params: Sam3ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam3ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam3ImageSegmentResult]: ...
 
     @overload
+    def submit(self, kind: Literal["sam3_1/image.segment"], *, inputs: Sam31ImageSegmentInputs, params: Sam31ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam31ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31ImageSegmentResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentFramesResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentFrameResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult]: ...
+
+    @overload
     def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleFramesResult]: ...
 
     @overload
@@ -3650,6 +3783,12 @@ class SyncKinds:
     def fetch(self, kind: Literal["sam3/image.segment"], *, components: Sam3ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["sam3_1/image.segment"], *, components: Sam31ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["sam3_1/video.segment"], *, components: Sam31VideoSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -3846,6 +3985,12 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["sam3/image.segment"], *, components: Sam3ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["sam3_1/image.segment"], *, components: Sam31ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["sam3_1/video.segment"], *, components: Sam31VideoSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -4182,6 +4327,18 @@ __all__ = [
     "Sam21VideoSegmentModel",
     "Sam21VideoSegmentParams",
     "Sam21VideoSegmentResult",
+    "Sam31ImageSegmentComponents",
+    "Sam31ImageSegmentInputs",
+    "Sam31ImageSegmentModel",
+    "Sam31ImageSegmentParams",
+    "Sam31ImageSegmentResult",
+    "Sam31VideoSegmentComponents",
+    "Sam31VideoSegmentFrameResult",
+    "Sam31VideoSegmentFramesResult",
+    "Sam31VideoSegmentInputs",
+    "Sam31VideoSegmentModel",
+    "Sam31VideoSegmentParams",
+    "Sam31VideoSegmentResult",
     "Sam3ImageSegmentComponents",
     "Sam3ImageSegmentInputs",
     "Sam3ImageSegmentModel",
@@ -4504,6 +4661,21 @@ class AsyncKinds:
     async def run(self, kind: Literal["sam3/image.segment"], *, inputs: Sam3ImageSegmentInputs, params: Sam3ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam3ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam3ImageSegmentResult: ...
 
     @overload
+    async def run(self, kind: Literal["sam3_1/image.segment"], *, inputs: Sam31ImageSegmentInputs, params: Sam31ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam31ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31ImageSegmentResult: ...
+
+    @overload
+    async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentFramesResult: ...
+
+    @overload
+    async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentFrameResult: ...
+
+    @overload
+    async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult: ...
+
+    @overload
+    async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult: ...
+
+    @overload
     async def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleFramesResult: ...
 
     @overload
@@ -4723,6 +4895,12 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["sam3/image.segment"], *, components: Sam3ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["sam3_1/image.segment"], *, components: Sam31ImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["sam3_1/video.segment"], *, components: Sam31VideoSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["seedvr2/video.upscale"], *, components: Seedvr2VideoUpscaleComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
