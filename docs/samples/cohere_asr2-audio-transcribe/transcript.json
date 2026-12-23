@@ -1,0 +1,126 @@
+{
+  "language": null,
+  "spans": [
+    {
+      "end": 0.09,
+      "speaker": null,
+      "start": 0.02,
+      "text": "The"
+    },
+    {
+      "end": 0.45,
+      "speaker": null,
+      "start": 0.09,
+      "text": "harbor"
+    },
+    {
+      "end": 0.75,
+      "speaker": null,
+      "start": 0.45,
+      "text": "wakes"
+    },
+    {
+      "end": 0.9,
+      "speaker": null,
+      "start": 0.75,
+      "text": "up"
+    },
+    {
+      "end": 1.54,
+      "speaker": null,
+      "start": 0.9,
+      "text": "slowly,"
+    },
+    {
+      "end": 2.83,
+      "speaker": null,
+      "start": 2.43,
+      "text": "boats"
+    },
+    {
+      "end": 3.26,
+      "speaker": null,
+      "start": 2.83,
+      "text": "knock"
+    },
+    {
+      "end": 3.62,
+      "speaker": null,
+      "start": 3.26,
+      "text": "against"
+    },
+    {
+      "end": 3.7,
+      "speaker": null,
+      "start": 3.62,
+      "text": "the"
+    },
+    {
+      "end": 4.1,
+      "speaker": null,
+      "start": 3.7,
+      "text": "pier,"
+    },
+    {
+      "end": 4.78,
+      "speaker": null,
+      "start": 4.63,
+      "text": "and"
+    },
+    {
+      "end": 5.24,
+      "speaker": null,
+      "start": 4.78,
+      "text": "somewhere"
+    },
+    {
+      "end": 5.63,
+      "speaker": null,
+      "start": 5.24,
+      "text": "behind"
+    },
+    {
+      "end": 5.71,
+      "speaker": null,
+      "start": 5.63,
+      "text": "the"
+    },
+    {
+      "end": 6.27,
+      "speaker": null,
+      "start": 5.71,
+      "text": "houses,"
+    },
+    {
+      "end": 6.92,
+      "speaker": null,
+      "start": 6.83,
+      "text": "a"
+    },
+    {
+      "end": 7.25,
+      "speaker": null,
+      "start": 6.92,
+      "text": "kettle"
+    },
+    {
+      "end": 7.67,
+      "speaker": null,
+      "start": 7.25,
+      "text": "begins"
+    },
+    {
+      "end": 7.78,
+      "speaker": null,
+      "start": 7.68,
+      "text": "to"
+    },
+    {
+      "end": 8.15,
+      "speaker": null,
+      "start": 7.78,
+      "text": "sing."
+    }
+  ],
+  "text": "The harbor wakes up slowly, boats knock against the pier, and somewhere behind the houses, a kettle begins to sing."
+}

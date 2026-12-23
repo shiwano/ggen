@@ -1,0 +1,18 @@
+{
+  "kind": "sam/image.segment",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:856cb8b2002f969ea7bd764ae842e295836e977eff4bc64ede4cc892484eaf06"
+      }
+    ]
+  },
+  "params": {
+    "box": {
+      "x0": 101,
+      "y0": 321,
+      "x1": 460,
+      "y1": 604
+    }
+  }
+}

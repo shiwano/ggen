@@ -1,0 +1,11 @@
+{
+  "kind": "nafnet:deblur/image.enhance",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:73d6d107691c789df36754af953a6006ed88190e2d7e9abcf778db5b8d5ac512"
+      }
+    ]
+  },
+  "params": {}
+}

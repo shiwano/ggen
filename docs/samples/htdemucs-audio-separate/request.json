@@ -1,0 +1,11 @@
+{
+  "kind": "htdemucs/audio.separate",
+  "inputs": {
+    "audios": [
+      {
+        "upload": "sha256:578a07a771cda9e5619b7815dd39b6ecc792e5ccf1e68156b46a9b9058024bdd"
+      }
+    ]
+  },
+  "params": {}
+}

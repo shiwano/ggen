@@ -8,6 +8,26 @@ Generates a video with synchronized sound from a text prompt, optionally startin
 
 Model: https://huggingface.co/Lightricks/LTX-2.5
 
+### Sample
+
+[Request](../samples/ltx2-video-generate/request.json)
+
+> A paper boat drifts down a rain-soaked street at night, neon signs reflected in the water, the camera follows close behind at water level. Steady rain and distant traffic.
+
+Output:
+
+[video.mp3](../samples/ltx2-video-generate/video.mp3) <img src="../samples/ltx2-video-generate/video.webp" alt="video.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 30.6 GiB  | 27.5 GiB | 63 s      | 29 s      |
+| 24 GiB     | 22.3 GiB  | 37.1 GiB | 69 s      | 31 s      |
+| 16 GiB     | 14.5 GiB  | 39.0 GiB | 117 s     | 70 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 36.0 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+
 ### Components
 
 | Name                   | LoRAs | Default weights                                                                                                                                                                                  | License                                                                                          |

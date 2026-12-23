@@ -8,6 +8,24 @@ Generates an image from a text prompt, which can place elements with bounding bo
 
 Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 
+### Sample
+
+[Request](../samples/flux3-image-generate/request.json)
+
+> A wide editorial photograph of a ceramic studio in late afternoon. A potter with clay-covered hands shapes a tall vase on a spinning wheel in the center; shelves of unfired bowls fill the back wall; dust floats in a beam of light from a high window on the left; muted earth tones, shallow depth of field.
+
+Output:
+
+<img src="../samples/flux3-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 11.7 GiB  | 3.1 GiB  | 18 s      | 2.7 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 10.3 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                                                          | License                                                                                                        |
@@ -39,6 +57,28 @@ Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 Edits an image, or combines up to 10 reference images, following a text instruction, which can place elements with bounding boxes. Suited to detailed prompts that describe the full scene.
 
 Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
+
+### Sample
+
+[Request](../samples/flux3-image-edit/request.json)
+
+> Change the season to winter: snow covers the cobblestones, the window sills and the bicycle. Keep the woman in the yellow coat, the dog and the buildings as they are.
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/flux3-image-edit/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 11.6 GiB  | 3.4 GiB  | 20 s      | 4.2 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 10.3 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 

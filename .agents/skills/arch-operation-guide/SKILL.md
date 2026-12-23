@@ -60,6 +60,8 @@ A session's configuration is the family, the component files with their LoRAs, a
 
 - `examples/requests/<family>[.<variant>]-<operation, . as ->.json`, without `components`; `tests/operations.rs` checks the name and requires one per kind.
 - `tests/models/cases/<family>/<case>.json`, a variant's cases named `<variant>-<case>`; an `upload` names a file of `tests/models/media/` by its sha256.
+- `docs/samples/<family>[.<variant>]-<operation, . as ->/request.json`, a request that shows what the operation is for; an `upload` names a file of `docs/samples/media/` by its sha256.
+- `docs/operations.json` holds what `docs/operations/` shows and the API and the clients do not have: `measurement` and `sample` of every kind. `python3 tests/models/measure.py --samples <kind>` writes both and the sample's files, on any GPU backend with an otherwise idle GPU and `ffmpeg`; without `--samples` it writes only `measurement`. On CUDA on Linux it also limits the GPU to 24 and 16 GiB where the job may not fit. Never write either by hand. `tests/docs.rs` requires both again after a change to `request.json` or to a default weight; an engine update does not.
 - `make openapi` regenerates `openapi.json`, `docs/operations/` and the clients' kinds.
 - The README's Operations table links the family to `docs/operations/<family>.md`.
 - `make ab CASES=<family>` gives the PR's report.

@@ -8,6 +8,29 @@ Speaks a text in up to 16 voices cloned from references, and can continue earlie
 
 Model: https://huggingface.co/fishaudio/drama-3
 
+### Sample
+
+[Request](../samples/fish_drama3-audio-speech/request.json)
+
+> [laughs] Welcome back. The last train leaves in ten minutes, so take your time, but not too much of it.
+
+Input:
+
+[voice.wav](../samples/media/voice.wav)
+
+Output:
+
+[audio.mp3](../samples/fish_drama3-audio-speech/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM    | Peak RAM | First run | Next runs |
+| ---------- | ------------ | -------- | --------- | --------- |
+| 32 GiB     | 16.1 GiB     | 2.5 GiB  | 26 s      | 4.8 s     |
+| 16 GiB     | does not run |          |           |           |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 18.2 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                           | License                                                                                        |

@@ -8,6 +8,25 @@ Generates an image from a text prompt, with a transparent background on request,
 
 Model: https://huggingface.co/Qwen/Qwen-Image-2.1
 
+### Sample
+
+[Request](../samples/qwen_image2_1-image-generate/request.json)
+
+> This is an RGBA image with transparency. A glossy sticker of a red panda astronaut waving, thick white outline, bright flat colors. The image has alpha channel and the background is transparent.
+
+Output:
+
+<img src="../samples/qwen_image2_1-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 19.4 GiB  | 5.2 GiB  | 33 s      | 15 s      |
+| 16 GiB     | 14.5 GiB  | 8.5 GiB  | 37 s      | 16 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 16.1 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                                  | License                                                                                         |
@@ -41,6 +60,29 @@ Model: https://huggingface.co/Qwen/Qwen-Image-2.1
 Edits an image, or combines up to 3 reference images, following a text instruction. It can edit transparent images and cut a subject out onto a transparent background.
 
 Model: https://huggingface.co/Qwen/Qwen-Image-2.1
+
+### Sample
+
+[Request](../samples/qwen_image2_1-image-edit/request.json)
+
+> Change the season to winter: snow covers the cobblestones, the window sills and the bicycle. Keep the woman in the yellow coat, the dog and the buildings as they are.
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/qwen_image2_1-image-edit/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 22.1 GiB  | 9.1 GiB  | 34 s      | 15 s      |
+| 16 GiB     | 14.5 GiB  | 13.5 GiB | 40 s      | 17 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 16.1 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
 
 ### Components
 

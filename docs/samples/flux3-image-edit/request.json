@@ -1,0 +1,16 @@
+{
+  "kind": "flux3/image.edit",
+  "inputs": {
+    "prompt": "Change the season to winter: snow covers the cobblestones, the window sills and the bicycle. Keep the woman in the yellow coat, the dog and the buildings as they are.",
+    "images": [
+      {
+        "upload": "sha256:856cb8b2002f969ea7bd764ae842e295836e977eff4bc64ede4cc892484eaf06"
+      }
+    ],
+    "width": 1024,
+    "height": 768
+  },
+  "params": {
+    "seed": 7
+  }
+}

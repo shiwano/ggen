@@ -8,6 +8,26 @@ Upscales a video, 2× with the default weights, while suppressing flicker betwee
 
 Model: https://huggingface.co/lightx2v/RelayVSR_X2
 
+### Sample
+
+[Request](../samples/relay_vsr-video-upscale/request.json)
+
+Input:
+
+[clip-small.webm](../samples/media/clip-small.webm)
+
+Output:
+
+<img src="../samples/relay_vsr-video-upscale/video.webp" alt="video.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 7.2 GiB   | 1.1 GiB  | 17 s      | 1.7 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 4.9 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                                        | License                                                 |

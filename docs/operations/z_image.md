@@ -8,6 +8,24 @@ Generates an image from a text prompt in 8 steps. Suited to photorealistic image
 
 Model: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
 
+### Sample
+
+[Request](../samples/z_image-image-generate/request.json)
+
+> Storefront of a small bakery at sunrise, hand-painted wooden sign that reads "MORNING LOAF", fresh bread stacked in the window, a bicycle parked outside, photorealistic.
+
+Output:
+
+<img src="../samples/z_image-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 13.6 GiB  | 2.2 GiB  | 16 s      | 1.8 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 10.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                                           | License                                                              |

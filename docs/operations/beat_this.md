@@ -8,6 +8,26 @@ Finds the beats and downbeats of a piece of music. For syncing video cuts or vis
 
 Model: https://github.com/CPJKU/beat_this
 
+### Sample
+
+[Request](../samples/beat_this-audio-beats/request.json)
+
+Input:
+
+[song.wav](../samples/media/song.wav)
+
+Output:
+
+[beats.json](../samples/beat_this-audio-beats/beats.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 0.7 GiB   | 0.6 GiB  | 5.4 s     | 0.07 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                           | License                                                     |

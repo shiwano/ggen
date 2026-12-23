@@ -1,0 +1,10 @@
+{
+  "kind": "qwen3_tts:voicedesign/audio.speech",
+  "inputs": {
+    "prompt": "Welcome back. The last train leaves in ten minutes, so take your time, but not too much of it.",
+    "instruct": "An elderly man with a warm, slightly raspy voice, speaking slowly, like telling a bedtime story."
+  },
+  "params": {
+    "seed": 7
+  }
+}

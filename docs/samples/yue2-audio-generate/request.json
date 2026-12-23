@@ -1,0 +1,12 @@
+{
+  "kind": "yue2/audio.generate",
+  "inputs": {
+    "prompt": "English, folk pop, acoustic guitar, soft female vocal",
+    "lyrics": "[Verse]\nStreetlights hum on an empty road\nI carry the night like a gentle load\n[Chorus]\nHold on, hold on, the morning is near\nI can hear it singing clear"
+  },
+  "params": {
+    "seed": 7,
+    "maxDuration": 20,
+    "bpm": 100
+  }
+}

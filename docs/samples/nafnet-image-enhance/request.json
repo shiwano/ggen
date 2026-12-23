@@ -1,0 +1,11 @@
+{
+  "kind": "nafnet/image.enhance",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:24ac2931a9585572d3c6a2284e02decaab89dd2d2e676589361638e427d14716"
+      }
+    ]
+  },
+  "params": {}
+}

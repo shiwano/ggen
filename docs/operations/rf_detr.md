@@ -8,6 +8,26 @@ Detects common objects such as people, vehicles, animals and furniture in an ima
 
 Model: https://huggingface.co/Roboflow/rf-detr-nano
 
+### Sample
+
+[Request](../samples/rf_detr-image-detect/request.json)
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/rf_detr-image-detect/boxes.webp" alt="boxes.webp" width="320"> [detections.json](../samples/rf_detr-image-detect/detections.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 0.6 GiB   | 0.7 GiB  | 7.3 s     | 0.04 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                         | License                                                 |
@@ -31,6 +51,26 @@ Model: https://huggingface.co/Roboflow/rf-detr-nano
 Detects common objects such as people, vehicles, animals and furniture in a video and follows each one across frames, returning boxes with a stable `id`.
 
 Model: https://huggingface.co/Roboflow/rf-detr-nano
+
+### Sample
+
+[Request](../samples/rf_detr-video-track/request.json)
+
+Input:
+
+[clip.webm](../samples/media/clip.webm)
+
+Output:
+
+<img src="../samples/rf_detr-video-track/boxes.webp" alt="boxes.webp" width="320"> [tracks.json](../samples/rf_detr-video-track/tracks.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 0.6 GiB   | 0.8 GiB  | 8.1 s     | 0.8 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 

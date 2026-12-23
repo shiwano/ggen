@@ -8,6 +8,26 @@ Upscales an anime image 2× or 4×, by the weights, keeping its texture and back
 
 Model: https://github.com/bilibili/ailab/tree/main/Real-CUGAN
 
+### Sample
+
+[Request](../samples/real_cugan-image-upscale/request.json)
+
+Input:
+
+<img src="../samples/media/anime-small.png" alt="anime-small.png" width="320">
+
+Output:
+
+<img src="../samples/real_cugan-image-upscale/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 0.8 GiB   | 0.6 GiB  | 5.7 s     | 0.2 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                        | License                                                               |

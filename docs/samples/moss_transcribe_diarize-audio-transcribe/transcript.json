@@ -1,0 +1,24 @@
+{
+  "language": null,
+  "spans": [
+    {
+      "end": 3.22,
+      "speaker": "S01",
+      "start": 0.06,
+      "text": "Good morning. Did you see the lights over the harbor last night?"
+    },
+    {
+      "end": 9.22,
+      "speaker": "S02",
+      "start": 3.68,
+      "text": "I did, yes. I stayed out until midnight, and my coffee went completely cold."
+    },
+    {
+      "end": 12.44,
+      "speaker": "S01",
+      "start": 9.55,
+      "text": "That sounds worth it. Let's go together next time."
+    }
+  ],
+  "text": "Good morning. Did you see the lights over the harbor last night?\nI did, yes. I stayed out until midnight, and my coffee went completely cold.\nThat sounds worth it. Let's go together next time."
+}

@@ -8,6 +8,26 @@ Restores a degraded recording of one speaker by resynthesizing it as clean speec
 
 Model: https://huggingface.co/sarulab-speech/sidon-v0.1
 
+### Sample
+
+[Request](../samples/sidon-audio-enhance/request.json)
+
+Input:
+
+[voice-noisy.wav](../samples/media/voice-noisy.wav)
+
+Output:
+
+[audio.mp3](../samples/sidon-audio-enhance/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 2.5 GiB   | 0.6 GiB  | 5.4 s     | 0.07 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.9 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                    | License                                   |

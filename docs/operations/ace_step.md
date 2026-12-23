@@ -8,6 +8,25 @@ Generates music from a description of its style, with vocals when lyrics are giv
 
 Model: https://huggingface.co/ACE-Music/acestep-v15-xl-turbo
 
+### Sample
+
+[Request](../samples/ace_step-audio-generate/request.json)
+
+> warm lo-fi hip hop, mellow electric piano, vinyl crackle, soft drums, instrumental
+
+Output:
+
+[audio.mp3](../samples/ace_step-audio-generate/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM    | Peak RAM | First run | Next runs |
+| ---------- | ------------ | -------- | --------- | --------- |
+| 32 GiB     | 15.3 GiB     | 1.4 GiB  | 24 s      | 0.9 s     |
+| 16 GiB     | does not run |          |           |           |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 10.0 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                                                     | License                                   |

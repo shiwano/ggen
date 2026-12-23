@@ -8,6 +8,25 @@ Generates an image from a text prompt. Trained only on licensed data, with long 
 
 Model: https://huggingface.co/briaai/Fibo-2.0-dev
 
+### Sample
+
+[Request](../samples/fibo2-image-generate/request.json)
+
+> A still life photograph of a halved pomegranate, a silver knife and dark grapes on a slate table, a single soft light from the left, deep shadows, 100mm macro lens, eye-level camera, rich reds against near-black background.
+
+Output:
+
+<img src="../samples/fibo2-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 19.1 GiB  | 2.9 GiB  | 47 s      | 30 s      |
+| 16 GiB     | 14.6 GiB  | 7.9 GiB  | 50 s      | 31 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 16.4 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                  | License                                                         |
@@ -40,6 +59,29 @@ Model: https://huggingface.co/briaai/Fibo-2.0-dev
 Edits an image, or combines up to 3 reference images, following a text instruction, and keeps what the instruction does not mention. Trained only on licensed data.
 
 Model: https://huggingface.co/briaai/Fibo-2.0-dev
+
+### Sample
+
+[Request](../samples/fibo2-image-edit/request.json)
+
+> Change the season to winter: snow covers the cobblestones, the window sills and the bicycle. Keep the woman in the yellow coat, the dog and the buildings as they are.
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/fibo2-image-edit/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 19.1 GiB  | 7.1 GiB  | 75 s      | 54 s      |
+| 16 GiB     | 14.1 GiB  | 10.9 GiB | 80 s      | 56 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 16.4 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
 
 ### Components
 

@@ -1,0 +1,34 @@
+{
+  "detections": [
+    {
+      "box": {
+        "x0": 201,
+        "x1": 236,
+        "y0": 298,
+        "y1": 342
+      },
+      "label": "potted plant",
+      "score": 0.9102
+    },
+    {
+      "box": {
+        "x0": 238,
+        "x1": 270,
+        "y0": 301,
+        "y1": 341
+      },
+      "label": "potted plant",
+      "score": 0.8951
+    },
+    {
+      "box": {
+        "x0": 442,
+        "x1": 548,
+        "y0": 236,
+        "y1": 540
+      },
+      "label": "potted plant",
+      "score": 0.8706
+    }
+  ]
+}

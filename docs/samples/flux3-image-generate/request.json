@@ -1,0 +1,11 @@
+{
+  "kind": "flux3/image.generate",
+  "inputs": {
+    "prompt": "A wide editorial photograph of a ceramic studio in late afternoon. A potter with clay-covered hands shapes a tall vase on a spinning wheel in the center; shelves of unfired bowls fill the back wall; dust floats in a beam of light from a high window on the left; muted earth tones, shallow depth of field.",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7
+  }
+}

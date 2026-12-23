@@ -1,0 +1,18 @@
+{
+  "kind": "vitmatte/image.matte",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:d64407ef0af4e01ec789bd1d8784861114cc11c828d1dbb124a7f8d84d03ca2f"
+      }
+    ],
+    "masks": [
+      {
+        "upload": "sha256:ba8a5fbbb02547a2ad5feed25a86cc87044a66d574e0a95570b4c0419148a2c4"
+      }
+    ]
+  },
+  "params": {
+    "trimapRadius": 24
+  }
+}

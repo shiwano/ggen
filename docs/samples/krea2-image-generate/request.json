@@ -1,0 +1,11 @@
+{
+  "kind": "krea2/image.generate",
+  "inputs": {
+    "prompt": "A lighthouse keeper's cluttered desk at night, painted in thick gouache: brass lamp, open logbook, a sleeping tabby cat, rain streaking the round window, warm light against deep blue.",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7
+  }
+}

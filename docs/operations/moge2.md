@@ -8,6 +8,26 @@ Estimates depth in meters, surface normals, a 3D point map and the camera intrin
 
 Model: https://huggingface.co/microsoft/moge-2-vitl-normal
 
+### Sample
+
+[Request](../samples/moge2-image-geometry/request.json)
+
+Input:
+
+<img src="../samples/media/room.png" alt="room.png" width="320">
+
+Output:
+
+<img src="../samples/moge2-image-geometry/depth.webp" alt="depth.webp" width="320"> [intrinsics.json](../samples/moge2-image-geometry/intrinsics.json) <img src="../samples/moge2-image-geometry/mask.webp" alt="mask.webp" width="320"> <img src="../samples/moge2-image-geometry/normal.webp" alt="normal.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 2.0 GiB   | 1.3 GiB  | 8.0 s     | 0.1 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.6 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                  | License                                                           |

@@ -8,6 +8,26 @@ Estimates relative depth with a confidence map, a 3D point map and the camera in
 
 Model: https://huggingface.co/depth-anything/DA3-BASE
 
+### Sample
+
+[Request](../samples/depth_anything3-image-geometry/request.json)
+
+Input:
+
+<img src="../samples/media/room.png" alt="room.png" width="320">
+
+Output:
+
+<img src="../samples/depth_anything3-image-geometry/confidence.webp" alt="confidence.webp" width="320"> <img src="../samples/depth_anything3-image-geometry/depth.webp" alt="depth.webp" width="320"> [intrinsics.json](../samples/depth_anything3-image-geometry/intrinsics.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.0 GiB   | 0.9 GiB  | 7.5 s     | 0.1 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.2 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                  | License                                                 |

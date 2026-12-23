@@ -1,0 +1,11 @@
+{
+  "kind": "voice_isolator/audio.enhance",
+  "inputs": {
+    "audios": [
+      {
+        "upload": "sha256:c5d6477173aa5b97b7dbb738a2c7e4adb641d41c8fb3ea90c98b8f4cb6ba6b1c"
+      }
+    ]
+  },
+  "params": {}
+}

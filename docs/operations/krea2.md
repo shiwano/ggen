@@ -8,6 +8,25 @@ Generates an image from a text prompt, with a focus on creative and stylistic ra
 
 Model: https://huggingface.co/krea/Krea-2-Turbo
 
+### Sample
+
+[Request](../samples/krea2-image-generate/request.json)
+
+> A lighthouse keeper's cluttered desk at night, painted in thick gouache: brass lamp, open logbook, a sleeping tabby cat, rain streaking the round window, warm light against deep blue.
+
+Output:
+
+<img src="../samples/krea2-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 20.1 GiB  | 3.0 GiB  | 23 s      | 2.8 s     |
+| 16 GiB     | 14.4 GiB  | 9.6 GiB  | 27 s      | 5.6 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 17.7 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                    | License                                                                                    |

@@ -8,6 +8,26 @@ Extracts the line art of a photo or an illustration. For line-guided image gener
 
 Model: https://huggingface.co/TheMistoAI/MistoLine
 
+### Sample
+
+[Request](../samples/anyline-image-lineart/request.json)
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/anyline-image-lineart/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.2 GiB   | 0.6 GiB  | 4.8 s     | 0.3 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                               | License                                                                                              |

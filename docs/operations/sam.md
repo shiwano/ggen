@@ -8,6 +8,26 @@ Segments the one subject of an image that points or a box select, returning its 
 
 Model: https://huggingface.co/facebook/sam-vit-base
 
+### Sample
+
+[Request](../samples/sam-image-segment/request.json)
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/sam-image-segment/mask.webp" alt="mask.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.6 GiB   | 0.9 GiB  | 7.3 s     | 0.09 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.2 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                     | License                                                 |

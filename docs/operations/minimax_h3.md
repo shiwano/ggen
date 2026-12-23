@@ -8,6 +8,26 @@ Generates a video with stereo sound from a text prompt, optionally starting from
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 
+### Sample
+
+[Request](../samples/minimax_h3-video-generate/request.json)
+
+> A golden retriever runs along a beach at sunset toward the camera, splashing through shallow waves, gulls overhead. The sound of surf and distant gulls.
+
+Output:
+
+[video.mp3](../samples/minimax_h3-video-generate/video.mp3) <img src="../samples/minimax_h3-video-generate/video.webp" alt="video.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 30.3 GiB  | 19.2 GiB | 58 s      | 33 s      |
+| 24 GiB     | 22.2 GiB  | 34.6 GiB | 64 s      | 36 s      |
+| 16 GiB     | 14.6 GiB  | 39.6 GiB | 92 s      | 49 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 39.7 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                                                | License                                                                                                 |
@@ -43,6 +63,30 @@ Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 Generates a video with stereo sound from a text prompt and reference images, videos and audio, to carry over a character, a style, a motion or a voice.
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
+
+### Sample
+
+[Request](../samples/minimax_h3.ref2va-video-generate/request.json)
+
+> Task: reference generation. [Picture 1] The woman with curly hair turns toward the camera in a sunny park, laughs softly and brushes the hair from her face. Birds sing and leaves rustle.
+
+Input:
+
+<img src="../samples/media/portrait.png" alt="portrait.png" width="320">
+
+Output:
+
+[video.mp3](../samples/minimax_h3.ref2va-video-generate/video.mp3) <img src="../samples/minimax_h3.ref2va-video-generate/video.webp" alt="video.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 30.1 GiB  | 23.6 GiB | 58 s      | 27 s      |
+| 24 GiB     | 22.4 GiB  | 37.2 GiB | 63 s      | 30 s      |
+| 16 GiB     | 14.6 GiB  | 41.2 GiB | 92 s      | 45 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 39.7 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
 
 ### Components
 

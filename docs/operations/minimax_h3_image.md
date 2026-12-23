@@ -8,6 +8,30 @@ Edits an image, or combines up to 9 reference images, following a text instructi
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image
 
+### Sample
+
+[Request](../samples/minimax_h3_image-image-edit/request.json)
+
+> Change the season to winter: snow covers the cobblestones, the window sills and the bicycle. Keep the woman in the yellow coat, the dog and the buildings as they are.
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/minimax_h3_image-image-edit/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 30.1 GiB  | 22.9 GiB | 37 s      | 6.6 s     |
+| 24 GiB     | 22.3 GiB  | 34.2 GiB | 37 s      | 9.3 s     |
+| 16 GiB     | 14.4 GiB  | 39.3 GiB | 60 s      | 15 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 37.6 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                                                      | License                                                                                                             |

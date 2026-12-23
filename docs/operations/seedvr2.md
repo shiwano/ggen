@@ -8,6 +8,27 @@ Upscales and restores a video to a chosen resolution, generating detail that com
 
 Model: https://huggingface.co/ByteDance-Seed/SeedVR2-3B
 
+### Sample
+
+[Request](../samples/seedvr2-video-upscale/request.json)
+
+Input:
+
+[clip-small.webm](../samples/media/clip-small.webm)
+
+Output:
+
+<img src="../samples/seedvr2-video-upscale/video.webp" alt="video.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 19.7 GiB  | 1.4 GiB  | 32 s      | 17 s      |
+| 16 GiB     | 14.3 GiB  | 5.3 GiB  | 55 s      | 38 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 3.6 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory. The peak VRAM also fits 24 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                               | License                                                 |

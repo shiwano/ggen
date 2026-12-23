@@ -1,0 +1,11 @@
+{
+  "kind": "birefnet/image.matte",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:d64407ef0af4e01ec789bd1d8784861114cc11c828d1dbb124a7f8d84d03ca2f"
+      }
+    ]
+  },
+  "params": {}
+}

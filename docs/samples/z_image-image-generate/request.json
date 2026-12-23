@@ -1,0 +1,11 @@
+{
+  "kind": "z_image/image.generate",
+  "inputs": {
+    "prompt": "Storefront of a small bakery at sunrise, hand-painted wooden sign that reads \"MORNING LOAF\", fresh bread stacked in the window, a bicycle parked outside, photorealistic.",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7
+  }
+}

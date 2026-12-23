@@ -1,0 +1,11 @@
+{
+  "kind": "minimax_music3/audio.generate",
+  "inputs": {
+    "prompt": "A bright indie pop song with clean guitars, steady drums and a clear female vocal.",
+    "lyrics": "[Verse]\nStreetlights hum on an empty road\nI carry the night like a gentle load\n[Chorus]\nHold on, hold on, the morning is near\nI can hear it singing clear"
+  },
+  "params": {
+    "seed": 7,
+    "duration": 20
+  }
+}

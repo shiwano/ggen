@@ -8,6 +8,26 @@ Removes camera noise from a photo, keeping its size. For shots in low light or a
 
 Model: https://github.com/megvii-research/NAFNet
 
+### Sample
+
+[Request](../samples/nafnet-image-enhance/request.json)
+
+Input:
+
+<img src="../samples/media/street-noisy.png" alt="street-noisy.png" width="320">
+
+Output:
+
+<img src="../samples/nafnet-image-enhance/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.0 GiB   | 0.7 GiB  | 5.5 s     | 0.1 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                      | License                                                            |
@@ -25,6 +45,26 @@ Model: https://github.com/megvii-research/NAFNet
 Removes motion blur from a photo, keeping its size. For shots blurred by a moving camera or subject.
 
 Model: https://github.com/megvii-research/NAFNet
+
+### Sample
+
+[Request](../samples/nafnet.deblur-image-enhance/request.json)
+
+Input:
+
+<img src="../samples/media/street-blurred.png" alt="street-blurred.png" width="320">
+
+Output:
+
+<img src="../samples/nafnet.deblur-image-enhance/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.0 GiB   | 0.6 GiB  | 4.3 s     | 0.2 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 

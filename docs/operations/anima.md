@@ -8,6 +8,24 @@ Generates anime-style images and other illustrations from a text prompt. Not sui
 
 Model: https://huggingface.co/circlestone-labs/Anima
 
+### Sample
+
+[Request](../samples/anima-image-generate/request.json)
+
+> masterpiece, best quality, safe, 1girl, solo, short black hair, round glasses, reading a book, sitting on a windowsill, rainy city outside, cozy room, warm lamp light, detailed background
+
+Output:
+
+<img src="../samples/anima-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 8.5 GiB   | 1.9 GiB  | 16 s      | 2.1 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 5.2 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                      | License                                                                                                            |

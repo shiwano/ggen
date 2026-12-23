@@ -1,0 +1,11 @@
+{
+  "kind": "ideogram4/image.generate",
+  "inputs": {
+    "prompt": "{\"high_level_description\": \"A minimalist jazz festival poster.\", \"style_description\": \"Mid-century modern graphic design, flat shapes, screen print texture, palette of mustard, teal, cream and black.\", \"compositional_deconstruction\": {\"background\": \"Cream paper with large overlapping teal and mustard circles.\", \"elements\": [{\"description\": \"A stylized black double bass standing in the center, built from simple geometric shapes.\"}, {\"description\": \"Large bold black headline text at the top that reads \\\"NIGHT JAZZ\\\".\"}, {\"description\": \"Small black text at the bottom that reads \\\"HARBOR HALL, JUNE 21\\\".\"}]}}",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7
+  }
+}

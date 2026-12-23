@@ -8,6 +8,26 @@ Segments the one subject of an image that points or a box select, returning its 
 
 Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 
+### Sample
+
+[Request](../samples/sam2_1-image-segment/request.json)
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+<img src="../samples/sam2_1-image-segment/mask.webp" alt="mask.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.1 GiB   | 0.8 GiB  | 7.4 s     | 0.09 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                            | License                                                 |
@@ -32,6 +52,26 @@ Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 Follows the one subject that points or a box select in the first frame through a video, returning its mask in every frame.
 
 Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
+
+### Sample
+
+[Request](../samples/sam2_1-video-segment/request.json)
+
+Input:
+
+[clip.webm](../samples/media/clip.webm)
+
+Output:
+
+<img src="../samples/sam2_1-video-segment/video.webp" alt="video.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.4 GiB   | 1.0 GiB  | 12 s      | 2.9 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 

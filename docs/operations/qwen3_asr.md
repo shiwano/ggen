@@ -8,6 +8,26 @@ Transcribes speech in 30 languages, with timestamps in 11 of them.
 
 Model: https://huggingface.co/Qwen/Qwen3-ASR-1.7B
 
+### Sample
+
+[Request](../samples/qwen3_asr-audio-transcribe/request.json)
+
+Input:
+
+[voice.wav](../samples/media/voice.wav)
+
+Output:
+
+[transcript.json](../samples/qwen3_asr-audio-transcribe/transcript.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 4.7 GiB   | 1.0 GiB  | 12 s      | 0.2 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 3.4 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name      | LoRAs | Default weights                                                                                                                                                       | License                                                 |

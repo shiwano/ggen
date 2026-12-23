@@ -8,6 +8,24 @@ Generates a complete song with vocals and accompaniment from lyrics and a style 
 
 Model: https://huggingface.co/m-a-p/YuE2-3B
 
+### Sample
+
+[Request](../samples/yue2-audio-generate/request.json)
+
+> English, folk pop, acoustic guitar, soft female vocal
+
+Output:
+
+[audio.mp3](../samples/yue2-audio-generate/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 5.5 GiB   | 2.9 GiB  | 18 s      | 8.8 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 4.2 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name               | LoRAs | Default weights                                                                                                                | License                                                                |

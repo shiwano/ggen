@@ -8,6 +8,26 @@ Upscales a photo or another general image 4× while cleaning up noise and compre
 
 Model: https://github.com/xinntao/Real-ESRGAN
 
+### Sample
+
+[Request](../samples/realesrgan-image-upscale/request.json)
+
+Input:
+
+<img src="../samples/media/harbor-small.png" alt="harbor-small.png" width="320">
+
+Output:
+
+<img src="../samples/realesrgan-image-upscale/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 0.6 GiB   | 0.5 GiB  | 4.6 s     | 0.5 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                            | License                                                                    |
@@ -25,6 +45,26 @@ Model: https://github.com/xinntao/Real-ESRGAN
 Upscales an anime image or a frame of an anime video 4×, with a small, fast model.
 
 Model: https://github.com/xinntao/Real-ESRGAN/blob/master/docs/anime_video_model.md
+
+### Sample
+
+[Request](../samples/realesrgan.animevideov3-image-upscale/request.json)
+
+Input:
+
+<img src="../samples/media/anime-small.png" alt="anime-small.png" width="320">
+
+Output:
+
+<img src="../samples/realesrgan.animevideov3-image-upscale/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 0.6 GiB   | 0.5 GiB  | 4.5 s     | 0.5 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 

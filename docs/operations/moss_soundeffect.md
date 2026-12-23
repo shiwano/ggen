@@ -8,6 +8,24 @@ Generates sound effects and ambience, such as nature, city, animal and human act
 
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0
 
+### Sample
+
+[Request](../samples/moss_soundeffect-audio-generate/request.json)
+
+> Steady rain pattering on a wooden roof, with distant thunder.
+
+Output:
+
+[audio.mp3](../samples/moss_soundeffect-audio-generate/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 5.6 GiB   | 1.0 GiB  | 20 s      | 6.8 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 3.7 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                                      | License                                                 |

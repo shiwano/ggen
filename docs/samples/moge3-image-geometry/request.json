@@ -1,0 +1,11 @@
+{
+  "kind": "moge3/image.geometry",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:62f10a04567ee97108cf8d4c3f9fd10843fb84315a960d83829b00695de041b1"
+      }
+    ]
+  },
+  "params": {}
+}

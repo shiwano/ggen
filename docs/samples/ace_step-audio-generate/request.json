@@ -1,0 +1,12 @@
+{
+  "kind": "ace_step/audio.generate",
+  "inputs": {
+    "prompt": "warm lo-fi hip hop, mellow electric piano, vinyl crackle, soft drums, instrumental",
+    "lyrics": "[instrumental]"
+  },
+  "params": {
+    "seed": 7,
+    "duration": 20,
+    "bpm": 80
+  }
+}

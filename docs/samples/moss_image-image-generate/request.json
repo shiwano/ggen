@@ -1,0 +1,11 @@
+{
+  "kind": "moss_image/image.generate",
+  "inputs": {
+    "prompt": "A glass greenhouse in a snowy field at dawn, glowing from inside, tropical plants pressed against fogged panes, a single path of footprints leading to the door.",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7
+  }
+}

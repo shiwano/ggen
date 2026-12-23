@@ -1,0 +1,13 @@
+{
+  "kind": "relay_vsr/video.upscale",
+  "inputs": {
+    "videos": [
+      {
+        "upload": "sha256:59d602e33c9ce7bf84848e8a4e0889e9c3ee56d138f736d689a362d4f28b3dcf"
+      }
+    ]
+  },
+  "params": {
+    "seed": 7
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "moss_transcribe_diarize/audio.transcribe",
+  "inputs": {
+    "audios": [
+      {
+        "upload": "sha256:492a8acc04a1317d5a01397cc3f60e38704d7fc178c107fa67d9fb40e9d9eb04"
+      }
+    ]
+  },
+  "params": {}
+}

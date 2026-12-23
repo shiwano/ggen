@@ -1,0 +1,11 @@
+{
+  "kind": "anima/image.generate",
+  "inputs": {
+    "prompt": "masterpiece, best quality, safe, 1girl, solo, short black hair, round glasses, reading a book, sitting on a windowsill, rainy city outside, cozy room, warm lamp light, detailed background",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7
+  }
+}

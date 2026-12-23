@@ -8,6 +8,26 @@ Turns an image into a vector comparable with those of `siglip2/text.embed`. For 
 
 Model: https://huggingface.co/google/siglip2-base-patch16-256
 
+### Sample
+
+[Request](../samples/siglip2-image-embed/request.json)
+
+Input:
+
+<img src="../samples/media/street.png" alt="street.png" width="320">
+
+Output:
+
+[embedding.json](../samples/siglip2-image-embed/embedding.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.2 GiB   | 1.4 GiB  | 9.1 s     | 0.03 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.7 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                | License                                                 |
@@ -25,6 +45,24 @@ Model: https://huggingface.co/google/siglip2-base-patch16-256
 Turns a text into a vector comparable with those of `siglip2/image.embed`. For searching images by text and zero-shot classification.
 
 Model: https://huggingface.co/google/siglip2-base-patch16-256
+
+### Sample
+
+[Request](../samples/siglip2-text-embed/request.json)
+
+> a woman in a yellow coat walking a dog
+
+Output:
+
+[embedding.json](../samples/siglip2-text-embed/embedding.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.2 GiB   | 1.4 GiB  | 8.5 s     | 0.01 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.7 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 

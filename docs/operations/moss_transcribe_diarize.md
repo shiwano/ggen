@@ -8,6 +8,26 @@ Transcribes a recording of several speakers in 50+ languages, telling who spoke 
 
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize
 
+### Sample
+
+[Request](../samples/moss_transcribe_diarize-audio-transcribe/request.json)
+
+Input:
+
+[conversation.wav](../samples/media/conversation.wav)
+
+Output:
+
+[transcript.json](../samples/moss_transcribe_diarize-audio-transcribe/transcript.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 2.4 GiB   | 1.8 GiB  | 8.1 s     | 0.3 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 1.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                                                  | License                                                 |

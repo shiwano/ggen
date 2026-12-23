@@ -1,0 +1,11 @@
+{
+  "kind": "rife/video.interpolate",
+  "inputs": {
+    "videos": [
+      {
+        "upload": "sha256:76da613590a6623c9e5b7660f554f63acc04bd2f70da71a258b5af2a32117ce3"
+      }
+    ]
+  },
+  "params": {}
+}

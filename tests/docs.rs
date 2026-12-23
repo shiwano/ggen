@@ -1,5 +1,12 @@
 use serde_json::Value;
-use std::{collections::BTreeMap, fs, path::Path};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+};
+
+const SAMPLE_MAX_BYTES: u64 = 300_000;
 
 fn cell(text: &str) -> String {
     text.replace('|', "\\|").replace('\n', " ")
@@ -120,7 +127,192 @@ fn components(out: &mut String, group: &Value) {
     table(out, "Components", &header, rows);
 }
 
-fn family_page(family: &str, operations: &[&Value]) -> String {
+fn docs() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("docs")
+}
+
+fn measured() -> Value {
+    serde_json::from_str(&fs::read_to_string(docs().join("operations.json")).unwrap()).unwrap()
+}
+
+fn sample_name(kind: &str) -> String {
+    let (model, operation) = kind.split_once('/').unwrap();
+    format!(
+        "{}-{}",
+        model.replace(':', "."),
+        operation.replace('.', "-")
+    )
+}
+
+fn hash(data: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(data))
+}
+
+fn sample_media() -> BTreeMap<String, String> {
+    fs::read_dir(docs().join("samples/media"))
+        .unwrap()
+        .map(|entry| {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+            (format!("sha256:{}", hash(&fs::read(&path).unwrap())), name)
+        })
+        .collect()
+}
+
+fn uploads(value: &Value, found: &mut Vec<String>) {
+    match value {
+        Value::Object(fields) => {
+            if let Some(id) = fields.get("upload").and_then(Value::as_str)
+                && !found.iter().any(|known| known == id)
+            {
+                found.push(id.to_owned());
+            }
+            fields.values().for_each(|value| uploads(value, found));
+        }
+        Value::Array(items) => items.iter().for_each(|value| uploads(value, found)),
+        _ => {}
+    }
+}
+
+fn shown(path: &str) -> String {
+    let name = path.rsplit('/').next().unwrap();
+    if name.ends_with(".png") || name.ends_with(".webp") {
+        format!("<img src=\"{path}\" alt=\"{name}\" width=\"320\">")
+    } else {
+        link(name, path)
+    }
+}
+
+fn sample(out: &mut String, kind: &str, entry: &Value, media: &BTreeMap<String, String>) {
+    let Some(files) = entry["sample"]["files"].as_array() else {
+        return;
+    };
+    let name = sample_name(kind);
+    let request: Value = serde_json::from_str(
+        &fs::read_to_string(docs().join("samples").join(&name).join("request.json")).unwrap(),
+    )
+    .unwrap();
+    out.push_str(&format!(
+        "\n### Sample\n\n[Request](../samples/{name}/request.json)\n"
+    ));
+    if let Some(prompt) = request["inputs"]["prompt"].as_str() {
+        out.push_str(&format!("\n> {}\n", prompt.replace('\n', "\n> ")));
+    }
+    let mut inputs = Vec::new();
+    uploads(&request["inputs"], &mut inputs);
+    let show = |title: &str, paths: Vec<String>, out: &mut String| {
+        if !paths.is_empty() {
+            let shown: Vec<String> = paths.iter().map(|path| shown(path)).collect();
+            out.push_str(&format!("\n{title}:\n\n{}\n", shown.join(" ")));
+        }
+    };
+    show(
+        "Input",
+        inputs
+            .iter()
+            .map(|id| format!("../samples/media/{}", media[id]))
+            .collect(),
+        out,
+    );
+    show(
+        "Output",
+        files
+            .iter()
+            .map(|file| format!("../samples/{name}/{}", file.as_str().unwrap()))
+            .collect(),
+        out,
+    );
+}
+
+fn gib(bytes: &Value) -> String {
+    format!("{:.1} GiB", bytes.as_f64().unwrap() / (1u64 << 30) as f64)
+}
+
+fn seconds(value: &Value) -> String {
+    let value = value.as_f64().unwrap();
+    match value {
+        ..0.1 => format!("{value:.2} s"),
+        ..10.0 => format!("{value:.1} s"),
+        _ => format!("{value:.0} s"),
+    }
+}
+
+fn measurements(out: &mut String, entry: &Value) {
+    let measurement = &entry["measurement"];
+    let Some(tiers) = measurement["memory"].as_array() else {
+        return;
+    };
+    let fits = tiers.iter().rfind(|tier| tier["fits"] == true);
+    let rows = tiers
+        .iter()
+        .filter(|tier| tier["fits"] != true)
+        .map(|tier| {
+            let size = format!("{} GiB", tier["gib"]);
+            if let Some(error) = tier["error"].as_str() {
+                let result = if error == "TIMEOUT" {
+                    "too slow"
+                } else {
+                    "does not run"
+                };
+                return vec![size, result.into(), "".into(), "".into(), "".into()];
+            }
+            vec![
+                size,
+                if tier["peakVramBytes"].is_null() {
+                    "unknown".into()
+                } else {
+                    gib(&tier["peakVramBytes"])
+                },
+                gib(&tier["peakRamBytes"]),
+                seconds(&tier["firstSeconds"]),
+                seconds(&tier["nextSeconds"]),
+            ]
+        })
+        .collect::<Vec<_>>();
+    let limited = rows.len() > 1;
+    let header = [
+        "GPU memory",
+        "Peak VRAM",
+        "Peak RAM",
+        "First run",
+        "Next runs",
+    ];
+    table(out, "Measurements", &header, rows);
+    let text = |key: &str| measurement[key].as_str().unwrap();
+    out.push_str(&format!(
+        "\nThe sample's request on {} with ggen {} ({}), {}. The first run reads {} of weights{}.",
+        text("device"),
+        text("ggen"),
+        text("backend"),
+        text("date"),
+        gib(&measurement["weightBytes"]),
+        if measurement["weightsMayBeCached"] == true {
+            ", which the system may have cached"
+        } else {
+            " from disk"
+        },
+    ));
+    if measurement["backend"] == "metal" {
+        out.push_str(" The GPU memory is the machine's RAM.");
+    }
+    if limited {
+        out.push_str(" The smaller sizes are the same GPU limited to that much memory.");
+    }
+    if let Some(smallest) = fits {
+        out.push_str(&format!(
+            " The peak VRAM also fits {} GiB, which was not run.",
+            smallest["gib"]
+        ));
+    }
+    out.push('\n');
+}
+
+fn family_page(
+    family: &str,
+    operations: &[&Value],
+    measured: &Value,
+    media: &BTreeMap<String, String>,
+) -> String {
     let mut out = format!("<!-- Generated by `make openapi`. -->\n\n# {family}\n");
     for operation in operations {
         out.push_str(&format!(
@@ -129,6 +321,9 @@ fn family_page(family: &str, operations: &[&Value]) -> String {
             operation["description"].as_str().unwrap(),
             operation["homepage"].as_str().unwrap(),
         ));
+        let kind = operation["kind"].as_str().unwrap();
+        sample(&mut out, kind, &measured[kind], media);
+        measurements(&mut out, &measured[kind]);
         components(&mut out, &operation["components"]);
         fields(&mut out, "Inputs", &operation["inputs"]);
         fields(&mut out, "Params", &operation["params"]);
@@ -162,6 +357,85 @@ fn every_default_has_a_license_and_every_operation_a_homepage_and_description() 
 }
 
 #[test]
+fn every_operation_has_a_current_measurement_and_sample() {
+    const RUN: &str = "run `python3 tests/models/measure.py --missing --samples`";
+    let measured = measured();
+    let mut unknown: BTreeSet<&str> = measured
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    let media = sample_media();
+    let mut directories = BTreeSet::from(["media".to_owned()]);
+    let mut used = BTreeSet::new();
+    let registry = ggen::operations::operations();
+    for operation in registry["operations"].as_array().unwrap() {
+        let kind = operation["kind"].as_str().unwrap();
+        unknown.remove(kind);
+        let name = sample_name(kind);
+        let dir = docs().join("samples").join(&name);
+        directories.insert(name);
+        let request = fs::read(dir.join("request.json"))
+            .unwrap_or_else(|_| panic!("{kind}: {} has no request.json", dir.display()));
+        let body: Value = serde_json::from_slice(&request).unwrap();
+        assert_eq!(body["kind"], kind);
+        let mut found = Vec::new();
+        uploads(&body["inputs"], &mut found);
+        for id in found {
+            assert!(media.contains_key(&id), "{kind}: {id} is not in media");
+            used.insert(id);
+        }
+        let weights: BTreeMap<&String, &str> = operation["components"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter_map(|(key, component)| Some((key, component["default"]["sha256"].as_str()?)))
+            .collect();
+        let weights = hash(weights.into_values().collect::<String>().as_bytes());
+        let entry = measured[kind]
+            .as_object()
+            .unwrap_or_else(|| panic!("{kind}: no measurement; {RUN}"));
+        assert!(
+            entry
+                .keys()
+                .all(|key| ["measurement", "sample"].contains(&key.as_str())),
+            "{kind}: unknown key"
+        );
+        for part in ["measurement", "sample"] {
+            assert!(
+                measured[kind][part]["request"] == hash(&request)
+                    && measured[kind][part]["weights"] == weights,
+                "{kind}: the {part} is absent or stale; {RUN}"
+            );
+        }
+        let mut files: BTreeSet<String> = measured[kind]["sample"]["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|file| file.as_str().unwrap().to_owned())
+            .collect();
+        assert!(!files.is_empty(), "{kind}: the sample has no output");
+        for file in &files {
+            let size = fs::metadata(dir.join(file)).unwrap().len();
+            assert!(size <= SAMPLE_MAX_BYTES, "{kind}: {file} is {size} bytes");
+        }
+        files.insert("request.json".into());
+        assert_eq!(names(&dir), files, "{kind}: files of the sample");
+    }
+    assert!(unknown.is_empty(), "unknown kinds: {unknown:?}");
+    assert_eq!(names(&docs().join("samples")), directories);
+    assert_eq!(used, media.into_keys().collect(), "unused sample media");
+}
+
+fn names(dir: &Path) -> BTreeSet<String> {
+    fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect()
+}
+
+#[test]
 fn committed_operation_docs_match_registry() {
     let registry = ggen::operations::operations();
     let mut families: BTreeMap<&str, Vec<&Value>> = BTreeMap::new();
@@ -171,10 +445,14 @@ fn committed_operation_docs_match_registry() {
             .or_default()
             .push(operation);
     }
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/operations");
+    let dir = docs().join("operations");
+    let (measured, media) = (measured(), sample_media());
     let pages: BTreeMap<String, String> = families
         .iter()
-        .map(|(family, operations)| (format!("{family}.md"), family_page(family, operations)))
+        .map(|(family, operations)| {
+            let page = family_page(family, operations, &measured, &media);
+            (format!("{family}.md"), page)
+        })
         .collect();
     if std::env::var_os("UPDATE_DOCS").is_some() {
         fs::create_dir_all(&dir).unwrap();

@@ -1,0 +1,12 @@
+{
+  "kind": "qwen_image2_1/image.generate",
+  "inputs": {
+    "prompt": "This is an RGBA image with transparency. A glossy sticker of a red panda astronaut waving, thick white outline, bright flat colors. The image has alpha channel and the background is transparent.",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7,
+    "alpha": true
+  }
+}

@@ -8,6 +8,28 @@ Speaks a text in the voice of a reference recording, in 10 languages.
 
 Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
 
+### Sample
+
+[Request](../samples/qwen3_tts-audio-speech/request.json)
+
+> Welcome back. The last train leaves in ten minutes, so take your time, but not too much of it.
+
+Input:
+
+[voice.wav](../samples/media/voice.wav)
+
+Output:
+
+[audio.mp3](../samples/qwen3_tts-audio-speech/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 4.0 GiB   | 2.1 GiB  | 15 s      | 0.8 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 4.8 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                                                           | License                                                 |
@@ -36,6 +58,24 @@ Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
 Speaks a text in a new voice made from a written description, in 10 languages. For when there is no recording to clone.
 
 Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+
+### Sample
+
+[Request](../samples/qwen3_tts.voicedesign-audio-speech/request.json)
+
+> Welcome back. The last train leaves in ten minutes, so take your time, but not too much of it.
+
+Output:
+
+[audio.mp3](../samples/qwen3_tts.voicedesign-audio-speech/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 3.4 GiB   | 1.7 GiB  | 12 s      | 0.9 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 2.6 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 

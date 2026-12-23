@@ -8,6 +8,24 @@ Generates music or sounds of a chosen length, up to several minutes, from an Eng
 
 Model: https://huggingface.co/stabilityai/stable-audio-3-medium
 
+### Sample
+
+[Request](../samples/stable_audio-audio-generate/request.json)
+
+> Deep ambient techno, analog synth pads, slow evolving bassline, 110 BPM
+
+Output:
+
+[audio.mp3](../samples/stable_audio-audio-generate/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 3.7 GiB   | 0.7 GiB  | 8.0 s     | 0.2 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 3.3 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                                            | License                                                                                                                   |

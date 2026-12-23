@@ -8,6 +8,26 @@ Separates a song into drums, bass, vocals and everything else. For remixing, sam
 
 Model: https://github.com/facebookresearch/demucs
 
+### Sample
+
+[Request](../samples/htdemucs-audio-separate/request.json)
+
+Input:
+
+[song.wav](../samples/media/song.wav)
+
+Output:
+
+[bass.mp3](../samples/htdemucs-audio-separate/bass.mp3) [drums.mp3](../samples/htdemucs-audio-separate/drums.mp3) [other.mp3](../samples/htdemucs-audio-separate/other.mp3) [vocals.mp3](../samples/htdemucs-audio-separate/vocals.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.1 GiB   | 0.9 GiB  | 6.0 s     | 0.2 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                     | License                                                             |

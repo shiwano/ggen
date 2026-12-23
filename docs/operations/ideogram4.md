@@ -8,6 +8,26 @@ Generates an image from a structured JSON caption that sets the layout, the colo
 
 Model: https://huggingface.co/ideogram-ai/ideogram-4-fp8
 
+### Sample
+
+[Request](../samples/ideogram4-image-generate/request.json)
+
+> {"high_level_description": "A minimalist jazz festival poster.", "style_description": "Mid-century modern graphic design, flat shapes, screen print texture, palette of mustard, teal, cream and black.", "compositional_deconstruction": {"background": "Cream paper with large overlapping teal and mustard circles.", "elements": [{"description": "A stylized black double bass standing in the center, built from simple geometric shapes."}, {"description": "Large bold black headline text at the top that reads \"NIGHT JAZZ\"."}, {"description": "Small black text at the bottom that reads \"HARBOR HALL, JUNE 21\"."}]}}
+
+Output:
+
+<img src="../samples/ideogram4-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 29.0 GiB  | 2.4 GiB  | 30 s      | 9.8 s     |
+| 24 GiB     | 22.8 GiB  | 11.8 GiB | 38 s      | 12 s      |
+| 16 GiB     | 14.5 GiB  | 23.1 GiB | 79 s      | 56 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 28.0 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+
 ### Components
 
 | Name                   | LoRAs | Default weights                                                                                                                                                                | License                                                                                                           |

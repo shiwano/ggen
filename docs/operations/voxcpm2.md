@@ -8,6 +8,28 @@ Speaks a text in 30 languages, in a voice cloned from a recording, made from a w
 
 Model: https://huggingface.co/openbmb/VoxCPM2
 
+### Sample
+
+[Request](../samples/voxcpm2-audio-speech/request.json)
+
+> Welcome back. The last train leaves in ten minutes, so take your time, but not too much of it.
+
+Input:
+
+[voice.wav](../samples/media/voice.wav)
+
+Output:
+
+[audio.mp3](../samples/voxcpm2-audio-speech/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 4.3 GiB   | 0.9 GiB  | 11 s      | 1.0 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 2.8 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                  | License                                                 |

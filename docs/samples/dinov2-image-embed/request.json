@@ -1,0 +1,11 @@
+{
+  "kind": "dinov2/image.embed",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:856cb8b2002f969ea7bd764ae842e295836e977eff4bc64ede4cc892484eaf06"
+      }
+    ]
+  },
+  "params": {}
+}

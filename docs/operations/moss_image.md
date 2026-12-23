@@ -8,6 +8,24 @@ Generates an image from a text prompt written as natural language, a tag sequenc
 
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
+### Sample
+
+[Request](../samples/moss_image-image-generate/request.json)
+
+> A glass greenhouse in a snowy field at dawn, glowing from inside, tropical plants pressed against fogged panes, a single path of footprints leading to the door.
+
+Output:
+
+<img src="../samples/moss_image-image-generate/image.webp" alt="image.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 11.8 GiB  | 4.5 GiB  | 25 s      | 7.8 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 12.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name             | LoRAs | Default weights                                                                                                                                              | License                                                                             |

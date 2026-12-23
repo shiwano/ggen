@@ -1,0 +1,11 @@
+{
+  "kind": "transnet2/video.shots",
+  "inputs": {
+    "videos": [
+      {
+        "upload": "sha256:ffab9f943b58d884349379f10d889cba049f7af8b8f6fb10f163822849d64f86"
+      }
+    ]
+  },
+  "params": {}
+}

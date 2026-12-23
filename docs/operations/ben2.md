@@ -8,6 +8,26 @@ Cuts the foreground out of an image without a prompt, returning it on a transpar
 
 Model: https://huggingface.co/PramaLLC/BEN2
 
+### Sample
+
+[Request](../samples/ben2-image-matte/request.json)
+
+Input:
+
+<img src="../samples/media/portrait.png" alt="portrait.png" width="320">
+
+Output:
+
+<img src="../samples/ben2-image-matte/image.webp" alt="image.webp" width="320"> <img src="../samples/ben2-image-matte/mask.webp" alt="mask.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 2.4 GiB   | 0.9 GiB  | 7.4 s     | 0.4 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.2 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                | License                                   |

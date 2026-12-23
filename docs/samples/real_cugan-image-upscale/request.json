@@ -1,0 +1,11 @@
+{
+  "kind": "real_cugan/image.upscale",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:1f627d5806fe664ed9bc8989c3b2efc5857f299b7b75644edf45dc3b0767af2a"
+      }
+    ]
+  },
+  "params": {}
+}

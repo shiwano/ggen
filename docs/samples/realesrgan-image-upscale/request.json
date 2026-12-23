@@ -1,0 +1,11 @@
+{
+  "kind": "realesrgan/image.upscale",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:bc9bc95f8a141b03ae85abc00a97a5d89df5c2938d9836b77adbdfbb194f21e4"
+      }
+    ]
+  },
+  "params": {}
+}

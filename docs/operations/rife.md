@@ -8,6 +8,26 @@ Doubles the frame rate of a video by generating the frame between each pair, for
 
 Model: https://huggingface.co/hzwer/RIFE
 
+### Sample
+
+[Request](../samples/rife-video-interpolate/request.json)
+
+Input:
+
+[clip.webm](../samples/media/clip.webm)
+
+Output:
+
+<img src="../samples/rife-video-interpolate/video.webp" alt="video.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 0.7 GiB   | 0.6 GiB  | 7.4 s     | 3.1 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                      | License                                                          |

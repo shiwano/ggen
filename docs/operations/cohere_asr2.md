@@ -8,6 +8,26 @@ Transcribes speech in 14 languages with timestamps, either verbatim or cleaned o
 
 Model: https://huggingface.co/CohereLabs/cohere-transcribe-2.0
 
+### Sample
+
+[Request](../samples/cohere_asr2-audio-transcribe/request.json)
+
+Input:
+
+[voice.wav](../samples/media/voice.wav)
+
+Output:
+
+[transcript.json](../samples/cohere_asr2-audio-transcribe/transcript.json)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 2.9 GiB   | 0.8 GiB  | 9.3 s     | 0.08 s    |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 2.2 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                                          | License                                                 |

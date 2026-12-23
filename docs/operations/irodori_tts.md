@@ -8,6 +8,24 @@ Speaks a Japanese text in a voice cloned from a recording, made from a written d
 
 Model: https://huggingface.co/Aratako/Irodori-TTS-v4-Small
 
+### Sample
+
+[Request](../samples/irodori_tts-audio-speech/request.json)
+
+> おかえりなさい。最後の電車まであと十分です。ゆっくりでいいですよ、でも、ゆっくりしすぎないでくださいね。
+
+Output:
+
+[audio.mp3](../samples/irodori_tts-audio-speech/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 3.6 GiB   | 0.8 GiB  | 8.2 s     | 0.5 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 1.3 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name    | LoRAs | Default weights                                                                                                                                         | License                                   |

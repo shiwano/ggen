@@ -1,0 +1,11 @@
+{
+  "kind": "fibo2/image.generate",
+  "inputs": {
+    "prompt": "A still life photograph of a halved pomegranate, a silver knife and dark grapes on a slate table, a single soft light from the left, deep shadows, 100mm macro lens, eye-level camera, rich reds against near-black background.",
+    "width": 1024,
+    "height": 1024
+  },
+  "params": {
+    "seed": 7
+  }
+}

@@ -8,6 +8,24 @@ Generates a complete song with vocals, up to five minutes, from lyrics and a des
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-Music3
 
+### Sample
+
+[Request](../samples/minimax_music3-audio-generate/request.json)
+
+> A bright indie pop song with clean guitars, steady drums and a clear female vocal.
+
+Output:
+
+[audio.mp3](../samples/minimax_music3-audio-generate/audio.mp3)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 6.9 GiB   | 2.7 GiB  | 27 s      | 16 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 7.9 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
 ### Components
 
 | Name                     | LoRAs | Default weights                                                                                                              | License                                                                                               |
