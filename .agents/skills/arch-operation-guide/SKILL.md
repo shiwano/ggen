@@ -17,6 +17,7 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 | `outputs`                        | what the engine produces, by name and type; `format_choices` derives the `formats` from them                         |
 
 - A default's `file` is its `url` without `https://` and `/resolve/main/`. Every default has `url` and `sha256`.
+- For imaging.cpp, use the GGUF precision recommended for that checkpoint in `engines/imaging.cpp/docs/models/<name>.md`. Check the download link and CLI example for the selected checkpoint.
 - A component key in several operations of a variant has the same default in each.
 - A field without `default` is required unless `required: false`. `params.seed` has `required: false`, no default and `min` 0; `max` is 9007199254740991, or 4294967295 where the engine takes a 32-bit seed. Any other param with `required: false` and no default says in its `description`, in a sentence starting `Omitted`, what omitting it does. `src/ffi/` never supplies a default.
 - A field's `description` says only what the name and constraints do not.
