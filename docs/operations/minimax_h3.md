@@ -4,6 +4,8 @@
 
 ## minimax_h3/video.generate
 
+Generates a video with stereo sound from a text prompt, optionally starting from a first frame and ending on a last one. Characters can speak in 11 languages, including English, Chinese and Japanese.
+
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 
 ### Components
@@ -37,6 +39,8 @@ Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 | `steps`     | `integer` |          | `20`              | 1–10000                      |             |
 
 ## minimax_h3:ref2va/video.generate
+
+Generates a video with stereo sound from a text prompt and reference images, videos and audio, to carry over a character, a style, a motion or a voice.
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 

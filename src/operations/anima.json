@@ -2,6 +2,7 @@
   "family": "anima",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/circlestone-labs/Anima",
+  "description": "Generates anime-style images and other illustrations from a text prompt. Not suited to photorealistic images.",
   "components": {
     "diffusionModel": {
       "loras": true,

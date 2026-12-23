@@ -2,6 +2,7 @@
   "family": "birefnet",
   "operation": "image.matte",
   "homepage": "https://huggingface.co/ZhengPeng7/BiRefNet",
+  "description": "Cuts the foreground out of an image without a prompt, returning it on a transparent background with its mask. Suited to objects with sharp outlines and fine structures.",
   "components": {
     "model": {
       "default": {

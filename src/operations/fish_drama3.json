@@ -2,6 +2,7 @@
   "family": "fish_drama3",
   "operation": "audio.speech",
   "homepage": "https://huggingface.co/fishaudio/drama-3",
+  "description": "Speaks a text in up to 16 voices cloned from references, and can continue earlier takes. Suited to dialogue between characters and long narration; tags such as `[laughs]` set the delivery.",
   "components": {
     "model": {
       "packageFile": "drama-3-backbone-8bit-experts-Q2_K.gguf",

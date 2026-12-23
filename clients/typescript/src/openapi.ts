@@ -2463,6 +2463,8 @@ export interface components {
             components: {
                 [key: string]: Record<string, unknown>;
             };
+            /** @description What the operation does and what it suits. */
+            description: string;
             family: string;
             /** @description Page of the model the default weights come from. */
             homepage: string;

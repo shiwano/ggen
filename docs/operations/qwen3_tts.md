@@ -4,6 +4,8 @@
 
 ## qwen3_tts/audio.speech
 
+Speaks a text in the voice of a reference recording, in 10 languages.
+
 Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
 
 ### Components
@@ -30,6 +32,8 @@ Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
 | `seed`      | `integer` |          |          | 0–4294967295                                                                             |                                                                                       |
 
 ## qwen3_tts:voicedesign/audio.speech
+
+Speaks a text in a new voice made from a written description, in 10 languages. For when there is no recording to clone.
 
 Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
 

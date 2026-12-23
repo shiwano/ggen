@@ -4,6 +4,8 @@
 
 ## anyline/image.lineart
 
+Extracts the line art of a photo or an illustration. For line-guided image generation, such as with a ControlNet, or as a base for coloring.
+
 Model: https://huggingface.co/TheMistoAI/MistoLine
 
 ### Components

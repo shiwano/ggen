@@ -2,6 +2,7 @@
   "family": "sam2_1",
   "operation": "video.segment",
   "homepage": "https://huggingface.co/facebook/sam2.1-hiera-tiny",
+  "description": "Follows the one subject that points or a box select in the first frame through a video, returning its mask in every frame.",
   "components": {
     "model": {
       "default": {

@@ -2,6 +2,7 @@
   "family": "zonos3",
   "operation": "audio.speech",
   "homepage": "https://huggingface.co/Zyphra/ZONOS3-Mini",
+  "description": "Speaks a text in 9 languages, optionally in the voice of a reference recording. A compact model for fast speech on modest hardware.",
   "components": {
     "model": {
       "packageFile": "backbone-ptq.gguf",

@@ -4,6 +4,8 @@
 
 ## beat_this/audio.beats
 
+Finds the beats and downbeats of a piece of music. For syncing video cuts or visuals to music and for estimating tempo.
+
 Model: https://github.com/CPJKU/beat_this
 
 ### Components

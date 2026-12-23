@@ -2,6 +2,7 @@
   "family": "moss_image",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT",
+  "description": "Generates an image from a text prompt written as natural language, a tag sequence or a JSON layout that places text and objects.",
   "components": {
     "diffusionModel": {
       "loras": true,

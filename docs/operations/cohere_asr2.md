@@ -4,6 +4,8 @@
 
 ## cohere_asr2/audio.transcribe
 
+Transcribes speech in 14 languages with timestamps, either verbatim or cleaned of fillers and repetitions.
+
 Model: https://huggingface.co/CohereLabs/cohere-transcribe-2.0
 
 ### Components

@@ -73,6 +73,7 @@ pub fn named_kind(command: &Command, args: &[String]) -> Option<&'static str> {
 
 pub fn with_kind_args(mut command: Command, kind: &str) -> Command {
     let operation = operation(kind);
+    command = command.about(operation["description"].as_str().unwrap());
     for group in GROUPS {
         for (key, definition) in fields(operation, group) {
             command = command.arg(arg(group, key, definition));

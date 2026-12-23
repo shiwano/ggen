@@ -4,6 +4,8 @@
 
 ## stable_audio/audio.generate
 
+Generates music or sounds of a chosen length, up to several minutes, from an English text prompt.
+
 Model: https://huggingface.co/stabilityai/stable-audio-3-medium
 
 ### Components

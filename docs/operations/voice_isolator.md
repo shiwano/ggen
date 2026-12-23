@@ -4,6 +4,8 @@
 
 ## voice_isolator/audio.enhance
 
+Isolates the main speaker of a recording from background noise and music, keeping the voice and its natural reverb. It does not rebuild lost frequencies; `sidon` does.
+
 Model: https://huggingface.co/inworld/voice-isolator
 
 ### Components

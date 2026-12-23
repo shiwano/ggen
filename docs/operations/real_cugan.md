@@ -4,6 +4,8 @@
 
 ## real_cugan/image.upscale
 
+Upscales an anime image 2× or 4×, by the weights, keeping its texture and background blur. The default weights change the image conservatively.
+
 Model: https://github.com/bilibili/ailab/tree/main/Real-CUGAN
 
 ### Components

@@ -4,6 +4,8 @@
 
 ## video_depth_anything/video.geometry
 
+Estimates the relative depth of every frame of a video, consistent over time. For depth-based effects and depth-guided video generation.
+
 Model: https://huggingface.co/depth-anything/Video-Depth-Anything-Small
 
 ### Components

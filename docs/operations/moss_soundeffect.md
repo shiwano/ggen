@@ -4,6 +4,8 @@
 
 ## moss_soundeffect/audio.generate
 
+Generates sound effects and ambience, such as nature, city, animal and human action sounds, from an English or Chinese text prompt.
+
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0
 
 ### Components

@@ -2,6 +2,7 @@
   "family": "kandinsky_imagesr",
   "operation": "image.upscale",
   "homepage": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0",
+  "description": "Upscales an image 2× or 4× with a diffusion model that generates new detail. For enlarging small or soft images.",
   "components": {
     "diffusionModel": {
       "default": {

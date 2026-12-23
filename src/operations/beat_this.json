@@ -2,6 +2,7 @@
   "family": "beat_this",
   "operation": "audio.beats",
   "homepage": "https://github.com/CPJKU/beat_this",
+  "description": "Finds the beats and downbeats of a piece of music. For syncing video cuts or visuals to music and for estimating tempo.",
   "components": {
     "model": {
       "packageFile": "beat_this-final0.gguf",

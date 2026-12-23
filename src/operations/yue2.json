@@ -2,6 +2,7 @@
   "family": "yue2",
   "operation": "audio.generate",
   "homepage": "https://huggingface.co/m-a-p/YuE2-3B",
+  "description": "Generates a complete song with vocals and accompaniment from lyrics and a style prompt. It writes a score of the melody and chords first, then performs it.",
   "components": {
     "vae": {
       "packageFile": "yue2-vae-f16.gguf",

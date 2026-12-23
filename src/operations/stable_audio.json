@@ -2,6 +2,7 @@
   "family": "stable_audio",
   "operation": "audio.generate",
   "homepage": "https://huggingface.co/stabilityai/stable-audio-3-medium",
+  "description": "Generates music or sounds of a chosen length, up to several minutes, from an English text prompt.",
   "components": {
     "model": {
       "packageFile": "stable-audio-3-medium-q8_0.gguf",

@@ -2,6 +2,7 @@
   "family": "rf_detr",
   "operation": "image.detect",
   "homepage": "https://huggingface.co/Roboflow/rf-detr-nano",
+  "description": "Detects common objects such as people, vehicles, animals and furniture in an image, returning a box, a label and a score for each. For other objects, `sam3` takes a text phrase.",
   "components": {
     "model": {
       "default": {

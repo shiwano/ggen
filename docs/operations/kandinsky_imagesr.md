@@ -4,6 +4,8 @@
 
 ## kandinsky_imagesr/image.upscale
 
+Upscales an image 2× or 4× with a diffusion model that generates new detail. For enlarging small or soft images.
+
 Model: https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0
 
 ### Components

@@ -2,6 +2,7 @@
   "family": "ltx2",
   "operation": "video.generate",
   "homepage": "https://huggingface.co/Lightricks/LTX-2.5",
+  "description": "Generates a video with synchronized sound from a text prompt, optionally starting from a first frame and ending on a last one. One video can hold several shots of the same characters and setting.",
   "components": {
     "diffusionModel": {
       "loras": true,

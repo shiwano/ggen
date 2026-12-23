@@ -4,6 +4,8 @@
 
 ## minimax_music3/audio.generate
 
+Generates a complete song with vocals, up to five minutes, from lyrics and a description of the music. Section tags such as `[Verse]` and `[Chorus]` in the lyrics shape its structure.
+
 Model: https://huggingface.co/MiniMaxAI/MiniMax-Music3
 
 ### Components

@@ -4,6 +4,8 @@
 
 ## irodori_tts/audio.speech
 
+Speaks a Japanese text in a voice cloned from a recording, made from a written description, or both. Emojis in the text control emotion and sounds such as laughter.
+
 Model: https://huggingface.co/Aratako/Irodori-TTS-v4-Small
 
 ### Components

@@ -2,6 +2,7 @@
   "family": "lama",
   "operation": "image.inpaint",
   "homepage": "https://github.com/advimman/lama",
+  "description": "Fills the masked area of an image to match its surroundings, without a prompt. For removing objects, text or blemishes.",
   "components": {
     "model": {
       "default": {

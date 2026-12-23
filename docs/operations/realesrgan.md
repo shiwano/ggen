@@ -4,6 +4,8 @@
 
 ## realesrgan/image.upscale
 
+Upscales a photo or another general image 4× while cleaning up noise and compression artifacts, with a small, fast model.
+
 Model: https://github.com/xinntao/Real-ESRGAN
 
 ### Components
@@ -19,6 +21,8 @@ Model: https://github.com/xinntao/Real-ESRGAN
 | `images` | `image[]` | yes      |         | 1 items     | Upscaled 4×. |
 
 ## realesrgan:animevideov3/image.upscale
+
+Upscales an anime image or a frame of an anime video 4×, with a small, fast model.
 
 Model: https://github.com/xinntao/Real-ESRGAN/blob/master/docs/anime_video_model.md
 

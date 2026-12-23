@@ -4,6 +4,8 @@
 
 ## minimax_h3_image/image.edit
 
+Edits an image, or combines up to 9 reference images, following a text instruction. Outputs of about 16 megapixels are generated directly, in 6 steps.
+
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image
 
 ### Components

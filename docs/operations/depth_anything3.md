@@ -4,6 +4,8 @@
 
 ## depth_anything3/image.geometry
 
+Estimates relative depth with a confidence map, a 3D point map and the camera intrinsics from one image. The scale is unknown; `moge3` and `moge2` give meters.
+
 Model: https://huggingface.co/depth-anything/DA3-BASE
 
 ### Components

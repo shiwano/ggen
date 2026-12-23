@@ -2,6 +2,7 @@
   "family": "rife",
   "operation": "video.interpolate",
   "homepage": "https://huggingface.co/hzwer/RIFE",
+  "description": "Doubles the frame rate of a video by generating the frame between each pair, for smoother motion.",
   "components": {
     "model": {
       "default": {

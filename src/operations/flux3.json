@@ -2,6 +2,7 @@
   "family": "flux3",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/black-forest-labs/flux-3-image-klein",
+  "description": "Generates an image from a text prompt, which can place elements with bounding boxes. Suited to detailed prompts that describe the full scene; short ones give generic images.",
   "components": {
     "diffusionModel": {
       "loras": true,

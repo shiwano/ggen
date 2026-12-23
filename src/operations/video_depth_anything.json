@@ -2,6 +2,7 @@
   "family": "video_depth_anything",
   "operation": "video.geometry",
   "homepage": "https://huggingface.co/depth-anything/Video-Depth-Anything-Small",
+  "description": "Estimates the relative depth of every frame of a video, consistent over time. For depth-based effects and depth-guided video generation.",
   "components": {
     "model": {
       "default": {

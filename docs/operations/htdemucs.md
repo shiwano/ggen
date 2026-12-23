@@ -4,6 +4,8 @@
 
 ## htdemucs/audio.separate
 
+Separates a song into drums, bass, vocals and everything else. For remixing, sampling and practice tracks.
+
 Model: https://github.com/facebookresearch/demucs
 
 ### Components

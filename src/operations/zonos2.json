@@ -2,6 +2,7 @@
   "family": "zonos2",
   "operation": "audio.speech",
   "homepage": "https://huggingface.co/Zyphra/ZONOS2",
+  "description": "Speaks a text in the voice of a reference recording. Best in English, Chinese and Japanese, with support for many other languages.",
   "components": {
     "model": {
       "packageFile": "zonos2-q8_0.gguf",

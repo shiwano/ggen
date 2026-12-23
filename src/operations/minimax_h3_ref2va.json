@@ -3,6 +3,7 @@
   "variant": "ref2va",
   "operation": "video.generate",
   "homepage": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
+  "description": "Generates a video with stereo sound from a text prompt and reference images, videos and audio, to carry over a character, a style, a motion or a voice.",
   "components": {
     "diffusionModel": {
       "loras": true,

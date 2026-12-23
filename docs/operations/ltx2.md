@@ -4,6 +4,8 @@
 
 ## ltx2/video.generate
 
+Generates a video with synchronized sound from a text prompt, optionally starting from a first frame and ending on a last one. One video can hold several shots of the same characters and setting.
+
 Model: https://huggingface.co/Lightricks/LTX-2.5
 
 ### Components

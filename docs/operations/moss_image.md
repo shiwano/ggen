@@ -4,6 +4,8 @@
 
 ## moss_image/image.generate
 
+Generates an image from a text prompt written as natural language, a tag sequence or a JSON layout that places text and objects.
+
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
 ### Components

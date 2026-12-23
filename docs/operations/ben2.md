@@ -4,6 +4,8 @@
 
 ## ben2/image.matte
 
+Cuts the foreground out of an image without a prompt, returning it on a transparent background with its mask. Refines uncertain areas such as hair and edges.
+
 Model: https://huggingface.co/PramaLLC/BEN2
 
 ### Components

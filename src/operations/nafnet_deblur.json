@@ -3,6 +3,7 @@
   "variant": "deblur",
   "operation": "image.enhance",
   "homepage": "https://github.com/megvii-research/NAFNet",
+  "description": "Removes motion blur from a photo, keeping its size. For shots blurred by a moving camera or subject.",
   "components": {
     "model": {
       "default": {

@@ -2,6 +2,7 @@
   "family": "realesrgan",
   "operation": "image.upscale",
   "homepage": "https://github.com/xinntao/Real-ESRGAN",
+  "description": "Upscales a photo or another general image 4× while cleaning up noise and compression artifacts, with a small, fast model.",
   "components": {
     "model": {
       "default": {

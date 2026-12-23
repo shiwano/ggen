@@ -4,6 +4,8 @@
 
 ## sam3_1/image.segment
 
+Finds every object in an image that matches a short text phrase, returning a box and a mask for each. For selecting objects by name; its weights also serve `sam3_1/video.segment`.
+
 Model: https://huggingface.co/facebook/sam3.1
 
 ### Components
@@ -26,6 +28,8 @@ Model: https://huggingface.co/facebook/sam3.1
 | `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned, up to 200, with their masks in the same order. |
 
 ## sam3_1/video.segment
+
+Finds every object in a video that matches a short text phrase and follows each one, returning its mask and box in every frame.
 
 Model: https://huggingface.co/facebook/sam3.1
 

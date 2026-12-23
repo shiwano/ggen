@@ -2,6 +2,7 @@
   "family": "rf_detr",
   "operation": "video.track",
   "homepage": "https://huggingface.co/Roboflow/rf-detr-nano",
+  "description": "Detects common objects such as people, vehicles, animals and furniture in a video and follows each one across frames, returning boxes with a stable `id`.",
   "components": {
     "model": {
       "default": {

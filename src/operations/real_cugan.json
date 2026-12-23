@@ -2,6 +2,7 @@
   "family": "real_cugan",
   "operation": "image.upscale",
   "homepage": "https://github.com/bilibili/ailab/tree/main/Real-CUGAN",
+  "description": "Upscales an anime image 2× or 4×, by the weights, keeping its texture and background blur. The default weights change the image conservatively.",
   "components": {
     "model": {
       "default": {

@@ -2,6 +2,7 @@
   "family": "sam3",
   "operation": "image.segment",
   "homepage": "https://huggingface.co/facebook/sam3",
+  "description": "Finds every object in an image that matches a short text phrase, returning a box and a mask for each. For selecting objects by name instead of by points or a box.",
   "components": {
     "model": {
       "default": {

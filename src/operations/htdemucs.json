@@ -2,6 +2,7 @@
   "family": "htdemucs",
   "operation": "audio.separate",
   "homepage": "https://github.com/facebookresearch/demucs",
+  "description": "Separates a song into drums, bass, vocals and everything else. For remixing, sampling and practice tracks.",
   "components": {
     "model": {
       "packageFile": "htdemucs-q8_0.gguf",

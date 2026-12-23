@@ -4,6 +4,8 @@
 
 ## moge3/image.geometry
 
+Estimates depth in meters, surface normals, a 3D point map and the camera intrinsics from one image. Recovers finer geometric detail than `moge2`.
+
 Model: https://huggingface.co/microsoft/moge-3-vitl
 
 ### Components

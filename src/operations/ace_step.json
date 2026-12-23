@@ -2,6 +2,7 @@
   "family": "ace_step",
   "operation": "audio.generate",
   "homepage": "https://huggingface.co/ACE-Music/acestep-v15-xl-turbo",
+  "description": "Generates music from a description of its style, with vocals when lyrics are given. Tempo, key and time signature can be set; the default weights need 8 steps.",
   "components": {
     "model": {
       "packageFile": "xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf",

@@ -2,6 +2,7 @@
   "family": "qwen_image2_1",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/Qwen/Qwen-Image-2.1",
+  "description": "Generates an image from a text prompt, with a transparent background on request, for stickers, logos and layered artwork.",
   "components": {
     "diffusionModel": {
       "loras": true,

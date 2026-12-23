@@ -4,6 +4,8 @@
 
 ## sidon/audio.enhance
 
+Restores a degraded recording of one speaker by resynthesizing it as clean speech, without noise or reverberation and with the missing high frequencies. For cleaning old or low-quality recordings.
+
 Model: https://huggingface.co/sarulab-speech/sidon-v0.1
 
 ### Components

@@ -4,6 +4,8 @@
 
 ## sam/image.segment
 
+Segments the one subject of an image that points or a box select, returning its mask. The original Segment Anything Model.
+
 Model: https://huggingface.co/facebook/sam-vit-base
 
 ### Components

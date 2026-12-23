@@ -4,6 +4,8 @@
 
 ## relay_vsr/video.upscale
 
+Upscales a video, 2× with the default weights, while suppressing flicker between frames. Suited to finishing videos from generative models.
+
 Model: https://huggingface.co/lightx2v/RelayVSR_X2
 
 ### Components

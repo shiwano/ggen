@@ -4,6 +4,8 @@
 
 ## yue2/audio.generate
 
+Generates a complete song with vocals and accompaniment from lyrics and a style prompt. It writes a score of the melody and chords first, then performs it.
+
 Model: https://huggingface.co/m-a-p/YuE2-3B
 
 ### Components

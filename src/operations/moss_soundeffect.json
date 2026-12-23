@@ -2,6 +2,7 @@
   "family": "moss_soundeffect",
   "operation": "audio.generate",
   "homepage": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0",
+  "description": "Generates sound effects and ambience, such as nature, city, animal and human action sounds, from an English or Chinese text prompt.",
   "components": {
     "model": {
       "packageFile": "moss-soundeffect-v2-q8_0.gguf",

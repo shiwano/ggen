@@ -4,6 +4,8 @@
 
 ## voxcpm2/audio.speech
 
+Speaks a text in 30 languages, in a voice cloned from a recording, made from a written description, or both: the description then sets the emotion and pace of the cloned voice.
+
 Model: https://huggingface.co/openbmb/VoxCPM2
 
 ### Components

@@ -3,6 +3,7 @@
   "variant": "matting",
   "operation": "image.matte",
   "homepage": "https://huggingface.co/ZhengPeng7/BiRefNet-matting",
+  "description": "Cuts the foreground out of an image without a prompt, returning it on a transparent background with its mask. Trained for matting, for soft or translucent edges such as hair.",
   "components": {
     "model": {
       "default": {

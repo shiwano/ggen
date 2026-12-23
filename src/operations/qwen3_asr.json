@@ -2,6 +2,7 @@
   "family": "qwen3_asr",
   "operation": "audio.transcribe",
   "homepage": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B",
+  "description": "Transcribes speech in 30 languages, with timestamps in 11 of them.",
   "components": {
     "model": {
       "packageFile": "qwen3-asr-1.7b-q8_0.gguf",

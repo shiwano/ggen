@@ -2,6 +2,7 @@
   "family": "qwen3_tts",
   "operation": "audio.speech",
   "homepage": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+  "description": "Speaks a text in the voice of a reference recording, in 10 languages.",
   "components": {
     "model": {
       "packageFile": "qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",

@@ -2,6 +2,7 @@
   "family": "voxcpm2",
   "operation": "audio.speech",
   "homepage": "https://huggingface.co/openbmb/VoxCPM2",
+  "description": "Speaks a text in 30 languages, in a voice cloned from a recording, made from a written description, or both: the description then sets the emotion and pace of the cloned voice.",
   "components": {
     "model": {
       "packageFile": "voxcpm2-q8_0.gguf",

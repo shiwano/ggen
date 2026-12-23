@@ -4,6 +4,8 @@
 
 ## ace_step/audio.generate
 
+Generates music from a description of its style, with vocals when lyrics are given. Tempo, key and time signature can be set; the default weights need 8 steps.
+
 Model: https://huggingface.co/ACE-Music/acestep-v15-xl-turbo
 
 ### Components

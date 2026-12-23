@@ -2,6 +2,7 @@
   "family": "ben2",
   "operation": "image.matte",
   "homepage": "https://huggingface.co/PramaLLC/BEN2",
+  "description": "Cuts the foreground out of an image without a prompt, returning it on a transparent background with its mask. Refines uncertain areas such as hair and edges.",
   "components": {
     "model": {
       "default": {

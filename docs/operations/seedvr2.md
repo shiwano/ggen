@@ -4,6 +4,8 @@
 
 ## seedvr2/video.upscale
 
+Upscales and restores a video to a chosen resolution, generating detail that compression, blur or noise removed. Lightly degraded videos can come out oversharpened.
+
 Model: https://huggingface.co/ByteDance-Seed/SeedVR2-3B
 
 ### Components

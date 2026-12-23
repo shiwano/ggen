@@ -2,6 +2,7 @@
   "family": "sam3_1",
   "operation": "video.segment",
   "homepage": "https://huggingface.co/facebook/sam3.1",
+  "description": "Finds every object in a video that matches a short text phrase and follows each one, returning its mask and box in every frame.",
   "components": {
     "model": {
       "default": {

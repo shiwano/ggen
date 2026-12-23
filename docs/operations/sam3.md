@@ -4,6 +4,8 @@
 
 ## sam3/image.segment
 
+Finds every object in an image that matches a short text phrase, returning a box and a mask for each. For selecting objects by name instead of by points or a box.
+
 Model: https://huggingface.co/facebook/sam3
 
 ### Components

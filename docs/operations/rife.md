@@ -4,6 +4,8 @@
 
 ## rife/video.interpolate
 
+Doubles the frame rate of a video by generating the frame between each pair, for smoother motion.
+
 Model: https://huggingface.co/hzwer/RIFE
 
 ### Components

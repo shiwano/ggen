@@ -4,6 +4,8 @@
 
 ## sam2_1/image.segment
 
+Segments the one subject of an image that points or a box select, returning its mask. A newer generation of `sam`.
+
 Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 
 ### Components
@@ -26,6 +28,8 @@ Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 | `points` | `point[]` |          |         | 1–256 items | Pixels in the image. Omitted, `box` alone selects the subject.                           |
 
 ## sam2_1/video.segment
+
+Follows the one subject that points or a box select in the first frame through a video, returning its mask in every frame.
 
 Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 

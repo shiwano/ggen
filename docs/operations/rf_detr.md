@@ -4,6 +4,8 @@
 
 ## rf_detr/image.detect
 
+Detects common objects such as people, vehicles, animals and furniture in an image, returning a box, a label and a score for each. For other objects, `sam3` takes a text phrase.
+
 Model: https://huggingface.co/Roboflow/rf-detr-nano
 
 ### Components
@@ -25,6 +27,8 @@ Model: https://huggingface.co/Roboflow/rf-detr-nano
 | `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned. |
 
 ## rf_detr/video.track
+
+Detects common objects such as people, vehicles, animals and furniture in a video and follows each one across frames, returning boxes with a stable `id`.
 
 Model: https://huggingface.co/Roboflow/rf-detr-nano
 

@@ -4,6 +4,8 @@
 
 ## qwen3_asr/audio.transcribe
 
+Transcribes speech in 30 languages, with timestamps in 11 of them.
+
 Model: https://huggingface.co/Qwen/Qwen3-ASR-1.7B
 
 ### Components

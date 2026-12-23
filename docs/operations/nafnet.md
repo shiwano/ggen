@@ -4,6 +4,8 @@
 
 ## nafnet/image.enhance
 
+Removes camera noise from a photo, keeping its size. For shots in low light or at high ISO.
+
 Model: https://github.com/megvii-research/NAFNet
 
 ### Components
@@ -19,6 +21,8 @@ Model: https://github.com/megvii-research/NAFNet
 | `images` | `image[]` | yes      |         | 1 items     | Camera noise is removed. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels. |
 
 ## nafnet:deblur/image.enhance
+
+Removes motion blur from a photo, keeping its size. For shots blurred by a moving camera or subject.
 
 Model: https://github.com/megvii-research/NAFNet
 

@@ -2,6 +2,7 @@
   "family": "nafnet",
   "operation": "image.enhance",
   "homepage": "https://github.com/megvii-research/NAFNet",
+  "description": "Removes camera noise from a photo, keeping its size. For shots in low light or at high ISO.",
   "components": {
     "model": {
       "default": {

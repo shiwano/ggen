@@ -2,6 +2,7 @@
   "family": "transnet2",
   "operation": "video.shots",
   "homepage": "https://github.com/soCzech/TransNetV2",
+  "description": "Finds the cuts and gradual transitions in a video and returns its shots. For splitting a video into shots, or for the `cuts` of `rife/video.interpolate` and `rf_detr/video.track`.",
   "components": {
     "model": {
       "default": {

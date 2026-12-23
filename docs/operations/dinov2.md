@@ -4,6 +4,8 @@
 
 ## dinov2/image.embed
 
+Turns an image into a vector of its visual features. For finding visually similar images, clustering or training a classifier; for comparing images with text, use `siglip2`.
+
 Model: https://huggingface.co/facebook/dinov2-small
 
 ### Components

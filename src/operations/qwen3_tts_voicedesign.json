@@ -3,6 +3,7 @@
   "variant": "voicedesign",
   "operation": "audio.speech",
   "homepage": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+  "description": "Speaks a text in a new voice made from a written description, in 10 languages. For when there is no recording to clone.",
   "components": {
     "model": {
       "packageFile": "qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",

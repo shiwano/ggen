@@ -11,6 +11,7 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `family`, `variant`, `operation` | the kind `<family>[:<variant>]/<operation>`                                                                          |
 | `homepage`                       | the page of the model the default weights come from                                                                  |
+| `description`                    | what the operation does, and what tells it from the others of its `operation`                                        |
 | `components.<key>`               | `default` (`file`, `url`, `sha256`), `license` (`name`, `url`), `loras`, `packageFile`, `required`                   |
 | `inputs`, `params`               | `type`, `required`, `default`, `min`, `max`, `multipleOf`, `minItems`, `maxItems`, `enum`, `nonBlank`, `description` |
 | `outputs`                        | what the engine produces, by name and type; `format_choices` derives the `formats` from them                         |
@@ -18,7 +19,8 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 - A default's `file` is its `url` without `https://` and `/resolve/main/`. Every default has `url` and `sha256`.
 - A component key in several operations of a variant has the same default in each.
 - A field without `default` is required unless `required: false`. `params.seed` has `required: false`, no default and `min` 0; `max` is 9007199254740991, or 4294967295 where the engine takes a 32-bit seed. Any other param with `required: false` and no default says in its `description`, in a sentence starting `Omitted`, what omitting it does. `src/ffi/` never supplies a default.
-- `description` says only what the name and constraints do not.
+- A field's `description` says only what the name and constraints do not.
+- The operation's `description` is one to three English sentences, checked against the model's page and ggen's inputs and outputs. It makes no claim of quality or rank.
 - A field reuses an existing name where it means the same: `prompt`, `negativePrompt`, `width`, `height`, `images`, `audios`, `referenceText`, `seed`, `steps`, `cfgScale`, `sampler`, `scheduler`, `length`, `fps`, `duration`, `maxTokens`. `src/ffi/` reads these names; a new one needs mapping there.
 
 ## Families and variants

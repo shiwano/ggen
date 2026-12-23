@@ -4,6 +4,8 @@
 
 ## z_image/image.generate
 
+Generates an image from a text prompt in 8 steps. Suited to photorealistic images and to rendering English and Chinese text.
+
 Model: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
 
 ### Components

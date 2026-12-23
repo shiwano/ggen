@@ -4,6 +4,8 @@
 
 ## fish_drama3/audio.speech
 
+Speaks a text in up to 16 voices cloned from references, and can continue earlier takes. Suited to dialogue between characters and long narration; tags such as `[laughs]` set the delivery.
+
 Model: https://huggingface.co/fishaudio/drama-3
 
 ### Components

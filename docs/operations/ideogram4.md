@@ -4,6 +4,8 @@
 
 ## ideogram4/image.generate
 
+Generates an image from a structured JSON caption that sets the layout, the color palette and the text in the image. Suited to posters, logos and other graphic design.
+
 Model: https://huggingface.co/ideogram-ai/ideogram-4-fp8
 
 ### Components

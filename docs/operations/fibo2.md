@@ -4,6 +4,8 @@
 
 ## fibo2/image.generate
 
+Generates an image from a text prompt. Trained only on licensed data, with long structured captions, for control over details such as lighting, composition and camera.
+
 Model: https://huggingface.co/briaai/Fibo-2.0-dev
 
 ### Components
@@ -34,6 +36,8 @@ Model: https://huggingface.co/briaai/Fibo-2.0-dev
 | `steps`     | `integer` |          | `50`       | 1–10000            |             |
 
 ## fibo2/image.edit
+
+Edits an image, or combines up to 3 reference images, following a text instruction, and keeps what the instruction does not mention. Trained only on licensed data.
 
 Model: https://huggingface.co/briaai/Fibo-2.0-dev
 

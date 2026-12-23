@@ -4,6 +4,8 @@
 
 ## siglip2/image.embed
 
+Turns an image into a vector comparable with those of `siglip2/text.embed`. For searching images by text, zero-shot classification and finding images of similar content.
+
 Model: https://huggingface.co/google/siglip2-base-patch16-256
 
 ### Components
@@ -19,6 +21,8 @@ Model: https://huggingface.co/google/siglip2-base-patch16-256
 | `images` | `image[]` | yes      |         | 1 items     |             |
 
 ## siglip2/text.embed
+
+Turns a text into a vector comparable with those of `siglip2/image.embed`. For searching images by text and zero-shot classification.
 
 Model: https://huggingface.co/google/siglip2-base-patch16-256
 

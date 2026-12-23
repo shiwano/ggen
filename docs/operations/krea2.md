@@ -4,6 +4,8 @@
 
 ## krea2/image.generate
 
+Generates an image from a text prompt, with a focus on creative and stylistic range. The default weights are distilled to 8 steps.
+
 Model: https://huggingface.co/krea/Krea-2-Turbo
 
 ### Components

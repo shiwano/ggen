@@ -2,6 +2,7 @@
   "family": "flux3",
   "operation": "image.edit",
   "homepage": "https://huggingface.co/black-forest-labs/flux-3-image-klein",
+  "description": "Edits an image, or combines up to 10 reference images, following a text instruction, which can place elements with bounding boxes. Suited to detailed prompts that describe the full scene.",
   "components": {
     "diffusionModel": {
       "loras": true,

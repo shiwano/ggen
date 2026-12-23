@@ -2,6 +2,7 @@
   "family": "siglip2",
   "operation": "image.embed",
   "homepage": "https://huggingface.co/google/siglip2-base-patch16-256",
+  "description": "Turns an image into a vector comparable with those of `siglip2/text.embed`. For searching images by text, zero-shot classification and finding images of similar content.",
   "components": {
     "model": {
       "default": {

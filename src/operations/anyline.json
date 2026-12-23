@@ -2,6 +2,7 @@
   "family": "anyline",
   "operation": "image.lineart",
   "homepage": "https://huggingface.co/TheMistoAI/MistoLine",
+  "description": "Extracts the line art of a photo or an illustration. For line-guided image generation, such as with a ControlNet, or as a base for coloring.",
   "components": {
     "model": {
       "default": {

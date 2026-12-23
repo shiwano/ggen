@@ -4,6 +4,8 @@
 
 ## anima/image.generate
 
+Generates anime-style images and other illustrations from a text prompt. Not suited to photorealistic images.
+
 Model: https://huggingface.co/circlestone-labs/Anima
 
 ### Components

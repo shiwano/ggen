@@ -4,6 +4,8 @@
 
 ## flux3/image.generate
 
+Generates an image from a text prompt, which can place elements with bounding boxes. Suited to detailed prompts that describe the full scene; short ones give generic images.
+
 Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 
 ### Components
@@ -33,6 +35,8 @@ Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 | `steps`     | `integer` |          | `16`       | 1–10000            |             |
 
 ## flux3/image.edit
+
+Edits an image, or combines up to 10 reference images, following a text instruction, which can place elements with bounding boxes. Suited to detailed prompts that describe the full scene.
 
 Model: https://huggingface.co/black-forest-labs/flux-3-image-klein
 

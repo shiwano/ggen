@@ -2,6 +2,7 @@
   "family": "fibo2",
   "operation": "image.edit",
   "homepage": "https://huggingface.co/briaai/Fibo-2.0-dev",
+  "description": "Edits an image, or combines up to 3 reference images, following a text instruction, and keeps what the instruction does not mention. Trained only on licensed data.",
   "components": {
     "diffusionModel": {
       "loras": true,

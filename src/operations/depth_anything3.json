@@ -2,6 +2,7 @@
   "family": "depth_anything3",
   "operation": "image.geometry",
   "homepage": "https://huggingface.co/depth-anything/DA3-BASE",
+  "description": "Estimates relative depth with a confidence map, a 3D point map and the camera intrinsics from one image. The scale is unknown; `moge3` and `moge2` give meters.",
   "components": {
     "model": {
       "default": {

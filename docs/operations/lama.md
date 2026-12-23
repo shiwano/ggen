@@ -4,6 +4,8 @@
 
 ## lama/image.inpaint
 
+Fills the masked area of an image to match its surroundings, without a prompt. For removing objects, text or blemishes.
+
 Model: https://github.com/advimman/lama
 
 ### Components

@@ -2,6 +2,7 @@
   "family": "z_image",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+  "description": "Generates an image from a text prompt in 8 steps. Suited to photorealistic images and to rendering English and Chinese text.",
   "components": {
     "diffusionModel": {
       "loras": true,

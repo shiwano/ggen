@@ -2,6 +2,7 @@
   "family": "cohere_asr2",
   "operation": "audio.transcribe",
   "homepage": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0",
+  "description": "Transcribes speech in 14 languages with timestamps, either verbatim or cleaned of fillers and repetitions.",
   "components": {
     "model": {
       "packageFile": "cohere-transcribe-2.0-q8_0.gguf",

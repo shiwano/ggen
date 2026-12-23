@@ -4,6 +4,8 @@
 
 ## moss_transcribe_diarize/audio.transcribe
 
+Transcribes a recording of several speakers in 50+ languages, telling who spoke when. Suited to meetings, interviews and podcasts of up to 90 minutes.
+
 Model: https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize
 
 ### Components

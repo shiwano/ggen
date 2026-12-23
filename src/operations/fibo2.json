@@ -2,6 +2,7 @@
   "family": "fibo2",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/briaai/Fibo-2.0-dev",
+  "description": "Generates an image from a text prompt. Trained only on licensed data, with long structured captions, for control over details such as lighting, composition and camera.",
   "components": {
     "diffusionModel": {
       "loras": true,

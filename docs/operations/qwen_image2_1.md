@@ -4,6 +4,8 @@
 
 ## qwen_image2_1/image.generate
 
+Generates an image from a text prompt, with a transparent background on request, for stickers, logos and layered artwork.
+
 Model: https://huggingface.co/Qwen/Qwen-Image-2.1
 
 ### Components
@@ -35,6 +37,8 @@ Model: https://huggingface.co/Qwen/Qwen-Image-2.1
 | `steps`     | `integer` |          | `40`       | 1–10000            |                                                     |
 
 ## qwen_image2_1/image.edit
+
+Edits an image, or combines up to 3 reference images, following a text instruction. It can edit transparent images and cut a subject out onto a transparent background.
 
 Model: https://huggingface.co/Qwen/Qwen-Image-2.1
 

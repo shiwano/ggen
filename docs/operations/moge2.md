@@ -4,6 +4,8 @@
 
 ## moge2/image.geometry
 
+Estimates depth in meters, surface normals, a 3D point map and the camera intrinsics from one image.
+
 Model: https://huggingface.co/microsoft/moge-2-vitl-normal
 
 ### Components

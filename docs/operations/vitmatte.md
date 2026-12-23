@@ -4,6 +4,8 @@
 
 ## vitmatte/image.matte
 
+Refines a rough mask or a trimap of a subject into a detailed alpha matte, for hair and other soft edges. Turns a mask from a segmentation model into a clean cutout.
+
 Model: https://huggingface.co/hustvl/vitmatte-small-composition-1k
 
 ### Components

@@ -4,6 +4,8 @@
 
 ## bs_roformer/audio.separate
 
+Separates a song into vocals and instrumental. For karaoke tracks and vocal extraction.
+
 Model: https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/BS-RoFormer-ep368-GGUF
 
 ### Components

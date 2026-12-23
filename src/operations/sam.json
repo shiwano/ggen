@@ -2,6 +2,7 @@
   "family": "sam",
   "operation": "image.segment",
   "homepage": "https://huggingface.co/facebook/sam-vit-base",
+  "description": "Segments the one subject of an image that points or a box select, returning its mask. The original Segment Anything Model.",
   "components": {
     "model": {
       "default": {

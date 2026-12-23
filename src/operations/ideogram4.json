@@ -2,6 +2,7 @@
   "family": "ideogram4",
   "operation": "image.generate",
   "homepage": "https://huggingface.co/ideogram-ai/ideogram-4-fp8",
+  "description": "Generates an image from a structured JSON caption that sets the layout, the color palette and the text in the image. Suited to posters, logos and other graphic design.",
   "components": {
     "diffusionModel": {
       "loras": true,

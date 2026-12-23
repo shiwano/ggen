@@ -5825,6 +5825,10 @@
             },
             "type": "object"
           },
+          "description": {
+            "description": "What the operation does and what it suits.",
+            "type": "string"
+          },
           "family": {
             "type": "string"
           },
@@ -5881,6 +5885,7 @@
           "family",
           "operation",
           "homepage",
+          "description",
           "requestSchema",
           "components",
           "inputs",

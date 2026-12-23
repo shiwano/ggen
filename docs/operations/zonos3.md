@@ -4,6 +4,8 @@
 
 ## zonos3/audio.speech
 
+Speaks a text in 9 languages, optionally in the voice of a reference recording. A compact model for fast speech on modest hardware.
+
 Model: https://huggingface.co/Zyphra/ZONOS3-Mini
 
 ### Components

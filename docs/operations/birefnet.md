@@ -4,6 +4,8 @@
 
 ## birefnet/image.matte
 
+Cuts the foreground out of an image without a prompt, returning it on a transparent background with its mask. Suited to objects with sharp outlines and fine structures.
+
 Model: https://huggingface.co/ZhengPeng7/BiRefNet
 
 ### Components
@@ -25,6 +27,8 @@ Model: https://huggingface.co/ZhengPeng7/BiRefNet
 | `inputSize` | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model. |
 
 ## birefnet:matting/image.matte
+
+Cuts the foreground out of an image without a prompt, returning it on a transparent background with its mask. Trained for matting, for soft or translucent edges such as hair.
 
 Model: https://huggingface.co/ZhengPeng7/BiRefNet-matting
 

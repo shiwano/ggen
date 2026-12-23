@@ -2,6 +2,7 @@
   "family": "moge3",
   "operation": "image.geometry",
   "homepage": "https://huggingface.co/microsoft/moge-3-vitl",
+  "description": "Estimates depth in meters, surface normals, a 3D point map and the camera intrinsics from one image. Recovers finer geometric detail than `moge2`.",
   "components": {
     "model": {
       "default": {

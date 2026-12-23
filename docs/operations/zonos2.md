@@ -4,6 +4,8 @@
 
 ## zonos2/audio.speech
 
+Speaks a text in the voice of a reference recording. Best in English, Chinese and Japanese, with support for many other languages.
+
 Model: https://huggingface.co/Zyphra/ZONOS2
 
 ### Components
