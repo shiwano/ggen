@@ -158,6 +158,18 @@
     ]
   },
   {
+    "name": "Video Depth Anything",
+    "files": [
+      "engines/imaging.cpp/licenses/Video-Depth-Anything.txt"
+    ]
+  },
+  {
+    "name": "Torchvision RAFT",
+    "files": [
+      "engines/imaging.cpp/licenses/torchvision-raft.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"
