@@ -884,3 +884,16 @@ fn imaging_estimates_default_to_float_rasters() {
         "params.scoreThreshold"
     );
 }
+
+#[test]
+fn sam3_takes_a_prompt_of_up_to_512_bytes() {
+    let mut request: Value =
+        serde_json::from_str(include_str!("../examples/requests/sam3-image-segment.json")).unwrap();
+    request["inputs"]["prompt"] = json!("a".repeat(512));
+    validate(&request, &[]).unwrap();
+    request["inputs"]["prompt"] = json!("a".repeat(513));
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "inputs.prompt"
+    );
+}

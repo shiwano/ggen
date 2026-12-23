@@ -274,6 +274,11 @@ export interface GGenKinds {
     outputs: { mask: GGenImage };
     formatOutputs: {};
   };
+  "sam3/image.segment": {
+    request: S["Sam3ImageSegmentRequest"];
+    outputs: { detections: GGenDetections; masks?: GGenImages };
+    formatOutputs: {};
+  };
   "seedvr2/video.upscale": {
     request: S["Seedvr2VideoUpscaleRequest"];
     outputs: { video: GGenVideo };
@@ -386,6 +391,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "rf_detr/image.detect": ["images"],
   "sam/image.segment": ["images"],
   "sam2_1/image.segment": ["images"],
+  "sam3/image.segment": ["images"],
   "seedvr2/video.upscale": ["videos"],
   "sidon/audio.enhance": ["audios"],
   "siglip2/image.embed": ["images"],

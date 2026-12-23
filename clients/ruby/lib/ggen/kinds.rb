@@ -49,6 +49,7 @@ class GGen
     "rf_detr/image.detect" => ["images"].freeze,
     "sam/image.segment" => ["images"].freeze,
     "sam2_1/image.segment" => ["images"].freeze,
+    "sam3/image.segment" => ["images"].freeze,
     "seedvr2/video.upscale" => ["videos"].freeze,
     "sidon/audio.enhance" => ["audios"].freeze,
     "siglip2/image.embed" => ["images"].freeze,
@@ -122,6 +123,7 @@ class GGen
     class RfDetrImageDetect < Result; end
     class SamImageSegment < Result; end
     class Sam21ImageSegment < Result; end
+    class Sam3ImageSegment < Result; end
     class Seedvr2VideoUpscale < Result; end
     class Seedvr2VideoUpscaleFrames < Result; end
     class Seedvr2VideoUpscaleFrame < Result; end
@@ -187,6 +189,7 @@ class GGen
     "rf_detr/image.detect" => { default: Kinds::RfDetrImageDetect }.freeze,
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
     "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,
+    "sam3/image.segment" => { default: Kinds::Sam3ImageSegment }.freeze,
     "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
     "sidon/audio.enhance" => { default: Kinds::SidonAudioEnhance }.freeze,
     "siglip2/image.embed" => { default: Kinds::Siglip2ImageEmbed }.freeze,

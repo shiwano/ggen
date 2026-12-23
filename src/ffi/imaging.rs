@@ -113,7 +113,7 @@ const TASKS: [(&str, &CStr); 8] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 15] = [
+const ARCHITECTURES: [(&str, &[&str]); 16] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -128,6 +128,7 @@ const ARCHITECTURES: [(&str, &[&str]); 15] = [
     ("vitmatte", &["vitmatte-small-composition-1k"]),
     ("sam", &["sam-vit-base"]),
     ("sam2_1", &["sam2.1-hiera-tiny"]),
+    ("sam3", &["sam3"]),
     ("rf_detr", &["rf-detr-nano"]),
     ("lama", &["big-lama"]),
     (
@@ -370,6 +371,14 @@ impl ImagingSession {
                 Some(&format!("params.{key}")),
             )?;
         }
+        if let Some(text) = inputs["prompt"].as_str() {
+            check(
+                unsafe {
+                    imaging_request_set_text(request.0.as_ptr(), text.as_ptr().cast(), text.len())
+                },
+                Some("inputs.prompt"),
+            )?;
+        }
         if let Some(threshold) = params["scoreThreshold"].as_f64() {
             check(
                 unsafe {
@@ -436,6 +445,7 @@ impl ImagingSession {
     fn run(
         &mut self,
         request: &Request,
+        field: Option<&str>,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Output, Error> {
         struct Watch<'a> {
@@ -471,7 +481,7 @@ impl ImagingSession {
             imaging_request_set_progress_callback(request.0.as_ptr(), None, ptr::null_mut());
             status
         };
-        check(status, None)?;
+        check(status, field)?;
         Ok(Output(
             NonNull::new(result).ok_or_else(|| Error::internal("empty result"))?,
         ))
@@ -482,7 +492,8 @@ const PROGRESS_STEPS: i64 = 1000;
 
 type Progress<'a> = dyn FnMut(&str, i64, i64) -> bool + 'a;
 
-fn artifacts(result: &Output) -> Result<Vec<Artifact>, Error> {
+/// `label` names the class of every detection of a model that takes a prompt.
+fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Error> {
     let result = result.0.as_ptr();
     let mut out = OutputWriter::new()?;
     let mut files = Vec::new();
@@ -537,11 +548,15 @@ fn artifacts(result: &Output) -> Result<Vec<Artifact>, Error> {
                     .copied()
                     .collect();
                 let (width, height) = (width as u32, height as u32);
-                out.image(key, |file| match channels {
+                let write = |file: &mut _| match channels {
                     3 => write_png(file, width, height, &pixels),
                     4 => write_rgba_png(file, width, height, &pixels),
                     _ => write_gray_png(file, width, height, &pixels),
-                })?
+                };
+                match key.strip_prefix("mask_").and_then(|n| n.parse().ok()) {
+                    Some(index) => out.image_item("masks", index, write)?,
+                    None => out.image(key, write)?,
+                }
             }
             imaging_format_IMAGING_F32_MAP => {
                 let mut map = imaging_map {
@@ -612,9 +627,9 @@ fn artifacts(result: &Output) -> Result<Vec<Artifact>, Error> {
                 let detections = found
                     .iter()
                     .map(|d| {
-                        let label = usize::try_from(d.class_id)
-                            .ok()
-                            .and_then(|id| RF_DETR_LABELS.get(id))
+                        let class = || RF_DETR_LABELS.get(usize::try_from(d.class_id).ok()?);
+                        let label = label
+                            .or_else(|| class().copied())
                             .ok_or_else(|| Error::internal(format!("{key}: unknown class")))?;
                         Ok(json!({
                             "box": {"x0": d.x0, "y0": d.y0, "x1": d.x1, "y1": d.y1},
@@ -648,8 +663,9 @@ impl crate::session::Session for ImagingSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let (request, _buffers) = self.request(body)?;
-        let result = self.run(&request, notify)?;
-        artifacts(&result)
+        let prompt = body["inputs"]["prompt"].as_str();
+        let result = self.run(&request, prompt.map(|_| "inputs.prompt"), notify)?;
+        artifacts(&result, prompt)
     }
 }
 

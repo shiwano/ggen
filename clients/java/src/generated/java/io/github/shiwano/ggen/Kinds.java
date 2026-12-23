@@ -56,6 +56,7 @@ final class Kinds {
           Map.entry("rf_detr/image.detect", List.of("images")),
           Map.entry("sam/image.segment", List.of("images")),
           Map.entry("sam2_1/image.segment", List.of("images")),
+          Map.entry("sam3/image.segment", List.of("images")),
           Map.entry("seedvr2/video.upscale", List.of("videos")),
           Map.entry("sidon/audio.enhance", List.of("audios")),
           Map.entry("siglip2/image.embed", List.of("images")),

@@ -203,6 +203,7 @@ var mediaInputs = map[string][]string{
 	"rf_detr/image.detect":                     {"images"},
 	"sam/image.segment":                        {"images"},
 	"sam2_1/image.segment":                     {"images"},
+	"sam3/image.segment":                       {"images"},
 	"seedvr2/video.upscale":                    {"videos"},
 	"sidon/audio.enhance":                      {"audios"},
 	"siglip2/image.embed":                      {"images"},
@@ -2427,6 +2428,52 @@ func (Sam21ImageSegment) newResult(r *Result) (*Sam21ImageSegmentResult, error) 
 		return nil, err
 	}
 	result.Mask, _ = r.Outputs["mask"].(*Image)
+	return result, nil
+}
+
+// Sam3ImageSegment is a request of "sam3/image.segment".
+type Sam3ImageSegment struct {
+	Inputs     Sam3ImageSegmentInputs     `json:"inputs"`
+	Params     Sam3ImageSegmentParams     `json:"params"`
+	Formats    DetectionsFormats          `json:"formats,omitzero"`
+	Components Sam3ImageSegmentComponents `json:"components,omitzero"`
+}
+
+// Sam3ImageSegmentInputs are the inputs of "sam3/image.segment".
+type Sam3ImageSegmentInputs struct {
+	Images []Media `json:"images"`
+	Prompt string  `json:"prompt"`
+}
+
+// Sam3ImageSegmentParams are the params of "sam3/image.segment"; nil takes the default.
+type Sam3ImageSegmentParams struct {
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// Sam3ImageSegmentComponents are the components of "sam3/image.segment"; nil takes the default.
+type Sam3ImageSegmentComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Sam3ImageSegmentResult is the result of "sam3/image.segment".
+type Sam3ImageSegmentResult struct {
+	Detections *Detections
+	Masks      *Images
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Sam3ImageSegment
+}
+
+func (Sam3ImageSegment) kind() string { return "sam3/image.segment" }
+
+func (r Sam3ImageSegment) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Sam3ImageSegment) newResult(r *Result) (*Sam3ImageSegmentResult, error) {
+	result := &Sam3ImageSegmentResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Detections, _ = r.Outputs["detections"].(*Detections)
+	result.Masks, _ = r.Outputs["masks"].(*Images)
 	return result, nil
 }
 

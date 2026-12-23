@@ -387,6 +387,84 @@
       }
     },
     {
+      "name": "segment by text",
+      "kind": "sam3/image.segment",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ],
+        "prompt": "teapot"
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "detections": {
+            "type": "detections",
+            "mediaType": "application/json"
+          },
+          "masks": {
+            "type": "images",
+            "mediaType": "image/png",
+            "count": 2,
+            "width": 48,
+            "height": 32
+          }
+        },
+        "detections": {
+          "detections": [
+            {
+              "box": {
+                "x0": 0,
+                "y0": 0,
+                "x1": 24,
+                "y1": 32
+              },
+              "label": "teapot",
+              "score": 0.75
+            },
+            {
+              "box": {
+                "x0": 24,
+                "y0": 0,
+                "x1": 48,
+                "y1": 32
+              },
+              "label": "teapot",
+              "score": 0.625
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "segment by text without a match",
+      "kind": "sam3/image.segment",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ],
+        "prompt": "teapot"
+      },
+      "params": {
+        "scoreThreshold": 0.9
+      },
+      "expect": {
+        "outputs": {
+          "detections": {
+            "type": "detections",
+            "mediaType": "application/json"
+          }
+        },
+        "detections": {
+          "detections": []
+        }
+      }
+    },
+    {
       "name": "upscale",
       "kind": "realesrgan/image.upscale",
       "inputs": {

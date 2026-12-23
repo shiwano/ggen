@@ -1540,6 +1540,7 @@
               "rf_detr/image.detect",
               "sam/image.segment",
               "sam2_1/image.segment",
+              "sam3/image.segment",
               "seedvr2/video.upscale",
               "sidon/audio.enhance",
               "siglip2/image.embed",
@@ -3135,6 +3136,7 @@
             "rf_detr/image.detect": "#/components/schemas/RfDetrImageDetectRequest",
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
             "sam2_1/image.segment": "#/components/schemas/Sam21ImageSegmentRequest",
+            "sam3/image.segment": "#/components/schemas/Sam3ImageSegmentRequest",
             "seedvr2/video.upscale": "#/components/schemas/Seedvr2VideoUpscaleRequest",
             "sidon/audio.enhance": "#/components/schemas/SidonAudioEnhanceRequest",
             "siglip2/image.embed": "#/components/schemas/Siglip2ImageEmbedRequest",
@@ -3231,6 +3233,9 @@
           },
           {
             "$ref": "#/components/schemas/SamImageSegmentRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Sam3ImageSegmentRequest"
           },
           {
             "$ref": "#/components/schemas/RfDetrImageDetectRequest"
@@ -7116,6 +7121,102 @@
           "mask": {
             "required": true,
             "type": "image"
+          }
+        }
+      },
+      "Sam3ImageSegmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/sam3-gguf/sam3-f16.gguf",
+                  "sha256": "f963ece78fb5e150f62d8026708b05feae687d408f3bc1c269cd61d6f2ceeb1a",
+                  "url": "https://huggingface.co/shiwano/sam3-gguf/resolve/main/sam3-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "detections": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "prompt": {
+                "description": "The objects to find, as one English noun phrase of up to 30 CLIP tokens.",
+                "pattern": "\\S",
+                "type": "string"
+              }
+            },
+            "required": [
+              "images",
+              "prompt"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam3/image.segment"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "Only detections with a higher score are returned, up to 200, with their masks in the same order.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "detections": {
+            "required": true,
+            "type": "detections"
+          },
+          "masks": {
+            "required": false,
+            "type": "images"
           }
         }
       },

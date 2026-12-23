@@ -534,6 +534,7 @@ internal static class MediaInputs
         "rf_detr/image.detect" => ["images"],
         "sam/image.segment" => ["images"],
         "sam2_1/image.segment" => ["images"],
+        "sam3/image.segment" => ["images"],
         "seedvr2/video.upscale" => ["videos"],
         "sidon/audio.enhance" => ["audios"],
         "siglip2/image.embed" => ["images"],
@@ -7504,6 +7505,137 @@ public sealed class Sam21ImageSegmentResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Sam21ImageSegment Request { get; }
+}
+
+/// <summary>A request of <c>sam3/image.segment</c>.</summary>
+public sealed class Sam3ImageSegment : GGenRequest<Sam3ImageSegmentResult>
+{
+    public Sam3ImageSegmentInputs Inputs { get; set; } = new();
+
+    public Sam3ImageSegmentParams Params { get; set; } = new();
+
+    public GGenDetectionsFormats Formats { get; set; } = new();
+
+    public Sam3ImageSegmentComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "sam3/image.segment");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Sam3ImageSegment Read(JsonElement e) => new()
+    {
+        Inputs = Sam3ImageSegmentInputs.Read(Json.Get(e, "inputs")),
+        Params = Sam3ImageSegmentParams.Read(Json.Get(e, "params")),
+        Formats = GGenDetectionsFormats.Read(Json.Get(e, "formats")),
+        Components = Sam3ImageSegmentComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Sam3ImageSegmentResult Decode(GGenRawResult result) => new(
+        result.Take<GGenDetections>("detections"),
+        result.TakeOptional<GGenImages>("masks"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>sam3/image.segment</c>.</summary>
+public sealed class Sam3ImageSegmentInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    public string Prompt { get; set; } = "";
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteString("prompt", Prompt);
+        w.WriteEndObject();
+    }
+
+    internal static Sam3ImageSegmentInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
+    };
+}
+
+/// <summary>The params of <c>sam3/image.segment</c>; <c>null</c> takes the default.</summary>
+public sealed class Sam3ImageSegmentParams
+{
+    public double? ScoreThreshold { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Sam3ImageSegmentParams Read(JsonElement e) => new()
+    {
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+    };
+}
+
+/// <summary>The components of <c>sam3/image.segment</c>; <c>null</c> takes the default.</summary>
+public sealed class Sam3ImageSegmentComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Sam3ImageSegmentComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>sam3/image.segment</c>.</summary>
+public sealed class Sam3ImageSegmentResult
+{
+    internal Sam3ImageSegmentResult(GGenDetections detections, GGenImages? masks, Sam3ImageSegment request)
+    {
+        Detections = detections;
+        Masks = masks;
+        Request = request;
+    }
+
+    public GGenDetections Detections { get; }
+
+    public GGenImages? Masks { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Sam3ImageSegment Request { get; }
 }
 
 /// <summary>A request of <c>seedvr2/video.upscale</c>.</summary>

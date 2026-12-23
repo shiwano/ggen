@@ -93,6 +93,18 @@ impl Session for FakeSession {
                 },
             )
             .clamp(0.1, 30.);
+        let threshold = params["scoreThreshold"].as_f64().unwrap_or(0.);
+        let found: Vec<Value> = [
+            (0, width / 2, "cup", 0.75),
+            (width / 2, width, "spoon", 0.625),
+        ]
+        .into_iter()
+        .filter(|(x0, x1, _, score)| x0 < x1 && *score > threshold)
+        .map(|(x0, x1, label, score)| {
+            json!({"box": {"x0": x0, "y0": 0, "x1": x1, "y1": height},
+                "label": inputs["prompt"].as_str().unwrap_or(label), "score": score})
+        })
+        .collect();
         let operation = lookup(request["kind"].as_str().unwrap_or("")).unwrap();
         let mut out = OutputWriter::new()?;
         let mut artifacts = Vec::new();
@@ -104,7 +116,11 @@ impl Session for FakeSession {
                         .push(out.image(name.clone(), |f| std::io::Write::write_all(f, &bytes))?);
                 }
                 "image[]" => {
-                    for index in 0..frames as usize {
+                    let count = match operation["outputs"].get("detections") {
+                        Some(_) => found.len(),
+                        None => frames as usize,
+                    };
+                    for index in 0..count {
                         let bytes = png(width, height, seed + index as u64)?;
                         artifacts.push(
                             out.image_item(name, index, |f| std::io::Write::write_all(f, &bytes))?,
@@ -169,18 +185,6 @@ impl Session for FakeSession {
                     artifacts.push(out.embedding(name, &json!({"vector": [0.6, 0.0, 0.8]}))?);
                 }
                 "detections" => {
-                    let threshold = params["scoreThreshold"].as_f64().unwrap_or(0.);
-                    let found: Vec<Value> = [
-                        (0, width / 2, "cup", 0.75),
-                        (width / 2, width, "spoon", 0.625),
-                    ]
-                    .into_iter()
-                    .filter(|(x0, x1, _, score)| x0 < x1 && *score > threshold)
-                    .map(|(x0, x1, label, score)| {
-                        json!({"box": {"x0": x0, "y0": 0, "x1": x1, "y1": height},
-                            "label": label, "score": score})
-                    })
-                    .collect();
                     artifacts.push(out.detections(name, &json!({"detections": found}))?);
                 }
                 "beats" => {

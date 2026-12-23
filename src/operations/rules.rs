@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 15] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 16] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -70,6 +70,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 15] = [
     "vitmatte",
     "sam",
     "sam2_1",
+    "sam3",
     "rf_detr",
     "lama",
     "realesrgan",
@@ -205,8 +206,20 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "zonos3" => zonos3(request),
         "fish_drama3" => fish_drama3(request),
         "sam" | "sam2_1" => sam(request),
+        "sam3" => sam3(request),
         _ => Ok(()),
     }
+}
+
+fn sam3(request: &Value) -> Result<(), Error> {
+    if request["inputs"]["prompt"].as_str().map_or(0, str::len) > 512 {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.prompt",
+            "must be at most 512 bytes",
+        ));
+    }
+    Ok(())
 }
 
 const DRAMA3_SPEAKER_TAG: &str = "<|speaker";

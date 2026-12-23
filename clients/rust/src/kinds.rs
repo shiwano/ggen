@@ -290,6 +290,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "rf_detr/image.detect" => &["images"],
         "sam/image.segment" => &["images"],
         "sam2_1/image.segment" => &["images"],
+        "sam3/image.segment" => &["images"],
         "seedvr2/video.upscale" => &["videos"],
         "sidon/audio.enhance" => &["audios"],
         "siglip2/image.embed" => &["images"],
@@ -3325,6 +3326,67 @@ impl Request for Sam21ImageSegment {
     fn decode(mut result: RawResult) -> Result<Sam21ImageSegmentResult> {
         Ok(Sam21ImageSegmentResult {
             mask: take(&mut result.outputs, "mask")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `sam3/image.segment`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam3ImageSegment {
+    pub inputs: Sam3ImageSegmentInputs,
+    #[serde(default)]
+    pub params: Sam3ImageSegmentParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: DetectionsFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Sam3ImageSegmentComponents,
+}
+
+/// The inputs of `sam3/image.segment`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam3ImageSegmentInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+    pub prompt: String,
+}
+
+/// The params of `sam3/image.segment`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam3ImageSegmentParams {
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
+}
+
+/// The components of `sam3/image.segment`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sam3ImageSegmentComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `sam3/image.segment`.
+#[derive(Clone, Debug)]
+pub struct Sam3ImageSegmentResult {
+    pub detections: Detections,
+    pub masks: Option<Images>,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Sam3ImageSegment,
+}
+
+impl sealed::Sealed for Sam3ImageSegment {}
+
+impl Request for Sam3ImageSegment {
+    type Result = Sam3ImageSegmentResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("sam3/image.segment", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Sam3ImageSegmentResult> {
+        Ok(Sam3ImageSegmentResult {
+            detections: take(&mut result.outputs, "detections")?,
+            masks: take_optional(&mut result.outputs, "masks")?,
             request: decode_request(result.request)?,
         })
     }
