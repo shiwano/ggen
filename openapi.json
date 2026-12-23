@@ -1152,6 +1152,7 @@
         }
       },
       "Component": {
+        "additionalProperties": false,
         "dependentRequired": {
           "sha256": [
             "file"
@@ -1180,6 +1181,7 @@
         "type": "object"
       },
       "ComponentWithLoras": {
+        "additionalProperties": false,
         "dependentRequired": {
           "sha256": [
             "file"
@@ -3877,6 +3879,7 @@
         "type": "object"
       },
       "Lora": {
+        "additionalProperties": false,
         "properties": {
           "file": {
             "description": "Path relative to a `--model-dir`.",

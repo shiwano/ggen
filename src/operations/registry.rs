@@ -177,6 +177,27 @@ fn model_file(
     Ok(())
 }
 
+fn known_keys(value: &Value, field: &str, known: &[&str]) -> Result<(), Error> {
+    let fields = value.as_object().ok_or_else(|| invalid(field))?;
+    match fields.keys().find(|key| !known.contains(&key.as_str())) {
+        Some(key) => Err(error(
+            Code::InputInvalid,
+            &format!("{field}.{key}"),
+            &format!("unknown key; takes {}", known.join(", ")),
+        )),
+        None => Ok(()),
+    }
+}
+
+fn component_keys(value: &Value, definition: &Value, field: &str) -> Result<(), Error> {
+    let known: &[&str] = if definition["loras"] == true {
+        &["file", "url", "sha256", "loras"]
+    } else {
+        &["file", "url", "sha256"]
+    };
+    known_keys(value, field, known)
+}
+
 fn component(
     value: &Value,
     definition: &Value,
@@ -186,6 +207,7 @@ fn component(
     verify: bool,
 ) -> Result<Value, Error> {
     let fields = value.as_object().ok_or_else(|| invalid(field))?;
+    component_keys(value, definition, field)?;
     let mut normalized = if fields.contains_key("file") {
         let mut model = value.clone();
         model.as_object_mut().unwrap().remove("loras");
@@ -207,14 +229,11 @@ fn component(
     };
     let loras = loras
         .as_array()
-        .filter(|_| definition["loras"] == true)
         .ok_or_else(|| invalid(&format!("{field}.loras")))?;
     let mut adapters = Vec::new();
     for (i, lora) in loras.iter().enumerate() {
         let field = format!("{field}.loras[{i}]");
-        if !lora.is_object() {
-            return Err(invalid(&field));
-        }
+        known_keys(lora, &field, &["file", "url", "sha256", "strength"])?;
         model_file(lora, &field, dirs, hosts, verify)?;
         let strength = lora.get("strength").unwrap_or(&json!(1.0)).clone();
         if !strength.as_f64().is_some_and(|n| (n as f32).is_finite()) {
@@ -461,6 +480,9 @@ pub fn validate_with(
         for (key, definition) in schema {
             let field = format!("{group}.{key}");
             if group == "components" && super::rules::unused_component(family, key, body) {
+                if let Some(value) = fields.get(key) {
+                    component_keys(value, definition, &field)?;
+                }
                 normalized[group].as_object_mut().unwrap().remove(key);
                 continue;
             }

@@ -189,6 +189,11 @@ fn qwen3_asr_aligner_is_resolved_only_for_timed_aligned_languages() {
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"]["url"].is_string());
     request["params"]["timestamps"] = json!(false);
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"].is_null());
+    request["components"] = json!({"aligner": {"path": "aligner.gguf"}});
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "components.aligner.path"
+    );
 }
 
 #[test]
@@ -577,6 +582,14 @@ fn loras_nest_under_their_target_model() {
             json!({"diffusionModel": {"loras": [{"file": "missing.safetensors"}]}}),
             "components.diffusionModel.loras[0]",
         ),
+        (
+            json!({"diffusionModel": {"path": "dit.safetensors"}}),
+            "components.diffusionModel.path",
+        ),
+        (
+            json!({"diffusionModel": {"loras": [{"file": "turbo.safetensors", "scale": 0.5}]}}),
+            "components.diffusionModel.loras[0].scale",
+        ),
     ] {
         assert_eq!(
             validate(&with(components), &dirs)
@@ -591,6 +604,9 @@ fn loras_nest_under_their_target_model() {
         json!({"diffusionModel": {"loras": [{"file": "turbo.safetensors", "strength": "1"}]}}),
         json!({"diffusionModel": {"loras": lora}}),
         json!({"diffusionModel": {"url": "https://example.com/dit.safetensors"}}),
+        json!({"vae": {"loras": [lora]}}),
+        json!({"diffusionModel": {"path": "dit.safetensors"}}),
+        json!({"diffusionModel": {"loras": [{"file": "turbo.safetensors", "scale": 0.5}]}}),
     ] {
         assert!(!schema.is_valid(&with(components)));
     }

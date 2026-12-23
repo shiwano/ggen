@@ -2203,6 +2203,7 @@
       },
       "Component": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "file": {
             "type": "string",
@@ -2231,6 +2232,7 @@
       },
       "ComponentWithLoras": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "file": {
             "type": "string",
@@ -2266,6 +2268,7 @@
       },
       "Lora": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "file"
         ],
