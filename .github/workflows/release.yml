@@ -369,6 +369,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
@@ -399,6 +401,10 @@ jobs:
           fi
       - name: Manifest
         run: python3 scripts/manifest.py write dist --version "${TAG#v}" --repo "$REPO"
+      - if: github.ref_type == 'tag'
+        uses: actions/attest@v4.2.2
+        with:
+          subject-path: dist/*
       - name: Publish release
         run: |
           set -euo pipefail
@@ -453,6 +459,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -468,18 +476,18 @@ jobs:
       - run: |
           set -euo pipefail
           echo "$GH_TOKEN" | crane auth login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          tags=$(crane ls ghcr.io/shiwano/ggen)
           for backend in cpu cuda; do
             tag="${GITHUB_REF_NAME#v}-$backend"
-            if grep -qxF "$tag" <<<"$tags"; then
-              echo "::notice::ghcr.io/shiwano/ggen:$tag is already pushed"
-              continue
-            fi
             manifests=()
             for arch in amd64:x86_64 arm64:arm64; do
               python3 scripts/image.py build --backend "$backend" --arch "${arch%%:*}"
-              crane push "dist/ggen-linux-${arch#*:}-$backend.image.tar" "ghcr.io/shiwano/ggen:$tag-${arch%%:*}"
-              manifests+=(-m "ghcr.io/shiwano/ggen:$tag-${arch%%:*}")
+              ref=$(crane push "dist/ggen-linux-${arch#*:}-$backend.image.tar" "ghcr.io/shiwano/ggen:$tag-${arch%%:*}")
+              echo "${ref#*@sha256:}  ghcr.io/shiwano/ggen" >> "$RUNNER_TEMP/images.sha256"
+              manifests+=(-m "$ref")
             done
-            crane index append "${manifests[@]}" -t "ghcr.io/shiwano/ggen:$tag"
+            ref=$(crane index append "${manifests[@]}" -t "ghcr.io/shiwano/ggen:$tag")
+            echo "${ref#*@sha256:}  ghcr.io/shiwano/ggen" >> "$RUNNER_TEMP/images.sha256"
           done
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/images.sha256
