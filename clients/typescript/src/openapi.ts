@@ -3263,7 +3263,7 @@ export interface components {
             inputs: {
                 /** @description The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`. */
                 prompt: string;
-                /** @description Up to 32 objects are followed at a time, in a video of up to 245426702 pixels in all its frames: about 118 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame. */
+                /** @description Up to 32 objects are followed at a time, in a video of up to 2147483648 pixels in all its frames: about 1035 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame. */
                 videos: components["schemas"]["VideoInput"][];
             };
             /**

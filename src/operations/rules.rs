@@ -538,8 +538,8 @@ fn check_video_pixels(
 
 /// The engine holds the RGB8 input and the float32 depth of the whole video, 7 bytes a pixel, in 8 GiB.
 const VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT: u64 = (8 << 30) / 7;
-/// The engine holds the RGB8 input and a mask for each of up to 32 objects, 35 bytes a pixel, in 8 GiB.
-const SAM3_1_PIXEL_LIMIT: u64 = (8 << 30) / 35;
+/// The engine holds the RGB8 input and a mask for every frame, 4 bytes a pixel, in 8 GiB.
+const SAM3_1_PIXEL_LIMIT: u64 = (8 << 30) / 4;
 const WEBM_MAX_EDGE: u32 = 16383;
 const RELAY_VSR_WINDOW_LIMIT: u64 = 1 << 30;
 const RELAY_VSR_VIDEO_LIMIT: u64 = 4 << 30;
@@ -956,8 +956,8 @@ fn sam3_1_holds_the_masks_in_8_gib() {
             .err()
             .and_then(|e| e.field)
     };
-    assert_eq!(field(118), None);
-    assert_eq!(field(119).as_deref(), Some("inputs.videos[0].frames"));
+    assert_eq!(field(1035), None);
+    assert_eq!(field(1036).as_deref(), Some("inputs.videos[0].frames"));
 }
 
 #[test]

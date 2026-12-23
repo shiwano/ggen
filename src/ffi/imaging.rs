@@ -625,28 +625,33 @@ impl ImagingSession {
             },
             Some("inputs.prompt"),
         )?;
+        check(
+            unsafe { imaging_request_set_int(request.0.as_ptr(), c"indexed_masks".as_ptr(), 1) },
+            None,
+        )?;
         let result = self.run(&request, Some("inputs.prompt"), notify)?;
         drop(request);
         drop(frames);
-        let mut masks = object_masks(&result, width as usize * height as usize)?;
+        let mut masks = indexed_masks(&result, width as usize * height as usize)?;
         let mut found = Vec::<Value>::new();
         let mut ids = HashMap::new();
         for mask in &mut masks {
-            let id = *ids.entry(mask.id).or_insert_with(|| {
-                found.push(json!({"id": found.len() + 1, "label": prompt, "boxes": []}));
-                found.len()
-            });
-            mask.id = id as i32;
-            if let Some(boxes) = found[id - 1]["boxes"].as_array_mut() {
-                let region = mask_region(mask.data, width as usize);
-                boxes.push(json!({"frame": mask.frame, "score": mask.score, "box": region}));
+            let regions = mask_regions(mask.data, width as usize, mask.objects.len())?;
+            for ((id, score), region) in mask.objects.iter_mut().zip(regions) {
+                *id = *ids.entry(*id).or_insert_with(|| {
+                    found.push(json!({"id": found.len() + 1, "label": prompt, "boxes": []}));
+                    found.len()
+                });
+                if let Some(boxes) = found[*id - 1]["boxes"].as_array_mut() {
+                    boxes.push(json!({"frame": mask.frame, "score": score, "box": region}));
+                }
             }
         }
         let mut frames = vec![&[][..]; paths.len()];
-        for masks in masks.chunk_by(|a, b| a.frame == b.frame) {
+        for mask in &masks {
             *frames
-                .get_mut(masks[0].frame)
-                .ok_or_else(|| Error::internal("unexpected frame"))? = masks;
+                .get_mut(mask.frame)
+                .ok_or_else(|| Error::internal("unexpected frame"))? = std::slice::from_ref(mask);
         }
         let formats = &body["formats"];
         let webm = formats["video"] == "webm";
@@ -670,14 +675,16 @@ impl ImagingSession {
                 batch,
                 FRAME_BATCH,
                 |file, masks| {
-                    let mut gray = vec![0; width as usize * height as usize];
-                    for mask in masks {
-                        let value = if webm { 255 } else { mask.id as u8 };
-                        for (gray, _) in gray.iter_mut().zip(mask.data).filter(|(_, v)| **v != 0) {
-                            *gray = value;
-                        }
+                    let mut values = [0; 256];
+                    let Some(mask) = masks.first() else {
+                        let blank = std::iter::repeat_n(0, width as usize * height as usize);
+                        return write_gray_frame(file, width, height, blank, webm);
+                    };
+                    for (value, (id, _)) in values[1..].iter_mut().zip(&mask.objects) {
+                        *value = if webm { 255 } else { *id as u8 };
                     }
-                    write_gray_frame(file, width, height, gray.into_iter(), webm)
+                    let gray = mask.data.iter().map(|v| values[usize::from(*v)]);
+                    write_gray_frame(file, width, height, gray, webm)
                 },
             )?);
         }
@@ -893,16 +900,16 @@ fn write_gray_frame(
     }
 }
 
-/// The mask of an object in a frame, nonzero inside.
-struct ObjectMask<'a> {
+/// The IDs and scores of the objects in a frame. A pixel of `data` holds the 1-based position of
+/// its object, or 0.
+struct IndexedMask<'a> {
     frame: usize,
-    id: i32,
-    score: f32,
+    objects: Vec<(usize, f32)>,
     data: &'a [u8],
 }
 
-/// The masks of a video, by frame and ID.
-fn object_masks(result: &Output, pixels: usize) -> Result<Vec<ObjectMask<'_>>, Error> {
+/// The mask of every frame with an object.
+fn indexed_masks(result: &Output, pixels: usize) -> Result<Vec<IndexedMask<'_>>, Error> {
     let (mut data, mut count) = (ptr::null(), 0);
     check(
         unsafe {
@@ -917,37 +924,48 @@ fn object_masks(result: &Output, pixels: usize) -> Result<Vec<ObjectMask<'_>>, E
         return Err(Error::internal("missing tracks"));
     }
     unsafe { crate::raw::slice(data, count) }
-        .iter()
-        .map(|track| {
-            let mask = &track.mask;
-            if mask.data.is_null() || mask.size != pixels || mask.stride != mask.width as usize {
+        .chunk_by(|a, b| a.frame_index == b.frame_index)
+        .map(|tracks| {
+            let mask = &tracks[0].mask;
+            if mask.data.is_null()
+                || mask.size != pixels
+                || mask.stride != mask.width as usize
+                || tracks.iter().any(|track| track.mask.data != mask.data)
+            {
                 return Err(Error::internal("invalid mask"));
             }
-            Ok(ObjectMask {
-                frame: track.frame_index as usize,
-                id: track.track_id,
-                score: track.score,
+            Ok(IndexedMask {
+                frame: tracks[0].frame_index as usize,
+                objects: tracks
+                    .iter()
+                    .map(|track| (track.track_id as usize, track.score))
+                    .collect(),
                 data: unsafe { crate::raw::slice(mask.data, mask.size) },
             })
         })
         .collect()
 }
 
-/// The box around the nonzero pixels.
-fn mask_region(mask: &[u8], width: usize) -> Value {
-    let (mut x0, mut x1, mut y0, mut y1) = (width, 0, 0, 0);
+/// The box around the pixels of each value from 1 to `count`.
+fn mask_regions(mask: &[u8], width: usize, count: usize) -> Result<Vec<Value>, Error> {
+    let mut edges = vec![(width, 0, 0, 0); count + 1];
     for (y, row) in mask.chunks(width).enumerate() {
-        let Some(first) = row.iter().position(|v| *v != 0) else {
-            continue;
-        };
-        if x1 == 0 {
-            y0 = y;
+        for (x, value) in row.iter().enumerate().filter(|(_, v)| **v != 0) {
+            let (x0, y0, x1, y1) = edges
+                .get_mut(usize::from(*value))
+                .ok_or_else(|| Error::internal("unexpected mask value"))?;
+            if *x1 == 0 {
+                *y0 = y;
+            }
+            *x0 = x.min(*x0);
+            *x1 = (x + 1).max(*x1);
+            *y1 = y + 1;
         }
-        y1 = y + 1;
-        x0 = x0.min(first);
-        x1 = x1.max(row.iter().rposition(|v| *v != 0).map_or(0, |x| x + 1));
     }
-    json!({"x0": x0, "y0": y0, "x1": x1, "y1": y1})
+    Ok(edges[1..]
+        .iter()
+        .map(|(x0, y0, x1, y1)| json!({"x0": x0, "y0": y0, "x1": x1, "y1": y1}))
+        .collect())
 }
 
 /// The depth of every frame, `pixels` values each.
@@ -1422,10 +1440,16 @@ fn shots_end_with_the_first_frame_of_a_transition() {
 }
 
 #[test]
-fn a_mask_region_encloses_every_nonzero_pixel() {
-    let mask = [0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0];
-    let expected = json!({"x0": 1, "y0": 1, "x1": 3, "y1": 3});
-    assert_eq!(mask_region(&mask, 4), expected);
+fn mask_regions_enclose_the_pixels_of_each_object() {
+    let mask = [0, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+    assert_eq!(
+        mask_regions(&mask, 4, 2).unwrap(),
+        [
+            json!({"x0": 1, "y0": 1, "x1": 3, "y1": 3}),
+            json!({"x0": 3, "y0": 0, "x1": 4, "y1": 1})
+        ]
+    );
+    assert!(mask_regions(&mask, 4, 1).is_err());
 }
 
 #[test]
