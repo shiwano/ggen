@@ -7346,14 +7346,21 @@ public sealed class RifeVideoInterpolateInputs
 /// <summary>The params of <c>rife/video.interpolate</c>; <c>null</c> takes the default.</summary>
 public sealed class RifeVideoInterpolateParams
 {
+    public List<int> Cuts { get; set; } = [];
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (Cuts.Count > 0)
+        {
+            Json.List(w, "cuts", Cuts, (w, x) => w.WriteNumberValue(x));
+        }
         w.WriteEndObject();
     }
 
     internal static RifeVideoInterpolateParams Read(JsonElement e) => new()
     {
+        Cuts = Json.List(e, "cuts", x => x.GetInt32()),
     };
 }
 

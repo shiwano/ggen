@@ -2997,7 +2997,7 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                /** @description The frame rate, at most 120, is doubled. A cut gets one frame that blends both shots. */
+                /** @description The frame rate, at most 120, is doubled. */
                 videos: components["schemas"]["VideoInput"][];
             };
             /**
@@ -3005,7 +3005,13 @@ export interface components {
              * @enum {string}
              */
             kind: "rife/video.interpolate";
-            params: Record<string, unknown>;
+            params: {
+                /**
+                 * @description The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots.
+                 * @default []
+                 */
+                cuts?: number[];
+            };
         };
         Sam21ImageSegmentRequest: {
             components?: {

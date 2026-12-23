@@ -100,9 +100,27 @@ public final class RifeVideoInterpolate extends GGenRequest<RifeVideoInterpolate
 
   /** The params of {@code rife/video.interpolate}; null takes the default. */
   public static final class Params {
+    private List<Integer> cuts;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code cuts}, or null. */
+    public List<Integer> cuts() {
+      return cuts;
+    }
+
+    /** Sets {@code cuts}. */
+    public Params cuts(List<Integer> cuts) {
+      this.cuts = cuts;
+      return this;
+    }
+
+    /** Sets {@code cuts}. */
+    public Params cuts(Integer... cuts) {
+      this.cuts = List.of(cuts);
+      return this;
+    }
   }
 
   /** The components of {@code rife/video.interpolate}; null takes the default. */

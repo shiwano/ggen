@@ -7129,7 +7129,7 @@
             "additionalProperties": false,
             "properties": {
               "videos": {
-                "description": "The frame rate, at most 120, is doubled. A cut gets one frame that blends both shots.",
+                "description": "The frame rate, at most 120, is doubled.",
                 "items": {
                   "$ref": "#/components/schemas/VideoInput"
                 },
@@ -7151,7 +7151,17 @@
           },
           "params": {
             "additionalProperties": false,
-            "properties": {},
+            "properties": {
+              "cuts": {
+                "default": [],
+                "description": "The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots.",
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
             "required": [],
             "type": "object"
           }

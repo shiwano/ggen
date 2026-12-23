@@ -145,6 +145,11 @@ fn arg(group: &str, key: &str, definition: &'static Value) -> Arg {
         "guideImage[]" | "guideAudio[]" => arg.action(ArgAction::Append).value_name("FRAME:FILE"),
         "take[]" => arg.action(ArgAction::Append).value_name("FILE:TEXT"),
         "reference[]" => arg.action(ArgAction::Append).value_name("FILE[:TEXT]"),
+        "integer[]" => arg
+            .action(ArgAction::Append)
+            .value_delimiter(',')
+            .value_parser(value_parser!(i64))
+            .value_name("INTEGER,..."),
         "point[]" => arg.action(ArgAction::Append).value_name("X,Y[,FOREGROUND]"),
         "box" => arg.value_name("X0,Y0,X1,Y1"),
         _ => arg.action(ArgAction::Append).value_name("FILE"),
@@ -266,6 +271,9 @@ pub fn request(
                 "reference[]" => matches
                     .get_many::<String>(&id)
                     .map(|values| values.map(|v| reference(v)).collect()),
+                "integer[]" => matches
+                    .get_many::<i64>(&id)
+                    .map(|values| values.map(|n| json!(n)).collect()),
                 "point[]" => matches
                     .get_many::<String>(&id)
                     .map(|values| values.map(|v| point(&flag(key), v)).collect())

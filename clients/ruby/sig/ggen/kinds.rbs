@@ -188,7 +188,7 @@ class GGen
     type rf_detr_image_detect_formats = { ?detections: "json" }
     type rf_detr_image_detect_components = { ?model: component }
     type rife_video_interpolate_inputs = { videos: Array[video_input] }
-    type rife_video_interpolate_params = { }
+    type rife_video_interpolate_params = { ?cuts: Array[Integer] }
     type rife_video_interpolate_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
     type rife_video_interpolate_components = { ?model: component }
     type sam_image_segment_inputs = { images: Array[media] }

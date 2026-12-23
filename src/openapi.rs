@@ -323,6 +323,13 @@ fn field(definition: &Value) -> Value {
         "reference[]" => {
             json!({"type": "array", "items": {"$ref": "#/components/schemas/Reference"}})
         }
+        "integer[]" => {
+            return json!({
+                "type": "array",
+                "items": {"type": "integer", "minimum": definition["min"]},
+                "description": definition["description"],
+            });
+        }
         "point[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Point"}}),
         "box" => json!({"$ref": "#/components/schemas/Box"}),
         "video[]" => json!({

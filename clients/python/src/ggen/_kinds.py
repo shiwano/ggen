@@ -2003,6 +2003,7 @@ class RifeVideoInterpolateInputs(TypedDict):
 class RifeVideoInterpolateParams(TypedDict, total=False):
     """The params of "rife/video.interpolate"; an absent key takes the default."""
 
+    cuts: list[int]
 
 
 class RifeVideoInterpolateComponents(TypedDict, total=False):

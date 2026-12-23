@@ -3250,7 +3250,10 @@ pub struct RifeVideoInterpolateInputs {
 
 /// The params of `rife/video.interpolate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RifeVideoInterpolateParams {}
+pub struct RifeVideoInterpolateParams {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cuts: Vec<u32>,
+}
 
 /// The components of `rife/video.interpolate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -2374,6 +2374,7 @@ type RifeVideoInterpolateInputs struct {
 
 // RifeVideoInterpolateParams are the params of "rife/video.interpolate"; nil takes the default.
 type RifeVideoInterpolateParams struct {
+	Cuts []int `json:"cuts,omitempty"`
 }
 
 // RifeVideoInterpolateComponents are the components of "rife/video.interpolate"; nil takes the default.

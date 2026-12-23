@@ -14,6 +14,12 @@ Model: https://huggingface.co/hzwer/RIFE
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                           |
-| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------- |
-| `videos` | `video[]` | yes      |         | 1 items     | The frame rate, at most 120, is doubled. A cut gets one frame that blends both shots. |
+| Name     | Type      | Required | Default | Constraints | Description                              |
+| -------- | --------- | -------- | ------- | ----------- | ---------------------------------------- |
+| `videos` | `video[]` | yes      |         | 1 items     | The frame rate, at most 120, is doubled. |
+
+### Params
+
+| Name   | Type        | Required | Default | Constraints | Description                                                                                                                   |
+| ------ | ----------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `cuts` | `integer[]` |          | `[]`    | ≥ 1         | The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots. |

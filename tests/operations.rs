@@ -886,6 +886,30 @@ fn imaging_estimates_default_to_float_rasters() {
 }
 
 #[test]
+fn rife_takes_cuts_from_the_second_frame_on() {
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/rife-video-interpolate.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        validate(&request, &[]).unwrap()["params"]["cuts"],
+        json!([])
+    );
+    request["params"]["cuts"] = json!([1, 2.0]);
+    assert_eq!(
+        validate(&request, &[]).unwrap()["params"]["cuts"],
+        json!([1, 2])
+    );
+    for cuts in [json!([0]), json!([1.5]), json!(["1"]), json!(1)] {
+        request["params"]["cuts"] = cuts;
+        assert_eq!(
+            validate(&request, &[]).unwrap_err().field.unwrap(),
+            "params.cuts"
+        );
+    }
+}
+
+#[test]
 fn sam3_takes_a_prompt_of_up_to_512_bytes() {
     let mut request: Value =
         serde_json::from_str(include_str!("../examples/requests/sam3-image-segment.json")).unwrap();

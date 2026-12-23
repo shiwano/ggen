@@ -434,6 +434,55 @@
       }
     },
     {
+      "name": "cuts",
+      "kind": "rife/video.interpolate",
+      "inputs": {
+        "videos": [
+          {
+            "fps": 24,
+            "frames": [
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              }
+            ]
+          }
+        ]
+      },
+      "params": {
+        "cuts": [
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "outputs": {
+          "video": {
+            "type": "video",
+            "mediaType": "video/webm",
+            "count": 8,
+            "fps": 48
+          }
+        },
+        "request": {
+          "params": {
+            "cuts": [
+              2,
+              3
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "segment by text",
       "kind": "sam3/image.segment",
       "inputs": {

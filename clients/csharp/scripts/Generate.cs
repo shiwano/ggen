@@ -371,7 +371,7 @@ static class Generator
             var prop = Pascal(key, '_');
             if (field.Item is not null)
             {
-                var write = $"Json.List(w, \"{key}\", {prop}, (w, x) => x.Write(w));";
+                var write = $"Json.List(w, \"{key}\", {prop}, (w, x) => {field.ItemWrite ?? "x.Write(w)"});";
                 b.Append(isRequired ? $"        {write}\n" : $"        if ({prop}.Count > 0)\n        {{\n            {write}\n        }}\n");
             }
             else if (field.Object)
@@ -393,7 +393,7 @@ static class Generator
         b.Append($"    internal static {typeName} Read(JsonElement e) => new()\n    {{\n");
         foreach (var (key, field, isRequired) in fields)
         {
-            var read = field.Item is not null ? $"Json.List(e, \"{key}\", {field.Item}.Read)"
+            var read = field.Item is not null ? $"Json.List(e, \"{key}\", {field.ItemRead ?? $"{field.Item}.Read"})"
                 : field.Object ? $"Json.Object(e, \"{key}\", {field.Type}.Read){(isRequired ? " ?? new()" : "")}"
                 : $"Json.{(isRequired ? "" : "Opt")}{field.Reader}(e, \"{key}\")";
             b.Append($"        {Pascal(key, '_')} = {read},\n");
@@ -436,7 +436,7 @@ static class Generator
         b.Append("    };\n}\n");
     }
 
-    record FieldType(string Type, string Writer, string Reader, string? Item = null, bool Object = false);
+    record FieldType(string Type, string Writer, string Reader, string? Item = null, bool Object = false, string? ItemWrite = null, string? ItemRead = null);
 
     static FieldType Field(string path, JsonElement s)
     {
@@ -465,6 +465,10 @@ static class Generator
                 if (items.TryGetProperty("$ref", out var r) && TypeOf(RefName(r.GetString()!)) is { } item)
                 {
                     return new("", "", "", item);
+                }
+                if (Field(path, items) is { Type: "int" })
+                {
+                    return new("", "", "", "int", ItemWrite: "w.WriteNumberValue(x)", ItemRead: "x => x.GetInt32()");
                 }
                 throw new InvalidOperationException($"{path}: unsupported schema");
             default:

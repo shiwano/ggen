@@ -546,7 +546,8 @@ impl ImagingSession {
         )?])
     }
 
-    /// Writes every frame followed by its midpoint with the next, and the last frame twice.
+    /// Writes every frame followed by its midpoint with the next, and the last frame of each shot
+    /// twice.
     fn interpolate(
         &mut self,
         body: &Value,
@@ -561,6 +562,12 @@ impl ImagingSession {
             crate::codec::read_png(Path::new(path)).map_err(Error::from)
         };
         let task = task("video.interpolate", None)?;
+        let cuts: Vec<_> = body["params"]["cuts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_u64)
+            .collect();
         let pairs = paths.len() as i64 - 1;
         let mut out = OutputWriter::new()?;
         let mut files = Vec::with_capacity(paths.len() * 2 + 1);
@@ -569,15 +576,23 @@ impl ImagingSession {
         for index in 0..paths.len() {
             if index + 1 < paths.len() {
                 let (_, _, next) = read(index + 1)?;
-                let request = frames_request(task, width, height, &[&frame, &next])?;
-                let result =
-                    self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
-                        let done = index as i64 * PROGRESS_STEPS + done;
-                        notify(stage, done, pairs * PROGRESS_STEPS)
-                    })?;
-                drop(request);
-                let (_, _, _, middle) = pixels(result.0.as_ptr(), c"image".as_ptr())?;
-                pending.extend([std::mem::replace(&mut frame, next), middle]);
+                if cuts.contains(&(index as u64 + 1)) {
+                    let done = (index as i64 + 1) * PROGRESS_STEPS;
+                    if !notify("run", done, pairs * PROGRESS_STEPS) {
+                        return Err(Error::cancelled());
+                    }
+                    pending.extend([frame.clone(), std::mem::replace(&mut frame, next)]);
+                } else {
+                    let request = frames_request(task, width, height, &[&frame, &next])?;
+                    let result =
+                        self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
+                            let done = index as i64 * PROGRESS_STEPS + done;
+                            notify(stage, done, pairs * PROGRESS_STEPS)
+                        })?;
+                    drop(request);
+                    let (_, _, _, middle) = pixels(result.0.as_ptr(), c"image".as_ptr())?;
+                    pending.extend([std::mem::replace(&mut frame, next), middle]);
+                }
             } else {
                 pending.extend([frame.clone(), std::mem::take(&mut frame)]);
             }

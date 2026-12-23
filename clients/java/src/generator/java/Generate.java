@@ -668,6 +668,9 @@ public final class Generate {
       case "array":
         JsonNode items = s.get("items");
         String item = RECORDS.get(refName(items.path("$ref").asText()));
+        if (items.path("type").asText().equals("integer")) {
+          item = "Integer";
+        }
         if (item != null) {
           String list = "List<" + item + ">";
           return new String[] {list, list};

@@ -537,6 +537,12 @@ pub fn validate_with(
                             })
                     })
                 }
+                Some("integer[]") => value.as_array().is_some_and(|items| {
+                    items.iter().all(|item| {
+                        item.as_i64()
+                            .is_some_and(|n| definition["min"].as_i64().is_none_or(|min| n >= min))
+                    })
+                }),
                 Some("point[]") => value.as_array().is_some_and(|points| {
                     definition["minItems"]
                         .as_u64()

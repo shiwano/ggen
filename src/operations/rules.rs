@@ -396,6 +396,19 @@ pub(crate) fn check_output_size(
         }
         ("rife", _, Some((width, height))) => {
             rife_fps(request, "inputs.videos[0]")?;
+            let frames = request["inputs"]["videos"][0]["frames"]
+                .as_array()
+                .map_or(0, Vec::len) as u64;
+            let cuts = request["params"]["cuts"].as_array().into_iter().flatten();
+            for (i, cut) in cuts.enumerate() {
+                if cut.as_u64().is_none_or(|cut| cut >= frames) {
+                    return Err(error(
+                        Code::InputInvalid,
+                        &format!("params.cuts[{i}]"),
+                        "must be less than the frame count",
+                    ));
+                }
+            }
             let padded = |edge: u32| u64::from(edge).next_multiple_of(128);
             if width.max(height) > IMAGING_MAX_EDGE
                 || padded(width) * padded(height) > RIFE_PIXEL_LIMIT
@@ -787,6 +800,22 @@ fn rife_input_is_at_most_120_fps_and_16777216_padded_pixels() {
     assert_eq!(check(24., "webm", (4097, 4096)), field);
     assert_eq!(check(24., "none", (16384, 1024)), None);
     assert_eq!(check(24., "webm", (16384, 1024)), field);
+}
+
+#[test]
+fn rife_cuts_are_less_than_the_frame_count() {
+    let check = |cuts: Value| {
+        let request = serde_json::json!({"params": {"cuts": cuts},
+            "inputs": {"videos": [{"fps": 24, "frames": [1, 2, 3]}]}});
+        check_output_size("rife", &request, None, Some((64, 64)))
+            .err()
+            .and_then(|e| e.field)
+    };
+    assert_eq!(check(serde_json::json!([1, 2])), None);
+    assert_eq!(
+        check(serde_json::json!([1, 3])).as_deref(),
+        Some("params.cuts[1]")
+    );
 }
 
 #[test]

@@ -251,7 +251,7 @@ namespace GGen;
  * @phpstan-type RfDetrImageDetectComponents array{model?: Component}
  * @phpstan-type RfDetrImageDetectResult Result<array{detections: Detections}>
  * @phpstan-type RifeVideoInterpolateInputs array{videos: list<VideoInput>}
- * @phpstan-type RifeVideoInterpolateParams array{}
+ * @phpstan-type RifeVideoInterpolateParams array{cuts?: list<int>}
  * @phpstan-type RifeVideoInterpolateFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
  * @phpstan-type RifeVideoInterpolateComponents array{model?: Component}
  * @phpstan-type RifeVideoInterpolateResult Result<array{video: Video}>

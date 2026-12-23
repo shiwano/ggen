@@ -65,6 +65,8 @@ def field_type(path: str, schema: dict[str, Any]) -> str:
             return "list[Reference]"
         if ref == "Point":
             return "list[Point]"
+        if items.get("type") == "integer":
+            return "list[int]"
     raise SystemExit(f"{path}: unsupported schema {schema}")
 
 

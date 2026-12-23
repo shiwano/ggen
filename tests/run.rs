@@ -192,6 +192,28 @@ fn run_rejects_what_it_cannot_write_and_reports_the_job_error() {
 }
 
 #[test]
+fn run_takes_a_list_of_integers_as_repeated_or_comma_separated_flags() {
+    let (dir, models) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let frame = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/conformance/media/teapot.png"
+    );
+    let frames = vec![json!({"path": frame}); 5];
+    let request = json!({"inputs": {"videos": [{"fps": 24, "frames": frames}]}}).to_string();
+    let args = [
+        "rife/video.interpolate",
+        "--request",
+        "-",
+        "--cuts",
+        "1,2",
+        "--cuts",
+        "4",
+    ];
+    let done = succeeded(run(dir.path(), models.path(), &args, &request));
+    assert_eq!(done["request"]["params"]["cuts"], json!([1, 2, 4]));
+}
+
+#[test]
 fn run_takes_component_files_and_loras_as_flags() {
     let (dir, models) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     for file in ["my/vae.safetensors", "loras/w.safetensors"] {

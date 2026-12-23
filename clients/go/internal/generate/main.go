@@ -278,6 +278,9 @@ func fieldType(path string, s *schema) (string, bool) {
 		if name, ok := componentTypes[refName(s.Items.Ref)]; ok {
 			return "[]" + name, true
 		}
+		if item, slice := fieldType(path, s.Items); !slice {
+			return "[]" + item, true
+		}
 	}
 	log.Fatalf("%s: unsupported schema", path)
 	return "", false
