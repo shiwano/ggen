@@ -402,7 +402,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	double Fps = 0;
 
-	/** The number of frames of a video or images output. */
+	/** The number of frames of a video or images output, or of the raster of a video. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	int32 Count = 0;
 
@@ -415,7 +415,7 @@ struct GGEN_API FGGenOutput
 
 	/**
 	 * Of a raster output, float32 values without a header, Channels per pixel,
-	 * row by row from the top left: float32, little and hwc.
+	 * row by row from the top left; for video, frame after frame: float32, little and hwc.
 	 */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Dtype;

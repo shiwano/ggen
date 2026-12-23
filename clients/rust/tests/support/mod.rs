@@ -168,7 +168,7 @@ pub fn view(output: &Output) -> Value {
         Output::Raster(o) => json!({
             "type": "raster", "mediaType": o.media_type, "width": o.width, "height": o.height,
             "channels": o.channels, "dtype": o.dtype, "byteOrder": o.byte_order,
-            "layout": o.layout,
+            "layout": o.layout, "count": o.count, "fps": o.fps,
         }),
         Output::Intrinsics(o) => json!({ "type": "intrinsics", "mediaType": o.media_type }),
         Output::Embedding(o) => json!({ "type": "embedding", "mediaType": o.media_type }),

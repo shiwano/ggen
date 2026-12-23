@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -157,6 +157,12 @@ class VideoAudioFormats(TypedDict):
     audio: Literal["wav", "ogg"]
 
 
+class VideoRasterFormats(TypedDict):
+    """The float32 values of every frame of the video."""
+
+    raster: Literal["f32"]
+
+
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "ace_step/audio.generate": (),
     "anima/image.generate": (),
@@ -214,6 +220,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "siglip2/text.embed": (),
     "stable_audio/audio.generate": (),
     "transnet2/video.shots": ("videos",),
+    "video_depth_anything/video.geometry": ("videos",),
     "vitmatte/image.matte": ("images", "masks",),
     "voice_isolator/audio.enhance": ("audios",),
     "voxcpm2/audio.speech": ("audios",),
@@ -2509,6 +2516,63 @@ class Transnet2VideoShotsResult(Result):
         return cast(Shots, self["shots"])
 
 
+class VideoDepthAnythingVideoGeometryInputs(TypedDict):
+    """The inputs of "video_depth_anything/video.geometry"."""
+
+    videos: list[VideoInput]
+
+
+class VideoDepthAnythingVideoGeometryParams(TypedDict, total=False):
+    """The params of "video_depth_anything/video.geometry"; an absent key takes the default."""
+
+    inputSize: int
+
+
+class VideoDepthAnythingVideoGeometryComponents(TypedDict, total=False):
+    """The components of "video_depth_anything/video.geometry"; an absent key takes the default."""
+
+    model: Component
+
+
+class VideoDepthAnythingVideoGeometryModel(TypedDict):
+    """The kind "video_depth_anything/video.geometry", with the components that replace its defaults."""
+
+    kind: Literal["video_depth_anything/video.geometry"]
+    components: NotRequired[VideoDepthAnythingVideoGeometryComponents]
+
+
+class VideoDepthAnythingVideoGeometryResult(Result):
+    """The result of "video_depth_anything/video.geometry", with `formats.video` or no `formats`."""
+
+    @property
+    def video(self) -> Video:
+        return cast(Video, self["video"])
+
+
+class VideoDepthAnythingVideoGeometryFramesResult(Result):
+    """The result of "video_depth_anything/video.geometry", with `formats.images`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
+class VideoDepthAnythingVideoGeometryFrameResult(Result):
+    """The result of "video_depth_anything/video.geometry", with `formats.image`."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
+class VideoDepthAnythingVideoGeometryRasterResult(Result):
+    """The result of "video_depth_anything/video.geometry", with `formats.raster`."""
+
+    @property
+    def depth(self) -> Raster:
+        return cast(Raster, self["depth"])
+
+
 class VitmatteImageMatteInputs(TypedDict):
     """The inputs of "vitmatte/image.matte"."""
 
@@ -2781,7 +2845,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2841,6 +2905,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "siglip2/text.embed": (Siglip2TextEmbedResult, ()),
     "stable_audio/audio.generate": (StableAudioAudioGenerateResult, ()),
     "transnet2/video.shots": (Transnet2VideoShotsResult, ()),
+    "video_depth_anything/video.geometry": (VideoDepthAnythingVideoGeometryResult, (("images", VideoDepthAnythingVideoGeometryFramesResult), ("image", VideoDepthAnythingVideoGeometryFrameResult), ("raster", VideoDepthAnythingVideoGeometryRasterResult),)),
     "vitmatte/image.matte": (VitmatteImageMatteResult, ()),
     "voice_isolator/audio.enhance": (VoiceIsolatorAudioEnhanceResult, ()),
     "voxcpm2/audio.speech": (Voxcpm2AudioSpeechResult, ()),
@@ -3101,6 +3166,21 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Transnet2VideoShotsResult: ...
+
+    @overload
+    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryFramesResult: ...
+
+    @overload
+    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFrameFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryFrameResult: ...
+
+    @overload
+    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryRasterResult: ...
+
+    @overload
+    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | None = None, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult: ...
+
+    @overload
+    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult: ...
 
     @overload
     def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...
@@ -3380,6 +3460,21 @@ class SyncKinds:
     def submit(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Transnet2VideoShotsResult]: ...
 
     @overload
+    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryFramesResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFrameFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryFrameResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryRasterResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | None = None, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult]: ...
+
+    @overload
     def submit(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VitmatteImageMatteResult]: ...
 
     @overload
@@ -3571,6 +3666,9 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["transnet2/video.shots"], *, components: Transnet2VideoShotsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["video_depth_anything/video.geometry"], *, components: VideoDepthAnythingVideoGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -3766,6 +3864,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["transnet2/video.shots"], *, components: Transnet2VideoShotsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["video_depth_anything/video.geometry"], *, components: VideoDepthAnythingVideoGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -4130,11 +4231,20 @@ __all__ = [
     "Transnet2VideoShotsResult",
     "UploadRef",
     "VideoAudioFormats",
+    "VideoDepthAnythingVideoGeometryComponents",
+    "VideoDepthAnythingVideoGeometryFrameResult",
+    "VideoDepthAnythingVideoGeometryFramesResult",
+    "VideoDepthAnythingVideoGeometryInputs",
+    "VideoDepthAnythingVideoGeometryModel",
+    "VideoDepthAnythingVideoGeometryParams",
+    "VideoDepthAnythingVideoGeometryRasterResult",
+    "VideoDepthAnythingVideoGeometryResult",
     "VideoFormats",
     "VideoFrameFormats",
     "VideoFrames",
     "VideoFramesFormats",
     "VideoInput",
+    "VideoRasterFormats",
     "VitmatteImageMatteComponents",
     "VitmatteImageMatteInputs",
     "VitmatteImageMatteModel",
@@ -4424,6 +4534,21 @@ class AsyncKinds:
     async def run(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Transnet2VideoShotsResult: ...
 
     @overload
+    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryFramesResult: ...
+
+    @overload
+    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFrameFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryFrameResult: ...
+
+    @overload
+    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryRasterResult: ...
+
+    @overload
+    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | None = None, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult: ...
+
+    @overload
+    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult: ...
+
+    @overload
     async def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...
 
     @overload
@@ -4616,6 +4741,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["transnet2/video.shots"], *, components: Transnet2VideoShotsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["video_depth_anything/video.geometry"], *, components: VideoDepthAnythingVideoGeometryComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

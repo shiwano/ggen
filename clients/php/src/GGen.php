@@ -279,7 +279,8 @@ final class GGen
      *     $formats is array{images: string} ? Result&KindMap[K]['imagesResult']
      *     : ($formats is array{image: string} ? Result&KindMap[K]['imageResult']
      *     : ($formats is array{audio: string} ? Result&KindMap[K]['audioResult']
-     *     : Result&KindMap[K]['result']))
+     *     : ($formats is array{raster: string} ? Result&KindMap[K]['rasterResult']
+     *     : Result&KindMap[K]['result'])))
      * )
      *
      * @throws GGenException `CANCELLED` once `cancellation` is cancelled

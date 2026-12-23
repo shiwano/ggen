@@ -2,7 +2,10 @@ package io.github.shiwano.ggen;
 
 import java.nio.file.Path;
 
-/** Float32 values without a header, {@code channels} per pixel, row by row from the top left. */
+/**
+ * Float32 values without a header, {@code channels} per pixel, row by row from the top left; for
+ * video, frame after frame.
+ */
 public final class GGenRaster extends GGenFile {
   private final int width;
   private final int height;
@@ -10,6 +13,8 @@ public final class GGenRaster extends GGenFile {
   private final String dtype;
   private final String byteOrder;
   private final String layout;
+  private final Integer count;
+  private final Double fps;
 
   GGenRaster(
       String name,
@@ -23,7 +28,9 @@ public final class GGenRaster extends GGenFile {
       int channels,
       String dtype,
       String byteOrder,
-      String layout) {
+      String layout,
+      Integer count,
+      Double fps) {
     super(name, mediaType, size, sha256, origin, moves);
     this.width = width;
     this.height = height;
@@ -31,6 +38,8 @@ public final class GGenRaster extends GGenFile {
     this.dtype = dtype;
     this.byteOrder = byteOrder;
     this.layout = layout;
+    this.count = count;
+    this.fps = fps;
   }
 
   /** The width in pixels. */
@@ -61,5 +70,15 @@ public final class GGenRaster extends GGenFile {
   /** The order of the values, {@code hwc}. */
   public String layout() {
     return layout;
+  }
+
+  /** The number of frames of a video, or null. */
+  public Integer count() {
+    return count;
+  }
+
+  /** The frame rate of a video, or null. */
+  public Double fps() {
+    return fps;
   }
 }

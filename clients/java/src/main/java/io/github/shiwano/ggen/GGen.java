@@ -605,7 +605,9 @@ public final class GGen implements AutoCloseable {
               o.path("channels").asInt(),
               Json.text(o, "dtype"),
               Json.text(o, "byteOrder"),
-              Json.text(o, "layout"));
+              Json.text(o, "layout"),
+              o.hasNonNull("count") ? o.get("count").asInt() : null,
+              o.hasNonNull("fps") ? o.get("fps").asDouble() : null);
       case "intrinsics" -> new GGenIntrinsics(name, mediaType, size, sha256, origin, moves);
       case "embedding" -> new GGenEmbedding(name, mediaType, size, sha256, origin, moves);
       case "detections" -> new GGenDetections(name, mediaType, size, sha256, origin, moves);

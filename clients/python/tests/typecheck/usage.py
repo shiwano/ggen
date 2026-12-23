@@ -30,6 +30,10 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     audio = g.run("ltx2/video.generate", inputs=clip, formats={"audio": "wav"})
     assert_type(audio, ggen.Ltx2VideoGenerateAudioResult)
     assert_type(audio.audio, ggen.Audio)
+    values = g.run(
+        "video_depth_anything/video.geometry", inputs={"videos": [{"path": "clip.webm"}]}, formats={"raster": "f32"}
+    )
+    assert_type(values.depth, ggen.Raster)
     webm = g.run("ltx2/video.generate", inputs=clip, formats={"video": "webm"})
     assert_type(webm, ggen.Ltx2VideoGenerateResult)
     either = g.run("ltx2/video.generate", inputs={"prompt": "x", "width": 64, "height": 64}, formats=chosen)

@@ -116,8 +116,19 @@ def result_class(name: str, kind: str, outputs: dict[str, Any], note: str) -> st
     return "\n".join(lines).rstrip() + "\n"
 
 
-FORMAT_TYPES = {"images": "VideoFramesFormats", "image": "VideoFrameFormats", "audio": "VideoAudioFormats"}
-VARIANT_KEYS = {"video": ("video",), "images": ("images",), "image": ("frame", "image"), "audio": ("audio",)}
+FORMAT_TYPES = {
+    "images": "VideoFramesFormats",
+    "image": "VideoFrameFormats",
+    "audio": "VideoAudioFormats",
+    "raster": "VideoRasterFormats",
+}
+VARIANT_KEYS = {
+    "video": ("video",),
+    "images": ("images",),
+    "image": ("frame", "image"),
+    "audio": ("audio",),
+    "raster": ("raster",),
+}
 
 
 def formats_variants(
@@ -285,6 +296,7 @@ def main() -> None:
         "VideoFrameFormats",
         "VideoFramesFormats",
         "VideoFrames",
+        "VideoRasterFormats",
         "VideoInput",
     ]
     public += [line.split("(")[0].removeprefix("class ") for line in types]
@@ -447,6 +459,12 @@ class VideoAudioFormats(TypedDict):
     """The audio of the video alone."""
 
     audio: Literal["wav", "ogg"]
+
+
+class VideoRasterFormats(TypedDict):
+    """The float32 values of every frame of the video."""
+
+    raster: Literal["f32"]
 
 
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {{

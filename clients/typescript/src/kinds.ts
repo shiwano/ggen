@@ -342,6 +342,15 @@ export interface GGenKinds {
     outputs: { shots: GGenShots };
     formatOutputs: {};
   };
+  "video_depth_anything/video.geometry": {
+    request: S["VideoDepthAnythingVideoGeometryRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+      Raster: { depth: GGenRaster };
+    };
+  };
   "vitmatte/image.matte": {
     request: S["VitmatteImageMatteRequest"];
     outputs: { image: GGenImage; mask: GGenImage };
@@ -436,6 +445,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "siglip2/text.embed": [],
   "stable_audio/audio.generate": [],
   "transnet2/video.shots": ["videos"],
+  "video_depth_anything/video.geometry": ["videos"],
   "vitmatte/image.matte": ["images", "masks"],
   "voice_isolator/audio.enhance": ["audios"],
   "voxcpm2/audio.speech": ["audios"],

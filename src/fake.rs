@@ -172,6 +172,16 @@ impl Session for FakeSession {
                     let values: Vec<f32> = (0..width * height * channels)
                         .map(|i| (i % 7) as f32 * 0.5)
                         .collect();
+                    if inputs["videos"].is_array() {
+                        let frames = vec![&values[..]; frames as usize];
+                        artifacts.push(out.raster_frames(
+                            name,
+                            (width, height),
+                            &video["fps"],
+                            frames.into_iter(),
+                        )?);
+                        continue;
+                    }
                     artifacts.push(out.raster(name, width, height, channels, &values)?);
                 }
                 "intrinsics" => {

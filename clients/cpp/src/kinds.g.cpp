@@ -62,6 +62,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"siglip2/text.embed", {}},
     {"stable_audio/audio.generate", {}},
     {"transnet2/video.shots", {"videos"}},
+    {"video_depth_anything/video.geometry", {"videos"}},
     {"vitmatte/image.matte", {"images", "masks"}},
     {"voice_isolator/audio.enhance", {"audios"}},
     {"voxcpm2/audio.speech", {"audios"}},

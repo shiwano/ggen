@@ -250,6 +250,7 @@ var mediaInputs = map[string][]string{
 	"siglip2/text.embed":                       {},
 	"stable_audio/audio.generate":              {},
 	"transnet2/video.shots":                    {"videos"},
+	"video_depth_anything/video.geometry":      {"videos"},
 	"vitmatte/image.matte":                     {"images", "masks"},
 	"voice_isolator/audio.enhance":             {"audios"},
 	"voxcpm2/audio.speech":                     {"audios"},
@@ -2979,6 +2980,61 @@ func (Transnet2VideoShots) newResult(r *Result) (*Transnet2VideoShotsResult, err
 		return nil, err
 	}
 	result.Shots, _ = r.Outputs["shots"].(*Shots)
+	return result, nil
+}
+
+// VideoDepthAnythingVideoGeometry is a request of "video_depth_anything/video.geometry".
+type VideoDepthAnythingVideoGeometry struct {
+	Inputs     VideoDepthAnythingVideoGeometryInputs     `json:"inputs"`
+	Params     VideoDepthAnythingVideoGeometryParams     `json:"params"`
+	Formats    VideoFormats                              `json:"formats,omitzero"`
+	Components VideoDepthAnythingVideoGeometryComponents `json:"components,omitzero"`
+}
+
+// VideoDepthAnythingVideoGeometryInputs are the inputs of "video_depth_anything/video.geometry".
+type VideoDepthAnythingVideoGeometryInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// VideoDepthAnythingVideoGeometryParams are the params of "video_depth_anything/video.geometry"; nil takes the default.
+type VideoDepthAnythingVideoGeometryParams struct {
+	InputSize *int `json:"inputSize,omitempty"`
+}
+
+// VideoDepthAnythingVideoGeometryComponents are the components of "video_depth_anything/video.geometry"; nil takes the default.
+type VideoDepthAnythingVideoGeometryComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// VideoDepthAnythingVideoGeometryResult is the result of "video_depth_anything/video.geometry". Only the outputs of its formats are set.
+type VideoDepthAnythingVideoGeometryResult struct {
+	// Depth is set with Formats.Raster.
+	Depth *Raster
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request VideoDepthAnythingVideoGeometry
+}
+
+func (VideoDepthAnythingVideoGeometry) kind() string { return "video_depth_anything/video.geometry" }
+
+func (r VideoDepthAnythingVideoGeometry) encode() (json.RawMessage, error) {
+	return withKind(r.kind(), r)
+}
+
+func (VideoDepthAnythingVideoGeometry) newResult(r *Result) (*VideoDepthAnythingVideoGeometryResult, error) {
+	result := &VideoDepthAnythingVideoGeometryResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Depth, _ = r.Outputs["depth"].(*Raster)
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
 	return result, nil
 }
 

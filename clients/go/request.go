@@ -195,15 +195,17 @@ type TracksFormats struct {
 }
 
 // VideoFormats are the output formats of a video operation; set at most one of Video, Images,
-// Image and Audio. Video "webm", the default, gives the video with its audio inside. Images "png"
-// gives the frames. Image "png" with Frame gives only that 0-based frame. Audio, "wav" or "ogg",
-// gives the audio alone.
+// Image, Audio and Raster. Video "webm", the default, gives the video with its audio inside. Images
+// "png" gives the frames. Image "png" with Frame gives only that 0-based frame. Audio, "wav" or
+// "ogg", gives the audio alone, of an operation with audio. Raster "f32" gives the float32 values of
+// every frame, of an operation with a raster.
 type VideoFormats struct {
 	Video  string `json:"video,omitempty"`
 	Images string `json:"images,omitempty"`
 	Image  string `json:"image,omitempty"`
 	Frame  *int   `json:"frame,omitempty"`
 	Audio  string `json:"audio,omitempty"`
+	Raster string `json:"raster,omitempty"`
 }
 
 // Component is a model file. Leave File empty for the registered default.

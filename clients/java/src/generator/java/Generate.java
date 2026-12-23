@@ -24,7 +24,8 @@ public final class Generate {
       Map.of(
           "Frames", "{@link GGenVideoFormats#images}",
           "Frame", "{@link GGenVideoFormats#image}",
-          "Audio", "{@link GGenVideoFormats#audio}");
+          "Audio", "{@link GGenVideoFormats#audio}",
+          "Raster", "{@link GGenVideoFormats#raster}");
   private static final Map<String, String> OUTPUT_TYPES =
       Map.ofEntries(
           Map.entry("image", "GGenImage"),

@@ -231,6 +231,35 @@ impl OutputWriter {
             "layout": "hwc",
         });
         let meta = meta.as_object().unwrap().clone();
+        self.raster_file(name, meta, [values])
+    }
+    /// A raster of every frame of a video, one after another.
+    pub fn raster_frames<'a>(
+        &mut self,
+        name: &str,
+        (width, height): (u32, u32),
+        fps: &Value,
+        frames: impl ExactSizeIterator<Item = &'a [f32]>,
+    ) -> Result<Artifact, Error> {
+        let meta = json!({
+            "width": width,
+            "height": height,
+            "count": frames.len(),
+            "fps": fps,
+            "channels": 1,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc",
+        });
+        let meta = meta.as_object().unwrap().clone();
+        self.raster_file(name, meta, frames)
+    }
+    fn raster_file<'a>(
+        &mut self,
+        name: &str,
+        meta: Map<String, Value>,
+        frames: impl IntoIterator<Item = &'a [f32]>,
+    ) -> Result<Artifact, Error> {
         self.file(
             name.into(),
             None,
@@ -238,8 +267,10 @@ impl OutputWriter {
             "application/octet-stream",
             meta,
             |file| {
-                for value in values {
-                    file.write_all(&value.to_le_bytes())?;
+                for values in frames {
+                    for value in values {
+                        file.write_all(&value.to_le_bytes())?;
+                    }
                 }
                 Ok::<_, Error>(())
             },
@@ -403,6 +434,9 @@ pub fn apply_formats(
         image.name = "image".into();
         image.index = None;
         return Ok(vec![image]);
+    }
+    if formats["raster"].is_string() && request["inputs"]["videos"].is_array() {
+        return Ok(files.into_iter().filter(|f| f.kind == "raster").collect());
     }
     if [
         "transcript",

@@ -382,6 +382,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
             "Frames" => "images",
             "Frame" => "image",
             "Audio" => "audio",
+            "Raster" => "raster",
             _ => panic!("{kind}: unknown format outputs {variant}"),
         };
         assert!(
@@ -438,8 +439,8 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
     b.push_str("request: decode_request(result.request)?,\n})\n}\n}\n");
 }
 
-/// `VideoFormats` after checking that the `oneOf` of `formats` is its JSON, `audio` only where the
-/// operation has it.
+/// `VideoFormats` after checking that the `oneOf` of `formats` is its JSON, `audio` and
+/// `raster` only where the operation has them.
 fn video_formats(kind: &str, f: &Value) -> &'static str {
     let shapes: Vec<(Vec<&str>, Vec<&str>)> = f["oneOf"]
         .as_array()
@@ -454,25 +455,35 @@ fn video_formats(kind: &str, f: &Value) -> &'static str {
             (props.keys().map(String::as_str).collect(), required)
         })
         .collect();
-    let expected: [(Vec<&str>, Vec<&str>); 4] = [
+    let mut expected: Vec<(Vec<&str>, Vec<&str>)> = vec![
         (vec!["video"], vec![]),
         (vec!["images"], vec!["images"]),
         (vec!["frame", "image"], vec!["image", "frame"]),
-        (vec!["audio"], vec!["audio"]),
     ];
-    let audio = shapes.len() == expected.len();
+    let mut values = vec![
+        ("video", serde_json::json!(["webm"])),
+        ("images", serde_json::json!(["png"])),
+        ("image", serde_json::json!(["png"])),
+    ];
+    for (key, choices) in [
+        ("audio", serde_json::json!(["wav", "ogg"])),
+        ("raster", serde_json::json!(["f32"])),
+    ] {
+        if shapes.iter().any(|(keys, _)| keys == &[key]) {
+            expected.push((vec![key], vec![key]));
+            values.push((key, choices));
+        }
+    }
     assert!(
-        shapes == expected || shapes == expected[..3],
+        shapes == expected,
         "{kind}: formats {shapes:?} differ from VideoFormats"
     );
-    let values = |i: usize, key: &str| f["oneOf"][i]["properties"][key]["enum"].clone();
-    assert!(
-        values(0, "video") == serde_json::json!(["webm"])
-            && values(1, "images") == serde_json::json!(["png"])
-            && values(2, "image") == serde_json::json!(["png"])
-            && (!audio || values(3, "audio") == serde_json::json!(["wav", "ogg"])),
-        "{kind}: formats values differ from VideoFormats"
-    );
+    for (i, (key, choices)) in values.iter().enumerate() {
+        assert!(
+            f["oneOf"][i]["properties"][key]["enum"] == *choices,
+            "{kind}: formats values differ from VideoFormats"
+        );
+    }
     "VideoFormats"
 }
 

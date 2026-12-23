@@ -26,6 +26,7 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("seedvr2.json"),
         include_str!("relay_vsr.json"),
         include_str!("rife.json"),
+        include_str!("video_depth_anything.json"),
         include_str!("transnet2.json"),
         include_str!("kandinsky_imagesr.json"),
         include_str!("moge3.json"),
@@ -246,10 +247,11 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
         choices.push(("video", &["webm"]));
         choices.push(("images", &["png"]));
     }
+    if video || (outputs("image") && !outputs("raster")) {
+        choices.push(("image", &["png"]));
+    }
     if outputs("raster") {
         choices.push(("raster", &["f32"]));
-    } else if video || outputs("image") {
-        choices.push(("image", &["png"]));
     }
     if outputs("audio") {
         choices.push(("audio", &["wav", "ogg"]));

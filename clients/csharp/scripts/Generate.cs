@@ -203,7 +203,7 @@ static class Generator
         {
             if (f.TryGetProperty("oneOf", out var oneOf)
                 && string.Join(" ", oneOf.EnumerateArray().Select(v => string.Join(",", Sorted(v.GetProperty("properties")).Select(p => p.Name))))
-                    is "video images frame,image audio" or "video images frame,image")
+                    is "video images frame,image audio" or "video images frame,image raster" or "video images frame,image")
             {
                 formats = "GGenVideoFormats";
             }

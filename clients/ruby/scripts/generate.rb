@@ -140,6 +140,9 @@ schemas.dig("JobRequest", "discriminator", "mapping").each do |kind, ref|
   if variants["Audio"]
     methods << overloads(kind, alias_name, "formats: #{variant_formats.call('audio')}", "Kinds::#{name}Audio")
   end
+  if variants["Raster"]
+    methods << overloads(kind, alias_name, "formats: #{variant_formats.call('raster')}", "Kinds::#{name}Raster")
+  end
   methods << overloads(kind, alias_name, "?formats: #{typed(alias_name, 'formats')}?", union.call(*table.values))
 end
 
@@ -158,8 +161,8 @@ File.write(File.join(__dir__, "../lib/ggen/kinds.rb"), <<~RUBY)
   #{classes.join("\n")}
     end
 
-    # The result class of each kind under the default formats, and of a video under `images`, `image`, and
-    # `audio`.
+    # The result class of each kind under the default formats, and of a video under `images`, `image`,
+    # `audio`, and `raster`.
     RESULTS = {
   #{results.join("\n")}
     }.freeze

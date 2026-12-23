@@ -497,6 +497,8 @@ pub enum VideoFormats {
     Frame(u32),
     /// `audio`: the audio alone; `{"audio": ...}`.
     Audio(AudioFormat),
+    /// `raster`: the float32 values of every frame; `{"raster": "f32"}`.
+    Raster,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -518,6 +520,8 @@ struct VideoFormatsJson {
     frame: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     audio: Option<AudioFormat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    raster: Option<RasterFormat>,
 }
 
 impl From<VideoFormats> for VideoFormatsJson {
@@ -540,6 +544,10 @@ impl From<VideoFormats> for VideoFormatsJson {
                 audio: Some(audio),
                 ..Self::default()
             },
+            VideoFormats::Raster => Self {
+                raster: Some(RasterFormat::F32),
+                ..Self::default()
+            },
         }
     }
 }
@@ -554,6 +562,7 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
                 image: None,
                 frame: None,
                 audio: None,
+                raster: None,
                 ..
             } => Ok(Self::Video),
             VideoFormatsJson {
@@ -562,6 +571,7 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
                 image: None,
                 frame: None,
                 audio: None,
+                raster: None,
             } => Ok(Self::Frames),
             VideoFormatsJson {
                 video: None,
@@ -569,6 +579,7 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
                 image: Some(ImageFormat::Png),
                 frame: Some(frame),
                 audio: None,
+                raster: None,
             } => Ok(Self::Frame(frame)),
             VideoFormatsJson {
                 video: None,
@@ -576,8 +587,19 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
                 image: None,
                 frame: None,
                 audio: Some(audio),
+                raster: None,
             } => Ok(Self::Audio(audio)),
-            _ => Err("formats takes one of video, images, image with a frame, or audio".into()),
+            VideoFormatsJson {
+                video: None,
+                images: None,
+                image: None,
+                frame: None,
+                audio: None,
+                raster: Some(RasterFormat::F32),
+            } => Ok(Self::Raster),
+            _ => Err(
+                "formats takes one of video, images, image with a frame, audio, or raster".into(),
+            ),
         }
     }
 }

@@ -66,6 +66,8 @@ final class Usage
         $frame['image']->save('frame.png');
         $audio = $ggen->run('ltx2/video.generate', inputs: $steam, formats: ['audio' => 'ogg']);
         $rate += $audio['audio']->sampleRate;
+        $values = $ggen->run('video_depth_anything/video.geometry', inputs: ['videos' => [['path' => 'clip.webm']]], formats: ['raster' => 'f32']);
+        $rate += $values['depth']->count ?? 0;
         $either = $ggen->run('ltx2/video.generate', inputs: $steam, formats: getenv('FRAMES') !== false ? ['images' => 'png'] : ['video' => 'webm']);
         if ($either->has('frames')) {
             $count = $either->get('frames')->count;

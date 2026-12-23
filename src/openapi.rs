@@ -271,6 +271,9 @@ fn request(operation: &Value) -> Value {
         if choices.iter().any(|(key, _)| *key == "audio") {
             variants.push(json!({"name": "Audio", "key": "audio", "outputs": of_type("audio")}));
         }
+        if choices.iter().any(|(key, _)| *key == "raster") {
+            variants.push(json!({"name": "Raster", "key": "raster", "outputs": of_type("raster")}));
+        }
         (
             Map::from_iter([("video".into(), json!({"type": "video", "required": true}))]),
             variants,

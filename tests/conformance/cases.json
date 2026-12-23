@@ -434,6 +434,77 @@
       }
     },
     {
+      "name": "the depth of a video",
+      "kind": "video_depth_anything/video.geometry",
+      "inputs": {
+        "videos": [
+          {
+            "fps": 24,
+            "frames": [
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              }
+            ]
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "video": {
+            "type": "video",
+            "mediaType": "video/webm",
+            "width": 48,
+            "height": 32,
+            "count": 2,
+            "fps": 24
+          }
+        }
+      }
+    },
+    {
+      "name": "the depth of a video as a raster",
+      "kind": "video_depth_anything/video.geometry",
+      "inputs": {
+        "videos": [
+          {
+            "fps": 24,
+            "frames": [
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              }
+            ]
+          }
+        ]
+      },
+      "params": {},
+      "formats": {
+        "raster": "f32"
+      },
+      "expect": {
+        "outputs": {
+          "depth": {
+            "type": "raster",
+            "mediaType": "application/octet-stream",
+            "width": 48,
+            "height": 32,
+            "count": 2,
+            "fps": 24,
+            "channels": 1,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc"
+          }
+        }
+      }
+    },
+    {
       "name": "tracks",
       "kind": "rf_detr/video.track",
       "inputs": {

@@ -105,7 +105,9 @@ final class Conformance {
               .put("channels", o.channels())
               .put("dtype", o.dtype())
               .put("byteOrder", o.byteOrder())
-              .put("layout", o.layout());
+              .put("layout", o.layout())
+              .put("count", o.count())
+              .put("fps", o.fps());
       case GGenIntrinsics o -> view.put("type", "intrinsics");
       case GGenEmbedding o -> view.put("type", "embedding");
       case GGenDetections o -> view.put("type", "detections");

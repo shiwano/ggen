@@ -149,9 +149,10 @@ class GGen
     end
   end
 
-  # Float32 values without a header, `channels` per pixel, row by row from the top left.
+  # Float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame,
+  # with its `count` and `fps`.
   class Raster < Output
-    attr_reader :width, :height, :channels, :dtype, :byte_order, :layout
+    attr_reader :width, :height, :channels, :dtype, :byte_order, :layout, :count, :fps
 
     def initialize(output, moves)
       super
@@ -161,6 +162,8 @@ class GGen
       @dtype = output[:dtype]
       @byte_order = output[:byteOrder]
       @layout = output[:layout]
+      @count = output[:count]
+      @fps = output[:fps]
     end
   end
 

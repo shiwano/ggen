@@ -203,7 +203,7 @@ class Beats(Output):
 
 
 class Raster(Output):
-    """Float32 values without a header, `channels` per pixel, row by row from the top left."""
+    """Float32 values without a header, `channels` per pixel, row by row from the top left; for video, every frame."""
 
     def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:
         super().__init__(output, moves)
@@ -213,6 +213,10 @@ class Raster(Output):
         self.dtype: Literal["float32"] = output["dtype"]
         self.byte_order: Literal["little"] = output["byteOrder"]
         self.layout: Literal["hwc"] = output["layout"]
+        #: The number of frames, for video.
+        self.count: int | None = output.get("count")
+        #: For video.
+        self.fps: float | None = output.get("fps")
 
 
 @dataclass(frozen=True)

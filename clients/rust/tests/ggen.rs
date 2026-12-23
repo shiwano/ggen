@@ -276,6 +276,7 @@ fn video_formats_encode_one_output() {
             VideoFormats::Audio(AudioFormat::Ogg),
             json!({"audio": "ogg"}),
         ),
+        (VideoFormats::Raster, json!({"raster": "f32"})),
     ] {
         assert_eq!(serde_json::to_value(formats).unwrap(), json);
         assert_eq!(
@@ -294,6 +295,7 @@ fn video_formats_encode_one_output() {
         json!({"images": "png", "frame": 3}),
         json!({"images": "png", "image": "png", "frame": 3}),
         json!({"frame": 3}),
+        json!({"raster": "f32", "images": "png"}),
     ] {
         assert!(
             serde_json::from_value::<VideoFormats>(json.clone()).is_err(),

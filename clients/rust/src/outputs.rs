@@ -213,7 +213,8 @@ impl Beats {
     }
 }
 
-/// Float32 values without a header, `channels` per pixel, row by row from the top left.
+/// Float32 values without a header, `channels` per pixel, row by row from the top left; for
+/// video, frame after frame.
 #[derive(Clone, Debug)]
 pub struct Raster {
     pub file: File,
@@ -226,6 +227,10 @@ pub struct Raster {
     pub byte_order: String,
     /// `hwc`.
     pub layout: String,
+    /// The number of frames, for video.
+    pub count: Option<u32>,
+    /// For video.
+    pub fps: Option<f64>,
 }
 
 /// An [`IntrinsicsContent`] as JSON.
@@ -417,6 +422,8 @@ impl SessionOutput {
                 dtype: self.dtype,
                 byte_order: self.byte_order,
                 layout: self.layout,
+                count: self.fps.map(|_| self.count),
+                fps: self.fps,
             }),
             "intrinsics" => Output::Intrinsics(Intrinsics { file }),
             "embedding" => Output::Embedding(Embedding { file }),

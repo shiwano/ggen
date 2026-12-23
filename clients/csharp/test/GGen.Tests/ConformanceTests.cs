@@ -307,6 +307,8 @@ public class ConformanceTests
             ["dtype"] = o.Dtype,
             ["byteOrder"] = o.ByteOrder,
             ["layout"] = o.Layout,
+            ["count"] = o.Count,
+            ["fps"] = o.Fps,
         },
         GGenIntrinsics o => new() { ["type"] = "intrinsics", ["mediaType"] = o.MediaType },
         GGenEmbedding o => new() { ["type"] = "embedding", ["mediaType"] = o.MediaType },

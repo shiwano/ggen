@@ -2,7 +2,7 @@ package io.github.shiwano.ggen;
 
 /**
  * The output formats of a video operation: the video with its audio inside, the default, its
- * frames, one frame, or its audio alone.
+ * frames, one frame, its audio alone, or the values of its frames.
  */
 public final class GGenVideoFormats {
   private GGenVideoFormat video;
@@ -10,6 +10,7 @@ public final class GGenVideoFormats {
   private GGenImageFormat image;
   private Integer frame;
   private GGenAudioFormat audio;
+  private GGenRasterFormat raster;
 
   private GGenVideoFormats() {}
 
@@ -42,6 +43,13 @@ public final class GGenVideoFormats {
     return formats;
   }
 
+  /** The values of every frame as {@code format}. */
+  public static GGenVideoFormats raster(GGenRasterFormat format) {
+    GGenVideoFormats formats = new GGenVideoFormats();
+    formats.raster = format;
+    return formats;
+  }
+
   /** The format of the video, or null. */
   public GGenVideoFormat video() {
     return video;
@@ -65,5 +73,10 @@ public final class GGenVideoFormats {
   /** The format of the audio given alone, or null. */
   public GGenAudioFormat audio() {
     return audio;
+  }
+
+  /** The format of the values of the frames, or null. */
+  public GGenRasterFormat raster() {
+    return raster;
   }
 }

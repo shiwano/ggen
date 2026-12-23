@@ -313,6 +313,7 @@ func outputView(o Output) any {
 		view = map[string]any{
 			"type": "raster", "mediaType": o.MediaType, "width": o.Width, "height": o.Height,
 			"channels": o.Channels, "dtype": o.DType, "byteOrder": o.ByteOrder, "layout": o.Layout,
+			"count": o.Count, "fps": o.FPS,
 		}
 	case *Intrinsics:
 		view = map[string]any{"type": "intrinsics", "mediaType": o.MediaType}

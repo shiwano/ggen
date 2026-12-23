@@ -47,6 +47,7 @@ var formatConditions = map[string]string{
 	"Frames": "Formats.Images",
 	"Frame":  "Formats.Image and Formats.Frame",
 	"Audio":  "Formats.Audio",
+	"Raster": "Formats.Raster",
 }
 
 var initialisms = map[string]string{

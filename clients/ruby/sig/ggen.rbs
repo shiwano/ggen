@@ -322,6 +322,8 @@ class GGen
     attr_reader dtype: "float32"
     attr_reader byte_order: "little"
     attr_reader layout: "hwc"
+    attr_reader count: Integer?
+    attr_reader fps: Numeric?
   end
 
   class Intrinsics < Output

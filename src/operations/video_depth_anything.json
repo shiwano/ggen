@@ -1,0 +1,45 @@
+{
+  "family": "video_depth_anything",
+  "operation": "video.geometry",
+  "homepage": "https://huggingface.co/depth-anything/Video-Depth-Anything-Small",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/video-depth-anything-gguf/video-depth-anything-small-f16.gguf",
+        "url": "https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/video-depth-anything-small-f16.gguf",
+        "sha256": "10bed92733db9307ff499c5c3dd36b5eacf498f68be0d44eba54f9a1d4abc26e"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest."
+    }
+  },
+  "params": {
+    "inputSize": {
+      "type": "integer",
+      "default": 518,
+      "min": 14,
+      "max": 518,
+      "multipleOf": 14,
+      "description": "The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9."
+    }
+  },
+  "outputs": {
+    "frames": {
+      "type": "image[]"
+    },
+    "depth": {
+      "type": "raster"
+    }
+  }
+}

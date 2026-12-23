@@ -232,7 +232,7 @@ void from_json(const json& j, Tracks& tracks);
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
 // `embedding`, `detections`, `shots` and `tracks` are files, removed at `close` unless saved;
 // `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a
-// header, `channels` per pixel, row by row from the top left.
+// header, `channels` per pixel, row by row from the top left; for video, frame after frame.
 class Output {
  public:
   std::string name;
@@ -245,7 +245,7 @@ class Output {
   std::optional<int> width;
   std::optional<int> height;
   std::optional<double> fps;
-  // The number of frames of `video` and `images`.
+  // The number of frames of `video`, `images` and the `raster` of a video.
   std::optional<int> count;
   std::optional<int> sample_rate;
   std::optional<int> channels;

@@ -378,7 +378,8 @@ class GGen
 
     formats = request.is_a?(Hash) ? request[:formats] : nil
     variant = if formats.is_a?(Hash)
-                { images: :frames, image: :frame, audio: :audio }.find { |key, _| formats.key?(key) }&.last
+                variants = { images: :frames, image: :frame, audio: :audio, raster: :raster }
+                variants.find { |key, _| formats.key?(key) }&.last
               end
     results.fetch(variant || :default) { results.fetch(:default) }
   end

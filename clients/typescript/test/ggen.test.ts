@@ -272,6 +272,15 @@ test("a video format chosen at run time gives either shape", async (t) => {
   // @ts-expect-error the audio alone has no `video`
   void audio.video;
   assert.equal(audio.audio.mediaType, "audio/wav");
+  const values = () =>
+    ggen.run("video_depth_anything/video.geometry", {
+      inputs: { videos: [{ path: "clip.webm" }] },
+      formats: { raster: "f32" },
+    });
+  const count = async () => (await values()).depth.count;
+  // @ts-expect-error the values alone have no `video`
+  const missing = async () => (await values()).video;
+  void [count, missing];
   const omitted = await ggen.run("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },

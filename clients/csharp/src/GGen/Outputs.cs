@@ -74,7 +74,9 @@ public abstract class GGenOutput
                 Json.Int(e, "channels"),
                 Json.String(e, "dtype"),
                 Json.String(e, "byteOrder"),
-                Json.String(e, "layout")),
+                Json.String(e, "layout"),
+                Json.OptInt(e, "count"),
+                Json.OptDouble(e, "fps")),
             "intrinsics" => new GGenIntrinsics(File()),
             "embedding" => new GGenEmbedding(File()),
             "detections" => new GGenDetections(File()),
@@ -233,10 +235,10 @@ public sealed class GGenBeats : GGenFile
     }
 }
 
-/// <summary>Float32 values without a header, <see cref="Channels"/> per pixel, row by row from the top left.</summary>
+/// <summary>Float32 values without a header, <see cref="Channels"/> per pixel, row by row from the top left; for video, frame after frame.</summary>
 public sealed class GGenRaster : GGenFile
 {
-    internal GGenRaster(Source source, int width, int height, int channels, string dtype, string byteOrder, string layout)
+    internal GGenRaster(Source source, int width, int height, int channels, string dtype, string byteOrder, string layout, int? count, double? fps)
         : base(source)
     {
         Width = width;
@@ -245,6 +247,8 @@ public sealed class GGenRaster : GGenFile
         Dtype = dtype;
         ByteOrder = byteOrder;
         Layout = layout;
+        Count = count;
+        Fps = fps;
     }
 
     public int Width { get; }
@@ -261,6 +265,12 @@ public sealed class GGenRaster : GGenFile
 
     /// <summary><c>hwc</c>.</summary>
     public string Layout { get; }
+
+    /// <summary>The number of frames, for video.</summary>
+    public int? Count { get; }
+
+    /// <summary>The frame rate, for video.</summary>
+    public double? Fps { get; }
 }
 
 /// <summary>A <see cref="GGenIntrinsicsContent"/> as a JSON file.</summary>

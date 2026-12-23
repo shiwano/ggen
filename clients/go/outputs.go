@@ -234,8 +234,8 @@ func (b *Beats) Read() (*BeatsContent, error) {
 	return &content, nil
 }
 
-// Raster is float32 values without a header, Channels per pixel, row by row from the top left. DType is
-// "float32", ByteOrder "little" and Layout "hwc".
+// Raster is float32 values without a header, Channels per pixel, row by row from the top left; for video,
+// frame after frame, with Count and FPS set. DType is "float32", ByteOrder "little" and Layout "hwc".
 type Raster struct {
 	File
 	Width     int
@@ -244,6 +244,8 @@ type Raster struct {
 	DType     string
 	ByteOrder string
 	Layout    string
+	Count     int
+	FPS       float64
 }
 
 // Intrinsics is a JSON file of an IntrinsicsContent.
@@ -407,7 +409,7 @@ func (o *sessionOutput) toOutput(m *moves) (Output, error) {
 	case "raster":
 		return &Raster{
 			File: file, Width: o.Width, Height: o.Height, Channels: o.Channels, DType: o.DType,
-			ByteOrder: o.ByteOrder, Layout: o.Layout,
+			ByteOrder: o.ByteOrder, Layout: o.Layout, Count: o.Count, FPS: o.FPS,
 		}, nil
 	case "intrinsics":
 		return &Intrinsics{File: file}, nil

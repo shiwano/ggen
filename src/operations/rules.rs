@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 19] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 20] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -81,6 +81,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 19] = [
     "dinov2",
     "rife",
     "transnet2",
+    "video_depth_anything",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -380,7 +381,9 @@ pub(crate) fn check_output_size(
                 let scale = request["params"]["scale"].as_u64().unwrap_or(2) as u32;
                 Some(((width * scale, height * scale), "params.scale"))
             }
-            ("rife" | "sam2_1", Some(size)) => Some((size, "inputs.videos[0]")),
+            ("rife" | "sam2_1" | "video_depth_anything", Some(size)) => {
+                Some((size, "inputs.videos[0]"))
+            }
             _ => None,
         };
         if let Some(((width, height), field)) = output
@@ -455,6 +458,9 @@ pub(crate) fn check_output_size(
                 ));
             }
         }
+        ("video_depth_anything", _, Some(size)) => {
+            video_depth_anything(request, size)?;
+        }
         ("relay_vsr", _, Some((width, height))) => {
             let frames = request["inputs"]["videos"][0]["frames"]
                 .as_array()
@@ -483,6 +489,42 @@ pub(crate) fn check_output_size(
     Ok(())
 }
 
+fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    let (long, short) = (width.max(height), width.min(height));
+    if long > IMAGING_MAX_EDGE {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.videos[0]",
+            &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
+        ));
+    }
+    let ratio = f64::from(long) / f64::from(short);
+    let input_size = request["params"]["inputSize"].as_f64().unwrap();
+    if ratio > 1.78 && ((input_size * 1.777 / ratio).floor() / 14.).round_ties_even() < 1. {
+        return Err(error(
+            Code::InputInvalid,
+            "params.inputSize",
+            "leaves the shorter edge of so wide or tall a video below 14 pixels",
+        ));
+    }
+    let frames = request["inputs"]["videos"][0]["frames"]
+        .as_array()
+        .map_or(0, Vec::len) as u64;
+    if frames * u64::from(width) * u64::from(height) > VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.videos[0].frames",
+            &format!(
+                "must have at most {VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT} pixels in all: {} frames of {width}x{height}",
+                VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT / (u64::from(width) * u64::from(height))
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// The engine holds the RGB8 input and the float32 depth of the whole video, 7 bytes a pixel, in 8 GiB.
+const VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT: u64 = (8 << 30) / 7;
 const WEBM_MAX_EDGE: u32 = 16383;
 const RELAY_VSR_WINDOW_LIMIT: u64 = 1 << 30;
 const RELAY_VSR_VIDEO_LIMIT: u64 = 4 << 30;
@@ -886,6 +928,34 @@ fn a_tracked_subject_lies_inside_the_video() {
     assert_eq!(field(region(33), (64, 32)).as_deref(), Some("params.box"));
     assert_eq!(
         field(point(0), (16384, 1)).as_deref(),
+        Some("inputs.videos[0]")
+    );
+}
+
+#[test]
+fn video_depth_anything_holds_the_video_in_8_gib() {
+    let field = |frames: usize, input_size, size| {
+        let request = serde_json::json!({
+            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}]},
+            "params": {"inputSize": input_size},
+        });
+        check_output_size("video_depth_anything", &request, None, Some(size))
+            .err()
+            .and_then(|e| e.field)
+    };
+    assert_eq!(field(591, 518, (1920, 1080)), None);
+    assert_eq!(
+        field(592, 518, (1920, 1080)).as_deref(),
+        Some("inputs.videos[0].frames")
+    );
+    assert_eq!(field(1, 14, (178, 100)), None);
+    assert_eq!(
+        field(1, 14, (400, 100)).as_deref(),
+        Some("params.inputSize")
+    );
+    assert_eq!(field(1, 28, (400, 100)), None);
+    assert_eq!(
+        field(1, 518, (16385, 9000)).as_deref(),
         Some("inputs.videos[0]")
     );
 }

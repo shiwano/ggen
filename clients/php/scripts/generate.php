@@ -7,7 +7,7 @@ $openapi = json_decode((string) file_get_contents("{$root}/openapi.json"), true,
 $schemas = $openapi['components']['schemas'];
 
 const OUTPUT_CLASSES = ['image' => 'Image', 'images' => 'Images', 'audio' => 'Audio', 'video' => 'Video', 'transcript' => 'Transcript', 'beats' => 'Beats', 'raster' => 'Raster', 'intrinsics' => 'Intrinsics', 'embedding' => 'Embedding', 'detections' => 'Detections', 'shots' => 'Shots', 'tracks' => 'Tracks'];
-const FORMAT_KEYS = ['images', 'image', 'audio'];
+const FORMAT_KEYS = ['images', 'image', 'audio', 'raster'];
 
 function refName(string $ref): string
 {

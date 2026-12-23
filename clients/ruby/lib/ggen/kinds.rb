@@ -60,6 +60,7 @@ class GGen
     "siglip2/text.embed" => [].freeze,
     "stable_audio/audio.generate" => [].freeze,
     "transnet2/video.shots" => ["videos"].freeze,
+    "video_depth_anything/video.geometry" => ["videos"].freeze,
     "vitmatte/image.matte" => ["images","masks"].freeze,
     "voice_isolator/audio.enhance" => ["audios"].freeze,
     "voxcpm2/audio.speech" => ["audios"].freeze,
@@ -147,6 +148,10 @@ class GGen
     class Siglip2TextEmbed < Result; end
     class StableAudioAudioGenerate < Result; end
     class Transnet2VideoShots < Result; end
+    class VideoDepthAnythingVideoGeometry < Result; end
+    class VideoDepthAnythingVideoGeometryFrames < Result; end
+    class VideoDepthAnythingVideoGeometryFrame < Result; end
+    class VideoDepthAnythingVideoGeometryRaster < Result; end
     class VitmatteImageMatte < Result; end
     class VoiceIsolatorAudioEnhance < Result; end
     class Voxcpm2AudioSpeech < Result; end
@@ -156,8 +161,8 @@ class GGen
     class Zonos3AudioSpeech < Result; end
   end
 
-  # The result class of each kind under the default formats, and of a video under `images`, `image`, and
-  # `audio`.
+  # The result class of each kind under the default formats, and of a video under `images`, `image`,
+  # `audio`, and `raster`.
   RESULTS = {
     "ace_step/audio.generate" => { default: Kinds::AceStepAudioGenerate }.freeze,
     "anima/image.generate" => { default: Kinds::AnimaImageGenerate }.freeze,
@@ -215,6 +220,7 @@ class GGen
     "siglip2/text.embed" => { default: Kinds::Siglip2TextEmbed }.freeze,
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,
     "transnet2/video.shots" => { default: Kinds::Transnet2VideoShots }.freeze,
+    "video_depth_anything/video.geometry" => { default: Kinds::VideoDepthAnythingVideoGeometry, frames: Kinds::VideoDepthAnythingVideoGeometryFrames, frame: Kinds::VideoDepthAnythingVideoGeometryFrame, raster: Kinds::VideoDepthAnythingVideoGeometryRaster }.freeze,
     "vitmatte/image.matte" => { default: Kinds::VitmatteImageMatte }.freeze,
     "voice_isolator/audio.enhance" => { default: Kinds::VoiceIsolatorAudioEnhance }.freeze,
     "voxcpm2/audio.speech" => { default: Kinds::Voxcpm2AudioSpeech }.freeze,

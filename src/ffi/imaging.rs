@@ -101,7 +101,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 13] = [
+const TASKS: [(&str, &CStr); 14] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -115,10 +115,11 @@ const TASKS: [(&str, &CStr); 13] = [
     ("video.shots", c"video.detect_shots"),
     ("video.track", c"image.detect"),
     ("video.segment", c"video.segment"),
+    ("video.geometry", c"video.estimate"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 19] = [
+const ARCHITECTURES: [(&str, &[&str]); 20] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -151,6 +152,7 @@ const ARCHITECTURES: [(&str, &[&str]); 19] = [
     ("dinov2", &["dinov2-small"]),
     ("rife", &["rife-4.26"]),
     ("transnet2", &["transnetv2"]),
+    ("video_depth_anything", &["video-depth-anything-small"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -477,21 +479,14 @@ impl ImagingSession {
         let paths = video["frames"]
             .as_array()
             .ok_or_else(|| Error::internal("missing frames"))?;
-        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(16));
-        let mut frames = Vec::with_capacity(paths.len());
-        for batch in paths.chunks(threads) {
-            if !notify("decode", frames.len() as i64, paths.len() as i64) {
-                return Err(Error::cancelled());
-            }
-            frames.extend(shrink(batch)?);
-        }
+        let (width, height, frames) = read_frames(paths, notify, |path| {
+            let (width, height, pixels) = crate::codec::read_png(path)?;
+            let small = (SHOTS_WIDTH, SHOTS_HEIGHT);
+            let pixels = crate::codec::resize::bicubic(&pixels, (width, height), small);
+            Ok((small.0, small.1, pixels))
+        })?;
         let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
-        let request = frames_request(
-            task("video.shots", None)?,
-            SHOTS_WIDTH,
-            SHOTS_HEIGHT,
-            &slices,
-        )?;
+        let request = frames_request(task("video.shots", None)?, width, height, &slices)?;
         let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
         let (mut data, mut count) = (ptr::null(), 0);
         check(
@@ -638,19 +633,78 @@ impl ImagingSession {
                     only.unwrap_or(files.len()),
                     &masks,
                     FRAME_BATCH,
-                    |file, mask| {
-                        if webm {
-                            let rgb: Vec<_> = mask.iter().flat_map(|v| [*v; 3]).collect();
-                            write_temporary_png(file, width, height, &rgb)
-                        } else {
-                            write_gray_png(file, width, height, mask)
-                        }
-                    },
+                    |file, mask| write_gray_frame(file, width, height, mask.iter().copied(), webm),
                 )?);
                 pending.clear();
             }
             Ok(())
         })?;
+        Ok(files)
+    }
+
+    fn geometry(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let video = &body["inputs"]["videos"][0];
+        let paths = video["frames"]
+            .as_array()
+            .ok_or_else(|| Error::internal("missing frames"))?;
+        let input_size = body["params"]["inputSize"]
+            .as_i64()
+            .and_then(|n| i32::try_from(n).ok())
+            .ok_or_else(|| Error::internal("missing inputSize"))?;
+        let (width, height, frames) =
+            read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
+        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+        let request = frames_request(task("video.geometry", None)?, width, height, &slices)?;
+        check(
+            unsafe {
+                imaging_request_set_int(request.0.as_ptr(), c"input_size".as_ptr(), input_size)
+            },
+            Some("params.inputSize"),
+        )?;
+        let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
+        drop(request);
+        drop(frames);
+        let depth = depth_maps(&result, width as usize * height as usize)?;
+        if depth.len() != paths.len() {
+            return Err(Error::internal("unexpected number of depth maps"));
+        }
+        let formats = &body["formats"];
+        let mut out = OutputWriter::new()?;
+        if formats["raster"].is_string() {
+            let size = (width, height);
+            let maps = depth.iter().copied();
+            return Ok(vec![out.raster_frames(
+                "depth",
+                size,
+                &video["fps"],
+                maps,
+            )?]);
+        }
+        let (low, high) = range(&depth);
+        let scale = if high > low { 255. / (high - low) } else { 0. };
+        let only = formats["frame"].as_u64().map(|n| n as usize);
+        let shown = match only {
+            Some(frame) => depth.get(frame..=frame).unwrap_or(&[]),
+            None => &depth[..],
+        };
+        let webm = formats["video"] == "webm";
+        let mut files = Vec::with_capacity(shown.len());
+        for batch in shown.chunks(FRAME_BATCH) {
+            files.extend(super::image::encode_frames(
+                &mut out,
+                only.unwrap_or(files.len()),
+                batch,
+                FRAME_BATCH,
+                |file, map| {
+                    let gray = map.iter().map(|v| ((v - low) * scale).round() as u8);
+                    write_gray_frame(file, width, height, gray, webm)
+                },
+            )?);
+        }
         Ok(files)
     }
 
@@ -729,6 +783,56 @@ fn cuts(body: &Value) -> Vec<u64> {
         .flatten()
         .filter_map(Value::as_u64)
         .collect()
+}
+
+/// A gray frame as PNG: fast when it is only the source of a WebM.
+fn write_gray_frame(
+    file: &mut Vec<u8>,
+    width: u32,
+    height: u32,
+    gray: impl Iterator<Item = u8>,
+    webm: bool,
+) -> Result<(), Error> {
+    if webm {
+        let rgb: Vec<_> = gray.flat_map(|v| [v; 3]).collect();
+        write_temporary_png(file, width, height, &rgb)
+    } else {
+        write_gray_png(file, width, height, &gray.collect::<Vec<_>>())
+    }
+}
+
+/// The depth of every frame, `pixels` values each.
+fn depth_maps(result: &Output, pixels: usize) -> Result<Vec<&[f32]>, Error> {
+    (0..unsafe { imaging_result_count(result.0.as_ptr()) })
+        .map(|i| {
+            let mut map = imaging_map {
+                data: ptr::null(),
+                width: 0,
+                height: 0,
+                channels: 0,
+            };
+            check(
+                unsafe {
+                    let name = imaging_result_name(result.0.as_ptr(), i);
+                    imaging_result_get_map(result.0.as_ptr(), name, &mut map)
+                },
+                None,
+            )?;
+            if map.width as usize * map.height as usize * map.channels as usize != pixels {
+                return Err(Error::internal("unexpected depth map size"));
+            }
+            unsafe { floats(map.data, pixels) }
+        })
+        .collect()
+}
+
+/// The smallest and the largest value of all maps.
+fn range(maps: &[&[f32]]) -> (f32, f32) {
+    maps.iter()
+        .flat_map(|map| map.iter())
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(low, high), v| {
+            (low.min(*v), high.max(*v))
+        })
 }
 
 /// Points and a box that select what to segment.
@@ -857,27 +961,36 @@ fn tracked_region(track: imaging_track, width: u32, height: u32) -> Option<Value
 const SHOTS_WIDTH: u32 = 48;
 const SHOTS_HEIGHT: u32 = 27;
 
-fn shrink(paths: &[Value]) -> Result<Vec<Vec<u8>>, Error> {
-    std::thread::scope(|scope| {
-        let workers: Vec<_> = paths
-            .iter()
-            .map(|path| {
-                scope.spawn(move || {
-                    let (width, height, pixels) =
-                        crate::codec::read_png(Path::new(path.as_str().unwrap_or("")))?;
-                    Ok(crate::codec::resize::bicubic(
-                        &pixels,
-                        (width, height),
-                        (SHOTS_WIDTH, SHOTS_HEIGHT),
-                    ))
-                })
-            })
-            .collect();
-        workers
-            .into_iter()
-            .map(|worker| worker.join().unwrap())
-            .collect()
-    })
+/// Reads every frame of a video on several threads.
+fn read_frames(
+    paths: &[Value],
+    notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    read: impl Fn(&Path) -> Result<(u32, u32, Vec<u8>), Error> + Sync,
+) -> Result<(u32, u32, Vec<Vec<u8>>), Error> {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(16));
+    let read = &read;
+    let mut size = (0, 0);
+    let mut frames = Vec::with_capacity(paths.len());
+    for batch in paths.chunks(threads) {
+        if !notify("decode", frames.len() as i64, paths.len() as i64) {
+            return Err(Error::cancelled());
+        }
+        let batch = std::thread::scope(|scope| {
+            let workers: Vec<_> = batch
+                .iter()
+                .map(|path| scope.spawn(move || read(Path::new(path.as_str().unwrap_or("")))))
+                .collect();
+            workers
+                .into_iter()
+                .map(|worker| worker.join().unwrap())
+                .collect::<Result<Vec<_>, _>>()
+        })?;
+        for (width, height, pixels) in batch {
+            size = (width, height);
+            frames.push(pixels);
+        }
+    }
+    Ok((size.0, size.1, frames))
 }
 
 /// The shots `[start, end)` between the frames whose probability of a transition exceeds the
@@ -1128,6 +1241,9 @@ impl crate::session::Session for ImagingSession {
         }
         if body["operation"] == "video.segment" {
             return self.segment(body, notify);
+        }
+        if body["operation"] == "video.geometry" {
+            return self.geometry(body, notify);
         }
         if body["operation"] == "video.shots" {
             return self.shots(body, notify);

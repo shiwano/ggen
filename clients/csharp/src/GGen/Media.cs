@@ -417,7 +417,7 @@ public sealed record GGenTracksFormats
 
 /// <summary>
 /// The output formats of a video operation: at most one of <see cref="Video"/>, <see cref="Images"/>,
-/// <see cref="Image"/> and <see cref="Audio"/>, which names the output; none is a WebM <c>video</c>.
+/// <see cref="Image"/>, <see cref="Audio"/> and <see cref="Raster"/>, which names the output; none is a WebM <c>video</c>.
 /// </summary>
 public sealed record GGenVideoFormats
 {
@@ -436,7 +436,10 @@ public sealed record GGenVideoFormats
     /// <summary>The audio alone, as <c>audio</c>.</summary>
     public GGenAudioFormat? Audio { get; set; }
 
-    internal bool IsDefault => Video == null && Images == null && Image == null && Frame == null && Audio == null;
+    /// <summary>The float32 values of every frame.</summary>
+    public GGenRasterFormat? Raster { get; set; }
+
+    internal bool IsDefault => Video == null && Images == null && Image == null && Frame == null && Audio == null && Raster == null;
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -461,6 +464,10 @@ public sealed record GGenVideoFormats
         {
             w.WriteString("audio", Formats.Name(audio));
         }
+        if (Raster is { } raster)
+        {
+            w.WriteString("raster", Formats.Name(raster));
+        }
         w.WriteEndObject();
     }
 
@@ -471,6 +478,7 @@ public sealed record GGenVideoFormats
         Image = Formats.Image(Json.OptString(e, "image")),
         Frame = Json.OptInt(e, "frame"),
         Audio = Formats.Audio(Json.OptString(e, "audio")),
+        Raster = Formats.Raster(Json.OptString(e, "raster")),
     };
 }
 

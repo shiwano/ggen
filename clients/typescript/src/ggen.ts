@@ -49,7 +49,9 @@ type FormatResult<K extends GGenKind, F> = F extends { images: string }
     ? FormatOutputs<K, "Frame">
     : F extends { audio: string }
       ? FormatOutputs<K, "Audio">
-      : GGenKinds[K]["outputs"];
+      : F extends { raster: string }
+        ? FormatOutputs<K, "Raster">
+        : GGenKinds[K]["outputs"];
 
 type GGenOutputs<K extends GGenKind, F> = F extends unknown ? FormatResult<K, F> : never;
 

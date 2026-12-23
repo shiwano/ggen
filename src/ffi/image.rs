@@ -688,12 +688,12 @@ pub(super) fn frame_writer(formats: &Value) -> FrameWriter {
 }
 
 /// `first` is the index of the first of `frames` in the output.
-pub(super) fn encode_frames(
+pub(super) fn encode_frames<T: Sync>(
     out: &mut OutputWriter,
     first: usize,
-    frames: &[&[u8]],
+    frames: &[&[T]],
     max_threads: usize,
-    encode: impl Fn(&mut Vec<u8>, &[u8]) -> Result<(), Error> + Sync,
+    encode: impl Fn(&mut Vec<u8>, &[T]) -> Result<(), Error> + Sync,
 ) -> Result<Vec<Artifact>, Error> {
     let threads = std::thread::available_parallelism()
         .map_or(1, usize::from)

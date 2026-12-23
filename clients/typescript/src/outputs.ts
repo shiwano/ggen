@@ -147,7 +147,7 @@ export class GGenBeats extends GGenFile {
   }
 }
 
-/** Float32 values without a header, `channels` per pixel, row by row from the top left. */
+/** Float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame. */
 export class GGenRaster extends GGenFile {
   readonly width: number;
   readonly height: number;
@@ -155,6 +155,10 @@ export class GGenRaster extends GGenFile {
   readonly dtype: "float32";
   readonly byteOrder: "little";
   readonly layout: "hwc";
+  /** The number of frames, for video. */
+  readonly count: number | undefined;
+  /** For video. */
+  readonly fps: number | undefined;
 
   constructor(output: S["SessionRasterOutput"], moves?: Moves) {
     super(output, moves);
@@ -164,6 +168,8 @@ export class GGenRaster extends GGenFile {
     this.dtype = output.dtype;
     this.byteOrder = output.byteOrder;
     this.layout = output.layout;
+    this.count = output.count;
+    this.fps = output.fps;
   }
 }
 
