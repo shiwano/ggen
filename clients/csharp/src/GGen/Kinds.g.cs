@@ -491,6 +491,8 @@ internal static class MediaInputs
         "moge2/image.geometry" => ["images"],
         "moge3/image.geometry" => ["images"],
         "moss_transcribe_diarize/audio.transcribe" => ["audios"],
+        "nafnet/image.enhance" => ["images"],
+        "nafnet:deblur/image.enhance" => ["images"],
         "qwen3_asr/audio.transcribe" => ["audios"],
         "qwen3_tts/audio.speech" => ["audios"],
         "qwen_image2_1/image.edit" => ["images"],
@@ -5527,6 +5529,238 @@ public sealed class MossTranscribeDiarizeAudioTranscribeResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public MossTranscribeDiarizeAudioTranscribe Request { get; }
+}
+
+/// <summary>A request of <c>nafnet/image.enhance</c>.</summary>
+public sealed class NafnetImageEnhance : GGenRequest<NafnetImageEnhanceResult>
+{
+    public NafnetImageEnhanceInputs Inputs { get; set; } = new();
+
+    public NafnetImageEnhanceParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public NafnetImageEnhanceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "nafnet/image.enhance");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static NafnetImageEnhance Read(JsonElement e) => new()
+    {
+        Inputs = NafnetImageEnhanceInputs.Read(Json.Get(e, "inputs")),
+        Params = NafnetImageEnhanceParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = NafnetImageEnhanceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override NafnetImageEnhanceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>nafnet/image.enhance</c>.</summary>
+public sealed class NafnetImageEnhanceInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static NafnetImageEnhanceInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>nafnet/image.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class NafnetImageEnhanceParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static NafnetImageEnhanceParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>nafnet/image.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class NafnetImageEnhanceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static NafnetImageEnhanceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>nafnet/image.enhance</c>.</summary>
+public sealed class NafnetImageEnhanceResult
+{
+    internal NafnetImageEnhanceResult(GGenImage image, NafnetImageEnhance request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public NafnetImageEnhance Request { get; }
+}
+
+/// <summary>A request of <c>nafnet:deblur/image.enhance</c>.</summary>
+public sealed class NafnetDeblurImageEnhance : GGenRequest<NafnetDeblurImageEnhanceResult>
+{
+    public NafnetDeblurImageEnhanceInputs Inputs { get; set; } = new();
+
+    public NafnetDeblurImageEnhanceParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public NafnetDeblurImageEnhanceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "nafnet:deblur/image.enhance");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static NafnetDeblurImageEnhance Read(JsonElement e) => new()
+    {
+        Inputs = NafnetDeblurImageEnhanceInputs.Read(Json.Get(e, "inputs")),
+        Params = NafnetDeblurImageEnhanceParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = NafnetDeblurImageEnhanceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override NafnetDeblurImageEnhanceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>nafnet:deblur/image.enhance</c>.</summary>
+public sealed class NafnetDeblurImageEnhanceInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static NafnetDeblurImageEnhanceInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>nafnet:deblur/image.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class NafnetDeblurImageEnhanceParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static NafnetDeblurImageEnhanceParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>nafnet:deblur/image.enhance</c>; <c>null</c> takes the default.</summary>
+public sealed class NafnetDeblurImageEnhanceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static NafnetDeblurImageEnhanceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>nafnet:deblur/image.enhance</c>.</summary>
+public sealed class NafnetDeblurImageEnhanceResult
+{
+    internal NafnetDeblurImageEnhanceResult(GGenImage image, NafnetDeblurImageEnhance request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public NafnetDeblurImageEnhance Request { get; }
 }
 
 /// <summary>A request of <c>qwen3_asr/audio.transcribe</c>.</summary>

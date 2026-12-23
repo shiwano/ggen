@@ -1451,6 +1451,8 @@
               "moss_image/image.generate",
               "moss_soundeffect/audio.generate",
               "moss_transcribe_diarize/audio.transcribe",
+              "nafnet/image.enhance",
+              "nafnet:deblur/image.enhance",
               "qwen3_asr/audio.transcribe",
               "qwen3_tts/audio.speech",
               "qwen3_tts:voicedesign/audio.speech",
@@ -3039,6 +3041,8 @@
             "moss_image/image.generate": "#/components/schemas/MossImageImageGenerateRequest",
             "moss_soundeffect/audio.generate": "#/components/schemas/MossSoundeffectAudioGenerateRequest",
             "moss_transcribe_diarize/audio.transcribe": "#/components/schemas/MossTranscribeDiarizeAudioTranscribeRequest",
+            "nafnet/image.enhance": "#/components/schemas/NafnetImageEnhanceRequest",
+            "nafnet:deblur/image.enhance": "#/components/schemas/NafnetDeblurImageEnhanceRequest",
             "qwen3_asr/audio.transcribe": "#/components/schemas/Qwen3AsrAudioTranscribeRequest",
             "qwen3_tts/audio.speech": "#/components/schemas/Qwen3TtsAudioSpeechRequest",
             "qwen3_tts:voicedesign/audio.speech": "#/components/schemas/Qwen3TtsVoicedesignAudioSpeechRequest",
@@ -3158,6 +3162,12 @@
           },
           {
             "$ref": "#/components/schemas/RealCuganImageUpscaleRequest"
+          },
+          {
+            "$ref": "#/components/schemas/NafnetImageEnhanceRequest"
+          },
+          {
+            "$ref": "#/components/schemas/NafnetDeblurImageEnhanceRequest"
           },
           {
             "$ref": "#/components/schemas/Siglip2ImageEmbedRequest"
@@ -5393,6 +5403,164 @@
           "transcript": {
             "required": true,
             "type": "transcript"
+          }
+        }
+      },
+      "NafnetDeblurImageEnhanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/nafnet-gguf/nafnet-gopro-width32-f16.gguf",
+                  "sha256": "ba321e3d7669f7b4f3589c8f3694b28da305ac201c8cb421c461ef2ca682c254",
+                  "url": "https://huggingface.co/shiwano/nafnet-gguf/resolve/main/nafnet-gopro-width32-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "Motion blur is removed. Noise in the image can corrupt the result. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "nafnet:deblur/image.enhance"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
+      "NafnetImageEnhanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/nafnet-gguf/nafnet-sidd-width32-f16.gguf",
+                  "sha256": "9ca6c422abfc56796240616290cfb8a1b59a7054295be52dd5eeabf06a60f898",
+                  "url": "https://huggingface.co/shiwano/nafnet-gguf/resolve/main/nafnet-sidd-width32-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "Camera noise is removed. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "nafnet/image.enhance"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
           }
         }
       },

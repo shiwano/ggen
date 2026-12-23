@@ -35,6 +35,8 @@ class GGen
     "moss_image/image.generate" => [].freeze,
     "moss_soundeffect/audio.generate" => [].freeze,
     "moss_transcribe_diarize/audio.transcribe" => ["audios"].freeze,
+    "nafnet/image.enhance" => ["images"].freeze,
+    "nafnet:deblur/image.enhance" => ["images"].freeze,
     "qwen3_asr/audio.transcribe" => ["audios"].freeze,
     "qwen3_tts/audio.speech" => ["audios"].freeze,
     "qwen3_tts:voicedesign/audio.speech" => [].freeze,
@@ -102,6 +104,8 @@ class GGen
     class MossImageImageGenerate < Result; end
     class MossSoundeffectAudioGenerate < Result; end
     class MossTranscribeDiarizeAudioTranscribe < Result; end
+    class NafnetImageEnhance < Result; end
+    class NafnetDeblurImageEnhance < Result; end
     class Qwen3AsrAudioTranscribe < Result; end
     class Qwen3TtsAudioSpeech < Result; end
     class Qwen3TtsVoicedesignAudioSpeech < Result; end
@@ -167,6 +171,8 @@ class GGen
     "moss_image/image.generate" => { default: Kinds::MossImageImageGenerate }.freeze,
     "moss_soundeffect/audio.generate" => { default: Kinds::MossSoundeffectAudioGenerate }.freeze,
     "moss_transcribe_diarize/audio.transcribe" => { default: Kinds::MossTranscribeDiarizeAudioTranscribe }.freeze,
+    "nafnet/image.enhance" => { default: Kinds::NafnetImageEnhance }.freeze,
+    "nafnet:deblur/image.enhance" => { default: Kinds::NafnetDeblurImageEnhance }.freeze,
     "qwen3_asr/audio.transcribe" => { default: Kinds::Qwen3AsrAudioTranscribe }.freeze,
     "qwen3_tts/audio.speech" => { default: Kinds::Qwen3TtsAudioSpeech }.freeze,
     "qwen3_tts:voicedesign/audio.speech" => { default: Kinds::Qwen3TtsVoicedesignAudioSpeech }.freeze,

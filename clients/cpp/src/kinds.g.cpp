@@ -37,6 +37,8 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"moss_image/image.generate", {}},
     {"moss_soundeffect/audio.generate", {}},
     {"moss_transcribe_diarize/audio.transcribe", {"audios"}},
+    {"nafnet/image.enhance", {"images"}},
+    {"nafnet:deblur/image.enhance", {"images"}},
     {"qwen3_asr/audio.transcribe", {"audios"}},
     {"qwen3_tts/audio.speech", {"audios"}},
     {"qwen3_tts:voicedesign/audio.speech", {}},

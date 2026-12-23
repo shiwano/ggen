@@ -112,7 +112,7 @@ const TASKS: [(&str, &CStr); 7] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 13] = [
+const ARCHITECTURES: [(&str, &[&str]); 14] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -136,11 +136,19 @@ const ARCHITECTURES: [(&str, &[&str]); 13] = [
         "real_cugan",
         &["real-cugan-x2-conservative", "real-cugan-x4-conservative"],
     ),
+    // The width64 checkpoints diverge on large images, in PyTorch too.
+    ("nafnet", &["nafnet-sidd-width32", "nafnet-gopro-width32"]),
     ("siglip2", &["siglip2"]),
     ("dinov2", &["dinov2-small"]),
 ];
 
-fn task(operation: &str) -> Result<&'static CStr, Error> {
+fn task(operation: &str, variant: Option<&str>) -> Result<&'static CStr, Error> {
+    if operation == "image.enhance" {
+        return Ok(match variant {
+            Some("deblur") => c"image.deblur",
+            _ => c"image.denoise",
+        });
+    }
     TASKS
         .iter()
         .find(|(name, _)| *name == operation)
@@ -149,7 +157,10 @@ fn task(operation: &str) -> Result<&'static CStr, Error> {
 }
 
 impl ImagingSession {
-    pub fn load(path: &str, family: &str, operation: &str, backend: &str) -> Result<Self, Error> {
+    pub fn load(path: &str, request: &Value, backend: &str) -> Result<Self, Error> {
+        let family = request["family"].as_str().unwrap_or("");
+        let operation = request["operation"].as_str().unwrap_or("");
+        let task = task(operation, request["variant"].as_str())?;
         let file = CString::new(path).map_err(|_| Error::internal("embedded NUL"))?;
         let mut model = ptr::null_mut();
         check(
@@ -167,12 +178,12 @@ impl ImagingSession {
         };
         let supported = ARCHITECTURES.iter().any(|(name, architectures)| {
             *name == family && architectures.contains(&&*architecture)
-        }) && unsafe {
-            imaging_model_supports(model.0.as_ptr(), task(operation)?.as_ptr())
-        } != 0;
+        }) && unsafe { imaging_model_supports(model.0.as_ptr(), task.as_ptr()) }
+            != 0;
         if !supported {
             return Err(Error::rejected_after_load(format!(
-                "{architecture} is not a {family} model for {operation}"
+                "{architecture} is not a model for {}/{operation}",
+                crate::operations::model(request)
             ))
             .at("components.model"));
         }
@@ -203,6 +214,7 @@ impl ImagingSession {
         let inputs = &body["inputs"];
         let params = &body["params"];
         let operation = body["operation"].as_str().unwrap_or("");
+        let task = task(operation, body["variant"].as_str())?;
         let mut request = ptr::null_mut();
         if operation == "text.embed" {
             let text = inputs["prompt"]
@@ -211,7 +223,7 @@ impl ImagingSession {
             check(
                 unsafe {
                     imaging_request_create_for_text(
-                        task(operation)?.as_ptr(),
+                        task.as_ptr(),
                         text.as_ptr().cast(),
                         text.len(),
                         &mut request,
@@ -236,9 +248,7 @@ impl ImagingSession {
             format: imaging_format_IMAGING_RGB8,
         };
         check(
-            unsafe {
-                imaging_request_create_for_task(task(operation)?.as_ptr(), &image, &mut request)
-            },
+            unsafe { imaging_request_create_for_task(task.as_ptr(), &image, &mut request) },
             Some("inputs.images[0]"),
         )?;
         let request =

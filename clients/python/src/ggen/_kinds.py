@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "sam2_1/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "sam/image.segment", "sam2_1/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -171,6 +171,8 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "moss_image/image.generate": (),
     "moss_soundeffect/audio.generate": (),
     "moss_transcribe_diarize/audio.transcribe": ("audios",),
+    "nafnet/image.enhance": ("images",),
+    "nafnet:deblur/image.enhance": ("images",),
     "qwen3_asr/audio.transcribe": ("audios",),
     "qwen3_tts/audio.speech": ("audios",),
     "qwen3_tts:voicedesign/audio.speech": (),
@@ -1526,6 +1528,70 @@ class MossTranscribeDiarizeAudioTranscribeResult(Result):
         return cast(Transcript, self["transcript"])
 
 
+class NafnetImageEnhanceInputs(TypedDict):
+    """The inputs of "nafnet/image.enhance"."""
+
+    images: list[Media]
+
+
+class NafnetImageEnhanceParams(TypedDict, total=False):
+    """The params of "nafnet/image.enhance"; an absent key takes the default."""
+
+
+
+class NafnetImageEnhanceComponents(TypedDict, total=False):
+    """The components of "nafnet/image.enhance"; an absent key takes the default."""
+
+    model: Component
+
+
+class NafnetImageEnhanceModel(TypedDict):
+    """The kind "nafnet/image.enhance", with the components that replace its defaults."""
+
+    kind: Literal["nafnet/image.enhance"]
+    components: NotRequired[NafnetImageEnhanceComponents]
+
+
+class NafnetImageEnhanceResult(Result):
+    """The result of "nafnet/image.enhance"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
+class NafnetDeblurImageEnhanceInputs(TypedDict):
+    """The inputs of "nafnet:deblur/image.enhance"."""
+
+    images: list[Media]
+
+
+class NafnetDeblurImageEnhanceParams(TypedDict, total=False):
+    """The params of "nafnet:deblur/image.enhance"; an absent key takes the default."""
+
+
+
+class NafnetDeblurImageEnhanceComponents(TypedDict, total=False):
+    """The components of "nafnet:deblur/image.enhance"; an absent key takes the default."""
+
+    model: Component
+
+
+class NafnetDeblurImageEnhanceModel(TypedDict):
+    """The kind "nafnet:deblur/image.enhance", with the components that replace its defaults."""
+
+    kind: Literal["nafnet:deblur/image.enhance"]
+    components: NotRequired[NafnetDeblurImageEnhanceComponents]
+
+
+class NafnetDeblurImageEnhanceResult(Result):
+    """The result of "nafnet:deblur/image.enhance"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
 class Qwen3AsrAudioTranscribeInputs(TypedDict):
     """The inputs of "qwen3_asr/audio.transcribe"."""
 
@@ -2411,7 +2477,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Sam21ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | SamImageSegmentModel | Sam21ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2446,6 +2512,8 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "moss_image/image.generate": (MossImageImageGenerateResult, ()),
     "moss_soundeffect/audio.generate": (MossSoundeffectAudioGenerateResult, ()),
     "moss_transcribe_diarize/audio.transcribe": (MossTranscribeDiarizeAudioTranscribeResult, ()),
+    "nafnet/image.enhance": (NafnetImageEnhanceResult, ()),
+    "nafnet:deblur/image.enhance": (NafnetDeblurImageEnhanceResult, ()),
     "qwen3_asr/audio.transcribe": (Qwen3AsrAudioTranscribeResult, ()),
     "qwen3_tts/audio.speech": (Qwen3TtsAudioSpeechResult, ()),
     "qwen3_tts:voicedesign/audio.speech": (Qwen3TtsVoicedesignAudioSpeechResult, ()),
@@ -2602,6 +2670,12 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, inputs: MossTranscribeDiarizeAudioTranscribeInputs, params: MossTranscribeDiarizeAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossTranscribeDiarizeAudioTranscribeResult: ...
+
+    @overload
+    def run(self, kind: Literal["nafnet/image.enhance"], *, inputs: NafnetImageEnhanceInputs, params: NafnetImageEnhanceParams | None = None, formats: ImageFormats | None = None, components: NafnetImageEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> NafnetImageEnhanceResult: ...
+
+    @overload
+    def run(self, kind: Literal["nafnet:deblur/image.enhance"], *, inputs: NafnetDeblurImageEnhanceInputs, params: NafnetDeblurImageEnhanceParams | None = None, formats: ImageFormats | None = None, components: NafnetDeblurImageEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> NafnetDeblurImageEnhanceResult: ...
 
     @overload
     def run(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3AsrAudioTranscribeResult: ...
@@ -2833,6 +2907,12 @@ class SyncKinds:
     def submit(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, inputs: MossTranscribeDiarizeAudioTranscribeInputs, params: MossTranscribeDiarizeAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MossTranscribeDiarizeAudioTranscribeResult]: ...
 
     @overload
+    def submit(self, kind: Literal["nafnet/image.enhance"], *, inputs: NafnetImageEnhanceInputs, params: NafnetImageEnhanceParams | None = None, formats: ImageFormats | None = None, components: NafnetImageEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[NafnetImageEnhanceResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["nafnet:deblur/image.enhance"], *, inputs: NafnetDeblurImageEnhanceInputs, params: NafnetDeblurImageEnhanceParams | None = None, formats: ImageFormats | None = None, components: NafnetDeblurImageEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[NafnetDeblurImageEnhanceResult]: ...
+
+    @overload
     def submit(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Qwen3AsrAudioTranscribeResult]: ...
 
     @overload
@@ -3023,6 +3103,12 @@ class SyncKinds:
     def fetch(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["nafnet/image.enhance"], *, components: NafnetImageEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["nafnet:deblur/image.enhance"], *, components: NafnetDeblurImageEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -3189,6 +3275,12 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["nafnet/image.enhance"], *, components: NafnetImageEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["nafnet:deblur/image.enhance"], *, components: NafnetDeblurImageEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -3454,6 +3546,16 @@ __all__ = [
     "MossTranscribeDiarizeAudioTranscribeModel",
     "MossTranscribeDiarizeAudioTranscribeParams",
     "MossTranscribeDiarizeAudioTranscribeResult",
+    "NafnetDeblurImageEnhanceComponents",
+    "NafnetDeblurImageEnhanceInputs",
+    "NafnetDeblurImageEnhanceModel",
+    "NafnetDeblurImageEnhanceParams",
+    "NafnetDeblurImageEnhanceResult",
+    "NafnetImageEnhanceComponents",
+    "NafnetImageEnhanceInputs",
+    "NafnetImageEnhanceModel",
+    "NafnetImageEnhanceParams",
+    "NafnetImageEnhanceResult",
     "PathRef",
     "Point",
     "Qwen3AsrAudioTranscribeComponents",
@@ -3722,6 +3824,12 @@ class AsyncKinds:
     async def run(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, inputs: MossTranscribeDiarizeAudioTranscribeInputs, params: MossTranscribeDiarizeAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MossTranscribeDiarizeAudioTranscribeResult: ...
 
     @overload
+    async def run(self, kind: Literal["nafnet/image.enhance"], *, inputs: NafnetImageEnhanceInputs, params: NafnetImageEnhanceParams | None = None, formats: ImageFormats | None = None, components: NafnetImageEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> NafnetImageEnhanceResult: ...
+
+    @overload
+    async def run(self, kind: Literal["nafnet:deblur/image.enhance"], *, inputs: NafnetDeblurImageEnhanceInputs, params: NafnetDeblurImageEnhanceParams | None = None, formats: ImageFormats | None = None, components: NafnetDeblurImageEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> NafnetDeblurImageEnhanceResult: ...
+
+    @overload
     async def run(self, kind: Literal["qwen3_asr/audio.transcribe"], *, inputs: Qwen3AsrAudioTranscribeInputs, params: Qwen3AsrAudioTranscribeParams | None = None, formats: TranscriptFormats | None = None, components: Qwen3AsrAudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Qwen3AsrAudioTranscribeResult: ...
 
     @overload
@@ -3911,6 +4019,12 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["moss_transcribe_diarize/audio.transcribe"], *, components: MossTranscribeDiarizeAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["nafnet/image.enhance"], *, components: NafnetImageEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["nafnet:deblur/image.enhance"], *, components: NafnetDeblurImageEnhanceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["qwen3_asr/audio.transcribe"], *, components: Qwen3AsrAudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

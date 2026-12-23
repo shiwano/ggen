@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 13] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 14] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -73,6 +73,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 13] = [
     "lama",
     "realesrgan",
     "real_cugan",
+    "nafnet",
     "siglip2",
     "dinov2",
 ];
@@ -87,6 +88,8 @@ const REALESRGAN_SCALE: u64 = 4;
 const REALESRGAN_MAX_OUTPUT_EDGE: u32 = 16384;
 /// The scale, 2 or 4, is known only once the model is loaded.
 const REAL_CUGAN_MAX_EDGE: u32 = 4096;
+/// The engine rejects this many padded pixels on CUDA and ROCm.
+const NAFNET_PIXEL_LIMIT: u64 = 33_554_432;
 
 /// Checks the uploaded images of an imaging.cpp family against each other and the params.
 pub(crate) fn check_images(
@@ -130,6 +133,18 @@ pub(crate) fn check_images(
                 "must resize the shorter edge to at least 7 pixels",
             ));
         }
+    }
+    if family == "nafnet"
+        && u64::from(width).next_multiple_of(16) * u64::from(height).next_multiple_of(16)
+            >= NAFNET_PIXEL_LIMIT
+    {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.images[0]",
+            &format!(
+                "must have fewer than {NAFNET_PIXEL_LIMIT} pixels with each edge rounded up to a multiple of 16"
+            ),
+        ));
     }
     for (i, point) in params["points"]
         .as_array()
@@ -673,6 +688,17 @@ fn imaging_inputs_must_fit_the_image() {
         let result = check_images("sam", &serde_json::json!({"params": params}), &image);
         assert_eq!(result.err().and_then(|e| e.field), field.map(str::to_owned));
     }
+}
+
+#[test]
+fn nafnet_input_has_fewer_than_33554432_padded_pixels() {
+    let check = |width, height| {
+        let sizes = [("inputs.images[0]".to_owned(), (width, height))];
+        check_images("nafnet", &serde_json::json!({}), &sizes)
+    };
+    assert!(check(4096, 8176).is_ok());
+    let error = check(4096, 8177).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
 }
 
 #[test]

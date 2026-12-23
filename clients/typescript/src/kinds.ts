@@ -199,6 +199,16 @@ export interface GGenKinds {
     outputs: { transcript: GGenTranscript };
     formatOutputs: {};
   };
+  "nafnet/image.enhance": {
+    request: S["NafnetImageEnhanceRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
+  "nafnet:deblur/image.enhance": {
+    request: S["NafnetDeblurImageEnhanceRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
   "qwen3_asr/audio.transcribe": {
     request: S["Qwen3AsrAudioTranscribeRequest"];
     outputs: { transcript: GGenTranscript };
@@ -356,6 +366,8 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "moss_image/image.generate": [],
   "moss_soundeffect/audio.generate": [],
   "moss_transcribe_diarize/audio.transcribe": ["audios"],
+  "nafnet/image.enhance": ["images"],
+  "nafnet:deblur/image.enhance": ["images"],
   "qwen3_asr/audio.transcribe": ["audios"],
   "qwen3_tts/audio.speech": ["audios"],
   "qwen3_tts:voicedesign/audio.speech": [],

@@ -1,0 +1,34 @@
+{
+  "family": "nafnet",
+  "variant": "deblur",
+  "operation": "image.enhance",
+  "homepage": "https://github.com/megvii-research/NAFNet",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/nafnet-gguf/nafnet-gopro-width32-f16.gguf",
+        "url": "https://huggingface.co/shiwano/nafnet-gguf/resolve/main/nafnet-gopro-width32-f16.gguf",
+        "sha256": "ba321e3d7669f7b4f3589c8f3694b28da305ac201c8cb421c461ef2ca682c254"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/megvii-research/NAFNet/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Motion blur is removed. Noise in the image can corrupt the result. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

@@ -42,6 +42,8 @@ final class Kinds {
           Map.entry("moss_image/image.generate", List.of()),
           Map.entry("moss_soundeffect/audio.generate", List.of()),
           Map.entry("moss_transcribe_diarize/audio.transcribe", List.of("audios")),
+          Map.entry("nafnet/image.enhance", List.of("images")),
+          Map.entry("nafnet:deblur/image.enhance", List.of("images")),
           Map.entry("qwen3_asr/audio.transcribe", List.of("audios")),
           Map.entry("qwen3_tts/audio.speech", List.of("audios")),
           Map.entry("qwen3_tts:voicedesign/audio.speech", List.of()),

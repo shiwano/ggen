@@ -261,6 +261,8 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "moge2/image.geometry" => &["images"],
         "moge3/image.geometry" => &["images"],
         "moss_transcribe_diarize/audio.transcribe" => &["audios"],
+        "nafnet/image.enhance" => &["images"],
+        "nafnet:deblur/image.enhance" => &["images"],
         "qwen3_asr/audio.transcribe" => &["audios"],
         "qwen3_tts/audio.speech" => &["audios"],
         "qwen_image2_1/image.edit" => &["images"],
@@ -2435,6 +2437,116 @@ impl Request for MossTranscribeDiarizeAudioTranscribe {
     fn decode(mut result: RawResult) -> Result<MossTranscribeDiarizeAudioTranscribeResult> {
         Ok(MossTranscribeDiarizeAudioTranscribeResult {
             transcript: take(&mut result.outputs, "transcript")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `nafnet/image.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetImageEnhance {
+    pub inputs: NafnetImageEnhanceInputs,
+    #[serde(default)]
+    pub params: NafnetImageEnhanceParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: NafnetImageEnhanceComponents,
+}
+
+/// The inputs of `nafnet/image.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetImageEnhanceInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `nafnet/image.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetImageEnhanceParams {}
+
+/// The components of `nafnet/image.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetImageEnhanceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `nafnet/image.enhance`.
+#[derive(Clone, Debug)]
+pub struct NafnetImageEnhanceResult {
+    pub image: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: NafnetImageEnhance,
+}
+
+impl sealed::Sealed for NafnetImageEnhance {}
+
+impl Request for NafnetImageEnhance {
+    type Result = NafnetImageEnhanceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("nafnet/image.enhance", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<NafnetImageEnhanceResult> {
+        Ok(NafnetImageEnhanceResult {
+            image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `nafnet:deblur/image.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetDeblurImageEnhance {
+    pub inputs: NafnetDeblurImageEnhanceInputs,
+    #[serde(default)]
+    pub params: NafnetDeblurImageEnhanceParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: NafnetDeblurImageEnhanceComponents,
+}
+
+/// The inputs of `nafnet:deblur/image.enhance`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetDeblurImageEnhanceInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `nafnet:deblur/image.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetDeblurImageEnhanceParams {}
+
+/// The components of `nafnet:deblur/image.enhance`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NafnetDeblurImageEnhanceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `nafnet:deblur/image.enhance`.
+#[derive(Clone, Debug)]
+pub struct NafnetDeblurImageEnhanceResult {
+    pub image: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: NafnetDeblurImageEnhance,
+}
+
+impl sealed::Sealed for NafnetDeblurImageEnhance {}
+
+impl Request for NafnetDeblurImageEnhance {
+    type Result = NafnetDeblurImageEnhanceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("nafnet:deblur/image.enhance", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<NafnetDeblurImageEnhanceResult> {
+        Ok(NafnetDeblurImageEnhanceResult {
+            image: take(&mut result.outputs, "image")?,
             request: decode_request(result.request)?,
         })
     }

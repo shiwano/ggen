@@ -788,7 +788,7 @@ export interface components {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            kind: "ace_step/audio.generate" | "anima/image.generate" | "beat_this/audio.beats" | "ben2/image.matte" | "birefnet/image.matte" | "birefnet:matting/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "depth_anything3/image.geometry" | "dinov2/image.embed" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "htdemucs/audio.separate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge2/image.geometry" | "moge3/image.geometry" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image2_1/image.edit" | "qwen_image2_1/image.generate" | "real_cugan/image.upscale" | "realesrgan/image.upscale" | "realesrgan:animevideov3/image.upscale" | "relay_vsr/video.upscale" | "sam/image.segment" | "sam2_1/image.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip2/image.embed" | "siglip2/text.embed" | "stable_audio/audio.generate" | "vitmatte/image.matte" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+            kind: "ace_step/audio.generate" | "anima/image.generate" | "beat_this/audio.beats" | "ben2/image.matte" | "birefnet/image.matte" | "birefnet:matting/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "depth_anything3/image.geometry" | "dinov2/image.embed" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "htdemucs/audio.separate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge2/image.geometry" | "moge3/image.geometry" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "nafnet/image.enhance" | "nafnet:deblur/image.enhance" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image2_1/image.edit" | "qwen_image2_1/image.generate" | "real_cugan/image.upscale" | "realesrgan/image.upscale" | "realesrgan:animevideov3/image.upscale" | "relay_vsr/video.upscale" | "sam/image.segment" | "sam2_1/image.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip2/image.embed" | "siglip2/text.embed" | "stable_audio/audio.generate" | "vitmatte/image.matte" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
         };
         /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without running the model. */
         FetchRequest: {
@@ -1405,7 +1405,7 @@ export interface components {
             records: components["schemas"]["LogRecord"][];
         };
         JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"] | components["schemas"]["RasterOutput"] | components["schemas"]["IntrinsicsOutput"] | components["schemas"]["EmbeddingOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["NafnetImageEnhanceRequest"] | components["schemas"]["NafnetDeblurImageEnhanceRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -2327,6 +2327,66 @@ export interface components {
              * @enum {string}
              */
             kind: "moss_transcribe_diarize/audio.transcribe";
+            params: Record<string, unknown>;
+        };
+        NafnetDeblurImageEnhanceRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/nafnet-gguf/nafnet-gopro-width32-f16.gguf",
+                 *       "sha256": "ba321e3d7669f7b4f3589c8f3694b28da305ac201c8cb421c461ef2ca682c254",
+                 *       "url": "https://huggingface.co/shiwano/nafnet-gguf/resolve/main/nafnet-gopro-width32-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image?: "png";
+            };
+            inputs: {
+                /** @description Motion blur is removed. Noise in the image can corrupt the result. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels. */
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "nafnet:deblur/image.enhance";
+            params: Record<string, unknown>;
+        };
+        NafnetImageEnhanceRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/nafnet-gguf/nafnet-sidd-width32-f16.gguf",
+                 *       "sha256": "9ca6c422abfc56796240616290cfb8a1b59a7054295be52dd5eeabf06a60f898",
+                 *       "url": "https://huggingface.co/shiwano/nafnet-gguf/resolve/main/nafnet-sidd-width32-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image?: "png";
+            };
+            inputs: {
+                /** @description Camera noise is removed. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels. */
+                images: components["schemas"]["MediaRef"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "nafnet/image.enhance";
             params: Record<string, unknown>;
         };
         OperationDefinition: {

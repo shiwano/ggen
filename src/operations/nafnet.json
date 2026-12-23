@@ -1,0 +1,33 @@
+{
+  "family": "nafnet",
+  "operation": "image.enhance",
+  "homepage": "https://github.com/megvii-research/NAFNet",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/nafnet-gguf/nafnet-sidd-width32-f16.gguf",
+        "url": "https://huggingface.co/shiwano/nafnet-gguf/resolve/main/nafnet-sidd-width32-f16.gguf",
+        "sha256": "9ca6c422abfc56796240616290cfb8a1b59a7054295be52dd5eeabf06a60f898"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/megvii-research/NAFNet/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Camera noise is removed. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

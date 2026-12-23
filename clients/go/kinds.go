@@ -176,6 +176,8 @@ var mediaInputs = map[string][]string{
 	"moss_image/image.generate":                {},
 	"moss_soundeffect/audio.generate":          {},
 	"moss_transcribe_diarize/audio.transcribe": {"audios"},
+	"nafnet/image.enhance":                     {"images"},
+	"nafnet:deblur/image.enhance":              {"images"},
 	"qwen3_asr/audio.transcribe":               {"audios"},
 	"qwen3_tts/audio.speech":                   {"audios"},
 	"qwen3_tts:voicedesign/audio.speech":       {},
@@ -1762,6 +1764,90 @@ func (MossTranscribeDiarizeAudioTranscribe) newResult(r *Result) (*MossTranscrib
 		return nil, err
 	}
 	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
+	return result, nil
+}
+
+// NafnetImageEnhance is a request of "nafnet/image.enhance".
+type NafnetImageEnhance struct {
+	Inputs     NafnetImageEnhanceInputs     `json:"inputs"`
+	Params     NafnetImageEnhanceParams     `json:"params"`
+	Formats    ImageFormats                 `json:"formats,omitzero"`
+	Components NafnetImageEnhanceComponents `json:"components,omitzero"`
+}
+
+// NafnetImageEnhanceInputs are the inputs of "nafnet/image.enhance".
+type NafnetImageEnhanceInputs struct {
+	Images []Media `json:"images"`
+}
+
+// NafnetImageEnhanceParams are the params of "nafnet/image.enhance"; nil takes the default.
+type NafnetImageEnhanceParams struct {
+}
+
+// NafnetImageEnhanceComponents are the components of "nafnet/image.enhance"; nil takes the default.
+type NafnetImageEnhanceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// NafnetImageEnhanceResult is the result of "nafnet/image.enhance".
+type NafnetImageEnhanceResult struct {
+	Image *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request NafnetImageEnhance
+}
+
+func (NafnetImageEnhance) kind() string { return "nafnet/image.enhance" }
+
+func (r NafnetImageEnhance) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (NafnetImageEnhance) newResult(r *Result) (*NafnetImageEnhanceResult, error) {
+	result := &NafnetImageEnhanceResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// NafnetDeblurImageEnhance is a request of "nafnet:deblur/image.enhance".
+type NafnetDeblurImageEnhance struct {
+	Inputs     NafnetDeblurImageEnhanceInputs     `json:"inputs"`
+	Params     NafnetDeblurImageEnhanceParams     `json:"params"`
+	Formats    ImageFormats                       `json:"formats,omitzero"`
+	Components NafnetDeblurImageEnhanceComponents `json:"components,omitzero"`
+}
+
+// NafnetDeblurImageEnhanceInputs are the inputs of "nafnet:deblur/image.enhance".
+type NafnetDeblurImageEnhanceInputs struct {
+	Images []Media `json:"images"`
+}
+
+// NafnetDeblurImageEnhanceParams are the params of "nafnet:deblur/image.enhance"; nil takes the default.
+type NafnetDeblurImageEnhanceParams struct {
+}
+
+// NafnetDeblurImageEnhanceComponents are the components of "nafnet:deblur/image.enhance"; nil takes the default.
+type NafnetDeblurImageEnhanceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// NafnetDeblurImageEnhanceResult is the result of "nafnet:deblur/image.enhance".
+type NafnetDeblurImageEnhanceResult struct {
+	Image *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request NafnetDeblurImageEnhance
+}
+
+func (NafnetDeblurImageEnhance) kind() string { return "nafnet:deblur/image.enhance" }
+
+func (r NafnetDeblurImageEnhance) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (NafnetDeblurImageEnhance) newResult(r *Result) (*NafnetDeblurImageEnhanceResult, error) {
+	result := &NafnetDeblurImageEnhanceResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
 	return result, nil
 }
 

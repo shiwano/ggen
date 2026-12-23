@@ -90,8 +90,7 @@ pub(crate) fn load(
     if crate::operations::rules::imaging(family) {
         return Ok(Box::new(super::imaging::ImagingSession::load(
             path(paths, "model")?,
-            family,
-            request["operation"].as_str().unwrap_or(""),
+            request,
             backend,
         )?));
     }
