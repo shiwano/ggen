@@ -129,7 +129,7 @@ impl VideoUpscaler {
         } else {
             RESIZE_THREADS
         };
-        let mut files = encode_frames(&mut out, &frames, max_threads, |file, frame| {
+        let mut files = encode_frames(&mut out, 0, &frames, max_threads, |file, frame| {
             if (width, height) == (target_width, target_height) {
                 return write_png(file, width, height, frame);
             }

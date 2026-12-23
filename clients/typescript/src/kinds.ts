@@ -264,6 +264,15 @@ export interface GGenKinds {
     outputs: { detections: GGenDetections };
     formatOutputs: {};
   };
+  "rife/video.interpolate": {
+    request: S["RifeVideoInterpolateRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+      Audio: { audio?: GGenAudio };
+    };
+  };
   "sam/image.segment": {
     request: S["SamImageSegmentRequest"];
     outputs: { mask: GGenImage };
@@ -389,6 +398,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "realesrgan:animevideov3/image.upscale": ["images"],
   "relay_vsr/video.upscale": ["videos"],
   "rf_detr/image.detect": ["images"],
+  "rife/video.interpolate": ["videos"],
   "sam/image.segment": ["images"],
   "sam2_1/image.segment": ["images"],
   "sam3/image.segment": ["images"],

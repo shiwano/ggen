@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "sam/image.segment", "sam2_1/image.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -191,6 +191,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "realesrgan:animevideov3/image.upscale": ("images",),
     "relay_vsr/video.upscale": ("videos",),
     "rf_detr/image.detect": ("images",),
+    "rife/video.interpolate": ("videos",),
     "sam/image.segment": ("images",),
     "sam2_1/image.segment": ("images",),
     "sam3/image.segment": ("images",),
@@ -1987,6 +1988,62 @@ class RfDetrImageDetectResult(Result):
         return cast(Detections, self["detections"])
 
 
+class RifeVideoInterpolateInputs(TypedDict):
+    """The inputs of "rife/video.interpolate"."""
+
+    videos: list[VideoInput]
+
+
+class RifeVideoInterpolateParams(TypedDict, total=False):
+    """The params of "rife/video.interpolate"; an absent key takes the default."""
+
+
+
+class RifeVideoInterpolateComponents(TypedDict, total=False):
+    """The components of "rife/video.interpolate"; an absent key takes the default."""
+
+    model: Component
+
+
+class RifeVideoInterpolateModel(TypedDict):
+    """The kind "rife/video.interpolate", with the components that replace its defaults."""
+
+    kind: Literal["rife/video.interpolate"]
+    components: NotRequired[RifeVideoInterpolateComponents]
+
+
+class RifeVideoInterpolateResult(Result):
+    """The result of "rife/video.interpolate", with `formats.video` or no `formats`."""
+
+    @property
+    def video(self) -> Video:
+        return cast(Video, self["video"])
+
+
+class RifeVideoInterpolateFramesResult(Result):
+    """The result of "rife/video.interpolate", with `formats.images`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
+class RifeVideoInterpolateFrameResult(Result):
+    """The result of "rife/video.interpolate", with `formats.image`."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
+class RifeVideoInterpolateAudioResult(Result):
+    """The result of "rife/video.interpolate", with `formats.audio`."""
+
+    @property
+    def audio(self) -> Audio | None:
+        return cast(Audio | None, self.get("audio"))
+
+
 class SamImageSegmentInputs(TypedDict):
     """The inputs of "sam/image.segment"."""
 
@@ -2558,7 +2615,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2605,6 +2662,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "realesrgan:animevideov3/image.upscale": (RealesrganAnimevideov3ImageUpscaleResult, ()),
     "relay_vsr/video.upscale": (RelayVsrVideoUpscaleResult, (("images", RelayVsrVideoUpscaleFramesResult), ("image", RelayVsrVideoUpscaleFrameResult), ("audio", RelayVsrVideoUpscaleAudioResult),)),
     "rf_detr/image.detect": (RfDetrImageDetectResult, ()),
+    "rife/video.interpolate": (RifeVideoInterpolateResult, (("images", RifeVideoInterpolateFramesResult), ("image", RifeVideoInterpolateFrameResult), ("audio", RifeVideoInterpolateAudioResult),)),
     "sam/image.segment": (SamImageSegmentResult, ()),
     "sam2_1/image.segment": (Sam21ImageSegmentResult, ()),
     "sam3/image.segment": (Sam3ImageSegmentResult, ()),
@@ -2801,6 +2859,21 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["rf_detr/image.detect"], *, inputs: RfDetrImageDetectInputs, params: RfDetrImageDetectParams | None = None, formats: DetectionsFormats | None = None, components: RfDetrImageDetectComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RfDetrImageDetectResult: ...
+
+    @overload
+    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateFramesResult: ...
+
+    @overload
+    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFrameFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateFrameResult: ...
+
+    @overload
+    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | None = None, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult: ...
+
+    @overload
+    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
 
     @overload
     def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
@@ -3044,6 +3117,21 @@ class SyncKinds:
     def submit(self, kind: Literal["rf_detr/image.detect"], *, inputs: RfDetrImageDetectInputs, params: RfDetrImageDetectParams | None = None, formats: DetectionsFormats | None = None, components: RfDetrImageDetectComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RfDetrImageDetectResult]: ...
 
     @overload
+    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateFramesResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFrameFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateFrameResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | None = None, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult]: ...
+
+    @overload
     def submit(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SamImageSegmentResult]: ...
 
     @overload
@@ -3234,6 +3322,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["rf_detr/image.detect"], *, components: RfDetrImageDetectComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["rife/video.interpolate"], *, components: RifeVideoInterpolateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -3412,6 +3503,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["rf_detr/image.detect"], *, components: RfDetrImageDetectComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["rife/video.interpolate"], *, components: RifeVideoInterpolateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -3721,6 +3815,14 @@ __all__ = [
     "RfDetrImageDetectModel",
     "RfDetrImageDetectParams",
     "RfDetrImageDetectResult",
+    "RifeVideoInterpolateAudioResult",
+    "RifeVideoInterpolateComponents",
+    "RifeVideoInterpolateFrameResult",
+    "RifeVideoInterpolateFramesResult",
+    "RifeVideoInterpolateInputs",
+    "RifeVideoInterpolateModel",
+    "RifeVideoInterpolateParams",
+    "RifeVideoInterpolateResult",
     "Sam21ImageSegmentComponents",
     "Sam21ImageSegmentInputs",
     "Sam21ImageSegmentModel",
@@ -3990,6 +4092,21 @@ class AsyncKinds:
     async def run(self, kind: Literal["rf_detr/image.detect"], *, inputs: RfDetrImageDetectInputs, params: RfDetrImageDetectParams | None = None, formats: DetectionsFormats | None = None, components: RfDetrImageDetectComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RfDetrImageDetectResult: ...
 
     @overload
+    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateFramesResult: ...
+
+    @overload
+    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFrameFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateFrameResult: ...
+
+    @overload
+    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | None = None, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult: ...
+
+    @overload
+    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
+
+    @overload
     async def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
 
     @overload
@@ -4179,6 +4296,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["rf_detr/image.detect"], *, components: RfDetrImageDetectComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["rife/video.interpolate"], *, components: RifeVideoInterpolateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

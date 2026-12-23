@@ -201,6 +201,7 @@ var mediaInputs = map[string][]string{
 	"realesrgan:animevideov3/image.upscale":    {"images"},
 	"relay_vsr/video.upscale":                  {"videos"},
 	"rf_detr/image.detect":                     {"images"},
+	"rife/video.interpolate":                   {"videos"},
 	"sam/image.segment":                        {"images"},
 	"sam2_1/image.segment":                     {"images"},
 	"sam3/image.segment":                       {"images"},
@@ -2340,6 +2341,58 @@ func (RfDetrImageDetect) newResult(r *Result) (*RfDetrImageDetectResult, error) 
 		return nil, err
 	}
 	result.Detections, _ = r.Outputs["detections"].(*Detections)
+	return result, nil
+}
+
+// RifeVideoInterpolate is a request of "rife/video.interpolate".
+type RifeVideoInterpolate struct {
+	Inputs     RifeVideoInterpolateInputs     `json:"inputs"`
+	Params     RifeVideoInterpolateParams     `json:"params"`
+	Formats    VideoFormats                   `json:"formats,omitzero"`
+	Components RifeVideoInterpolateComponents `json:"components,omitzero"`
+}
+
+// RifeVideoInterpolateInputs are the inputs of "rife/video.interpolate".
+type RifeVideoInterpolateInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// RifeVideoInterpolateParams are the params of "rife/video.interpolate"; nil takes the default.
+type RifeVideoInterpolateParams struct {
+}
+
+// RifeVideoInterpolateComponents are the components of "rife/video.interpolate"; nil takes the default.
+type RifeVideoInterpolateComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// RifeVideoInterpolateResult is the result of "rife/video.interpolate". Only the outputs of its formats are set.
+type RifeVideoInterpolateResult struct {
+	// Audio is set with Formats.Audio.
+	Audio *Audio
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request RifeVideoInterpolate
+}
+
+func (RifeVideoInterpolate) kind() string { return "rife/video.interpolate" }
+
+func (r RifeVideoInterpolate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (RifeVideoInterpolate) newResult(r *Result) (*RifeVideoInterpolateResult, error) {
+	result := &RifeVideoInterpolateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
 	return result, nil
 }
 

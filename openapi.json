@@ -1538,6 +1538,7 @@
               "realesrgan:animevideov3/image.upscale",
               "relay_vsr/video.upscale",
               "rf_detr/image.detect",
+              "rife/video.interpolate",
               "sam/image.segment",
               "sam2_1/image.segment",
               "sam3/image.segment",
@@ -3134,6 +3135,7 @@
             "realesrgan:animevideov3/image.upscale": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
             "rf_detr/image.detect": "#/components/schemas/RfDetrImageDetectRequest",
+            "rife/video.interpolate": "#/components/schemas/RifeVideoInterpolateRequest",
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
             "sam2_1/image.segment": "#/components/schemas/Sam21ImageSegmentRequest",
             "sam3/image.segment": "#/components/schemas/Sam3ImageSegmentRequest",
@@ -3203,6 +3205,9 @@
           },
           {
             "$ref": "#/components/schemas/RelayVsrVideoUpscaleRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RifeVideoInterpolateRequest"
           },
           {
             "$ref": "#/components/schemas/KandinskyImagesrImageUpscaleRequest"
@@ -7017,6 +7022,176 @@
           "detections": {
             "required": true,
             "type": "detections"
+          }
+        }
+      },
+      "RifeVideoInterpolateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/rife-gguf/rife-f32.gguf",
+                  "sha256": "95c586ee0ed442759df1060d5010298c88984b7cf583a34045f68c7c1a02ce76",
+                  "url": "https://huggingface.co/shiwano/rife-gguf/resolve/main/rife-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "description": "Output formats: one key, the first by default.",
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "video": {
+                    "default": "webm",
+                    "enum": [
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "audio": {
+                    "default": "wav",
+                    "enum": [
+                      "wav",
+                      "ogg"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "audio"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "description": "The frame rate, at most 120, is doubled. A cut gets one frame that blends both shots.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "rife/video.interpolate"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-format-outputs": [
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
+          },
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "audio",
+            "name": "Audio",
+            "outputs": {
+              "audio": {
+                "required": false,
+                "type": "audio"
+              }
+            }
+          }
+        ],
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "video": {
+            "required": true,
+            "type": "video"
           }
         }
       },

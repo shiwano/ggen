@@ -185,8 +185,10 @@ impl Resolver<'_> {
 
 pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
     let formats = &request["formats"];
-    if request["operation"] != "video.upscale"
-        || (formats["video"] != "webm" && formats["audio"] != "ogg")
+    if !matches!(
+        request["operation"].as_str(),
+        Some("video.upscale" | "video.interpolate")
+    ) || (formats["video"] != "webm" && formats["audio"] != "ogg")
     {
         return Ok(());
     }

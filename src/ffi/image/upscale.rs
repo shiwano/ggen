@@ -89,7 +89,7 @@ impl Upscaler {
                 write_png(file, width, height, frames[0])
             })?]);
         }
-        let mut files = encode_frames(&mut out, &frames, usize::MAX, |file, frame| {
+        let mut files = encode_frames(&mut out, 0, &frames, usize::MAX, |file, frame| {
             write_png(file, width, height, frame)
         })?;
         if let Some(path) = video["audio"].as_str() {

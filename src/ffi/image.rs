@@ -602,7 +602,7 @@ fn artifacts(
                 file.write_all(&bytes)
             })?]);
         }
-        let mut files = encode_frames(&mut out, &frames, usize::MAX, |file, frame| {
+        let mut files = encode_frames(&mut out, 0, &frames, usize::MAX, |file, frame| {
             write_png(file, width, height, frame)
         })?;
         if let (false, Some(audio)) = (formats["images"].is_string(), audio) {
@@ -662,7 +662,7 @@ fn encode_wav(out: &mut OutputWriter, audio: &sd_audio_t) -> Result<Artifact, Er
     }
 }
 
-fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact, Error> {
+pub(super) fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact, Error> {
     let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
     let spec = reader.spec();
     if spec.bits_per_sample == 16 && spec.sample_format == hound::SampleFormat::Int {
@@ -675,8 +675,10 @@ fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact, Error> {
         .map_err(|e| Error::internal(e.to_string()))
 }
 
-fn encode_frames(
+/// `first` is the index of the first of `frames` in the output.
+pub(super) fn encode_frames(
     out: &mut OutputWriter,
+    first: usize,
     frames: &[&[u8]],
     max_threads: usize,
     encode: impl Fn(&mut Vec<u8>, &[u8]) -> Result<(), Error> + Sync,
@@ -710,7 +712,7 @@ fn encode_frames(
                 .collect::<Result<Vec<_>, _>>()
         })?;
         for bytes in encoded {
-            let index = files.len();
+            let index = first + files.len();
             files.push(out.image_item("frames", index, |file| file.write_all(&bytes))?);
         }
     }
@@ -909,7 +911,7 @@ fn frames_keep_order_when_encoded_in_parallel() {
     let pixels: Vec<Vec<u8>> = (0..37u8).map(|i| vec![i; 4 * 3 * 3]).collect();
     let frames: Vec<&[u8]> = pixels.iter().map(Vec::as_slice).collect();
     let mut out = OutputWriter::new().unwrap();
-    let files = encode_frames(&mut out, &frames, 8, |file, frame| {
+    let files = encode_frames(&mut out, 0, &frames, 8, |file, frame| {
         write_png(file, 4, 3, frame)
     })
     .unwrap();
@@ -923,16 +925,13 @@ fn frames_keep_order_when_encoded_in_parallel() {
         assert_eq!(actual, expected);
     }
     assert!(
-        encode_frames(
-            &mut out,
-            &frames,
-            usize::MAX,
-            |_, frame| if frame[0] == 20 {
+        encode_frames(&mut out, 0, &frames, usize::MAX, |_, frame| {
+            if frame[0] == 20 {
                 Err(Error::internal("failed"))
             } else {
                 Ok(())
             }
-        )
+        })
         .is_err()
     );
 }

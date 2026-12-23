@@ -532,6 +532,7 @@ internal static class MediaInputs
         "realesrgan:animevideov3/image.upscale" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
         "rf_detr/image.detect" => ["images"],
+        "rife/video.interpolate" => ["videos"],
         "sam/image.segment" => ["images"],
         "sam2_1/image.segment" => ["images"],
         "sam3/image.segment" => ["images"],
@@ -7243,6 +7244,138 @@ public sealed class RfDetrImageDetectResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public RfDetrImageDetect Request { get; }
+}
+
+/// <summary>A request of <c>rife/video.interpolate</c>.</summary>
+public sealed class RifeVideoInterpolate : GGenRequest<RifeVideoInterpolateResult>
+{
+    public RifeVideoInterpolateInputs Inputs { get; set; } = new();
+
+    public RifeVideoInterpolateParams Params { get; set; } = new();
+
+    public GGenVideoFormats Formats { get; set; } = new();
+
+    public RifeVideoInterpolateComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "rife/video.interpolate");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RifeVideoInterpolate Read(JsonElement e) => new()
+    {
+        Inputs = RifeVideoInterpolateInputs.Read(Json.Get(e, "inputs")),
+        Params = RifeVideoInterpolateParams.Read(Json.Get(e, "params")),
+        Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
+        Components = RifeVideoInterpolateComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override RifeVideoInterpolateResult Decode(GGenRawResult result) => new(
+        result.TakeOptional<GGenAudio>("audio"),
+        result.TakeOptional<GGenImages>("frames"),
+        result.TakeOptional<GGenImage>("image"),
+        result.TakeOptional<GGenVideo>("video"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>rife/video.interpolate</c>.</summary>
+public sealed class RifeVideoInterpolateInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static RifeVideoInterpolateInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>rife/video.interpolate</c>; <c>null</c> takes the default.</summary>
+public sealed class RifeVideoInterpolateParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static RifeVideoInterpolateParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>rife/video.interpolate</c>; <c>null</c> takes the default.</summary>
+public sealed class RifeVideoInterpolateComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RifeVideoInterpolateComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>rife/video.interpolate</c>; <see cref="RifeVideoInterpolate.Formats"/> chooses which output it has.</summary>
+public sealed class RifeVideoInterpolateResult
+{
+    internal RifeVideoInterpolateResult(GGenAudio? audio, GGenImages? frames, GGenImage? image, GGenVideo? video, RifeVideoInterpolate request)
+    {
+        Audio = audio;
+        Frames = frames;
+        Image = image;
+        Video = video;
+        Request = request;
+    }
+
+    /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
+    public GGenAudio? Audio { get; }
+
+    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    public GGenImages? Frames { get; }
+
+    /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
+    public GGenImage? Image { get; }
+
+    /// <summary>Without <see cref="GGenVideoFormats.Images"/> or <see cref="GGenVideoFormats.Image"/> or <see cref="GGenVideoFormats.Audio"/>.</summary>
+    public GGenVideo? Video { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public RifeVideoInterpolate Request { get; }
 }
 
 /// <summary>A request of <c>sam/image.segment</c>.</summary>

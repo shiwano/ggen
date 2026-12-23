@@ -1,6 +1,6 @@
 use crate::{
     error::Error,
-    operations::lookup,
+    operations::{lookup, rules::frame_multiplier},
     output::{Artifact, OutputWriter, pcm_wav},
     session::Session,
 };
@@ -118,7 +118,7 @@ impl Session for FakeSession {
                 "image[]" => {
                     let count = match operation["outputs"].get("detections") {
                         Some(_) => found.len(),
-                        None => frames as usize,
+                        None => (frames * frame_multiplier(request)) as usize,
                     };
                     for index in 0..count {
                         let bytes = png(width, height, seed + index as u64)?;

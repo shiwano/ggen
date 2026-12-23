@@ -1185,7 +1185,10 @@ impl Jobs {
         let outcome = match outcome {
             Outcome::Finished(Ok(files)) => {
                 let fps = rules::output_fps(&task.request);
-                Some(crate::output::describe(&task.id, &files, fps).map(|outputs| (files, outputs)))
+                Some(
+                    crate::output::describe(&task.id, &files, fps.as_ref())
+                        .map(|outputs| (files, outputs)),
+                )
             }
             Outcome::Finished(Err(error)) => Some(Err(error)),
             Outcome::Download => None,

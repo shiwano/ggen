@@ -1,0 +1,37 @@
+{
+  "family": "rife",
+  "operation": "video.interpolate",
+  "homepage": "https://huggingface.co/hzwer/RIFE",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/rife-gguf/rife-f32.gguf",
+        "url": "https://huggingface.co/shiwano/rife-gguf/resolve/main/rife-f32.gguf",
+        "sha256": "95c586ee0ed442759df1060d5010298c88984b7cf583a34045f68c7c1a02ce76"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/hzwer/Practical-RIFE/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The frame rate, at most 120, is doubled. A cut gets one frame that blends both shots."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "frames": {
+      "type": "image[]"
+    },
+    "audio": {
+      "type": "audio",
+      "required": false
+    }
+  }
+}

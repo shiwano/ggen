@@ -380,7 +380,7 @@ pub fn apply_formats(
     if formats["video"] == "webm" {
         let fps = crate::operations::rules::output_fps(request)
             .ok_or_else(|| Error::internal("video output without fps"))?;
-        return crate::codec::webm::encode(files, fps, progress).map(|video| vec![video]);
+        return crate::codec::webm::encode(files, &fps, progress).map(|video| vec![video]);
     }
     if formats["image"].is_string() || formats["images"].is_string() {
         let mut files: Vec<_> = files.into_iter().filter(|f| f.kind == "image").collect();

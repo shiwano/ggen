@@ -260,6 +260,45 @@ fn webm_uploads_are_decoded_at_submission() {
         ),
         (&json!(9), &json!(24.0), &json!(1))
     );
+    let interpolate = |video: Value, formats: Value| {
+        json!({"kind": "rife/video.interpolate", "inputs": {"videos": [video]}, "params": {},
+            "formats": formats})
+    };
+    let source = json!({"upload": webm});
+    jobs.submit_with_uploads(
+        "interpolate",
+        interpolate(source.clone(), json!({})),
+        Some(&uploads),
+    )
+    .unwrap();
+    let output = &finished(&jobs, "interpolate")["outputs"][0];
+    assert_eq!(
+        (
+            &output["count"],
+            &output["fps"],
+            &output["audio"]["channels"]
+        ),
+        (&json!(18), &json!(48.0), &json!(1))
+    );
+    jobs.submit_with_uploads(
+        "frames",
+        interpolate(source.clone(), json!({"images": "png"})),
+        Some(&uploads),
+    )
+    .unwrap();
+    let output = &finished(&jobs, "frames")["outputs"][0];
+    assert_eq!(
+        (&output["count"], &output["fps"]),
+        (&json!(18), &json!(48.0))
+    );
+    let error = jobs
+        .submit_with_uploads(
+            "fast",
+            interpolate(json!({"fps": 121, "frames": [{"upload": webm}]}), json!({})),
+            Some(&uploads),
+        )
+        .unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.videos[0].fps"));
     let rejected = [
         (
             h3(&short),

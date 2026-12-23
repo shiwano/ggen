@@ -10,7 +10,7 @@ use crate::{
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    ffi::{CStr, CString, c_void},
+    ffi::{CStr, CString, c_char, c_void},
     path::Path,
     ptr::{self, NonNull},
     sync::Mutex,
@@ -101,7 +101,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 8] = [
+const TASKS: [(&str, &CStr); 9] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -110,10 +110,11 @@ const TASKS: [(&str, &CStr); 8] = [
     ("image.upscale", c"image.upscale"),
     ("image.embed", c"image.embed"),
     ("text.embed", c"text.embed"),
+    ("video.interpolate", c"video.interpolate"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 16] = [
+const ARCHITECTURES: [(&str, &[&str]); 17] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -143,6 +144,7 @@ const ARCHITECTURES: [(&str, &[&str]); 16] = [
     ("nafnet", &["nafnet-sidd-width32", "nafnet-gopro-width32"]),
     ("siglip2", &["siglip2"]),
     ("dinov2", &["dinov2-small"]),
+    ("rife", &["rife-4.26"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -486,11 +488,133 @@ impl ImagingSession {
             NonNull::new(result).ok_or_else(|| Error::internal("empty result"))?,
         ))
     }
+
+    /// Writes every frame followed by its midpoint with the next, and the last frame twice.
+    fn interpolate(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let video = &body["inputs"]["videos"][0];
+        let paths = video["frames"]
+            .as_array()
+            .ok_or_else(|| Error::internal("missing frames"))?;
+        let read = |index: usize| {
+            let path = paths[index].as_str().unwrap_or("");
+            crate::codec::read_png(Path::new(path)).map_err(Error::from)
+        };
+        let task = task("video.interpolate", None)?;
+        let pairs = paths.len() as i64 - 1;
+        let mut out = OutputWriter::new()?;
+        let mut files = Vec::with_capacity(paths.len() * 2 + 1);
+        let mut pending = Vec::with_capacity(FRAME_BATCH);
+        let (width, height, mut frame) = read(0)?;
+        for index in 0..paths.len() {
+            if index + 1 < paths.len() {
+                let (_, _, next) = read(index + 1)?;
+                let request = frames_request(task, width, height, [&frame, &next])?;
+                let result =
+                    self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
+                        let done = index as i64 * PROGRESS_STEPS + done;
+                        notify(stage, done, pairs * PROGRESS_STEPS)
+                    })?;
+                drop(request);
+                let (_, _, _, middle) = pixels(result.0.as_ptr(), c"image".as_ptr())?;
+                pending.extend([std::mem::replace(&mut frame, next), middle]);
+            } else {
+                pending.extend([frame.clone(), std::mem::take(&mut frame)]);
+            }
+            if pending.len() >= FRAME_BATCH || index + 1 == paths.len() {
+                let frames: Vec<_> = pending.iter().map(Vec::as_slice).collect();
+                files.extend(super::image::encode_frames(
+                    &mut out,
+                    files.len(),
+                    &frames,
+                    FRAME_BATCH,
+                    |file, frame| write_png(file, width, height, frame),
+                )?);
+                pending.clear();
+            }
+        }
+        if let Some(path) = video["audio"].as_str() {
+            files.push(super::image::copy_audio(&mut out, path)?);
+        }
+        Ok(files)
+    }
+}
+
+/// The request borrows `frames`, which must outlive it.
+fn frames_request(
+    task: &CStr,
+    width: u32,
+    height: u32,
+    frames: [&Vec<u8>; 2],
+) -> Result<Request, Error> {
+    let chunks = frames.map(|frame| imaging_frames {
+        data: frame.as_ptr(),
+        size: frame.len(),
+        row_stride: width as usize * 3,
+        frame_stride: frame.len(),
+        width: width as i32,
+        height: height as i32,
+        count: 1,
+        format: imaging_format_IMAGING_FRAMES_RGB8,
+    });
+    let mut request = ptr::null_mut();
+    check(
+        unsafe {
+            imaging_request_create_for_frames(
+                task.as_ptr(),
+                chunks.as_ptr(),
+                chunks.len(),
+                &mut request,
+            )
+        },
+        Some("inputs.videos[0]"),
+    )?;
+    Ok(Request(
+        NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?,
+    ))
 }
 
 const PROGRESS_STEPS: i64 = 1000;
+/// The frames held in memory to be encoded in parallel.
+const FRAME_BATCH: usize = 8;
 
 type Progress<'a> = dyn FnMut(&str, i64, i64) -> bool + 'a;
+
+fn pixels(
+    result: *const imaging_result,
+    name: *const c_char,
+) -> Result<(u32, u32, usize, Vec<u8>), Error> {
+    let mut image = imaging_image {
+        data: ptr::null(),
+        size: 0,
+        stride: 0,
+        width: 0,
+        height: 0,
+        format: 0,
+    };
+    check(
+        unsafe { imaging_result_get_image(result, name, &mut image) },
+        None,
+    )?;
+    let channels = match image.format {
+        imaging_format_IMAGING_RGB8 => 3,
+        imaging_format_IMAGING_RGBA8 => 4,
+        _ => 1,
+    };
+    let (width, height) = (image.width as usize, image.height as usize);
+    if image.data.is_null() || image.size < image.stride * (height - 1) + width * channels {
+        return Err(Error::internal("invalid image"));
+    }
+    let bytes = unsafe { crate::raw::slice(image.data, image.size) };
+    let pixels = (0..height)
+        .flat_map(|row| &bytes[row * image.stride..][..width * channels])
+        .copied()
+        .collect();
+    Ok((width as u32, height as u32, channels, pixels))
+}
 
 /// `label` names the class of every detection of a model that takes a prompt.
 fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Error> {
@@ -519,35 +643,7 @@ fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Erro
             imaging_format_IMAGING_RGB8
             | imaging_format_IMAGING_RGBA8
             | imaging_format_IMAGING_GRAY8 => {
-                let mut image = imaging_image {
-                    data: ptr::null(),
-                    size: 0,
-                    stride: 0,
-                    width: 0,
-                    height: 0,
-                    format: 0,
-                };
-                check(
-                    unsafe { imaging_result_get_image(result, name, &mut image) },
-                    None,
-                )?;
-                let channels = match image.format {
-                    imaging_format_IMAGING_RGB8 => 3,
-                    imaging_format_IMAGING_RGBA8 => 4,
-                    _ => 1,
-                };
-                let (width, height) = (image.width as usize, image.height as usize);
-                if image.data.is_null()
-                    || image.size < image.stride * (height - 1) + width * channels
-                {
-                    return Err(Error::internal(format!("{key}: invalid image")));
-                }
-                let bytes = unsafe { crate::raw::slice(image.data, image.size) };
-                let pixels: Vec<u8> = (0..height)
-                    .flat_map(|row| &bytes[row * image.stride..][..width * channels])
-                    .copied()
-                    .collect();
-                let (width, height) = (width as u32, height as u32);
+                let (width, height, channels, pixels) = pixels(result, name)?;
                 let write = |file: &mut _| match channels {
                     3 => write_png(file, width, height, &pixels),
                     4 => write_rgba_png(file, width, height, &pixels),
@@ -662,6 +758,9 @@ impl crate::session::Session for ImagingSession {
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
+        if body["operation"] == "video.interpolate" {
+            return self.interpolate(body, notify);
+        }
         let (request, _buffers) = self.request(body)?;
         let prompt = body["inputs"]["prompt"].as_str();
         let result = self.run(&request, prompt.map(|_| "inputs.prompt"), notify)?;

@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 16] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 17] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -78,6 +78,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 16] = [
     "nafnet",
     "siglip2",
     "dinov2",
+    "rife",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -92,6 +93,7 @@ const REALESRGAN_MAX_OUTPUT_EDGE: u32 = 16384;
 const REAL_CUGAN_MAX_EDGE: u32 = 4096;
 /// The engine rejects this many padded pixels on CUDA and ROCm.
 const NAFNET_PIXEL_LIMIT: u64 = 33_554_432;
+const RIFE_PIXEL_LIMIT: u64 = 1 << 24;
 
 /// Checks the uploaded images of an imaging.cpp family against each other and the params.
 pub(crate) fn check_images(
@@ -207,8 +209,25 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "fish_drama3" => fish_drama3(request),
         "sam" | "sam2_1" => sam(request),
         "sam3" => sam3(request),
+        "rife" => rife_fps(request, "inputs.videos[0].fps"),
         _ => Ok(()),
     }
+}
+
+const RIFE_MAX_FPS: f64 = 120.;
+
+fn rife_fps(request: &Value, field: &str) -> Result<(), Error> {
+    if request["inputs"]["videos"][0]["fps"]
+        .as_f64()
+        .is_some_and(|fps| fps > RIFE_MAX_FPS)
+    {
+        return Err(error(
+            Code::InputInvalid,
+            field,
+            &format!("must be at most {RIFE_MAX_FPS} fps"),
+        ));
+    }
+    Ok(())
 }
 
 fn sam3(request: &Value) -> Result<(), Error> {
@@ -326,6 +345,7 @@ pub(crate) fn check_output_size(
                 let scale = request["params"]["scale"].as_u64().unwrap_or(2) as u32;
                 Some(((width * scale, height * scale), "params.scale"))
             }
+            ("rife", Some(size)) => Some((size, "inputs.videos[0]")),
             _ => None,
         };
         if let Some(((width, height), field)) = output
@@ -370,6 +390,21 @@ pub(crate) fn check_output_size(
                     Code::InputInvalid,
                     "inputs.images[0]",
                     "the upscaled image exceeds the engine's 1 GiB tensor limit",
+                ));
+            }
+        }
+        ("rife", _, Some((width, height))) => {
+            rife_fps(request, "inputs.videos[0]")?;
+            let padded = |edge: u32| u64::from(edge).next_multiple_of(128);
+            if width.max(height) > IMAGING_MAX_EDGE
+                || padded(width) * padded(height) > RIFE_PIXEL_LIMIT
+            {
+                return Err(error(
+                    Code::InputInvalid,
+                    "inputs.videos[0]",
+                    &format!(
+                        "must be at most {IMAGING_MAX_EDGE} pixels per edge and {RIFE_PIXEL_LIMIT} pixels, with both edges rounded up to a multiple of 128"
+                    ),
                 ));
             }
         }
@@ -462,7 +497,7 @@ pub(crate) fn check_frame(request: &Value) -> Result<(), Error> {
     .or_else(|| {
         request["inputs"]["videos"][0]["frames"]
             .as_array()
-            .map(|frames| frames.len() as u64)
+            .map(|frames| frames.len() as u64 * frame_multiplier(request))
     });
     if count.is_some_and(|count| frame >= count) {
         return Err(error(
@@ -474,13 +509,27 @@ pub(crate) fn check_frame(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-pub(crate) fn output_fps(request: &Value) -> Option<&Value> {
-    [
+/// The output frames for each frame of the input video.
+pub(crate) fn frame_multiplier(request: &Value) -> u64 {
+    if request["operation"] == "video.interpolate" {
+        2
+    } else {
+        1
+    }
+}
+
+pub(crate) fn output_fps(request: &Value) -> Option<Value> {
+    let fps = [
         &request["params"]["fps"],
         &request["inputs"]["videos"][0]["fps"],
     ]
     .into_iter()
-    .find(|fps| fps.is_number())
+    .find(|fps| fps.is_number())?;
+    let multiplier = frame_multiplier(request);
+    Some(match fps.as_u64() {
+        Some(fps) => (fps * multiplier).into(),
+        None => (fps.as_f64()? * multiplier as f64).into(),
+    })
 }
 
 fn seedvr2(request: &Value) -> Result<(), Error> {
@@ -713,6 +762,45 @@ fn nafnet_input_has_fewer_than_33554432_padded_pixels() {
     assert!(check(4096, 8176).is_ok());
     let error = check(4096, 8177).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
+}
+
+#[test]
+fn rife_input_is_at_most_120_fps_and_16777216_padded_pixels() {
+    let check = |fps: f64, video, size| {
+        let request = serde_json::json!({"operation": "video.interpolate",
+            "inputs": {"videos": [{"fps": fps, "frames": [1]}]}, "formats": {"video": video}});
+        check_output_size("rife", &request, None, Some(size))
+            .err()
+            .and_then(|e| e.field)
+    };
+    let field = Some("inputs.videos[0]".to_owned());
+    assert_eq!(check(120., "webm", (4096, 4096)), None);
+    assert_eq!(check(120.5, "webm", (64, 64)), field);
+    assert_eq!(check(24., "webm", (4097, 4096)), field);
+    assert_eq!(check(24., "none", (16384, 1024)), None);
+    assert_eq!(check(24., "webm", (16384, 1024)), field);
+}
+
+#[test]
+fn interpolation_doubles_the_frame_rate_and_count() {
+    let request = |operation: &str, fps: Value, frame: u64| {
+        serde_json::json!({"operation": operation, "formats": {"frame": frame},
+            "inputs": {"videos": [{"fps": fps, "frames": [1, 2]}]}})
+    };
+    for (fps, doubled) in [(24.into(), 48.into()), (29.97.into(), 59.94.into())] {
+        let fps: Value = fps;
+        assert_eq!(
+            output_fps(&request("video.interpolate", fps.clone(), 0)),
+            Some(doubled)
+        );
+        assert_eq!(
+            output_fps(&request("video.upscale", fps.clone(), 0)),
+            Some(fps)
+        );
+    }
+    assert!(check_frame(&request("video.interpolate", 24.into(), 3)).is_ok());
+    assert!(check_frame(&request("video.interpolate", 24.into(), 4)).is_err());
+    assert!(check_frame(&request("video.upscale", 24.into(), 2)).is_err());
 }
 
 #[test]

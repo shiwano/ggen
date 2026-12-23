@@ -288,6 +288,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "realesrgan:animevideov3/image.upscale" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
         "rf_detr/image.detect" => &["images"],
+        "rife/video.interpolate" => &["videos"],
         "sam/image.segment" => &["images"],
         "sam2_1/image.segment" => &["images"],
         "sam3/image.segment" => &["images"],
@@ -3206,6 +3207,71 @@ impl Request for RfDetrImageDetect {
     fn decode(mut result: RawResult) -> Result<RfDetrImageDetectResult> {
         Ok(RfDetrImageDetectResult {
             detections: take(&mut result.outputs, "detections")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `rife/video.interpolate`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RifeVideoInterpolate {
+    pub inputs: RifeVideoInterpolateInputs,
+    #[serde(default)]
+    pub params: RifeVideoInterpolateParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: VideoFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: RifeVideoInterpolateComponents,
+}
+
+/// The inputs of `rife/video.interpolate`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RifeVideoInterpolateInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `rife/video.interpolate`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RifeVideoInterpolateParams {}
+
+/// The components of `rife/video.interpolate`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RifeVideoInterpolateComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `rife/video.interpolate`. It has the outputs of its [`VideoFormats`].
+#[derive(Clone, Debug)]
+pub struct RifeVideoInterpolateResult {
+    /// With [`VideoFormats::Audio`] if any.
+    pub audio: Option<Audio>,
+    /// With [`VideoFormats::Frames`].
+    pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`].
+    pub video: Option<Video>,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: RifeVideoInterpolate,
+}
+
+impl sealed::Sealed for RifeVideoInterpolate {}
+
+impl Request for RifeVideoInterpolate {
+    type Result = RifeVideoInterpolateResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("rife/video.interpolate", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<RifeVideoInterpolateResult> {
+        Ok(RifeVideoInterpolateResult {
+            audio: take_optional(&mut result.outputs, "audio")?,
+            frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
+            video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
     }
