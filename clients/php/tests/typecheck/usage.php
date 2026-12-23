@@ -42,6 +42,11 @@ final class Usage
             echo $detection->label, $detection->score;
             $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: ['box' => $detection->box]);
         }
+        $cuts = $ggen->run('transnet2/video.shots', inputs: ['videos' => ['clip.webm']])['shots']->read();
+        echo $cuts->fps;
+        foreach ($cuts->shots as $shot) {
+            echo $shot->start, $shot->end;
+        }
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

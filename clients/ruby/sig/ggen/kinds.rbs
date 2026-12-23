@@ -223,6 +223,10 @@ class GGen
     type stable_audio_audio_generate_params = { ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?seed: Integer, ?steps: Integer }
     type stable_audio_audio_generate_formats = { ?audio: "wav" | "ogg" }
     type stable_audio_audio_generate_components = { ?model: component }
+    type transnet2_video_shots_inputs = { videos: Array[video_input] }
+    type transnet2_video_shots_params = { ?scoreThreshold: (Integer | Float) }
+    type transnet2_video_shots_formats = { ?shots: "json" }
+    type transnet2_video_shots_components = { ?model: component }
     type vitmatte_image_matte_inputs = { images: Array[media], masks: Array[media] }
     type vitmatte_image_matte_params = { ?inputSize: Integer, ?trimapRadius: Integer }
     type vitmatte_image_matte_formats = { ?image: "png" }
@@ -304,6 +308,7 @@ class GGen
               | "siglip2/image.embed" | :"siglip2/image.embed"
               | "siglip2/text.embed" | :"siglip2/text.embed"
               | "stable_audio/audio.generate" | :"stable_audio/audio.generate"
+              | "transnet2/video.shots" | :"transnet2/video.shots"
               | "vitmatte/image.matte" | :"vitmatte/image.matte"
               | "voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance"
               | "voxcpm2/audio.speech" | :"voxcpm2/audio.speech"
@@ -770,6 +775,12 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
+    class Transnet2VideoShots < Result
+      def []: (:shots | "shots") -> Shots
+      def fetch: (:shots | "shots") -> Shots
+      def deconstruct_keys: (Array[Symbol]? keys) -> { shots: Shots }
+    end
+
     class VitmatteImageMatte < Result
       def []: (:image | "image") -> Image
             | (:mask | "mask") -> Image
@@ -893,6 +904,7 @@ class GGen
         | ("siglip2/image.embed" | :"siglip2/image.embed" kind, inputs: (Kinds::siglip2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Siglip2ImageEmbed
         | ("siglip2/text.embed" | :"siglip2/text.embed" kind, inputs: (Kinds::siglip2_text_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_text_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_text_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Siglip2TextEmbed
         | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::StableAudioAudioGenerate
+        | ("transnet2/video.shots" | :"transnet2/video.shots" kind, inputs: (Kinds::transnet2_video_shots_inputs | Hash[String, json]), ?formats: (Kinds::transnet2_video_shots_formats | Hash[String, json])?, ?params: (Kinds::transnet2_video_shots_params | Hash[String, json])?, ?components: (Kinds::transnet2_video_shots_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Transnet2VideoShots
         | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, inputs: (Kinds::vitmatte_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::vitmatte_image_matte_formats | Hash[String, json])?, ?params: (Kinds::vitmatte_image_matte_params | Hash[String, json])?, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VitmatteImageMatte
         | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VoiceIsolatorAudioEnhance
         | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Voxcpm2AudioSpeech
@@ -977,6 +989,7 @@ class GGen
            | ("siglip2/image.embed" | :"siglip2/image.embed" kind, inputs: (Kinds::siglip2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_image_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Siglip2ImageEmbed]
            | ("siglip2/text.embed" | :"siglip2/text.embed" kind, inputs: (Kinds::siglip2_text_embed_inputs | Hash[String, json]), ?formats: (Kinds::siglip2_text_embed_formats | Hash[String, json])?, ?params: (Kinds::siglip2_text_embed_params | Hash[String, json])?, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Siglip2TextEmbed]
            | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, inputs: (Kinds::stable_audio_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::stable_audio_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::stable_audio_audio_generate_params | Hash[String, json])?, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::StableAudioAudioGenerate]
+           | ("transnet2/video.shots" | :"transnet2/video.shots" kind, inputs: (Kinds::transnet2_video_shots_inputs | Hash[String, json]), ?formats: (Kinds::transnet2_video_shots_formats | Hash[String, json])?, ?params: (Kinds::transnet2_video_shots_params | Hash[String, json])?, ?components: (Kinds::transnet2_video_shots_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Transnet2VideoShots]
            | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, inputs: (Kinds::vitmatte_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::vitmatte_image_matte_formats | Hash[String, json])?, ?params: (Kinds::vitmatte_image_matte_params | Hash[String, json])?, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VitmatteImageMatte]
            | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VoiceIsolatorAudioEnhance]
            | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Voxcpm2AudioSpeech]
@@ -1037,6 +1050,7 @@ class GGen
           | ("siglip2/image.embed" | :"siglip2/image.embed" kind, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("siglip2/text.embed" | :"siglip2/text.embed" kind, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("transnet2/video.shots" | :"transnet2/video.shots" kind, ?components: (Kinds::transnet2_video_shots_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1098,6 +1112,7 @@ class GGen
                  | ("siglip2/image.embed" | :"siglip2/image.embed" kind, ?components: (Kinds::siglip2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("siglip2/text.embed" | :"siglip2/text.embed" kind, ?components: (Kinds::siglip2_text_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("stable_audio/audio.generate" | :"stable_audio/audio.generate" kind, ?components: (Kinds::stable_audio_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("transnet2/video.shots" | :"transnet2/video.shots" kind, ?components: (Kinds::transnet2_video_shots_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

@@ -290,6 +290,14 @@ def detections(a, b):
     return f"same labels, boxes shift up to {shift} px, scores up to {score:.3g}"
 
 
+def shots(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8"))["shots"] for path in (a, b))
+    if len(a) != len(b):
+        return f"{len(a)} → {len(b)} shots"
+    shift = max(abs(x[k] - y[k]) for x, y in zip(a, b) for k in x)
+    return f"same count, shift up to {shift} frames"
+
+
 def float_difference(a, b):
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} values"
@@ -344,6 +352,8 @@ def compare(base, head):
             return beats(base[0], head[0])
         if base[0].stem == "detections":
             return detections(base[0], head[0])
+        if base[0].stem == "shots":
+            return shots(base[0], head[0])
         if base[0].stem in ("intrinsics", "embedding"):
             return numbers(base[0], head[0])
         return transcripts(base[0], head[0])

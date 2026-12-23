@@ -1,0 +1,40 @@
+{
+  "family": "transnet2",
+  "operation": "video.shots",
+  "homepage": "https://github.com/soCzech/TransNetV2",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/transnetv2-gguf/transnetv2-f32.gguf",
+        "url": "https://huggingface.co/shiwano/transnetv2-gguf/resolve/main/transnetv2-f32.gguf",
+        "sha256": "c98467f82aa8fdf184034b1597f3d2c26d5e42f83b99e695fe2b07e44d16fd27"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/soCzech/TransNetV2/blob/master/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "scoreThreshold": {
+      "type": "number",
+      "default": 0.5,
+      "min": 0,
+      "max": 1,
+      "description": "A frame with a higher score is part of a transition between two shots."
+    }
+  },
+  "outputs": {
+    "shots": {
+      "type": "shots"
+    }
+  }
+}

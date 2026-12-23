@@ -231,6 +231,17 @@ public class ConformanceTests
                 failures.Add("detections: type");
             }
         }
+        if (expect.TryGetProperty("shots", out var wantShots))
+        {
+            if (result.Outputs.GetValueOrDefault("shots") is GGenShots shots)
+            {
+                Contains(failures, "shots", View(await shots.ReadAsync()), wantShots);
+            }
+            else
+            {
+                failures.Add("shots: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -289,6 +300,7 @@ public class ConformanceTests
         GGenIntrinsics o => new() { ["type"] = "intrinsics", ["mediaType"] = o.MediaType },
         GGenEmbedding o => new() { ["type"] = "embedding", ["mediaType"] = o.MediaType },
         GGenDetections o => new() { ["type"] = "detections", ["mediaType"] = o.MediaType },
+        GGenShots o => new() { ["type"] = "shots", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -332,6 +344,12 @@ public class ConformanceTests
             ["label"] = x.Label,
             ["score"] = x.Score,
         })]),
+    };
+
+    private static JsonObject View(GGenShotsContent s) => new()
+    {
+        ["fps"] = s.Fps,
+        ["shots"] = new JsonArray([.. s.Shots.Select(x => new JsonObject { ["start"] = x.Start, ["end"] = x.End })]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

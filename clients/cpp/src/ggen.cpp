@@ -80,6 +80,12 @@ Detections Output::read_detections() const {
   return json::parse(in).get<Detections>();
 }
 
+Shots Output::read_shots() const {
+  if (type != "shots") throw std::logic_error(name + " is not shots");
+  auto in = open();
+  return json::parse(in).get<Shots>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -146,6 +152,20 @@ void to_json(json& j, const Detections& detections) { j = json{{"detections", de
 
 void from_json(const json& j, Detections& detections) {
   detections.detections = j.at("detections").get<std::vector<Detection>>();
+}
+
+void to_json(json& j, const Shot& shot) { j = json{{"start", shot.start}, {"end", shot.end}}; }
+
+void from_json(const json& j, Shot& shot) {
+  shot.start = j.at("start").get<int>();
+  shot.end = j.at("end").get<int>();
+}
+
+void to_json(json& j, const Shots& shots) { j = json{{"fps", shots.fps}, {"shots", shots.shots}}; }
+
+void from_json(const json& j, Shots& shots) {
+  shots.fps = j.at("fps").get<double>();
+  shots.shots = j.at("shots").get<std::vector<Shot>>();
 }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)

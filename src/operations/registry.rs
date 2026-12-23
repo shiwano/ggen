@@ -26,6 +26,7 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("seedvr2.json"),
         include_str!("relay_vsr.json"),
         include_str!("rife.json"),
+        include_str!("transnet2.json"),
         include_str!("kandinsky_imagesr.json"),
         include_str!("moge3.json"),
         include_str!("moge2.json"),
@@ -229,10 +230,7 @@ pub const VIDEO_ITEMS: RangeInclusive<u64> = 0..=3;
 pub const VIDEO_FPS: RangeInclusive<f64> = 1.0..=240.0;
 
 pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'static str])> {
-    let video = operation["operation"]
-        .as_str()
-        .unwrap()
-        .starts_with("video.");
+    let video = takes_frame(operation);
     let outputs = |kind: &str| {
         operation["outputs"]
             .as_object()
@@ -265,6 +263,9 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
     if outputs("detections") {
         choices.push(("detections", &["json"]));
     }
+    if outputs("shots") {
+        choices.push(("shots", &["json"]));
+    }
     choices
 }
 
@@ -273,6 +274,11 @@ pub fn takes_frame(operation: &Value) -> bool {
         .as_str()
         .unwrap()
         .starts_with("video.")
+        && operation["outputs"]
+            .as_object()
+            .unwrap()
+            .values()
+            .any(|output| output["type"] == "image[]")
 }
 
 fn output_formats(

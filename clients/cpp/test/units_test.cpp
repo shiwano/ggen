@@ -132,6 +132,15 @@ TEST("only a detections output reads as detections") {
   CHECK(std::string(error.what()).find("not detections") != std::string::npos);
 }
 
+TEST("only a shots output reads as shots") {
+  auto source = json::parse(R"({"fps": 29.97, "shots": [{"start": 0, "end": 2}, {"start": 3, "end": 4}]})");
+  CHECK_EQ(json(source.get<ggen::Shots>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_shots());
+  CHECK(std::string(error.what()).find("not shots") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

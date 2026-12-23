@@ -61,7 +61,8 @@ var componentTypes = map[string]string{
 	"Take": "Take", "Reference": "Reference",
 	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
 	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent",
-	"Detections": "DetectionsContent", "Detection": "Detection", "Point": "Point", "Box": "Box",
+	"Detections": "DetectionsContent", "Detection": "Detection",
+	"Shots": "ShotsContent", "Shot": "Shot", "Point": "Point", "Box": "Box",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
@@ -87,6 +88,10 @@ var docs = map[string]string{
 	"DetectionsContent":            "DetectionsContent is the contents of a Detections.",
 	"DetectionsContent.detections": "Detections are the objects found, by descending score.",
 	"Detection":                    "Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.",
+	"ShotsContent":                 "ShotsContent is the contents of a Shots.",
+	"ShotsContent.fps":             "FPS is the frame rate of the video.",
+	"ShotsContent.shots":           "Shots are the shots, in order.",
+	"Shot":                         "Shot is the frames [Start, End) of a video.",
 	"Point":                        "Point is a pixel in an image.",
 	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
@@ -96,7 +101,7 @@ var docs = map[string]string{
 }
 
 var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
-	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections",
+	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections", "shots": "*Shots",
 }
 
 func main() {
@@ -372,6 +377,8 @@ func formatsType(kind string, s *schema) string {
 		return "EmbeddingFormats"
 	case slices.Equal(keys, []string{"detections"}):
 		return "DetectionsFormats"
+	case slices.Equal(keys, []string{"shots"}):
+		return "ShotsFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

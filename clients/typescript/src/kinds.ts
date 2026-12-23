@@ -9,6 +9,7 @@ import type {
   GGenImages,
   GGenIntrinsics,
   GGenRaster,
+  GGenShots,
   GGenTranscript,
   GGenVideo,
 } from "./outputs.ts";
@@ -317,6 +318,11 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
+  "transnet2/video.shots": {
+    request: S["Transnet2VideoShotsRequest"];
+    outputs: { shots: GGenShots };
+    formatOutputs: {};
+  };
   "vitmatte/image.matte": {
     request: S["VitmatteImageMatteRequest"];
     outputs: { image: GGenImage; mask: GGenImage };
@@ -407,6 +413,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "siglip2/image.embed": ["images"],
   "siglip2/text.embed": [],
   "stable_audio/audio.generate": [],
+  "transnet2/video.shots": ["videos"],
   "vitmatte/image.matte": ["images", "masks"],
   "voice_isolator/audio.enhance": ["audios"],
   "voxcpm2/audio.speech": ["audios"],

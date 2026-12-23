@@ -1,3 +1,4 @@
+pub mod resize;
 pub mod vorbis;
 pub mod webm;
 

@@ -295,6 +295,35 @@ class Detections(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class Shot:
+    """The frames [start, end) of a video."""
+
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class ShotsContent:
+    """The frame rate of the video and its shots, in order."""
+
+    fps: float
+    shots: list[Shot]
+
+
+class Shots(Output):
+    """Shots as JSON; `parse` reads them."""
+
+    def parse(self) -> ShotsContent:
+        """The shots in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return ShotsContent(fps=data["fps"], shots=[Shot(start=s["start"], end=s["end"]) for s in data["shots"]])
+
+    async def parse_async(self) -> ShotsContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -366,6 +395,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "intrinsics": Intrinsics,
     "embedding": Embedding,
     "detections": Detections,
+    "shots": Shots,
 }
 
 

@@ -203,6 +203,20 @@ class GGen
     end
   end
 
+  class Shots < Output
+    # The frames [start, end) of a video.
+    Shot = Data.define(:start, :end)
+    # `fps` is the frame rate of the video; `shots` are its shots, in order.
+    Content = Data.define(:fps, :shots)
+
+    # The shots the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      shots = content[:shots].map { |shot| Shot.new(start: shot[:start], end: shot[:end]) }
+      Content.new(fps: content[:fps], shots: shots)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -257,7 +271,7 @@ class GGen
 
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
-                     "embedding" => Embedding, "detections" => Detections }.freeze
+                     "embedding" => Embedding, "detections" => Detections, "shots" => Shots }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

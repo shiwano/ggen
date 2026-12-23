@@ -101,7 +101,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 9] = [
+const TASKS: [(&str, &CStr); 10] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -111,10 +111,11 @@ const TASKS: [(&str, &CStr); 9] = [
     ("image.embed", c"image.embed"),
     ("text.embed", c"text.embed"),
     ("video.interpolate", c"video.interpolate"),
+    ("video.shots", c"video.detect_shots"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 17] = [
+const ARCHITECTURES: [(&str, &[&str]); 18] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -145,6 +146,7 @@ const ARCHITECTURES: [(&str, &[&str]); 17] = [
     ("siglip2", &["siglip2"]),
     ("dinov2", &["dinov2-small"]),
     ("rife", &["rife-4.26"]),
+    ("transnet2", &["transnetv2"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -489,6 +491,61 @@ impl ImagingSession {
         ))
     }
 
+    fn shots(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let video = &body["inputs"]["videos"][0];
+        let paths = video["frames"]
+            .as_array()
+            .ok_or_else(|| Error::internal("missing frames"))?;
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(16));
+        let mut frames = Vec::with_capacity(paths.len());
+        for batch in paths.chunks(threads) {
+            if !notify("decode", frames.len() as i64, paths.len() as i64) {
+                return Err(Error::cancelled());
+            }
+            frames.extend(shrink(batch)?);
+        }
+        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+        let request = frames_request(
+            task("video.shots", None)?,
+            SHOTS_WIDTH,
+            SHOTS_HEIGHT,
+            &slices,
+        )?;
+        let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
+        let (mut data, mut count) = (ptr::null(), 0);
+        check(
+            unsafe {
+                imaging_result_get_vector(
+                    result.0.as_ptr(),
+                    c"probabilities".as_ptr(),
+                    &mut data,
+                    &mut count,
+                )
+            },
+            None,
+        )?;
+        let probabilities = unsafe { floats(data, count) }?;
+        if count != paths.len() {
+            return Err(Error::internal("unexpected number of probabilities"));
+        }
+        let threshold = body["params"]["scoreThreshold"]
+            .as_f64()
+            .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
+        let shots: Vec<_> = shots(probabilities, threshold)
+            .into_iter()
+            .map(|(start, end)| json!({"start": start, "end": end}))
+            .collect();
+        let mut out = OutputWriter::new()?;
+        Ok(vec![out.shots(
+            "shots",
+            &json!({"fps": video["fps"], "shots": shots}),
+        )?])
+    }
+
     /// Writes every frame followed by its midpoint with the next, and the last frame twice.
     fn interpolate(
         &mut self,
@@ -512,7 +569,7 @@ impl ImagingSession {
         for index in 0..paths.len() {
             if index + 1 < paths.len() {
                 let (_, _, next) = read(index + 1)?;
-                let request = frames_request(task, width, height, [&frame, &next])?;
+                let request = frames_request(task, width, height, &[&frame, &next])?;
                 let result =
                     self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
                         let done = index as i64 * PROGRESS_STEPS + done;
@@ -543,23 +600,74 @@ impl ImagingSession {
     }
 }
 
+const SHOTS_WIDTH: u32 = 48;
+const SHOTS_HEIGHT: u32 = 27;
+
+fn shrink(paths: &[Value]) -> Result<Vec<Vec<u8>>, Error> {
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = paths
+            .iter()
+            .map(|path| {
+                scope.spawn(move || {
+                    let (width, height, pixels) =
+                        crate::codec::read_png(Path::new(path.as_str().unwrap_or("")))?;
+                    Ok(crate::codec::resize::bicubic(
+                        &pixels,
+                        (width, height),
+                        (SHOTS_WIDTH, SHOTS_HEIGHT),
+                    ))
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|worker| worker.join().unwrap())
+            .collect()
+    })
+}
+
+/// The shots `[start, end)` between the frames whose probability of a transition exceeds the
+/// threshold. The first frame of a transition ends the shot before it.
+fn shots(probabilities: &[f32], threshold: f64) -> Vec<(usize, usize)> {
+    let count = probabilities.len();
+    let mut shots = Vec::new();
+    let mut start = None;
+    for (i, p) in probabilities.iter().enumerate() {
+        if f64::from(*p) <= threshold {
+            start.get_or_insert(i);
+        } else if let Some(start) = start.take() {
+            shots.push((start, i + 1));
+        }
+    }
+    if let Some(start) = start {
+        shots.push((start, count));
+    }
+    if shots.is_empty() {
+        shots.push((0, count));
+    }
+    shots
+}
+
 /// The request borrows `frames`, which must outlive it.
 fn frames_request(
     task: &CStr,
     width: u32,
     height: u32,
-    frames: [&Vec<u8>; 2],
+    frames: &[&[u8]],
 ) -> Result<Request, Error> {
-    let chunks = frames.map(|frame| imaging_frames {
-        data: frame.as_ptr(),
-        size: frame.len(),
-        row_stride: width as usize * 3,
-        frame_stride: frame.len(),
-        width: width as i32,
-        height: height as i32,
-        count: 1,
-        format: imaging_format_IMAGING_FRAMES_RGB8,
-    });
+    let chunks: Vec<_> = frames
+        .iter()
+        .map(|frame| imaging_frames {
+            data: frame.as_ptr(),
+            size: frame.len(),
+            row_stride: width as usize * 3,
+            frame_stride: frame.len(),
+            width: width as i32,
+            height: height as i32,
+            count: 1,
+            format: imaging_format_IMAGING_FRAMES_RGB8,
+        })
+        .collect();
     let mut request = ptr::null_mut();
     check(
         unsafe {
@@ -761,6 +869,9 @@ impl crate::session::Session for ImagingSession {
         if body["operation"] == "video.interpolate" {
             return self.interpolate(body, notify);
         }
+        if body["operation"] == "video.shots" {
+            return self.shots(body, notify);
+        }
         let (request, _buffers) = self.request(body)?;
         let prompt = body["inputs"]["prompt"].as_str();
         let result = self.run(&request, prompt.map(|_| "inputs.prompt"), notify)?;
@@ -772,4 +883,12 @@ impl crate::session::Session for ImagingSession {
 fn every_imaging_family_has_architectures() {
     let families: Vec<_> = ARCHITECTURES.iter().map(|(family, _)| *family).collect();
     assert_eq!(families, crate::operations::rules::IMAGING_FAMILIES);
+}
+
+#[test]
+fn shots_end_with_the_first_frame_of_a_transition() {
+    assert_eq!(shots(&[0., 0.9, 0., 0.], 0.5), [(0, 2), (2, 4)]);
+    assert_eq!(shots(&[0.9, 0., 0.9, 0.9, 0., 0.9], 0.5), [(1, 3), (4, 6)]);
+    assert_eq!(shots(&[0.5, 0.5], 0.5), [(0, 2)]);
+    assert_eq!(shots(&[0.9, 0.9], 0.5), [(0, 2)]);
 }

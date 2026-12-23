@@ -32,6 +32,7 @@ const TCHAR* BeatsKind = TEXT("beat_this/audio.beats");
 const TCHAR* EstimateKind = TEXT("moge3/image.geometry");
 const TCHAR* EmbeddingKind = TEXT("siglip2/image.embed");
 const TCHAR* DetectionsKind = TEXT("rf_detr/image.detect");
+const TCHAR* ShotsKind = TEXT("transnet2/video.shots");
 
 #if PLATFORM_MAC
 const TCHAR* Backend = TEXT("metal");
@@ -460,6 +461,41 @@ void FGGenSpec::Define()
 						                         TestEqual(TEXT("Score"), Detection.Score, 0.75);
 						                         TestEqual(TEXT("Box.X1"), Detection.Box.X1, 128);
 						                         TestEqual(TEXT("Box.Y1"), Detection.Box.Y1, 320);
+					                         }
+				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a shots output's shots",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Run(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FRunResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(
+				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
+				            ExpectResult(FGGenRequest(ShotsKind, Inputs, TEXT("{}")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenShots Shots = UGGenOutputs::ToShots(
+					                             Result.Outputs.FindChecked(TEXT("shots")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         TestEqual(TEXT("Fps"), Shots.Fps, 24.0);
+					                         if (TestEqual(TEXT("Shots"), Shots.Shots.Num(), 2))
+					                         {
+						                         TestEqual(TEXT("Start"), Shots.Shots[1].Start, 1);
+						                         TestEqual(TEXT("End"), Shots.Shots[1].End, 2);
 					                         }
 				                         });
 			            });

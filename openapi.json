@@ -1547,6 +1547,7 @@
               "siglip2/image.embed",
               "siglip2/text.embed",
               "stable_audio/audio.generate",
+              "transnet2/video.shots",
               "vitmatte/image.matte",
               "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
@@ -3050,6 +3051,7 @@
             "images": "#/components/schemas/ImagesOutput",
             "intrinsics": "#/components/schemas/IntrinsicsOutput",
             "raster": "#/components/schemas/RasterOutput",
+            "shots": "#/components/schemas/ShotsOutput",
             "transcript": "#/components/schemas/TranscriptOutput",
             "video": "#/components/schemas/VideoOutput"
           },
@@ -3085,6 +3087,9 @@
           },
           {
             "$ref": "#/components/schemas/DetectionsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/ShotsOutput"
           }
         ]
       },
@@ -3144,6 +3149,7 @@
             "siglip2/image.embed": "#/components/schemas/Siglip2ImageEmbedRequest",
             "siglip2/text.embed": "#/components/schemas/Siglip2TextEmbedRequest",
             "stable_audio/audio.generate": "#/components/schemas/StableAudioAudioGenerateRequest",
+            "transnet2/video.shots": "#/components/schemas/Transnet2VideoShotsRequest",
             "vitmatte/image.matte": "#/components/schemas/VitmatteImageMatteRequest",
             "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
@@ -3208,6 +3214,9 @@
           },
           {
             "$ref": "#/components/schemas/RifeVideoInterpolateRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Transnet2VideoShotsRequest"
           },
           {
             "$ref": "#/components/schemas/KandinskyImagesrImageUpscaleRequest"
@@ -8259,6 +8268,7 @@
             "images": "#/components/schemas/SessionImagesOutput",
             "intrinsics": "#/components/schemas/SessionIntrinsicsOutput",
             "raster": "#/components/schemas/SessionRasterOutput",
+            "shots": "#/components/schemas/SessionShotsOutput",
             "transcript": "#/components/schemas/SessionTranscriptOutput",
             "video": "#/components/schemas/SessionVideoOutput"
           },
@@ -8288,6 +8298,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionRasterOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionShotsOutput"
           },
           {
             "$ref": "#/components/schemas/SessionTranscriptOutput"
@@ -8422,6 +8435,46 @@
         "required": [
           "type",
           "health"
+        ],
+        "type": "object"
+      },
+      "SessionShotsOutput": {
+        "description": "`Shots` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "shots"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
         ],
         "type": "object"
       },
@@ -8630,6 +8683,83 @@
           "height",
           "fps",
           "file"
+        ],
+        "type": "object"
+      },
+      "Shot": {
+        "description": "The frames [start, end) of a video.",
+        "properties": {
+          "end": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "type": "object"
+      },
+      "Shots": {
+        "properties": {
+          "fps": {
+            "description": "The frame rate of the video.",
+            "type": "number"
+          },
+          "shots": {
+            "description": "The shots, in order.",
+            "items": {
+              "$ref": "#/components/schemas/Shot"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "fps",
+          "shots"
+        ],
+        "type": "object"
+      },
+      "ShotsOutput": {
+        "description": "`Shots` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "shots"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
         ],
         "type": "object"
       },
@@ -9076,6 +9206,92 @@
           "speaker"
         ],
         "type": "object"
+      },
+      "Transnet2VideoShotsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/transnetv2-gguf/transnetv2-f32.gguf",
+                  "sha256": "c98467f82aa8fdf184034b1597f3d2c26d5e42f83b99e695fe2b07e44d16fd27",
+                  "url": "https://huggingface.co/shiwano/transnetv2-gguf/resolve/main/transnetv2-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "shots": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "transnet2/video.shots"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "A frame with a higher score is part of a transition between two shots.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "shots": {
+            "required": true,
+            "type": "shots"
+          }
+        }
       },
       "Upload": {
         "properties": {

@@ -205,6 +205,20 @@ export class GGenDetections extends GGenFile {
   }
 }
 
+export type GGenShot = S["Shot"];
+
+export type GGenShotsContent = S["Shots"];
+
+export class GGenShots extends GGenFile {
+  constructor(output: S["SessionShotsOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenShotsContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenShotsContent;
+  }
+}
+
 export class GGenImages {
   readonly name: string;
   readonly mediaType: string;
@@ -248,7 +262,8 @@ export type GGenOutput =
   | GGenRaster
   | GGenIntrinsics
   | GGenEmbedding
-  | GGenDetections;
+  | GGenDetections
+  | GGenShots;
 
 export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
   switch (output.type) {
@@ -272,5 +287,7 @@ export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput 
       return new GGenEmbedding(output, moves);
     case "detections":
       return new GGenDetections(output, moves);
+    case "shots":
+      return new GGenShots(output, moves);
   }
 }

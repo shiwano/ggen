@@ -342,6 +342,45 @@ FGGenDetections UGGenOutputs::ToDetections(const FGGenOutput& Detections, FGGenE
 	}
 }
 
+FGGenShots UGGenOutputs::ToShots(const FGGenOutput& Shots, FGGenError& Error)
+{
+	FGGenShots Result;
+	if (Shots.Type != TEXT("shots"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Shots.Name + TEXT(" is not a shots output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Shots, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Shots Source = ggen::json::parse(In).get<ggen::Shots>();
+		Result.Fps = Source.fps;
+		for (const ggen::Shot& From : Source.shots)
+		{
+			FGGenShot Added;
+			Added.Start = From.start;
+			Added.End = From.end;
+			Result.Shots.Add(Added);
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenShots();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

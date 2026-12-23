@@ -435,6 +435,36 @@ public sealed partial record GGenDetection
     };
 }
 
+/// <summary>The contents of a <see cref="GGenShots"/>.</summary>
+public sealed partial record GGenShotsContent
+{
+    /// <summary>The frame rate of the video.</summary>
+    public double Fps { get; init; }
+
+    /// <summary>The shots, in order.</summary>
+    public IReadOnlyList<GGenShot> Shots { get; init; } = [];
+
+    internal static GGenShotsContent Read(JsonElement e) => new()
+    {
+        Fps = Json.Double(e, "fps"),
+        Shots = Json.List(e, "shots", GGenShot.Read),
+    };
+}
+
+/// <summary>The frames from <see cref="Start"/> up to but not including <see cref="End"/>.</summary>
+public sealed partial record GGenShot
+{
+    public int End { get; init; }
+
+    public int Start { get; init; }
+
+    internal static GGenShot Read(JsonElement e) => new()
+    {
+        End = Json.Int(e, "end"),
+        Start = Json.Int(e, "start"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -539,6 +569,7 @@ internal static class MediaInputs
         "seedvr2/video.upscale" => ["videos"],
         "sidon/audio.enhance" => ["audios"],
         "siglip2/image.embed" => ["images"],
+        "transnet2/video.shots" => ["videos"],
         "vitmatte/image.matte" => ["images", "masks"],
         "voice_isolator/audio.enhance" => ["audios"],
         "voxcpm2/audio.speech" => ["audios"],
@@ -8429,6 +8460,129 @@ public sealed class StableAudioAudioGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public StableAudioAudioGenerate Request { get; }
+}
+
+/// <summary>A request of <c>transnet2/video.shots</c>.</summary>
+public sealed class Transnet2VideoShots : GGenRequest<Transnet2VideoShotsResult>
+{
+    public Transnet2VideoShotsInputs Inputs { get; set; } = new();
+
+    public Transnet2VideoShotsParams Params { get; set; } = new();
+
+    public GGenShotsFormats Formats { get; set; } = new();
+
+    public Transnet2VideoShotsComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "transnet2/video.shots");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Transnet2VideoShots Read(JsonElement e) => new()
+    {
+        Inputs = Transnet2VideoShotsInputs.Read(Json.Get(e, "inputs")),
+        Params = Transnet2VideoShotsParams.Read(Json.Get(e, "params")),
+        Formats = GGenShotsFormats.Read(Json.Get(e, "formats")),
+        Components = Transnet2VideoShotsComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Transnet2VideoShotsResult Decode(GGenRawResult result) => new(
+        result.Take<GGenShots>("shots"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>transnet2/video.shots</c>.</summary>
+public sealed class Transnet2VideoShotsInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static Transnet2VideoShotsInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>transnet2/video.shots</c>; <c>null</c> takes the default.</summary>
+public sealed class Transnet2VideoShotsParams
+{
+    public double? ScoreThreshold { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Transnet2VideoShotsParams Read(JsonElement e) => new()
+    {
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+    };
+}
+
+/// <summary>The components of <c>transnet2/video.shots</c>; <c>null</c> takes the default.</summary>
+public sealed class Transnet2VideoShotsComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Transnet2VideoShotsComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>transnet2/video.shots</c>.</summary>
+public sealed class Transnet2VideoShotsResult
+{
+    internal Transnet2VideoShotsResult(GGenShots shots, Transnet2VideoShots request)
+    {
+        Shots = shots;
+        Request = request;
+    }
+
+    public GGenShots Shots { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Transnet2VideoShots Request { get; }
 }
 
 /// <summary>A request of <c>vitmatte/image.matte</c>.</summary>

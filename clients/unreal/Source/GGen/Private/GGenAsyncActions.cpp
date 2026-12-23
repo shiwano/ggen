@@ -319,6 +319,29 @@ void UGGenRunDetectionsAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunShotsAction* UGGenRunShotsAction::RunShots(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                   const FString& Params, const FString& Formats)
+{
+	UGGenRunShotsAction* Action = NewObject<UGGenRunShotsAction>();
+	Action->Type = TEXT("shots");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunShotsAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenShots Shots = UGGenOutputs::ToShots(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Shots, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

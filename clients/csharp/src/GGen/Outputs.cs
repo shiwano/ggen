@@ -34,7 +34,7 @@ public sealed class GGenRawResult
         TakeOptional<T>(name) ?? throw new GGenException(GGenErrorCode.Internal, $"the result lacks output {name}");
 }
 
-/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/>, <see cref="GGenTranscript"/>, <see cref="GGenBeats"/>, <see cref="GGenRaster"/>, <see cref="GGenIntrinsics"/>, <see cref="GGenEmbedding"/> or <see cref="GGenDetections"/>.</summary>
+/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/>, <see cref="GGenTranscript"/>, <see cref="GGenBeats"/>, <see cref="GGenRaster"/>, <see cref="GGenIntrinsics"/>, <see cref="GGenEmbedding"/>, <see cref="GGenDetections"/> or <see cref="GGenShots"/>.</summary>
 public abstract class GGenOutput
 {
     private protected GGenOutput(string name, string mediaType)
@@ -78,6 +78,7 @@ public abstract class GGenOutput
             "intrinsics" => new GGenIntrinsics(File()),
             "embedding" => new GGenEmbedding(File()),
             "detections" => new GGenDetections(File()),
+            "shots" => new GGenShots(File()),
             _ => throw new GGenException(GGenErrorCode.Internal, $"output {name} of unknown type \"{type}\""),
         };
     }
@@ -309,6 +310,23 @@ public sealed class GGenDetections : GGenFile
         using var stream = OpenRead();
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         return GGenDetectionsContent.Read(doc.RootElement);
+    }
+}
+
+/// <summary>A <see cref="GGenShotsContent"/> as a JSON file.</summary>
+public sealed class GGenShots : GGenFile
+{
+    internal GGenShots(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public async Task<GGenShotsContent> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        using var stream = OpenRead();
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return GGenShotsContent.Read(doc.RootElement);
     }
 }
 

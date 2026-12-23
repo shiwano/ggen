@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 17] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 18] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -79,6 +79,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 17] = [
     "siglip2",
     "dinov2",
     "rife",
+    "transnet2",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -407,6 +408,13 @@ pub(crate) fn check_output_size(
                     ),
                 ));
             }
+        }
+        ("transnet2", _, Some((width, height))) if width.max(height) > IMAGING_MAX_EDGE => {
+            return Err(error(
+                Code::InputInvalid,
+                "inputs.videos[0]",
+                &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
+            ));
         }
         ("relay_vsr", _, Some((width, height))) => {
             let frames = request["inputs"]["videos"][0]["frames"]
@@ -779,6 +787,14 @@ fn rife_input_is_at_most_120_fps_and_16777216_padded_pixels() {
     assert_eq!(check(24., "webm", (4097, 4096)), field);
     assert_eq!(check(24., "none", (16384, 1024)), None);
     assert_eq!(check(24., "webm", (16384, 1024)), field);
+}
+
+#[test]
+fn transnet2_input_is_at_most_16384_per_edge() {
+    let request = serde_json::json!({"formats": {"shots": "json"}});
+    assert!(check_output_size("transnet2", &request, None, Some((16384, 1))).is_ok());
+    let error = check_output_size("transnet2", &request, None, Some((1, 16385))).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.videos[0]"));
 }
 
 #[test]

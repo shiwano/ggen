@@ -1154,6 +1154,9 @@
           },
           {
             "$ref": "#/components/schemas/DetectionsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/ShotsOutput"
           }
         ],
         "discriminator": {
@@ -1168,7 +1171,8 @@
             "raster": "#/components/schemas/RasterOutput",
             "intrinsics": "#/components/schemas/IntrinsicsOutput",
             "embedding": "#/components/schemas/EmbeddingOutput",
-            "detections": "#/components/schemas/DetectionsOutput"
+            "detections": "#/components/schemas/DetectionsOutput",
+            "shots": "#/components/schemas/ShotsOutput"
           }
         }
       },
@@ -1681,6 +1685,83 @@
           "score": {
             "type": "number",
             "description": "From 0 to 1."
+          }
+        }
+      },
+      "ShotsOutput": {
+        "type": "object",
+        "description": "`Shots` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "shots"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Shots": {
+        "type": "object",
+        "required": [
+          "fps",
+          "shots"
+        ],
+        "properties": {
+          "fps": {
+            "type": "number",
+            "description": "The frame rate of the video."
+          },
+          "shots": {
+            "type": "array",
+            "description": "The shots, in order.",
+            "items": {
+              "$ref": "#/components/schemas/Shot"
+            }
+          }
+        }
+      },
+      "Shot": {
+        "type": "object",
+        "description": "The frames [start, end) of a video.",
+        "required": [
+          "start",
+          "end"
+        ],
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       },

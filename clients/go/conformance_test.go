@@ -33,6 +33,7 @@ type conformanceCase struct {
 		Intrinsics map[string]any            `json:"intrinsics"`
 		Embedding  map[string]any            `json:"embedding"`
 		Detections map[string]any            `json:"detections"`
+		Shots      map[string]any            `json:"shots"`
 		Request    map[string]any            `json:"request"`
 		Progress   map[string]any            `json:"progress"`
 		Error      *struct {
@@ -236,6 +237,17 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		}
 		contains(t, "detections", normalize(content), normalize(expect.Detections))
 	}
+	if expect.Shots != nil {
+		output, ok := result.Outputs["shots"].(*Shots)
+		if !ok {
+			t.Fatalf("shots: got %T", result.Outputs["shots"])
+		}
+		content, err := output.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "shots", normalize(content), normalize(expect.Shots))
+	}
 	if expect.Request != nil {
 		var request any
 		if err := json.Unmarshal(result.Request, &request); err != nil {
@@ -296,6 +308,8 @@ func outputView(o Output) any {
 		view = map[string]any{"type": "embedding", "mediaType": o.MediaType}
 	case *Detections:
 		view = map[string]any{"type": "detections", "mediaType": o.MediaType}
+	case *Shots:
+		view = map[string]any{"type": "shots", "mediaType": o.MediaType}
 	case *Images:
 		view = map[string]any{
 			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
@@ -324,6 +338,8 @@ func outputFiles(o Output) []*File {
 	case *Embedding:
 		return []*File{&o.File}
 	case *Detections:
+		return []*File{&o.File}
+	case *Shots:
 		return []*File{&o.File}
 	case *Images:
 		files := make([]*File, len(o.Items))

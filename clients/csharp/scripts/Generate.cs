@@ -31,6 +31,7 @@ static class Generator
         ["intrinsics"] = "GGenIntrinsics",
         ["embedding"] = "GGenEmbedding",
         ["detections"] = "GGenDetections",
+        ["shots"] = "GGenShots",
     };
 
     /// <summary>The formats type of an operation whose formats have this one key.</summary>
@@ -43,6 +44,7 @@ static class Generator
         ["raster"] = "GGenRasterFormats",
         ["embedding"] = "GGenEmbeddingFormats",
         ["detections"] = "GGenDetectionsFormats",
+        ["shots"] = "GGenShotsFormats",
     };
 
     /// <summary>
@@ -69,6 +71,8 @@ static class Generator
         ("Embedding", "GGenEmbeddingContent", false, "The contents of a <see cref=\"GGenEmbedding\"/>."),
         ("Detections", "GGenDetectionsContent", false, "The contents of a <see cref=\"GGenDetections\"/>."),
         ("Detection", "GGenDetection", false, "An object found in an image."),
+        ("Shots", "GGenShotsContent", false, "The contents of a <see cref=\"GGenShots\"/>."),
+        ("Shot", "GGenShot", false, "The frames from <see cref=\"Start\"/> up to but not including <see cref=\"End\"/>."),
         ("Point", "GGenPoint", true, "A pixel of an image."),
         ("Box", "GGenBox", true, "A region of an image."),
     ];

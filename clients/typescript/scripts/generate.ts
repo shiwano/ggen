@@ -24,6 +24,7 @@ const classes = {
   intrinsics: "GGenIntrinsics",
   embedding: "GGenEmbedding",
   detections: "GGenDetections",
+  shots: "GGenShots",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -67,6 +68,7 @@ await writeFile(
     "  GGenImages,",
     "  GGenIntrinsics,",
     "  GGenRaster,",
+    "  GGenShots,",
     "  GGenTranscript,",
     "  GGenVideo,",
     '} from "./outputs.ts";',

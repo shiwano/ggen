@@ -284,6 +284,34 @@ struct GGEN_API FGGenDetections
 	TArray<FGGenDetection> Detections;
 };
 
+/** The frames [Start, End) of a video. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenShot
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Start = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 End = 0;
+};
+
+/** The contents of a shots output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenShots
+{
+	GENERATED_BODY()
+
+	/** The frame rate of the video. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Fps = 0;
+
+	/** The shots, in order. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenShot> Shots;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -297,7 +325,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding or detections. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections or shots. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

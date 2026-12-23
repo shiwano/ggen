@@ -266,6 +266,9 @@ impl OutputWriter {
     ) -> Result<Artifact, Error> {
         self.named_json(name, "detections", detections)
     }
+    pub fn shots(&mut self, name: &str, shots: &Value) -> Result<Artifact, Error> {
+        self.named_json(name, "shots", shots)
+    }
     fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
         self.named_json(kind, kind, value)
     }
@@ -398,9 +401,16 @@ pub fn apply_formats(
         image.index = None;
         return Ok(vec![image]);
     }
-    if ["transcript", "beats", "raster", "embedding", "detections"]
-        .iter()
-        .any(|key| formats[key].is_string())
+    if [
+        "transcript",
+        "beats",
+        "raster",
+        "embedding",
+        "detections",
+        "shots",
+    ]
+    .iter()
+    .any(|key| formats[key].is_string())
     {
         return Ok(files);
     }

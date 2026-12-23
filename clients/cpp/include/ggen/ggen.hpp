@@ -160,6 +160,22 @@ struct Detections {
   bool operator==(const Detections&) const = default;
 };
 
+// The frames [start, end) of a video.
+struct Shot {
+  int start = 0;
+  int end = 0;
+
+  bool operator==(const Shot&) const = default;
+};
+
+// The contents of a `shots` output: the frame rate of the video and its shots, in order.
+struct Shots {
+  double fps = 0;
+  std::vector<Shot> shots;
+
+  bool operator==(const Shots&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -176,16 +192,20 @@ void to_json(json& j, const Detection& detection);
 void from_json(const json& j, Detection& detection);
 void to_json(json& j, const Detections& detections);
 void from_json(const json& j, Detections& detections);
+void to_json(json& j, const Shot& shot);
+void from_json(const json& j, Shot& shot);
+void to_json(json& j, const Shots& shots);
+void from_json(const json& j, Shots& shots);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding` and `detections` are files, removed at `close` unless saved; `images` holds one
-// `image` per frame in `items`. A `raster` holds float32 values without a header, `channels` per
-// pixel, row by row from the top left.
+// `embedding`, `detections` and `shots` are files, removed at `close` unless saved; `images` holds
+// one `image` per frame in `items`. A `raster` holds float32 values without a header, `channels`
+// per pixel, row by row from the top left.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding` or `detections`.
+  // `embedding`, `detections` or `shots`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -223,6 +243,8 @@ class Output {
   Embedding read_embedding() const;
   // Parses the file of a `detections`.
   Detections read_detections() const;
+  // Parses the file of a `shots`.
+  Shots read_shots() const;
 
  private:
   friend class detail::Session;

@@ -187,6 +187,15 @@ impl Session for FakeSession {
                 "detections" => {
                     artifacts.push(out.detections(name, &json!({"detections": found}))?);
                 }
+                "shots" => {
+                    let cut = frames / 2;
+                    let shots = if cut > 0 && 0.75 > threshold {
+                        json!([{"start": 0, "end": cut}, {"start": cut, "end": frames}])
+                    } else {
+                        json!([{"start": 0, "end": frames}])
+                    };
+                    artifacts.push(out.shots(name, &json!({"fps": video["fps"], "shots": shots}))?);
+                }
                 "beats" => {
                     artifacts.push(out.beats(&json!({
                         "beats": [0.5, 1.0, 1.5, 2.0, 2.5],

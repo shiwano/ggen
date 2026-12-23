@@ -16,6 +16,7 @@ from ._outputs import (
     Intrinsics,
     Raster,
     Result,
+    Shots,
     Transcript,
     Video,
 )
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "minimax_h3/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam3/image.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -118,6 +119,10 @@ class RasterFormats(TypedDict, total=False):
     raster: Literal["f32"]
 
 
+class ShotsFormats(TypedDict, total=False):
+    shots: Literal["json"]
+
+
 class TranscriptFormats(TypedDict, total=False):
     transcript: Literal["json"]
 
@@ -200,6 +205,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "siglip2/image.embed": ("images",),
     "siglip2/text.embed": (),
     "stable_audio/audio.generate": (),
+    "transnet2/video.shots": ("videos",),
     "vitmatte/image.matte": ("images", "masks",),
     "voice_isolator/audio.enhance": ("audios",),
     "voxcpm2/audio.speech": ("audios",),
@@ -2343,6 +2349,39 @@ class StableAudioAudioGenerateResult(Result):
         return cast(Audio, self["audio"])
 
 
+class Transnet2VideoShotsInputs(TypedDict):
+    """The inputs of "transnet2/video.shots"."""
+
+    videos: list[VideoInput]
+
+
+class Transnet2VideoShotsParams(TypedDict, total=False):
+    """The params of "transnet2/video.shots"; an absent key takes the default."""
+
+    scoreThreshold: float
+
+
+class Transnet2VideoShotsComponents(TypedDict, total=False):
+    """The components of "transnet2/video.shots"; an absent key takes the default."""
+
+    model: Component
+
+
+class Transnet2VideoShotsModel(TypedDict):
+    """The kind "transnet2/video.shots", with the components that replace its defaults."""
+
+    kind: Literal["transnet2/video.shots"]
+    components: NotRequired[Transnet2VideoShotsComponents]
+
+
+class Transnet2VideoShotsResult(Result):
+    """The result of "transnet2/video.shots"."""
+
+    @property
+    def shots(self) -> Shots:
+        return cast(Shots, self["shots"])
+
+
 class VitmatteImageMatteInputs(TypedDict):
     """The inputs of "vitmatte/image.matte"."""
 
@@ -2615,7 +2654,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam3ImageSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -2671,6 +2710,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "siglip2/image.embed": (Siglip2ImageEmbedResult, ()),
     "siglip2/text.embed": (Siglip2TextEmbedResult, ()),
     "stable_audio/audio.generate": (StableAudioAudioGenerateResult, ()),
+    "transnet2/video.shots": (Transnet2VideoShotsResult, ()),
     "vitmatte/image.matte": (VitmatteImageMatteResult, ()),
     "voice_isolator/audio.enhance": (VoiceIsolatorAudioEnhanceResult, ()),
     "voxcpm2/audio.speech": (Voxcpm2AudioSpeechResult, ()),
@@ -2910,6 +2950,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
+
+    @overload
+    def run(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Transnet2VideoShotsResult: ...
 
     @overload
     def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...
@@ -3168,6 +3211,9 @@ class SyncKinds:
     def submit(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[StableAudioAudioGenerateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Transnet2VideoShotsResult]: ...
+
+    @overload
     def submit(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VitmatteImageMatteResult]: ...
 
     @overload
@@ -3347,6 +3393,9 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["transnet2/video.shots"], *, components: Transnet2VideoShotsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -3530,6 +3579,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["transnet2/video.shots"], *, components: Transnet2VideoShotsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -3846,6 +3898,7 @@ __all__ = [
     "Seedvr2VideoUpscaleModel",
     "Seedvr2VideoUpscaleParams",
     "Seedvr2VideoUpscaleResult",
+    "ShotsFormats",
     "SidonAudioEnhanceComponents",
     "SidonAudioEnhanceInputs",
     "SidonAudioEnhanceModel",
@@ -3868,6 +3921,11 @@ __all__ = [
     "StableAudioAudioGenerateResult",
     "Take",
     "TranscriptFormats",
+    "Transnet2VideoShotsComponents",
+    "Transnet2VideoShotsInputs",
+    "Transnet2VideoShotsModel",
+    "Transnet2VideoShotsParams",
+    "Transnet2VideoShotsResult",
     "UploadRef",
     "VideoAudioFormats",
     "VideoFormats",
@@ -4143,6 +4201,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["stable_audio/audio.generate"], *, inputs: StableAudioAudioGenerateInputs, params: StableAudioAudioGenerateParams | None = None, formats: AudioFormats | None = None, components: StableAudioAudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> StableAudioAudioGenerateResult: ...
 
     @overload
+    async def run(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Transnet2VideoShotsResult: ...
+
+    @overload
     async def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...
 
     @overload
@@ -4323,6 +4384,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["stable_audio/audio.generate"], *, components: StableAudioAudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["transnet2/video.shots"], *, components: Transnet2VideoShotsComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["vitmatte/image.matte"], *, components: VitmatteImageMatteComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

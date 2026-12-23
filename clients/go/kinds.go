@@ -123,6 +123,20 @@ type Reference struct {
 	Text  string `json:"text,omitempty"`
 }
 
+// Shot is the frames [Start, End) of a video.
+type Shot struct {
+	End   int `json:"end"`
+	Start int `json:"start"`
+}
+
+// ShotsContent is the contents of a Shots.
+type ShotsContent struct {
+	// FPS is the frame rate of the video.
+	FPS float64 `json:"fps"`
+	// Shots are the shots, in order.
+	Shots []Shot `json:"shots"`
+}
+
 // Take is an earlier take: its Text and its Audio.
 type Take struct {
 	Audio Media  `json:"audio"`
@@ -210,6 +224,7 @@ var mediaInputs = map[string][]string{
 	"siglip2/image.embed":                      {"images"},
 	"siglip2/text.embed":                       {},
 	"stable_audio/audio.generate":              {},
+	"transnet2/video.shots":                    {"videos"},
 	"vitmatte/image.matte":                     {"images", "masks"},
 	"voice_isolator/audio.enhance":             {"audios"},
 	"voxcpm2/audio.speech":                     {"audios"},
@@ -2756,6 +2771,49 @@ func (StableAudioAudioGenerate) newResult(r *Result) (*StableAudioAudioGenerateR
 		return nil, err
 	}
 	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// Transnet2VideoShots is a request of "transnet2/video.shots".
+type Transnet2VideoShots struct {
+	Inputs     Transnet2VideoShotsInputs     `json:"inputs"`
+	Params     Transnet2VideoShotsParams     `json:"params"`
+	Formats    ShotsFormats                  `json:"formats,omitzero"`
+	Components Transnet2VideoShotsComponents `json:"components,omitzero"`
+}
+
+// Transnet2VideoShotsInputs are the inputs of "transnet2/video.shots".
+type Transnet2VideoShotsInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// Transnet2VideoShotsParams are the params of "transnet2/video.shots"; nil takes the default.
+type Transnet2VideoShotsParams struct {
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// Transnet2VideoShotsComponents are the components of "transnet2/video.shots"; nil takes the default.
+type Transnet2VideoShotsComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Transnet2VideoShotsResult is the result of "transnet2/video.shots".
+type Transnet2VideoShotsResult struct {
+	Shots *Shots
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Transnet2VideoShots
+}
+
+func (Transnet2VideoShots) kind() string { return "transnet2/video.shots" }
+
+func (r Transnet2VideoShots) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Transnet2VideoShots) newResult(r *Result) (*Transnet2VideoShotsResult, error) {
+	result := &Transnet2VideoShotsResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Shots, _ = r.Outputs["shots"].(*Shots)
 	return result, nil
 }
 

@@ -184,6 +184,11 @@ type DetectionsFormats struct {
 	Detections string `json:"detections,omitempty"`
 }
 
+// ShotsFormats are the output formats of a shot detection. Shots is "json", the default.
+type ShotsFormats struct {
+	Shots string `json:"shots,omitempty"`
+}
+
 // VideoFormats are the output formats of a video operation; set at most one of Video, Images,
 // Image and Audio. Video "webm", the default, gives the video with its audio inside. Images "png"
 // gives the frames. Image "png" with Frame gives only that 0-based frame. Audio, "wav" or "ogg",

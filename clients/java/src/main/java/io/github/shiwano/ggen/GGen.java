@@ -609,6 +609,7 @@ public final class GGen implements AutoCloseable {
       case "intrinsics" -> new GGenIntrinsics(name, mediaType, size, sha256, origin, moves);
       case "embedding" -> new GGenEmbedding(name, mediaType, size, sha256, origin, moves);
       case "detections" -> new GGenDetections(name, mediaType, size, sha256, origin, moves);
+      case "shots" -> new GGenShots(name, mediaType, size, sha256, origin, moves);
       case "images" -> {
         List<GGenImage> items = new ArrayList<>();
         JsonNode list = o.get("items");

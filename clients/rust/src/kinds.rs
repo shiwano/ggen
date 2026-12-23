@@ -8,13 +8,13 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Transcript,
-    Video, take, take_optional,
+    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Shots,
+    Transcript, Video, take, take_optional,
 };
 use crate::request::{
     AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,
-    ImageFormats, RasterFormats, Request, TranscriptFormats, VideoFormats, decode_request, encode,
-    is_default, sealed,
+    ImageFormats, RasterFormats, Request, ShotsFormats, TranscriptFormats, VideoFormats,
+    decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -251,6 +251,22 @@ pub struct DetectionsContent {
     pub detections: Vec<Detection>,
 }
 
+/// The frames from `start` up to but not including `end`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Shot {
+    pub end: u32,
+    pub start: u32,
+}
+
+/// The contents of a [`Shots`](crate::Shots).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ShotsContent {
+    /// The frame rate of the video.
+    pub fps: f64,
+    /// The shots, in order.
+    pub shots: Vec<Shot>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -295,6 +311,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "seedvr2/video.upscale" => &["videos"],
         "sidon/audio.enhance" => &["audios"],
         "siglip2/image.embed" => &["images"],
+        "transnet2/video.shots" => &["videos"],
         "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["audios"],
@@ -3756,6 +3773,64 @@ impl Request for StableAudioAudioGenerate {
     fn decode(mut result: RawResult) -> Result<StableAudioAudioGenerateResult> {
         Ok(StableAudioAudioGenerateResult {
             audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `transnet2/video.shots`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Transnet2VideoShots {
+    pub inputs: Transnet2VideoShotsInputs,
+    #[serde(default)]
+    pub params: Transnet2VideoShotsParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ShotsFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Transnet2VideoShotsComponents,
+}
+
+/// The inputs of `transnet2/video.shots`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Transnet2VideoShotsInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `transnet2/video.shots`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Transnet2VideoShotsParams {
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
+}
+
+/// The components of `transnet2/video.shots`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Transnet2VideoShotsComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `transnet2/video.shots`.
+#[derive(Clone, Debug)]
+pub struct Transnet2VideoShotsResult {
+    pub shots: Shots,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Transnet2VideoShots,
+}
+
+impl sealed::Sealed for Transnet2VideoShots {}
+
+impl Request for Transnet2VideoShots {
+    type Result = Transnet2VideoShotsResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("transnet2/video.shots", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Transnet2VideoShotsResult> {
+        Ok(Transnet2VideoShotsResult {
+            shots: take(&mut result.outputs, "shots")?,
             request: decode_request(result.request)?,
         })
     }

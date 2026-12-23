@@ -63,6 +63,7 @@ final class Kinds {
           Map.entry("siglip2/image.embed", List.of("images")),
           Map.entry("siglip2/text.embed", List.of()),
           Map.entry("stable_audio/audio.generate", List.of()),
+          Map.entry("transnet2/video.shots", List.of("videos")),
           Map.entry("vitmatte/image.matte", List.of("images", "masks")),
           Map.entry("voice_isolator/audio.enhance", List.of("audios")),
           Map.entry("voxcpm2/audio.speech", List.of("audios")),

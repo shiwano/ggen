@@ -183,6 +183,11 @@ void run_case(const json& c) {
     CHECK_EQ(output.type, std::string("detections"));
     support::contains(json(output.read_detections()), expect["detections"], "detections");
   }
+  if (expect.contains("shots")) {
+    const auto& output = result.at("shots");
+    CHECK_EQ(output.type, std::string("shots"));
+    support::contains(json(output.read_shots()), expect["shots"], "shots");
+  }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {
     std::lock_guard guard(lock);

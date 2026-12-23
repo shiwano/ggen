@@ -26,6 +26,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenEmbeddingPin, const FGGenEmbed
                                              Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenDetectionsPin, const FGGenDetections&, Detections, const FGGenOutput&,
                                              Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenShotsPin, const FGGenShots&, Shots, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -260,6 +261,26 @@ public:
 	          Category = "GGen")
 	static UGGenRunDetectionsAction* RunDetections(UGGenSession* Session, const FString& Kind, const FString& Inputs,
 	                                               const FString& Params, const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenRunShotsAction : public UGGenRunAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenShotsPin OnSucceeded;
+
+	/** Runs a job and reads its shots output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Shots"),
+	          Category = "GGen")
+	static UGGenRunShotsAction* RunShots(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                     const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

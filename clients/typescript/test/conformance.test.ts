@@ -18,6 +18,7 @@ import {
   type GGenLogRecord,
   type GGenProgress,
   GGenRaster,
+  GGenShots,
   GGenTranscript,
   GGenVideo,
 } from "../src/index.ts";
@@ -42,6 +43,7 @@ interface Case {
     intrinsics?: Record<string, unknown>;
     embedding?: Record<string, unknown>;
     detections?: Record<string, unknown>;
+    shots?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -104,6 +106,7 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenIntrinsics) return "intrinsics";
   if (output instanceof GGenEmbedding) return "embedding";
   if (output instanceof GGenDetections) return "detections";
+  if (output instanceof GGenShots) return "shots";
   return undefined;
 }
 
@@ -203,6 +206,11 @@ for (const c of cases) {
       const output = result!.detections;
       assert.ok(output instanceof GGenDetections, "detections: type");
       contains(await output.read(), expect.detections, "detections");
+    }
+    if (expect.shots) {
+      const output = result!.shots;
+      assert.ok(output instanceof GGenShots, "shots: type");
+      contains(await output.read(), expect.shots, "shots");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {

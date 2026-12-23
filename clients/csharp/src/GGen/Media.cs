@@ -139,6 +139,12 @@ public enum GGenDetectionsFormat
     Json,
 }
 
+/// <summary>A shots output format.</summary>
+public enum GGenShotsFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -156,6 +162,8 @@ internal static class Formats
     public static string Name(GGenEmbeddingFormat format) => "json";
 
     public static string Name(GGenDetectionsFormat format) => "json";
+
+    public static string Name(GGenShotsFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -203,6 +211,12 @@ internal static class Formats
     public static GGenDetectionsFormat? Detections(string? name) => name switch
     {
         "json" => GGenDetectionsFormat.Json,
+        _ => null,
+    };
+
+    public static GGenShotsFormat? Shots(string? name) => name switch
+    {
+        "json" => GGenShotsFormat.Json,
         _ => null,
     };
 }
@@ -345,6 +359,26 @@ public sealed record GGenDetectionsFormats
     }
 
     internal static GGenDetectionsFormats Read(JsonElement e) => new() { Detections = Formats.Detections(Json.OptString(e, "detections")) };
+}
+
+/// <summary>The output formats of a shot detection. <c>null</c> is JSON.</summary>
+public sealed record GGenShotsFormats
+{
+    public GGenShotsFormat? Shots { get; set; }
+
+    internal bool IsDefault => Shots == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Shots is { } shots)
+        {
+            w.WriteString("shots", Formats.Name(shots));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenShotsFormats Read(JsonElement e) => new() { Shots = Formats.Shots(Json.OptString(e, "shots")) };
 }
 
 /// <summary>

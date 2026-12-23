@@ -26,27 +26,18 @@ public final class Generate {
           "Frame", "{@link GGenVideoFormats#image}",
           "Audio", "{@link GGenVideoFormats#audio}");
   private static final Map<String, String> OUTPUT_TYPES =
-      Map.of(
-          "image",
-          "GGenImage",
-          "images",
-          "GGenImages",
-          "audio",
-          "GGenAudio",
-          "video",
-          "GGenVideo",
-          "transcript",
-          "GGenTranscript",
-          "beats",
-          "GGenBeats",
-          "raster",
-          "GGenRaster",
-          "intrinsics",
-          "GGenIntrinsics",
-          "embedding",
-          "GGenEmbedding",
-          "detections",
-          "GGenDetections");
+      Map.ofEntries(
+          Map.entry("image", "GGenImage"),
+          Map.entry("images", "GGenImages"),
+          Map.entry("audio", "GGenAudio"),
+          Map.entry("video", "GGenVideo"),
+          Map.entry("transcript", "GGenTranscript"),
+          Map.entry("beats", "GGenBeats"),
+          Map.entry("raster", "GGenRaster"),
+          Map.entry("intrinsics", "GGenIntrinsics"),
+          Map.entry("embedding", "GGenEmbedding"),
+          Map.entry("detections", "GGenDetections"),
+          Map.entry("shots", "GGenShots"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -62,6 +53,8 @@ public final class Generate {
           Map.entry("Embedding", "GGenEmbeddingContent"),
           Map.entry("Detections", "GGenDetectionsContent"),
           Map.entry("Detection", "GGenDetection"),
+          Map.entry("Shots", "GGenShotsContent"),
+          Map.entry("Shot", "GGenShot"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -159,6 +152,18 @@ public final class Generate {
                   doc("box", "the region of the object"),
                   doc("label", "the name of the object's class"),
                   doc("score", "the score, from 0 to 1"))),
+          Map.entry(
+              "Shots",
+              List.of(
+                  doc("The contents of a {@link GGenShots}."),
+                  doc("fps", "the frame rate of the video"),
+                  doc("shots", "the shots, in order"))),
+          Map.entry(
+              "Shot",
+              List.of(
+                  doc("The frames from {@code start} up to but not including {@code end}."),
+                  doc("start", "the first frame"),
+                  doc("end", "the frame after the last"))),
           Map.entry(
               "Point",
               List.of(
@@ -690,7 +695,8 @@ public final class Generate {
         || keys.equals(List.of("beats"))
         || keys.equals(List.of("raster"))
         || keys.equals(List.of("embedding"))
-        || keys.equals(List.of("detections"))) {
+        || keys.equals(List.of("detections"))
+        || keys.equals(List.of("shots"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");
