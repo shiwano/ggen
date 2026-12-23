@@ -3,6 +3,7 @@ import type { components } from "./openapi.ts";
 import type {
   GGenAudio,
   GGenBeats,
+  GGenDetections,
   GGenEmbedding,
   GGenImage,
   GGenImages,
@@ -258,6 +259,11 @@ export interface GGenKinds {
       Audio: { audio?: GGenAudio };
     };
   };
+  "rf_detr/image.detect": {
+    request: S["RfDetrImageDetectRequest"];
+    outputs: { detections: GGenDetections };
+    formatOutputs: {};
+  };
   "sam/image.segment": {
     request: S["SamImageSegmentRequest"];
     outputs: { mask: GGenImage };
@@ -377,6 +383,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "realesrgan/image.upscale": ["images"],
   "realesrgan:animevideov3/image.upscale": ["images"],
   "relay_vsr/video.upscale": ["videos"],
+  "rf_detr/image.detect": ["images"],
   "sam/image.segment": ["images"],
   "sam2_1/image.segment": ["images"],
   "seedvr2/video.upscale": ["videos"],

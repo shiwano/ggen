@@ -7,7 +7,7 @@ use crate::{
     error::{Code, Error},
     output::{Artifact, OutputWriter},
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     ffi::{CStr, CString, c_void},
@@ -101,10 +101,11 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 7] = [
+const TASKS: [(&str, &CStr); 8] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
+    ("image.detect", c"image.detect"),
     ("image.inpaint", c"image.inpaint"),
     ("image.upscale", c"image.upscale"),
     ("image.embed", c"image.embed"),
@@ -112,7 +113,7 @@ const TASKS: [(&str, &CStr); 7] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 14] = [
+const ARCHITECTURES: [(&str, &[&str]); 15] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -127,6 +128,7 @@ const ARCHITECTURES: [(&str, &[&str]); 14] = [
     ("vitmatte", &["vitmatte-small-composition-1k"]),
     ("sam", &["sam-vit-base"]),
     ("sam2_1", &["sam2.1-hiera-tiny"]),
+    ("rf_detr", &["rf-detr-nano"]),
     ("lama", &["big-lama"]),
     (
         "realesrgan",
@@ -140,6 +142,101 @@ const ARCHITECTURES: [(&str, &[&str]); 14] = [
     ("nafnet", &["nafnet-sidd-width32", "nafnet-gopro-width32"]),
     ("siglip2", &["siglip2"]),
     ("dinov2", &["dinov2-small"]),
+];
+
+/// The `id2label` of RF-DETR's `config.json`, by class ID.
+const RF_DETR_LABELS: [&str; 91] = [
+    "N/A",
+    "person",
+    "bicycle",
+    "car",
+    "motorcycle",
+    "airplane",
+    "bus",
+    "train",
+    "truck",
+    "boat",
+    "traffic light",
+    "fire hydrant",
+    "N/A",
+    "stop sign",
+    "parking meter",
+    "bench",
+    "bird",
+    "cat",
+    "dog",
+    "horse",
+    "sheep",
+    "cow",
+    "elephant",
+    "bear",
+    "zebra",
+    "giraffe",
+    "N/A",
+    "backpack",
+    "umbrella",
+    "N/A",
+    "N/A",
+    "handbag",
+    "tie",
+    "suitcase",
+    "frisbee",
+    "skis",
+    "snowboard",
+    "sports ball",
+    "kite",
+    "baseball bat",
+    "baseball glove",
+    "skateboard",
+    "surfboard",
+    "tennis racket",
+    "bottle",
+    "N/A",
+    "wine glass",
+    "cup",
+    "fork",
+    "knife",
+    "spoon",
+    "bowl",
+    "banana",
+    "apple",
+    "sandwich",
+    "orange",
+    "broccoli",
+    "carrot",
+    "hot dog",
+    "pizza",
+    "donut",
+    "cake",
+    "chair",
+    "couch",
+    "potted plant",
+    "bed",
+    "N/A",
+    "dining table",
+    "N/A",
+    "N/A",
+    "toilet",
+    "N/A",
+    "tv",
+    "laptop",
+    "mouse",
+    "remote",
+    "keyboard",
+    "cell phone",
+    "microwave",
+    "oven",
+    "toaster",
+    "sink",
+    "refrigerator",
+    "N/A",
+    "book",
+    "clock",
+    "vase",
+    "scissors",
+    "teddy bear",
+    "hair drier",
+    "toothbrush",
 ];
 
 fn task(operation: &str, variant: Option<&str>) -> Result<&'static CStr, Error> {
@@ -271,6 +368,14 @@ impl ImagingSession {
             check(
                 unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
                 Some(&format!("params.{key}")),
+            )?;
+        }
+        if let Some(threshold) = params["scoreThreshold"].as_f64() {
+            check(
+                unsafe {
+                    imaging_request_set_score_threshold(request.0.as_ptr(), threshold as f32)
+                },
+                Some("params.scoreThreshold"),
             )?;
         }
         for (i, point) in params["points"]
@@ -490,6 +595,35 @@ fn artifacts(result: &Output) -> Result<Vec<Artifact>, Error> {
                 )?;
                 let values = unsafe { floats(data, count) }?;
                 out.embedding(&key, &BTreeMap::from([("vector", values)]))?
+            }
+            imaging_format_IMAGING_DETECTIONS => {
+                let (mut data, mut count) = (ptr::null(), 0);
+                check(
+                    unsafe { imaging_result_get_detections(result, name, &mut data, &mut count) },
+                    None,
+                )?;
+                let found = if count == 0 {
+                    &[]
+                } else if data.is_null() {
+                    return Err(Error::internal(format!("{key}: missing detections")));
+                } else {
+                    unsafe { crate::raw::slice(data, count) }
+                };
+                let detections = found
+                    .iter()
+                    .map(|d| {
+                        let label = usize::try_from(d.class_id)
+                            .ok()
+                            .and_then(|id| RF_DETR_LABELS.get(id))
+                            .ok_or_else(|| Error::internal(format!("{key}: unknown class")))?;
+                        Ok(json!({
+                            "box": {"x0": d.x0, "y0": d.y0, "x1": d.x1, "y1": d.y1},
+                            "label": label,
+                            "score": d.score,
+                        }))
+                    })
+                    .collect::<Result<Vec<_>, Error>>()?;
+                out.detections(&key, &json!({"detections": detections}))?
             }
             _ => return Err(Error::internal(format!("{key}: unknown output format"))),
         };

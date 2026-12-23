@@ -46,6 +46,7 @@ class GGen
     "realesrgan/image.upscale" => ["images"].freeze,
     "realesrgan:animevideov3/image.upscale" => ["images"].freeze,
     "relay_vsr/video.upscale" => ["videos"].freeze,
+    "rf_detr/image.detect" => ["images"].freeze,
     "sam/image.segment" => ["images"].freeze,
     "sam2_1/image.segment" => ["images"].freeze,
     "seedvr2/video.upscale" => ["videos"].freeze,
@@ -118,6 +119,7 @@ class GGen
     class RelayVsrVideoUpscaleFrames < Result; end
     class RelayVsrVideoUpscaleFrame < Result; end
     class RelayVsrVideoUpscaleAudio < Result; end
+    class RfDetrImageDetect < Result; end
     class SamImageSegment < Result; end
     class Sam21ImageSegment < Result; end
     class Seedvr2VideoUpscale < Result; end
@@ -182,6 +184,7 @@ class GGen
     "realesrgan/image.upscale" => { default: Kinds::RealesrganImageUpscale }.freeze,
     "realesrgan:animevideov3/image.upscale" => { default: Kinds::RealesrganAnimevideov3ImageUpscale }.freeze,
     "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
+    "rf_detr/image.detect" => { default: Kinds::RfDetrImageDetect }.freeze,
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
     "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,
     "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,

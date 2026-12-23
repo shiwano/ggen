@@ -404,6 +404,37 @@ public sealed partial record GGenEmbeddingContent
     };
 }
 
+/// <summary>The contents of a <see cref="GGenDetections"/>.</summary>
+public sealed partial record GGenDetectionsContent
+{
+    /// <summary>The objects found, by descending score.</summary>
+    public IReadOnlyList<GGenDetection> Detections { get; init; } = [];
+
+    internal static GGenDetectionsContent Read(JsonElement e) => new()
+    {
+        Detections = Json.List(e, "detections", GGenDetection.Read),
+    };
+}
+
+/// <summary>An object found in an image.</summary>
+public sealed partial record GGenDetection
+{
+    public GGenBox Box { get; init; } = new();
+
+    /// <summary>The name of the object's class.</summary>
+    public string Label { get; init; } = "";
+
+    /// <summary>From 0 to 1.</summary>
+    public double Score { get; init; }
+
+    internal static GGenDetection Read(JsonElement e) => new()
+    {
+        Box = Json.Object(e, "box", GGenBox.Read) ?? new(),
+        Label = Json.String(e, "label"),
+        Score = Json.Double(e, "score"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -500,6 +531,7 @@ internal static class MediaInputs
         "realesrgan/image.upscale" => ["images"],
         "realesrgan:animevideov3/image.upscale" => ["images"],
         "relay_vsr/video.upscale" => ["videos"],
+        "rf_detr/image.detect" => ["images"],
         "sam/image.segment" => ["images"],
         "sam2_1/image.segment" => ["images"],
         "seedvr2/video.upscale" => ["videos"],
@@ -7087,6 +7119,129 @@ public sealed class RelayVsrVideoUpscaleResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public RelayVsrVideoUpscale Request { get; }
+}
+
+/// <summary>A request of <c>rf_detr/image.detect</c>.</summary>
+public sealed class RfDetrImageDetect : GGenRequest<RfDetrImageDetectResult>
+{
+    public RfDetrImageDetectInputs Inputs { get; set; } = new();
+
+    public RfDetrImageDetectParams Params { get; set; } = new();
+
+    public GGenDetectionsFormats Formats { get; set; } = new();
+
+    public RfDetrImageDetectComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "rf_detr/image.detect");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrImageDetect Read(JsonElement e) => new()
+    {
+        Inputs = RfDetrImageDetectInputs.Read(Json.Get(e, "inputs")),
+        Params = RfDetrImageDetectParams.Read(Json.Get(e, "params")),
+        Formats = GGenDetectionsFormats.Read(Json.Get(e, "formats")),
+        Components = RfDetrImageDetectComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override RfDetrImageDetectResult Decode(GGenRawResult result) => new(
+        result.Take<GGenDetections>("detections"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>rf_detr/image.detect</c>.</summary>
+public sealed class RfDetrImageDetectInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrImageDetectInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>rf_detr/image.detect</c>; <c>null</c> takes the default.</summary>
+public sealed class RfDetrImageDetectParams
+{
+    public double? ScoreThreshold { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrImageDetectParams Read(JsonElement e) => new()
+    {
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+    };
+}
+
+/// <summary>The components of <c>rf_detr/image.detect</c>; <c>null</c> takes the default.</summary>
+public sealed class RfDetrImageDetectComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RfDetrImageDetectComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>rf_detr/image.detect</c>.</summary>
+public sealed class RfDetrImageDetectResult
+{
+    internal RfDetrImageDetectResult(GGenDetections detections, RfDetrImageDetect request)
+    {
+        Detections = detections;
+        Request = request;
+    }
+
+    public GGenDetections Detections { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public RfDetrImageDetect Request { get; }
 }
 
 /// <summary>A request of <c>sam/image.segment</c>.</summary>

@@ -300,6 +300,48 @@ FGGenEmbedding UGGenOutputs::ToEmbedding(const FGGenOutput& Embedding, FGGenErro
 	}
 }
 
+FGGenDetections UGGenOutputs::ToDetections(const FGGenOutput& Detections, FGGenError& Error)
+{
+	FGGenDetections Result;
+	if (Detections.Type != TEXT("detections"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Detections.Name + TEXT(" is not a detections output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Detections, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Detections Source = ggen::json::parse(In).get<ggen::Detections>();
+		for (const ggen::Detection& From : Source.detections)
+		{
+			FGGenDetection Added;
+			Added.Box.X0 = From.box.x0;
+			Added.Box.Y0 = From.box.y0;
+			Added.Box.X1 = From.box.x1;
+			Added.Box.Y1 = From.box.y1;
+			Added.Label = FromUtf8(From.label);
+			Added.Score = From.score;
+			Result.Detections.Add(MoveTemp(Added));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenDetections();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

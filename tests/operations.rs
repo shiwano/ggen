@@ -870,4 +870,17 @@ fn imaging_estimates_default_to_float_rasters() {
         validate(&request, &[]).unwrap_err().field.unwrap(),
         "formats.image"
     );
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../examples/requests/rf_detr-image-detect.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        validate(&request, &[]).unwrap()["formats"],
+        json!({"detections": "json"})
+    );
+    request["params"]["scoreThreshold"] = json!(1.5);
+    assert_eq!(
+        validate(&request, &[]).unwrap_err().field.unwrap(),
+        "params.scoreThreshold"
+    );
 }

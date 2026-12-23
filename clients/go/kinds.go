@@ -36,6 +36,19 @@ type Box struct {
 	Y1 int `json:"y1"`
 }
 
+// Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.
+type Detection struct {
+	Box   Box     `json:"box"`
+	Label string  `json:"label"`
+	Score float64 `json:"score"`
+}
+
+// DetectionsContent is the contents of a Detections.
+type DetectionsContent struct {
+	// Detections are the objects found, by descending score.
+	Detections []Detection `json:"detections"`
+}
+
 // EmbeddingContent is the contents of an Embedding.
 type EmbeddingContent struct {
 	// Vector has unit length: the dot product of two vectors is their cosine similarity.
@@ -187,6 +200,7 @@ var mediaInputs = map[string][]string{
 	"realesrgan/image.upscale":                 {"images"},
 	"realesrgan:animevideov3/image.upscale":    {"images"},
 	"relay_vsr/video.upscale":                  {"videos"},
+	"rf_detr/image.detect":                     {"images"},
 	"sam/image.segment":                        {"images"},
 	"sam2_1/image.segment":                     {"images"},
 	"seedvr2/video.upscale":                    {"videos"},
@@ -2282,6 +2296,49 @@ func (RelayVsrVideoUpscale) newResult(r *Result) (*RelayVsrVideoUpscaleResult, e
 	result.Frames, _ = r.Outputs["frames"].(*Images)
 	result.Image, _ = r.Outputs["image"].(*Image)
 	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// RfDetrImageDetect is a request of "rf_detr/image.detect".
+type RfDetrImageDetect struct {
+	Inputs     RfDetrImageDetectInputs     `json:"inputs"`
+	Params     RfDetrImageDetectParams     `json:"params"`
+	Formats    DetectionsFormats           `json:"formats,omitzero"`
+	Components RfDetrImageDetectComponents `json:"components,omitzero"`
+}
+
+// RfDetrImageDetectInputs are the inputs of "rf_detr/image.detect".
+type RfDetrImageDetectInputs struct {
+	Images []Media `json:"images"`
+}
+
+// RfDetrImageDetectParams are the params of "rf_detr/image.detect"; nil takes the default.
+type RfDetrImageDetectParams struct {
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// RfDetrImageDetectComponents are the components of "rf_detr/image.detect"; nil takes the default.
+type RfDetrImageDetectComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// RfDetrImageDetectResult is the result of "rf_detr/image.detect".
+type RfDetrImageDetectResult struct {
+	Detections *Detections
+	// Request is the request as run, with defaults and the seed filled in.
+	Request RfDetrImageDetect
+}
+
+func (RfDetrImageDetect) kind() string { return "rf_detr/image.detect" }
+
+func (r RfDetrImageDetect) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (RfDetrImageDetect) newResult(r *Result) (*RfDetrImageDetectResult, error) {
+	result := &RfDetrImageDetectResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Detections, _ = r.Outputs["detections"].(*Detections)
 	return result, nil
 }
 

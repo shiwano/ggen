@@ -186,6 +186,23 @@ class GGen
     end
   end
 
+  class Detections < Output
+    # An object found in an image: `box` is `{ x0:, y0:, x1:, y1: }`, the region [x0, x1) × [y0, y1); `label` is the
+    # name of the object's class; `score` is from 0 to 1.
+    Detection = Data.define(:box, :label, :score)
+    # `detections` are the objects found, by descending score.
+    Content = Data.define(:detections)
+
+    # The detections the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      detections = content[:detections].map do |detection|
+        Detection.new(box: detection[:box], label: detection[:label], score: detection[:score])
+      end
+      Content.new(detections: detections)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -240,7 +257,7 @@ class GGen
 
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
-                     "embedding" => Embedding }.freeze
+                     "embedding" => Embedding, "detections" => Detections }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

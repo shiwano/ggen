@@ -53,6 +53,7 @@ final class Kinds {
           Map.entry("realesrgan/image.upscale", List.of("images")),
           Map.entry("realesrgan:animevideov3/image.upscale", List.of("images")),
           Map.entry("relay_vsr/video.upscale", List.of("videos")),
+          Map.entry("rf_detr/image.detect", List.of("images")),
           Map.entry("sam/image.segment", List.of("images")),
           Map.entry("sam2_1/image.segment", List.of("images")),
           Map.entry("seedvr2/video.upscale", List.of("videos")),

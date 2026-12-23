@@ -318,6 +318,75 @@
       }
     },
     {
+      "name": "detections",
+      "kind": "rf_detr/image.detect",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "detections": {
+            "type": "detections",
+            "mediaType": "application/json"
+          }
+        },
+        "detections": {
+          "detections": [
+            {
+              "box": {
+                "x0": 0,
+                "y0": 0,
+                "x1": 24,
+                "y1": 32
+              },
+              "label": "cup",
+              "score": 0.75
+            },
+            {
+              "box": {
+                "x0": 24,
+                "y0": 0,
+                "x1": 48,
+                "y1": 32
+              },
+              "label": "spoon",
+              "score": 0.625
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no detections",
+      "kind": "rf_detr/image.detect",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {
+        "scoreThreshold": 0.9
+      },
+      "expect": {
+        "outputs": {
+          "detections": {
+            "type": "detections",
+            "mediaType": "application/json"
+          }
+        },
+        "detections": {
+          "detections": []
+        }
+      }
+    },
+    {
       "name": "upscale",
       "kind": "realesrgan/image.upscale",
       "inputs": {

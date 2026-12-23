@@ -27,6 +27,10 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   puts estimate[:depth].channels, estimate[:depth].byte_order
   estimate[:intrinsics].read.matrix.first&.sum
   ggen.run("siglip2/image.embed", inputs: { images: ["room.png"] })[:embedding].read.vector.sum
+  ggen.run("rf_detr/image.detect", inputs: photo)[:detections].read.detections.each do |detection|
+    puts detection.label, detection.score.round(2)
+    ggen.run("sam/image.segment", inputs: photo, params: { box: detection.box })
+  end
   ggen.run("sam/image.segment", inputs: photo, params: { points: [{ x: 4, y: 2, foreground: false }],
                                                          box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
 

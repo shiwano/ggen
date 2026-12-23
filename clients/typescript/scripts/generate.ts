@@ -23,6 +23,7 @@ const classes = {
   raster: "GGenRaster",
   intrinsics: "GGenIntrinsics",
   embedding: "GGenEmbedding",
+  detections: "GGenDetections",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -60,6 +61,7 @@ await writeFile(
     "import type {",
     "  GGenAudio,",
     "  GGenBeats,",
+    "  GGenDetections,",
     "  GGenEmbedding,",
     "  GGenImage,",
     "  GGenImages,",

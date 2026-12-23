@@ -24,6 +24,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTranscriptPin, const FGGenTran
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBeatsPin, const FGGenBeats&, Beats, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenEmbeddingPin, const FGGenEmbedding&, Embedding, const FGGenOutput&,
                                              Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenDetectionsPin, const FGGenDetections&, Detections, const FGGenOutput&,
+                                             Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -237,6 +239,27 @@ public:
 	          Category = "GGen")
 	static UGGenRunEmbeddingAction* RunEmbedding(UGGenSession* Session, const FString& Kind, const FString& Inputs,
 	                                             const FString& Params, const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenRunDetectionsAction : public UGGenRunAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenDetectionsPin OnSucceeded;
+
+	/** Runs a job and reads its detections output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
+	                  DisplayName = "GGen Run Detections"),
+	          Category = "GGen")
+	static UGGenRunDetectionsAction* RunDetections(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                               const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

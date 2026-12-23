@@ -1226,6 +1226,81 @@
           }
         }
       },
+      "Detection": {
+        "properties": {
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "label": {
+            "description": "The name of the object's class.",
+            "type": "string"
+          },
+          "score": {
+            "description": "From 0 to 1.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "box",
+          "label",
+          "score"
+        ],
+        "type": "object"
+      },
+      "Detections": {
+        "properties": {
+          "detections": {
+            "description": "The objects found, by descending score.",
+            "items": {
+              "$ref": "#/components/schemas/Detection"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "detections"
+        ],
+        "type": "object"
+      },
+      "DetectionsOutput": {
+        "description": "`Detections` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "detections"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "Dinov2ImageEmbedRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1462,6 +1537,7 @@
               "realesrgan/image.upscale",
               "realesrgan:animevideov3/image.upscale",
               "relay_vsr/video.upscale",
+              "rf_detr/image.detect",
               "sam/image.segment",
               "sam2_1/image.segment",
               "seedvr2/video.upscale",
@@ -2966,6 +3042,7 @@
           "mapping": {
             "audio": "#/components/schemas/AudioOutput",
             "beats": "#/components/schemas/BeatsOutput",
+            "detections": "#/components/schemas/DetectionsOutput",
             "embedding": "#/components/schemas/EmbeddingOutput",
             "image": "#/components/schemas/ImageOutput",
             "images": "#/components/schemas/ImagesOutput",
@@ -3003,6 +3080,9 @@
           },
           {
             "$ref": "#/components/schemas/EmbeddingOutput"
+          },
+          {
+            "$ref": "#/components/schemas/DetectionsOutput"
           }
         ]
       },
@@ -3052,6 +3132,7 @@
             "realesrgan/image.upscale": "#/components/schemas/RealesrganImageUpscaleRequest",
             "realesrgan:animevideov3/image.upscale": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest",
             "relay_vsr/video.upscale": "#/components/schemas/RelayVsrVideoUpscaleRequest",
+            "rf_detr/image.detect": "#/components/schemas/RfDetrImageDetectRequest",
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
             "sam2_1/image.segment": "#/components/schemas/Sam21ImageSegmentRequest",
             "seedvr2/video.upscale": "#/components/schemas/Seedvr2VideoUpscaleRequest",
@@ -3150,6 +3231,9 @@
           },
           {
             "$ref": "#/components/schemas/SamImageSegmentRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RfDetrImageDetectRequest"
           },
           {
             "$ref": "#/components/schemas/LamaImageInpaintRequest"
@@ -6844,6 +6928,93 @@
           }
         }
       },
+      "RfDetrImageDetectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/rf-detr-gguf/rf-detr-nano-f16.gguf",
+                  "sha256": "e29218fed953b0d62110c829820797e1483eb781023d66c13b5d91c7895af481",
+                  "url": "https://huggingface.co/shiwano/rf-detr-gguf/resolve/main/rf-detr-nano-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "detections": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "Objects of the 80 COCO classes are detected.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "rf_detr/image.detect"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "Only detections with a higher score are returned.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "detections": {
+            "required": true,
+            "type": "detections"
+          }
+        }
+      },
       "Sam21ImageSegmentRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7398,6 +7569,46 @@
           }
         ]
       },
+      "SessionDetectionsOutput": {
+        "description": "`Detections` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "detections"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionEmbeddingOutput": {
         "description": "`Embedding` as JSON.",
         "properties": {
@@ -7766,6 +7977,7 @@
           "mapping": {
             "audio": "#/components/schemas/SessionAudioOutput",
             "beats": "#/components/schemas/SessionBeatsOutput",
+            "detections": "#/components/schemas/SessionDetectionsOutput",
             "embedding": "#/components/schemas/SessionEmbeddingOutput",
             "image": "#/components/schemas/SessionImageOutput",
             "images": "#/components/schemas/SessionImagesOutput",
@@ -7782,6 +7994,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionBeatsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionDetectionsOutput"
           },
           {
             "$ref": "#/components/schemas/SessionEmbeddingOutput"

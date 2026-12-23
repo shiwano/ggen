@@ -8,7 +8,9 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::error::{Code, Error, Result};
-use crate::kinds::{BeatsContent, EmbeddingContent, IntrinsicsContent, TranscriptContent};
+use crate::kinds::{
+    BeatsContent, DetectionsContent, EmbeddingContent, IntrinsicsContent, TranscriptContent,
+};
 
 /// The outputs of a job by name, and the request as run.
 #[derive(Clone, Debug)]
@@ -30,6 +32,7 @@ pub enum Output {
     Raster(Raster),
     Intrinsics(Intrinsics),
     Embedding(Embedding),
+    Detections(Detections),
 }
 
 /// Where [`File::save`] moved each session file, and the file's identity there, so that a
@@ -250,6 +253,20 @@ impl Embedding {
     }
 }
 
+/// A [`DetectionsContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Detections {
+    pub file: File,
+}
+
+impl Detections {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<DetectionsContent> {
+        serde_json::from_slice(&self.bytes().await?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+}
+
 /// The audio track of a [`Video`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -284,7 +301,7 @@ macro_rules! file_output {
 }
 
 file_output!(
-    Image, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding
+    Image, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding, Detections
 );
 
 #[derive(Deserialize)]
@@ -371,6 +388,7 @@ impl SessionOutput {
             }),
             "intrinsics" => Output::Intrinsics(Intrinsics { file }),
             "embedding" => Output::Embedding(Embedding { file }),
+            "detections" => Output::Detections(Detections { file }),
             "images" => Output::Images(Images {
                 items: self
                     .items
@@ -425,7 +443,7 @@ macro_rules! from_output {
 }
 
 from_output!(
-    Image, Images, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding
+    Image, Images, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding, Detections
 );
 
 pub(crate) fn take_optional<T: FromOutput>(

@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 9] = [
+const OUTPUT_TYPES: [(&str, &str); 10] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
@@ -18,11 +18,12 @@ const OUTPUT_TYPES: [(&str, &str); 9] = [
     ("raster", "Raster"),
     ("intrinsics", "Intrinsics"),
     ("embedding", "Embedding"),
+    ("detections", "Detections"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 16] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 18] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -39,9 +40,11 @@ const SCHEMA_TYPES: [(&str, &str, bool); 16] = [
     ("Beats", "BeatsContent", false),
     ("Intrinsics", "IntrinsicsContent", false),
     ("Embedding", "EmbeddingContent", false),
+    ("Detection", "Detection", false),
+    ("Detections", "DetectionsContent", false),
 ];
 
-const DOCS: [(&str, &str); 24] = [
+const DOCS: [(&str, &str); 28] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -117,6 +120,16 @@ const DOCS: [(&str, &str); 24] = [
         "Embedding.vector",
         "Unit length: the dot product of two vectors is their cosine similarity.",
     ),
+    (
+        "Detections",
+        "The contents of a [`Detections`](crate::Detections).",
+    ),
+    (
+        "Detections.detections",
+        "The objects found, by descending score.",
+    ),
+    ("Detection", "An object found in an image."),
+    ("Detection.label", "The name of the object's class."),
 ];
 
 const FIELD_TYPES: [(&str, &str); 8] = [
@@ -181,8 +194,8 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{\n    Audio, Beats, Embedding, Image, Images, Intrinsics, Raster, RawResult, Transcript, Video, take,\n    take_optional,\n};\n\
-         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, EmbeddingFormats, ImageFormats,\n    RasterFormats, Request, TranscriptFormats, VideoFormats, decode_request, encode, is_default,\n    sealed,\n};\n\n",
+         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Transcript,\n    Video, take, take_optional,\n};\n\
+         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, RasterFormats, Request, TranscriptFormats, VideoFormats, decode_request, encode,\n    is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -275,6 +288,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
             Some(keys) if keys == ["beats"] => Some("BeatsFormats"),
             Some(keys) if keys == ["raster"] => Some("RasterFormats"),
             Some(keys) if keys == ["embedding"] => Some("EmbeddingFormats"),
+            Some(keys) if keys == ["detections"] => Some("DetectionsFormats"),
             _ => panic!("{kind}: unsupported formats"),
         },
     };

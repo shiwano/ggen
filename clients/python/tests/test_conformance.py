@@ -83,6 +83,7 @@ TYPES = {
     ggen.Raster: "raster",
     ggen.Intrinsics: "intrinsics",
     ggen.Embedding: "embedding",
+    ggen.Detections: "detections",
 }
 
 
@@ -129,6 +130,10 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
         output = result["embedding"]
         assert isinstance(output, ggen.Embedding), "embedding: type"
         support.contains(dataclasses.asdict(output.parse()), expect["embedding"], "embedding")
+    if "detections" in expect:
+        output = result["detections"]
+        assert isinstance(output, ggen.Detections), "detections: type"
+        support.contains(dataclasses.asdict(output.parse()), expect["detections"], "detections")
     if "request" in expect:
         support.contains(result.request, expect["request"], "request")
     if "progress" in expect:

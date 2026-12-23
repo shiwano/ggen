@@ -60,39 +60,43 @@ var componentTypes = map[string]string{
 	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
 	"Take": "Take", "Reference": "Reference",
 	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
-	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent", "Point": "Point", "Box": "Box",
+	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent",
+	"Detections": "DetectionsContent", "Detection": "Detection", "Point": "Point", "Box": "Box",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
 var docs = map[string]string{
-	"Health":                     "Health is the state of the server.",
-	"Health.device":              "Device is the Index of the device in Devices that runs jobs.",
-	"Health.loaded":              "Loaded is the loaded model, or nil.",
-	"HealthDevice":               "HealthDevice is a device of the session's backend. Memory is in bytes.",
-	"LoadedSession":              "LoadedSession is the model configuration a session holds.",
-	"LoadedSession.variant":      "Variant is empty for the family's default variant.",
-	"LogRecord":                  "LogRecord is one line of a job log.",
-	"Media":                      "Media is an input file: Path in a request. The request of a result has Upload, the uploaded\ncontent the session ran with, in its place.",
-	"GuideMedia":                 "GuideMedia is an input file placed at a frame.",
-	"TranscriptContent":          "TranscriptContent is the contents of a Transcript.",
-	"TranscriptContent.language": "Language is the language's code, or nil when no speech was heard.",
-	"TranscriptContent.spans":    "Spans are the parts in order: words, characters or tokenizer pieces by family and language.",
-	"TranscriptSpan":             "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
-	"BeatsContent":               "BeatsContent is the contents of a Beats.",
-	"IntrinsicsContent":          "IntrinsicsContent is the contents of an Intrinsics.",
-	"IntrinsicsContent.matrix":   "Matrix is the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered at (0.5, 0.5).",
-	"EmbeddingContent":           "EmbeddingContent is the contents of an Embedding.",
-	"EmbeddingContent.vector":    "Vector has unit length: the dot product of two vectors is their cosine similarity.",
-	"Point":                      "Point is a pixel in an image.",
-	"Point.foreground":           "Foreground is whether the pixel belongs to the subject; nil is true.",
-	"Box":                        "Box is the region [X0, X1) × [Y0, Y1) in an image.",
-	"Take":                       "Take is an earlier take: its Text and its Audio.",
-	"Reference":                  "Reference is a voice sample: its Audio and what it says, Text, transcribed when nil.",
-	"VideoInput":                 "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
+	"Health":                       "Health is the state of the server.",
+	"Health.device":                "Device is the Index of the device in Devices that runs jobs.",
+	"Health.loaded":                "Loaded is the loaded model, or nil.",
+	"HealthDevice":                 "HealthDevice is a device of the session's backend. Memory is in bytes.",
+	"LoadedSession":                "LoadedSession is the model configuration a session holds.",
+	"LoadedSession.variant":        "Variant is empty for the family's default variant.",
+	"LogRecord":                    "LogRecord is one line of a job log.",
+	"Media":                        "Media is an input file: Path in a request. The request of a result has Upload, the uploaded\ncontent the session ran with, in its place.",
+	"GuideMedia":                   "GuideMedia is an input file placed at a frame.",
+	"TranscriptContent":            "TranscriptContent is the contents of a Transcript.",
+	"TranscriptContent.language":   "Language is the language's code, or nil when no speech was heard.",
+	"TranscriptContent.spans":      "Spans are the parts in order: words, characters or tokenizer pieces by family and language.",
+	"TranscriptSpan":               "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
+	"BeatsContent":                 "BeatsContent is the contents of a Beats.",
+	"IntrinsicsContent":            "IntrinsicsContent is the contents of an Intrinsics.",
+	"IntrinsicsContent.matrix":     "Matrix is the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered at (0.5, 0.5).",
+	"EmbeddingContent":             "EmbeddingContent is the contents of an Embedding.",
+	"EmbeddingContent.vector":      "Vector has unit length: the dot product of two vectors is their cosine similarity.",
+	"DetectionsContent":            "DetectionsContent is the contents of a Detections.",
+	"DetectionsContent.detections": "Detections are the objects found, by descending score.",
+	"Detection":                    "Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.",
+	"Point":                        "Point is a pixel in an image.",
+	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
+	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
+	"Take":                         "Take is an earlier take: its Text and its Audio.",
+	"Reference":                    "Reference is a voice sample: its Audio and what it says, Text, transcribed when nil.",
+	"VideoInput":                   "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
 }
 
 var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
-	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding",
+	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections",
 }
 
 func main() {
@@ -366,6 +370,8 @@ func formatsType(kind string, s *schema) string {
 		return "RasterFormats"
 	case slices.Equal(keys, []string{"embedding"}):
 		return "EmbeddingFormats"
+	case slices.Equal(keys, []string{"detections"}):
+		return "DetectionsFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

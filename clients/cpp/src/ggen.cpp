@@ -74,6 +74,12 @@ Embedding Output::read_embedding() const {
   return json::parse(in).get<Embedding>();
 }
 
+Detections Output::read_detections() const {
+  if (type != "detections") throw std::logic_error(name + " is not detections");
+  auto in = open();
+  return json::parse(in).get<Detections>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -116,6 +122,31 @@ void from_json(const json& j, Intrinsics& intrinsics) {
 void to_json(json& j, const Embedding& embedding) { j = json{{"vector", embedding.vector}}; }
 
 void from_json(const json& j, Embedding& embedding) { embedding.vector = j.at("vector").get<std::vector<double>>(); }
+
+void to_json(json& j, const Box& box) { j = json{{"x0", box.x0}, {"y0", box.y0}, {"x1", box.x1}, {"y1", box.y1}}; }
+
+void from_json(const json& j, Box& box) {
+  box.x0 = j.at("x0").get<int>();
+  box.y0 = j.at("y0").get<int>();
+  box.x1 = j.at("x1").get<int>();
+  box.y1 = j.at("y1").get<int>();
+}
+
+void to_json(json& j, const Detection& detection) {
+  j = json{{"box", detection.box}, {"label", detection.label}, {"score", detection.score}};
+}
+
+void from_json(const json& j, Detection& detection) {
+  detection.box = j.at("box").get<Box>();
+  detection.label = j.at("label").get<std::string>();
+  detection.score = j.at("score").get<double>();
+}
+
+void to_json(json& j, const Detections& detections) { j = json{{"detections", detections.detections}}; }
+
+void from_json(const json& j, Detections& detections) {
+  detections.detections = j.at("detections").get<std::vector<Detection>>();
+}
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}

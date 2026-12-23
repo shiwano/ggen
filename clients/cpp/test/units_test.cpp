@@ -122,6 +122,16 @@ TEST("only an intrinsics output reads as intrinsics, and only an embedding outpu
   CHECK(std::string(embedding_error.what()).find("not an embedding") != std::string::npos);
 }
 
+TEST("only a detections output reads as detections") {
+  auto source =
+      json::parse(R"({"detections": [{"box": {"x0": 1, "y0": 2, "x1": 3, "y1": 4}, "label": "cup", "score": 0.75}]})");
+  CHECK_EQ(json(source.get<ggen::Detections>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_detections());
+  CHECK(std::string(error.what()).find("not detections") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

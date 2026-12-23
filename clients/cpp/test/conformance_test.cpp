@@ -178,6 +178,11 @@ void run_case(const json& c) {
     CHECK_EQ(output.type, std::string("embedding"));
     support::contains(json(output.read_embedding()), expect["embedding"], "embedding");
   }
+  if (expect.contains("detections")) {
+    const auto& output = result.at("detections");
+    CHECK_EQ(output.type, std::string("detections"));
+    support::contains(json(output.read_detections()), expect["detections"], "detections");
+  }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {
     std::lock_guard guard(lock);

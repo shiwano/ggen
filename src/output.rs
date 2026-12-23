@@ -259,6 +259,13 @@ impl OutputWriter {
     ) -> Result<Artifact, Error> {
         self.named_json(name, "embedding", embedding)
     }
+    pub fn detections(
+        &mut self,
+        name: &str,
+        detections: &impl serde::Serialize,
+    ) -> Result<Artifact, Error> {
+        self.named_json(name, "detections", detections)
+    }
     fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
         self.named_json(kind, kind, value)
     }
@@ -391,7 +398,7 @@ pub fn apply_formats(
         image.index = None;
         return Ok(vec![image]);
     }
-    if ["transcript", "beats", "raster", "embedding"]
+    if ["transcript", "beats", "raster", "embedding", "detections"]
         .iter()
         .any(|key| formats[key].is_string())
     {

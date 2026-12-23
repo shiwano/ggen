@@ -51,6 +51,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static FGGenEmbedding ToEmbedding(const FGGenOutput& Embedding, FGGenError& Error);
 
+	/** The objects a detections output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenDetections ToDetections(const FGGenOutput& Detections, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

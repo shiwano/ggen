@@ -7,6 +7,7 @@ namespace GGen\Tests;
 use GGen\Audio;
 use GGen\Beats;
 use GGen\Cancellation;
+use GGen\Detections;
 use GGen\Embedding;
 use GGen\GGen;
 use GGen\GGenException;
@@ -194,6 +195,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Raster => 'raster',
             $output instanceof Intrinsics => 'intrinsics',
             $output instanceof Embedding => 'embedding',
+            $output instanceof Detections => 'detections',
             default => 'unknown',
         };
     }
@@ -267,6 +269,11 @@ final class ConformanceTest extends TestCase
             $output = $result['embedding'];
             self::assertInstanceOf(Embedding::class, $output, 'embedding: type');
             $this->contains($output->read(), $expect['embedding'], 'embedding');
+        }
+        if (isset($expect['detections'])) {
+            $output = $result['detections'];
+            self::assertInstanceOf(Detections::class, $output, 'detections: type');
+            $this->contains($output->read(), $expect['detections'], 'detections');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

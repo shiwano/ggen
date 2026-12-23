@@ -276,6 +276,20 @@ def beats(a, b):
     return f"same counts, times shift up to {shift * 1000:.0f} ms"
 
 
+def detections(a, b):
+    a, b = (
+        json.loads(path.read_text(encoding="utf-8"))["detections"] for path in (a, b)
+    )
+    if [d["label"] for d in a] != [d["label"] for d in b]:
+        return f"labels differ ({len(a)} → {len(b)} detections)"
+    shift = max(
+        (abs(x["box"][k] - y["box"][k]) for x, y in zip(a, b) for k in x["box"]),
+        default=0,
+    )
+    score = max((abs(x["score"] - y["score"]) for x, y in zip(a, b)), default=0)
+    return f"same labels, boxes shift up to {shift} px, scores up to {score:.3g}"
+
+
 def float_difference(a, b):
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} values"
@@ -328,6 +342,8 @@ def compare(base, head):
     if base[0].suffix == ".json":
         if base[0].stem == "beats":
             return beats(base[0], head[0])
+        if base[0].stem == "detections":
+            return detections(base[0], head[0])
         if base[0].stem in ("intrinsics", "embedding"):
             return numbers(base[0], head[0])
         return transcripts(base[0], head[0])

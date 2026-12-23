@@ -13,14 +13,15 @@ import (
 
 // Result is the outputs of a job by name, and the request as run.
 type Result struct {
-	// Outputs holds an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics or
-	// *Embedding by output name.
+	// Outputs holds an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics,
+	// *Embedding or *Detections by output name.
 	Outputs map[string]Output
 	// Request is the request as run, with defaults and the seed filled in.
 	Request json.RawMessage
 }
 
-// Output is an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics or *Embedding.
+// Output is an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics, *Embedding
+// or *Detections.
 type Output interface {
 	output()
 }
@@ -281,6 +282,24 @@ func (e *Embedding) Read() (*EmbeddingContent, error) {
 	return &content, nil
 }
 
+// Detections is a JSON file of a DetectionsContent.
+type Detections struct {
+	File
+}
+
+// Read reads and parses the file.
+func (d *Detections) Read() (*DetectionsContent, error) {
+	data, err := d.Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var content DetectionsContent
+	if err := json.Unmarshal(data, &content); err != nil {
+		return nil, err
+	}
+	return &content, nil
+}
+
 // AudioTrack is the audio track of a Video.
 type AudioTrack struct {
 	SampleRate int `json:"sampleRate"`
@@ -308,6 +327,7 @@ func (*Beats) output()      {}
 func (*Raster) output()     {}
 func (*Intrinsics) output() {}
 func (*Embedding) output()  {}
+func (*Detections) output() {}
 
 type sessionOutput struct {
 	Name       string      `json:"name"`
@@ -355,6 +375,8 @@ func (o *sessionOutput) toOutput(m *moves) (Output, error) {
 		return &Intrinsics{File: file}, nil
 	case "embedding":
 		return &Embedding{File: file}, nil
+	case "detections":
+		return &Detections{File: file}, nil
 	case "images":
 		images := &Images{Name: o.Name, MediaType: o.MediaType, Count: o.Count, Width: o.Width, Height: o.Height, FPS: o.FPS}
 		for i, item := range o.Items {

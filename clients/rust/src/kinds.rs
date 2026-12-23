@@ -8,13 +8,13 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Embedding, Image, Images, Intrinsics, Raster, RawResult, Transcript, Video, take,
-    take_optional,
+    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Transcript,
+    Video, take, take_optional,
 };
 use crate::request::{
-    AudioFormats, BeatsFormats, Component, ComponentWithLoras, EmbeddingFormats, ImageFormats,
-    RasterFormats, Request, TranscriptFormats, VideoFormats, decode_request, encode, is_default,
-    sealed,
+    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,
+    ImageFormats, RasterFormats, Request, TranscriptFormats, VideoFormats, decode_request, encode,
+    is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -234,6 +234,23 @@ pub struct EmbeddingContent {
     pub vector: Vec<f64>,
 }
 
+/// An object found in an image.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Detection {
+    #[serde(rename = "box")]
+    pub bounding_box: BoundingBox,
+    /// The name of the object's class.
+    pub label: String,
+    pub score: f64,
+}
+
+/// The contents of a [`Detections`](crate::Detections).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct DetectionsContent {
+    /// The objects found, by descending score.
+    pub detections: Vec<Detection>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -270,6 +287,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "realesrgan/image.upscale" => &["images"],
         "realesrgan:animevideov3/image.upscale" => &["images"],
         "relay_vsr/video.upscale" => &["videos"],
+        "rf_detr/image.detect" => &["images"],
         "sam/image.segment" => &["images"],
         "sam2_1/image.segment" => &["images"],
         "seedvr2/video.upscale" => &["videos"],
@@ -3129,6 +3147,64 @@ impl Request for RelayVsrVideoUpscale {
             frames: take_optional(&mut result.outputs, "frames")?,
             image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `rf_detr/image.detect`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrImageDetect {
+    pub inputs: RfDetrImageDetectInputs,
+    #[serde(default)]
+    pub params: RfDetrImageDetectParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: DetectionsFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: RfDetrImageDetectComponents,
+}
+
+/// The inputs of `rf_detr/image.detect`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrImageDetectInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `rf_detr/image.detect`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrImageDetectParams {
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
+}
+
+/// The components of `rf_detr/image.detect`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RfDetrImageDetectComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `rf_detr/image.detect`.
+#[derive(Clone, Debug)]
+pub struct RfDetrImageDetectResult {
+    pub detections: Detections,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: RfDetrImageDetect,
+}
+
+impl sealed::Sealed for RfDetrImageDetect {}
+
+impl Request for RfDetrImageDetect {
+    type Result = RfDetrImageDetectResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("rf_detr/image.detect", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<RfDetrImageDetectResult> {
+        Ok(RfDetrImageDetectResult {
+            detections: take(&mut result.outputs, "detections")?,
             request: decode_request(result.request)?,
         })
     }

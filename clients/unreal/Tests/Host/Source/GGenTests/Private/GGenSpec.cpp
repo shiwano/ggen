@@ -31,6 +31,7 @@ const TCHAR* TranscriptKind = TEXT("qwen3_asr/audio.transcribe");
 const TCHAR* BeatsKind = TEXT("beat_this/audio.beats");
 const TCHAR* EstimateKind = TEXT("moge3/image.geometry");
 const TCHAR* EmbeddingKind = TEXT("siglip2/image.embed");
+const TCHAR* DetectionsKind = TEXT("rf_detr/image.detect");
 
 #if PLATFORM_MAC
 const TCHAR* Backend = TEXT("metal");
@@ -423,6 +424,42 @@ void FGGenSpec::Define()
 					                         if (TestEqual(TEXT("Vector"), Embedding.Vector.Num(), 3))
 					                         {
 						                         TestEqual(TEXT("Vector[2]"), Embedding.Vector[2], 0.8);
+					                         }
+				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a detections output's objects",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Run(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FRunResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
+				            ExpectResult(FGGenRequest(DetectionsKind, Inputs, TEXT("{}")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenDetections Detections = UGGenOutputs::ToDetections(
+					                             Result.Outputs.FindChecked(TEXT("detections")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         if (TestEqual(TEXT("Detections"), Detections.Detections.Num(), 2))
+					                         {
+						                         const FGGenDetection& Detection = Detections.Detections[0];
+						                         TestEqual(TEXT("Label"), Detection.Label, TEXT("cup"));
+						                         TestEqual(TEXT("Score"), Detection.Score, 0.75);
+						                         TestEqual(TEXT("Box.X1"), Detection.Box.X1, 128);
+						                         TestEqual(TEXT("Box.Y1"), Detection.Box.Y1, 320);
 					                         }
 				                         });
 			            });

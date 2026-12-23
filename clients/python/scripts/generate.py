@@ -21,6 +21,7 @@ OUTPUT_CLASSES = {
     "raster": "Raster",
     "intrinsics": "Intrinsics",
     "embedding": "Embedding",
+    "detections": "Detections",
 }
 RESERVED = {"get", "items", "keys", "values", "request"}
 JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
@@ -144,6 +145,8 @@ def formats_variants(
         return [("formats: RasterFormats | None = None, ", name + "Result")]
     if keys == ["embedding"]:
         return [("formats: EmbeddingFormats | None = None, ", name + "Result")]
+    if keys == ["detections"]:
+        return [("formats: DetectionsFormats | None = None, ", name + "Result")]
     raise SystemExit(f"{kind}: unsupported formats")
 
 
@@ -251,6 +254,7 @@ def main() -> None:
         "Box",
         "Component",
         "ComponentWithLoras",
+        "DetectionsFormats",
         "EmbeddingFormats",
         "ErrorCode",
         "GuideMedia",
@@ -283,7 +287,20 @@ import os
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, cast, overload
 
-from ._outputs import Audio, Beats, Embedding, Image, Images, Intrinsics, Raster, Result, Transcript, Video
+from ._outputs import (
+    Audio,
+    Beats,
+    Box,
+    Detections,
+    Embedding,
+    Image,
+    Images,
+    Intrinsics,
+    Raster,
+    Result,
+    Transcript,
+    Video,
+)
 
 if TYPE_CHECKING:
     from ._client import Job, LogCallback, ProgressCallback
@@ -339,15 +356,6 @@ class Point(TypedDict):
     foreground: NotRequired[bool]
 
 
-class Box(TypedDict):
-    """The region [x0, x1) x [y0, y1)."""
-
-    x0: int
-    y0: int
-    x1: int
-    y1: int
-
-
 class Lora(TypedDict):
     file: str
     sha256: NotRequired[str]
@@ -374,6 +382,10 @@ class AudioFormats(TypedDict, total=False):
 
 class BeatsFormats(TypedDict, total=False):
     beats: Literal["json"]
+
+
+class DetectionsFormats(TypedDict, total=False):
+    detections: Literal["json"]
 
 
 class EmbeddingFormats(TypedDict, total=False):

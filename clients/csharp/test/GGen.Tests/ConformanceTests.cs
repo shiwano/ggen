@@ -220,6 +220,17 @@ public class ConformanceTests
                 failures.Add("embedding: type");
             }
         }
+        if (expect.TryGetProperty("detections", out var wantDetections))
+        {
+            if (result.Outputs.GetValueOrDefault("detections") is GGenDetections detections)
+            {
+                Contains(failures, "detections", View(await detections.ReadAsync()), wantDetections);
+            }
+            else
+            {
+                failures.Add("detections: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -277,6 +288,7 @@ public class ConformanceTests
         },
         GGenIntrinsics o => new() { ["type"] = "intrinsics", ["mediaType"] = o.MediaType },
         GGenEmbedding o => new() { ["type"] = "embedding", ["mediaType"] = o.MediaType },
+        GGenDetections o => new() { ["type"] = "detections", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -310,6 +322,16 @@ public class ConformanceTests
     private static JsonObject View(GGenEmbeddingContent e) => new()
     {
         ["vector"] = new JsonArray([.. e.Vector.Select(x => (JsonNode)x)]),
+    };
+
+    private static JsonObject View(GGenDetectionsContent d) => new()
+    {
+        ["detections"] = new JsonArray([.. d.Detections.Select(x => new JsonObject
+        {
+            ["box"] = new JsonObject { ["x0"] = x.Box.X0, ["y0"] = x.Box.Y0, ["x1"] = x.Box.X1, ["y1"] = x.Box.Y1 },
+            ["label"] = x.Label,
+            ["score"] = x.Score,
+        })]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

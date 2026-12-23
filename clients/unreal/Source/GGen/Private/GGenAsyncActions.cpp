@@ -295,6 +295,30 @@ void UGGenRunEmbeddingAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunDetectionsAction* UGGenRunDetectionsAction::RunDetections(UGGenSession* Session, const FString& Kind,
+                                                                  const FString& Inputs, const FString& Params,
+                                                                  const FString& Formats)
+{
+	UGGenRunDetectionsAction* Action = NewObject<UGGenRunDetectionsAction>();
+	Action->Type = TEXT("detections");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunDetectionsAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenDetections Detections = UGGenOutputs::ToDetections(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Detections, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

@@ -168,6 +168,21 @@ impl Session for FakeSession {
                 "embedding" => {
                     artifacts.push(out.embedding(name, &json!({"vector": [0.6, 0.0, 0.8]}))?);
                 }
+                "detections" => {
+                    let threshold = params["scoreThreshold"].as_f64().unwrap_or(0.);
+                    let found: Vec<Value> = [
+                        (0, width / 2, "cup", 0.75),
+                        (width / 2, width, "spoon", 0.625),
+                    ]
+                    .into_iter()
+                    .filter(|(x0, x1, _, score)| x0 < x1 && *score > threshold)
+                    .map(|(x0, x1, label, score)| {
+                        json!({"box": {"x0": x0, "y0": 0, "x1": x1, "y1": height},
+                            "label": label, "score": score})
+                    })
+                    .collect();
+                    artifacts.push(out.detections(name, &json!({"detections": found}))?);
+                }
                 "beats" => {
                     artifacts.push(out.beats(&json!({
                         "beats": [0.5, 1.0, 1.5, 2.0, 2.5],

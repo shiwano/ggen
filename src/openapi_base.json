@@ -1151,6 +1151,9 @@
           },
           {
             "$ref": "#/components/schemas/EmbeddingOutput"
+          },
+          {
+            "$ref": "#/components/schemas/DetectionsOutput"
           }
         ],
         "discriminator": {
@@ -1164,7 +1167,8 @@
             "beats": "#/components/schemas/BeatsOutput",
             "raster": "#/components/schemas/RasterOutput",
             "intrinsics": "#/components/schemas/IntrinsicsOutput",
-            "embedding": "#/components/schemas/EmbeddingOutput"
+            "embedding": "#/components/schemas/EmbeddingOutput",
+            "detections": "#/components/schemas/DetectionsOutput"
           }
         }
       },
@@ -1602,6 +1606,81 @@
             "items": {
               "type": "number"
             }
+          }
+        }
+      },
+      "DetectionsOutput": {
+        "type": "object",
+        "description": "`Detections` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "detections"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Detections": {
+        "type": "object",
+        "required": [
+          "detections"
+        ],
+        "properties": {
+          "detections": {
+            "type": "array",
+            "description": "The objects found, by descending score.",
+            "items": {
+              "$ref": "#/components/schemas/Detection"
+            }
+          }
+        }
+      },
+      "Detection": {
+        "type": "object",
+        "required": [
+          "box",
+          "label",
+          "score"
+        ],
+        "properties": {
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "label": {
+            "type": "string",
+            "description": "The name of the object's class."
+          },
+          "score": {
+            "type": "number",
+            "description": "From 0 to 1."
           }
         }
       },

@@ -6,7 +6,7 @@ root = File.expand_path("../../..", __dir__)
 schemas = JSON.parse(File.read(File.join(root, "openapi.json")))["components"]["schemas"]
 CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video" => "Video",
             "transcript" => "Transcript", "beats" => "Beats", "raster" => "Raster", "intrinsics" => "Intrinsics",
-            "embedding" => "Embedding" }.freeze
+            "embedding" => "Embedding", "detections" => "Detections" }.freeze
 JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
 STRING_KEYS = "Hash[String, json]"
 REFS = {

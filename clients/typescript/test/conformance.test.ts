@@ -7,6 +7,7 @@ import {
   GGen,
   GGenAudio,
   GGenBeats,
+  GGenDetections,
   GGenEmbedding,
   GGenError,
   type GGenFile,
@@ -40,6 +41,7 @@ interface Case {
     beats?: Record<string, unknown>;
     intrinsics?: Record<string, unknown>;
     embedding?: Record<string, unknown>;
+    detections?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -101,6 +103,7 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenRaster) return "raster";
   if (output instanceof GGenIntrinsics) return "intrinsics";
   if (output instanceof GGenEmbedding) return "embedding";
+  if (output instanceof GGenDetections) return "detections";
   return undefined;
 }
 
@@ -195,6 +198,11 @@ for (const c of cases) {
       const output = result!.embedding;
       assert.ok(output instanceof GGenEmbedding, "embedding: type");
       contains(await output.read(), expect.embedding, "embedding");
+    }
+    if (expect.detections) {
+      const output = result!.detections;
+      assert.ok(output instanceof GGenDetections, "detections: type");
+      contains(await output.read(), expect.detections, "detections");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {

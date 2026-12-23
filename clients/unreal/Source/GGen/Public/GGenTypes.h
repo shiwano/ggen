@@ -237,6 +237,53 @@ struct GGEN_API FGGenEmbedding
 	TArray<double> Vector;
 };
 
+/** The region [X0, X1) × [Y0, Y1) in an image, in pixels. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenBox
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 X0 = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Y0 = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 X1 = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	int32 Y1 = 0;
+};
+
+/** An object found in an image. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenDetection
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FGGenBox Box;
+
+	/** The name of the object's class. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Label;
+
+	/** From 0 to 1. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Score = 0;
+};
+
+/** The contents of a detections output, by descending score. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenDetections
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenDetection> Detections;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -250,7 +297,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics or embedding. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding or detections. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

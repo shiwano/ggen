@@ -9,7 +9,7 @@ import threading
 import uuid
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any, BinaryIO, Literal
+from typing import Any, BinaryIO, Literal, TypedDict
 
 
 @dataclass(frozen=True)
@@ -255,6 +255,46 @@ class Embedding(Output):
         return await asyncio.to_thread(self.parse)
 
 
+class Box(TypedDict):
+    """The region [x0, x1) x [y0, y1)."""
+
+    x0: int
+    y0: int
+    x1: int
+    y1: int
+
+
+@dataclass(frozen=True)
+class Detection:
+    """An object found in an image: its region, the name of its class and a score from 0 to 1."""
+
+    box: Box
+    label: str
+    score: float
+
+
+@dataclass(frozen=True)
+class DetectionsContent:
+    """The objects found, by descending score."""
+
+    detections: list[Detection]
+
+
+class Detections(Output):
+    """Detections as JSON; `parse` reads them."""
+
+    def parse(self) -> DetectionsContent:
+        """The detections in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return DetectionsContent(
+            detections=[Detection(box=d["box"], label=d["label"], score=d["score"]) for d in data["detections"]],
+        )
+
+    async def parse_async(self) -> DetectionsContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -325,6 +365,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "raster": Raster,
     "intrinsics": Intrinsics,
     "embedding": Embedding,
+    "detections": Detections,
 }
 
 

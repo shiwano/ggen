@@ -172,6 +172,7 @@ pub fn view(output: &Output) -> Value {
         }),
         Output::Intrinsics(o) => json!({ "type": "intrinsics", "mediaType": o.media_type }),
         Output::Embedding(o) => json!({ "type": "embedding", "mediaType": o.media_type }),
+        Output::Detections(o) => json!({ "type": "detections", "mediaType": o.media_type }),
     }
 }
 

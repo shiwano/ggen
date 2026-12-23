@@ -61,7 +61,7 @@ fn needs_transcript(family: &str, inputs: &Value) -> bool {
             .is_empty()
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 14] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 15] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -70,6 +70,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 14] = [
     "vitmatte",
     "sam",
     "sam2_1",
+    "rf_detr",
     "lama",
     "realesrgan",
     "real_cugan",

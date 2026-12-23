@@ -15,6 +15,7 @@ A case either runs (`kind`, `inputs`, and optionally `params`, `formats`) or fet
 | `beats`      | succeeds with the output `beats`, whose contents, read through the client, contain these values                                                                                     |
 | `intrinsics` | succeeds with the output `intrinsics`, whose contents, read through the client, contain these values                                                                                |
 | `embedding`  | succeeds with the output `embedding`, whose contents, read through the client, contain these values                                                                                 |
+| `detections` | succeeds with the output `detections`, whose contents, read through the client, contain these values                                                                                |
 | `request`    | returns a request containing these values                                                                                                                                           |
 | `progress`   | notifies progress with these values at least once                                                                                                                                   |
 | `error`      | fails with the client's error of this `code`, and this `field` and `message` when given. `"log": true` requires a non-empty log, each of whose records was notified as it was added |

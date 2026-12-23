@@ -71,6 +71,11 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     box: ggen.Box = {"x0": 0, "y0": 0, "x1": 8, "y1": 8}
     segment = g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"points": points, "box": box})
     assert_type(segment, ggen.SamImageSegmentResult)
+    detected = g.run("rf_detr/image.detect", inputs={"images": ["photo.png"]}, params={"scoreThreshold": 0.3})
+    detection = detected.detections.parse().detections[0]
+    assert_type(detection, ggen.Detection)
+    assert_type(detection.label, str)
+    g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": detection.box})
     g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
 
     g.run("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
@@ -105,6 +110,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await analyzed.beats.parse_async(), ggen.BeatsContent)
     embedded = await g.run("siglip2/image.embed", inputs={"images": ["photo.png"]})
     assert_type(await embedded.embedding.parse_async(), ggen.EmbeddingContent)
+    detected = await g.run("rf_detr/image.detect", inputs={"images": ["photo.png"]})
+    assert_type(await detected.detections.parse_async(), ggen.DetectionsContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

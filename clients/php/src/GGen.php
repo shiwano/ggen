@@ -532,6 +532,7 @@ final class GGen
             'raster' => new Raster($output, $this->moves),
             'intrinsics' => new Intrinsics($output, $this->moves),
             'embedding' => new Embedding($output, $this->moves),
+            'detections' => new Detections($output, $this->moves),
             default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
         };
     }

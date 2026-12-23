@@ -38,6 +38,10 @@ final class Usage
         echo $estimate['depth']->channels, $estimate['depth']->byteOrder, $estimate['intrinsics']->read()->matrix[0][0] ?? 0.0;
         $vector = $ggen->run('siglip2/image.embed', inputs: ['images' => ['room.png']])['embedding']->read()->vector;
         echo \count($vector);
+        foreach ($ggen->run('rf_detr/image.detect', inputs: ['images' => ['room.png']])['detections']->read()->detections as $detection) {
+            echo $detection->label, $detection->score;
+            $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: ['box' => $detection->box]);
+        }
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

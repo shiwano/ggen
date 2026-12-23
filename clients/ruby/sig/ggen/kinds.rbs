@@ -183,6 +183,10 @@ class GGen
     type relay_vsr_video_upscale_params = { ?scale: Integer, ?seed: Integer, ?windowSize: Integer }
     type relay_vsr_video_upscale_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
     type relay_vsr_video_upscale_components = { ?diffusionModel: component, ?vae: component }
+    type rf_detr_image_detect_inputs = { images: Array[media] }
+    type rf_detr_image_detect_params = { ?scoreThreshold: (Integer | Float) }
+    type rf_detr_image_detect_formats = { ?detections: "json" }
+    type rf_detr_image_detect_components = { ?model: component }
     type sam_image_segment_inputs = { images: Array[media] }
     type sam_image_segment_params = { ?box: box, ?points: Array[point] }
     type sam_image_segment_formats = { ?image: "png" }
@@ -282,6 +286,7 @@ class GGen
               | "realesrgan/image.upscale" | :"realesrgan/image.upscale"
               | "realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale"
               | "relay_vsr/video.upscale" | :"relay_vsr/video.upscale"
+              | "rf_detr/image.detect" | :"rf_detr/image.detect"
               | "sam/image.segment" | :"sam/image.segment"
               | "sam2_1/image.segment" | :"sam2_1/image.segment"
               | "seedvr2/video.upscale" | :"seedvr2/video.upscale"
@@ -657,6 +662,12 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { ?audio: Audio }
     end
 
+    class RfDetrImageDetect < Result
+      def []: (:detections | "detections") -> Detections
+      def fetch: (:detections | "detections") -> Detections
+      def deconstruct_keys: (Array[Symbol]? keys) -> { detections: Detections }
+    end
+
     class SamImageSegment < Result
       def []: (:mask | "mask") -> Image
       def fetch: (:mask | "mask") -> Image
@@ -822,6 +833,7 @@ class GGen
         | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscaleFrame
         | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RelayVsrVideoUpscaleAudio
         | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::relay_vsr_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::RelayVsrVideoUpscale | Kinds::RelayVsrVideoUpscaleFrames | Kinds::RelayVsrVideoUpscaleFrame | Kinds::RelayVsrVideoUpscaleAudio)
+        | ("rf_detr/image.detect" | :"rf_detr/image.detect" kind, inputs: (Kinds::rf_detr_image_detect_inputs | Hash[String, json]), ?formats: (Kinds::rf_detr_image_detect_formats | Hash[String, json])?, ?params: (Kinds::rf_detr_image_detect_params | Hash[String, json])?, ?components: (Kinds::rf_detr_image_detect_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RfDetrImageDetect
         | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SamImageSegment
         | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, inputs: (Kinds::sam2_1_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam21ImageSegment
         | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Seedvr2VideoUpscale
@@ -899,6 +911,7 @@ class GGen
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscaleFrame]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RelayVsrVideoUpscaleAudio]
            | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, inputs: (Kinds::relay_vsr_video_upscale_inputs | Hash[String, json]), ?formats: (Kinds::relay_vsr_video_upscale_formats | Hash[String, json])?, ?params: (Kinds::relay_vsr_video_upscale_params | Hash[String, json])?, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::RelayVsrVideoUpscale | Kinds::RelayVsrVideoUpscaleFrames | Kinds::RelayVsrVideoUpscaleFrame | Kinds::RelayVsrVideoUpscaleAudio)]
+           | ("rf_detr/image.detect" | :"rf_detr/image.detect" kind, inputs: (Kinds::rf_detr_image_detect_inputs | Hash[String, json]), ?formats: (Kinds::rf_detr_image_detect_formats | Hash[String, json])?, ?params: (Kinds::rf_detr_image_detect_params | Hash[String, json])?, ?components: (Kinds::rf_detr_image_detect_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RfDetrImageDetect]
            | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SamImageSegment]
            | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, inputs: (Kinds::sam2_1_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam21ImageSegment]
            | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, inputs: (Kinds::seedvr2_video_upscale_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::seedvr2_video_upscale_params | Hash[String, json])?, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Seedvr2VideoUpscale]
@@ -960,6 +973,7 @@ class GGen
           | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale" kind, ?components: (Kinds::realesrgan_animevideov3_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("rf_detr/image.detect" | :"rf_detr/image.detect" kind, ?components: (Kinds::rf_detr_image_detect_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1018,6 +1032,7 @@ class GGen
                  | ("realesrgan/image.upscale" | :"realesrgan/image.upscale" kind, ?components: (Kinds::realesrgan_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("realesrgan:animevideov3/image.upscale" | :"realesrgan:animevideov3/image.upscale" kind, ?components: (Kinds::realesrgan_animevideov3_image_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("relay_vsr/video.upscale" | :"relay_vsr/video.upscale" kind, ?components: (Kinds::relay_vsr_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("rf_detr/image.detect" | :"rf_detr/image.detect" kind, ?components: (Kinds::rf_detr_image_detect_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("seedvr2/video.upscale" | :"seedvr2/video.upscale" kind, ?components: (Kinds::seedvr2_video_upscale_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

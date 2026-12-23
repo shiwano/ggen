@@ -199,6 +199,14 @@ class ConformanceTest {
       Conformance.contains(
           "embedding", new ObjectMapper().valueToTree(embedding.read()), expect.get("embedding"));
     }
+    if (expect.has("detections")) {
+      GGenDetections detections =
+          assertInstanceOf(GGenDetections.class, r.get("detections"), "detections: type");
+      Conformance.contains(
+          "detections",
+          new ObjectMapper().valueToTree(detections.read()),
+          expect.get("detections"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

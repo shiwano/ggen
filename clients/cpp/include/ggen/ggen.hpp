@@ -134,6 +134,32 @@ struct Embedding {
   bool operator==(const Embedding&) const = default;
 };
 
+// The region [x0, x1) × [y0, y1) in an image, in pixels.
+struct Box {
+  int x0 = 0;
+  int y0 = 0;
+  int x1 = 0;
+  int y1 = 0;
+
+  bool operator==(const Box&) const = default;
+};
+
+// An object found in an image: its region, the name of its class and a score from 0 to 1.
+struct Detection {
+  Box box;
+  std::string label;
+  double score = 0;
+
+  bool operator==(const Detection&) const = default;
+};
+
+// The contents of a `detections` output, by descending score.
+struct Detections {
+  std::vector<Detection> detections;
+
+  bool operator==(const Detections&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -144,16 +170,22 @@ void to_json(json& j, const Intrinsics& intrinsics);
 void from_json(const json& j, Intrinsics& intrinsics);
 void to_json(json& j, const Embedding& embedding);
 void from_json(const json& j, Embedding& embedding);
+void to_json(json& j, const Box& box);
+void from_json(const json& j, Box& box);
+void to_json(json& j, const Detection& detection);
+void from_json(const json& j, Detection& detection);
+void to_json(json& j, const Detections& detections);
+void from_json(const json& j, Detections& detections);
 
-// An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics` and
-// `embedding` are files, removed at `close` unless saved; `images` holds one `image` per frame in
-// `items`. A `raster` holds float32 values without a header, `channels` per pixel, row by row from
-// the top left.
+// An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
+// `embedding` and `detections` are files, removed at `close` unless saved; `images` holds one
+// `image` per frame in `items`. A `raster` holds float32 values without a header, `channels` per
+// pixel, row by row from the top left.
 class Output {
  public:
   std::string name;
-  // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics` or
-  // `embedding`.
+  // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
+  // `embedding` or `detections`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -189,6 +221,8 @@ class Output {
   Intrinsics read_intrinsics() const;
   // Parses the file of an `embedding`.
   Embedding read_embedding() const;
+  // Parses the file of a `detections`.
+  Detections read_detections() const;
 
  private:
   friend class detail::Session;

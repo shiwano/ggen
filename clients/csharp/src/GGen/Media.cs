@@ -133,6 +133,12 @@ public enum GGenEmbeddingFormat
     Json,
 }
 
+/// <summary>A detections output format.</summary>
+public enum GGenDetectionsFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -148,6 +154,8 @@ internal static class Formats
     public static string Name(GGenRasterFormat format) => "f32";
 
     public static string Name(GGenEmbeddingFormat format) => "json";
+
+    public static string Name(GGenDetectionsFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -189,6 +197,12 @@ internal static class Formats
     public static GGenEmbeddingFormat? Embedding(string? name) => name switch
     {
         "json" => GGenEmbeddingFormat.Json,
+        _ => null,
+    };
+
+    public static GGenDetectionsFormat? Detections(string? name) => name switch
+    {
+        "json" => GGenDetectionsFormat.Json,
         _ => null,
     };
 }
@@ -311,6 +325,26 @@ public sealed record GGenEmbeddingFormats
     }
 
     internal static GGenEmbeddingFormats Read(JsonElement e) => new() { Embedding = Formats.Embedding(Json.OptString(e, "embedding")) };
+}
+
+/// <summary>The output formats of a detection operation. <c>null</c> is JSON.</summary>
+public sealed record GGenDetectionsFormats
+{
+    public GGenDetectionsFormat? Detections { get; set; }
+
+    internal bool IsDefault => Detections == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Detections is { } detections)
+        {
+            w.WriteString("detections", Formats.Name(detections));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenDetectionsFormats Read(JsonElement e) => new() { Detections = Formats.Detections(Json.OptString(e, "detections")) };
 }
 
 /// <summary>
