@@ -1,5 +1,6 @@
 use std::{
     env, fs,
+    hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
     process::Command,
 };
@@ -98,13 +99,27 @@ fn libvpx(root: &Path) {
     );
 }
 
+fn source_files(dir: &Path, files: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_name() == ".git" {
+            continue;
+        }
+        if entry.file_type().unwrap().is_dir() {
+            source_files(&entry.path(), files);
+        } else {
+            files.push(entry.path());
+        }
+    }
+}
+
 fn compile_engine(root: &Path, build: &Path, name: &str, target: &str, options: &[&str]) {
     let source = Path::new("engines").join(name);
     println!("cargo:rerun-if-changed={}", source.display());
     let mut configure = Command::new("cmake");
     configure
         .arg("-S")
-        .arg(source)
+        .arg(&source)
         .arg("-B")
         .arg(build)
         .args([
@@ -154,13 +169,33 @@ fn compile_engine(root: &Path, build: &Path, name: &str, target: &str, options: 
     }
     if target == "stable-diffusion" && env::var("CARGO_CFG_TARGET_OS").unwrap() == "linux" {
         let map = root.join("sd.map");
-        fs::write(&map, "{ global: sd_*; local: *; };").unwrap();
+        let script = "{ global: sd_*; local: *; };";
+        if fs::read_to_string(&map).ok().as_deref() != Some(script) {
+            fs::write(&map, script).unwrap();
+        }
         configure.arg(format!(
             "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--version-script={}",
             map.display()
         ));
     }
-    run(&mut configure);
+    let mut files = Vec::new();
+    source_files(&source, &mut files);
+    files.sort();
+    let mut hasher = DefaultHasher::new();
+    files.hash(&mut hasher);
+    let configuration = format!(
+        "{:?} {:x}",
+        configure.get_args().collect::<Vec<_>>(),
+        hasher.finish()
+    );
+    let stamp = build.join("ggen-configuration");
+    if !build.join("CMakeCache.txt").exists()
+        || fs::read_to_string(&stamp).ok().as_deref() != Some(configuration.as_str())
+    {
+        let _ = fs::remove_file(&stamp);
+        run(&mut configure);
+        fs::write(&stamp, configuration).unwrap();
+    }
     run(Command::new("cmake")
         .arg("--build")
         .arg(build)
