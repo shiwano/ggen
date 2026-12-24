@@ -57,7 +57,7 @@ ab:
 		--base-label "$$(git rev-parse --short $$base)" \
 		--head-label "$$(git rev-parse --short HEAD)$$(git diff --quiet HEAD || echo +dirty)" \
 		--backend "$(BACKEND)" --model-dir "$(MODEL_DIR)" $(foreach case,$(CASES),--case $(case)) \
-		$(if $(RESERVE_MIB),--reserve-mib "$(RESERVE_MIB)") --out tests/models/out
+		$(if $(RESERVE_MIB),--reserve-mib "$(RESERVE_MIB)") $(if $(FRESH_BASE),--fresh-base) --out tests/models/out
 
 engine:
 	python3 scripts/engine.py --engine "$(ENGINE)" --ref "$(REF)" $(if $(URL),--url "$(URL)")

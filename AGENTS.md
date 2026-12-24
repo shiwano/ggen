@@ -61,10 +61,10 @@ A **session** is an engine context loaded for one model configuration. Queued jo
 A change to real-model behavior needs an A/B run against the merge base, with `tests/models/out/report.md` pasted into the PR:
 
 ```sh
-make ab BACKEND=<backend> [MODEL_DIR=<dir>] [BASE=main] [CASES="<family> <family>/<case>"]
+make ab BACKEND=<backend> [MODEL_DIR=<dir>] [BASE=main] [CASES="<family> <family>/<case>"] [FRESH_BASE=1]
 ```
 
-The merge base is built in the worktree `target/ab-base`. `CASES=cross-engine` compares the switches between each pair of engines with fresh servers. On CUDA, `RESERVE_MIB=512` reserves 512 MiB throughout the A/B run.
+The merge base is built in the worktree `target/ab-base`. On CUDA and CPU, its results are reused from `tests/models/out` while its build, the request and the environment stay the same; `FRESH_BASE=1` reruns them; use it when comparing times or memory. `CASES=cross-engine` compares the switches between each pair of engines with fresh servers. On CUDA, `RESERVE_MIB=512` reserves 512 MiB throughout the A/B run.
 
 `tests/models/compare.py` compares session reuse, a configuration switch and a fresh server; `tests/models/run.py` runs a single request. Both take `--server target/release/ggen`.
 

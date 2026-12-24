@@ -3,6 +3,7 @@ import array
 import hashlib
 import json
 import math
+import os
 import re
 import struct
 import subprocess
@@ -169,6 +170,92 @@ def execute(binary, args, request, media, out):
     result["peak"] = peak.get(
         "deviceUsedBytes" if args.backend == "cuda" else "rssBytes"
     )
+    return result
+
+
+def base_identity(args):
+    """What the base's results depend on besides the request; None if unknown."""
+    if args.backend not in ("cuda", "cpu"):
+        return None
+    binary = Path(args.base).resolve()
+    engines = binary.parents[1] / "engines" / args.backend
+    prebuilt = [
+        Path(os.environ[key])
+        for key in ("GGEN_PREBUILT_SD", "GGEN_PREBUILT_AUDIO", "GGEN_PREBUILT_IMAGING")
+        if os.environ.get(key)
+    ]
+    libraries = sorted(
+        path
+        for directory in (engines, *prebuilt)
+        for path in directory.rglob("*")
+        if path.is_file() and re.search(r"\.(so|dylib|dll)\b", path.name)
+    )
+    return {
+        "build": {str(path): digest(path) for path in (binary, *libraries)},
+        "environment": environment(args.backend),
+        "devices": json.loads(
+            subprocess.run(
+                [binary, "devices"], capture_output=True, text=True, check=True
+            ).stdout
+        ),
+        "variables": {
+            key: value
+            for key, value in sorted(os.environ.items())
+            if key.startswith(("CUDA_", "GGML_"))
+        },
+        "backend": args.backend,
+        "modelDirs": [str(Path(path).resolve()) for path in args.model_dir],
+        "reserveMib": args.reserve_mib,
+    }
+
+
+def cache_key(identity, *requests):
+    return identity and {**identity, "requests": list(requests)}
+
+
+def load_cached(path, key):
+    if key is None:
+        return None
+    try:
+        cached = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    return cached["result"] if cached["key"] == key else None
+
+
+def store_cached(path, key, result):
+    if key is None:
+        return
+    path.write_text(json.dumps({"key": key, "result": result}, indent=2) + "\n")
+
+
+def execute_base(args, identity, request, media, out):
+    cache = out / "cache.json"
+    key = cache_key(identity, request)
+    cached = None if args.fresh_base else load_cached(cache, key)
+    if cached and all(
+        (out / file).is_file() and digest(out / file) == sha256
+        for files in cached["outputs"].values()
+        for file, sha256 in files.items()
+    ):
+        outputs = {
+            name: [out / file for file in files]
+            for name, files in cached["outputs"].items()
+        }
+        return {**cached, "outputs": outputs, "cached": True}
+    cache.unlink(missing_ok=True)
+    result = execute(args.base, args, request, media, out)
+    if "error" not in result:
+        outputs = {
+            name: {file.name: digest(file) for file in files}
+            for name, files in result["outputs"].items()
+        }
+        stored = {
+            "outputs": outputs,
+            "seconds": result["seconds"],
+            "peak": result["peak"],
+        }
+        store_cached(cache, key, stored)
     return result
 
 
@@ -410,7 +497,7 @@ def amount(value, unit=""):
     )
 
 
-def cross_engine(name, args, binaries, media):
+def cross_engine(name, args, binaries, media, identity):
     first, second = (
         json.loads((ROOT / "cases" / (case + ".json")).read_text())
         for case in CROSS_ENGINES[name]
@@ -440,8 +527,16 @@ def cross_engine(name, args, binaries, media):
         if label == "base" and unknown:
             rows.append(f"| {label} | new ({', '.join(unknown)}) | — | — | — | — |")
             continue
+        cache = out / "cache.json"
+        key = cache_key(identity, first, second)
+        result = None
+        if label == "base" and not args.fresh_base:
+            result = load_cached(cache, key)
+        cached = result is not None
+        if not cached:
+            cache.unlink(missing_ok=True)
         try:
-            result = compare_sessions(
+            result = result or compare_sessions(
                 binary,
                 args.backend,
                 args.model_dir,
@@ -465,6 +560,10 @@ def cross_engine(name, args, binaries, media):
             continue
         errors = mismatches(result)
         failed |= bool(errors)
+        if label == "base" and not cached and not errors:
+            store_cached(cache, key, result)
+        if cached:
+            label = "base (cached)"
         for phase, family, fresh in (
             ("switch", families[1], "fresh_switch"),
             ("restored", families[0], "fresh"),
@@ -502,6 +601,9 @@ def main():
     parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--reserve-mib", type=int, default=0)
+    parser.add_argument(
+        "--fresh-base", action="store_true", help="rerun the base's cached cases"
+    )
     args = parser.parse_args()
     args.model_dir = args.model_dir or [MODEL_DIR]
     if args.reserve_mib < 0 or (args.reserve_mib and args.backend != "cuda"):
@@ -519,9 +621,10 @@ def run_cases(args, cases):
     rows, failed = [], False
     sections, fractions = [], []
     binaries = [("base", args.base), ("head", args.head)]
+    identity = base_identity(args)
     for name in cases:
         if name in CROSS_ENGINES:
-            section, case_failed = cross_engine(name, args, binaries, media)
+            section, case_failed = cross_engine(name, args, binaries, media, identity)
             sections.extend(["", *section])
             failed |= case_failed
             continue
@@ -530,7 +633,11 @@ def run_cases(args, cases):
         runs = {}
         for label, binary in binaries:
             print(f"{name} {label}", flush=True)
-            runs[label] = execute(binary, args, request, media, args.out / name / label)
+            out = args.out / name / label
+            if label == "base":
+                runs[label] = execute_base(args, identity, request, media, out)
+            else:
+                runs[label] = execute(binary, args, request, media, out)
         base_error = runs["base"].get("error", {})
         group, _, key = (base_error.get("field") or "").partition(".")
         new = "error" not in runs["head"] and (
@@ -573,7 +680,8 @@ def run_cases(args, cases):
                 base["outputs"].get(output, []), head["outputs"].get(output, [])
             )
             time_cell = (
-                f"{amount(base['seconds'], 's')} → {amount(head['seconds'], 's')}"
+                f"{amount(base['seconds'], 's')}{' (cached)' if base.get('cached') else ''}"
+                f" → {amount(head['seconds'], 's')}"
                 if i == 0
                 else ""
             )
