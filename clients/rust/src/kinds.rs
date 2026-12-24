@@ -553,6 +553,12 @@ pub struct AnylineImageLineartInputs {
 pub struct AnylineImageLineartParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
+    #[serde(rename = "lowerBound", skip_serializing_if = "Option::is_none")]
+    pub lower_bound: Option<u32>,
+    #[serde(rename = "minSize", skip_serializing_if = "Option::is_none")]
+    pub min_size: Option<u32>,
+    #[serde(rename = "upperBound", skip_serializing_if = "Option::is_none")]
+    pub upper_bound: Option<u32>,
 }
 
 /// The components of `anyline/image.lineart`; `None` takes the default.
@@ -3936,6 +3942,8 @@ pub struct Sam31VideoSegmentParams {
     pub memory_history: Option<u32>,
     #[serde(rename = "pointerHistory", skip_serializing_if = "Option::is_none")]
     pub pointer_history: Option<u32>,
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
 }
 
 /// The components of `sam3_1/video.segment`; `None` takes the default.

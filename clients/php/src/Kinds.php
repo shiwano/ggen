@@ -34,7 +34,7 @@ namespace GGen;
  * @phpstan-type AnimaImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type AnimaImageGenerateResult Result<array{image: Image}>
  * @phpstan-type AnylineImageLineartInputs array{images: list<Media>}
- * @phpstan-type AnylineImageLineartParams array{inputSize?: int}
+ * @phpstan-type AnylineImageLineartParams array{inputSize?: int, lowerBound?: int, minSize?: int, upperBound?: int}
  * @phpstan-type AnylineImageLineartFormats array{image?: 'png'}
  * @phpstan-type AnylineImageLineartComponents array{model?: Component}
  * @phpstan-type AnylineImageLineartResult Result<array{image: Image}>
@@ -296,7 +296,7 @@ namespace GGen;
  * @phpstan-type Sam31ImageSegmentComponents array{model?: Component}
  * @phpstan-type Sam31ImageSegmentResult Result<array{detections: Detections, masks?: Images}>
  * @phpstan-type Sam31VideoSegmentInputs array{prompt: string, videos: list<VideoInput>}
- * @phpstan-type Sam31VideoSegmentParams array{memoryHistory?: int, pointerHistory?: int}
+ * @phpstan-type Sam31VideoSegmentParams array{memoryHistory?: int, pointerHistory?: int, scoreThreshold?: float|int}
  * @phpstan-type Sam31VideoSegmentFormats array{frame?: never, image?: never, images?: never, video?: 'webm'}|array{frame?: never, image?: never, images: 'png', video?: never}|array{frame: int, image: 'png', images?: never, video?: never}
  * @phpstan-type Sam31VideoSegmentComponents array{model?: Component}
  * @phpstan-type Sam31VideoSegmentResult Result<array{tracks: Tracks, video: Video}>

@@ -451,6 +451,21 @@ export interface components {
                  * @default 1280
                  */
                 inputSize?: number;
+                /**
+                 * @description Fine lines fainter than this are removed. The bolder lines blended with them are not filtered.
+                 * @default 0
+                 */
+                lowerBound?: number;
+                /**
+                 * @description Fine lines of fewer connected pixels are removed.
+                 * @default 12
+                 */
+                minSize?: number;
+                /**
+                 * @description Fine lines stronger than this are removed.
+                 * @default 255
+                 */
+                upperBound?: number;
             };
         };
         AudioOutput: {
@@ -3495,6 +3510,11 @@ export interface components {
                  * @default 16
                  */
                 pointerHistory?: number;
+                /**
+                 * @description Only detections with a higher score are followed. A new object also needs a score of at least 0.65.
+                 * @default 0.4
+                 */
+                scoreThreshold?: number;
             };
         };
         Sam3ImageSegmentRequest: {

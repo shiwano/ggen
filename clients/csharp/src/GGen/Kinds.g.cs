@@ -1145,6 +1145,12 @@ public sealed class AnylineImageLineartParams
 {
     public int? InputSize { get; set; }
 
+    public int? LowerBound { get; set; }
+
+    public int? MinSize { get; set; }
+
+    public int? UpperBound { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
@@ -1152,12 +1158,27 @@ public sealed class AnylineImageLineartParams
         {
             w.WriteNumber("inputSize", InputSize.Value);
         }
+        if (LowerBound != null)
+        {
+            w.WriteNumber("lowerBound", LowerBound.Value);
+        }
+        if (MinSize != null)
+        {
+            w.WriteNumber("minSize", MinSize.Value);
+        }
+        if (UpperBound != null)
+        {
+            w.WriteNumber("upperBound", UpperBound.Value);
+        }
         w.WriteEndObject();
     }
 
     internal static AnylineImageLineartParams Read(JsonElement e) => new()
     {
         InputSize = Json.OptInt(e, "inputSize"),
+        LowerBound = Json.OptInt(e, "lowerBound"),
+        MinSize = Json.OptInt(e, "minSize"),
+        UpperBound = Json.OptInt(e, "upperBound"),
     };
 }
 
@@ -8955,6 +8976,8 @@ public sealed class Sam31VideoSegmentParams
 
     public int? PointerHistory { get; set; }
 
+    public double? ScoreThreshold { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
@@ -8966,6 +8989,10 @@ public sealed class Sam31VideoSegmentParams
         {
             w.WriteNumber("pointerHistory", PointerHistory.Value);
         }
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
         w.WriteEndObject();
     }
 
@@ -8973,6 +9000,7 @@ public sealed class Sam31VideoSegmentParams
     {
         MemoryHistory = Json.OptInt(e, "memoryHistory"),
         PointerHistory = Json.OptInt(e, "pointerHistory"),
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
     };
 }
 

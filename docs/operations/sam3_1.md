@@ -92,7 +92,8 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name             | Type      | Required | Default | Constraints | Description                                                           |
-| ---------------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------- |
-| `memoryHistory`  | `integer` |          | `7`     | 1–7         | Recent frames whose masks guide the tracking, at most pointerHistory. |
-| `pointerHistory` | `integer` |          | `16`    | 1–16        | Recent frames whose object features guide the tracking.               |
+| Name             | Type      | Required | Default | Constraints | Description                                                                                         |
+| ---------------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| `memoryHistory`  | `integer` |          | `7`     | 1–7         | Recent frames whose masks guide the tracking, at most pointerHistory.                               |
+| `pointerHistory` | `integer` |          | `16`    | 1–16        | Recent frames whose object features guide the tracking.                                             |
+| `scoreThreshold` | `number`  |          | `0.4`   | 0–1         | Only detections with a higher score are followed. A new object also needs a score of at least 0.65. |

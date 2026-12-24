@@ -32,6 +32,27 @@
       "min": 64,
       "max": 1280,
       "description": "The shorter edge of the output. The image is resized to it, up or down, keeping its aspect ratio; the longer edge must not exceed 16384 pixels."
+    },
+    "lowerBound": {
+      "description": "Fine lines fainter than this are removed. The bolder lines blended with them are not filtered.",
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 255
+    },
+    "upperBound": {
+      "description": "Fine lines stronger than this are removed.",
+      "type": "integer",
+      "default": 255,
+      "min": 0,
+      "max": 255
+    },
+    "minSize": {
+      "description": "Fine lines of fewer connected pixels are removed.",
+      "type": "integer",
+      "default": 12,
+      "min": 0,
+      "max": 2147483647
     }
   },
   "outputs": {

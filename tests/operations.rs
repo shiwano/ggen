@@ -239,6 +239,22 @@ fn zonos3_guidance_requires_a_speaker() {
 }
 
 #[test]
+fn anyline_bounds_are_in_order() {
+    let mut body = sample(&json!("anyline/image.lineart"));
+    for (lower, upper, field) in [
+        (200, 100, Some("params.lowerBound")),
+        (100, 100, None),
+        (0, 255, None),
+    ] {
+        body["params"] = json!({"lowerBound": lower, "upperBound": upper});
+        assert_eq!(
+            validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
+            field
+        );
+    }
+}
+
+#[test]
 fn irodori_tts_guidance_is_one_the_engine_can_apply() {
     let kind = json!("irodori_tts/audio.speech");
     let request = |inputs: Value, params: Value| {

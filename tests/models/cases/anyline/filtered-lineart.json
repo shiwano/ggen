@@ -1,0 +1,16 @@
+{
+  "kind": "anyline/image.lineart",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:95e92c594b5dd24cbb06582543c330d47de662953c50841bf7f6241f69fbec7a"
+      }
+    ]
+  },
+  "params": {
+    "inputSize": 500,
+    "lowerBound": 40,
+    "upperBound": 200,
+    "minSize": 64
+  }
+}

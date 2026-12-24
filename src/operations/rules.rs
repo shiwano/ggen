@@ -255,6 +255,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "ideogram4" => ideogram4(request),
         "ltx2" => ltx2(request),
         "voxcpm2" => voxcpm2(request),
+        "anyline" => anyline(request),
         "irodori_tts" => irodori_tts(request),
         "zonos3" => zonos3(request),
         "fish_drama3" => fish_drama3(request),
@@ -375,6 +376,18 @@ fn zonos3(request: &Value) -> Result<(), Error> {
             Code::InputInvalid,
             "params.cfgScale",
             "must be 1 without inputs.audios",
+        ));
+    }
+    Ok(())
+}
+
+fn anyline(request: &Value) -> Result<(), Error> {
+    let params = &request["params"];
+    if params["lowerBound"].as_f64() > params["upperBound"].as_f64() {
+        return Err(error(
+            Code::InputInvalid,
+            "params.lowerBound",
+            "must be at most params.upperBound",
         ));
     }
     Ok(())

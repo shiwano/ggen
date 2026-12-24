@@ -378,6 +378,9 @@ impl ImagingSession {
             ("refineForeground", c"refine_foreground"),
             ("trimapRadius", c"trimap_radius"),
             ("cropPadding", c"crop_padding"),
+            ("lowerBound", c"lower_bound"),
+            ("upperBound", c"upper_bound"),
+            ("minSize", c"min_size"),
         ] {
             let value = match &params[key] {
                 Value::Bool(b) => i32::from(*b),
@@ -629,6 +632,13 @@ impl ImagingSession {
         check(
             unsafe { imaging_request_set_int(request.0.as_ptr(), c"indexed_masks".as_ptr(), 1) },
             None,
+        )?;
+        let threshold = body["params"]["scoreThreshold"]
+            .as_f64()
+            .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
+        check(
+            unsafe { imaging_request_set_score_threshold(request.0.as_ptr(), threshold as f32) },
+            Some("params.scoreThreshold"),
         )?;
         for (key, name, value) in [
             (

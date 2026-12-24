@@ -530,6 +530,27 @@
                 "maximum": 1280,
                 "minimum": 64,
                 "type": "integer"
+              },
+              "lowerBound": {
+                "default": 0,
+                "description": "Fine lines fainter than this are removed. The bolder lines blended with them are not filtered.",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "minSize": {
+                "default": 12,
+                "description": "Fine lines of fewer connected pixels are removed.",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "upperBound": {
+                "default": 255,
+                "description": "Fine lines stronger than this are removed.",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
               }
             },
             "required": [],
@@ -8803,6 +8824,13 @@
                 "maximum": 16,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "scoreThreshold": {
+                "default": 0.4,
+                "description": "Only detections with a higher score are followed. A new object also needs a score of at least 0.65.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [],

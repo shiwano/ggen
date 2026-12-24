@@ -338,6 +338,9 @@ class AnylineImageLineartParams(TypedDict, total=False):
     """The params of "anyline/image.lineart"; an absent key takes the default."""
 
     inputSize: int
+    lowerBound: int
+    minSize: int
+    upperBound: int
 
 
 class AnylineImageLineartComponents(TypedDict, total=False):
@@ -2410,6 +2413,7 @@ class Sam31VideoSegmentParams(TypedDict, total=False):
 
     memoryHistory: int
     pointerHistory: int
+    scoreThreshold: float
 
 
 class Sam31VideoSegmentComponents(TypedDict, total=False):

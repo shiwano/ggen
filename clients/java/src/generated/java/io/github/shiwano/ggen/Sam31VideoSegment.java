@@ -114,6 +114,7 @@ public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Resul
   public static final class Params {
     private Integer memoryHistory;
     private Integer pointerHistory;
+    private Double scoreThreshold;
 
     /** No values. */
     public Params() {}
@@ -137,6 +138,17 @@ public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Resul
     /** Sets {@code pointerHistory}. */
     public Params pointerHistory(int pointerHistory) {
       this.pointerHistory = pointerHistory;
+      return this;
+    }
+
+    /** The value of {@code scoreThreshold}, or null. */
+    public Double scoreThreshold() {
+      return scoreThreshold;
+    }
+
+    /** Sets {@code scoreThreshold}. */
+    public Params scoreThreshold(double scoreThreshold) {
+      this.scoreThreshold = scoreThreshold;
       return this;
     }
   }

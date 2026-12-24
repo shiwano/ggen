@@ -105,6 +105,9 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
   /** The params of {@code anyline/image.lineart}; null takes the default. */
   public static final class Params {
     private Integer inputSize;
+    private Integer lowerBound;
+    private Integer minSize;
+    private Integer upperBound;
 
     /** No values. */
     public Params() {}
@@ -117,6 +120,39 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
     /** Sets {@code inputSize}. */
     public Params inputSize(int inputSize) {
       this.inputSize = inputSize;
+      return this;
+    }
+
+    /** The value of {@code lowerBound}, or null. */
+    public Integer lowerBound() {
+      return lowerBound;
+    }
+
+    /** Sets {@code lowerBound}. */
+    public Params lowerBound(int lowerBound) {
+      this.lowerBound = lowerBound;
+      return this;
+    }
+
+    /** The value of {@code minSize}, or null. */
+    public Integer minSize() {
+      return minSize;
+    }
+
+    /** Sets {@code minSize}. */
+    public Params minSize(int minSize) {
+      this.minSize = minSize;
+      return this;
+    }
+
+    /** The value of {@code upperBound}, or null. */
+    public Integer upperBound() {
+      return upperBound;
+    }
+
+    /** Sets {@code upperBound}. */
+    public Params upperBound(int upperBound) {
+      this.upperBound = upperBound;
       return this;
     }
   }

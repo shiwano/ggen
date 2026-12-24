@@ -391,7 +391,10 @@ type AnylineImageLineartInputs struct {
 
 // AnylineImageLineartParams are the params of "anyline/image.lineart"; nil takes the default.
 type AnylineImageLineartParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
+	InputSize  *int `json:"inputSize,omitempty"`
+	LowerBound *int `json:"lowerBound,omitempty"`
+	MinSize    *int `json:"minSize,omitempty"`
+	UpperBound *int `json:"upperBound,omitempty"`
 }
 
 // AnylineImageLineartComponents are the components of "anyline/image.lineart"; nil takes the default.
@@ -2843,8 +2846,9 @@ type Sam31VideoSegmentInputs struct {
 
 // Sam31VideoSegmentParams are the params of "sam3_1/video.segment"; nil takes the default.
 type Sam31VideoSegmentParams struct {
-	MemoryHistory  *int `json:"memoryHistory,omitempty"`
-	PointerHistory *int `json:"pointerHistory,omitempty"`
+	MemoryHistory  *int     `json:"memoryHistory,omitempty"`
+	PointerHistory *int     `json:"pointerHistory,omitempty"`
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
 // Sam31VideoSegmentComponents are the components of "sam3_1/video.segment"; nil takes the default.

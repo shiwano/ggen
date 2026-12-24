@@ -24,7 +24,7 @@ class GGen
     type anima_image_generate_formats = { ?image: "png" }
     type anima_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
     type anyline_image_lineart_inputs = { images: Array[media] }
-    type anyline_image_lineart_params = { ?inputSize: Integer }
+    type anyline_image_lineart_params = { ?inputSize: Integer, ?lowerBound: Integer, ?minSize: Integer, ?upperBound: Integer }
     type anyline_image_lineart_formats = { ?image: "png" }
     type anyline_image_lineart_components = { ?model: component }
     type beat_this_audio_beats_inputs = { audios: Array[media] }
@@ -220,7 +220,7 @@ class GGen
     type sam3_1_image_segment_formats = { ?detections: "json" }
     type sam3_1_image_segment_components = { ?model: component }
     type sam3_1_video_segment_inputs = { prompt: String, videos: Array[video_input] }
-    type sam3_1_video_segment_params = { ?memoryHistory: Integer, ?pointerHistory: Integer }
+    type sam3_1_video_segment_params = { ?memoryHistory: Integer, ?pointerHistory: Integer, ?scoreThreshold: (Integer | Float) }
     type sam3_1_video_segment_formats = { ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" }
     type sam3_1_video_segment_components = { ?model: component }
     type seedvr2_video_upscale_inputs = { videos: Array[video_input] }
