@@ -29,7 +29,7 @@ namespace GGen;
  * @phpstan-type AceStepAudioGenerateComponents array{model?: Component}
  * @phpstan-type AceStepAudioGenerateResult Result<array{audio: Audio}>
  * @phpstan-type AnimaImageGenerateInputs array{height: int, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type AnimaImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type AnimaImageGenerateParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type AnimaImageGenerateFormats array{image?: 'png'}
  * @phpstan-type AnimaImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type AnimaImageGenerateResult Result<array{image: Image}>
@@ -79,12 +79,12 @@ namespace GGen;
  * @phpstan-type Dinov2ImageEmbedComponents array{model?: Component}
  * @phpstan-type Dinov2ImageEmbedResult Result<array{embedding: Embedding}>
  * @phpstan-type Fibo2ImageEditInputs array{height: int, images: list<Media>, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type Fibo2ImageEditParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type Fibo2ImageEditParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type Fibo2ImageEditFormats array{image?: 'png'}
  * @phpstan-type Fibo2ImageEditComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Fibo2ImageEditResult Result<array{image: Image}>
  * @phpstan-type Fibo2ImageGenerateInputs array{height: int, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type Fibo2ImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type Fibo2ImageGenerateParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type Fibo2ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type Fibo2ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Fibo2ImageGenerateResult Result<array{image: Image}>
@@ -94,12 +94,12 @@ namespace GGen;
  * @phpstan-type FishDrama3AudioSpeechComponents array{asr?: Component, model?: Component}
  * @phpstan-type FishDrama3AudioSpeechResult Result<array{audio: Audio}>
  * @phpstan-type Flux3ImageEditInputs array{height: int, images: list<Media>, prompt: string, width: int}
- * @phpstan-type Flux3ImageEditParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type Flux3ImageEditParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type Flux3ImageEditFormats array{image?: 'png'}
  * @phpstan-type Flux3ImageEditComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Flux3ImageEditResult Result<array{image: Image}>
  * @phpstan-type Flux3ImageGenerateInputs array{height: int, prompt: string, width: int}
- * @phpstan-type Flux3ImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type Flux3ImageGenerateParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type Flux3ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type Flux3ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Flux3ImageGenerateResult Result<array{image: Image}>
@@ -109,7 +109,7 @@ namespace GGen;
  * @phpstan-type HtdemucsAudioSeparateComponents array{model?: Component}
  * @phpstan-type HtdemucsAudioSeparateResult Result<array{bass: Audio, drums: Audio, other: Audio, vocals: Audio}>
  * @phpstan-type Ideogram4ImageGenerateInputs array{height: int, prompt: string, width: int}
- * @phpstan-type Ideogram4ImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type Ideogram4ImageGenerateParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type Ideogram4ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type Ideogram4ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, uncondDiffusionModel?: Component, vae?: Component}
  * @phpstan-type Ideogram4ImageGenerateResult Result<array{image: Image}>
@@ -124,7 +124,7 @@ namespace GGen;
  * @phpstan-type KandinskyImagesrImageUpscaleComponents array{diffusionModel?: Component, vae?: Component}
  * @phpstan-type KandinskyImagesrImageUpscaleResult Result<array{image: Image}>
  * @phpstan-type Krea2ImageGenerateInputs array{height: int, prompt: string, width: int}
- * @phpstan-type Krea2ImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type Krea2ImageGenerateParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type Krea2ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type Krea2ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type Krea2ImageGenerateResult Result<array{image: Image}>
@@ -134,7 +134,7 @@ namespace GGen;
  * @phpstan-type LamaImageInpaintComponents array{model?: Component}
  * @phpstan-type LamaImageInpaintResult Result<array{image: Image}>
  * @phpstan-type Ltx2VideoGenerateInputs array{height: int, images?: list<Media>, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type Ltx2VideoGenerateParams array{cfgScale?: float|int, fps?: int, imageStrength?: float|int, length?: int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type Ltx2VideoGenerateParams array{cfgScale?: float|int, eta?: float|int, fps?: int, imageStrength?: float|int, length?: int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type Ltx2VideoGenerateFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
  * @phpstan-type Ltx2VideoGenerateComponents array{audioVae?: Component, diffusionModel?: ComponentWithLoras, embeddingsConnectors?: Component, llm?: Component, vae?: Component}
  * @phpstan-type Ltx2VideoGenerateResult Result<array{video: Video}>
@@ -142,7 +142,7 @@ namespace GGen;
  * @phpstan-type Ltx2VideoGenerateFrameResult Result<array{image: Image}>
  * @phpstan-type Ltx2VideoGenerateAudioResult Result<array{audio: Audio}>
  * @phpstan-type MinimaxH3VideoGenerateInputs array{height: int, images?: list<Media>, prompt: string, width: int}
- * @phpstan-type MinimaxH3VideoGenerateParams array{cfgScale?: float|int, fps?: int, length?: int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, steps?: int}
+ * @phpstan-type MinimaxH3VideoGenerateParams array{cfgScale?: float|int, eta?: float|int, fps?: int, length?: int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, steps?: int}
  * @phpstan-type MinimaxH3VideoGenerateFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
  * @phpstan-type MinimaxH3VideoGenerateComponents array{audioVae?: Component, diffusionModel?: ComponentWithLoras, llm?: ComponentWithLoras, vae?: Component}
  * @phpstan-type MinimaxH3VideoGenerateResult Result<array{video: Video}>
@@ -150,7 +150,7 @@ namespace GGen;
  * @phpstan-type MinimaxH3VideoGenerateFrameResult Result<array{image: Image}>
  * @phpstan-type MinimaxH3VideoGenerateAudioResult Result<array{audio: Audio}>
  * @phpstan-type MinimaxH3Ref2vaVideoGenerateInputs array{audios?: list<Media>, guideAudios?: list<GuideMedia>, guideImages?: list<GuideMedia>, height: int, images?: list<Media>, prompt: string, videos?: list<VideoInput>, width: int}
- * @phpstan-type MinimaxH3Ref2vaVideoGenerateParams array{cfgScale?: float|int, fps?: int, length?: int, refImageSize?: 'match'|'max', sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, steps?: int}
+ * @phpstan-type MinimaxH3Ref2vaVideoGenerateParams array{cfgScale?: float|int, eta?: float|int, fps?: int, length?: int, refImageSize?: 'match'|'max', sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, steps?: int}
  * @phpstan-type MinimaxH3Ref2vaVideoGenerateFormats array{audio?: never, frame?: never, image?: never, images?: never, video?: 'webm'}|array{audio?: never, frame?: never, image?: never, images: 'png', video?: never}|array{audio?: never, frame: int, image: 'png', images?: never, video?: never}|array{audio: 'wav'|'ogg', frame?: never, image?: never, images?: never, video?: never}
  * @phpstan-type MinimaxH3Ref2vaVideoGenerateComponents array{audioVae?: Component, diffusionModel?: ComponentWithLoras, llm?: ComponentWithLoras, vae?: Component}
  * @phpstan-type MinimaxH3Ref2vaVideoGenerateResult Result<array{video: Video}>
@@ -178,7 +178,7 @@ namespace GGen;
  * @phpstan-type Moge3ImageGeometryComponents array{model?: Component}
  * @phpstan-type Moge3ImageGeometryResult Result<array{depth: Raster, intrinsics: Intrinsics, mask: Image, normal: Raster, points: Raster}>
  * @phpstan-type MossImageImageGenerateInputs array{height: int, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type MossImageImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type MossImageImageGenerateParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type MossImageImageGenerateFormats array{image?: 'png'}
  * @phpstan-type MossImageImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, tokenizer?: Component, vae?: Component}
  * @phpstan-type MossImageImageGenerateResult Result<array{image: Image}>
@@ -218,12 +218,12 @@ namespace GGen;
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechComponents array{model?: Component}
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechResult Result<array{audio: Audio}>
  * @phpstan-type QwenImage21ImageEditInputs array{height: int, images: list<Media>, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type QwenImage21ImageEditParams array{alpha?: bool, cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type QwenImage21ImageEditParams array{alpha?: bool, cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type QwenImage21ImageEditFormats array{image?: 'png'}
  * @phpstan-type QwenImage21ImageEditComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type QwenImage21ImageEditResult Result<array{image: Image}>
  * @phpstan-type QwenImage21ImageGenerateInputs array{height: int, negativePrompt?: string, prompt: string, width: int}
- * @phpstan-type QwenImage21ImageGenerateParams array{alpha?: bool, cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type QwenImage21ImageGenerateParams array{alpha?: bool, cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type QwenImage21ImageGenerateFormats array{image?: 'png'}
  * @phpstan-type QwenImage21ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type QwenImage21ImageGenerateResult Result<array{image: Image}>
@@ -364,7 +364,7 @@ namespace GGen;
  * @phpstan-type Yue2AudioGenerateComponents array{generationConfig?: Component, model?: Component, modelConfig?: Component, tokenizer?: Component, vae?: Component, vaeConfig?: Component}
  * @phpstan-type Yue2AudioGenerateResult Result<array{audio: Audio}>
  * @phpstan-type ZImageImageGenerateInputs array{height: int, prompt: string, width: int}
- * @phpstan-type ZImageImageGenerateParams array{cfgScale?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
+ * @phpstan-type ZImageImageGenerateParams array{cfgScale?: float|int, eta?: float|int, sampler?: 'euler'|'euler_a'|'heun'|'dpm2'|'dpm++2s_a'|'dpm++2m'|'dpm++2mv2'|'ipndm'|'ipndm_v'|'lcm'|'ddim_trailing'|'tcd'|'res_multistep'|'res_2s'|'er_sde'|'euler_cfg_pp'|'euler_ge'|'lms', scheduler?: 'discrete'|'karras'|'exponential'|'sgm_uniform'|'simple'|'smoothstep'|'kl_optimal'|'lcm'|'bong_tangent'|'ltx2'|'logit_normal'|'flux2'|'flux'|'beta'|'llada_image', seed?: int, shift?: float|int, steps?: int}
  * @phpstan-type ZImageImageGenerateFormats array{image?: 'png'}
  * @phpstan-type ZImageImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type ZImageImageGenerateResult Result<array{image: Image}>

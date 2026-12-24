@@ -478,6 +478,8 @@ pub struct AnimaImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheduler: Option<String>,
@@ -1090,6 +1092,8 @@ pub struct Fibo2ImageEditParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheduler: Option<String>,
@@ -1164,6 +1168,8 @@ pub struct Fibo2ImageGenerateInputs {
 pub struct Fibo2ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1317,6 +1323,8 @@ pub struct Flux3ImageEditParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheduler: Option<String>,
@@ -1389,6 +1397,8 @@ pub struct Flux3ImageGenerateInputs {
 pub struct Flux3ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1523,6 +1533,8 @@ pub struct Ideogram4ImageGenerateInputs {
 pub struct Ideogram4ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1735,6 +1747,8 @@ pub struct Krea2ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheduler: Option<String>,
@@ -1872,6 +1886,8 @@ pub struct Ltx2VideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
     #[serde(rename = "imageStrength", skip_serializing_if = "Option::is_none")]
     pub image_strength: Option<f64>,
@@ -1970,6 +1986,8 @@ pub struct MinimaxH3VideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u32>,
@@ -2066,6 +2084,8 @@ pub struct MinimaxH3Ref2vaVideoGenerateInputs {
 pub struct MinimaxH3Ref2vaVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2465,6 +2485,8 @@ pub struct MossImageImageGenerateInputs {
 pub struct MossImageImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2986,6 +3008,8 @@ pub struct QwenImage21ImageEditParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheduler: Option<String>,
@@ -3062,6 +3086,8 @@ pub struct QwenImage21ImageGenerateParams {
     pub alpha: Option<bool>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4662,6 +4688,8 @@ pub struct ZImageImageGenerateInputs {
 pub struct ZImageImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

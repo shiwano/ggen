@@ -392,6 +392,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -947,6 +949,8 @@ export interface components {
             params: {
                 /** @default 5 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1015,6 +1019,8 @@ export interface components {
             params: {
                 /** @default 5 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1146,6 +1152,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1212,6 +1220,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1349,6 +1359,8 @@ export interface components {
             params: {
                 /** @default 7 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1629,6 +1641,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1795,6 +1809,8 @@ export interface components {
             params: {
                 /** @default 3 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /** @default 24 */
                 fps?: number;
                 /**
@@ -1982,6 +1998,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /** @default 24 */
                 fps?: number;
                 /** @default 5 */
@@ -2088,6 +2106,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /** @default 24 */
                 fps?: number;
                 /** @default 5 */
@@ -2386,6 +2406,8 @@ export interface components {
             params: {
                 /** @default 2.5 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default er_sde
                  * @enum {string}
@@ -2805,6 +2827,8 @@ export interface components {
                 alpha?: boolean;
                 /** @default 4 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -2879,6 +2903,8 @@ export interface components {
                 alpha?: boolean;
                 /** @default 4 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -4521,6 +4547,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 /**
                  * @default res_multistep
                  * @enum {string}

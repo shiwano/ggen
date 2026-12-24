@@ -144,6 +144,7 @@ public final class MinimaxH3VideoGenerate extends GGenRequest<MinimaxH3VideoGene
   /** The params of {@code minimax_h3/video.generate}; null takes the default. */
   public static final class Params {
     private Double cfgScale;
+    private Double eta;
     private Integer fps;
     private Integer length;
     private String sampler;
@@ -162,6 +163,17 @@ public final class MinimaxH3VideoGenerate extends GGenRequest<MinimaxH3VideoGene
     /** Sets {@code cfgScale}. */
     public Params cfgScale(double cfgScale) {
       this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code eta}, or null. */
+    public Double eta() {
+      return eta;
+    }
+
+    /** Sets {@code eta}. */
+    public Params eta(double eta) {
+      this.eta = eta;
       return this;
     }
 

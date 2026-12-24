@@ -340,6 +340,7 @@ type AnimaImageGenerateInputs struct {
 // AnimaImageGenerateParams are the params of "anima/image.generate"; nil takes the default.
 type AnimaImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -796,6 +797,7 @@ type Fibo2ImageEditInputs struct {
 // Fibo2ImageEditParams are the params of "fibo2/image.edit"; nil takes the default.
 type Fibo2ImageEditParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -849,6 +851,7 @@ type Fibo2ImageGenerateInputs struct {
 // Fibo2ImageGenerateParams are the params of "fibo2/image.generate"; nil takes the default.
 type Fibo2ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -953,6 +956,7 @@ type Flux3ImageEditInputs struct {
 // Flux3ImageEditParams are the params of "flux3/image.edit"; nil takes the default.
 type Flux3ImageEditParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -1005,6 +1009,7 @@ type Flux3ImageGenerateInputs struct {
 // Flux3ImageGenerateParams are the params of "flux3/image.generate"; nil takes the default.
 type Flux3ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -1105,6 +1110,7 @@ type Ideogram4ImageGenerateInputs struct {
 // Ideogram4ImageGenerateParams are the params of "ideogram4/image.generate"; nil takes the default.
 type Ideogram4ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -1253,6 +1259,7 @@ type Krea2ImageGenerateInputs struct {
 // Krea2ImageGenerateParams are the params of "krea2/image.generate"; nil takes the default.
 type Krea2ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -1351,6 +1358,7 @@ type Ltx2VideoGenerateInputs struct {
 // Ltx2VideoGenerateParams are the params of "ltx2/video.generate"; nil takes the default.
 type Ltx2VideoGenerateParams struct {
 	CFGScale      *float64 `json:"cfgScale,omitempty"`
+	Eta           *float64 `json:"eta,omitempty"`
 	FPS           *int     `json:"fps,omitempty"`
 	ImageStrength *float64 `json:"imageStrength,omitempty"`
 	Length        *int     `json:"length,omitempty"`
@@ -1419,6 +1427,7 @@ type MinimaxH3VideoGenerateInputs struct {
 // MinimaxH3VideoGenerateParams are the params of "minimax_h3/video.generate"; nil takes the default.
 type MinimaxH3VideoGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	FPS       *int     `json:"fps,omitempty"`
 	Length    *int     `json:"length,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
@@ -1488,6 +1497,7 @@ type MinimaxH3Ref2vaVideoGenerateInputs struct {
 // MinimaxH3Ref2vaVideoGenerateParams are the params of "minimax_h3:ref2va/video.generate"; nil takes the default.
 type MinimaxH3Ref2vaVideoGenerateParams struct {
 	CFGScale     *float64 `json:"cfgScale,omitempty"`
+	Eta          *float64 `json:"eta,omitempty"`
 	FPS          *int     `json:"fps,omitempty"`
 	Length       *int     `json:"length,omitempty"`
 	RefImageSize *string  `json:"refImageSize,omitempty"`
@@ -1770,6 +1780,7 @@ type MossImageImageGenerateInputs struct {
 // MossImageImageGenerateParams are the params of "moss_image/image.generate"; nil takes the default.
 type MossImageImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -2153,6 +2164,7 @@ type QwenImage21ImageEditInputs struct {
 type QwenImage21ImageEditParams struct {
 	Alpha     *bool    `json:"alpha,omitempty"`
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -2207,6 +2219,7 @@ type QwenImage21ImageGenerateInputs struct {
 type QwenImage21ImageGenerateParams struct {
 	Alpha     *bool    `json:"alpha,omitempty"`
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
@@ -3399,6 +3412,7 @@ type ZImageImageGenerateInputs struct {
 // ZImageImageGenerateParams are the params of "z_image/image.generate"; nil takes the default.
 type ZImageImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`

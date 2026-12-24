@@ -957,6 +957,8 @@ public sealed class AnimaImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -973,6 +975,10 @@ public sealed class AnimaImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -1000,6 +1006,7 @@ public sealed class AnimaImageGenerateParams
     internal static AnimaImageGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -2292,6 +2299,8 @@ public sealed class Fibo2ImageEditParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -2308,6 +2317,10 @@ public sealed class Fibo2ImageEditParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -2335,6 +2348,7 @@ public sealed class Fibo2ImageEditParams
     internal static Fibo2ImageEditParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -2481,6 +2495,8 @@ public sealed class Fibo2ImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -2497,6 +2513,10 @@ public sealed class Fibo2ImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -2524,6 +2544,7 @@ public sealed class Fibo2ImageGenerateParams
     internal static Fibo2ImageGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -2847,6 +2868,8 @@ public sealed class Flux3ImageEditParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -2863,6 +2886,10 @@ public sealed class Flux3ImageEditParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -2890,6 +2917,7 @@ public sealed class Flux3ImageEditParams
     internal static Flux3ImageEditParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -3029,6 +3057,8 @@ public sealed class Flux3ImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -3045,6 +3075,10 @@ public sealed class Flux3ImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -3072,6 +3106,7 @@ public sealed class Flux3ImageGenerateParams
     internal static Flux3ImageGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -3339,6 +3374,8 @@ public sealed class Ideogram4ImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -3355,6 +3392,10 @@ public sealed class Ideogram4ImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -3382,6 +3423,7 @@ public sealed class Ideogram4ImageGenerateParams
     internal static Ideogram4ImageGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -3839,6 +3881,8 @@ public sealed class Krea2ImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -3855,6 +3899,10 @@ public sealed class Krea2ImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -3882,6 +3930,7 @@ public sealed class Krea2ImageGenerateParams
     internal static Krea2ImageGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -4165,6 +4214,8 @@ public sealed class Ltx2VideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public int? Fps { get; set; }
 
     public double? ImageStrength { get; set; }
@@ -4187,6 +4238,10 @@ public sealed class Ltx2VideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Fps != null)
         {
@@ -4226,6 +4281,7 @@ public sealed class Ltx2VideoGenerateParams
     internal static Ltx2VideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         ImageStrength = Json.OptDouble(e, "imageStrength"),
         Length = Json.OptInt(e, "length"),
@@ -4407,6 +4463,8 @@ public sealed class MinimaxH3VideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public int? Fps { get; set; }
 
     public int? Length { get; set; }
@@ -4425,6 +4483,10 @@ public sealed class MinimaxH3VideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Fps != null)
         {
@@ -4456,6 +4518,7 @@ public sealed class MinimaxH3VideoGenerateParams
     internal static MinimaxH3VideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         Length = Json.OptInt(e, "length"),
         Sampler = Json.OptString(e, "sampler"),
@@ -4655,6 +4718,8 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public int? Fps { get; set; }
 
     public int? Length { get; set; }
@@ -4675,6 +4740,10 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Fps != null)
         {
@@ -4710,6 +4779,7 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
     internal static MinimaxH3Ref2vaVideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         Length = Json.OptInt(e, "length"),
         RefImageSize = Json.OptString(e, "refImageSize"),
@@ -5601,6 +5671,8 @@ public sealed class MossImageImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -5617,6 +5689,10 @@ public sealed class MossImageImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -5644,6 +5720,7 @@ public sealed class MossImageImageGenerateParams
     internal static MossImageImageGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -6801,6 +6878,8 @@ public sealed class QwenImage21ImageEditParams
 
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -6821,6 +6900,10 @@ public sealed class QwenImage21ImageEditParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -6849,6 +6932,7 @@ public sealed class QwenImage21ImageEditParams
     {
         Alpha = Json.OptBool(e, "alpha"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -6997,6 +7081,8 @@ public sealed class QwenImage21ImageGenerateParams
 
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -7017,6 +7103,10 @@ public sealed class QwenImage21ImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -7045,6 +7135,7 @@ public sealed class QwenImage21ImageGenerateParams
     {
         Alpha = Json.OptBool(e, "alpha"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
@@ -10513,6 +10604,8 @@ public sealed class ZImageImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Eta { get; set; }
+
     public string? Sampler { get; set; }
 
     public string? Scheduler { get; set; }
@@ -10529,6 +10622,10 @@ public sealed class ZImageImageGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Eta != null)
+        {
+            w.WriteNumber("eta", Eta.Value);
         }
         if (Sampler != null)
         {
@@ -10556,6 +10653,7 @@ public sealed class ZImageImageGenerateParams
     internal static ZImageImageGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Eta = Json.OptDouble(e, "eta"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),

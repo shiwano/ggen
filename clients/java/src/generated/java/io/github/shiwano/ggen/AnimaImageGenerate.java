@@ -126,6 +126,7 @@ public final class AnimaImageGenerate extends GGenRequest<AnimaImageGenerate.Res
   /** The params of {@code anima/image.generate}; null takes the default. */
   public static final class Params {
     private Double cfgScale;
+    private Double eta;
     private String sampler;
     private String scheduler;
     private Long seed;
@@ -143,6 +144,17 @@ public final class AnimaImageGenerate extends GGenRequest<AnimaImageGenerate.Res
     /** Sets {@code cfgScale}. */
     public Params cfgScale(double cfgScale) {
       this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code eta}, or null. */
+    public Double eta() {
+      return eta;
+    }
+
+    /** Sets {@code eta}. */
+    public Params eta(double eta) {
+      this.eta = eta;
       return this;
     }
 

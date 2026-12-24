@@ -439,6 +439,9 @@ impl Session {
                     .ok_or_else(|| Error::internal("expected integer"))?,
             )?;
         }
+        if let Some(eta) = params["eta"].as_f64() {
+            check(unsafe { sd_opt_set_float(opts.0.as_ptr(), c"sample.eta".as_ptr(), eta) })?;
+        }
         if let Some(shift) = params["shift"].as_f64() {
             check(unsafe {
                 sd_opt_set_float(opts.0.as_ptr(), c"sample.flow_shift".as_ptr(), shift)

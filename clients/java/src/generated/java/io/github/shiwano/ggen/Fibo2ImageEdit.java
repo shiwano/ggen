@@ -153,6 +153,7 @@ public final class Fibo2ImageEdit extends GGenRequest<Fibo2ImageEdit.Result> {
   /** The params of {@code fibo2/image.edit}; null takes the default. */
   public static final class Params {
     private Double cfgScale;
+    private Double eta;
     private String sampler;
     private String scheduler;
     private Long seed;
@@ -170,6 +171,17 @@ public final class Fibo2ImageEdit extends GGenRequest<Fibo2ImageEdit.Result> {
     /** Sets {@code cfgScale}. */
     public Params cfgScale(double cfgScale) {
       this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code eta}, or null. */
+    public Double eta() {
+      return eta;
+    }
+
+    /** Sets {@code eta}. */
+    public Params eta(double eta) {
+      this.eta = eta;
       return this;
     }
 

@@ -296,6 +296,7 @@ class AnimaImageGenerateParams(TypedDict, total=False):
     """The params of "anima/image.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -666,6 +667,7 @@ class Fibo2ImageEditParams(TypedDict, total=False):
     """The params of "fibo2/image.edit"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -709,6 +711,7 @@ class Fibo2ImageGenerateParams(TypedDict, total=False):
     """The params of "fibo2/image.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -793,6 +796,7 @@ class Flux3ImageEditParams(TypedDict, total=False):
     """The params of "flux3/image.edit"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -835,6 +839,7 @@ class Flux3ImageGenerateParams(TypedDict, total=False):
     """The params of "flux3/image.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -921,6 +926,7 @@ class Ideogram4ImageGenerateParams(TypedDict, total=False):
     """The params of "ideogram4/image.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -1039,6 +1045,7 @@ class Krea2ImageGenerateParams(TypedDict, total=False):
     """The params of "krea2/image.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -1117,6 +1124,7 @@ class Ltx2VideoGenerateParams(TypedDict, total=False):
     """The params of "ltx2/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     fps: int
     imageStrength: float
     length: int
@@ -1189,6 +1197,7 @@ class MinimaxH3VideoGenerateParams(TypedDict, total=False):
     """The params of "minimax_h3/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     fps: int
     length: int
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
@@ -1262,6 +1271,7 @@ class MinimaxH3Ref2vaVideoGenerateParams(TypedDict, total=False):
     """The params of "minimax_h3:ref2va/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     fps: int
     length: int
     refImageSize: Literal["match", "max"]
@@ -1524,6 +1534,7 @@ class MossImageImageGenerateParams(TypedDict, total=False):
     """The params of "moss_image/image.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -1821,6 +1832,7 @@ class QwenImage21ImageEditParams(TypedDict, total=False):
 
     alpha: bool
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -1865,6 +1877,7 @@ class QwenImage21ImageGenerateParams(TypedDict, total=False):
 
     alpha: bool
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int
@@ -2891,6 +2904,7 @@ class ZImageImageGenerateParams(TypedDict, total=False):
     """The params of "z_image/image.generate"; an absent key takes the default."""
 
     cfgScale: float
+    eta: float
     sampler: Literal["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd", "res_multistep", "res_2s", "er_sde", "euler_cfg_pp", "euler_ge", "lms"]
     scheduler: Literal["discrete", "karras", "exponential", "sgm_uniform", "simple", "smoothstep", "kl_optimal", "lcm", "bong_tangent", "ltx2", "logit_normal", "flux2", "flux", "beta", "llada_image"]
     seed: int

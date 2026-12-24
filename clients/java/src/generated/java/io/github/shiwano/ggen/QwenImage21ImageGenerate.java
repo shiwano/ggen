@@ -127,6 +127,7 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
   public static final class Params {
     private Boolean alpha;
     private Double cfgScale;
+    private Double eta;
     private String sampler;
     private String scheduler;
     private Long seed;
@@ -155,6 +156,17 @@ public final class QwenImage21ImageGenerate extends GGenRequest<QwenImage21Image
     /** Sets {@code cfgScale}. */
     public Params cfgScale(double cfgScale) {
       this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code eta}, or null. */
+    public Double eta() {
+      return eta;
+    }
+
+    /** Sets {@code eta}. */
+    public Params eta(double eta) {
+      this.eta = eta;
       return this;
     }
 

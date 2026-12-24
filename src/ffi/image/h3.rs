@@ -488,9 +488,10 @@ pub(super) fn run(
         writeln!(source, "{name} = {value}").unwrap();
     }
     // The engine's own default, which its DGL `sample` does not apply.
-    let eta = match params["sampler"].as_str() {
-        Some("euler_a" | "dpm++2s_a" | "er_sde") => "1.0",
-        _ => "0.0",
+    let eta = match (params["eta"].as_f64(), params["sampler"].as_str()) {
+        (Some(eta), _) => eta,
+        (None, Some("euler_a" | "dpm++2s_a" | "er_sde")) => 1.,
+        _ => 0.,
     };
     writeln!(source, "eta = {eta}").unwrap();
     source.push_str("}\n");
