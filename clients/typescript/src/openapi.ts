@@ -295,7 +295,10 @@ export interface components {
             params: {
                 /** @default 95 */
                 bpm?: number;
-                /** @default 1 */
+                /**
+                 * @description Turbo weights, such as the default, ignore it.
+                 * @default 1
+                 */
                 cfgScale?: number;
                 /**
                  * @description Whole seconds; a fraction is dropped.
@@ -306,10 +309,35 @@ export interface components {
                 keyscale?: string;
                 /** @default en */
                 language?: string;
+                /** @default 2 */
+                lmCfgScale?: number;
+                /** @default 1 */
+                lmRepetitionPenalty?: number;
+                /** @default 0.85 */
+                lmTemperature?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 0
+                 */
+                lmTopK?: number;
+                /** @default 0.9 */
+                lmTopP?: number;
+                /**
+                 * @default euler
+                 * @enum {string}
+                 */
+                sampler?: "euler" | "heun";
                 /** Format: int64 */
                 seed?: number;
+                /** @default 1 */
+                shift?: number;
                 /** @default 8 */
                 steps?: number;
+                /**
+                 * @description Plans the song's audio codes with the language model before the diffusion.
+                 * @default true
+                 */
+                thinking?: boolean;
                 /** @default 4 */
                 timesignature?: string;
             };
@@ -1055,6 +1083,12 @@ export interface components {
                 seed?: number;
                 /** @default true */
                 shortenLongPauses?: boolean;
+                /** @default 1 */
+                temperature?: number;
+                /** @default 4097 */
+                topK?: number;
+                /** @default 0.9 */
+                topP?: number;
             };
         };
         Flux3ImageEditRequest: {
@@ -1411,10 +1445,26 @@ export interface components {
              */
             kind: "irodori_tts/audio.speech";
             params: {
+                /**
+                 * @description Guidance of inputs.instruct.
+                 * @default 3
+                 */
+                captionCfgScale?: number;
+                /** @description Seconds of speech per text chunk. Omitted predicts it from the text. */
+                duration?: number;
+                /**
+                 * @description Multiplies the predicted duration.
+                 * @default 1
+                 */
+                durationScale?: number;
                 /** Format: int64 */
                 seed?: number;
+                /** @default 5 */
+                speakerCfgScale?: number;
                 /** @description Omitted uses the checkpoint default. */
                 steps?: number;
+                /** @default 3 */
+                textCfgScale?: number;
             };
         };
         Job: {
@@ -2168,6 +2218,13 @@ export interface components {
             kind: "minimax_music3/audio.generate";
             params: {
                 /**
+                 * @description Guidance of the autoregressive stage, before the flow stage that cfgScale guides.
+                 * @default 1.5
+                 */
+                arCfgScale?: number;
+                /** @default 1.7 */
+                cfgScale?: number;
+                /**
                  * @description Generation budget in seconds; the song can end earlier.
                  * @default 20
                  */
@@ -2176,6 +2233,8 @@ export interface components {
                 seed?: number;
                 /** @default 30 */
                 steps?: number;
+                /** @default 50 */
+                topK?: number;
             };
         };
         Moge2ImageGeometryRequest: {
@@ -2358,6 +2417,8 @@ export interface components {
                 duration?: number;
                 /** Format: int64 */
                 seed?: number;
+                /** @default 5 */
+                shift?: number;
                 /** @default 100 */
                 steps?: number;
             };
@@ -2591,8 +2652,22 @@ export interface components {
                 language?: "auto" | "zh" | "en" | "ja" | "ko" | "de" | "fr" | "ru" | "pt" | "es" | "it";
                 /** @description Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. */
                 maxTokens?: number;
+                /** @default 1.05 */
+                repetitionPenalty?: number;
                 /** Format: int64 */
                 seed?: number;
+                /** @default 0.9 */
+                temperature?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 50
+                 */
+                topK?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 1
+                 */
+                topP?: number;
             };
         };
         Qwen3TtsVoicedesignAudioSpeechRequest: {
@@ -2632,8 +2707,22 @@ export interface components {
                 language?: "auto" | "zh" | "en" | "ja" | "ko" | "de" | "fr" | "ru" | "pt" | "es" | "it";
                 /** @description Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. */
                 maxTokens?: number;
+                /** @default 1.05 */
+                repetitionPenalty?: number;
                 /** Format: int64 */
                 seed?: number;
+                /** @default 0.9 */
+                temperature?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 50
+                 */
+                topK?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 1
+                 */
+                topP?: number;
             };
         };
         QwenImage21ImageEditRequest: {
@@ -3928,10 +4017,20 @@ export interface components {
              */
             kind: "stable_audio/audio.generate";
             params: {
+                /**
+                 * @description Has no effect at a cfgScale of 1.
+                 * @default 1
+                 */
+                apgScale?: number;
                 /** @default 1 */
                 cfgScale?: number;
                 /** @default 150 */
                 duration?: number;
+                /**
+                 * @default pingpong
+                 * @enum {string}
+                 */
+                sampler?: "pingpong" | "euler";
                 /** Format: int64 */
                 seed?: number;
                 /** @default 8 */
@@ -4312,8 +4411,20 @@ export interface components {
              */
             kind: "yue2/audio.generate";
             params: {
+                /** @description Omitted uses the value in components.generationConfig. */
+                abcRepetitionPenalty?: number;
+                /** @description Omitted uses the value in components.generationConfig. */
+                abcTemperature?: number;
+                /** @description Omitted uses the value in components.generationConfig. */
+                abcTopK?: number;
+                /** @description Omitted uses the value in components.generationConfig. */
+                abcTopP?: number;
                 /** @default 120 */
                 bpm?: number;
+                /** @default 1 */
+                cfgScale?: number;
+                /** @description Guidance of the lyrics apart from the style. Omitted uses cfgScale. */
+                lyricsCfgScale?: number;
                 /** @default 360 */
                 maxDuration?: number;
                 /**
@@ -4323,6 +4434,16 @@ export interface components {
                 mode?: "full" | "melody";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the value in components.generationConfig. */
+                semanticRepetitionPenalty?: number;
+                /** @description Omitted uses the value in components.generationConfig. */
+                semanticTemperature?: number;
+                /** @description Omitted uses the value in components.generationConfig. */
+                semanticTopK?: number;
+                /** @description Omitted uses the value in components.generationConfig. */
+                semanticTopP?: number;
+                /** @default 8 */
+                steps?: number;
             };
         };
         ZImageImageGenerateRequest: {
@@ -4440,10 +4561,26 @@ export interface components {
                 cleanSpeakerBackground?: boolean;
                 /** @default 1024 */
                 maxTokens?: number;
+                /**
+                 * @description Drops candidates less likely than this fraction of the most likely one.
+                 * @default 0.18
+                 */
+                minP?: number;
                 /** @default 1.2 */
                 repetitionPenalty?: number;
                 /** Format: int64 */
                 seed?: number;
+                /** @description Speaking rate, from the slowest to the fastest. Omitted leaves it to the model. */
+                speakingRateBucket?: number;
+                /** @default 1.15 */
+                temperature?: number;
+                /** @default 106 */
+                topK?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 0
+                 */
+                topP?: number;
             };
         };
         Zonos3AudioSpeechRequest: {
@@ -4500,8 +4637,26 @@ export interface components {
                 language?: "en_us" | "en_gb" | "fr_fr" | "de" | "es" | "it" | "pt_br" | "ja" | "cmn" | "ko";
                 /** @default 2000 */
                 maxTokens?: number;
+                /**
+                 * @description Drops candidates less likely than this fraction of the most likely one.
+                 * @default 0
+                 */
+                minP?: number;
+                /** @default 2.4 */
+                repetitionPenalty?: number;
                 /** Format: int64 */
                 seed?: number;
+                /** @description UTF-8 bytes of text per second. Omitted leaves it to the model. */
+                speakingRate?: number;
+                /** @default 0.75 */
+                temperature?: number;
+                /** @default 80 */
+                topK?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 0.69
+                 */
+                topP?: number;
             };
         };
     };

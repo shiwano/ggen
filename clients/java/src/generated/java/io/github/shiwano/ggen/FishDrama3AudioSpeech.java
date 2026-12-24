@@ -130,6 +130,9 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     private Integer maxFrames;
     private Long seed;
     private Boolean shortenLongPauses;
+    private Double temperature;
+    private Integer topK;
+    private Double topP;
 
     /** No values. */
     public Params() {}
@@ -164,6 +167,39 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     /** Sets {@code shortenLongPauses}. */
     public Params shortenLongPauses(boolean shortenLongPauses) {
       this.shortenLongPauses = shortenLongPauses;
+      return this;
+    }
+
+    /** The value of {@code temperature}, or null. */
+    public Double temperature() {
+      return temperature;
+    }
+
+    /** Sets {@code temperature}. */
+    public Params temperature(double temperature) {
+      this.temperature = temperature;
+      return this;
+    }
+
+    /** The value of {@code topK}, or null. */
+    public Integer topK() {
+      return topK;
+    }
+
+    /** Sets {@code topK}. */
+    public Params topK(int topK) {
+      this.topK = topK;
+      return this;
+    }
+
+    /** The value of {@code topP}, or null. */
+    public Double topP() {
+      return topP;
+    }
+
+    /** Sets {@code topP}. */
+    public Params topP(double topP) {
+      this.topP = topP;
       return this;
     }
   }

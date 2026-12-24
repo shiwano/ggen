@@ -53,8 +53,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name       | Type      | Required | Default | Constraints        | Description                                             |
-| ---------- | --------- | -------- | ------- | ------------------ | ------------------------------------------------------- |
-| `duration` | `number`  |          | `20`    | 0.1–360            | Generation budget in seconds; the song can end earlier. |
-| `seed`     | `integer` |          |         | 0–9007199254740991 |                                                         |
-| `steps`    | `integer` |          | `30`    | 1–1000             |                                                         |
+| Name         | Type      | Required | Default | Constraints        | Description                                                                       |
+| ------------ | --------- | -------- | ------- | ------------------ | --------------------------------------------------------------------------------- |
+| `arCfgScale` | `number`  |          | `1.5`   | 0.01–100           | Guidance of the autoregressive stage, before the flow stage that cfgScale guides. |
+| `cfgScale`   | `number`  |          | `1.7`   | 0.01–100           |                                                                                   |
+| `duration`   | `number`  |          | `20`    | 0.1–360            | Generation budget in seconds; the song can end earlier.                           |
+| `seed`       | `integer` |          |         | 0–9007199254740991 |                                                                                   |
+| `steps`      | `integer` |          | `30`    | 1–1000             |                                                                                   |
+| `topK`       | `integer` |          | `50`    | 1–65536            |                                                                                   |

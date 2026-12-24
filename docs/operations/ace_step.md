@@ -42,13 +42,21 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name            | Type      | Required | Default     | Constraints  | Description                           |
-| --------------- | --------- | -------- | ----------- | ------------ | ------------------------------------- |
-| `bpm`           | `integer` |          | `95`        | 1–600        |                                       |
-| `cfgScale`      | `number`  |          | `1`         |              |                                       |
-| `duration`      | `number`  |          | `30`        | ≥ 1          | Whole seconds; a fraction is dropped. |
-| `keyscale`      | `string`  |          | `"E minor"` |              |                                       |
-| `language`      | `string`  |          | `"en"`      |              |                                       |
-| `seed`          | `integer` |          |             | 0–4294967295 |                                       |
-| `steps`         | `integer` |          | `8`         | 1–1000       |                                       |
-| `timesignature` | `string`  |          | `"4"`       |              |                                       |
+| Name                  | Type      | Required | Default     | Constraints         | Description                                                                |
+| --------------------- | --------- | -------- | ----------- | ------------------- | -------------------------------------------------------------------------- |
+| `bpm`                 | `integer` |          | `95`        | 1–600               |                                                                            |
+| `cfgScale`            | `number`  |          | `1`         |                     | Turbo weights, such as the default, ignore it.                             |
+| `duration`            | `number`  |          | `30`        | ≥ 1                 | Whole seconds; a fraction is dropped.                                      |
+| `keyscale`            | `string`  |          | `"E minor"` |                     |                                                                            |
+| `language`            | `string`  |          | `"en"`      |                     |                                                                            |
+| `lmCfgScale`          | `number`  |          | `2`         | 0–100               |                                                                            |
+| `lmRepetitionPenalty` | `number`  |          | `1`         | 0.01–100            |                                                                            |
+| `lmTemperature`       | `number`  |          | `0.85`      | 0–100               |                                                                            |
+| `lmTopK`              | `integer` |          | `0`         | 0–65536             | 0 keeps every candidate.                                                   |
+| `lmTopP`              | `number`  |          | `0.9`       | 0.01–1              |                                                                            |
+| `sampler`             | `string`  |          | `"euler"`   | `"euler"`, `"heun"` |                                                                            |
+| `seed`                | `integer` |          |             | 0–4294967295        |                                                                            |
+| `shift`               | `number`  |          | `1`         | 0.01–100            |                                                                            |
+| `steps`               | `integer` |          | `8`         | 1–1000              |                                                                            |
+| `thinking`            | `boolean` |          | `true`      |                     | Plans the song's audio codes with the language model before the diffusion. |
+| `timesignature`       | `string`  |          | `"4"`       |                     |                                                                            |

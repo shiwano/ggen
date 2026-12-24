@@ -50,6 +50,12 @@
       "required": false,
       "min": 0,
       "max": 4294967295
+    },
+    "shift": {
+      "type": "number",
+      "default": 5,
+      "min": 0.01,
+      "max": 100
     }
   },
   "outputs": {

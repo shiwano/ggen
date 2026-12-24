@@ -106,8 +106,16 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     private Double duration;
     private String keyscale;
     private String language;
+    private Double lmCfgScale;
+    private Double lmRepetitionPenalty;
+    private Double lmTemperature;
+    private Integer lmTopK;
+    private Double lmTopP;
+    private String sampler;
     private Long seed;
+    private Double shift;
     private Integer steps;
+    private Boolean thinking;
     private String timesignature;
 
     /** No values. */
@@ -168,6 +176,72 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
       return this;
     }
 
+    /** The value of {@code lmCfgScale}, or null. */
+    public Double lmCfgScale() {
+      return lmCfgScale;
+    }
+
+    /** Sets {@code lmCfgScale}. */
+    public Params lmCfgScale(double lmCfgScale) {
+      this.lmCfgScale = lmCfgScale;
+      return this;
+    }
+
+    /** The value of {@code lmRepetitionPenalty}, or null. */
+    public Double lmRepetitionPenalty() {
+      return lmRepetitionPenalty;
+    }
+
+    /** Sets {@code lmRepetitionPenalty}. */
+    public Params lmRepetitionPenalty(double lmRepetitionPenalty) {
+      this.lmRepetitionPenalty = lmRepetitionPenalty;
+      return this;
+    }
+
+    /** The value of {@code lmTemperature}, or null. */
+    public Double lmTemperature() {
+      return lmTemperature;
+    }
+
+    /** Sets {@code lmTemperature}. */
+    public Params lmTemperature(double lmTemperature) {
+      this.lmTemperature = lmTemperature;
+      return this;
+    }
+
+    /** The value of {@code lmTopK}, or null. */
+    public Integer lmTopK() {
+      return lmTopK;
+    }
+
+    /** Sets {@code lmTopK}. */
+    public Params lmTopK(int lmTopK) {
+      this.lmTopK = lmTopK;
+      return this;
+    }
+
+    /** The value of {@code lmTopP}, or null. */
+    public Double lmTopP() {
+      return lmTopP;
+    }
+
+    /** Sets {@code lmTopP}. */
+    public Params lmTopP(double lmTopP) {
+      this.lmTopP = lmTopP;
+      return this;
+    }
+
+    /** The value of {@code sampler}, or null. */
+    public String sampler() {
+      return sampler;
+    }
+
+    /** Sets {@code sampler}. */
+    public Params sampler(String sampler) {
+      this.sampler = sampler;
+      return this;
+    }
+
     /** The value of {@code seed}, or null. */
     public Long seed() {
       return seed;
@@ -179,6 +253,17 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
       return this;
     }
 
+    /** The value of {@code shift}, or null. */
+    public Double shift() {
+      return shift;
+    }
+
+    /** Sets {@code shift}. */
+    public Params shift(double shift) {
+      this.shift = shift;
+      return this;
+    }
+
     /** The value of {@code steps}, or null. */
     public Integer steps() {
       return steps;
@@ -187,6 +272,17 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     /** Sets {@code steps}. */
     public Params steps(int steps) {
       this.steps = steps;
+      return this;
+    }
+
+    /** The value of {@code thinking}, or null. */
+    public Boolean thinking() {
+      return thinking;
+    }
+
+    /** Sets {@code thinking}. */
+    public Params thinking(boolean thinking) {
+      this.thinking = thinking;
       return this;
     }
 

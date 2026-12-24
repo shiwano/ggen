@@ -48,6 +48,39 @@
       "required": false,
       "min": 1,
       "max": 1000
+    },
+    "textCfgScale": {
+      "type": "number",
+      "default": 3,
+      "min": 0,
+      "max": 100
+    },
+    "speakerCfgScale": {
+      "type": "number",
+      "default": 5,
+      "min": 0,
+      "max": 100
+    },
+    "captionCfgScale": {
+      "description": "Guidance of inputs.instruct.",
+      "type": "number",
+      "default": 3,
+      "min": 0,
+      "max": 100
+    },
+    "duration": {
+      "description": "Seconds of speech per text chunk. Omitted predicts it from the text.",
+      "type": "number",
+      "required": false,
+      "min": 0.5,
+      "max": 30
+    },
+    "durationScale": {
+      "description": "Multiplies the predicted duration.",
+      "type": "number",
+      "default": 1,
+      "min": 0.01,
+      "max": 100
     }
   },
   "outputs": {

@@ -47,9 +47,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name        | Type      | Required | Default   | Constraints                                                                                 | Description |
-| ----------- | --------- | -------- | --------- | ------------------------------------------------------------------------------------------- | ----------- |
-| `cfgScale`  | `number`  |          | `1`       | ≥ 0                                                                                         |             |
-| `language`  | `string`  |          | `"en_us"` | `"en_us"`, `"en_gb"`, `"fr_fr"`, `"de"`, `"es"`, `"it"`, `"pt_br"`, `"ja"`, `"cmn"`, `"ko"` |             |
-| `maxTokens` | `integer` |          | `2000`    | 10–16384                                                                                    |             |
-| `seed`      | `integer` |          |           | 0–4294967295                                                                                |             |
+| Name                | Type      | Required | Default   | Constraints                                                                                 | Description                                                             |
+| ------------------- | --------- | -------- | --------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `cfgScale`          | `number`  |          | `1`       | ≥ 0                                                                                         |                                                                         |
+| `language`          | `string`  |          | `"en_us"` | `"en_us"`, `"en_gb"`, `"fr_fr"`, `"de"`, `"es"`, `"it"`, `"pt_br"`, `"ja"`, `"cmn"`, `"ko"` |                                                                         |
+| `maxTokens`         | `integer` |          | `2000`    | 10–16384                                                                                    |                                                                         |
+| `minP`              | `number`  |          | `0`       | 0–1                                                                                         | Drops candidates less likely than this fraction of the most likely one. |
+| `repetitionPenalty` | `number`  |          | `2.4`     | 1–100                                                                                       |                                                                         |
+| `seed`              | `integer` |          |           | 0–4294967295                                                                                |                                                                         |
+| `speakingRate`      | `number`  |          |           | 0–1000                                                                                      | UTF-8 bytes of text per second. Omitted leaves it to the model.         |
+| `temperature`       | `number`  |          | `0.75`    | 0–100                                                                                       |                                                                         |
+| `topK`              | `integer` |          | `80`      | 1–65536                                                                                     |                                                                         |
+| `topP`              | `number`  |          | `0.69`    | 0–1                                                                                         | 0 keeps every candidate.                                                |

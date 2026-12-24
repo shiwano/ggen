@@ -278,14 +278,22 @@ type AceStepAudioGenerateInputs struct {
 
 // AceStepAudioGenerateParams are the params of "ace_step/audio.generate"; nil takes the default.
 type AceStepAudioGenerateParams struct {
-	BPM           *int     `json:"bpm,omitempty"`
-	CFGScale      *float64 `json:"cfgScale,omitempty"`
-	Duration      *float64 `json:"duration,omitempty"`
-	Keyscale      *string  `json:"keyscale,omitempty"`
-	Language      *string  `json:"language,omitempty"`
-	Seed          *int64   `json:"seed,omitempty"`
-	Steps         *int     `json:"steps,omitempty"`
-	Timesignature *string  `json:"timesignature,omitempty"`
+	BPM                 *int     `json:"bpm,omitempty"`
+	CFGScale            *float64 `json:"cfgScale,omitempty"`
+	Duration            *float64 `json:"duration,omitempty"`
+	Keyscale            *string  `json:"keyscale,omitempty"`
+	Language            *string  `json:"language,omitempty"`
+	LmCFGScale          *float64 `json:"lmCfgScale,omitempty"`
+	LmRepetitionPenalty *float64 `json:"lmRepetitionPenalty,omitempty"`
+	LmTemperature       *float64 `json:"lmTemperature,omitempty"`
+	LmTopK              *int     `json:"lmTopK,omitempty"`
+	LmTopP              *float64 `json:"lmTopP,omitempty"`
+	Sampler             *string  `json:"sampler,omitempty"`
+	Seed                *int64   `json:"seed,omitempty"`
+	Shift               *float64 `json:"shift,omitempty"`
+	Steps               *int     `json:"steps,omitempty"`
+	Thinking            *bool    `json:"thinking,omitempty"`
+	Timesignature       *string  `json:"timesignature,omitempty"`
 }
 
 // AceStepAudioGenerateComponents are the components of "ace_step/audio.generate"; nil takes the default.
@@ -889,9 +897,12 @@ type FishDrama3AudioSpeechInputs struct {
 
 // FishDrama3AudioSpeechParams are the params of "fish_drama3/audio.speech"; nil takes the default.
 type FishDrama3AudioSpeechParams struct {
-	MaxFrames         *int   `json:"maxFrames,omitempty"`
-	Seed              *int64 `json:"seed,omitempty"`
-	ShortenLongPauses *bool  `json:"shortenLongPauses,omitempty"`
+	MaxFrames         *int     `json:"maxFrames,omitempty"`
+	Seed              *int64   `json:"seed,omitempty"`
+	ShortenLongPauses *bool    `json:"shortenLongPauses,omitempty"`
+	Temperature       *float64 `json:"temperature,omitempty"`
+	TopK              *int     `json:"topK,omitempty"`
+	TopP              *float64 `json:"topP,omitempty"`
 }
 
 // FishDrama3AudioSpeechComponents are the components of "fish_drama3/audio.speech"; nil takes the default.
@@ -1140,8 +1151,13 @@ type IrodoriTtsAudioSpeechInputs struct {
 
 // IrodoriTtsAudioSpeechParams are the params of "irodori_tts/audio.speech"; nil takes the default.
 type IrodoriTtsAudioSpeechParams struct {
-	Seed  *int64 `json:"seed,omitempty"`
-	Steps *int   `json:"steps,omitempty"`
+	CaptionCFGScale *float64 `json:"captionCfgScale,omitempty"`
+	Duration        *float64 `json:"duration,omitempty"`
+	DurationScale   *float64 `json:"durationScale,omitempty"`
+	Seed            *int64   `json:"seed,omitempty"`
+	SpeakerCFGScale *float64 `json:"speakerCfgScale,omitempty"`
+	Steps           *int     `json:"steps,omitempty"`
+	TextCFGScale    *float64 `json:"textCfgScale,omitempty"`
 }
 
 // IrodoriTtsAudioSpeechComponents are the components of "irodori_tts/audio.speech"; nil takes the default.
@@ -1579,9 +1595,12 @@ type MinimaxMusic3AudioGenerateInputs struct {
 
 // MinimaxMusic3AudioGenerateParams are the params of "minimax_music3/audio.generate"; nil takes the default.
 type MinimaxMusic3AudioGenerateParams struct {
-	Duration *float64 `json:"duration,omitempty"`
-	Seed     *int64   `json:"seed,omitempty"`
-	Steps    *int     `json:"steps,omitempty"`
+	ArCFGScale *float64 `json:"arCfgScale,omitempty"`
+	CFGScale   *float64 `json:"cfgScale,omitempty"`
+	Duration   *float64 `json:"duration,omitempty"`
+	Seed       *int64   `json:"seed,omitempty"`
+	Steps      *int     `json:"steps,omitempty"`
+	TopK       *int     `json:"topK,omitempty"`
 }
 
 // MinimaxMusic3AudioGenerateComponents are the components of "minimax_music3/audio.generate"; nil takes the default.
@@ -1795,6 +1814,7 @@ type MossSoundeffectAudioGenerateParams struct {
 	CFGScale *float64 `json:"cfgScale,omitempty"`
 	Duration *float64 `json:"duration,omitempty"`
 	Seed     *int64   `json:"seed,omitempty"`
+	Shift    *float64 `json:"shift,omitempty"`
 	Steps    *int     `json:"steps,omitempty"`
 }
 
@@ -2015,9 +2035,13 @@ type Qwen3TtsAudioSpeechInputs struct {
 
 // Qwen3TtsAudioSpeechParams are the params of "qwen3_tts/audio.speech"; nil takes the default.
 type Qwen3TtsAudioSpeechParams struct {
-	Language  *string `json:"language,omitempty"`
-	MaxTokens *int    `json:"maxTokens,omitempty"`
-	Seed      *int64  `json:"seed,omitempty"`
+	Language          *string  `json:"language,omitempty"`
+	MaxTokens         *int     `json:"maxTokens,omitempty"`
+	RepetitionPenalty *float64 `json:"repetitionPenalty,omitempty"`
+	Seed              *int64   `json:"seed,omitempty"`
+	Temperature       *float64 `json:"temperature,omitempty"`
+	TopK              *int     `json:"topK,omitempty"`
+	TopP              *float64 `json:"topP,omitempty"`
 }
 
 // Qwen3TtsAudioSpeechComponents are the components of "qwen3_tts/audio.speech"; nil takes the default.
@@ -2062,9 +2086,13 @@ type Qwen3TtsVoicedesignAudioSpeechInputs struct {
 
 // Qwen3TtsVoicedesignAudioSpeechParams are the params of "qwen3_tts:voicedesign/audio.speech"; nil takes the default.
 type Qwen3TtsVoicedesignAudioSpeechParams struct {
-	Language  *string `json:"language,omitempty"`
-	MaxTokens *int    `json:"maxTokens,omitempty"`
-	Seed      *int64  `json:"seed,omitempty"`
+	Language          *string  `json:"language,omitempty"`
+	MaxTokens         *int     `json:"maxTokens,omitempty"`
+	RepetitionPenalty *float64 `json:"repetitionPenalty,omitempty"`
+	Seed              *int64   `json:"seed,omitempty"`
+	Temperature       *float64 `json:"temperature,omitempty"`
+	TopK              *int     `json:"topK,omitempty"`
+	TopP              *float64 `json:"topP,omitempty"`
 }
 
 // Qwen3TtsVoicedesignAudioSpeechComponents are the components of "qwen3_tts:voicedesign/audio.speech"; nil takes the default.
@@ -3009,8 +3037,10 @@ type StableAudioAudioGenerateInputs struct {
 
 // StableAudioAudioGenerateParams are the params of "stable_audio/audio.generate"; nil takes the default.
 type StableAudioAudioGenerateParams struct {
+	ApgScale *float64 `json:"apgScale,omitempty"`
 	CFGScale *float64 `json:"cfgScale,omitempty"`
 	Duration *float64 `json:"duration,omitempty"`
+	Sampler  *string  `json:"sampler,omitempty"`
 	Seed     *int64   `json:"seed,omitempty"`
 	Steps    *int     `json:"steps,omitempty"`
 }
@@ -3292,10 +3322,21 @@ type Yue2AudioGenerateInputs struct {
 
 // Yue2AudioGenerateParams are the params of "yue2/audio.generate"; nil takes the default.
 type Yue2AudioGenerateParams struct {
-	BPM         *int     `json:"bpm,omitempty"`
-	MaxDuration *float64 `json:"maxDuration,omitempty"`
-	Mode        *string  `json:"mode,omitempty"`
-	Seed        *int64   `json:"seed,omitempty"`
+	AbcRepetitionPenalty      *float64 `json:"abcRepetitionPenalty,omitempty"`
+	AbcTemperature            *float64 `json:"abcTemperature,omitempty"`
+	AbcTopK                   *int     `json:"abcTopK,omitempty"`
+	AbcTopP                   *float64 `json:"abcTopP,omitempty"`
+	BPM                       *int     `json:"bpm,omitempty"`
+	CFGScale                  *float64 `json:"cfgScale,omitempty"`
+	LyricsCFGScale            *float64 `json:"lyricsCfgScale,omitempty"`
+	MaxDuration               *float64 `json:"maxDuration,omitempty"`
+	Mode                      *string  `json:"mode,omitempty"`
+	Seed                      *int64   `json:"seed,omitempty"`
+	SemanticRepetitionPenalty *float64 `json:"semanticRepetitionPenalty,omitempty"`
+	SemanticTemperature       *float64 `json:"semanticTemperature,omitempty"`
+	SemanticTopK              *int     `json:"semanticTopK,omitempty"`
+	SemanticTopP              *float64 `json:"semanticTopP,omitempty"`
+	Steps                     *int     `json:"steps,omitempty"`
 }
 
 // Yue2AudioGenerateComponents are the components of "yue2/audio.generate"; nil takes the default.
@@ -3398,8 +3439,13 @@ type Zonos2AudioSpeechParams struct {
 	AccurateMode           *bool    `json:"accurateMode,omitempty"`
 	CleanSpeakerBackground *bool    `json:"cleanSpeakerBackground,omitempty"`
 	MaxTokens              *int     `json:"maxTokens,omitempty"`
+	MinP                   *float64 `json:"minP,omitempty"`
 	RepetitionPenalty      *float64 `json:"repetitionPenalty,omitempty"`
 	Seed                   *int64   `json:"seed,omitempty"`
+	SpeakingRateBucket     *int     `json:"speakingRateBucket,omitempty"`
+	Temperature            *float64 `json:"temperature,omitempty"`
+	TopK                   *int     `json:"topK,omitempty"`
+	TopP                   *float64 `json:"topP,omitempty"`
 }
 
 // Zonos2AudioSpeechComponents are the components of "zonos2/audio.speech"; nil takes the default.
@@ -3445,10 +3491,16 @@ type Zonos3AudioSpeechInputs struct {
 
 // Zonos3AudioSpeechParams are the params of "zonos3/audio.speech"; nil takes the default.
 type Zonos3AudioSpeechParams struct {
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	Language  *string  `json:"language,omitempty"`
-	MaxTokens *int     `json:"maxTokens,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
+	CFGScale          *float64 `json:"cfgScale,omitempty"`
+	Language          *string  `json:"language,omitempty"`
+	MaxTokens         *int     `json:"maxTokens,omitempty"`
+	MinP              *float64 `json:"minP,omitempty"`
+	RepetitionPenalty *float64 `json:"repetitionPenalty,omitempty"`
+	Seed              *int64   `json:"seed,omitempty"`
+	SpeakingRate      *float64 `json:"speakingRate,omitempty"`
+	Temperature       *float64 `json:"temperature,omitempty"`
+	TopK              *int     `json:"topK,omitempty"`
+	TopP              *float64 `json:"topP,omitempty"`
 }
 
 // Zonos3AudioSpeechComponents are the components of "zonos3/audio.speech"; nil takes the default.

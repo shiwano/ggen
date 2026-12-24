@@ -128,11 +128,49 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
 
   /** The params of {@code irodori_tts/audio.speech}; null takes the default. */
   public static final class Params {
+    private Double captionCfgScale;
+    private Double duration;
+    private Double durationScale;
     private Long seed;
+    private Double speakerCfgScale;
     private Integer steps;
+    private Double textCfgScale;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code captionCfgScale}, or null. */
+    public Double captionCfgScale() {
+      return captionCfgScale;
+    }
+
+    /** Sets {@code captionCfgScale}. */
+    public Params captionCfgScale(double captionCfgScale) {
+      this.captionCfgScale = captionCfgScale;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Double duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Params duration(double duration) {
+      this.duration = duration;
+      return this;
+    }
+
+    /** The value of {@code durationScale}, or null. */
+    public Double durationScale() {
+      return durationScale;
+    }
+
+    /** Sets {@code durationScale}. */
+    public Params durationScale(double durationScale) {
+      this.durationScale = durationScale;
+      return this;
+    }
 
     /** The value of {@code seed}, or null. */
     public Long seed() {
@@ -145,6 +183,17 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
       return this;
     }
 
+    /** The value of {@code speakerCfgScale}, or null. */
+    public Double speakerCfgScale() {
+      return speakerCfgScale;
+    }
+
+    /** Sets {@code speakerCfgScale}. */
+    public Params speakerCfgScale(double speakerCfgScale) {
+      this.speakerCfgScale = speakerCfgScale;
+      return this;
+    }
+
     /** The value of {@code steps}, or null. */
     public Integer steps() {
       return steps;
@@ -153,6 +202,17 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     /** Sets {@code steps}. */
     public Params steps(int steps) {
       this.steps = steps;
+      return this;
+    }
+
+    /** The value of {@code textCfgScale}, or null. */
+    public Double textCfgScale() {
+      return textCfgScale;
+    }
+
+    /** Sets {@code textCfgScale}. */
+    public Params textCfgScale(double textCfgScale) {
+      this.textCfgScale = textCfgScale;
       return this;
     }
   }

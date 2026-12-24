@@ -697,6 +697,11 @@ impl Session for AudioSession {
         } else {
             "num_inference_steps"
         };
+        let shift = if body["family"] == "moss_soundeffect" {
+            "sigma_shift"
+        } else {
+            "shift"
+        };
         check(unsafe { audiocpp_request_set_text(req.0, text.as_ptr(), ptr::null()) })?;
         if zonos3 {
             req.option("text_normalization", "false")?;
@@ -724,6 +729,38 @@ impl Session for AudioSession {
             ("max_tokens", &params["maxTokens"]),
             ("repetition_penalty", &params["repetitionPenalty"]),
             ("accurate_mode", &params["accurateMode"]),
+            (shift, &params["shift"]),
+            ("temperature", &params["temperature"]),
+            ("top_k", &params["topK"]),
+            ("top_p", &params["topP"]),
+            ("min_p", &params["minP"]),
+            ("speaking_rate_bucket", &params["speakingRateBucket"]),
+            ("speaking_rate_bps", &params["speakingRate"]),
+            ("text_guidance_scale", &params["textCfgScale"]),
+            ("speaker_guidance_scale", &params["speakerCfgScale"]),
+            ("caption_guidance_scale", &params["captionCfgScale"]),
+            ("duration_scale", &params["durationScale"]),
+            ("ar_guidance_scale", &params["arCfgScale"]),
+            ("lyrics_guidance_scale", &params["lyricsCfgScale"]),
+            ("apg_scale", &params["apgScale"]),
+            ("sampler_mode", &params["sampler"]),
+            ("enable_thinking", &params["thinking"]),
+            ("lm_temperature", &params["lmTemperature"]),
+            ("lm_guidance_scale", &params["lmCfgScale"]),
+            ("lm_top_k", &params["lmTopK"]),
+            ("lm_top_p", &params["lmTopP"]),
+            ("lm_repetition_penalty", &params["lmRepetitionPenalty"]),
+            ("abc_temperature", &params["abcTemperature"]),
+            ("abc_top_k", &params["abcTopK"]),
+            ("abc_top_p", &params["abcTopP"]),
+            ("abc_repetition_penalty", &params["abcRepetitionPenalty"]),
+            ("semantic_temperature", &params["semanticTemperature"]),
+            ("semantic_top_k", &params["semanticTopK"]),
+            ("semantic_top_p", &params["semanticTopP"]),
+            (
+                "semantic_repetition_penalty",
+                &params["semanticRepetitionPenalty"],
+            ),
             (
                 "clean_speaker_background",
                 &params["cleanSpeakerBackground"],

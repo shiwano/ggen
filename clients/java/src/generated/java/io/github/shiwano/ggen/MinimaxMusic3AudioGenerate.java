@@ -102,12 +102,37 @@ public final class MinimaxMusic3AudioGenerate
 
   /** The params of {@code minimax_music3/audio.generate}; null takes the default. */
   public static final class Params {
+    private Double arCfgScale;
+    private Double cfgScale;
     private Double duration;
     private Long seed;
     private Integer steps;
+    private Integer topK;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code arCfgScale}, or null. */
+    public Double arCfgScale() {
+      return arCfgScale;
+    }
+
+    /** Sets {@code arCfgScale}. */
+    public Params arCfgScale(double arCfgScale) {
+      this.arCfgScale = arCfgScale;
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Params cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
 
     /** The value of {@code duration}, or null. */
     public Double duration() {
@@ -139,6 +164,17 @@ public final class MinimaxMusic3AudioGenerate
     /** Sets {@code steps}. */
     public Params steps(int steps) {
       this.steps = steps;
+      return this;
+    }
+
+    /** The value of {@code topK}, or null. */
+    public Integer topK() {
+      return topK;
+    }
+
+    /** Sets {@code topK}. */
+    public Params topK(int topK) {
+      this.topK = topK;
       return this;
     }
   }

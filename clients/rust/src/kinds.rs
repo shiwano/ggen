@@ -391,10 +391,29 @@ pub struct AceStepAudioGenerateParams {
     pub keyscale: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    #[serde(rename = "lmCfgScale", skip_serializing_if = "Option::is_none")]
+    pub lm_cfg_scale: Option<f64>,
+    #[serde(
+        rename = "lmRepetitionPenalty",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub lm_repetition_penalty: Option<f64>,
+    #[serde(rename = "lmTemperature", skip_serializing_if = "Option::is_none")]
+    pub lm_temperature: Option<f64>,
+    #[serde(rename = "lmTopK", skip_serializing_if = "Option::is_none")]
+    pub lm_top_k: Option<u32>,
+    #[serde(rename = "lmTopP", skip_serializing_if = "Option::is_none")]
+    pub lm_top_p: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thinking: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timesignature: Option<String>,
 }
@@ -1222,6 +1241,12 @@ pub struct FishDrama3AudioSpeechParams {
     pub seed: Option<u64>,
     #[serde(rename = "shortenLongPauses", skip_serializing_if = "Option::is_none")]
     pub shorten_long_pauses: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<u32>,
+    #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
 }
 
 /// The components of `fish_drama3/audio.speech`; `None` takes the default.
@@ -1564,10 +1589,20 @@ pub struct IrodoriTtsAudioSpeechInputs {
 /// The params of `irodori_tts/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrodoriTtsAudioSpeechParams {
+    #[serde(rename = "captionCfgScale", skip_serializing_if = "Option::is_none")]
+    pub caption_cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
+    #[serde(rename = "durationScale", skip_serializing_if = "Option::is_none")]
+    pub duration_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(rename = "speakerCfgScale", skip_serializing_if = "Option::is_none")]
+    pub speaker_cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    #[serde(rename = "textCfgScale", skip_serializing_if = "Option::is_none")]
+    pub text_cfg_scale: Option<f64>,
 }
 
 /// The components of `irodori_tts/audio.speech`; `None` takes the default.
@@ -2174,12 +2209,18 @@ pub struct MinimaxMusic3AudioGenerateInputs {
 /// The params of `minimax_music3/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxMusic3AudioGenerateParams {
+    #[serde(rename = "arCfgScale", skip_serializing_if = "Option::is_none")]
+    pub ar_cfg_scale: Option<f64>,
+    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<u32>,
 }
 
 /// The components of `minimax_music3/audio.generate`; `None` takes the default.
@@ -2484,6 +2525,8 @@ pub struct MossSoundeffectAudioGenerateParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
 
@@ -2775,8 +2818,16 @@ pub struct Qwen3TtsAudioSpeechParams {
     pub language: Option<String>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
+    #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
+    pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<u32>,
+    #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
 }
 
 /// The components of `qwen3_tts/audio.speech`; `None` takes the default.
@@ -2839,8 +2890,16 @@ pub struct Qwen3TtsVoicedesignAudioSpeechParams {
     pub language: Option<String>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
+    #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
+    pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<u32>,
+    #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
 }
 
 /// The components of `qwen3_tts:voicedesign/audio.speech`; `None` takes the default.
@@ -4089,10 +4148,14 @@ pub struct StableAudioAudioGenerateInputs {
 /// The params of `stable_audio/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StableAudioAudioGenerateParams {
+    #[serde(rename = "apgScale", skip_serializing_if = "Option::is_none")]
+    pub apg_scale: Option<f64>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4467,14 +4530,45 @@ pub struct Yue2AudioGenerateInputs {
 /// The params of `yue2/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Yue2AudioGenerateParams {
+    #[serde(
+        rename = "abcRepetitionPenalty",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub abc_repetition_penalty: Option<f64>,
+    #[serde(rename = "abcTemperature", skip_serializing_if = "Option::is_none")]
+    pub abc_temperature: Option<f64>,
+    #[serde(rename = "abcTopK", skip_serializing_if = "Option::is_none")]
+    pub abc_top_k: Option<u32>,
+    #[serde(rename = "abcTopP", skip_serializing_if = "Option::is_none")]
+    pub abc_top_p: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bpm: Option<u32>,
+    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
+    #[serde(rename = "lyricsCfgScale", skip_serializing_if = "Option::is_none")]
+    pub lyrics_cfg_scale: Option<f64>,
     #[serde(rename = "maxDuration", skip_serializing_if = "Option::is_none")]
     pub max_duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(
+        rename = "semanticRepetitionPenalty",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub semantic_repetition_penalty: Option<f64>,
+    #[serde(
+        rename = "semanticTemperature",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub semantic_temperature: Option<f64>,
+    #[serde(rename = "semanticTopK", skip_serializing_if = "Option::is_none")]
+    pub semantic_top_k: Option<u32>,
+    #[serde(rename = "semanticTopP", skip_serializing_if = "Option::is_none")]
+    pub semantic_top_p: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steps: Option<u32>,
 }
 
 /// The components of `yue2/audio.generate`; `None` takes the default.
@@ -4622,10 +4716,20 @@ pub struct Zonos2AudioSpeechParams {
     pub clean_speaker_background: Option<bool>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
+    #[serde(rename = "minP", skip_serializing_if = "Option::is_none")]
+    pub min_p: Option<f64>,
     #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
     pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(rename = "speakingRateBucket", skip_serializing_if = "Option::is_none")]
+    pub speaking_rate_bucket: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<u32>,
+    #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
 }
 
 /// The components of `zonos2/audio.speech`; `None` takes the default.
@@ -4693,8 +4797,20 @@ pub struct Zonos3AudioSpeechParams {
     pub language: Option<String>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
+    #[serde(rename = "minP", skip_serializing_if = "Option::is_none")]
+    pub min_p: Option<f64>,
+    #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
+    pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(rename = "speakingRate", skip_serializing_if = "Option::is_none")]
+    pub speaking_rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<u32>,
+    #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
 }
 
 /// The components of `zonos3/audio.speech`; `None` takes the default.

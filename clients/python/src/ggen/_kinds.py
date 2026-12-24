@@ -249,8 +249,16 @@ class AceStepAudioGenerateParams(TypedDict, total=False):
     duration: float
     keyscale: str
     language: str
+    lmCfgScale: float
+    lmRepetitionPenalty: float
+    lmTemperature: float
+    lmTopK: int
+    lmTopP: float
+    sampler: Literal["euler", "heun"]
     seed: int
+    shift: float
     steps: int
+    thinking: bool
     timesignature: str
 
 
@@ -742,6 +750,9 @@ class FishDrama3AudioSpeechParams(TypedDict, total=False):
     maxFrames: int
     seed: int
     shortenLongPauses: bool
+    temperature: float
+    topK: int
+    topP: float
 
 
 class FishDrama3AudioSpeechComponents(TypedDict, total=False):
@@ -946,8 +957,13 @@ class IrodoriTtsAudioSpeechInputs(TypedDict):
 class IrodoriTtsAudioSpeechParams(TypedDict, total=False):
     """The params of "irodori_tts/audio.speech"; an absent key takes the default."""
 
+    captionCfgScale: float
+    duration: float
+    durationScale: float
     seed: int
+    speakerCfgScale: float
     steps: int
+    textCfgScale: float
 
 
 class IrodoriTtsAudioSpeechComponents(TypedDict, total=False):
@@ -1347,9 +1363,12 @@ class MinimaxMusic3AudioGenerateInputs(TypedDict):
 class MinimaxMusic3AudioGenerateParams(TypedDict, total=False):
     """The params of "minimax_music3/audio.generate"; an absent key takes the default."""
 
+    arCfgScale: float
+    cfgScale: float
     duration: float
     seed: int
     steps: int
+    topK: int
 
 
 class MinimaxMusic3AudioGenerateComponents(TypedDict, total=False):
@@ -1539,6 +1558,7 @@ class MossSoundeffectAudioGenerateParams(TypedDict, total=False):
     cfgScale: float
     duration: float
     seed: int
+    shift: float
     steps: int
 
 
@@ -1707,7 +1727,11 @@ class Qwen3TtsAudioSpeechParams(TypedDict, total=False):
 
     language: Literal["auto", "zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"]
     maxTokens: int
+    repetitionPenalty: float
     seed: int
+    temperature: float
+    topK: int
+    topP: float
 
 
 class Qwen3TtsAudioSpeechComponents(TypedDict, total=False):
@@ -1744,7 +1768,11 @@ class Qwen3TtsVoicedesignAudioSpeechParams(TypedDict, total=False):
 
     language: Literal["auto", "zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"]
     maxTokens: int
+    repetitionPenalty: float
     seed: int
+    temperature: float
+    topK: int
+    topP: float
 
 
 class Qwen3TtsVoicedesignAudioSpeechComponents(TypedDict, total=False):
@@ -2557,8 +2585,10 @@ class StableAudioAudioGenerateInputs(TypedDict):
 class StableAudioAudioGenerateParams(TypedDict, total=False):
     """The params of "stable_audio/audio.generate"; an absent key takes the default."""
 
+    apgScale: float
     cfgScale: float
     duration: float
+    sampler: Literal["pingpong", "euler"]
     seed: int
     steps: int
 
@@ -2794,10 +2824,21 @@ class Yue2AudioGenerateInputs(TypedDict):
 class Yue2AudioGenerateParams(TypedDict, total=False):
     """The params of "yue2/audio.generate"; an absent key takes the default."""
 
+    abcRepetitionPenalty: float
+    abcTemperature: float
+    abcTopK: int
+    abcTopP: float
     bpm: int
+    cfgScale: float
+    lyricsCfgScale: float
     maxDuration: float
     mode: Literal["full", "melody"]
     seed: int
+    semanticRepetitionPenalty: float
+    semanticTemperature: float
+    semanticTopK: int
+    semanticTopP: float
+    steps: int
 
 
 class Yue2AudioGenerateComponents(TypedDict, total=False):
@@ -2880,8 +2921,13 @@ class Zonos2AudioSpeechParams(TypedDict, total=False):
     accurateMode: bool
     cleanSpeakerBackground: bool
     maxTokens: int
+    minP: float
     repetitionPenalty: float
     seed: int
+    speakingRateBucket: int
+    temperature: float
+    topK: int
+    topP: float
 
 
 class Zonos2AudioSpeechComponents(TypedDict, total=False):
@@ -2920,7 +2966,13 @@ class Zonos3AudioSpeechParams(TypedDict, total=False):
     cfgScale: float
     language: Literal["en_us", "en_gb", "fr_fr", "de", "es", "it", "pt_br", "ja", "cmn", "ko"]
     maxTokens: int
+    minP: float
+    repetitionPenalty: float
     seed: int
+    speakingRate: float
+    temperature: float
+    topK: int
+    topP: float
 
 
 class Zonos3AudioSpeechComponents(TypedDict, total=False):

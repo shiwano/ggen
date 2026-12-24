@@ -46,4 +46,5 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `cfgScale` | `number`  |          | `4`     |              |             |
 | `duration` | `number`  |          | `10`    | 0.1–30       |             |
 | `seed`     | `integer` |          |         | 0–4294967295 |             |
+| `shift`    | `number`  |          | `5`     | 0.01–100     |             |
 | `steps`    | `integer` |          | `100`   | 1–1000       |             |

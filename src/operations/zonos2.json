@@ -73,11 +73,44 @@
     "repetitionPenalty": {
       "type": "number",
       "default": 1.2,
-      "min": 0.01
+      "min": 1
     },
     "cleanSpeakerBackground": {
       "type": "boolean",
       "default": false
+    },
+    "temperature": {
+      "type": "number",
+      "default": 1.15,
+      "min": 0,
+      "max": 100
+    },
+    "topK": {
+      "type": "integer",
+      "default": 106,
+      "min": 1,
+      "max": 65536
+    },
+    "topP": {
+      "description": "0 keeps every candidate.",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    "minP": {
+      "description": "Drops candidates less likely than this fraction of the most likely one.",
+      "type": "number",
+      "default": 0.18,
+      "min": 0,
+      "max": 1
+    },
+    "speakingRateBucket": {
+      "description": "Speaking rate, from the slowest to the fastest. Omitted leaves it to the model.",
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 7
     }
   },
   "outputs": {

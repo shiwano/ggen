@@ -1,0 +1,14 @@
+{
+  "kind": "stable_audio/audio.generate",
+  "inputs": {
+    "prompt": "A soft bell rings once, followed by silence."
+  },
+  "params": {
+    "duration": 2,
+    "steps": 2,
+    "seed": 123,
+    "cfgScale": 3,
+    "sampler": "euler",
+    "apgScale": 0.5
+  }
+}

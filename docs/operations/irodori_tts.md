@@ -42,7 +42,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name    | Type      | Required | Default | Constraints  | Description                          |
-| ------- | --------- | -------- | ------- | ------------ | ------------------------------------ |
-| `seed`  | `integer` |          |         | 0–4294967295 |                                      |
-| `steps` | `integer` |          |         | 1–1000       | Omitted uses the checkpoint default. |
+| Name              | Type      | Required | Default | Constraints  | Description                                                          |
+| ----------------- | --------- | -------- | ------- | ------------ | -------------------------------------------------------------------- |
+| `captionCfgScale` | `number`  |          | `3`     | 0–100        | Guidance of inputs.instruct.                                         |
+| `duration`        | `number`  |          |         | 0.5–30       | Seconds of speech per text chunk. Omitted predicts it from the text. |
+| `durationScale`   | `number`  |          | `1`     | 0.01–100     | Multiplies the predicted duration.                                   |
+| `seed`            | `integer` |          |         | 0–4294967295 |                                                                      |
+| `speakerCfgScale` | `number`  |          | `5`     | 0–100        |                                                                      |
+| `steps`           | `integer` |          |         | 1–1000       | Omitted uses the checkpoint default.                                 |
+| `textCfgScale`    | `number`  |          | `3`     | 0–100        |                                                                      |

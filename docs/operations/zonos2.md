@@ -47,10 +47,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name                     | Type      | Required | Default | Constraints        | Description |
-| ------------------------ | --------- | -------- | ------- | ------------------ | ----------- |
-| `accurateMode`           | `boolean` |          | `true`  |                    |             |
-| `cleanSpeakerBackground` | `boolean` |          | `false` |                    |             |
-| `maxTokens`              | `integer` |          | `1024`  | 1–16384            |             |
-| `repetitionPenalty`      | `number`  |          | `1.2`   | ≥ 0.01             |             |
-| `seed`                   | `integer` |          |         | 0–9007199254740991 |             |
+| Name                     | Type      | Required | Default | Constraints        | Description                                                                     |
+| ------------------------ | --------- | -------- | ------- | ------------------ | ------------------------------------------------------------------------------- |
+| `accurateMode`           | `boolean` |          | `true`  |                    |                                                                                 |
+| `cleanSpeakerBackground` | `boolean` |          | `false` |                    |                                                                                 |
+| `maxTokens`              | `integer` |          | `1024`  | 1–16384            |                                                                                 |
+| `minP`                   | `number`  |          | `0.18`  | 0–1                | Drops candidates less likely than this fraction of the most likely one.         |
+| `repetitionPenalty`      | `number`  |          | `1.2`   | ≥ 1                |                                                                                 |
+| `seed`                   | `integer` |          |         | 0–9007199254740991 |                                                                                 |
+| `speakingRateBucket`     | `integer` |          |         | 0–7                | Speaking rate, from the slowest to the fastest. Omitted leaves it to the model. |
+| `temperature`            | `number`  |          | `1.15`  | 0–100              |                                                                                 |
+| `topK`                   | `integer` |          | `106`   | 1–65536            |                                                                                 |
+| `topP`                   | `number`  |          | `0`     | 0–1                | 0 keeps every candidate.                                                        |

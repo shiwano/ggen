@@ -104,7 +104,11 @@ public final class Qwen3TtsVoicedesignAudioSpeech
   public static final class Params {
     private String language;
     private Integer maxTokens;
+    private Double repetitionPenalty;
     private Long seed;
+    private Double temperature;
+    private Integer topK;
+    private Double topP;
 
     /** No values. */
     public Params() {}
@@ -131,6 +135,17 @@ public final class Qwen3TtsVoicedesignAudioSpeech
       return this;
     }
 
+    /** The value of {@code repetitionPenalty}, or null. */
+    public Double repetitionPenalty() {
+      return repetitionPenalty;
+    }
+
+    /** Sets {@code repetitionPenalty}. */
+    public Params repetitionPenalty(double repetitionPenalty) {
+      this.repetitionPenalty = repetitionPenalty;
+      return this;
+    }
+
     /** The value of {@code seed}, or null. */
     public Long seed() {
       return seed;
@@ -139,6 +154,39 @@ public final class Qwen3TtsVoicedesignAudioSpeech
     /** Sets {@code seed}. */
     public Params seed(long seed) {
       this.seed = seed;
+      return this;
+    }
+
+    /** The value of {@code temperature}, or null. */
+    public Double temperature() {
+      return temperature;
+    }
+
+    /** Sets {@code temperature}. */
+    public Params temperature(double temperature) {
+      this.temperature = temperature;
+      return this;
+    }
+
+    /** The value of {@code topK}, or null. */
+    public Integer topK() {
+      return topK;
+    }
+
+    /** Sets {@code topK}. */
+    public Params topK(int topK) {
+      this.topK = topK;
+      return this;
+    }
+
+    /** The value of {@code topP}, or null. */
+    public Double topP() {
+      return topP;
+    }
+
+    /** Sets {@code topP}. */
+    public Params topP(double topP) {
+      this.topP = topP;
       return this;
     }
   }

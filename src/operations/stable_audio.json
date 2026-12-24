@@ -51,6 +51,21 @@
       "required": false,
       "min": 0,
       "max": 9007199254740991
+    },
+    "sampler": {
+      "type": "string",
+      "default": "pingpong",
+      "enum": [
+        "pingpong",
+        "euler"
+      ]
+    },
+    "apgScale": {
+      "description": "Has no effect at a cfgScale of 1.",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 100
     }
   },
   "outputs": {

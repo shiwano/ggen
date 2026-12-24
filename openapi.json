@@ -177,6 +177,7 @@
               },
               "cfgScale": {
                 "default": 1,
+                "description": "Turbo weights, such as the default, ignore it.",
                 "type": "number"
               },
               "duration": {
@@ -193,17 +194,67 @@
                 "default": "en",
                 "type": "string"
               },
+              "lmCfgScale": {
+                "default": 2,
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
+              "lmRepetitionPenalty": {
+                "default": 1,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "lmTemperature": {
+                "default": 0.85,
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
+              "lmTopK": {
+                "default": 0,
+                "description": "0 keeps every candidate.",
+                "maximum": 65536,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "lmTopP": {
+                "default": 0.9,
+                "maximum": 1,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "sampler": {
+                "default": "euler",
+                "enum": [
+                  "euler",
+                  "heun"
+                ],
+                "type": "string"
+              },
               "seed": {
                 "format": "int64",
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
               },
+              "shift": {
+                "default": 1,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
               "steps": {
                 "default": 8,
                 "maximum": 1000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "thinking": {
+                "default": true,
+                "description": "Plans the song's audio codes with the language model before the diffusion.",
+                "type": "boolean"
               },
               "timesignature": {
                 "default": "4",
@@ -2067,6 +2118,24 @@
               "shortenLongPauses": {
                 "default": true,
                 "type": "boolean"
+              },
+              "temperature": {
+                "default": 1,
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
+              "topK": {
+                "default": 4097,
+                "maximum": 65536,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "topP": {
+                "default": 0.9,
+                "maximum": 1,
+                "minimum": 0.01,
+                "type": "number"
               }
             },
             "required": [],
@@ -2957,17 +3026,49 @@
           "params": {
             "additionalProperties": false,
             "properties": {
+              "captionCfgScale": {
+                "default": 3,
+                "description": "Guidance of inputs.instruct.",
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
+              "duration": {
+                "description": "Seconds of speech per text chunk. Omitted predicts it from the text.",
+                "maximum": 30,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              "durationScale": {
+                "default": 1,
+                "description": "Multiplies the predicted duration.",
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
               "seed": {
                 "format": "int64",
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
               },
+              "speakerCfgScale": {
+                "default": 5,
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
               "steps": {
                 "description": "Omitted uses the checkpoint default.",
                 "maximum": 1000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "textCfgScale": {
+                "default": 3,
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [],
@@ -5067,6 +5168,19 @@
           "params": {
             "additionalProperties": false,
             "properties": {
+              "arCfgScale": {
+                "default": 1.5,
+                "description": "Guidance of the autoregressive stage, before the flow stage that cfgScale guides.",
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "cfgScale": {
+                "default": 1.7,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
               "duration": {
                 "default": 20,
                 "description": "Generation budget in seconds; the song can end earlier.",
@@ -5083,6 +5197,12 @@
               "steps": {
                 "default": 30,
                 "maximum": 1000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "topK": {
+                "default": 50,
+                "maximum": 65536,
                 "minimum": 1,
                 "type": "integer"
               }
@@ -5529,6 +5649,12 @@
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "shift": {
+                "default": 5,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
               },
               "steps": {
                 "default": 100,
@@ -6143,11 +6269,37 @@
                 "minimum": 1,
                 "type": "integer"
               },
+              "repetitionPenalty": {
+                "default": 1.05,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
               "seed": {
                 "format": "int64",
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "temperature": {
+                "default": 0.9,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "topK": {
+                "default": 50,
+                "description": "0 keeps every candidate.",
+                "maximum": 65536,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "topP": {
+                "default": 1,
+                "description": "0 keeps every candidate.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [],
@@ -6254,11 +6406,37 @@
                 "minimum": 1,
                 "type": "integer"
               },
+              "repetitionPenalty": {
+                "default": 1.05,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
               "seed": {
                 "format": "int64",
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "temperature": {
+                "default": 0.9,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "topK": {
+                "default": 50,
+                "description": "0 keeps every candidate.",
+                "maximum": 65536,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "topP": {
+                "default": 1,
+                "description": "0 keeps every candidate.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [],
@@ -9809,6 +9987,13 @@
           "params": {
             "additionalProperties": false,
             "properties": {
+              "apgScale": {
+                "default": 1,
+                "description": "Has no effect at a cfgScale of 1.",
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
               "cfgScale": {
                 "default": 1,
                 "type": "number"
@@ -9817,6 +10002,14 @@
                 "default": 150,
                 "minimum": 0.01,
                 "type": "number"
+              },
+              "sampler": {
+                "default": "pingpong",
+                "enum": [
+                  "pingpong",
+                  "euler"
+                ],
+                "type": "string"
               },
               "seed": {
                 "format": "int64",
@@ -10846,11 +11039,47 @@
           "params": {
             "additionalProperties": false,
             "properties": {
+              "abcRepetitionPenalty": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "abcTemperature": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 5,
+                "minimum": 0,
+                "type": "number"
+              },
+              "abcTopK": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 65536,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "abcTopP": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 1,
+                "minimum": 0.01,
+                "type": "number"
+              },
               "bpm": {
                 "default": 120,
                 "maximum": 600,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "cfgScale": {
+                "default": 1,
+                "maximum": 20,
+                "minimum": 0,
+                "type": "number"
+              },
+              "lyricsCfgScale": {
+                "description": "Guidance of the lyrics apart from the style. Omitted uses cfgScale.",
+                "maximum": 20,
+                "minimum": 0,
+                "type": "number"
               },
               "maxDuration": {
                 "default": 360,
@@ -10869,6 +11098,36 @@
                 "format": "int64",
                 "maximum": 9007199254740991,
                 "minimum": 0,
+                "type": "integer"
+              },
+              "semanticRepetitionPenalty": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "semanticTemperature": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 5,
+                "minimum": 0,
+                "type": "number"
+              },
+              "semanticTopK": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 65536,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "semanticTopP": {
+                "description": "Omitted uses the value in components.generationConfig.",
+                "maximum": 1,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "steps": {
+                "default": 8,
+                "maximum": 1000,
+                "minimum": 1,
                 "type": "integer"
               }
             },
@@ -11117,9 +11376,16 @@
                 "minimum": 1,
                 "type": "integer"
               },
+              "minP": {
+                "default": 0.18,
+                "description": "Drops candidates less likely than this fraction of the most likely one.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "repetitionPenalty": {
                 "default": 1.2,
-                "minimum": 0.01,
+                "minimum": 1,
                 "type": "number"
               },
               "seed": {
@@ -11127,6 +11393,31 @@
                 "maximum": 9007199254740991,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "speakingRateBucket": {
+                "description": "Speaking rate, from the slowest to the fastest. Omitted leaves it to the model.",
+                "maximum": 7,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "temperature": {
+                "default": 1.15,
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
+              "topK": {
+                "default": 106,
+                "maximum": 65536,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "topP": {
+                "default": 0,
+                "description": "0 keeps every candidate.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [],
@@ -11255,11 +11546,49 @@
                 "minimum": 10,
                 "type": "integer"
               },
+              "minP": {
+                "default": 0,
+                "description": "Drops candidates less likely than this fraction of the most likely one.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "repetitionPenalty": {
+                "default": 2.4,
+                "maximum": 100,
+                "minimum": 1,
+                "type": "number"
+              },
               "seed": {
                 "format": "int64",
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "speakingRate": {
+                "description": "UTF-8 bytes of text per second. Omitted leaves it to the model.",
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "temperature": {
+                "default": 0.75,
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              },
+              "topK": {
+                "default": 80,
+                "maximum": 65536,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "topP": {
+                "default": 0.69,
+                "description": "0 keeps every candidate.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [],

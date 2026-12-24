@@ -192,6 +192,25 @@
       "default": 30,
       "min": 1,
       "max": 1000
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 1.7,
+      "min": 0.01,
+      "max": 100
+    },
+    "arCfgScale": {
+      "description": "Guidance of the autoregressive stage, before the flow stage that cfgScale guides.",
+      "type": "number",
+      "default": 1.5,
+      "min": 0.01,
+      "max": 100
+    },
+    "topK": {
+      "type": "integer",
+      "default": 50,
+      "min": 1,
+      "max": 65536
     }
   },
   "outputs": {

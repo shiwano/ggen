@@ -119,7 +119,13 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     private Double cfgScale;
     private String language;
     private Integer maxTokens;
+    private Double minP;
+    private Double repetitionPenalty;
     private Long seed;
+    private Double speakingRate;
+    private Double temperature;
+    private Integer topK;
+    private Double topP;
 
     /** No values. */
     public Params() {}
@@ -157,6 +163,28 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
       return this;
     }
 
+    /** The value of {@code minP}, or null. */
+    public Double minP() {
+      return minP;
+    }
+
+    /** Sets {@code minP}. */
+    public Params minP(double minP) {
+      this.minP = minP;
+      return this;
+    }
+
+    /** The value of {@code repetitionPenalty}, or null. */
+    public Double repetitionPenalty() {
+      return repetitionPenalty;
+    }
+
+    /** Sets {@code repetitionPenalty}. */
+    public Params repetitionPenalty(double repetitionPenalty) {
+      this.repetitionPenalty = repetitionPenalty;
+      return this;
+    }
+
     /** The value of {@code seed}, or null. */
     public Long seed() {
       return seed;
@@ -165,6 +193,50 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     /** Sets {@code seed}. */
     public Params seed(long seed) {
       this.seed = seed;
+      return this;
+    }
+
+    /** The value of {@code speakingRate}, or null. */
+    public Double speakingRate() {
+      return speakingRate;
+    }
+
+    /** Sets {@code speakingRate}. */
+    public Params speakingRate(double speakingRate) {
+      this.speakingRate = speakingRate;
+      return this;
+    }
+
+    /** The value of {@code temperature}, or null. */
+    public Double temperature() {
+      return temperature;
+    }
+
+    /** Sets {@code temperature}. */
+    public Params temperature(double temperature) {
+      this.temperature = temperature;
+      return this;
+    }
+
+    /** The value of {@code topK}, or null. */
+    public Integer topK() {
+      return topK;
+    }
+
+    /** Sets {@code topK}. */
+    public Params topK(int topK) {
+      this.topK = topK;
+      return this;
+    }
+
+    /** The value of {@code topP}, or null. */
+    public Double topP() {
+      return topP;
+    }
+
+    /** Sets {@code topP}. */
+    public Params topP(double topP) {
+      this.topP = topP;
       return this;
     }
   }

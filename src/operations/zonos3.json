@@ -87,6 +87,45 @@
       "type": "number",
       "default": 1,
       "min": 0
+    },
+    "temperature": {
+      "type": "number",
+      "default": 0.75,
+      "min": 0,
+      "max": 100
+    },
+    "topK": {
+      "type": "integer",
+      "default": 80,
+      "min": 1,
+      "max": 65536
+    },
+    "topP": {
+      "description": "0 keeps every candidate.",
+      "type": "number",
+      "default": 0.69,
+      "min": 0,
+      "max": 1
+    },
+    "minP": {
+      "description": "Drops candidates less likely than this fraction of the most likely one.",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    "repetitionPenalty": {
+      "type": "number",
+      "default": 2.4,
+      "min": 1,
+      "max": 100
+    },
+    "speakingRate": {
+      "description": "UTF-8 bytes of text per second. Omitted leaves it to the model.",
+      "type": "number",
+      "required": false,
+      "min": 0,
+      "max": 1000
     }
   },
   "outputs": {

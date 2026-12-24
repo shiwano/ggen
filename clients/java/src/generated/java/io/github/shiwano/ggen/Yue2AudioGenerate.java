@@ -101,13 +101,68 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
 
   /** The params of {@code yue2/audio.generate}; null takes the default. */
   public static final class Params {
+    private Double abcRepetitionPenalty;
+    private Double abcTemperature;
+    private Integer abcTopK;
+    private Double abcTopP;
     private Integer bpm;
+    private Double cfgScale;
+    private Double lyricsCfgScale;
     private Double maxDuration;
     private String mode;
     private Long seed;
+    private Double semanticRepetitionPenalty;
+    private Double semanticTemperature;
+    private Integer semanticTopK;
+    private Double semanticTopP;
+    private Integer steps;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code abcRepetitionPenalty}, or null. */
+    public Double abcRepetitionPenalty() {
+      return abcRepetitionPenalty;
+    }
+
+    /** Sets {@code abcRepetitionPenalty}. */
+    public Params abcRepetitionPenalty(double abcRepetitionPenalty) {
+      this.abcRepetitionPenalty = abcRepetitionPenalty;
+      return this;
+    }
+
+    /** The value of {@code abcTemperature}, or null. */
+    public Double abcTemperature() {
+      return abcTemperature;
+    }
+
+    /** Sets {@code abcTemperature}. */
+    public Params abcTemperature(double abcTemperature) {
+      this.abcTemperature = abcTemperature;
+      return this;
+    }
+
+    /** The value of {@code abcTopK}, or null. */
+    public Integer abcTopK() {
+      return abcTopK;
+    }
+
+    /** Sets {@code abcTopK}. */
+    public Params abcTopK(int abcTopK) {
+      this.abcTopK = abcTopK;
+      return this;
+    }
+
+    /** The value of {@code abcTopP}, or null. */
+    public Double abcTopP() {
+      return abcTopP;
+    }
+
+    /** Sets {@code abcTopP}. */
+    public Params abcTopP(double abcTopP) {
+      this.abcTopP = abcTopP;
+      return this;
+    }
 
     /** The value of {@code bpm}, or null. */
     public Integer bpm() {
@@ -117,6 +172,28 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     /** Sets {@code bpm}. */
     public Params bpm(int bpm) {
       this.bpm = bpm;
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Params cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code lyricsCfgScale}, or null. */
+    public Double lyricsCfgScale() {
+      return lyricsCfgScale;
+    }
+
+    /** Sets {@code lyricsCfgScale}. */
+    public Params lyricsCfgScale(double lyricsCfgScale) {
+      this.lyricsCfgScale = lyricsCfgScale;
       return this;
     }
 
@@ -150,6 +227,61 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     /** Sets {@code seed}. */
     public Params seed(long seed) {
       this.seed = seed;
+      return this;
+    }
+
+    /** The value of {@code semanticRepetitionPenalty}, or null. */
+    public Double semanticRepetitionPenalty() {
+      return semanticRepetitionPenalty;
+    }
+
+    /** Sets {@code semanticRepetitionPenalty}. */
+    public Params semanticRepetitionPenalty(double semanticRepetitionPenalty) {
+      this.semanticRepetitionPenalty = semanticRepetitionPenalty;
+      return this;
+    }
+
+    /** The value of {@code semanticTemperature}, or null. */
+    public Double semanticTemperature() {
+      return semanticTemperature;
+    }
+
+    /** Sets {@code semanticTemperature}. */
+    public Params semanticTemperature(double semanticTemperature) {
+      this.semanticTemperature = semanticTemperature;
+      return this;
+    }
+
+    /** The value of {@code semanticTopK}, or null. */
+    public Integer semanticTopK() {
+      return semanticTopK;
+    }
+
+    /** Sets {@code semanticTopK}. */
+    public Params semanticTopK(int semanticTopK) {
+      this.semanticTopK = semanticTopK;
+      return this;
+    }
+
+    /** The value of {@code semanticTopP}, or null. */
+    public Double semanticTopP() {
+      return semanticTopP;
+    }
+
+    /** Sets {@code semanticTopP}. */
+    public Params semanticTopP(double semanticTopP) {
+      this.semanticTopP = semanticTopP;
+      return this;
+    }
+
+    /** The value of {@code steps}, or null. */
+    public Integer steps() {
+      return steps;
+    }
+
+    /** Sets {@code steps}. */
+    public Params steps(int steps) {
+      this.steps = steps;
       return this;
     }
   }

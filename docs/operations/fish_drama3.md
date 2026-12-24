@@ -53,3 +53,6 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `maxFrames`         | `integer` |          | `0`     | 0–8192       | Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt. |
 | `seed`              | `integer` |          |         | 0–4294967295 |                                                                                                                   |
 | `shortenLongPauses` | `boolean` |          | `true`  |              |                                                                                                                   |
+| `temperature`       | `number`  |          | `1`     | 0–100        |                                                                                                                   |
+| `topK`              | `integer` |          | `4097`  | 1–65536      |                                                                                                                   |
+| `topP`              | `number`  |          | `0.9`   | 0.01–1       |                                                                                                                   |

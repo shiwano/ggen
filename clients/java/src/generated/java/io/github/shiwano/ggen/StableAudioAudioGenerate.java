@@ -101,13 +101,26 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
 
   /** The params of {@code stable_audio/audio.generate}; null takes the default. */
   public static final class Params {
+    private Double apgScale;
     private Double cfgScale;
     private Double duration;
+    private String sampler;
     private Long seed;
     private Integer steps;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code apgScale}, or null. */
+    public Double apgScale() {
+      return apgScale;
+    }
+
+    /** Sets {@code apgScale}. */
+    public Params apgScale(double apgScale) {
+      this.apgScale = apgScale;
+      return this;
+    }
 
     /** The value of {@code cfgScale}, or null. */
     public Double cfgScale() {
@@ -128,6 +141,17 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
     /** Sets {@code duration}. */
     public Params duration(double duration) {
       this.duration = duration;
+      return this;
+    }
+
+    /** The value of {@code sampler}, or null. */
+    public String sampler() {
+      return sampler;
+    }
+
+    /** Sets {@code sampler}. */
+    public Params sampler(String sampler) {
+      this.sampler = sampler;
       return this;
     }
 

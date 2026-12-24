@@ -1,0 +1,19 @@
+{
+  "kind": "ace_step/audio.generate",
+  "inputs": {
+    "prompt": "slow piano, instrumental",
+    "lyrics": "[instrumental]"
+  },
+  "params": {
+    "duration": 5,
+    "steps": 2,
+    "seed": 123,
+    "sampler": "heun",
+    "shift": 3,
+    "lmTemperature": 0.6,
+    "lmCfgScale": 3,
+    "lmTopK": 50,
+    "lmTopP": 0.8,
+    "lmRepetitionPenalty": 1.1
+  }
+}

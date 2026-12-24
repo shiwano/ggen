@@ -41,9 +41,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name       | Type      | Required | Default | Constraints        | Description |
-| ---------- | --------- | -------- | ------- | ------------------ | ----------- |
-| `cfgScale` | `number`  |          | `1`     |                    |             |
-| `duration` | `number`  |          | `150`   | ≥ 0.01             |             |
-| `seed`     | `integer` |          |         | 0–9007199254740991 |             |
-| `steps`    | `integer` |          | `8`     | 1–1000             |             |
+| Name       | Type      | Required | Default      | Constraints             | Description                       |
+| ---------- | --------- | -------- | ------------ | ----------------------- | --------------------------------- |
+| `apgScale` | `number`  |          | `1`          | 0–100                   | Has no effect at a cfgScale of 1. |
+| `cfgScale` | `number`  |          | `1`          |                         |                                   |
+| `duration` | `number`  |          | `150`        | ≥ 0.01                  |                                   |
+| `sampler`  | `string`  |          | `"pingpong"` | `"pingpong"`, `"euler"` |                                   |
+| `seed`     | `integer` |          |              | 0–9007199254740991      |                                   |
+| `steps`    | `integer` |          | `8`          | 1–1000                  |                                   |
