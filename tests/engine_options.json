@@ -254,12 +254,14 @@
       "ref_audios",
       "ref_videos"
     ],
+    "Needs image-to-image, which no operation does": [
+      "mask_image"
+    ],
     "Not exposed yet": [
       "batch_count",
       "control_image",
       "control_strength",
       "control_type",
-      "mask_image",
       "circular_x",
       "circular_y",
       "clip_skip",
