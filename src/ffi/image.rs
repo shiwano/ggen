@@ -439,6 +439,11 @@ impl Session {
                     .ok_or_else(|| Error::internal("expected integer"))?,
             )?;
         }
+        if let Some(shift) = params["shift"].as_f64() {
+            check(unsafe {
+                sd_opt_set_float(opts.0.as_ptr(), c"sample.flow_shift".as_ptr(), shift)
+            })?;
+        }
         if let Some(negative) = inputs["negativePrompt"].as_str() {
             opts.string(c"negative_prompt", negative)?;
         }

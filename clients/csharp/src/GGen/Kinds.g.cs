@@ -963,6 +963,8 @@ public sealed class AnimaImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -984,6 +986,10 @@ public sealed class AnimaImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -997,6 +1003,7 @@ public sealed class AnimaImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -2291,6 +2298,8 @@ public sealed class Fibo2ImageEditParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -2312,6 +2321,10 @@ public sealed class Fibo2ImageEditParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -2325,6 +2338,7 @@ public sealed class Fibo2ImageEditParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -2473,6 +2487,8 @@ public sealed class Fibo2ImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -2494,6 +2510,10 @@ public sealed class Fibo2ImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -2507,6 +2527,7 @@ public sealed class Fibo2ImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -2832,6 +2853,8 @@ public sealed class Flux3ImageEditParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -2853,6 +2876,10 @@ public sealed class Flux3ImageEditParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -2866,6 +2893,7 @@ public sealed class Flux3ImageEditParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -3007,6 +3035,8 @@ public sealed class Flux3ImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -3028,6 +3058,10 @@ public sealed class Flux3ImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -3041,6 +3075,7 @@ public sealed class Flux3ImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -3310,6 +3345,8 @@ public sealed class Ideogram4ImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -3331,6 +3368,10 @@ public sealed class Ideogram4ImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -3344,6 +3385,7 @@ public sealed class Ideogram4ImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -3803,6 +3845,8 @@ public sealed class Krea2ImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -3824,6 +3868,10 @@ public sealed class Krea2ImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -3837,6 +3885,7 @@ public sealed class Krea2ImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -4128,6 +4177,8 @@ public sealed class Ltx2VideoGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -4161,6 +4212,10 @@ public sealed class Ltx2VideoGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -4177,6 +4232,7 @@ public sealed class Ltx2VideoGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -5551,6 +5607,8 @@ public sealed class MossImageImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -5572,6 +5630,10 @@ public sealed class MossImageImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -5585,6 +5647,7 @@ public sealed class MossImageImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -6744,6 +6807,8 @@ public sealed class QwenImage21ImageEditParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -6769,6 +6834,10 @@ public sealed class QwenImage21ImageEditParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -6783,6 +6852,7 @@ public sealed class QwenImage21ImageEditParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -6933,6 +7003,8 @@ public sealed class QwenImage21ImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -6958,6 +7030,10 @@ public sealed class QwenImage21ImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -6972,6 +7048,7 @@ public sealed class QwenImage21ImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }
@@ -10442,6 +10519,8 @@ public sealed class ZImageImageGenerateParams
 
     public long? Seed { get; set; }
 
+    public double? Shift { get; set; }
+
     public int? Steps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -10463,6 +10542,10 @@ public sealed class ZImageImageGenerateParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (Shift != null)
+        {
+            w.WriteNumber("shift", Shift.Value);
+        }
         if (Steps != null)
         {
             w.WriteNumber("steps", Steps.Value);
@@ -10476,6 +10559,7 @@ public sealed class ZImageImageGenerateParams
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
+        Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
     };
 }

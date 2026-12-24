@@ -162,6 +162,7 @@ public final class Ltx2VideoGenerate extends GGenRequest<Ltx2VideoGenerate.Resul
     private String sampler;
     private String scheduler;
     private Long seed;
+    private Double shift;
     private Integer steps;
 
     /** No values. */
@@ -241,6 +242,17 @@ public final class Ltx2VideoGenerate extends GGenRequest<Ltx2VideoGenerate.Resul
     /** Sets {@code seed}. */
     public Params seed(long seed) {
       this.seed = seed;
+      return this;
+    }
+
+    /** The value of {@code shift}, or null. */
+    public Double shift() {
+      return shift;
+    }
+
+    /** Sets {@code shift}. */
+    public Params shift(double shift) {
+      this.shift = shift;
       return this;
     }
 

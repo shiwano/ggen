@@ -343,6 +343,7 @@ type AnimaImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -798,6 +799,7 @@ type Fibo2ImageEditParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -850,6 +852,7 @@ type Fibo2ImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -953,6 +956,7 @@ type Flux3ImageEditParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -1004,6 +1008,7 @@ type Flux3ImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -1103,6 +1108,7 @@ type Ideogram4ImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -1250,6 +1256,7 @@ type Krea2ImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -1350,6 +1357,7 @@ type Ltx2VideoGenerateParams struct {
 	Sampler       *string  `json:"sampler,omitempty"`
 	Scheduler     *string  `json:"scheduler,omitempty"`
 	Seed          *int64   `json:"seed,omitempty"`
+	Shift         *float64 `json:"shift,omitempty"`
 	Steps         *int     `json:"steps,omitempty"`
 }
 
@@ -1765,6 +1773,7 @@ type MossImageImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -2147,6 +2156,7 @@ type QwenImage21ImageEditParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -2200,6 +2210,7 @@ type QwenImage21ImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -3391,6 +3402,7 @@ type ZImageImageGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 

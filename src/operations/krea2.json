@@ -81,16 +81,54 @@
     "sampler": {
       "type": "string",
       "enum": [
-        "euler"
+        "euler",
+        "euler_a",
+        "heun",
+        "dpm2",
+        "dpm++2s_a",
+        "dpm++2m",
+        "dpm++2mv2",
+        "ipndm",
+        "ipndm_v",
+        "lcm",
+        "ddim_trailing",
+        "tcd",
+        "res_multistep",
+        "res_2s",
+        "er_sde",
+        "euler_cfg_pp",
+        "euler_ge",
+        "lms"
       ],
       "default": "euler"
     },
     "scheduler": {
       "type": "string",
       "enum": [
-        "simple"
+        "discrete",
+        "karras",
+        "exponential",
+        "sgm_uniform",
+        "simple",
+        "smoothstep",
+        "kl_optimal",
+        "lcm",
+        "bong_tangent",
+        "ltx2",
+        "logit_normal",
+        "flux2",
+        "flux",
+        "beta",
+        "llada_image"
       ],
       "default": "simple"
+    },
+    "shift": {
+      "description": "Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.",
+      "type": "number",
+      "required": false,
+      "min": 0.01,
+      "max": 8
     }
   },
   "outputs": {

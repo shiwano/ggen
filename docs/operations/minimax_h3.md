@@ -48,15 +48,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name        | Type      | Required | Default           | Constraints                  | Description |
-| ----------- | --------- | -------- | ----------------- | ---------------------------- | ----------- |
-| `cfgScale`  | `number`  |          | `1`               | 0–1000                       |             |
-| `fps`       | `integer` |          | `24`              | 24–24                        |             |
-| `length`    | `integer` |          | `5`               | 1–2147483647                 |             |
-| `sampler`   | `string`  |          | `"res_multistep"` | `"res_multistep"`, `"euler"` |             |
-| `scheduler` | `string`  |          | `"beta"`          | `"beta"`, `"simple"`         |             |
-| `seed`      | `integer` |          |                   | 0–9007199254740991           |             |
-| `steps`     | `integer` |          | `20`              | 1–10000                      |             |
+| Name        | Type      | Required | Default           | Constraints                                                                                                                                                                                                                            | Description |
+| ----------- | --------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `cfgScale`  | `number`  |          | `1`               | 0–1000                                                                                                                                                                                                                                 |             |
+| `fps`       | `integer` |          | `24`              | 24–24                                                                                                                                                                                                                                  |             |
+| `length`    | `integer` |          | `5`               | 1–2147483647                                                                                                                                                                                                                           |             |
+| `sampler`   | `string`  |          | `"res_multistep"` | `"euler"`, `"euler_a"`, `"heun"`, `"dpm2"`, `"dpm++2s_a"`, `"dpm++2m"`, `"dpm++2mv2"`, `"ipndm"`, `"ipndm_v"`, `"lcm"`, `"ddim_trailing"`, `"tcd"`, `"res_multistep"`, `"res_2s"`, `"er_sde"`, `"euler_cfg_pp"`, `"euler_ge"`, `"lms"` |             |
+| `scheduler` | `string`  |          | `"beta"`          | `"discrete"`, `"karras"`, `"exponential"`, `"sgm_uniform"`, `"simple"`, `"smoothstep"`, `"kl_optimal"`, `"lcm"`, `"bong_tangent"`, `"ltx2"`, `"logit_normal"`, `"flux2"`, `"flux"`, `"beta"`, `"llada_image"`                          |             |
+| `seed`      | `integer` |          |                   | 0–9007199254740991                                                                                                                                                                                                                     |             |
+| `steps`     | `integer` |          | `20`              | 1–10000                                                                                                                                                                                                                                |             |
 
 ## minimax_h3:ref2va/video.generate
 
@@ -112,13 +112,13 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name           | Type      | Required | Default           | Constraints                  | Description |
-| -------------- | --------- | -------- | ----------------- | ---------------------------- | ----------- |
-| `cfgScale`     | `number`  |          | `1`               | 0–1000                       |             |
-| `fps`          | `integer` |          | `24`              | 24–24                        |             |
-| `length`       | `integer` |          | `5`               | 1–2147483647                 |             |
-| `refImageSize` | `string`  |          | `"match"`         | `"match"`, `"max"`           |             |
-| `sampler`      | `string`  |          | `"res_multistep"` | `"res_multistep"`, `"euler"` |             |
-| `scheduler`    | `string`  |          | `"beta"`          | `"beta"`, `"simple"`         |             |
-| `seed`         | `integer` |          |                   | 0–9007199254740991           |             |
-| `steps`        | `integer` |          | `20`              | 1–10000                      |             |
+| Name           | Type      | Required | Default           | Constraints                                                                                                                                                                                                                            | Description |
+| -------------- | --------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `cfgScale`     | `number`  |          | `1`               | 0–1000                                                                                                                                                                                                                                 |             |
+| `fps`          | `integer` |          | `24`              | 24–24                                                                                                                                                                                                                                  |             |
+| `length`       | `integer` |          | `5`               | 1–2147483647                                                                                                                                                                                                                           |             |
+| `refImageSize` | `string`  |          | `"match"`         | `"match"`, `"max"`                                                                                                                                                                                                                     |             |
+| `sampler`      | `string`  |          | `"res_multistep"` | `"euler"`, `"euler_a"`, `"heun"`, `"dpm2"`, `"dpm++2s_a"`, `"dpm++2m"`, `"dpm++2mv2"`, `"ipndm"`, `"ipndm_v"`, `"lcm"`, `"ddim_trailing"`, `"tcd"`, `"res_multistep"`, `"res_2s"`, `"er_sde"`, `"euler_cfg_pp"`, `"euler_ge"`, `"lms"` |             |
+| `scheduler`    | `string`  |          | `"beta"`          | `"discrete"`, `"karras"`, `"exponential"`, `"sgm_uniform"`, `"simple"`, `"smoothstep"`, `"kl_optimal"`, `"lcm"`, `"bong_tangent"`, `"ltx2"`, `"logit_normal"`, `"flux2"`, `"flux"`, `"beta"`, `"llada_image"`                          |             |
+| `seed`         | `integer` |          |                   | 0–9007199254740991                                                                                                                                                                                                                     |             |
+| `steps`        | `integer` |          | `20`              | 1–10000                                                                                                                                                                                                                                |             |

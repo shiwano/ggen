@@ -214,7 +214,37 @@ fn sam(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
+/// Outside these steps the engine's sigmas are not finite or repeat.
+fn check_scheduler_steps(params: &Value) -> Result<(), Error> {
+    let Some(scheduler) = params["scheduler"].as_str() else {
+        return Ok(());
+    };
+    let (min, max) = match scheduler {
+        "karras" | "exponential" => (2., f64::INFINITY),
+        "lcm" => (1., 50.),
+        "smoothstep" => (1., 77.),
+        "simple" => (1., 1000.),
+        _ => return Ok(()),
+    };
+    let Some(steps) = params["steps"].as_f64() else {
+        return Ok(());
+    };
+    let limit = if steps < min {
+        format!("at least {min}")
+    } else if steps > max {
+        format!("at most {max}")
+    } else {
+        return Ok(());
+    };
+    Err(error(
+        Code::InputInvalid,
+        "params.steps",
+        &format!("must be {limit} with the {scheduler} scheduler"),
+    ))
+}
+
 pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
+    check_scheduler_steps(&request["params"])?;
     if (family, variant) == ("minimax_h3", Some("ref2va")) {
         return minimax_h3_ref2va(request);
     }

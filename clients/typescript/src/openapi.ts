@@ -396,14 +396,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 10 */
                 steps?: number;
             };
@@ -949,14 +951,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 50 */
                 steps?: number;
             };
@@ -1015,14 +1019,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 50 */
                 steps?: number;
             };
@@ -1144,14 +1150,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 16 */
                 steps?: number;
             };
@@ -1208,14 +1216,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 16 */
                 steps?: number;
             };
@@ -1343,14 +1353,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default logit_normal
                  * @enum {string}
                  */
-                scheduler?: "logit_normal";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 20 */
                 steps?: number;
             };
@@ -1621,14 +1633,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 8 */
                 steps?: number;
             };
@@ -1797,14 +1811,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default ltx2
                  * @enum {string}
                  */
-                scheduler?: "ltx2";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 20 */
                 steps?: number;
             };
@@ -1979,12 +1995,12 @@ export interface components {
                  * @default res_multistep
                  * @enum {string}
                  */
-                sampler?: "res_multistep" | "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default beta
                  * @enum {string}
                  */
-                scheduler?: "beta" | "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
                 /** @default 20 */
@@ -2080,12 +2096,12 @@ export interface components {
                  * @default res_multistep
                  * @enum {string}
                  */
-                sampler?: "res_multistep" | "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default beta
                  * @enum {string}
                  */
-                scheduler?: "beta" | "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
                 /** @default 20 */
@@ -2374,14 +2390,16 @@ export interface components {
                  * @default er_sde
                  * @enum {string}
                  */
-                sampler?: "er_sde";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 25 */
                 steps?: number;
             };
@@ -2791,14 +2809,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 40 */
                 steps?: number;
             };
@@ -2863,14 +2883,16 @@ export interface components {
                  * @default euler
                  * @enum {string}
                  */
-                sampler?: "euler";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 40 */
                 steps?: number;
             };
@@ -4503,14 +4525,16 @@ export interface components {
                  * @default res_multistep
                  * @enum {string}
                  */
-                sampler?: "res_multistep";
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
                  * @default simple
                  * @enum {string}
                  */
-                scheduler?: "simple";
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
+                /** @description Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it. */
+                shift?: number;
                 /** @default 8 */
                 steps?: number;
             };

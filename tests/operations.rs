@@ -768,6 +768,31 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
 }
 
 #[test]
+fn schedulers_reject_steps_the_engine_cannot_schedule() {
+    let mut body = sample(&json!("krea2/image.generate"));
+    for (scheduler, steps, field) in [
+        ("karras", 1, Some("params.steps")),
+        ("exponential", 1, Some("params.steps")),
+        ("karras", 2, None),
+        ("lcm", 50, None),
+        ("lcm", 51, Some("params.steps")),
+        ("smoothstep", 77, None),
+        ("smoothstep", 78, Some("params.steps")),
+        ("simple", 1, None),
+        ("simple", 1000, None),
+        ("simple", 1001, Some("params.steps")),
+    ] {
+        body["params"]["scheduler"] = json!(scheduler);
+        body["params"]["steps"] = json!(steps);
+        assert_eq!(
+            validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
+            field,
+            "{scheduler} {steps}"
+        );
+    }
+}
+
+#[test]
 fn operations_of_a_variant_share_component_defaults() {
     let registry = operations();
     let operations = registry["operations"].as_array().unwrap();

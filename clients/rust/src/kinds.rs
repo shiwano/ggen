@@ -484,6 +484,8 @@ pub struct AnimaImageGenerateParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
 
@@ -1094,6 +1096,8 @@ pub struct Fibo2ImageEditParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
 
@@ -1166,6 +1170,8 @@ pub struct Fibo2ImageGenerateParams {
     pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
@@ -1317,6 +1323,8 @@ pub struct Flux3ImageEditParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
 
@@ -1387,6 +1395,8 @@ pub struct Flux3ImageGenerateParams {
     pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
@@ -1519,6 +1529,8 @@ pub struct Ideogram4ImageGenerateParams {
     pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
@@ -1729,6 +1741,8 @@ pub struct Krea2ImageGenerateParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
 
@@ -1869,6 +1883,8 @@ pub struct Ltx2VideoGenerateParams {
     pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
@@ -2456,6 +2472,8 @@ pub struct MossImageImageGenerateParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
 
@@ -2974,6 +2992,8 @@ pub struct QwenImage21ImageEditParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
 
@@ -3048,6 +3068,8 @@ pub struct QwenImage21ImageGenerateParams {
     pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }
@@ -4646,6 +4668,8 @@ pub struct ZImageImageGenerateParams {
     pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
 }

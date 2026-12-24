@@ -21,7 +21,7 @@ fn main(@inputs) {
     guided = cfg(pos, neg, scale = cfg_scale)
     sigmas = make_sigmas(guided, latent = base, steps = steps, scheduler = scheduler)
     start = add_noise(guided, base, tensor::randn_like(base, rng = rng), sigma = sigmas[0])
-    latent = sample(start, sigmas, predict = guided, method = method, rng = rng, eta = 0.0)
+    latent = sample(start, sigmas, predict = guided, method = method, rng = rng, eta = eta)
     video_latent = latent[:, :, :tensor::shape(video_base)[2], :tensor::shape(video_base)[3]]
     frames_out = vae_decode(vae, dit_to_vae_latents(vae, video_latent))
     sound = unpack_audio(latent, channels = tensor::shape(video_base)[3], audio_shape = audio_shape, audio_scale = 4.0)

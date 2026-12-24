@@ -487,6 +487,12 @@ pub(super) fn run(
     ] {
         writeln!(source, "{name} = {value}").unwrap();
     }
+    // The engine's own default, which its DGL `sample` does not apply.
+    let eta = match params["sampler"].as_str() {
+        Some("euler_a" | "dpm++2s_a" | "er_sde") => "1.0",
+        _ => "0.0",
+    };
+    writeln!(source, "eta = {eta}").unwrap();
     source.push_str("}\n");
     source.push_str(include_str!(
         "../../../engines/stable-diffusion.cpp/src/api/templates/video_helpers.dgl"

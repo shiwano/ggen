@@ -335,7 +335,7 @@ fn a_job_fails_once_its_pod_is_gone() {
     let runpod = Runpod::new(&["A"]);
     let mut session = runpod.session("gone", &["A"], Some(KEY));
     session.ready();
-    session.run("long", 5000);
+    session.run("long", 1000);
     session.until("long", "status");
     let api = &runpod.0.env()[0].1;
     let id = runpod.pods()[0]["id"].as_str().unwrap().to_owned();
@@ -359,7 +359,7 @@ fn closing_a_session_with_a_running_job_cancels_it_and_terminates_the_pod() {
     let runpod = Runpod::new(&["A"]);
     let mut session = runpod.session("cancel", &["A"], Some(KEY));
     session.ready();
-    session.run("long", 5000);
+    session.run("long", 1000);
     session.until("long", "status");
     session.close();
     assert!(runpod.pods().is_empty());
@@ -392,7 +392,7 @@ fn instances_stop_keeps_one_in_use_unless_forced() {
     let runpod = Runpod::new(&["A"]);
     let mut busy = runpod.session("busy", &["A"], Some(KEY));
     busy.ready();
-    busy.run("long", 5000);
+    busy.run("long", 1000);
     busy.until("long", "status");
     busy.kill();
     let mut idle = runpod.session("idle", &["A"], Some(KEY));
@@ -621,7 +621,7 @@ fn a_running_pod_with_jobs_or_without_answers_is_neither_replaced_nor_stopped() 
     let runpod = Runpod::new(&["A", "B"]);
     let mut busy = runpod.session("busy", &["A"], Some(KEY));
     busy.ready();
-    busy.run("long", 5000);
+    busy.run("long", 1000);
     busy.until("long", "status");
     busy.kill();
     let message = startup_error(&runpod, "busy", &["B"]);
