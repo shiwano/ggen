@@ -18,7 +18,7 @@ Input:
 
 Output:
 
-<img src="../samples/rife-video-interpolate/video.webp" alt="video.webp" width="320">
+[<img src="../samples/rife-video-interpolate/video.webp" alt="video.webm" width="320">](../samples/rife-video-interpolate/video.webm)
 
 ### Measurements
 

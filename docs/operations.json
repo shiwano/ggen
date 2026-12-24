@@ -1421,7 +1421,7 @@
       "request": "8b4897f6dcbdc2ce97611edfb02fe26b0a51f4434f5d3a1eae361fe429249884",
       "weights": "942e8aee55d626bb3484de391d904a2ee4d3fab86f462b4f576e76acd29f03be",
       "files": [
-        "video.mp3",
+        "video.webm",
         "video.webp"
       ]
     }
@@ -1502,7 +1502,7 @@
       "request": "1efc63aa5928520de1bbdea85916dbbd5ac7de64deade661916d47021b33c35d",
       "weights": "d83bd3456588ecd5db20a87a13f98a39de1fdce649a1c91b9290309476c68170",
       "files": [
-        "video.mp3",
+        "video.webm",
         "video.webp"
       ]
     }
@@ -1661,7 +1661,7 @@
       "request": "b5b7e472ae36f8de11f932ed1159ced642dd7a2b9b4acf2f91aae2fe799a296a",
       "weights": "ee25bd3ac2d7b97511823b53899e63bb9f411c24c1df906b14f595ff151306b0",
       "files": [
-        "video.mp3",
+        "video.webm",
         "video.webp"
       ]
     }
@@ -2666,6 +2666,7 @@
       "request": "aeffc850fd0be56887da7d748c9a431f8f2abd856d4a2dc698d4a508932db75f",
       "weights": "817b32bf67356a449afc1c97391e7f0d34cf86a54a2d5713397d4afe2d7578f2",
       "files": [
+        "video.webm",
         "video.webp"
       ]
     }
@@ -2828,6 +2829,7 @@
       "request": "ad864c439aeb83c16890c2a2f0dc1bd20dc19383c43dbc7c9615d8b673559df2",
       "weights": "4f98504e7f2ac81e47320033fb38fde0c4ce2a205cfffaf491347eef34f24fc5",
       "files": [
+        "video.webm",
         "video.webp"
       ]
     }
@@ -2992,6 +2994,7 @@
       "request": "24e7c4435cec81285273f3e03b5cdace1f6694622d67ce5d08c9059f2555abef",
       "weights": "6a37535131830349dcad5d4d1764340872e85f387c513c394c2c915b49ffe782",
       "files": [
+        "video.webm",
         "video.webp"
       ]
     }
@@ -3179,6 +3182,7 @@
       "files": [
         "boxes.webp",
         "tracks.json",
+        "video.webm",
         "video.webp"
       ]
     }
@@ -3247,6 +3251,7 @@
       "request": "9c3cc0dae60c581949333c6658c325d6c0f3cb6e65378099d45d8f6a581c36e6",
       "weights": "892761c4ee0b8a7e6697c2add6a43e8a767a3c9e0953c6638f28f19bf21dcf9f",
       "files": [
+        "video.webm",
         "video.webp"
       ]
     }
@@ -3567,6 +3572,7 @@
       "request": "681aafbdafe7ecc33805cc3e9714c8bbc925d8d4c5538e70c9e260ee0784d623",
       "weights": "ee3db3debb57795588b2d6af8c5b9572142e08a2c87031ac9bf617067627728e",
       "files": [
+        "video.webm",
         "video.webp"
       ]
     }

@@ -179,7 +179,10 @@ fn shown(path: &str) -> String {
     if name.ends_with(".png") || name.ends_with(".webp") {
         format!("<img src=\"{path}\" alt=\"{name}\" width=\"320\">")
     } else if let Some(stem) = name.strip_suffix(".webm") {
-        let preview = format!("../samples/previews/{stem}.webp");
+        let preview = match path.strip_suffix(name).unwrap() {
+            "../samples/media/" => format!("../samples/previews/{stem}.webp"),
+            dir => format!("{dir}{stem}.webp"),
+        };
         format!("[<img src=\"{preview}\" alt=\"{name}\" width=\"320\">]({path})")
     } else {
         link(name, path)
@@ -221,7 +224,14 @@ fn sample(out: &mut String, kind: &str, entry: &Value, media: &BTreeMap<String, 
         "Output",
         files
             .iter()
-            .map(|file| format!("../samples/{name}/{}", file.as_str().unwrap()))
+            .map(|file| file.as_str().unwrap())
+            .filter(|file| {
+                let video = file
+                    .strip_suffix(".webp")
+                    .map(|stem| format!("{stem}.webm"));
+                !video.is_some_and(|video| files.iter().any(|file| *file == video))
+            })
+            .map(|file| format!("../samples/{name}/{file}"))
             .collect(),
         out,
     );

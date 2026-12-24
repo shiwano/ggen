@@ -16,7 +16,7 @@ Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 
 Output:
 
-[video.mp3](../samples/minimax_h3-video-generate/video.mp3) <img src="../samples/minimax_h3-video-generate/video.webp" alt="video.webp" width="320">
+[<img src="../samples/minimax_h3-video-generate/video.webp" alt="video.webm" width="320">](../samples/minimax_h3-video-generate/video.webm)
 
 ### Measurements
 
@@ -76,7 +76,7 @@ Input:
 
 Output:
 
-[video.mp3](../samples/minimax_h3.ref2va-video-generate/video.mp3) <img src="../samples/minimax_h3.ref2va-video-generate/video.webp" alt="video.webp" width="320">
+[<img src="../samples/minimax_h3.ref2va-video-generate/video.webp" alt="video.webm" width="320">](../samples/minimax_h3.ref2va-video-generate/video.webm)
 
 ### Measurements
 

@@ -63,7 +63,7 @@ Input:
 
 Output:
 
-<img src="../samples/sam2_1-video-segment/video.webp" alt="video.webp" width="320">
+[<img src="../samples/sam2_1-video-segment/video.webp" alt="video.webm" width="320">](../samples/sam2_1-video-segment/video.webm)
 
 ### Measurements
 

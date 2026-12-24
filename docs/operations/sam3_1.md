@@ -67,7 +67,7 @@ Input:
 
 Output:
 
-<img src="../samples/sam3_1-video-segment/boxes.webp" alt="boxes.webp" width="320"> [tracks.json](../samples/sam3_1-video-segment/tracks.json) <img src="../samples/sam3_1-video-segment/video.webp" alt="video.webp" width="320">
+<img src="../samples/sam3_1-video-segment/boxes.webp" alt="boxes.webp" width="320"> [tracks.json](../samples/sam3_1-video-segment/tracks.json) [<img src="../samples/sam3_1-video-segment/video.webp" alt="video.webm" width="320">](../samples/sam3_1-video-segment/video.webm)
 
 ### Measurements
 

@@ -84,6 +84,17 @@ def animation(path, target, filters=()):
     )
 
 
+def video(path, target):
+    encode = ("-c:v", "libvpx-vp9", "-b:v", 0, "-row-mt", 1, "-c:a", "libopus")
+    return fitting(
+        target,
+        [
+            (["-i", path, *encode, "-b:a", "64k", "-crf", quality], None)
+            for quality in (30, 36, 42, 48, 54, 60)
+        ],
+    )
+
+
 def sound(path, target):
     return fitting(
         target,
@@ -191,8 +202,7 @@ def render_outputs(raw, job, request, target, media):
             files.append(sound(path, target / f"{name}.mp3"))
         elif kind == "video":
             files.append(animation(path, target / f"{name}.webp"))
-            if "audio" in output:
-                files.append(sound(path, target / f"{name}.mp3"))
+            files.append(video(path, target / f"{name}.webm"))
         elif kind == "raster":
             if name != "points":
                 files.append(raster(path, output, target / f"{name}.webp"))

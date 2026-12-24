@@ -18,7 +18,7 @@ Input:
 
 Output:
 
-<img src="../samples/video_depth_anything-video-geometry/video.webp" alt="video.webp" width="320">
+[<img src="../samples/video_depth_anything-video-geometry/video.webp" alt="video.webm" width="320">](../samples/video_depth_anything-video-geometry/video.webm)
 
 ### Measurements
 

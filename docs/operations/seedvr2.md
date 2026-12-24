@@ -18,7 +18,7 @@ Input:
 
 Output:
 
-<img src="../samples/seedvr2-video-upscale/video.webp" alt="video.webp" width="320">
+[<img src="../samples/seedvr2-video-upscale/video.webp" alt="video.webm" width="320">](../samples/seedvr2-video-upscale/video.webm)
 
 ### Measurements
 

@@ -16,7 +16,7 @@ Model: https://huggingface.co/Lightricks/LTX-2.5
 
 Output:
 
-[video.mp3](../samples/ltx2-video-generate/video.mp3) <img src="../samples/ltx2-video-generate/video.webp" alt="video.webp" width="320">
+[<img src="../samples/ltx2-video-generate/video.webp" alt="video.webm" width="320">](../samples/ltx2-video-generate/video.webm)
 
 ### Measurements
 
