@@ -16,7 +16,7 @@ Model: https://huggingface.co/ACE-Music/acestep-v15-xl-turbo
 
 Output:
 
-[audio.mp3](../samples/ace_step-audio-generate/audio.mp3)
+[audio.mp3<br><img src="../samples/ace_step-audio-generate/audio.webp" alt="audio.mp3" width="320">](../samples/ace_step-audio-generate/audio.mp3)
 
 ### Measurements
 

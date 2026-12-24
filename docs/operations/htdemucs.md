@@ -14,11 +14,17 @@ Model: https://github.com/facebookresearch/demucs
 
 Input:
 
-[song.wav](../samples/media/song.wav)
+[song.wav<br><img src="../samples/previews/song.webp" alt="song.wav" width="320">](../samples/media/song.wav)
 
 Output:
 
-[bass.mp3](../samples/htdemucs-audio-separate/bass.mp3) [drums.mp3](../samples/htdemucs-audio-separate/drums.mp3) [other.mp3](../samples/htdemucs-audio-separate/other.mp3) [vocals.mp3](../samples/htdemucs-audio-separate/vocals.mp3)
+[bass.mp3<br><img src="../samples/htdemucs-audio-separate/bass.webp" alt="bass.mp3" width="320">](../samples/htdemucs-audio-separate/bass.mp3)
+
+[drums.mp3<br><img src="../samples/htdemucs-audio-separate/drums.webp" alt="drums.mp3" width="320">](../samples/htdemucs-audio-separate/drums.mp3)
+
+[other.mp3<br><img src="../samples/htdemucs-audio-separate/other.webp" alt="other.mp3" width="320">](../samples/htdemucs-audio-separate/other.mp3)
+
+[vocals.mp3<br><img src="../samples/htdemucs-audio-separate/vocals.webp" alt="vocals.mp3" width="320">](../samples/htdemucs-audio-separate/vocals.mp3)
 
 ### Measurements
 

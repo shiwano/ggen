@@ -16,11 +16,11 @@ Model: https://huggingface.co/Zyphra/ZONOS2
 
 Input:
 
-[voice.wav](../samples/media/voice.wav)
+[voice.wav<br><img src="../samples/previews/voice.webp" alt="voice.wav" width="320">](../samples/media/voice.wav)
 
 Output:
 
-[audio.mp3](../samples/zonos2-audio-speech/audio.mp3)
+[audio.mp3<br><img src="../samples/zonos2-audio-speech/audio.webp" alt="audio.mp3" width="320">](../samples/zonos2-audio-speech/audio.mp3)
 
 ### Measurements
 

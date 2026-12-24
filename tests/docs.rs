@@ -174,16 +174,27 @@ fn uploads(value: &Value, found: &mut Vec<String>) {
     }
 }
 
+fn previewed(name: &str) -> Option<&str> {
+    [".webm", ".mp3", ".wav"]
+        .iter()
+        .find_map(|extension| name.strip_suffix(extension))
+}
+
 fn shown(path: &str) -> String {
     let name = path.rsplit('/').next().unwrap();
     if name.ends_with(".png") || name.ends_with(".webp") {
         format!("<img src=\"{path}\" alt=\"{name}\" width=\"320\">")
-    } else if let Some(stem) = name.strip_suffix(".webm") {
+    } else if let Some(stem) = previewed(name) {
         let preview = match path.strip_suffix(name).unwrap() {
             "../samples/media/" => format!("../samples/previews/{stem}.webp"),
             dir => format!("{dir}{stem}.webp"),
         };
-        format!("[<img src=\"{preview}\" alt=\"{name}\" width=\"320\">]({path})")
+        let label = if name.ends_with(".webm") {
+            String::new()
+        } else {
+            format!("{name}<br>")
+        };
+        format!("[{label}<img src=\"{preview}\" alt=\"{name}\" width=\"320\">]({path})")
     } else {
         link(name, path)
     }
@@ -209,7 +220,9 @@ fn sample(out: &mut String, kind: &str, entry: &Value, media: &BTreeMap<String, 
     let show = |title: &str, paths: Vec<String>, out: &mut String| {
         if !paths.is_empty() {
             let shown: Vec<String> = paths.iter().map(|path| shown(path)).collect();
-            out.push_str(&format!("\n{title}:\n\n{}\n", shown.join(" ")));
+            let audio = |path: &String| path.ends_with(".mp3") || path.ends_with(".wav");
+            let separator = if paths.iter().any(audio) { "\n\n" } else { " " };
+            out.push_str(&format!("\n{title}:\n\n{}\n", shown.join(separator)));
         }
     };
     show(
@@ -226,10 +239,11 @@ fn sample(out: &mut String, kind: &str, entry: &Value, media: &BTreeMap<String, 
             .iter()
             .map(|file| file.as_str().unwrap())
             .filter(|file| {
-                let video = file
-                    .strip_suffix(".webp")
-                    .map(|stem| format!("{stem}.webm"));
-                !video.is_some_and(|video| files.iter().any(|file| *file == video))
+                !file.strip_suffix(".webp").is_some_and(|stem| {
+                    files
+                        .iter()
+                        .any(|file| previewed(file.as_str().unwrap()) == Some(stem))
+                })
             })
             .map(|file| format!("../samples/{name}/{file}"))
             .collect(),
@@ -440,10 +454,10 @@ fn every_operation_has_a_current_measurement_and_sample() {
     assert_eq!(names(&docs().join("samples")), directories);
     let previews: BTreeSet<String> = media
         .values()
-        .filter_map(|name| Some(format!("{}.webp", name.strip_suffix(".webm")?)))
+        .filter_map(|name| Some(format!("{}.webp", previewed(name)?)))
         .collect();
     let dir = docs().join("samples/previews");
-    assert_eq!(names(&dir), previews, "previews of the input videos; {RUN}");
+    assert_eq!(names(&dir), previews, "previews of the input media; {RUN}");
     for preview in &previews {
         let size = fs::metadata(dir.join(preview)).unwrap().len();
         assert!(size <= SAMPLE_MAX_BYTES, "{preview} is {size} bytes");

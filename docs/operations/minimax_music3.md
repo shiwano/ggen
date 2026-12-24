@@ -16,7 +16,7 @@ Model: https://huggingface.co/MiniMaxAI/MiniMax-Music3
 
 Output:
 
-[audio.mp3](../samples/minimax_music3-audio-generate/audio.mp3)
+[audio.mp3<br><img src="../samples/minimax_music3-audio-generate/audio.webp" alt="audio.mp3" width="320">](../samples/minimax_music3-audio-generate/audio.mp3)
 
 ### Measurements
 

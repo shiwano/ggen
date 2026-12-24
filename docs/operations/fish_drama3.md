@@ -16,11 +16,11 @@ Model: https://huggingface.co/fishaudio/drama-3
 
 Input:
 
-[voice.wav](../samples/media/voice.wav)
+[voice.wav<br><img src="../samples/previews/voice.webp" alt="voice.wav" width="320">](../samples/media/voice.wav)
 
 Output:
 
-[audio.mp3](../samples/fish_drama3-audio-speech/audio.mp3)
+[audio.mp3<br><img src="../samples/fish_drama3-audio-speech/audio.webp" alt="audio.mp3" width="320">](../samples/fish_drama3-audio-speech/audio.mp3)
 
 ### Measurements
 

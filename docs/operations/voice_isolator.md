@@ -14,11 +14,11 @@ Model: https://huggingface.co/inworld/voice-isolator
 
 Input:
 
-[voice-noisy.wav](../samples/media/voice-noisy.wav)
+[voice-noisy.wav<br><img src="../samples/previews/voice-noisy.webp" alt="voice-noisy.wav" width="320">](../samples/media/voice-noisy.wav)
 
 Output:
 
-[audio.mp3](../samples/voice_isolator-audio-enhance/audio.mp3)
+[audio.mp3<br><img src="../samples/voice_isolator-audio-enhance/audio.webp" alt="audio.mp3" width="320">](../samples/voice_isolator-audio-enhance/audio.mp3)
 
 ### Measurements
 

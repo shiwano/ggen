@@ -14,11 +14,11 @@ Model: https://huggingface.co/sarulab-speech/sidon-v0.1
 
 Input:
 
-[voice-noisy.wav](../samples/media/voice-noisy.wav)
+[voice-noisy.wav<br><img src="../samples/previews/voice-noisy.webp" alt="voice-noisy.wav" width="320">](../samples/media/voice-noisy.wav)
 
 Output:
 
-[audio.mp3](../samples/sidon-audio-enhance/audio.mp3)
+[audio.mp3<br><img src="../samples/sidon-audio-enhance/audio.webp" alt="audio.mp3" width="320">](../samples/sidon-audio-enhance/audio.mp3)
 
 ### Measurements
 

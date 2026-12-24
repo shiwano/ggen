@@ -16,7 +16,7 @@ Model: https://huggingface.co/stabilityai/stable-audio-3-medium
 
 Output:
 
-[audio.mp3](../samples/stable_audio-audio-generate/audio.mp3)
+[audio.mp3<br><img src="../samples/stable_audio-audio-generate/audio.webp" alt="audio.mp3" width="320">](../samples/stable_audio-audio-generate/audio.mp3)
 
 ### Measurements
 

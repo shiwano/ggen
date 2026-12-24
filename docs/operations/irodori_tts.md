@@ -16,7 +16,7 @@ Model: https://huggingface.co/Aratako/Irodori-TTS-v4-Small
 
 Output:
 
-[audio.mp3](../samples/irodori_tts-audio-speech/audio.mp3)
+[audio.mp3<br><img src="../samples/irodori_tts-audio-speech/audio.webp" alt="audio.mp3" width="320">](../samples/irodori_tts-audio-speech/audio.mp3)
 
 ### Measurements
 

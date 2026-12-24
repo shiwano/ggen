@@ -16,7 +16,7 @@ Model: https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0
 
 Output:
 
-[audio.mp3](../samples/moss_soundeffect-audio-generate/audio.mp3)
+[audio.mp3<br><img src="../samples/moss_soundeffect-audio-generate/audio.webp" alt="audio.mp3" width="320">](../samples/moss_soundeffect-audio-generate/audio.mp3)
 
 ### Measurements
 

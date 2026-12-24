@@ -14,11 +14,13 @@ Model: https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/BS-RoFormer-ep3
 
 Input:
 
-[song.wav](../samples/media/song.wav)
+[song.wav<br><img src="../samples/previews/song.webp" alt="song.wav" width="320">](../samples/media/song.wav)
 
 Output:
 
-[instrumental.mp3](../samples/bs_roformer-audio-separate/instrumental.mp3) [vocals.mp3](../samples/bs_roformer-audio-separate/vocals.mp3)
+[instrumental.mp3<br><img src="../samples/bs_roformer-audio-separate/instrumental.webp" alt="instrumental.mp3" width="320">](../samples/bs_roformer-audio-separate/instrumental.mp3)
+
+[vocals.mp3<br><img src="../samples/bs_roformer-audio-separate/vocals.webp" alt="vocals.mp3" width="320">](../samples/bs_roformer-audio-separate/vocals.mp3)
 
 ### Measurements
 

@@ -14,7 +14,7 @@ Model: https://github.com/CPJKU/beat_this
 
 Input:
 
-[song.wav](../samples/media/song.wav)
+[song.wav<br><img src="../samples/previews/song.webp" alt="song.wav" width="320">](../samples/media/song.wav)
 
 Output:
 

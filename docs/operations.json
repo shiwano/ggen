@@ -61,7 +61,8 @@
       "request": "e3c77f24a24e505ba76097fefdadbb0542391e688a7576aa2969c4d3214e834b",
       "weights": "7b34490de36783a62edcbb49938f62b58d61d05bdb22b8fd1cb416c2ec181bbf",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -469,7 +470,9 @@
       "weights": "f8bd9cb23c64a0f25bf403934ed14f3ebbe2cc955f23160087936d3a8af8c3c3",
       "files": [
         "instrumental.mp3",
-        "vocals.mp3"
+        "instrumental.webp",
+        "vocals.mp3",
+        "vocals.webp"
       ]
     }
   },
@@ -849,7 +852,8 @@
       "request": "6333c4f30042bbb8015a1a857ffd849978703798757c425e58bcae90f9510636",
       "weights": "18188ae443fb7eb4c8795c5aa65f3b881cf2862b25408fc76e9f3f8a0b3d2692",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -1033,9 +1037,13 @@
       "weights": "1c4cc61bef09a45cd1a6e979f5a03113195876a2e417f8498f32f40c3700b48b",
       "files": [
         "bass.mp3",
+        "bass.webp",
         "drums.mp3",
+        "drums.webp",
         "other.mp3",
-        "vocals.mp3"
+        "other.webp",
+        "vocals.mp3",
+        "vocals.webp"
       ]
     }
   },
@@ -1167,7 +1175,8 @@
       "request": "309c1975bc8a133c10c8faa343f7a28536075dbaf5830e02df10504d187058e4",
       "weights": "a435f35271d4d05e54962c934af08759cf79e2a87091591298503dfdac9d3c57",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -1716,7 +1725,8 @@
       "request": "33e882758fbc494821d9284044ddba9c57bdfd2f9bcb6d2a350880742406d962",
       "weights": "0408b2939420ab7611153969ea3d4c932a84dc746ef46b8a7f37f7fd8cfa3b3a",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -1996,7 +2006,8 @@
       "request": "882ee206e5574b03985fc63a19f139f2fcda0877667ee88046964c90a4875880",
       "weights": "0e3944e9bbd640f39f9420ba56157a598ff495bce2c9f3bf10a3fc8227b87919",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -2262,7 +2273,8 @@
       "request": "4e4b8e7529b279aa79c6011af0335edcf1ddf408e9f5f4ea04d2eee57dfb6225",
       "weights": "0f7d7be35be6c402270d747f76b1bd1b9a12d976370db564e460acf54c71cf19",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -2316,7 +2328,8 @@
       "request": "8a62c33d52ea9dc80d87a69d0324347b9b410a46f4e8f6b7c6d65658aceb3bf4",
       "weights": "382169e049761fe51a1ccfa7caa646cda539f99d6daca8ecffe23aba3a065e74",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -3306,7 +3319,8 @@
       "request": "7749f7bf982d4faa7ae7770b0424894f538db17da985237627200505afb9eb40",
       "weights": "db64c234079e9034fb30f46785f7fbc513207e13ab67c26812972fdb88436fce",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -3464,7 +3478,8 @@
       "request": "fa789eb03a03efc636ad04f72bdbbcacb3f05eae6881cc017550cd1eb8f95055",
       "weights": "2d283ffd4bed69cbd2a3ecbef8c636129644e7ac77eb0b4c7e88ba3f68bcafeb",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -3689,7 +3704,8 @@
       "request": "2502dbea63e08d21e09e8a644ba6c61ed884a2352dff2d6602db8dc2f0ccf48f",
       "weights": "d1de52eba4c8fc386e58c393913ecd7a13102ddeee005681ee29a1b76e3aff89",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -3743,7 +3759,8 @@
       "request": "fb5bed55edde18bd0b26734b73a895b6648bb8e5395a51adfaaa3ccff21c3fe6",
       "weights": "7a521ebf503500979f40d01f3bea7aa2673a4d5a91ef8b0bbd89534952e0d803",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -3797,7 +3814,8 @@
       "request": "2bf2079c369454573693db4dd2d560b86c21b21e4dc8b172f2a1b45973112e8b",
       "weights": "ed287858f6389977f836a04235dc15aea690c6e7f1a8ac1e22eede3e12895826",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -3905,7 +3923,8 @@
       "request": "4857b415bc2886a613463a8ce6e1e97b81601cc2a838e9fc1b07eddad0bf38c5",
       "weights": "a025a4dd3aa16ccc2230ab9d0f6e678920efece841259c81bc2818f8c24d9f0f",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   },
@@ -3959,7 +3978,8 @@
       "request": "2f792a33004c3a7be06e20d167f09603bbbb748e6a2696a2d6a186204aaa9f3c",
       "weights": "3b07f0398bca04d5bbf1a9640774abc83c225297dae912403220d4100ce2ec9f",
       "files": [
-        "audio.mp3"
+        "audio.mp3",
+        "audio.webp"
       ]
     }
   }

@@ -105,6 +105,15 @@ def sound(path, target):
     )
 
 
+def waveform(path, target):
+    """Draws the sound of `path` on one scale for every file, so that they compare."""
+    filters = (
+        "aformat=channel_layouts=mono,showwavespic=s=640x160:colors=0x4493f8:scale=sqrt"
+    )
+    encode = ("-frames:v", 1, "-c:v", "libwebp", "-lossless", 1)
+    return fitting(target, [(["-i", path, "-filter_complex", filters, *encode], None)])
+
+
 def raster(path, output, target):
     values = array.array("f")
     values.frombytes(path.read_bytes())
@@ -161,13 +170,14 @@ def boxes(kind, value, request, target, media):
 
 
 def previews(media, target):
-    """Adds the missing previews of the input videos, which GitHub does not play."""
+    """Adds the missing previews of the input videos and sounds, which GitHub does not play."""
     target.mkdir(exist_ok=True)
     for path in media.iterdir():
         preview = target / f"{path.stem}.webp"
-        if path.suffix == ".webm" and not preview.exists():
+        draw = {".webm": animation, ".wav": waveform}.get(path.suffix)
+        if draw and not preview.exists():
             with tempfile.TemporaryDirectory() as temporary:
-                animation(path, Path(temporary) / preview.name)
+                draw(path, Path(temporary) / preview.name)
                 shutil.copyfile(Path(temporary) / preview.name, preview)
 
 
@@ -200,6 +210,7 @@ def render_outputs(raw, job, request, target, media):
             files.append(still(["-i", path], target / f"{name}.webp"))
         elif kind == "audio":
             files.append(sound(path, target / f"{name}.mp3"))
+            files.append(waveform(target / f"{name}.mp3", target / f"{name}.webp"))
         elif kind == "video":
             files.append(animation(path, target / f"{name}.webp"))
             files.append(video(path, target / f"{name}.webm"))

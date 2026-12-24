@@ -14,7 +14,7 @@ Model: https://huggingface.co/Qwen/Qwen3-ASR-1.7B
 
 Input:
 
-[voice.wav](../samples/media/voice.wav)
+[voice.wav<br><img src="../samples/previews/voice.webp" alt="voice.wav" width="320">](../samples/media/voice.wav)
 
 Output:
 

@@ -16,11 +16,11 @@ Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
 
 Input:
 
-[voice.wav](../samples/media/voice.wav)
+[voice.wav<br><img src="../samples/previews/voice.webp" alt="voice.wav" width="320">](../samples/media/voice.wav)
 
 Output:
 
-[audio.mp3](../samples/qwen3_tts-audio-speech/audio.mp3)
+[audio.mp3<br><img src="../samples/qwen3_tts-audio-speech/audio.webp" alt="audio.mp3" width="320">](../samples/qwen3_tts-audio-speech/audio.mp3)
 
 ### Measurements
 
@@ -71,7 +71,7 @@ Model: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
 
 Output:
 
-[audio.mp3](../samples/qwen3_tts.voicedesign-audio-speech/audio.mp3)
+[audio.mp3<br><img src="../samples/qwen3_tts.voicedesign-audio-speech/audio.webp" alt="audio.mp3" width="320">](../samples/qwen3_tts.voicedesign-audio-speech/audio.mp3)
 
 ### Measurements
 

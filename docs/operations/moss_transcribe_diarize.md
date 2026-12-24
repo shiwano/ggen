@@ -14,7 +14,7 @@ Model: https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize
 
 Input:
 
-[conversation.wav](../samples/media/conversation.wav)
+[conversation.wav<br><img src="../samples/previews/conversation.webp" alt="conversation.wav" width="320">](../samples/media/conversation.wav)
 
 Output:
 

@@ -16,7 +16,7 @@ Model: https://huggingface.co/m-a-p/YuE2-3B
 
 Output:
 
-[audio.mp3](../samples/yue2-audio-generate/audio.mp3)
+[audio.mp3<br><img src="../samples/yue2-audio-generate/audio.webp" alt="audio.mp3" width="320">](../samples/yue2-audio-generate/audio.mp3)
 
 ### Measurements
 
