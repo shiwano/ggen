@@ -1,0 +1,354 @@
+{
+  "ace_step": {
+    "Set by ggen": [
+      "num_inference_steps",
+      "shift"
+    ],
+    "Not exposed yet": [
+      "route",
+      "reference_audio",
+      "negative_prompt",
+      "track_name",
+      "complete_track_classes",
+      "repainting_start",
+      "repainting_end",
+      "repaint_mode",
+      "repaint_strength",
+      "audio_cover_strength",
+      "cover_noise_strength",
+      "retake_seed",
+      "retake_variance",
+      "audio_codes"
+    ]
+  },
+  "beat_this": {
+    "Has one value": [
+      "output_format"
+    ]
+  },
+  "cohere_asr2": {
+    "Applies only to streaming": [
+      "streaming_partial_interval_sec"
+    ],
+    "Set by ggen": [
+      "transcript_mode",
+      "return_timestamps",
+      "num_beams"
+    ],
+    "Not exposed yet": [
+      "max_tokens",
+      "audio_chunk_mode",
+      "audio_chunk_duration_sec",
+      "length_penalty"
+    ]
+  },
+  "fish_drama3": {
+    "Covered by `references`": [
+      "reference_text",
+      "multi_reference_cond"
+    ],
+    "Set by ggen": [
+      "max_tokens"
+    ],
+    "Takes a file path on the server": [
+      "previous_takes_file"
+    ],
+    "Not exposed yet": [
+      "lora_id",
+      "encode_reference_only",
+      "duration_sec",
+      "postprocess_output",
+      "text_chunk_size",
+      "skip_empty_chunks",
+      "text_chunk_mode"
+    ]
+  },
+  "irodori_tts": {
+    "Applies only to streaming": [
+      "stream_frames_per_event"
+    ],
+    "Covered by the cfgScale of each condition": [
+      "guidance_scale"
+    ],
+    "Has one value": [
+      "language"
+    ],
+    "Set by ggen": [
+      "num_inference_steps"
+    ],
+    "Takes a file path on the server": [
+      "speaker_embedding_file"
+    ],
+    "Not exposed yet": [
+      "no_ref",
+      "reference_duration_sec",
+      "t_schedule_mode",
+      "sway_coeff",
+      "text_chunk_mode",
+      "text_chunk_size",
+      "min_duration_sec",
+      "max_duration_sec",
+      "guidance_mode",
+      "guidance_min_t",
+      "guidance_max_t",
+      "trim_tail"
+    ]
+  },
+  "minimax_music3": {
+    "Set by ggen": [
+      "num_inference_steps"
+    ],
+    "Not exposed yet": [
+      "flow_uncond_interval",
+      "flow_uncond_warmup",
+      "ensemble_takes",
+      "ensemble_prefix_frames",
+      "flow_chunk_hop_frames"
+    ]
+  },
+  "moss_soundeffect": {
+    "Set by ggen": [
+      "num_steps",
+      "sigma_shift"
+    ],
+    "Not exposed yet": [
+      "append_duration_suffix"
+    ]
+  },
+  "moss_transcribe_diarize": {
+    "Not exposed yet": [
+      "max_tokens",
+      "instruct"
+    ]
+  },
+  "qwen3_asr": {
+    "Set by ggen": [
+      "return_timestamps",
+      "audio_chunk_mode"
+    ],
+    "Not exposed yet": [
+      "max_tokens",
+      "audio_chunk_duration_sec",
+      "clamp_timestamps_to_audio",
+      "trim_chunk_overlap",
+      "preserve_punctuation"
+    ]
+  },
+  "qwen3_tts": {
+    "Applies only to streaming": [
+      "stream_chunk_policy",
+      "stream_frames_per_event"
+    ],
+    "Not exposed yet": [
+      "do_sample",
+      "subtalker_do_sample",
+      "subtalker_temperature",
+      "subtalker_top_k",
+      "subtalker_top_p",
+      "x_vector_only_mode",
+      "text_conditioning_mode",
+      "voice_id",
+      "text_chunk_size"
+    ]
+  },
+  "stable_audio": {
+    "Covered by `prompt`": [
+      "prompt"
+    ],
+    "Set by ggen": [
+      "num_inference_steps"
+    ],
+    "Not exposed yet": [
+      "batch_size",
+      "duration_padding_sec",
+      "truncate_output_to_duration",
+      "chunked_decode",
+      "init_noise_level",
+      "audio_input_kind",
+      "inpaint_mask_start_sec",
+      "inpaint_mask_end_sec"
+    ]
+  },
+  "voxcpm2": {
+    "Applies only to streaming": [
+      "stream_chunk_policy",
+      "stream_frames_per_event",
+      "stream_left_context"
+    ],
+    "Set by ggen": [
+      "num_inference_steps",
+      "ultimate_clone"
+    ],
+    "Takes a file path on the server": [
+      "cfm_noise_file"
+    ],
+    "Not exposed yet": [
+      "min_tokens",
+      "retry_badcase",
+      "retry_badcase_max_times",
+      "retry_badcase_ratio_threshold",
+      "prompt_text",
+      "chunk_strategy",
+      "text_chunk_size",
+      "text_chunk_mode"
+    ]
+  },
+  "yue2": {
+    "Set by ggen": [
+      "style",
+      "cot",
+      "stop_after",
+      "abc",
+      "num_inference_steps"
+    ],
+    "Takes a file path on the server": [
+      "abc_file",
+      "semantic_codes_file",
+      "semantic_prefix_file",
+      "nar_noise_file"
+    ],
+    "Not exposed yet": [
+      "semantic_codes",
+      "semantic_prefix",
+      "export_semantic",
+      "abc_penalty_window",
+      "abc_min_tokens",
+      "abc_max_tokens",
+      "semantic_penalty_window",
+      "semantic_min_tokens",
+      "semantic_max_tokens"
+    ]
+  },
+  "zonos2": {
+    "Takes a file path on the server": [
+      "speaker_embedding_file"
+    ],
+    "Not exposed yet": [
+      "repetition_window",
+      "repetition_codebooks",
+      "encode_reference_only",
+      "quality_buckets",
+      "fade_out_ms",
+      "text_chunk_size",
+      "long_form_continuation",
+      "text_chunk_mode"
+    ]
+  },
+  "zonos3": {
+    "Set by ggen": [
+      "text_normalization"
+    ],
+    "Takes a file path on the server": [
+      "speaker_embedding_file",
+      "reference_codes_file"
+    ],
+    "Not exposed yet": [
+      "repetition_window",
+      "repetition_codebooks",
+      "speaker_mode",
+      "encode_reference_only",
+      "loudness",
+      "fmax",
+      "condition_buckets",
+      "silence_prefill_frames",
+      "headroom_db",
+      "soft_limit",
+      "text_chunk_size",
+      "text_chunk_mode"
+    ]
+  },
+  "stable-diffusion.cpp": {
+    "Set by ggen only for minimax_h3_image": [
+      "sample.sigmas"
+    ],
+    "Needs a model that no family is": [
+      "control_frames",
+      "high_noise_sample.steps",
+      "moe_boundary",
+      "qwen_image_layers",
+      "vace_strength"
+    ],
+    "Covered by the inputs of minimax_h3": [
+      "ref_audios",
+      "ref_videos"
+    ],
+    "Not exposed yet": [
+      "batch_count",
+      "control_image",
+      "control_strength",
+      "control_type",
+      "mask_image",
+      "circular_x",
+      "circular_y",
+      "clip_skip",
+      "sample.args",
+      "sample.guidance.distilled_guidance",
+      "sample.guidance.img_cfg",
+      "cache.bn_compute_blocks",
+      "cache.end_percent",
+      "cache.error_decay_rate",
+      "cache.fn_compute_blocks",
+      "cache.max_cached_steps",
+      "cache.max_continuous_cached_steps",
+      "cache.max_warmup_steps",
+      "cache.mode",
+      "cache.reset_error_on_compute",
+      "cache.residual_diff_threshold",
+      "cache.reuse_threshold",
+      "cache.scm_mask",
+      "cache.scm_policy_dynamic",
+      "cache.spectrum_flex_window",
+      "cache.spectrum_lam",
+      "cache.spectrum_m",
+      "cache.spectrum_stop_percent",
+      "cache.spectrum_w",
+      "cache.spectrum_warmup_steps",
+      "cache.spectrum_window_size",
+      "cache.start_percent",
+      "cache.taylorseer_n_derivatives",
+      "cache.taylorseer_skip_interval",
+      "cache.use_relative_threshold",
+      "hires.enabled",
+      "hires.upscaler",
+      "hires.model_path",
+      "hires.scale",
+      "hires.target_width",
+      "hires.target_height",
+      "hires.steps",
+      "hires.denoising_strength",
+      "hires.upscale_tile_size",
+      "hires.sigmas",
+      "vae_tiling.enabled",
+      "vae_tiling.extra_tiling_args",
+      "vae_tiling.rel_size_h",
+      "vae_tiling.rel_size_w",
+      "vae_tiling.target_overlap",
+      "vae_tiling.temporal_tiling",
+      "vae_tiling.tile_size_h",
+      "vae_tiling.tile_size_w"
+    ]
+  },
+  "stable-diffusion.cpp sampler": {
+    "Does not fit flow models": [
+      "dpm++2m_sde",
+      "dpm++2m_sde_bt",
+      "euler_a_cfg_pp"
+    ]
+  },
+  "stable-diffusion.cpp scheduler": {
+    "Has the noise levels of Stable Diffusion": [
+      "ays",
+      "gits"
+    ]
+  },
+  "imaging.cpp": {
+    "Set by ggen": [
+      "indexed_masks"
+    ],
+    "Not exposed yet": [
+      "grounding_batch",
+      "memory_history",
+      "pointer_history"
+    ]
+  }
+}
