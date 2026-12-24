@@ -42,6 +42,7 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name     | Type      | Required | Default | Constraints | Description                                                       |
-| -------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------- |
-| `tokens` | `integer` |          | `1200`  | 1–3600      | The ViT tokens the image is resized to, keeping its aspect ratio. |
+| Name          | Type      | Required | Default | Constraints | Description                                                       |
+| ------------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------- |
+| `refineSteps` | `integer` |          | `3`     | 0–100       | Passes that refine the depth. 0 returns the base estimate.        |
+| `tokens`      | `integer` |          | `1200`  | 1–3600      | The ViT tokens the image is resized to, keeping its aspect ratio. |

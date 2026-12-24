@@ -373,6 +373,7 @@ impl ImagingSession {
         let mut buffers = vec![pixels];
         for (key, name) in [
             ("tokens", c"tokens"),
+            ("refineSteps", c"refine_steps"),
             ("inputSize", c"input_size"),
             ("refineForeground", c"refine_foreground"),
             ("trimapRadius", c"trimap_radius"),

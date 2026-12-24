@@ -1462,6 +1462,7 @@ class Moge3ImageGeometryInputs(TypedDict):
 class Moge3ImageGeometryParams(TypedDict, total=False):
     """The params of "moge3/image.geometry"; an absent key takes the default."""
 
+    refineSteps: int
     tokens: int
 
 

@@ -5385,6 +5385,13 @@
           "params": {
             "additionalProperties": false,
             "properties": {
+              "refineSteps": {
+                "default": 3,
+                "description": "Passes that refine the depth. 0 returns the base estimate.",
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
               "tokens": {
                 "default": 1200,
                 "description": "The ViT tokens the image is resized to, keeping its aspect ratio.",

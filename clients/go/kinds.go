@@ -1706,7 +1706,8 @@ type Moge3ImageGeometryInputs struct {
 
 // Moge3ImageGeometryParams are the params of "moge3/image.geometry"; nil takes the default.
 type Moge3ImageGeometryParams struct {
-	Tokens *int `json:"tokens,omitempty"`
+	RefineSteps *int `json:"refineSteps,omitempty"`
+	Tokens      *int `json:"tokens,omitempty"`
 }
 
 // Moge3ImageGeometryComponents are the components of "moge3/image.geometry"; nil takes the default.

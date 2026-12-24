@@ -128,7 +128,7 @@ class GGen
     type moge2_image_geometry_formats = { ?raster: "f32" }
     type moge2_image_geometry_components = { ?model: component }
     type moge3_image_geometry_inputs = { images: Array[media] }
-    type moge3_image_geometry_params = { ?tokens: Integer }
+    type moge3_image_geometry_params = { ?refineSteps: Integer, ?tokens: Integer }
     type moge3_image_geometry_formats = { ?raster: "f32" }
     type moge3_image_geometry_components = { ?model: component }
     type moss_image_image_generate_inputs = { height: Integer, ?negativePrompt: String, prompt: String, width: Integer }

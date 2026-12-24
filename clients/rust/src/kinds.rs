@@ -2376,6 +2376,8 @@ pub struct Moge3ImageGeometryInputs {
 /// The params of `moge3/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Moge3ImageGeometryParams {
+    #[serde(rename = "refineSteps", skip_serializing_if = "Option::is_none")]
+    pub refine_steps: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tokens: Option<u32>,
 }

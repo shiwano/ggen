@@ -2301,6 +2301,11 @@ export interface components {
             kind: "moge3/image.geometry";
             params: {
                 /**
+                 * @description Passes that refine the depth. 0 returns the base estimate.
+                 * @default 3
+                 */
+                refineSteps?: number;
+                /**
                  * @description The ViT tokens the image is resized to, keeping its aspect ratio.
                  * @default 1200
                  */

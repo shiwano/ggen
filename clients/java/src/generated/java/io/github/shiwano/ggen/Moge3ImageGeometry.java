@@ -96,10 +96,22 @@ public final class Moge3ImageGeometry extends GGenRequest<Moge3ImageGeometry.Res
 
   /** The params of {@code moge3/image.geometry}; null takes the default. */
   public static final class Params {
+    private Integer refineSteps;
     private Integer tokens;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code refineSteps}, or null. */
+    public Integer refineSteps() {
+      return refineSteps;
+    }
+
+    /** Sets {@code refineSteps}. */
+    public Params refineSteps(int refineSteps) {
+      this.refineSteps = refineSteps;
+      return this;
+    }
 
     /** The value of {@code tokens}, or null. */
     public Integer tokens() {

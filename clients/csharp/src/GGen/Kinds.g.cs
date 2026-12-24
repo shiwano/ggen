@@ -5386,11 +5386,17 @@ public sealed class Moge3ImageGeometryInputs
 /// <summary>The params of <c>moge3/image.geometry</c>; <c>null</c> takes the default.</summary>
 public sealed class Moge3ImageGeometryParams
 {
+    public int? RefineSteps { get; set; }
+
     public int? Tokens { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (RefineSteps != null)
+        {
+            w.WriteNumber("refineSteps", RefineSteps.Value);
+        }
         if (Tokens != null)
         {
             w.WriteNumber("tokens", Tokens.Value);
@@ -5400,6 +5406,7 @@ public sealed class Moge3ImageGeometryParams
 
     internal static Moge3ImageGeometryParams Read(JsonElement e) => new()
     {
+        RefineSteps = Json.OptInt(e, "refineSteps"),
         Tokens = Json.OptInt(e, "tokens"),
     };
 }

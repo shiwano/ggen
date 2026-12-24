@@ -173,7 +173,7 @@ namespace GGen;
  * @phpstan-type Moge2ImageGeometryComponents array{model?: Component}
  * @phpstan-type Moge2ImageGeometryResult Result<array{depth: Raster, intrinsics: Intrinsics, mask: Image, normal: Raster, points: Raster}>
  * @phpstan-type Moge3ImageGeometryInputs array{images: list<Media>}
- * @phpstan-type Moge3ImageGeometryParams array{tokens?: int}
+ * @phpstan-type Moge3ImageGeometryParams array{refineSteps?: int, tokens?: int}
  * @phpstan-type Moge3ImageGeometryFormats array{raster?: 'f32'}
  * @phpstan-type Moge3ImageGeometryComponents array{model?: Component}
  * @phpstan-type Moge3ImageGeometryResult Result<array{depth: Raster, intrinsics: Intrinsics, mask: Image, normal: Raster, points: Raster}>
