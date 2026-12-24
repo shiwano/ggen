@@ -93,9 +93,21 @@ public final class MossTranscribeDiarizeAudioTranscribe
 
   /** The params of {@code moss_transcribe_diarize/audio.transcribe}; null takes the default. */
   public static final class Params {
+    private Integer maxTokens;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Params maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
+      return this;
+    }
   }
 
   /** The components of {@code moss_transcribe_diarize/audio.transcribe}; null takes the default. */

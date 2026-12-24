@@ -120,12 +120,40 @@
       "min": 1,
       "max": 100
     },
+    "repetitionWindow": {
+      "description": "Frames of history that repetitionPenalty looks at.",
+      "type": "integer",
+      "default": 96,
+      "min": 1,
+      "max": 16384
+    },
+    "repetitionCodebooks": {
+      "description": "How many of the leading codebooks repetitionPenalty applies to.",
+      "type": "integer",
+      "default": 6,
+      "min": 0,
+      "max": 10
+    },
     "speakingRate": {
       "description": "UTF-8 bytes of text per second. Omitted leaves it to the model.",
       "type": "number",
       "required": false,
       "min": 0,
       "max": 1000
+    },
+    "loudness": {
+      "description": "Target loudness in LUFS. Omitted leaves it to the model.",
+      "type": "number",
+      "required": false,
+      "min": -100,
+      "max": 0
+    },
+    "fmax": {
+      "description": "Target bandwidth in Hz. Omitted leaves it to the model.",
+      "type": "number",
+      "required": false,
+      "min": 0,
+      "max": 100000
     }
   },
   "outputs": {

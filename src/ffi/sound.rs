@@ -532,6 +532,9 @@ impl AudioSession {
         if let Some(mode) = params["transcriptMode"].as_str() {
             req.option("transcript_mode", mode)?;
         }
+        if let Some(tokens) = params["maxTokens"].as_i64() {
+            req.option("max_tokens", &tokens.to_string())?;
+        }
         if let Some(beams) = params["numBeams"].as_i64() {
             req.option("num_beams", &beams.to_string())?;
         }
@@ -728,6 +731,18 @@ impl Session for AudioSession {
             ("timesignature", &params["timesignature"]),
             ("max_tokens", &params["maxTokens"]),
             ("repetition_penalty", &params["repetitionPenalty"]),
+            ("repetition_window", &params["repetitionWindow"]),
+            ("repetition_codebooks", &params["repetitionCodebooks"]),
+            ("loudness", &params["loudness"]),
+            ("fmax", &params["fmax"]),
+            ("subtalker_temperature", &params["subtalkerTemperature"]),
+            ("subtalker_top_k", &params["subtalkerTopK"]),
+            ("subtalker_top_p", &params["subtalkerTopP"]),
+            ("guidance_mode", &params["cfgMode"]),
+            ("guidance_min_t", &params["cfgMinT"]),
+            ("guidance_max_t", &params["cfgMaxT"]),
+            ("t_schedule_mode", &params["scheduler"]),
+            ("sway_coeff", &params["swayCoefficient"]),
             ("accurate_mode", &params["accurateMode"]),
             (shift, &params["shift"]),
             ("temperature", &params["temperature"]),

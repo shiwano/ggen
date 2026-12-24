@@ -25,7 +25,15 @@
       "maxItems": 1
     }
   },
-  "params": {},
+  "params": {
+    "maxTokens": {
+      "description": "The job fails when the transcript needs more. Omitted uses the checkpoint's generation config.",
+      "type": "integer",
+      "required": false,
+      "min": 1,
+      "max": 65536
+    }
+  },
   "outputs": {
     "transcript": {
       "type": "transcript"

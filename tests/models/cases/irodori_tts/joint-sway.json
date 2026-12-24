@@ -1,0 +1,21 @@
+{
+  "kind": "irodori_tts/audio.speech",
+  "inputs": {
+    "prompt": "おはようございます。",
+    "audios": [
+      {
+        "upload": "sha256:d7704cda0253e2445b853fb1f6df6e546317d4d6d0a2fc67d232b56681f979b0"
+      }
+    ]
+  },
+  "params": {
+    "seed": 123,
+    "textCfgScale": 3,
+    "speakerCfgScale": 3,
+    "cfgMode": "joint",
+    "cfgMinT": 0.2,
+    "cfgMaxT": 0.9,
+    "scheduler": "sway",
+    "swayCoefficient": -0.8
+  }
+}

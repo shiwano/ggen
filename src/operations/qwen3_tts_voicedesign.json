@@ -87,6 +87,27 @@
       "default": 1.05,
       "min": 0.01,
       "max": 100
+    },
+    "subtalkerTemperature": {
+      "description": "The subtalker samples every codebook but the first.",
+      "type": "number",
+      "default": 0.9,
+      "min": 0.01,
+      "max": 100
+    },
+    "subtalkerTopK": {
+      "description": "0 keeps every candidate.",
+      "type": "integer",
+      "default": 50,
+      "min": 0,
+      "max": 65536
+    },
+    "subtalkerTopP": {
+      "description": "0 keeps every candidate.",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1
     }
   },
   "outputs": {

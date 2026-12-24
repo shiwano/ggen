@@ -31,6 +31,11 @@
     "lyrics": {
       "type": "string",
       "default": ""
+    },
+    "negativePrompt": {
+      "description": "Used while planning, with params.thinking and an lmCfgScale above 1.",
+      "type": "string",
+      "default": ""
     }
   },
   "params": {

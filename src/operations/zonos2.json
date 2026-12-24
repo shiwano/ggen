@@ -75,6 +75,20 @@
       "default": 1.2,
       "min": 1
     },
+    "repetitionWindow": {
+      "description": "Frames of history that repetitionPenalty looks at. 0 disables the penalty.",
+      "type": "integer",
+      "default": 50,
+      "min": 0,
+      "max": 16384
+    },
+    "repetitionCodebooks": {
+      "description": "How many of the leading codebooks repetitionPenalty applies to.",
+      "type": "integer",
+      "default": 8,
+      "min": 0,
+      "max": 9
+    },
     "cleanSpeakerBackground": {
       "type": "boolean",
       "default": false

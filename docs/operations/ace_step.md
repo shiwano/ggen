@@ -35,10 +35,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type     | Required | Default | Constraints | Description |
-| -------- | -------- | -------- | ------- | ----------- | ----------- |
-| `lyrics` | `string` |          | `""`    |             |             |
-| `prompt` | `string` | yes      |         |             |             |
+| Name             | Type     | Required | Default | Constraints | Description                                                          |
+| ---------------- | -------- | -------- | ------- | ----------- | -------------------------------------------------------------------- |
+| `lyrics`         | `string` |          | `""`    |             |                                                                      |
+| `negativePrompt` | `string` |          | `""`    |             | Used while planning, with params.thinking and an lmCfgScale above 1. |
+| `prompt`         | `string` | yes      |         |             |                                                                      |
 
 ### Params
 

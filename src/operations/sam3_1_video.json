@@ -31,7 +31,22 @@
       "description": "The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`."
     }
   },
-  "params": {},
+  "params": {
+    "memoryHistory": {
+      "description": "Recent frames whose masks guide the tracking, at most pointerHistory.",
+      "type": "integer",
+      "default": 7,
+      "min": 1,
+      "max": 7
+    },
+    "pointerHistory": {
+      "description": "Recent frames whose object features guide the tracking.",
+      "type": "integer",
+      "default": 16,
+      "min": 1,
+      "max": 16
+    }
+  },
   "outputs": {
     "frames": {
       "type": "image[]"

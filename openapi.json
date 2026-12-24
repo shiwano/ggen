@@ -151,6 +151,11 @@
                 "default": "",
                 "type": "string"
               },
+              "negativePrompt": {
+                "default": "",
+                "description": "Used while planning, with params.thinking and an lmCfgScale above 1.",
+                "type": "string"
+              },
               "prompt": {
                 "type": "string"
               }
@@ -1202,6 +1207,13 @@
                   "zh"
                 ],
                 "type": "string"
+              },
+              "maxTokens": {
+                "default": 512,
+                "description": "Maximum tokens per audio chunk.",
+                "maximum": 4000,
+                "minimum": 1,
+                "type": "integer"
               },
               "numBeams": {
                 "default": 1,
@@ -3291,6 +3303,29 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "cfgMaxT": {
+                "default": 1,
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "cfgMinT": {
+                "default": 0.5,
+                "description": "Guidance applies from this timestep up to cfgMaxT; sampling goes from 1 to 0. MeanFlow weights ignore it.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "cfgMode": {
+                "default": "independent",
+                "description": "joint guides by every condition at once, so the scales above 0 of the given conditions must be equal. MeanFlow weights ignore it.",
+                "enum": [
+                  "independent",
+                  "joint",
+                  "alternating"
+                ],
+                "type": "string"
+              },
               "duration": {
                 "description": "Seconds of speech per text chunk. Omitted predicts it from the text.",
                 "maximum": 30,
@@ -3303,6 +3338,15 @@
                 "maximum": 100,
                 "minimum": 0.01,
                 "type": "number"
+              },
+              "scheduler": {
+                "default": "linear",
+                "description": "MeanFlow weights ignore it.",
+                "enum": [
+                  "linear",
+                  "sway"
+                ],
+                "type": "string"
               },
               "seed": {
                 "format": "int64",
@@ -3321,6 +3365,13 @@
                 "maximum": 1000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "swayCoefficient": {
+                "default": -1,
+                "description": "Used by the sway scheduler.",
+                "maximum": 1.7,
+                "minimum": -1,
+                "type": "number"
               },
               "textCfgScale": {
                 "default": 3,
@@ -6202,7 +6253,14 @@
           },
           "params": {
             "additionalProperties": false,
-            "properties": {},
+            "properties": {
+              "maxTokens": {
+                "description": "The job fails when the transcript needs more. Omitted uses the checkpoint's generation config.",
+                "maximum": 65536,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
             "required": [],
             "type": "object"
           }
@@ -6609,6 +6667,12 @@
                 ],
                 "type": "string"
               },
+              "maxTokens": {
+                "description": "Maximum tokens per audio chunk. Omitted uses the checkpoint's generation config.",
+                "maximum": 16384,
+                "minimum": 16,
+                "type": "integer"
+              },
               "timestamps": {
                 "default": true,
                 "description": "Times the transcript's spans in de, en, es, fr, it, ja, ko, pt, ru, yue and zh; in another language, spans is empty.",
@@ -6744,6 +6808,27 @@
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "subtalkerTemperature": {
+                "default": 0.9,
+                "description": "The subtalker samples every codebook but the first.",
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "subtalkerTopK": {
+                "default": 50,
+                "description": "0 keeps every candidate.",
+                "maximum": 65536,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "subtalkerTopP": {
+                "default": 1,
+                "description": "0 keeps every candidate.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               },
               "temperature": {
                 "default": 0.9,
@@ -6881,6 +6966,27 @@
                 "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "subtalkerTemperature": {
+                "default": 0.9,
+                "description": "The subtalker samples every codebook but the first.",
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "subtalkerTopK": {
+                "default": 50,
+                "description": "0 keeps every candidate.",
+                "maximum": 65536,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "subtalkerTopP": {
+                "default": 1,
+                "description": "0 keeps every candidate.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               },
               "temperature": {
                 "default": 0.9,
@@ -8683,7 +8789,22 @@
           },
           "params": {
             "additionalProperties": false,
-            "properties": {},
+            "properties": {
+              "memoryHistory": {
+                "default": 7,
+                "description": "Recent frames whose masks guide the tracking, at most pointerHistory.",
+                "maximum": 7,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "pointerHistory": {
+                "default": 16,
+                "description": "Recent frames whose object features guide the tracking.",
+                "maximum": 16,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
             "required": [],
             "type": "object"
           }
@@ -11976,10 +12097,24 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "repetitionCodebooks": {
+                "default": 8,
+                "description": "How many of the leading codebooks repetitionPenalty applies to.",
+                "maximum": 9,
+                "minimum": 0,
+                "type": "integer"
+              },
               "repetitionPenalty": {
                 "default": 1.2,
                 "minimum": 1,
                 "type": "number"
+              },
+              "repetitionWindow": {
+                "default": 50,
+                "description": "Frames of history that repetitionPenalty looks at. 0 disables the penalty.",
+                "maximum": 16384,
+                "minimum": 0,
+                "type": "integer"
               },
               "seed": {
                 "format": "int64",
@@ -12117,6 +12252,12 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "fmax": {
+                "description": "Target bandwidth in Hz. Omitted leaves it to the model.",
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "number"
+              },
               "language": {
                 "default": "en_us",
                 "enum": [
@@ -12133,6 +12274,12 @@
                 ],
                 "type": "string"
               },
+              "loudness": {
+                "description": "Target loudness in LUFS. Omitted leaves it to the model.",
+                "maximum": 0,
+                "minimum": -100,
+                "type": "number"
+              },
               "maxTokens": {
                 "default": 2000,
                 "maximum": 16384,
@@ -12146,11 +12293,25 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "repetitionCodebooks": {
+                "default": 6,
+                "description": "How many of the leading codebooks repetitionPenalty applies to.",
+                "maximum": 10,
+                "minimum": 0,
+                "type": "integer"
+              },
               "repetitionPenalty": {
                 "default": 2.4,
                 "maximum": 100,
                 "minimum": 1,
                 "type": "number"
+              },
+              "repetitionWindow": {
+                "default": 96,
+                "description": "Frames of history that repetitionPenalty looks at.",
+                "maximum": 16384,
+                "minimum": 1,
+                "type": "integer"
               },
               "seed": {
                 "format": "int64",

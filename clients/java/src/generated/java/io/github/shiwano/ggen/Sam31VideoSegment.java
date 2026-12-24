@@ -112,9 +112,33 @@ public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Resul
 
   /** The params of {@code sam3_1/video.segment}; null takes the default. */
   public static final class Params {
+    private Integer memoryHistory;
+    private Integer pointerHistory;
 
     /** No values. */
     public Params() {}
+
+    /** The value of {@code memoryHistory}, or null. */
+    public Integer memoryHistory() {
+      return memoryHistory;
+    }
+
+    /** Sets {@code memoryHistory}. */
+    public Params memoryHistory(int memoryHistory) {
+      this.memoryHistory = memoryHistory;
+      return this;
+    }
+
+    /** The value of {@code pointerHistory}, or null. */
+    public Integer pointerHistory() {
+      return pointerHistory;
+    }
+
+    /** Sets {@code pointerHistory}. */
+    public Params pointerHistory(int pointerHistory) {
+      this.pointerHistory = pointerHistory;
+      return this;
+    }
   }
 
   /** The components of {@code sam3_1/video.segment}; null takes the default. */

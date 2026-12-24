@@ -689,6 +689,8 @@ public sealed class AceStepAudioGenerateInputs
 {
     public string? Lyrics { get; set; }
 
+    public string? NegativePrompt { get; set; }
+
     public string Prompt { get; set; } = "";
 
     internal void Write(Utf8JsonWriter w)
@@ -698,6 +700,10 @@ public sealed class AceStepAudioGenerateInputs
         {
             w.WriteString("lyrics", Lyrics);
         }
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
         w.WriteString("prompt", Prompt);
         w.WriteEndObject();
     }
@@ -705,6 +711,7 @@ public sealed class AceStepAudioGenerateInputs
     internal static AceStepAudioGenerateInputs Read(JsonElement e) => new()
     {
         Lyrics = Json.OptString(e, "lyrics"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
         Prompt = Json.String(e, "prompt"),
     };
 }
@@ -1885,6 +1892,8 @@ public sealed class CohereAsr2AudioTranscribeParams
 {
     public string? Language { get; set; }
 
+    public int? MaxTokens { get; set; }
+
     public int? NumBeams { get; set; }
 
     public bool? Timestamps { get; set; }
@@ -1897,6 +1906,10 @@ public sealed class CohereAsr2AudioTranscribeParams
         if (Language != null)
         {
             w.WriteString("language", Language);
+        }
+        if (MaxTokens != null)
+        {
+            w.WriteNumber("maxTokens", MaxTokens.Value);
         }
         if (NumBeams != null)
         {
@@ -1916,6 +1929,7 @@ public sealed class CohereAsr2AudioTranscribeParams
     internal static CohereAsr2AudioTranscribeParams Read(JsonElement e) => new()
     {
         Language = Json.OptString(e, "language"),
+        MaxTokens = Json.OptInt(e, "maxTokens"),
         NumBeams = Json.OptInt(e, "numBeams"),
         Timestamps = Json.OptBool(e, "timestamps"),
         TranscriptMode = Json.OptString(e, "transcriptMode"),
@@ -3577,15 +3591,25 @@ public sealed class IrodoriTtsAudioSpeechParams
 {
     public double? CaptionCfgScale { get; set; }
 
+    public double? CfgMaxT { get; set; }
+
+    public double? CfgMinT { get; set; }
+
+    public string? CfgMode { get; set; }
+
     public double? Duration { get; set; }
 
     public double? DurationScale { get; set; }
+
+    public string? Scheduler { get; set; }
 
     public long? Seed { get; set; }
 
     public double? SpeakerCfgScale { get; set; }
 
     public int? Steps { get; set; }
+
+    public double? SwayCoefficient { get; set; }
 
     public double? TextCfgScale { get; set; }
 
@@ -3596,6 +3620,18 @@ public sealed class IrodoriTtsAudioSpeechParams
         {
             w.WriteNumber("captionCfgScale", CaptionCfgScale.Value);
         }
+        if (CfgMaxT != null)
+        {
+            w.WriteNumber("cfgMaxT", CfgMaxT.Value);
+        }
+        if (CfgMinT != null)
+        {
+            w.WriteNumber("cfgMinT", CfgMinT.Value);
+        }
+        if (CfgMode != null)
+        {
+            w.WriteString("cfgMode", CfgMode);
+        }
         if (Duration != null)
         {
             w.WriteNumber("duration", Duration.Value);
@@ -3603,6 +3639,10 @@ public sealed class IrodoriTtsAudioSpeechParams
         if (DurationScale != null)
         {
             w.WriteNumber("durationScale", DurationScale.Value);
+        }
+        if (Scheduler != null)
+        {
+            w.WriteString("scheduler", Scheduler);
         }
         if (Seed != null)
         {
@@ -3616,6 +3656,10 @@ public sealed class IrodoriTtsAudioSpeechParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        if (SwayCoefficient != null)
+        {
+            w.WriteNumber("swayCoefficient", SwayCoefficient.Value);
+        }
         if (TextCfgScale != null)
         {
             w.WriteNumber("textCfgScale", TextCfgScale.Value);
@@ -3626,11 +3670,16 @@ public sealed class IrodoriTtsAudioSpeechParams
     internal static IrodoriTtsAudioSpeechParams Read(JsonElement e) => new()
     {
         CaptionCfgScale = Json.OptDouble(e, "captionCfgScale"),
+        CfgMaxT = Json.OptDouble(e, "cfgMaxT"),
+        CfgMinT = Json.OptDouble(e, "cfgMinT"),
+        CfgMode = Json.OptString(e, "cfgMode"),
         Duration = Json.OptDouble(e, "duration"),
         DurationScale = Json.OptDouble(e, "durationScale"),
+        Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         SpeakerCfgScale = Json.OptDouble(e, "speakerCfgScale"),
         Steps = Json.OptInt(e, "steps"),
+        SwayCoefficient = Json.OptDouble(e, "swayCoefficient"),
         TextCfgScale = Json.OptDouble(e, "textCfgScale"),
     };
 }
@@ -6016,14 +6065,21 @@ public sealed class MossTranscribeDiarizeAudioTranscribeInputs
 /// <summary>The params of <c>moss_transcribe_diarize/audio.transcribe</c>; <c>null</c> takes the default.</summary>
 public sealed class MossTranscribeDiarizeAudioTranscribeParams
 {
+    public int? MaxTokens { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (MaxTokens != null)
+        {
+            w.WriteNumber("maxTokens", MaxTokens.Value);
+        }
         w.WriteEndObject();
     }
 
     internal static MossTranscribeDiarizeAudioTranscribeParams Read(JsonElement e) => new()
     {
+        MaxTokens = Json.OptInt(e, "maxTokens"),
     };
 }
 
@@ -6366,6 +6422,8 @@ public sealed class Qwen3AsrAudioTranscribeParams
 {
     public string? Language { get; set; }
 
+    public int? MaxTokens { get; set; }
+
     public bool? Timestamps { get; set; }
 
     internal void Write(Utf8JsonWriter w)
@@ -6374,6 +6432,10 @@ public sealed class Qwen3AsrAudioTranscribeParams
         if (Language != null)
         {
             w.WriteString("language", Language);
+        }
+        if (MaxTokens != null)
+        {
+            w.WriteNumber("maxTokens", MaxTokens.Value);
         }
         if (Timestamps != null)
         {
@@ -6385,6 +6447,7 @@ public sealed class Qwen3AsrAudioTranscribeParams
     internal static Qwen3AsrAudioTranscribeParams Read(JsonElement e) => new()
     {
         Language = Json.OptString(e, "language"),
+        MaxTokens = Json.OptInt(e, "maxTokens"),
         Timestamps = Json.OptBool(e, "timestamps"),
     };
 }
@@ -6521,6 +6584,12 @@ public sealed class Qwen3TtsAudioSpeechParams
 
     public long? Seed { get; set; }
 
+    public double? SubtalkerTemperature { get; set; }
+
+    public int? SubtalkerTopK { get; set; }
+
+    public double? SubtalkerTopP { get; set; }
+
     public double? Temperature { get; set; }
 
     public int? TopK { get; set; }
@@ -6546,6 +6615,18 @@ public sealed class Qwen3TtsAudioSpeechParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (SubtalkerTemperature != null)
+        {
+            w.WriteNumber("subtalkerTemperature", SubtalkerTemperature.Value);
+        }
+        if (SubtalkerTopK != null)
+        {
+            w.WriteNumber("subtalkerTopK", SubtalkerTopK.Value);
+        }
+        if (SubtalkerTopP != null)
+        {
+            w.WriteNumber("subtalkerTopP", SubtalkerTopP.Value);
+        }
         if (Temperature != null)
         {
             w.WriteNumber("temperature", Temperature.Value);
@@ -6567,6 +6648,9 @@ public sealed class Qwen3TtsAudioSpeechParams
         MaxTokens = Json.OptInt(e, "maxTokens"),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
         Seed = Json.OptLong(e, "seed"),
+        SubtalkerTemperature = Json.OptDouble(e, "subtalkerTemperature"),
+        SubtalkerTopK = Json.OptInt(e, "subtalkerTopK"),
+        SubtalkerTopP = Json.OptDouble(e, "subtalkerTopP"),
         Temperature = Json.OptDouble(e, "temperature"),
         TopK = Json.OptInt(e, "topK"),
         TopP = Json.OptDouble(e, "topP"),
@@ -6698,6 +6782,12 @@ public sealed class Qwen3TtsVoicedesignAudioSpeechParams
 
     public long? Seed { get; set; }
 
+    public double? SubtalkerTemperature { get; set; }
+
+    public int? SubtalkerTopK { get; set; }
+
+    public double? SubtalkerTopP { get; set; }
+
     public double? Temperature { get; set; }
 
     public int? TopK { get; set; }
@@ -6723,6 +6813,18 @@ public sealed class Qwen3TtsVoicedesignAudioSpeechParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        if (SubtalkerTemperature != null)
+        {
+            w.WriteNumber("subtalkerTemperature", SubtalkerTemperature.Value);
+        }
+        if (SubtalkerTopK != null)
+        {
+            w.WriteNumber("subtalkerTopK", SubtalkerTopK.Value);
+        }
+        if (SubtalkerTopP != null)
+        {
+            w.WriteNumber("subtalkerTopP", SubtalkerTopP.Value);
+        }
         if (Temperature != null)
         {
             w.WriteNumber("temperature", Temperature.Value);
@@ -6744,6 +6846,9 @@ public sealed class Qwen3TtsVoicedesignAudioSpeechParams
         MaxTokens = Json.OptInt(e, "maxTokens"),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
         Seed = Json.OptLong(e, "seed"),
+        SubtalkerTemperature = Json.OptDouble(e, "subtalkerTemperature"),
+        SubtalkerTopK = Json.OptInt(e, "subtalkerTopK"),
+        SubtalkerTopP = Json.OptDouble(e, "subtalkerTopP"),
         Temperature = Json.OptDouble(e, "temperature"),
         TopK = Json.OptInt(e, "topK"),
         TopP = Json.OptDouble(e, "topP"),
@@ -8846,14 +8951,28 @@ public sealed class Sam31VideoSegmentInputs
 /// <summary>The params of <c>sam3_1/video.segment</c>; <c>null</c> takes the default.</summary>
 public sealed class Sam31VideoSegmentParams
 {
+    public int? MemoryHistory { get; set; }
+
+    public int? PointerHistory { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (MemoryHistory != null)
+        {
+            w.WriteNumber("memoryHistory", MemoryHistory.Value);
+        }
+        if (PointerHistory != null)
+        {
+            w.WriteNumber("pointerHistory", PointerHistory.Value);
+        }
         w.WriteEndObject();
     }
 
     internal static Sam31VideoSegmentParams Read(JsonElement e) => new()
     {
+        MemoryHistory = Json.OptInt(e, "memoryHistory"),
+        PointerHistory = Json.OptInt(e, "pointerHistory"),
     };
 }
 
@@ -10795,7 +10914,11 @@ public sealed class Zonos2AudioSpeechParams
 
     public double? MinP { get; set; }
 
+    public int? RepetitionCodebooks { get; set; }
+
     public double? RepetitionPenalty { get; set; }
+
+    public int? RepetitionWindow { get; set; }
 
     public long? Seed { get; set; }
 
@@ -10826,9 +10949,17 @@ public sealed class Zonos2AudioSpeechParams
         {
             w.WriteNumber("minP", MinP.Value);
         }
+        if (RepetitionCodebooks != null)
+        {
+            w.WriteNumber("repetitionCodebooks", RepetitionCodebooks.Value);
+        }
         if (RepetitionPenalty != null)
         {
             w.WriteNumber("repetitionPenalty", RepetitionPenalty.Value);
+        }
+        if (RepetitionWindow != null)
+        {
+            w.WriteNumber("repetitionWindow", RepetitionWindow.Value);
         }
         if (Seed != null)
         {
@@ -10859,7 +10990,9 @@ public sealed class Zonos2AudioSpeechParams
         CleanSpeakerBackground = Json.OptBool(e, "cleanSpeakerBackground"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
         MinP = Json.OptDouble(e, "minP"),
+        RepetitionCodebooks = Json.OptInt(e, "repetitionCodebooks"),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
+        RepetitionWindow = Json.OptInt(e, "repetitionWindow"),
         Seed = Json.OptLong(e, "seed"),
         SpeakingRateBucket = Json.OptInt(e, "speakingRateBucket"),
         Temperature = Json.OptDouble(e, "temperature"),
@@ -10998,13 +11131,21 @@ public sealed class Zonos3AudioSpeechParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Fmax { get; set; }
+
     public string? Language { get; set; }
+
+    public double? Loudness { get; set; }
 
     public int? MaxTokens { get; set; }
 
     public double? MinP { get; set; }
 
+    public int? RepetitionCodebooks { get; set; }
+
     public double? RepetitionPenalty { get; set; }
+
+    public int? RepetitionWindow { get; set; }
 
     public long? Seed { get; set; }
 
@@ -11023,9 +11164,17 @@ public sealed class Zonos3AudioSpeechParams
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
         }
+        if (Fmax != null)
+        {
+            w.WriteNumber("fmax", Fmax.Value);
+        }
         if (Language != null)
         {
             w.WriteString("language", Language);
+        }
+        if (Loudness != null)
+        {
+            w.WriteNumber("loudness", Loudness.Value);
         }
         if (MaxTokens != null)
         {
@@ -11035,9 +11184,17 @@ public sealed class Zonos3AudioSpeechParams
         {
             w.WriteNumber("minP", MinP.Value);
         }
+        if (RepetitionCodebooks != null)
+        {
+            w.WriteNumber("repetitionCodebooks", RepetitionCodebooks.Value);
+        }
         if (RepetitionPenalty != null)
         {
             w.WriteNumber("repetitionPenalty", RepetitionPenalty.Value);
+        }
+        if (RepetitionWindow != null)
+        {
+            w.WriteNumber("repetitionWindow", RepetitionWindow.Value);
         }
         if (Seed != null)
         {
@@ -11065,10 +11222,14 @@ public sealed class Zonos3AudioSpeechParams
     internal static Zonos3AudioSpeechParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Fmax = Json.OptDouble(e, "fmax"),
         Language = Json.OptString(e, "language"),
+        Loudness = Json.OptDouble(e, "loudness"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
         MinP = Json.OptDouble(e, "minP"),
+        RepetitionCodebooks = Json.OptInt(e, "repetitionCodebooks"),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
+        RepetitionWindow = Json.OptInt(e, "repetitionWindow"),
         Seed = Json.OptLong(e, "seed"),
         SpeakingRate = Json.OptDouble(e, "speakingRate"),
         Temperature = Json.OptDouble(e, "temperature"),

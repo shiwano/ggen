@@ -93,6 +93,7 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
   /** The params of {@code qwen3_asr/audio.transcribe}; null takes the default. */
   public static final class Params {
     private String language;
+    private Integer maxTokens;
     private Boolean timestamps;
 
     /** No values. */
@@ -106,6 +107,17 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
     /** Sets {@code language}. */
     public Params language(String language) {
       this.language = language;
+      return this;
+    }
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Params maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
       return this;
     }
 

@@ -93,6 +93,7 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
   /** The params of {@code cohere_asr2/audio.transcribe}; null takes the default. */
   public static final class Params {
     private String language;
+    private Integer maxTokens;
     private Integer numBeams;
     private Boolean timestamps;
     private String transcriptMode;
@@ -108,6 +109,17 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
     /** Sets {@code language}. */
     public Params language(String language) {
       this.language = language;
+      return this;
+    }
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Params maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
       return this;
     }
 

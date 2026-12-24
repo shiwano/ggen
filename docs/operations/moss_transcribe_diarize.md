@@ -39,3 +39,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description |
 | -------- | --------- | -------- | ------- | ----------- | ----------- |
 | `audios` | `audio[]` | yes      |         | 1 items     |             |
+
+### Params
+
+| Name        | Type      | Required | Default | Constraints | Description                                                                                    |
+| ----------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `maxTokens` | `integer` |          |         | 1–65536     | The job fails when the transcript needs more. Omitted uses the checkpoint's generation config. |

@@ -239,6 +239,41 @@ fn zonos3_guidance_requires_a_speaker() {
 }
 
 #[test]
+fn irodori_tts_guidance_is_one_the_engine_can_apply() {
+    let kind = json!("irodori_tts/audio.speech");
+    let request = |inputs: Value, params: Value| {
+        let mut request =
+            json!({"kind": kind, "inputs": {"prompt": "おはよう。"}, "params": params});
+        let given = request["inputs"].as_object_mut().unwrap();
+        given.extend(inputs.as_object().unwrap().clone());
+        validate(&request, &[]).err().and_then(|e| e.field)
+    };
+    let voice = json!({"audios": [{"upload": "voice"}]});
+    let joint = json!({"cfgMode": "joint"});
+    assert_eq!(request(json!({}), joint.clone()), None);
+    assert_eq!(
+        request(voice.clone(), joint).as_deref(),
+        Some("params.speakerCfgScale")
+    );
+    for scale in [0, 3] {
+        let params = json!({"cfgMode": "joint", "speakerCfgScale": scale});
+        assert_eq!(request(voice.clone(), params), None);
+    }
+    assert_eq!(
+        request(
+            json!({"instruct": "low voice"}),
+            json!({"cfgMode": "joint", "captionCfgScale": 2})
+        )
+        .as_deref(),
+        Some("params.captionCfgScale")
+    );
+    assert_eq!(
+        request(json!({}), json!({"cfgMinT": 0.8, "cfgMaxT": 0.2})).as_deref(),
+        Some("params.cfgMinT")
+    );
+}
+
+#[test]
 fn ideogram4_prompt_is_a_json_caption() {
     let mut request: Value =
         serde_json::from_str(include_str!("requests/ideogram4-image-generate.json")).unwrap();

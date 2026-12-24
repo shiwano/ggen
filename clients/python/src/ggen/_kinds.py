@@ -238,6 +238,7 @@ class AceStepAudioGenerateInputs(TypedDict):
     """The inputs of "ace_step/audio.generate"."""
 
     lyrics: NotRequired[str]
+    negativePrompt: NotRequired[str]
     prompt: str
 
 
@@ -550,6 +551,7 @@ class CohereAsr2AudioTranscribeParams(TypedDict, total=False):
     """The params of "cohere_asr2/audio.transcribe"; an absent key takes the default."""
 
     language: Literal["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+    maxTokens: int
     numBeams: int
     timestamps: bool
     transcriptMode: Literal["verbatim", "clean"]
@@ -970,11 +972,16 @@ class IrodoriTtsAudioSpeechParams(TypedDict, total=False):
     """The params of "irodori_tts/audio.speech"; an absent key takes the default."""
 
     captionCfgScale: float
+    cfgMaxT: float
+    cfgMinT: float
+    cfgMode: Literal["independent", "joint", "alternating"]
     duration: float
     durationScale: float
+    scheduler: Literal["linear", "sway"]
     seed: int
     speakerCfgScale: float
     steps: int
+    swayCoefficient: float
     textCfgScale: float
 
 
@@ -1613,6 +1620,7 @@ class MossTranscribeDiarizeAudioTranscribeInputs(TypedDict):
 class MossTranscribeDiarizeAudioTranscribeParams(TypedDict, total=False):
     """The params of "moss_transcribe_diarize/audio.transcribe"; an absent key takes the default."""
 
+    maxTokens: int
 
 
 class MossTranscribeDiarizeAudioTranscribeComponents(TypedDict, total=False):
@@ -1710,6 +1718,7 @@ class Qwen3AsrAudioTranscribeParams(TypedDict, total=False):
     """The params of "qwen3_asr/audio.transcribe"; an absent key takes the default."""
 
     language: Literal["ar", "cs", "da", "de", "el", "en", "es", "fa", "fi", "fil", "fr", "hi", "hu", "id", "it", "ja", "ko", "mk", "ms", "nl", "pl", "pt", "ro", "ru", "sv", "th", "tr", "vi", "yue", "zh"]
+    maxTokens: int
     timestamps: bool
 
 
@@ -1750,6 +1759,9 @@ class Qwen3TtsAudioSpeechParams(TypedDict, total=False):
     maxTokens: int
     repetitionPenalty: float
     seed: int
+    subtalkerTemperature: float
+    subtalkerTopK: int
+    subtalkerTopP: float
     temperature: float
     topK: int
     topP: float
@@ -1791,6 +1803,9 @@ class Qwen3TtsVoicedesignAudioSpeechParams(TypedDict, total=False):
     maxTokens: int
     repetitionPenalty: float
     seed: int
+    subtalkerTemperature: float
+    subtalkerTopK: int
+    subtalkerTopP: float
     temperature: float
     topK: int
     topP: float
@@ -2393,6 +2408,8 @@ class Sam31VideoSegmentInputs(TypedDict):
 class Sam31VideoSegmentParams(TypedDict, total=False):
     """The params of "sam3_1/video.segment"; an absent key takes the default."""
 
+    memoryHistory: int
+    pointerHistory: int
 
 
 class Sam31VideoSegmentComponents(TypedDict, total=False):
@@ -2949,7 +2966,9 @@ class Zonos2AudioSpeechParams(TypedDict, total=False):
     cleanSpeakerBackground: bool
     maxTokens: int
     minP: float
+    repetitionCodebooks: int
     repetitionPenalty: float
+    repetitionWindow: int
     seed: int
     speakingRateBucket: int
     temperature: float
@@ -2991,10 +3010,14 @@ class Zonos3AudioSpeechParams(TypedDict, total=False):
     """The params of "zonos3/audio.speech"; an absent key takes the default."""
 
     cfgScale: float
+    fmax: float
     language: Literal["en_us", "en_gb", "fr_fr", "de", "es", "it", "pt_br", "ja", "cmn", "ko"]
+    loudness: float
     maxTokens: int
     minP: float
+    repetitionCodebooks: int
     repetitionPenalty: float
+    repetitionWindow: int
     seed: int
     speakingRate: float
     temperature: float

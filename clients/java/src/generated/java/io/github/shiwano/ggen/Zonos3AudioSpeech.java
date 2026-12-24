@@ -117,10 +117,14 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
   /** The params of {@code zonos3/audio.speech}; null takes the default. */
   public static final class Params {
     private Double cfgScale;
+    private Double fmax;
     private String language;
+    private Double loudness;
     private Integer maxTokens;
     private Double minP;
+    private Integer repetitionCodebooks;
     private Double repetitionPenalty;
+    private Integer repetitionWindow;
     private Long seed;
     private Double speakingRate;
     private Double temperature;
@@ -141,6 +145,17 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
       return this;
     }
 
+    /** The value of {@code fmax}, or null. */
+    public Double fmax() {
+      return fmax;
+    }
+
+    /** Sets {@code fmax}. */
+    public Params fmax(double fmax) {
+      this.fmax = fmax;
+      return this;
+    }
+
     /** The value of {@code language}, or null. */
     public String language() {
       return language;
@@ -149,6 +164,17 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     /** Sets {@code language}. */
     public Params language(String language) {
       this.language = language;
+      return this;
+    }
+
+    /** The value of {@code loudness}, or null. */
+    public Double loudness() {
+      return loudness;
+    }
+
+    /** Sets {@code loudness}. */
+    public Params loudness(double loudness) {
+      this.loudness = loudness;
       return this;
     }
 
@@ -174,6 +200,17 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
       return this;
     }
 
+    /** The value of {@code repetitionCodebooks}, or null. */
+    public Integer repetitionCodebooks() {
+      return repetitionCodebooks;
+    }
+
+    /** Sets {@code repetitionCodebooks}. */
+    public Params repetitionCodebooks(int repetitionCodebooks) {
+      this.repetitionCodebooks = repetitionCodebooks;
+      return this;
+    }
+
     /** The value of {@code repetitionPenalty}, or null. */
     public Double repetitionPenalty() {
       return repetitionPenalty;
@@ -182,6 +219,17 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     /** Sets {@code repetitionPenalty}. */
     public Params repetitionPenalty(double repetitionPenalty) {
       this.repetitionPenalty = repetitionPenalty;
+      return this;
+    }
+
+    /** The value of {@code repetitionWindow}, or null. */
+    public Integer repetitionWindow() {
+      return repetitionWindow;
+    }
+
+    /** Sets {@code repetitionWindow}. */
+    public Params repetitionWindow(int repetitionWindow) {
+      this.repetitionWindow = repetitionWindow;
       return this;
     }
 

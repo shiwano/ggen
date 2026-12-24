@@ -47,15 +47,18 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name                | Type      | Required | Default  | Constraints                                                                              | Description                                                                           |
-| ------------------- | --------- | -------- | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `language`          | `string`  |          | `"auto"` | `"auto"`, `"zh"`, `"en"`, `"ja"`, `"ko"`, `"de"`, `"fr"`, `"ru"`, `"pt"`, `"es"`, `"it"` |                                                                                       |
-| `maxTokens`         | `integer` |          |          | 1–8192                                                                                   | Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. |
-| `repetitionPenalty` | `number`  |          | `1.05`   | 0.01–100                                                                                 |                                                                                       |
-| `seed`              | `integer` |          |          | 0–4294967295                                                                             |                                                                                       |
-| `temperature`       | `number`  |          | `0.9`    | 0.01–100                                                                                 |                                                                                       |
-| `topK`              | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
-| `topP`              | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |
+| Name                   | Type      | Required | Default  | Constraints                                                                              | Description                                                                           |
+| ---------------------- | --------- | -------- | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `language`             | `string`  |          | `"auto"` | `"auto"`, `"zh"`, `"en"`, `"ja"`, `"ko"`, `"de"`, `"fr"`, `"ru"`, `"pt"`, `"es"`, `"it"` |                                                                                       |
+| `maxTokens`            | `integer` |          |          | 1–8192                                                                                   | Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. |
+| `repetitionPenalty`    | `number`  |          | `1.05`   | 0.01–100                                                                                 |                                                                                       |
+| `seed`                 | `integer` |          |          | 0–4294967295                                                                             |                                                                                       |
+| `subtalkerTemperature` | `number`  |          | `0.9`    | 0.01–100                                                                                 | The subtalker samples every codebook but the first.                                   |
+| `subtalkerTopK`        | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
+| `subtalkerTopP`        | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |
+| `temperature`          | `number`  |          | `0.9`    | 0.01–100                                                                                 |                                                                                       |
+| `topK`                 | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
+| `topP`                 | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |
 
 ## qwen3_tts:voicedesign/audio.speech
 
@@ -96,12 +99,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name                | Type      | Required | Default  | Constraints                                                                              | Description                                                                           |
-| ------------------- | --------- | -------- | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `language`          | `string`  |          | `"auto"` | `"auto"`, `"zh"`, `"en"`, `"ja"`, `"ko"`, `"de"`, `"fr"`, `"ru"`, `"pt"`, `"es"`, `"it"` |                                                                                       |
-| `maxTokens`         | `integer` |          |          | 1–8192                                                                                   | Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. |
-| `repetitionPenalty` | `number`  |          | `1.05`   | 0.01–100                                                                                 |                                                                                       |
-| `seed`              | `integer` |          |          | 0–4294967295                                                                             |                                                                                       |
-| `temperature`       | `number`  |          | `0.9`    | 0.01–100                                                                                 |                                                                                       |
-| `topK`              | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
-| `topP`              | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |
+| Name                   | Type      | Required | Default  | Constraints                                                                              | Description                                                                           |
+| ---------------------- | --------- | -------- | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `language`             | `string`  |          | `"auto"` | `"auto"`, `"zh"`, `"en"`, `"ja"`, `"ko"`, `"de"`, `"fr"`, `"ru"`, `"pt"`, `"es"`, `"it"` |                                                                                       |
+| `maxTokens`            | `integer` |          |          | 1–8192                                                                                   | Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. |
+| `repetitionPenalty`    | `number`  |          | `1.05`   | 0.01–100                                                                                 |                                                                                       |
+| `seed`                 | `integer` |          |          | 0–4294967295                                                                             |                                                                                       |
+| `subtalkerTemperature` | `number`  |          | `0.9`    | 0.01–100                                                                                 | The subtalker samples every codebook but the first.                                   |
+| `subtalkerTopK`        | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
+| `subtalkerTopP`        | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |
+| `temperature`          | `number`  |          | `0.9`    | 0.01–100                                                                                 |                                                                                       |
+| `topK`                 | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
+| `topP`                 | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |

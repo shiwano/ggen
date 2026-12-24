@@ -67,6 +67,13 @@
       "default": 1,
       "min": 1,
       "max": 16
+    },
+    "maxTokens": {
+      "description": "Maximum tokens per audio chunk.",
+      "type": "integer",
+      "default": 512,
+      "min": 1,
+      "max": 4000
     }
   },
   "outputs": {

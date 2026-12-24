@@ -285,6 +285,11 @@ export interface components {
             inputs: {
                 /** @default  */
                 lyrics?: string;
+                /**
+                 * @description Used while planning, with params.thinking and an lmCfgScale above 1.
+                 * @default
+                 */
+                negativePrompt?: string;
                 prompt: string;
             };
             /**
@@ -694,6 +699,11 @@ export interface components {
                  * @enum {string}
                  */
                 language?: "ar" | "de" | "el" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt" | "vi" | "zh";
+                /**
+                 * @description Maximum tokens per audio chunk.
+                 * @default 512
+                 */
+                maxTokens?: number;
                 /**
                  * @description 1 decodes greedily.
                  * @default 1
@@ -1474,6 +1484,19 @@ export interface components {
                  * @default 3
                  */
                 captionCfgScale?: number;
+                /** @default 1 */
+                cfgMaxT?: number;
+                /**
+                 * @description Guidance applies from this timestep up to cfgMaxT; sampling goes from 1 to 0. MeanFlow weights ignore it.
+                 * @default 0.5
+                 */
+                cfgMinT?: number;
+                /**
+                 * @description joint guides by every condition at once, so the scales above 0 of the given conditions must be equal. MeanFlow weights ignore it.
+                 * @default independent
+                 * @enum {string}
+                 */
+                cfgMode?: "independent" | "joint" | "alternating";
                 /** @description Seconds of speech per text chunk. Omitted predicts it from the text. */
                 duration?: number;
                 /**
@@ -1481,12 +1504,23 @@ export interface components {
                  * @default 1
                  */
                 durationScale?: number;
+                /**
+                 * @description MeanFlow weights ignore it.
+                 * @default linear
+                 * @enum {string}
+                 */
+                scheduler?: "linear" | "sway";
                 /** Format: int64 */
                 seed?: number;
                 /** @default 5 */
                 speakerCfgScale?: number;
                 /** @description Omitted uses the checkpoint default. */
                 steps?: number;
+                /**
+                 * @description Used by the sway scheduler.
+                 * @default -1
+                 */
+                swayCoefficient?: number;
                 /** @default 3 */
                 textCfgScale?: number;
             };
@@ -2495,7 +2529,10 @@ export interface components {
              * @enum {string}
              */
             kind: "moss_transcribe_diarize/audio.transcribe";
-            params: Record<string, unknown>;
+            params: {
+                /** @description The job fails when the transcript needs more. Omitted uses the checkpoint's generation config. */
+                maxTokens?: number;
+            };
         };
         NafnetDeblurImageEnhanceRequest: {
             components?: {
@@ -2645,6 +2682,8 @@ export interface components {
                  * @enum {string}
                  */
                 language?: "ar" | "cs" | "da" | "de" | "el" | "en" | "es" | "fa" | "fi" | "fil" | "fr" | "hi" | "hu" | "id" | "it" | "ja" | "ko" | "mk" | "ms" | "nl" | "pl" | "pt" | "ro" | "ru" | "sv" | "th" | "tr" | "vi" | "yue" | "zh";
+                /** @description Maximum tokens per audio chunk. Omitted uses the checkpoint's generation config. */
+                maxTokens?: number;
                 /**
                  * @description Times the transcript's spans in de, en, es, fr, it, ja, ko, pt, ru, yue and zh; in another language, spans is empty.
                  * @default true
@@ -2701,6 +2740,21 @@ export interface components {
                 repetitionPenalty?: number;
                 /** Format: int64 */
                 seed?: number;
+                /**
+                 * @description The subtalker samples every codebook but the first.
+                 * @default 0.9
+                 */
+                subtalkerTemperature?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 50
+                 */
+                subtalkerTopK?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 1
+                 */
+                subtalkerTopP?: number;
                 /** @default 0.9 */
                 temperature?: number;
                 /**
@@ -2756,6 +2810,21 @@ export interface components {
                 repetitionPenalty?: number;
                 /** Format: int64 */
                 seed?: number;
+                /**
+                 * @description The subtalker samples every codebook but the first.
+                 * @default 0.9
+                 */
+                subtalkerTemperature?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 50
+                 */
+                subtalkerTopK?: number;
+                /**
+                 * @description 0 keeps every candidate.
+                 * @default 1
+                 */
+                subtalkerTopP?: number;
                 /** @default 0.9 */
                 temperature?: number;
                 /**
@@ -3415,7 +3484,18 @@ export interface components {
              * @enum {string}
              */
             kind: "sam3_1/video.segment";
-            params: Record<string, unknown>;
+            params: {
+                /**
+                 * @description Recent frames whose masks guide the tracking, at most pointerHistory.
+                 * @default 7
+                 */
+                memoryHistory?: number;
+                /**
+                 * @description Recent frames whose object features guide the tracking.
+                 * @default 16
+                 */
+                pointerHistory?: number;
+            };
         };
         Sam3ImageSegmentRequest: {
             components?: {
@@ -4623,8 +4703,18 @@ export interface components {
                  * @default 0.18
                  */
                 minP?: number;
+                /**
+                 * @description How many of the leading codebooks repetitionPenalty applies to.
+                 * @default 8
+                 */
+                repetitionCodebooks?: number;
                 /** @default 1.2 */
                 repetitionPenalty?: number;
+                /**
+                 * @description Frames of history that repetitionPenalty looks at. 0 disables the penalty.
+                 * @default 50
+                 */
+                repetitionWindow?: number;
                 /** Format: int64 */
                 seed?: number;
                 /** @description Speaking rate, from the slowest to the fastest. Omitted leaves it to the model. */
@@ -4687,11 +4777,15 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description Target bandwidth in Hz. Omitted leaves it to the model. */
+                fmax?: number;
                 /**
                  * @default en_us
                  * @enum {string}
                  */
                 language?: "en_us" | "en_gb" | "fr_fr" | "de" | "es" | "it" | "pt_br" | "ja" | "cmn" | "ko";
+                /** @description Target loudness in LUFS. Omitted leaves it to the model. */
+                loudness?: number;
                 /** @default 2000 */
                 maxTokens?: number;
                 /**
@@ -4699,8 +4793,18 @@ export interface components {
                  * @default 0
                  */
                 minP?: number;
+                /**
+                 * @description How many of the leading codebooks repetitionPenalty applies to.
+                 * @default 6
+                 */
+                repetitionCodebooks?: number;
                 /** @default 2.4 */
                 repetitionPenalty?: number;
+                /**
+                 * @description Frames of history that repetitionPenalty looks at.
+                 * @default 96
+                 */
+                repetitionWindow?: number;
                 /** Format: int64 */
                 seed?: number;
                 /** @description UTF-8 bytes of text per second. Omitted leaves it to the model. */

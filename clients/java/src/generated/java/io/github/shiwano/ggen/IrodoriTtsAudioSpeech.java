@@ -129,11 +129,16 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
   /** The params of {@code irodori_tts/audio.speech}; null takes the default. */
   public static final class Params {
     private Double captionCfgScale;
+    private Double cfgMaxT;
+    private Double cfgMinT;
+    private String cfgMode;
     private Double duration;
     private Double durationScale;
+    private String scheduler;
     private Long seed;
     private Double speakerCfgScale;
     private Integer steps;
+    private Double swayCoefficient;
     private Double textCfgScale;
 
     /** No values. */
@@ -147,6 +152,39 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     /** Sets {@code captionCfgScale}. */
     public Params captionCfgScale(double captionCfgScale) {
       this.captionCfgScale = captionCfgScale;
+      return this;
+    }
+
+    /** The value of {@code cfgMaxT}, or null. */
+    public Double cfgMaxT() {
+      return cfgMaxT;
+    }
+
+    /** Sets {@code cfgMaxT}. */
+    public Params cfgMaxT(double cfgMaxT) {
+      this.cfgMaxT = cfgMaxT;
+      return this;
+    }
+
+    /** The value of {@code cfgMinT}, or null. */
+    public Double cfgMinT() {
+      return cfgMinT;
+    }
+
+    /** Sets {@code cfgMinT}. */
+    public Params cfgMinT(double cfgMinT) {
+      this.cfgMinT = cfgMinT;
+      return this;
+    }
+
+    /** The value of {@code cfgMode}, or null. */
+    public String cfgMode() {
+      return cfgMode;
+    }
+
+    /** Sets {@code cfgMode}. */
+    public Params cfgMode(String cfgMode) {
+      this.cfgMode = cfgMode;
       return this;
     }
 
@@ -169,6 +207,17 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     /** Sets {@code durationScale}. */
     public Params durationScale(double durationScale) {
       this.durationScale = durationScale;
+      return this;
+    }
+
+    /** The value of {@code scheduler}, or null. */
+    public String scheduler() {
+      return scheduler;
+    }
+
+    /** Sets {@code scheduler}. */
+    public Params scheduler(String scheduler) {
+      this.scheduler = scheduler;
       return this;
     }
 
@@ -202,6 +251,17 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     /** Sets {@code steps}. */
     public Params steps(int steps) {
       this.steps = steps;
+      return this;
+    }
+
+    /** The value of {@code swayCoefficient}, or null. */
+    public Double swayCoefficient() {
+      return swayCoefficient;
+    }
+
+    /** Sets {@code swayCoefficient}. */
+    public Params swayCoefficient(double swayCoefficient) {
+      this.swayCoefficient = swayCoefficient;
       return this;
     }
 

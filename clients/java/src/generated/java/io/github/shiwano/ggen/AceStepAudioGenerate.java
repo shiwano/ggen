@@ -71,6 +71,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
   /** The inputs of {@code ace_step/audio.generate}. */
   public static final class Inputs {
     private String lyrics;
+    private String negativePrompt;
     private String prompt;
 
     /** No values. */
@@ -84,6 +85,17 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     /** Sets {@code lyrics}. */
     public Inputs lyrics(String lyrics) {
       this.lyrics = lyrics;
+      return this;
+    }
+
+    /** The value of {@code negativePrompt}, or null. */
+    public String negativePrompt() {
+      return negativePrompt;
+    }
+
+    /** Sets {@code negativePrompt}. */
+    public Inputs negativePrompt(String negativePrompt) {
+      this.negativePrompt = negativePrompt;
       return this;
     }
 

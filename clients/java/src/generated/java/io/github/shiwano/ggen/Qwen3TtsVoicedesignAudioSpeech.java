@@ -106,6 +106,9 @@ public final class Qwen3TtsVoicedesignAudioSpeech
     private Integer maxTokens;
     private Double repetitionPenalty;
     private Long seed;
+    private Double subtalkerTemperature;
+    private Integer subtalkerTopK;
+    private Double subtalkerTopP;
     private Double temperature;
     private Integer topK;
     private Double topP;
@@ -154,6 +157,39 @@ public final class Qwen3TtsVoicedesignAudioSpeech
     /** Sets {@code seed}. */
     public Params seed(long seed) {
       this.seed = seed;
+      return this;
+    }
+
+    /** The value of {@code subtalkerTemperature}, or null. */
+    public Double subtalkerTemperature() {
+      return subtalkerTemperature;
+    }
+
+    /** Sets {@code subtalkerTemperature}. */
+    public Params subtalkerTemperature(double subtalkerTemperature) {
+      this.subtalkerTemperature = subtalkerTemperature;
+      return this;
+    }
+
+    /** The value of {@code subtalkerTopK}, or null. */
+    public Integer subtalkerTopK() {
+      return subtalkerTopK;
+    }
+
+    /** Sets {@code subtalkerTopK}. */
+    public Params subtalkerTopK(int subtalkerTopK) {
+      this.subtalkerTopK = subtalkerTopK;
+      return this;
+    }
+
+    /** The value of {@code subtalkerTopP}, or null. */
+    public Double subtalkerTopP() {
+      return subtalkerTopP;
+    }
+
+    /** Sets {@code subtalkerTopP}. */
+    public Params subtalkerTopP(double subtalkerTopP) {
+      this.subtalkerTopP = subtalkerTopP;
       return this;
     }
 

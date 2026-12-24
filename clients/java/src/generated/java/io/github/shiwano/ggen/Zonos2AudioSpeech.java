@@ -120,7 +120,9 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     private Boolean cleanSpeakerBackground;
     private Integer maxTokens;
     private Double minP;
+    private Integer repetitionCodebooks;
     private Double repetitionPenalty;
+    private Integer repetitionWindow;
     private Long seed;
     private Integer speakingRateBucket;
     private Double temperature;
@@ -174,6 +176,17 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
       return this;
     }
 
+    /** The value of {@code repetitionCodebooks}, or null. */
+    public Integer repetitionCodebooks() {
+      return repetitionCodebooks;
+    }
+
+    /** Sets {@code repetitionCodebooks}. */
+    public Params repetitionCodebooks(int repetitionCodebooks) {
+      this.repetitionCodebooks = repetitionCodebooks;
+      return this;
+    }
+
     /** The value of {@code repetitionPenalty}, or null. */
     public Double repetitionPenalty() {
       return repetitionPenalty;
@@ -182,6 +195,17 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     /** Sets {@code repetitionPenalty}. */
     public Params repetitionPenalty(double repetitionPenalty) {
       this.repetitionPenalty = repetitionPenalty;
+      return this;
+    }
+
+    /** The value of {@code repetitionWindow}, or null. */
+    public Integer repetitionWindow() {
+      return repetitionWindow;
+    }
+
+    /** Sets {@code repetitionWindow}. */
+    public Params repetitionWindow(int repetitionWindow) {
+      this.repetitionWindow = repetitionWindow;
       return this;
     }
 

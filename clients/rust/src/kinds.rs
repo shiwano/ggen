@@ -375,6 +375,8 @@ pub struct AceStepAudioGenerate {
 pub struct AceStepAudioGenerateInputs {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lyrics: Option<String>,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
     pub prompt: String,
 }
 
@@ -903,6 +905,8 @@ pub struct CohereAsr2AudioTranscribeInputs {
 pub struct CohereAsr2AudioTranscribeParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u32>,
     #[serde(rename = "numBeams", skip_serializing_if = "Option::is_none")]
     pub num_beams: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1615,16 +1619,26 @@ pub struct IrodoriTtsAudioSpeechInputs {
 pub struct IrodoriTtsAudioSpeechParams {
     #[serde(rename = "captionCfgScale", skip_serializing_if = "Option::is_none")]
     pub caption_cfg_scale: Option<f64>,
+    #[serde(rename = "cfgMaxT", skip_serializing_if = "Option::is_none")]
+    pub cfg_max_t: Option<f64>,
+    #[serde(rename = "cfgMinT", skip_serializing_if = "Option::is_none")]
+    pub cfg_min_t: Option<f64>,
+    #[serde(rename = "cfgMode", skip_serializing_if = "Option::is_none")]
+    pub cfg_mode: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
     #[serde(rename = "durationScale", skip_serializing_if = "Option::is_none")]
     pub duration_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(rename = "speakerCfgScale", skip_serializing_if = "Option::is_none")]
     pub speaker_cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    #[serde(rename = "swayCoefficient", skip_serializing_if = "Option::is_none")]
+    pub sway_coefficient: Option<f64>,
     #[serde(rename = "textCfgScale", skip_serializing_if = "Option::is_none")]
     pub text_cfg_scale: Option<f64>,
 }
@@ -2625,7 +2639,10 @@ pub struct MossTranscribeDiarizeAudioTranscribeInputs {
 
 /// The params of `moss_transcribe_diarize/audio.transcribe`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MossTranscribeDiarizeAudioTranscribeParams {}
+pub struct MossTranscribeDiarizeAudioTranscribeParams {
+    #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u32>,
+}
 
 /// The components of `moss_transcribe_diarize/audio.transcribe`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -2793,6 +2810,8 @@ pub struct Qwen3AsrAudioTranscribeInputs {
 pub struct Qwen3AsrAudioTranscribeParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timestamps: Option<bool>,
 }
@@ -2864,6 +2883,15 @@ pub struct Qwen3TtsAudioSpeechParams {
     pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(
+        rename = "subtalkerTemperature",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub subtalker_temperature: Option<f64>,
+    #[serde(rename = "subtalkerTopK", skip_serializing_if = "Option::is_none")]
+    pub subtalker_top_k: Option<u32>,
+    #[serde(rename = "subtalkerTopP", skip_serializing_if = "Option::is_none")]
+    pub subtalker_top_p: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f64>,
     #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
@@ -2936,6 +2964,15 @@ pub struct Qwen3TtsVoicedesignAudioSpeechParams {
     pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(
+        rename = "subtalkerTemperature",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub subtalker_temperature: Option<f64>,
+    #[serde(rename = "subtalkerTopK", skip_serializing_if = "Option::is_none")]
+    pub subtalker_top_k: Option<u32>,
+    #[serde(rename = "subtalkerTopP", skip_serializing_if = "Option::is_none")]
+    pub subtalker_top_p: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f64>,
     #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
@@ -3894,7 +3931,12 @@ pub struct Sam31VideoSegmentInputs {
 
 /// The params of `sam3_1/video.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Sam31VideoSegmentParams {}
+pub struct Sam31VideoSegmentParams {
+    #[serde(rename = "memoryHistory", skip_serializing_if = "Option::is_none")]
+    pub memory_history: Option<u32>,
+    #[serde(rename = "pointerHistory", skip_serializing_if = "Option::is_none")]
+    pub pointer_history: Option<u32>,
+}
 
 /// The components of `sam3_1/video.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -4772,8 +4814,15 @@ pub struct Zonos2AudioSpeechParams {
     pub max_tokens: Option<u32>,
     #[serde(rename = "minP", skip_serializing_if = "Option::is_none")]
     pub min_p: Option<f64>,
+    #[serde(
+        rename = "repetitionCodebooks",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub repetition_codebooks: Option<u32>,
     #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
     pub repetition_penalty: Option<f64>,
+    #[serde(rename = "repetitionWindow", skip_serializing_if = "Option::is_none")]
+    pub repetition_window: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(rename = "speakingRateBucket", skip_serializing_if = "Option::is_none")]
@@ -4848,13 +4897,24 @@ pub struct Zonos3AudioSpeechParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub fmax: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub loudness: Option<f64>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
     #[serde(rename = "minP", skip_serializing_if = "Option::is_none")]
     pub min_p: Option<f64>,
+    #[serde(
+        rename = "repetitionCodebooks",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub repetition_codebooks: Option<u32>,
     #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
     pub repetition_penalty: Option<f64>,
+    #[serde(rename = "repetitionWindow", skip_serializing_if = "Option::is_none")]
+    pub repetition_window: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(rename = "speakingRate", skip_serializing_if = "Option::is_none")]

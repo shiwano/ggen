@@ -630,6 +630,27 @@ impl ImagingSession {
             unsafe { imaging_request_set_int(request.0.as_ptr(), c"indexed_masks".as_ptr(), 1) },
             None,
         )?;
+        for (key, name, value) in [
+            (
+                "memoryHistory",
+                c"memory_history",
+                &body["params"]["memoryHistory"],
+            ),
+            (
+                "pointerHistory",
+                c"pointer_history",
+                &body["params"]["pointerHistory"],
+            ),
+        ] {
+            let value = value
+                .as_i64()
+                .and_then(|value| i32::try_from(value).ok())
+                .ok_or_else(|| Error::internal("expected integer"))?;
+            check(
+                unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
+                Some(&format!("params.{key}")),
+            )?;
+        }
         let result = self.run(&request, Some("inputs.prompt"), notify)?;
         drop(request);
         drop(frames);

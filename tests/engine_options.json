@@ -7,7 +7,6 @@
     "Not exposed yet": [
       "route",
       "reference_audio",
-      "negative_prompt",
       "track_name",
       "complete_track_classes",
       "repainting_start",
@@ -36,7 +35,6 @@
       "num_beams"
     ],
     "Not exposed yet": [
-      "max_tokens",
       "audio_chunk_mode",
       "audio_chunk_duration_sec",
       "length_penalty"
@@ -82,15 +80,10 @@
     "Not exposed yet": [
       "no_ref",
       "reference_duration_sec",
-      "t_schedule_mode",
-      "sway_coeff",
       "text_chunk_mode",
       "text_chunk_size",
       "min_duration_sec",
       "max_duration_sec",
-      "guidance_mode",
-      "guidance_min_t",
-      "guidance_max_t",
       "trim_tail"
     ]
   },
@@ -117,7 +110,6 @@
   },
   "moss_transcribe_diarize": {
     "Not exposed yet": [
-      "max_tokens",
       "instruct"
     ]
   },
@@ -127,7 +119,6 @@
       "audio_chunk_mode"
     ],
     "Not exposed yet": [
-      "max_tokens",
       "audio_chunk_duration_sec",
       "clamp_timestamps_to_audio",
       "trim_chunk_overlap",
@@ -142,9 +133,6 @@
     "Not exposed yet": [
       "do_sample",
       "subtalker_do_sample",
-      "subtalker_temperature",
-      "subtalker_top_k",
-      "subtalker_top_p",
       "x_vector_only_mode",
       "text_conditioning_mode",
       "voice_id",
@@ -224,8 +212,6 @@
       "speaker_embedding_file"
     ],
     "Not exposed yet": [
-      "repetition_window",
-      "repetition_codebooks",
       "encode_reference_only",
       "quality_buckets",
       "fade_out_ms",
@@ -243,12 +229,8 @@
       "reference_codes_file"
     ],
     "Not exposed yet": [
-      "repetition_window",
-      "repetition_codebooks",
       "speaker_mode",
       "encode_reference_only",
-      "loudness",
-      "fmax",
       "condition_buckets",
       "silence_prefill_frames",
       "headroom_db",
@@ -346,9 +328,7 @@
       "indexed_masks"
     ],
     "Not exposed yet": [
-      "grounding_batch",
-      "memory_history",
-      "pointer_history"
+      "grounding_batch"
     ]
   }
 }

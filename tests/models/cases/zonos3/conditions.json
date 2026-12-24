@@ -1,0 +1,14 @@
+{
+  "kind": "zonos3/audio.speech",
+  "inputs": {
+    "prompt": "Good morning."
+  },
+  "params": {
+    "maxTokens": 128,
+    "seed": 123,
+    "loudness": -28,
+    "fmax": 9000,
+    "repetitionWindow": 20,
+    "repetitionCodebooks": 10
+  }
+}

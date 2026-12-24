@@ -68,6 +68,45 @@
       "min": 0,
       "max": 100
     },
+    "cfgMode": {
+      "description": "joint guides by every condition at once, so the scales above 0 of the given conditions must be equal. MeanFlow weights ignore it.",
+      "type": "string",
+      "enum": [
+        "independent",
+        "joint",
+        "alternating"
+      ],
+      "default": "independent"
+    },
+    "cfgMinT": {
+      "description": "Guidance applies from this timestep up to cfgMaxT; sampling goes from 1 to 0. MeanFlow weights ignore it.",
+      "type": "number",
+      "default": 0.5,
+      "min": 0,
+      "max": 1
+    },
+    "cfgMaxT": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1
+    },
+    "scheduler": {
+      "description": "MeanFlow weights ignore it.",
+      "type": "string",
+      "enum": [
+        "linear",
+        "sway"
+      ],
+      "default": "linear"
+    },
+    "swayCoefficient": {
+      "description": "Used by the sway scheduler.",
+      "type": "number",
+      "default": -1,
+      "min": -1,
+      "max": 1.7
+    },
     "duration": {
       "description": "Seconds of speech per text chunk. Omitted predicts it from the text.",
       "type": "number",

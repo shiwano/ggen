@@ -168,7 +168,11 @@ fn image_and_video_options_are_exposed_or_listed() {
             .collect();
         for operation in operations() {
             // Its sigmas are fixed.
-            if operation["params"].get("scheduler").is_none()
+            if operation["operation"]
+                .as_str()
+                .unwrap()
+                .starts_with("audio.")
+                || operation["params"].get("scheduler").is_none()
                 || operation["family"] == "minimax_h3_image"
             {
                 continue;

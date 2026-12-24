@@ -23,7 +23,7 @@ namespace GGen;
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}
  * @phpstan-type Point array{x: int, y: int, foreground?: bool}
  * @phpstan-type Box array{x0: int, y0: int, x1: int, y1: int}
- * @phpstan-type AceStepAudioGenerateInputs array{lyrics?: string, prompt: string}
+ * @phpstan-type AceStepAudioGenerateInputs array{lyrics?: string, negativePrompt?: string, prompt: string}
  * @phpstan-type AceStepAudioGenerateParams array{bpm?: int, cfgScale?: float|int, duration?: float|int, keyscale?: string, language?: string, lmCfgScale?: float|int, lmRepetitionPenalty?: float|int, lmTemperature?: float|int, lmTopK?: int, lmTopP?: float|int, sampler?: 'euler'|'heun', seed?: int, shift?: float|int, steps?: int, thinking?: bool, timesignature?: string}
  * @phpstan-type AceStepAudioGenerateFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type AceStepAudioGenerateComponents array{model?: Component}
@@ -64,7 +64,7 @@ namespace GGen;
  * @phpstan-type BsRoformerAudioSeparateComponents array{model?: Component}
  * @phpstan-type BsRoformerAudioSeparateResult Result<array{instrumental: Audio, vocals: Audio}>
  * @phpstan-type CohereAsr2AudioTranscribeInputs array{audios: list<Media>}
- * @phpstan-type CohereAsr2AudioTranscribeParams array{language?: 'ar'|'de'|'el'|'en'|'es'|'fr'|'it'|'ja'|'ko'|'nl'|'pl'|'pt'|'vi'|'zh', numBeams?: int, timestamps?: bool, transcriptMode?: 'verbatim'|'clean'}
+ * @phpstan-type CohereAsr2AudioTranscribeParams array{language?: 'ar'|'de'|'el'|'en'|'es'|'fr'|'it'|'ja'|'ko'|'nl'|'pl'|'pt'|'vi'|'zh', maxTokens?: int, numBeams?: int, timestamps?: bool, transcriptMode?: 'verbatim'|'clean'}
  * @phpstan-type CohereAsr2AudioTranscribeFormats array{transcript?: 'json'}
  * @phpstan-type CohereAsr2AudioTranscribeComponents array{model?: Component}
  * @phpstan-type CohereAsr2AudioTranscribeResult Result<array{transcript: Transcript}>
@@ -114,7 +114,7 @@ namespace GGen;
  * @phpstan-type Ideogram4ImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, uncondDiffusionModel?: Component, vae?: Component}
  * @phpstan-type Ideogram4ImageGenerateResult Result<array{image: Image}>
  * @phpstan-type IrodoriTtsAudioSpeechInputs array{audios?: list<Media>, instruct?: string, prompt: string}
- * @phpstan-type IrodoriTtsAudioSpeechParams array{captionCfgScale?: float|int, duration?: float|int, durationScale?: float|int, seed?: int, speakerCfgScale?: float|int, steps?: int, textCfgScale?: float|int}
+ * @phpstan-type IrodoriTtsAudioSpeechParams array{captionCfgScale?: float|int, cfgMaxT?: float|int, cfgMinT?: float|int, cfgMode?: 'independent'|'joint'|'alternating', duration?: float|int, durationScale?: float|int, scheduler?: 'linear'|'sway', seed?: int, speakerCfgScale?: float|int, steps?: int, swayCoefficient?: float|int, textCfgScale?: float|int}
  * @phpstan-type IrodoriTtsAudioSpeechFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type IrodoriTtsAudioSpeechComponents array{model?: Component}
  * @phpstan-type IrodoriTtsAudioSpeechResult Result<array{audio: Audio}>
@@ -188,7 +188,7 @@ namespace GGen;
  * @phpstan-type MossSoundeffectAudioGenerateComponents array{model?: Component}
  * @phpstan-type MossSoundeffectAudioGenerateResult Result<array{audio: Audio}>
  * @phpstan-type MossTranscribeDiarizeAudioTranscribeInputs array{audios: list<Media>}
- * @phpstan-type MossTranscribeDiarizeAudioTranscribeParams array{}
+ * @phpstan-type MossTranscribeDiarizeAudioTranscribeParams array{maxTokens?: int}
  * @phpstan-type MossTranscribeDiarizeAudioTranscribeFormats array{transcript?: 'json'}
  * @phpstan-type MossTranscribeDiarizeAudioTranscribeComponents array{model?: Component}
  * @phpstan-type MossTranscribeDiarizeAudioTranscribeResult Result<array{transcript: Transcript}>
@@ -203,17 +203,17 @@ namespace GGen;
  * @phpstan-type NafnetDeblurImageEnhanceComponents array{model?: Component}
  * @phpstan-type NafnetDeblurImageEnhanceResult Result<array{image: Image}>
  * @phpstan-type Qwen3AsrAudioTranscribeInputs array{audios: list<Media>}
- * @phpstan-type Qwen3AsrAudioTranscribeParams array{language?: 'ar'|'cs'|'da'|'de'|'el'|'en'|'es'|'fa'|'fi'|'fil'|'fr'|'hi'|'hu'|'id'|'it'|'ja'|'ko'|'mk'|'ms'|'nl'|'pl'|'pt'|'ro'|'ru'|'sv'|'th'|'tr'|'vi'|'yue'|'zh', timestamps?: bool}
+ * @phpstan-type Qwen3AsrAudioTranscribeParams array{language?: 'ar'|'cs'|'da'|'de'|'el'|'en'|'es'|'fa'|'fi'|'fil'|'fr'|'hi'|'hu'|'id'|'it'|'ja'|'ko'|'mk'|'ms'|'nl'|'pl'|'pt'|'ro'|'ru'|'sv'|'th'|'tr'|'vi'|'yue'|'zh', maxTokens?: int, timestamps?: bool}
  * @phpstan-type Qwen3AsrAudioTranscribeFormats array{transcript?: 'json'}
  * @phpstan-type Qwen3AsrAudioTranscribeComponents array{aligner?: Component, model?: Component}
  * @phpstan-type Qwen3AsrAudioTranscribeResult Result<array{transcript: Transcript}>
  * @phpstan-type Qwen3TtsAudioSpeechInputs array{audios: list<Media>, prompt: string, referenceText?: string}
- * @phpstan-type Qwen3TtsAudioSpeechParams array{language?: 'auto'|'zh'|'en'|'ja'|'ko'|'de'|'fr'|'ru'|'pt'|'es'|'it', maxTokens?: int, repetitionPenalty?: float|int, seed?: int, temperature?: float|int, topK?: int, topP?: float|int}
+ * @phpstan-type Qwen3TtsAudioSpeechParams array{language?: 'auto'|'zh'|'en'|'ja'|'ko'|'de'|'fr'|'ru'|'pt'|'es'|'it', maxTokens?: int, repetitionPenalty?: float|int, seed?: int, subtalkerTemperature?: float|int, subtalkerTopK?: int, subtalkerTopP?: float|int, temperature?: float|int, topK?: int, topP?: float|int}
  * @phpstan-type Qwen3TtsAudioSpeechFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type Qwen3TtsAudioSpeechComponents array{asr?: Component, model?: Component}
  * @phpstan-type Qwen3TtsAudioSpeechResult Result<array{audio: Audio}>
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechInputs array{instruct: string, prompt: string}
- * @phpstan-type Qwen3TtsVoicedesignAudioSpeechParams array{language?: 'auto'|'zh'|'en'|'ja'|'ko'|'de'|'fr'|'ru'|'pt'|'es'|'it', maxTokens?: int, repetitionPenalty?: float|int, seed?: int, temperature?: float|int, topK?: int, topP?: float|int}
+ * @phpstan-type Qwen3TtsVoicedesignAudioSpeechParams array{language?: 'auto'|'zh'|'en'|'ja'|'ko'|'de'|'fr'|'ru'|'pt'|'es'|'it', maxTokens?: int, repetitionPenalty?: float|int, seed?: int, subtalkerTemperature?: float|int, subtalkerTopK?: int, subtalkerTopP?: float|int, temperature?: float|int, topK?: int, topP?: float|int}
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechComponents array{model?: Component}
  * @phpstan-type Qwen3TtsVoicedesignAudioSpeechResult Result<array{audio: Audio}>
@@ -296,7 +296,7 @@ namespace GGen;
  * @phpstan-type Sam31ImageSegmentComponents array{model?: Component}
  * @phpstan-type Sam31ImageSegmentResult Result<array{detections: Detections, masks?: Images}>
  * @phpstan-type Sam31VideoSegmentInputs array{prompt: string, videos: list<VideoInput>}
- * @phpstan-type Sam31VideoSegmentParams array{}
+ * @phpstan-type Sam31VideoSegmentParams array{memoryHistory?: int, pointerHistory?: int}
  * @phpstan-type Sam31VideoSegmentFormats array{frame?: never, image?: never, images?: never, video?: 'webm'}|array{frame?: never, image?: never, images: 'png', video?: never}|array{frame: int, image: 'png', images?: never, video?: never}
  * @phpstan-type Sam31VideoSegmentComponents array{model?: Component}
  * @phpstan-type Sam31VideoSegmentResult Result<array{tracks: Tracks, video: Video}>
@@ -369,12 +369,12 @@ namespace GGen;
  * @phpstan-type ZImageImageGenerateComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type ZImageImageGenerateResult Result<array{image: Image}>
  * @phpstan-type Zonos2AudioSpeechInputs array{audios: list<Media>, prompt: string}
- * @phpstan-type Zonos2AudioSpeechParams array{accurateMode?: bool, cleanSpeakerBackground?: bool, maxTokens?: int, minP?: float|int, repetitionPenalty?: float|int, seed?: int, speakingRateBucket?: int, temperature?: float|int, topK?: int, topP?: float|int}
+ * @phpstan-type Zonos2AudioSpeechParams array{accurateMode?: bool, cleanSpeakerBackground?: bool, maxTokens?: int, minP?: float|int, repetitionCodebooks?: int, repetitionPenalty?: float|int, repetitionWindow?: int, seed?: int, speakingRateBucket?: int, temperature?: float|int, topK?: int, topP?: float|int}
  * @phpstan-type Zonos2AudioSpeechFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type Zonos2AudioSpeechComponents array{dac?: Component, model?: Component, speakerEncoder?: Component}
  * @phpstan-type Zonos2AudioSpeechResult Result<array{audio: Audio}>
  * @phpstan-type Zonos3AudioSpeechInputs array{audios?: list<Media>, prompt: string}
- * @phpstan-type Zonos3AudioSpeechParams array{cfgScale?: float|int, language?: 'en_us'|'en_gb'|'fr_fr'|'de'|'es'|'it'|'pt_br'|'ja'|'cmn'|'ko', maxTokens?: int, minP?: float|int, repetitionPenalty?: float|int, seed?: int, speakingRate?: float|int, temperature?: float|int, topK?: int, topP?: float|int}
+ * @phpstan-type Zonos3AudioSpeechParams array{cfgScale?: float|int, fmax?: float|int, language?: 'en_us'|'en_gb'|'fr_fr'|'de'|'es'|'it'|'pt_br'|'ja'|'cmn'|'ko', loudness?: float|int, maxTokens?: int, minP?: float|int, repetitionCodebooks?: int, repetitionPenalty?: float|int, repetitionWindow?: int, seed?: int, speakingRate?: float|int, temperature?: float|int, topK?: int, topP?: float|int}
  * @phpstan-type Zonos3AudioSpeechFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type Zonos3AudioSpeechComponents array{decoder?: Component, model?: Component, speakerEncoder?: Component}
  * @phpstan-type Zonos3AudioSpeechResult Result<array{audio: Audio}>

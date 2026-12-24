@@ -255,6 +255,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "ideogram4" => ideogram4(request),
         "ltx2" => ltx2(request),
         "voxcpm2" => voxcpm2(request),
+        "irodori_tts" => irodori_tts(request),
         "zonos3" => zonos3(request),
         "fish_drama3" => fish_drama3(request),
         "sam" | "sam2_1" => sam(request),
@@ -375,6 +376,44 @@ fn zonos3(request: &Value) -> Result<(), Error> {
             "params.cfgScale",
             "must be 1 without inputs.audios",
         ));
+    }
+    Ok(())
+}
+
+fn irodori_tts(request: &Value) -> Result<(), Error> {
+    let (inputs, params) = (&request["inputs"], &request["params"]);
+    if params["cfgMinT"].as_f64() > params["cfgMaxT"].as_f64() {
+        return Err(error(
+            Code::InputInvalid,
+            "params.cfgMinT",
+            "must be at most params.cfgMaxT",
+        ));
+    }
+    if params["cfgMode"] == "joint" {
+        let scales = [
+            (true, "textCfgScale"),
+            (inputs["audios"][0].is_object(), "speakerCfgScale"),
+            (
+                inputs["instruct"]
+                    .as_str()
+                    .is_some_and(|s| !s.trim().is_empty()),
+                "captionCfgScale",
+            ),
+        ];
+        let mut used = scales
+            .iter()
+            .filter(|(given, _)| *given)
+            .filter_map(|(_, key)| Some((key, params[*key].as_f64()?)))
+            .filter(|(_, scale)| *scale > 0.);
+        if let Some((first, expected)) = used.next()
+            && let Some((key, _)) = used.find(|(_, scale)| *scale != expected)
+        {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("params.{key}"),
+                &format!("must equal params.{first} with the joint cfgMode"),
+            ));
+        }
     }
     Ok(())
 }

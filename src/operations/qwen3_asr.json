@@ -79,6 +79,13 @@
       "description": "Times the transcript's spans in de, en, es, fr, it, ja, ko, pt, ru, yue and zh; in another language, spans is empty.",
       "type": "boolean",
       "default": true
+    },
+    "maxTokens": {
+      "description": "Maximum tokens per audio chunk. Omitted uses the checkpoint's generation config.",
+      "type": "integer",
+      "required": false,
+      "min": 16,
+      "max": 16384
     }
   },
   "outputs": {
