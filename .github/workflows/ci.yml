@@ -217,7 +217,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022, macos-15]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -550,8 +550,6 @@ jobs:
         include:
           - os: windows-2022
             skip: --skip-tag;server;--skip-tag;posix
-          - os: macos-15
-            skip: --skip-tag;server
           - os: ubuntu-24.04-arm
             skip: --skip-tag;server
     runs-on: ${{ matrix.os }}
@@ -562,5 +560,32 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - run: |
           cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON "-DGGEN_TEST_ARGS=${{ matrix.skip }}"
+          cmake --build build --config Release -j 4
+          ctest --test-dir build -C Release --output-on-failure
+  macos:
+    needs: changes
+    if: needs.changes.outputs.probe == 'true' || needs.changes.outputs.cpp-platforms == 'true'
+    runs-on: macos-15
+    env:
+      PROBE: ${{ needs.changes.outputs.probe }}
+      CPP: ${{ needs.changes.outputs.cpp-platforms }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - if: env.PROBE == 'true'
+        run: |
+          rustup component add clippy
+          cargo clippy --locked -p ggen-probe --all-targets -- -D warnings
+          cargo test --locked -p ggen-probe
+          cargo build --locked --release -p ggen-probe
+      - if: env.PROBE == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ggen-probe-macos-15
+          retention-days: 7
+          path: target/release/ggen-probe
+      - if: "!cancelled() && env.CPP == 'true'"
+        working-directory: clients/cpp
+        run: |
+          cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON "-DGGEN_TEST_ARGS=--skip-tag;server"
           cmake --build build --config Release -j 4
           ctest --test-dir build -C Release --output-on-failure
