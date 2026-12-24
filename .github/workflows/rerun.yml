@@ -25,7 +25,7 @@ jobs:
           WORKFLOW: repos/${{ github.repository }}/actions/workflows/${{ github.event.workflow_run.workflow_id }}
         run: |
           rerun=$(gh api "$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
-            [.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled")]
+            [.jobs[] | select((.conclusion == "failure" and .name != "ci") or .conclusion == "cancelled")]
             | length > 0 and all(.[]; .conclusion == "cancelled" and (.steps | length) == 0)')
           echo "rerun=$rerun"
           # A rerun of an older run in the same concurrency group would cancel the newer one.

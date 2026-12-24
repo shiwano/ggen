@@ -68,6 +68,10 @@ class WorkflowsTest(unittest.TestCase):
                         with self.subTest(name, run=run.splitlines()[0]):
                             self.assertGreaterEqual(len(verify.findall(run)), downloads)
 
+    def test_ci_job_needs_every_other_job(self):
+        jobs = self.workflows["ci.yml"]["jobs"]
+        self.assertEqual(sorted(jobs["ci"]["needs"]), sorted(set(jobs) - {"ci"}))
+
     def test_release_pushes_only_after_publish(self):
         jobs = self.workflows["release.yml"]["jobs"]
         pushes = re.compile(r"\bcrane push\b|\bgh workflow run\b|\bgit push\b")

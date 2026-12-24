@@ -589,3 +589,10 @@ jobs:
           cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON "-DGGEN_TEST_ARGS=--skip-tag;server"
           cmake --build build --config Release -j 4
           ctest --test-dir build -C Release --output-on-failure
+  ci:
+    needs: [changes, scripts, format, server, probe, typescript, ruby, php, go, python, rust, csharp, java, unity, unreal, cpp, cpp-platforms, macos]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
