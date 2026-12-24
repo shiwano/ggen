@@ -149,6 +149,17 @@ def boxes(kind, value, request, target, media):
             yield animation(video, target / "boxes.webp", drawn)
 
 
+def previews(media, target):
+    """Adds the missing previews of the input videos, which GitHub does not play."""
+    target.mkdir(exist_ok=True)
+    for path in media.iterdir():
+        preview = target / f"{path.stem}.webp"
+        if path.suffix == ".webm" and not preview.exists():
+            with tempfile.TemporaryDirectory() as temporary:
+                animation(path, Path(temporary) / preview.name)
+                shutil.copyfile(Path(temporary) / preview.name, preview)
+
+
 def render(raw, target, media):
     """Replaces the outputs in `target` with those of the first job recorded in `raw`."""
     request = json.loads((target / "request.json").read_bytes())

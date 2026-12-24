@@ -59,7 +59,7 @@ Model: https://huggingface.co/facebook/sam2.1-hiera-tiny
 
 Input:
 
-[clip.webm](../samples/media/clip.webm)
+[<img src="../samples/previews/clip.webp" alt="clip.webm" width="320">](../samples/media/clip.webm)
 
 Output:
 

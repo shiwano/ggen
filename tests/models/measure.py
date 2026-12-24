@@ -554,6 +554,8 @@ def main():
     ]
     if not chosen:
         parser.error("no such kind")
+    if args.samples:
+        samples.previews(SAMPLES / "media", SAMPLES / "previews")
     media = {
         "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(): path
         for path in (SAMPLES / "media").iterdir()

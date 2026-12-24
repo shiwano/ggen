@@ -14,7 +14,7 @@ Model: https://huggingface.co/ByteDance-Seed/SeedVR2-3B
 
 Input:
 
-[clip-small.webm](../samples/media/clip-small.webm)
+[<img src="../samples/previews/clip-small.webp" alt="clip-small.webm" width="320">](../samples/media/clip-small.webm)
 
 Output:
 

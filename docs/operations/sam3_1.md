@@ -63,7 +63,7 @@ Model: https://huggingface.co/facebook/sam3.1
 
 Input:
 
-[clip.webm](../samples/media/clip.webm)
+[<img src="../samples/previews/clip.webp" alt="clip.webm" width="320">](../samples/media/clip.webm)
 
 Output:
 

@@ -14,7 +14,7 @@ Model: https://github.com/soCzech/TransNetV2
 
 Input:
 
-[shots.webm](../samples/media/shots.webm)
+[<img src="../samples/previews/shots.webp" alt="shots.webm" width="320">](../samples/media/shots.webm)
 
 Output:
 

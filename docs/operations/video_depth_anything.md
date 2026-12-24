@@ -14,7 +14,7 @@ Model: https://huggingface.co/depth-anything/Video-Depth-Anything-Small
 
 Input:
 
-[clip.webm](../samples/media/clip.webm)
+[<img src="../samples/previews/clip.webp" alt="clip.webm" width="320">](../samples/media/clip.webm)
 
 Output:
 

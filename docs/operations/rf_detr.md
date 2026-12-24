@@ -58,7 +58,7 @@ Model: https://huggingface.co/Roboflow/rf-detr-nano
 
 Input:
 
-[clip.webm](../samples/media/clip.webm)
+[<img src="../samples/previews/clip.webp" alt="clip.webm" width="320">](../samples/media/clip.webm)
 
 Output:
 

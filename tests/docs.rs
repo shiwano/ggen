@@ -178,6 +178,9 @@ fn shown(path: &str) -> String {
     let name = path.rsplit('/').next().unwrap();
     if name.ends_with(".png") || name.ends_with(".webp") {
         format!("<img src=\"{path}\" alt=\"{name}\" width=\"320\">")
+    } else if let Some(stem) = name.strip_suffix(".webm") {
+        let preview = format!("../samples/previews/{stem}.webp");
+        format!("[<img src=\"{preview}\" alt=\"{name}\" width=\"320\">]({path})")
     } else {
         link(name, path)
     }
@@ -367,7 +370,7 @@ fn every_operation_has_a_current_measurement_and_sample() {
         .map(String::as_str)
         .collect();
     let media = sample_media();
-    let mut directories = BTreeSet::from(["media".to_owned()]);
+    let mut directories = BTreeSet::from(["media".to_owned(), "previews".to_owned()]);
     let mut used = BTreeSet::new();
     let registry = ggen::operations::operations();
     for operation in registry["operations"].as_array().unwrap() {
@@ -425,6 +428,16 @@ fn every_operation_has_a_current_measurement_and_sample() {
     }
     assert!(unknown.is_empty(), "unknown kinds: {unknown:?}");
     assert_eq!(names(&docs().join("samples")), directories);
+    let previews: BTreeSet<String> = media
+        .values()
+        .filter_map(|name| Some(format!("{}.webp", name.strip_suffix(".webm")?)))
+        .collect();
+    let dir = docs().join("samples/previews");
+    assert_eq!(names(&dir), previews, "previews of the input videos; {RUN}");
+    for preview in &previews {
+        let size = fs::metadata(dir.join(preview)).unwrap().len();
+        assert!(size <= SAMPLE_MAX_BYTES, "{preview} is {size} bytes");
+    }
     assert_eq!(used, media.into_keys().collect(), "unused sample media");
 }
 
