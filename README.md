@@ -94,7 +94,7 @@ Without a GPU, ggen can run on one rented from a cloud provider. The GPU is rent
 | `audio.enhance`     | [`voice_isolator`](docs/operations/voice_isolator.md#voice_isolatoraudioenhance), [`sidon`](docs/operations/sidon.md#sidonaudioenhance)                                                                                                                                                                                                                                                                                                                                                                                 |
 | `audio.beats`       | [`beat_this`](docs/operations/beat_this.md#beat_thisaudiobeats)                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
-Each family's page lists its inputs, parameters, default weights and their licenses. The [request examples](examples/requests/) cover every family's operations.
+Each family's page lists its inputs, parameters, default weights and their licenses. It also shows a sample request with its output for each operation.
 
 ## Run
 

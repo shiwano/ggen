@@ -68,8 +68,7 @@ def main():
     args.model_dir = args.model_dir or [MODEL_DIR]
     args.output_dir.mkdir(exist_ok=True, parents=True)
     example = (
-        Path(__file__).resolve().parents[3]
-        / "examples/requests/krea2-image-generate.json"
+        Path(__file__).resolve().parents[3] / "tests/requests/krea2-image-generate.json"
     )
     request = json.loads(example.read_text())
     registry = json.loads(

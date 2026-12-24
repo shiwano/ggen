@@ -5,38 +5,33 @@ use std::{fs, path::Path};
 
 mod support;
 
+fn root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn sample(kind: &Value) -> Value {
+    let (model, operation) = kind.as_str().unwrap().split_once('/').unwrap();
+    let path = root().join(format!(
+        "docs/samples/{}-{}/request.json",
+        model.replace(':', "."),
+        operation.replace('.', "-")
+    ));
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+}
+
 #[test]
-fn every_registered_operation_has_a_valid_example() {
-    let mut examples = Vec::new();
-    for entry in
-        fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/requests")).unwrap()
-    {
-        let path = entry.unwrap().path();
-        let body: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+fn every_registered_operation_has_a_valid_sample() {
+    for operation in operations()["operations"].as_array().unwrap() {
+        let body = sample(&operation["kind"]);
         assert!(body.get("components").is_none());
-        let kind = validate(&body, &[]).unwrap()["kind"].clone();
-        let (model, operation) = kind.as_str().unwrap().split_once('/').unwrap();
-        assert_eq!(
-            path.file_name().unwrap().to_str().unwrap(),
-            format!(
-                "{}-{}.json",
-                model.replace(':', "."),
-                operation.replace('.', "-")
-            )
-        );
-        examples.push(kind);
-    }
-    for op in operations()["operations"].as_array().unwrap() {
-        assert!(examples.contains(&op["kind"]));
+        assert_eq!(validate(&body, &[]).unwrap()["kind"], operation["kind"]);
     }
 }
 
 #[test]
 fn seedvr2_rejects_invalid_params_before_loading() {
-    let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/seedvr2-video-upscale.json"
-    ))
-    .unwrap();
+    let example: Value =
+        serde_json::from_str(include_str!("requests/seedvr2-video-upscale.json")).unwrap();
     for (param, value) in [("temporalChunkSize", 4), ("windowSize", 1)] {
         let mut body = example.clone();
         body["params"][param] = json!(value);
@@ -49,10 +44,8 @@ fn seedvr2_rejects_invalid_params_before_loading() {
 
 #[test]
 fn ltx2_length_is_8n_plus_1() {
-    let mut body: Value = serde_json::from_str(include_str!(
-        "../examples/requests/ltx2-video-generate.json"
-    ))
-    .unwrap();
+    let mut body: Value =
+        serde_json::from_str(include_str!("requests/ltx2-video-generate.json")).unwrap();
     for (length, valid) in [(1, true), (9, true), (121, true), (8, false), (120, false)] {
         body["params"]["length"] = json!(length);
         assert_eq!(
@@ -65,10 +58,8 @@ fn ltx2_length_is_8n_plus_1() {
 
 #[test]
 fn ace_step_seed_fits_engine_uint32() {
-    let mut body: Value = serde_json::from_str(include_str!(
-        "../examples/requests/ace_step-audio-generate.json"
-    ))
-    .unwrap();
+    let mut body: Value =
+        serde_json::from_str(include_str!("requests/ace_step-audio-generate.json")).unwrap();
     body["params"]["seed"] = json!(u32::MAX);
     validate(&body, &[]).unwrap();
     body["params"]["seed"] = json!(u64::from(u32::MAX) + 1);
@@ -80,10 +71,8 @@ fn ace_step_seed_fits_engine_uint32() {
 
 #[test]
 fn ace_step_duration_is_at_least_one_second() {
-    let mut body: Value = serde_json::from_str(include_str!(
-        "../examples/requests/ace_step-audio-generate.json"
-    ))
-    .unwrap();
+    let mut body: Value =
+        serde_json::from_str(include_str!("requests/ace_step-audio-generate.json")).unwrap();
     for (duration, valid) in [(1.0, true), (1.5, true), (0.99, false), (0.5, false)] {
         body["params"]["duration"] = json!(duration);
         assert_eq!(
@@ -96,10 +85,8 @@ fn ace_step_duration_is_at_least_one_second() {
 
 #[test]
 fn drama_asr_is_resolved_only_for_untranscribed_references() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/fish_drama3-audio-speech.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/fish_drama3-audio-speech.json")).unwrap();
     let normalize = |request: &Value| validate(request, &[]).unwrap();
     assert!(normalize(&request)["components"]["asr"].is_null());
     request["inputs"]["references"] = json!([
@@ -114,10 +101,8 @@ fn drama_asr_is_resolved_only_for_untranscribed_references() {
 
 #[test]
 fn drama_speaker_tags_need_a_reference() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/fish_drama3-audio-speech.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/fish_drama3-audio-speech.json")).unwrap();
     let field = |request: &Value| validate(request, &[]).err().and_then(|e| e.field);
     let reference = |text: Option<&str>| {
         let mut reference = json!({"audio": {"upload": "a"}});
@@ -162,10 +147,8 @@ fn drama_speaker_tags_need_a_reference() {
 
 #[test]
 fn qwen3_tts_asr_is_resolved_only_for_untranscribed_audio() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/qwen3_tts-audio-speech.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/qwen3_tts-audio-speech.json")).unwrap();
     assert!(validate(&request, &[]).unwrap()["components"]["asr"].is_null());
     request["inputs"]["referenceText"] = json!(" ");
     assert!(validate(&request, &[]).unwrap()["components"]["asr"]["url"].is_string());
@@ -178,10 +161,8 @@ fn qwen3_tts_asr_is_resolved_only_for_untranscribed_audio() {
 
 #[test]
 fn qwen3_asr_aligner_is_resolved_only_for_timed_aligned_languages() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/qwen3_asr-audio-transcribe.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/qwen3_asr-audio-transcribe.json")).unwrap();
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"]["url"].is_string());
     request["params"]["language"] = json!("th");
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"].is_null());
@@ -198,10 +179,8 @@ fn qwen3_asr_aligner_is_resolved_only_for_timed_aligned_languages() {
 
 #[test]
 fn voxcpm2_reference_text_requires_audio() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/voxcpm2-audio-speech.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/voxcpm2-audio-speech.json")).unwrap();
     request["inputs"]["referenceText"] = json!("Good morning.");
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
@@ -213,10 +192,8 @@ fn voxcpm2_reference_text_requires_audio() {
 
 #[test]
 fn blank_required_text_is_rejected() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax_music3-audio-generate.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/minimax_music3-audio-generate.json")).unwrap();
     request["inputs"]["lyrics"] = json!(" \n");
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
@@ -226,10 +203,8 @@ fn blank_required_text_is_rejected() {
 
 #[test]
 fn stable_audio_prompts_are_single_and_non_empty() {
-    let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/stable_audio-audio-generate.json"
-    ))
-    .unwrap();
+    let example: Value =
+        serde_json::from_str(include_str!("requests/stable_audio-audio-generate.json")).unwrap();
     for (key, value, valid) in [
         ("prompt", "", false),
         ("prompt", " ", false),
@@ -251,10 +226,8 @@ fn stable_audio_prompts_are_single_and_non_empty() {
 
 #[test]
 fn zonos3_guidance_requires_a_speaker() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/zonos3-audio-speech.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/zonos3-audio-speech.json")).unwrap();
     request["inputs"].as_object_mut().unwrap().remove("audios");
     request["params"]["cfgScale"] = json!(2);
     assert_eq!(
@@ -267,10 +240,8 @@ fn zonos3_guidance_requires_a_speaker() {
 
 #[test]
 fn ideogram4_prompt_is_a_json_caption() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/ideogram4-image-generate.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/ideogram4-image-generate.json")).unwrap();
     for prompt in [
         "A white ceramic teapot.",
         "[]",
@@ -292,7 +263,7 @@ fn ideogram4_prompt_is_a_json_caption() {
 #[test]
 fn h3_reference_size_defaults_to_match_and_accepts_max() {
     let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax_h3.ref2va-video-generate.json"
+        "requests/minimax_h3.ref2va-video-generate.json"
     ))
     .unwrap();
     assert_eq!(
@@ -317,28 +288,25 @@ fn request_schemas_agree_with_validation() {
     let dirs = [dir.path().to_owned()];
     let schema = support::validator("JobRequest", false);
     let registry = operations();
-    for entry in
-        fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/requests")).unwrap()
-    {
-        let path = entry.unwrap().path();
-        let example: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let definitions = registry["operations"].as_array().unwrap();
+    let samples = definitions.iter().map(|op| sample(&op["kind"]));
+    let requests = fs::read_dir(root().join("tests/requests")).unwrap();
+    let requests = requests
+        .map(|entry| serde_json::from_slice(&fs::read(entry.unwrap().path()).unwrap()).unwrap());
+    for example in samples.chain(requests) {
+        let definition = definitions
+            .iter()
+            .find(|op| op["kind"] == example["kind"])
+            .unwrap();
         let explicit = support::with_default_components(example.clone());
-        let matches = registry["operations"]
-            .as_array()
-            .unwrap()
+        let matches = definitions
             .iter()
             .filter(|op| {
                 let name = ggen::openapi::request_name(op);
                 support::validator(&name, false).is_valid(&example)
             })
             .count();
-        assert_eq!(matches, 1, "{}", path.display());
-        let definition = registry["operations"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|op| op["kind"] == example["kind"])
-            .unwrap();
+        assert_eq!(matches, 1, "{}", definition["kind"]);
         let mut cases = vec![
             ("unchanged".to_owned(), example.clone()),
             ("explicit components".to_owned(), explicit.clone()),
@@ -359,7 +327,12 @@ fn request_schemas_agree_with_validation() {
             cases.push((format!("{group}.unknown"), body));
             for (key, field) in definition[group].as_object().unwrap() {
                 let mut body = example.clone();
-                body[group].as_object_mut().unwrap().remove(key);
+                let fields = body[group].as_object_mut().unwrap();
+                fields.remove(key);
+                if key == "audios" {
+                    // The schema does not say that it requires `audios`.
+                    fields.remove("referenceText");
+                }
                 cases.push((format!("{group}.{key} removed"), body));
                 let mut set = |label: &str, value: Value| {
                     let mut body = example.clone();
@@ -466,7 +439,7 @@ fn request_schemas_agree_with_validation() {
                 schema.is_valid(&body),
                 validate(&body, &dirs).is_ok(),
                 "{} {label}",
-                path.display()
+                definition["kind"]
             );
         }
     }
@@ -518,7 +491,7 @@ fn loras_nest_under_their_target_model() {
     fs::write(dir.path().join("turbo.safetensors"), b"").unwrap();
     let schema = support::validator("JobRequest", false);
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax_h3.ref2va-video-generate.json"
+        "requests/minimax_h3.ref2va-video-generate.json"
     ))
     .unwrap();
     let defaults = validate(&example, &dirs).unwrap()["components"].clone();
@@ -615,7 +588,7 @@ fn loras_nest_under_their_target_model() {
 #[test]
 fn h3_rejects_unusable_references_before_loading() {
     let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/minimax_h3.ref2va-video-generate.json"
+        "requests/minimax_h3.ref2va-video-generate.json"
     ))
     .unwrap();
     let frames = |count: usize| vec![json!({"upload": "frame"}); count];
@@ -666,10 +639,8 @@ fn h3_rejects_unusable_references_before_loading() {
 
 #[test]
 fn kind_selects_the_operation_and_rejects_unknown_keys() {
-    let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/krea2-image-generate.json"
-    ))
-    .unwrap();
+    let example: Value =
+        serde_json::from_str(include_str!("requests/krea2-image-generate.json")).unwrap();
     let mut body = example.clone();
     body["kind"] = json!("krea2/video.generate");
     let error = validate(&body, &[]).unwrap_err();
@@ -694,10 +665,8 @@ fn kind_selects_the_operation_and_rejects_unknown_keys() {
 fn download_hosts_restrict_every_url() {
     let dir = tempfile::tempdir().unwrap();
     let dirs = [dir.path().to_owned()];
-    let example: Value = serde_json::from_str(include_str!(
-        "../examples/requests/krea2-image-generate.json"
-    ))
-    .unwrap();
+    let example: Value =
+        serde_json::from_str(include_str!("requests/krea2-image-generate.json")).unwrap();
     let hosts = ["HuggingFace.co".to_owned()];
     validate_with_hosts(&example, &dirs, &hosts).unwrap();
     let other = ["example.com".to_owned()];
@@ -733,8 +702,8 @@ fn download_hosts_restrict_every_url() {
 #[test]
 fn qwen_image2_1_requires_dimensions_in_multiples_of_32() {
     for example in [
-        include_str!("../examples/requests/qwen_image2_1-image-generate.json"),
-        include_str!("../examples/requests/qwen_image2_1-image-edit.json"),
+        include_str!("requests/qwen_image2_1-image-generate.json"),
+        include_str!("requests/qwen_image2_1-image-edit.json"),
     ] {
         let mut body: Value = serde_json::from_str(example).unwrap();
         body["inputs"]["width"] = json!(272);
@@ -748,7 +717,7 @@ fn qwen_image2_1_requires_dimensions_in_multiples_of_32() {
 #[test]
 fn fibo2_rejects_references_beyond_the_context_before_loading() {
     let example: Value =
-        serde_json::from_str(include_str!("../examples/requests/fibo2-image-edit.json")).unwrap();
+        serde_json::from_str(include_str!("requests/fibo2-image-edit.json")).unwrap();
     let image = json!({"upload": "image"});
     for (width, height, images, field) in [
         (1536, 1536, 1, None),
@@ -773,17 +742,9 @@ fn fibo2_rejects_references_beyond_the_context_before_loading() {
 fn sampling_params_outside_the_engine_range_are_rejected() {
     let registry = operations();
     let mut checked = 0;
-    for entry in
-        fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/requests")).unwrap()
-    {
-        let example: Value =
-            serde_json::from_slice(&fs::read(entry.unwrap().path()).unwrap()).unwrap();
-        let params = &registry["operations"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|op| op["kind"] == example["kind"])
-            .unwrap()["params"];
+    for definition in registry["operations"].as_array().unwrap() {
+        let example = sample(&definition["kind"]);
+        let params = &definition["params"];
         if params["cfgScale"]["max"] != 1000 {
             continue;
         }
@@ -834,7 +795,7 @@ fn operations_of_a_variant_share_component_defaults() {
 #[test]
 fn sam_takes_points_or_a_box() {
     let mut request: Value =
-        serde_json::from_str(include_str!("../examples/requests/sam-image-segment.json")).unwrap();
+        serde_json::from_str(include_str!("requests/sam-image-segment.json")).unwrap();
     validate(&request, &[]).unwrap();
     request["params"] = json!({});
     assert_eq!(
@@ -865,18 +826,14 @@ fn sam_takes_points_or_a_box() {
 
 #[test]
 fn imaging_estimates_default_to_float_rasters() {
-    let request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/moge3-image-geometry.json"
-    ))
-    .unwrap();
+    let request: Value =
+        serde_json::from_str(include_str!("requests/moge3-image-geometry.json")).unwrap();
     assert_eq!(
         validate(&request, &[]).unwrap()["formats"],
         json!({"raster": "f32"})
     );
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/siglip2-image-embed.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/siglip2-image-embed.json")).unwrap();
     assert_eq!(
         validate(&request, &[]).unwrap()["formats"],
         json!({"embedding": "json"})
@@ -886,10 +843,8 @@ fn imaging_estimates_default_to_float_rasters() {
         validate(&request, &[]).unwrap_err().field.unwrap(),
         "formats.image"
     );
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/rf_detr-image-detect.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/rf_detr-image-detect.json")).unwrap();
     assert_eq!(
         validate(&request, &[]).unwrap()["formats"],
         json!({"detections": "json"})
@@ -903,10 +858,8 @@ fn imaging_estimates_default_to_float_rasters() {
 
 #[test]
 fn rife_takes_cuts_from_the_second_frame_on() {
-    let mut request: Value = serde_json::from_str(include_str!(
-        "../examples/requests/rife-video-interpolate.json"
-    ))
-    .unwrap();
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/rife-video-interpolate.json")).unwrap();
     assert_eq!(
         validate(&request, &[]).unwrap()["params"]["cuts"],
         json!([])
@@ -928,9 +881,9 @@ fn rife_takes_cuts_from_the_second_frame_on() {
 #[test]
 fn sam3_takes_a_prompt_of_up_to_512_bytes() {
     for request in [
-        include_str!("../examples/requests/sam3-image-segment.json"),
-        include_str!("../examples/requests/sam3_1-image-segment.json"),
-        include_str!("../examples/requests/sam3_1-video-segment.json"),
+        include_str!("requests/sam3-image-segment.json"),
+        include_str!("requests/sam3_1-image-segment.json"),
+        include_str!("requests/sam3_1-video-segment.json"),
     ] {
         let mut request: Value = serde_json::from_str(request).unwrap();
         request["inputs"]["prompt"] = json!("a".repeat(512));

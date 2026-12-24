@@ -150,10 +150,7 @@ fn jobs_and_uploads_over_http() {
     assert_eq!(put(b"abc"), 200);
     assert_eq!(head(), 200);
     let mut body = support::with_default_components(
-        serde_json::from_str(include_str!(
-            "../examples/requests/krea2-image-generate.json"
-        ))
-        .unwrap(),
+        serde_json::from_str(include_str!("requests/krea2-image-generate.json")).unwrap(),
     );
     for comp in body["components"].as_object_mut().unwrap().values_mut() {
         comp.as_object_mut().unwrap().remove("url");
@@ -250,7 +247,7 @@ fn jobs_and_uploads_over_http() {
     assert_eq!(get("health").status(), 200);
     let mut h3 = support::with_default_components(
         serde_json::from_str(include_str!(
-            "../examples/requests/minimax_h3.ref2va-video-generate.json"
+            "requests/minimax_h3.ref2va-video-generate.json"
         ))
         .unwrap(),
     );
@@ -277,10 +274,7 @@ fn jobs_and_uploads_over_http() {
     #[cfg(feature = "native")]
     {
         let mut seedvr2 = support::with_default_components(
-            serde_json::from_str(include_str!(
-                "../examples/requests/seedvr2-video-upscale.json"
-            ))
-            .unwrap(),
+            serde_json::from_str(include_str!("requests/seedvr2-video-upscale.json")).unwrap(),
         );
         for component in seedvr2["components"].as_object_mut().unwrap().values_mut() {
             component.as_object_mut().unwrap().remove("sha256");

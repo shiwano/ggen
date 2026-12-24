@@ -11,7 +11,7 @@ A client runs jobs in a `ggen session` child process over stdio, with the binary
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `openapi.json`                                                 | the request, output, session and error schemas                                      |
 | `tests/conformance/cases.json`, `binaries.json`, `runpod.json` | the cases every client runs, in [the conformance format](references/conformance.md) |
-| `examples/requests/`                                           | a request for every kind                                                            |
+| `docs/samples/`                                                | a request for every kind                                                            |
 
 A behavior every client shares is a conformance case; a client's own tests cover only what is particular to its language. A change to a shared behavior changes the case and every client's implementation together. `scripts/__tests__/test_conformance.py` fails when a client's runners never read a key of a case, of a step or of its `expect`.
 

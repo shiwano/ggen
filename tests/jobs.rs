@@ -137,7 +137,7 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     let dir = tempfile::tempdir().unwrap();
     let mut request = support::with_default_components(
         serde_json::from_str(include_str!(
-            "../examples/requests/minimax_h3.ref2va-video-generate.json"
+            "requests/minimax_h3.ref2va-video-generate.json"
         ))
         .unwrap(),
     );
