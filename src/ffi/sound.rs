@@ -103,7 +103,7 @@ fn string(value: &str) -> Result<CString, Error> {
 
 pub struct AudioSession {
     session: *mut audiocpp_session,
-    _package: tempfile::TempDir,
+    _package: crate::temp::Dir,
 }
 impl Drop for AudioSession {
     fn drop(&mut self) {
@@ -181,7 +181,7 @@ impl AudioSession {
         layout: &serde_json::Map<String, Value>,
         backend: &str,
     ) -> Result<Self, Error> {
-        let package = tempfile::tempdir().map_err(|e| Error::internal(e.to_string()))?;
+        let package = crate::temp::Dir::new().map_err(|e| Error::internal(e.to_string()))?;
         let mut options =
             small_gpu_options(&layout["model"]["smallGpu"], backend, memory_total(backend));
         if family == "fish_drama3" {
@@ -228,7 +228,7 @@ impl AudioSession {
     fn open(
         family: &str,
         path: &Path,
-        package: tempfile::TempDir,
+        package: crate::temp::Dir,
         backend: &str,
         options: &[(&str, String)],
     ) -> Result<Self, Error> {
@@ -611,7 +611,7 @@ pub fn transcribe(
     files: &[String],
     active: &mut dyn FnMut() -> bool,
 ) -> Result<Vec<String>, Error> {
-    let package = tempfile::tempdir().map_err(|e| Error::internal(e.to_string()))?;
+    let package = crate::temp::Dir::new().map_err(|e| Error::internal(e.to_string()))?;
     let mut asr = AudioSession::open("qwen3_asr", model, package, backend, &[])?;
     let mut transcripts = Vec::with_capacity(files.len());
     for file in files {
@@ -800,7 +800,7 @@ impl Session for AudioSession {
             let dir = match &mut conditioning {
                 Some(dir) => dir,
                 None => conditioning
-                    .insert(tempfile::tempdir().map_err(|e| Error::internal(e.to_string()))?),
+                    .insert(crate::temp::Dir::new().map_err(|e| Error::internal(e.to_string()))?),
             };
             let path = dir.path().join(format!("{written}.wav"));
             written += 1;

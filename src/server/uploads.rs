@@ -7,13 +7,16 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
-use crate::error::{Code, Error};
+use crate::{
+    error::{Code, Error},
+    temp::Dir,
+};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tempfile::{NamedTempFile, TempDir, TempPath};
+use tempfile::{NamedTempFile, TempPath};
 
 pub struct Uploads {
-    directory: Arc<TempDir>,
+    directory: Arc<Dir>,
     entries: Mutex<HashMap<String, Arc<Upload>>>,
     max_bytes: u64,
     seq: AtomicU64,
@@ -25,7 +28,7 @@ pub(super) struct Upload {
     metadata: Value,
     seq: u64,
     used: Mutex<Instant>,
-    _directory: Arc<TempDir>,
+    _directory: Arc<Dir>,
 }
 
 pub enum Started {
@@ -79,7 +82,7 @@ impl Uploads {
 
     pub fn with_limit(max_bytes: u64) -> io::Result<Self> {
         Ok(Self {
-            directory: Arc::new(tempfile::tempdir()?),
+            directory: Arc::new(Dir::new()?),
             entries: Mutex::new(HashMap::new()),
             max_bytes,
             seq: AtomicU64::new(0),

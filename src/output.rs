@@ -1,4 +1,4 @@
-use crate::error::Error;
+use crate::{error::Error, temp::Dir};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -7,11 +7,11 @@ use std::{
     iter::once,
     sync::{Arc, Mutex},
 };
-use tempfile::{TempDir, TempPath};
+use tempfile::TempPath;
 
 enum Directory {
     Unopened,
-    Open(TempDir),
+    Open(Dir),
     Removed,
 }
 
@@ -124,7 +124,7 @@ impl OutputWriter {
     pub fn new() -> io::Result<Self> {
         let mut directory = DIRECTORY.lock().unwrap();
         if let Directory::Unopened = *directory {
-            *directory = Directory::Open(tempfile::tempdir()?);
+            *directory = Directory::Open(Dir::new()?);
         }
         let Directory::Open(dir) = &*directory else {
             return Err(io::Error::other("output directory removed"));

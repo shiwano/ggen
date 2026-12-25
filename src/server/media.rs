@@ -3,6 +3,7 @@ use crate::{
     codec::{read_png, read_wav, webm, write_temporary_png},
     error::Error,
     operations::VIDEO_FPS,
+    temp::Dir,
 };
 use serde_json::{Value, json};
 use std::{
@@ -11,12 +12,11 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-use tempfile::TempDir;
 
 #[derive(Default)]
 pub(super) struct Media {
     pub uploads: Vec<(Arc<Upload>, String)>,
-    pub decoded: Option<Arc<TempDir>>,
+    pub decoded: Option<Arc<Dir>>,
     pub video_size: Option<(u32, u32)>,
     pub image_size: Option<(u32, u32)>,
     /// The size of each `image[]` item, by field.
@@ -26,7 +26,7 @@ pub(super) struct Media {
 #[derive(Clone, Default)]
 pub(super) struct Retained {
     _uploads: Vec<Arc<Upload>>,
-    _decoded: Option<Arc<TempDir>>,
+    _decoded: Option<Arc<Dir>>,
 }
 
 impl Media {
@@ -49,7 +49,7 @@ fn unreadable(error: std::io::Error, field: &str) -> Error {
 struct Resolver<'a> {
     store: Option<&'a Uploads>,
     retained: HashMap<(String, &'static str), (Arc<Upload>, String)>,
-    decoded: Option<TempDir>,
+    decoded: Option<Dir>,
     videos: HashMap<String, (Value, (u32, u32))>,
 }
 
@@ -149,7 +149,7 @@ impl Resolver<'_> {
         let path = self.upload(video, "video/webm", field)?;
         let directory = match &self.decoded {
             Some(directory) => directory,
-            None => self.decoded.insert(tempfile::tempdir()?),
+            None => self.decoded.insert(Dir::new()?),
         }
         .path()
         .join(self.videos.len().to_string());

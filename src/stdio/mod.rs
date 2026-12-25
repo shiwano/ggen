@@ -732,7 +732,7 @@ pub fn run(
     let mut temporary = None;
     let dir = match options.output_dir {
         Some(dir) => std::fs::create_dir_all(&dir).and_then(|()| std::path::absolute(dir)),
-        None => tempfile::tempdir().map(|dir| temporary.insert(dir).path().to_owned()),
+        None => crate::temp::Dir::new().map(|dir| temporary.insert(dir).path().to_owned()),
     };
     let dir = match dir {
         Ok(dir) => dir,

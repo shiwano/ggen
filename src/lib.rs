@@ -16,6 +16,7 @@ pub mod runpod;
 pub mod server;
 pub mod session;
 pub mod stdio;
+pub(crate) mod temp;
 
 pub fn backend_kind(device: &str) -> &str {
     match device.trim_end_matches(|c: char| c.is_ascii_digit()) {
