@@ -1,6 +1,6 @@
 {
   "name": "@shiwano/ggen",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Run image, video, and audio models with ggen from TypeScript",
   "license": "MIT",
   "repository": {
