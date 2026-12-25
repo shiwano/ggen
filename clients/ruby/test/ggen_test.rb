@@ -62,8 +62,8 @@ class GGenTest < Minitest::Test
     start do |ggen|
       seen = []
       image = ggen.submit("krea2/image.generate", inputs: IMAGE, params: { steps: 40 }) { |p| seen << p }
-      speech = ggen.submit("qwen3_tts/audio.speech",
-                           inputs: { prompt: "Hello.", references: [{ audio: File.join(Support::MEDIA, "voice.wav") }] })
+      voice = File.join(Support::MEDIA, "voice.wav")
+      speech = ggen.submit("qwen3_tts/audio.speech", inputs: { prompt: "Hello.", references: [{ audio: voice }] })
       assert_equal 256, image.result[:image].width
       assert_equal 1, speech.result[:audio].channels
       assert_equal "queued", seen[0].status
@@ -285,8 +285,9 @@ class GGenTest < Minitest::Test
   def test_inputs_take_string_keys_and_pathnames
     require "pathname"
     start do |ggen|
+      voice = Pathname(Support::MEDIA) / "voice.wav"
       result = ggen.run(:"qwen3_tts/audio.speech",
-                        inputs: { "prompt" => "Hello.", "references" => [{ "audio" => Pathname(Support::MEDIA) / "voice.wav" }] })
+                        inputs: { "prompt" => "Hello.", "references" => [{ "audio" => voice }] })
       assert_equal 1, result[:audio].channels
       assert_equal "qwen3_tts/audio.speech", result.request[:kind]
     end
