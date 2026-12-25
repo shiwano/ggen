@@ -62,8 +62,8 @@ def field_type(path: str, schema: dict[str, Any]) -> str:
             return "list[VideoInput]"
         if ref == "Take":
             return "list[Take]"
-        if ref == "Reference":
-            return "list[Reference]"
+        if ref == "VoiceReference":
+            return "list[VoiceReference]"
         if ref == "Point":
             return "list[Point]"
         if items.get("type") == "integer":
@@ -284,7 +284,7 @@ def main() -> None:
         "PathRef",
         "Point",
         "RasterFormats",
-        "Reference",
+        "VoiceReference",
         "ShotsFormats",
         "TracksFormats",
         "Take",
@@ -367,7 +367,7 @@ class Take(TypedDict):
     audio: Media
 
 
-class Reference(TypedDict):
+class VoiceReference(TypedDict):
     audio: Media
     text: NotRequired[str]
 

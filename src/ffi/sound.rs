@@ -682,6 +682,7 @@ impl Session for AudioSession {
         let inputs = &body["inputs"];
         let params = &body["params"];
         let voxcpm2 = body["family"] == "voxcpm2";
+        let fish_drama3 = body["family"] == "fish_drama3";
         let zonos3 = body["family"] == "zonos3";
         let prompt = inputs["prompt"].as_str().unwrap_or("");
         let normalized;
@@ -709,15 +710,11 @@ impl Session for AudioSession {
         if zonos3 {
             req.option("text_normalization", "false")?;
         }
-        if voxcpm2
-            && inputs["referenceText"]
-                .as_str()
-                .is_some_and(|s| !s.trim().is_empty())
-        {
+        if voxcpm2 && inputs["references"][0]["text"].is_string() {
             req.option("ultimate_clone", "true")?;
         }
         for (key, value) in [
-            ("reference_text", &inputs["referenceText"]),
+            ("reference_text", &inputs["references"][0]["text"]),
             ("negative_prompt", &inputs["negativePrompt"]),
             ("instruct", &inputs["instruct"]),
             ("duration_sec", &params["duration"]),
@@ -785,6 +782,7 @@ impl Session for AudioSession {
             if value.is_null()
                 || (body["family"] == "yue2" && matches!(key, "bpm" | "duration_sec"))
                 || (voxcpm2 && key == "instruct")
+                || (fish_drama3 && key == "reference_text")
             {
                 continue;
             }
@@ -839,16 +837,20 @@ impl Session for AudioSession {
                     .collect::<Result<Vec<_>, Error>>()?;
                 req.option(key, &Value::Array(items).to_string())
             };
-        conditioning_option("references", &inputs["references"], &|i, reference| {
-            format!(
-                "<|speaker:{i}|> {}",
-                reference["text"].as_str().unwrap_or("")
-            )
-        })?;
+        if fish_drama3 {
+            conditioning_option("references", &inputs["references"], &|i, reference| {
+                format!(
+                    "<|speaker:{i}|> {}",
+                    reference["text"].as_str().unwrap_or("")
+                )
+            })?;
+        }
         conditioning_option("previous_takes", &inputs["previousTakes"], &|_, take| {
             take["text"].as_str().unwrap_or("").to_owned()
         })?;
-        if let Some(file) = inputs["audios"][0].as_str() {
+        if let Some(file) = inputs["references"][0]["audio"].as_str()
+            && !fish_drama3
+        {
             let (ch, rate, samples) = crate::codec::read_wav(Path::new(file))?;
             check(unsafe {
                 audiocpp_request_set_voice_audio(

@@ -34,11 +34,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name       | Type      | Required | Default | Constraints | Description                                |
-| ---------- | --------- | -------- | ------- | ----------- | ------------------------------------------ |
-| `audios`   | `audio[]` |          |         | 0–1 items   |                                            |
-| `instruct` | `string`  |          |         |             | Natural-language description of the voice. |
-| `prompt`   | `string`  | yes      |         | not blank   |                                            |
+| Name         | Type          | Required | Default | Constraints | Description                                |
+| ------------ | ------------- | -------- | ------- | ----------- | ------------------------------------------ |
+| `instruct`   | `string`      |          |         |             | Natural-language description of the voice. |
+| `prompt`     | `string`      | yes      |         | not blank   |                                            |
+| `references` | `reference[]` |          | `[]`    | ≤ 1 items   | The voice, without `text`.                 |
 
 ### Params
 

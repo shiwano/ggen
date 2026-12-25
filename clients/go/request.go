@@ -68,6 +68,12 @@ func mediaRef(value any) any {
 			refs[i] = mediaRef(item)
 		}
 		return refs
+	case []map[string]any:
+		refs := make([]any, len(v))
+		for i, item := range v {
+			refs[i] = mediaRef(item)
+		}
+		return refs
 	case map[string]any:
 		frames, hasFrames := v["frames"]
 		audio := v["audio"]

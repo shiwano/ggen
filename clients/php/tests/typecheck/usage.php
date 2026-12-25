@@ -24,7 +24,7 @@ final class Usage
 
         $speech = $ggen->run(
             'qwen3_tts/audio.speech',
-            inputs: ['prompt' => 'Hello.', 'audios' => ['voice.wav', new SplFileInfo('voice2.wav')]],
+            inputs: ['prompt' => 'Hello.', 'references' => [['audio' => 'voice.wav'], ['audio' => new SplFileInfo('voice2.wav')]]],
             formats: ['audio' => 'ogg'],
         );
         $rate = $speech['audio']->sampleRate;

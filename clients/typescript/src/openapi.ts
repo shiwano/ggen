@@ -1104,7 +1104,7 @@ export interface components {
                  * @description Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.
                  * @default []
                  */
-                references?: components["schemas"]["Reference"][];
+                references?: components["schemas"]["VoiceReference"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1484,10 +1484,14 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                audios?: components["schemas"]["MediaRef"][];
                 /** @description Natural-language description of the voice. */
                 instruct?: string;
                 prompt: string;
+                /**
+                 * @description The voice, without `text`.
+                 * @default []
+                 */
+                references?: components["schemas"]["VoiceReference"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -3123,9 +3127,9 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                audios: components["schemas"]["MediaRef"][];
                 prompt: string;
-                referenceText?: string;
+                /** @description The voice. Without `text`, it is transcribed. */
+                references: components["schemas"]["VoiceReference"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -3513,11 +3517,6 @@ export interface components {
              */
             kind: "realesrgan/image.upscale";
             params: Record<string, unknown>;
-        };
-        Reference: {
-            audio: components["schemas"]["MediaRef"];
-            /** @description What `audio` says, without speaker tags. */
-            text?: string;
         };
         RelayVsrVideoUpscaleRequest: {
             components?: {
@@ -4841,6 +4840,11 @@ export interface components {
             kind: "voice_isolator/audio.enhance";
             params: Record<string, unknown>;
         };
+        VoiceReference: {
+            audio: components["schemas"]["MediaRef"];
+            /** @description What `audio` says, without speaker tags. */
+            text?: string;
+        };
         Voxcpm2AudioSpeechRequest: {
             components?: {
                 /**
@@ -4861,12 +4865,14 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                audios?: components["schemas"]["MediaRef"][];
                 /** @description Natural-language description of the voice. */
                 instruct?: string;
                 prompt: string;
-                /** @description Transcript of inputs.audios. */
-                referenceText?: string;
+                /**
+                 * @description The voice. With `text`, the speech continues the recording.
+                 * @default []
+                 */
+                references?: components["schemas"]["VoiceReference"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -5095,8 +5101,9 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                audios: components["schemas"]["MediaRef"][];
                 prompt: string;
+                /** @description The voice, without `text`. */
+                references: components["schemas"]["VoiceReference"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -5178,8 +5185,12 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                audios?: components["schemas"]["MediaRef"][];
                 prompt: string;
+                /**
+                 * @description The voice, without `text`.
+                 * @default []
+                 */
+                references?: components["schemas"]["VoiceReference"][];
             };
             /**
              * @description discriminator enum property added by openapi-typescript

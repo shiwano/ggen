@@ -25,7 +25,7 @@ public class GGenTests
 
     private static Qwen3TtsAudioSpeech Speech() => new()
     {
-        Inputs = new() { Prompt = "Hello.", Audios = [Support.Media("voice.wav")] },
+        Inputs = new() { Prompt = "Hello.", References = [new(Support.Media("voice.wav"))] },
     };
 
     [Fact]
@@ -258,7 +258,7 @@ public class GGenTests
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var raw = new GGenRawRequest("qwen3_tts/audio.speech")
         {
-            Inputs = new() { ["prompt"] = "Hello.", ["audios"] = new JsonArray(Support.Media("voice.wav")) },
+            Inputs = new() { ["prompt"] = "Hello.", ["references"] = new JsonArray(new JsonObject { ["audio"] = Support.Media("voice.wav") }) },
         };
         var result = await ggen.RunAsync(raw, cancellationToken: Token);
         Assert.Equal(1, Assert.IsType<GGenAudio>(result.Outputs["audio"]).Channels);
@@ -304,7 +304,7 @@ public class GGenTests
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var result = await ggen.RunAsync(Speech(), cancellationToken: Token);
-        var audio = Assert.Single(result.Request.Inputs.Audios);
+        var audio = Assert.Single(result.Request.Inputs.References).Audio;
         Assert.Null(audio.Path);
         Assert.StartsWith("sha256:", audio.Upload, StringComparison.Ordinal);
     }

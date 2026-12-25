@@ -332,7 +332,12 @@ fn field(definition: &Value) -> Value {
         "guideImage[]" | "guideAudio[]" => json!({"type": "array", "items": guide}),
         "take[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Take"}}),
         "reference[]" => {
-            json!({"type": "array", "items": {"$ref": "#/components/schemas/Reference"}})
+            let mut schema =
+                json!({"type": "array", "items": {"$ref": "#/components/schemas/VoiceReference"}});
+            if definition["text"] == false {
+                schema["not"] = json!({"contains": {"required": ["text"]}});
+            }
+            schema
         }
         "integer[]" => {
             return json!({

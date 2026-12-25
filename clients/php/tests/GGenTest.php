@@ -113,7 +113,7 @@ final class GGenTest extends TestCase
         self::assertSame(256, $result['image']->width ?? null);
         self::assertSame('queued', $seen[0]->status);
         self::assertNotEmpty(array_filter($seen, static fn(Progress $p): bool => $p->status === 'running' && \is_float($p->fraction)));
-        $speech = $ggen->run('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'audios' => [new \SplFileInfo(Support::media('voice.wav'))]]);
+        $speech = $ggen->run('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'references' => [['audio' => new \SplFileInfo(Support::media('voice.wav'))]]]);
         self::assertInstanceOf(Audio::class, $speech['audio']);
         self::assertSame(1, $speech['audio']->channels);
         self::assertSame('qwen3_tts/audio.speech', $speech->request['kind']);
@@ -154,7 +154,7 @@ final class GGenTest extends TestCase
         chdir($this->out);
         try {
             copy(Support::media('voice.wav'), 'voice.wav');
-            $speech = $ggen->run('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'audios' => ['voice.wav']]);
+            $speech = $ggen->run('qwen3_tts/audio.speech', ['prompt' => 'Hello.', 'references' => [['audio' => 'voice.wav']]]);
             self::assertInstanceOf(Audio::class, $speech['audio']);
         } finally {
             chdir($cwd);

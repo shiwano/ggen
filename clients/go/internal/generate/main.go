@@ -59,7 +59,7 @@ var initialisms = map[string]string{
 var componentTypes = map[string]string{
 	"Health": "Health", "HealthDevice": "HealthDevice", "LoadedSession": "LoadedSession", "LogRecord": "LogRecord",
 	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
-	"Take": "Take", "Reference": "Reference",
+	"Take": "Take", "VoiceReference": "VoiceReference",
 	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
 	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent",
 	"Detections": "DetectionsContent", "Detection": "Detection",
@@ -103,7 +103,7 @@ var docs = map[string]string{
 	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
 	"Take":                         "Take is an earlier take: its Text and its Audio.",
-	"Reference":                    "Reference is a voice sample: its Audio and what it says, Text, transcribed when nil.",
+	"VoiceReference":               "VoiceReference is a voice sample: its Audio and what it says, Text.",
 	"VideoInput":                   "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
 }
 

@@ -26,9 +26,9 @@ Output:
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 4.0 GiB   | 2.1 GiB  | 15 s      | 0.8 s     |
+| 32 GiB     | 4.0 GiB   | 2.1 GiB  | 26 s      | 1.1 s     |
 
-The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 4.8 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12-25. The first run reads 4.8 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 
@@ -39,11 +39,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name            | Type      | Required | Default | Constraints | Description |
-| --------------- | --------- | -------- | ------- | ----------- | ----------- |
-| `audios`        | `audio[]` | yes      |         | 1 items     |             |
-| `prompt`        | `string`  | yes      |         | not blank   |             |
-| `referenceText` | `string`  |          |         |             |             |
+| Name         | Type          | Required | Default | Constraints | Description                                   |
+| ------------ | ------------- | -------- | ------- | ----------- | --------------------------------------------- |
+| `prompt`     | `string`      | yes      |         | not blank   |                                               |
+| `references` | `reference[]` | yes      |         | 1 items     | The voice. Without `text`, it is transcribed. |
 
 ### Params
 

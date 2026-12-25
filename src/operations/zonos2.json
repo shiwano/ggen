@@ -46,11 +46,13 @@
       "type": "string",
       "required": true
     },
-    "audios": {
-      "type": "audio[]",
+    "references": {
+      "description": "The voice, without `text`.",
+      "type": "reference[]",
       "required": true,
       "minItems": 1,
-      "maxItems": 1
+      "maxItems": 1,
+      "text": false
     }
   },
   "params": {

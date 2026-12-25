@@ -3,7 +3,6 @@
 package io.github.shiwano.ggen;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 /** A request of {@code zonos3/audio.speech}. */
 public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Result> {
@@ -73,34 +72,11 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
 
   /** The inputs of {@code zonos3/audio.speech}. */
   public static final class Inputs {
-    private List<GGenMedia> audios;
     private String prompt;
+    private List<GGenVoiceReference> references;
 
     /** No values. */
     public Inputs() {}
-
-    /** The value of {@code audios}, or null. */
-    public List<GGenMedia> audios() {
-      return audios;
-    }
-
-    /** Sets {@code audios}. */
-    public Inputs audios(List<GGenMedia> audios) {
-      this.audios = audios;
-      return this;
-    }
-
-    /** Sets {@code audios}. */
-    public Inputs audios(GGenMedia... audios) {
-      this.audios = List.of(audios);
-      return this;
-    }
-
-    /** Sets {@code audios} to the files at {@code paths}. */
-    public Inputs audios(String... paths) {
-      this.audios = Stream.of(paths).map(GGenInputs::media).toList();
-      return this;
-    }
 
     /** The value of {@code prompt}, or null. */
     public String prompt() {
@@ -110,6 +86,23 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     /** Sets {@code prompt}. */
     public Inputs prompt(String prompt) {
       this.prompt = prompt;
+      return this;
+    }
+
+    /** The value of {@code references}, or null. */
+    public List<GGenVoiceReference> references() {
+      return references;
+    }
+
+    /** Sets {@code references}. */
+    public Inputs references(List<GGenVoiceReference> references) {
+      this.references = references;
+      return this;
+    }
+
+    /** Sets {@code references}. */
+    public Inputs references(GGenVoiceReference... references) {
+      this.references = List.of(references);
       return this;
     }
   }

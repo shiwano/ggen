@@ -27,7 +27,7 @@ final class Kinds {
           Map.entry("flux3/image.generate", List.of()),
           Map.entry("htdemucs/audio.separate", List.of("audios")),
           Map.entry("ideogram4/image.generate", List.of()),
-          Map.entry("irodori_tts/audio.speech", List.of("audios")),
+          Map.entry("irodori_tts/audio.speech", List.of("references")),
           Map.entry("kandinsky_imagesr/image.upscale", List.of("images")),
           Map.entry("krea2/image.generate", List.of()),
           Map.entry("lama/image.inpaint", List.of("images", "masks")),
@@ -51,7 +51,7 @@ final class Kinds {
           Map.entry("nafnet/image.enhance", List.of("images")),
           Map.entry("nafnet:deblur/image.enhance", List.of("images")),
           Map.entry("qwen3_asr/audio.transcribe", List.of("audios")),
-          Map.entry("qwen3_tts/audio.speech", List.of("audios")),
+          Map.entry("qwen3_tts/audio.speech", List.of("references")),
           Map.entry("qwen3_tts:voicedesign/audio.speech", List.of()),
           Map.entry("qwen_image2_1/image.edit", List.of("images")),
           Map.entry("qwen_image2_1/image.generate", List.of()),
@@ -77,11 +77,11 @@ final class Kinds {
           Map.entry("video_depth_anything/video.geometry", List.of("videos")),
           Map.entry("vitmatte/image.matte", List.of("images", "masks")),
           Map.entry("voice_isolator/audio.enhance", List.of("audios")),
-          Map.entry("voxcpm2/audio.speech", List.of("audios")),
+          Map.entry("voxcpm2/audio.speech", List.of("references")),
           Map.entry("yue2/audio.generate", List.of()),
           Map.entry("z_image/image.generate", List.of()),
-          Map.entry("zonos2/audio.speech", List.of("audios")),
-          Map.entry("zonos3/audio.speech", List.of("audios")));
+          Map.entry("zonos2/audio.speech", List.of("references")),
+          Map.entry("zonos3/audio.speech", List.of("references")));
 
   private Kinds() {}
 }

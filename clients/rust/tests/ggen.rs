@@ -8,7 +8,7 @@ use ggen_rs::{
     Krea2ImageGenerateParams, Ltx2VideoGenerate, Ltx2VideoGenerateInputs, Ltx2VideoGenerateParams,
     Media, Output, Progress, Qwen3TtsAudioSpeech, Qwen3TtsAudioSpeechInputs, Raw,
     StableAudioAudioGenerate, StableAudioAudioGenerateInputs, StableAudioAudioGenerateParams,
-    VideoFormats, VideoInput,
+    VideoFormats, VideoInput, VoiceReference,
 };
 use serde_json::json;
 use support::{Dirs, code};
@@ -46,8 +46,10 @@ fn speech() -> Qwen3TtsAudioSpeech {
     Qwen3TtsAudioSpeech {
         inputs: Qwen3TtsAudioSpeechInputs {
             prompt: "Hello.".into(),
-            audios: vec![support::media("voice.wav").into()],
-            ..Default::default()
+            references: vec![VoiceReference {
+                audio: support::media("voice.wav").into(),
+                text: None,
+            }],
         },
         ..Default::default()
     }
@@ -343,8 +345,10 @@ async fn raw_requests_take_media_paths() {
     let ggen = dirs.fake().open().await.unwrap();
     let mut raw = Raw::new("qwen3_tts/audio.speech");
     raw.inputs.insert("prompt".into(), json!("Hello."));
-    raw.inputs
-        .insert("audios".into(), json!([support::media("voice.wav")]));
+    raw.inputs.insert(
+        "references".into(),
+        json!([{"audio": support::media("voice.wav")}]),
+    );
     let res = ggen.run(raw).await.unwrap();
     let Output::Audio(audio) = &res.outputs["audio"] else {
         panic!("{:?}", res.outputs);
@@ -392,10 +396,17 @@ async fn the_request_of_a_result_has_the_upload_of_each_media_input() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();
     let res = ggen.run(speech()).await.unwrap();
-    let audios = &res.request.inputs.audios;
-    assert_eq!(audios.len(), 1);
-    assert!(audios[0].path.is_none());
-    assert!(audios[0].upload.as_ref().unwrap().starts_with("sha256:"));
+    let references = &res.request.inputs.references;
+    assert_eq!(references.len(), 1);
+    assert!(references[0].audio.path.is_none());
+    assert!(
+        references[0]
+            .audio
+            .upload
+            .as_ref()
+            .unwrap()
+            .starts_with("sha256:")
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

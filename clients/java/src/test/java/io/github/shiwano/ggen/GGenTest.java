@@ -99,7 +99,9 @@ class GGenTest {
                   .inputs(
                       new Qwen3TtsAudioSpeech.Inputs()
                           .prompt("Hello.")
-                          .audios(Support.MEDIA.resolve("voice.wav").toString())));
+                          .references(
+                              GGenInputs.voiceReference(
+                                  Support.MEDIA.resolve("voice.wav").toString()))));
       var res =
           g.run(
               image(1).params(new Krea2ImageGenerate.Params().seed(1).steps(40)),
@@ -374,8 +376,8 @@ class GGenTest {
                       Map.of(
                           "prompt",
                           "Hello.",
-                          "audios",
-                          List.of(Support.MEDIA.resolve("voice.wav")))));
+                          "references",
+                          List.of(Map.of("audio", Support.MEDIA.resolve("voice.wav"))))));
       assertEquals(1, ((GGenAudio) res.get("audio")).channels());
       assertEquals("qwen3_tts/audio.speech", res.request().get("kind").asText());
     }
@@ -418,11 +420,13 @@ class GGenTest {
                   .inputs(
                       new Qwen3TtsAudioSpeech.Inputs()
                           .prompt("Hello.")
-                          .audios(GGenInputs.media(Support.MEDIA.resolve("voice.wav")))));
-      List<GGenMedia> audios = res.request().inputs().audios();
-      assertEquals(1, audios.size());
-      assertNull(audios.get(0).path());
-      assertTrue(audios.get(0).upload().startsWith("sha256:"), audios.get(0).upload());
+                          .references(
+                              GGenInputs.voiceReference(Support.MEDIA.resolve("voice.wav")))));
+      List<GGenVoiceReference> references = res.request().inputs().references();
+      assertEquals(1, references.size());
+      GGenMedia audio = references.get(0).audio();
+      assertNull(audio.path());
+      assertTrue(audio.upload().startsWith("sha256:"), audio.upload());
     }
   }
 

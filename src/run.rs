@@ -151,7 +151,13 @@ fn arg(group: &str, key: &str, definition: &'static Value) -> Arg {
         },
         "guideImage[]" | "guideAudio[]" => arg.action(ArgAction::Append).value_name("FRAME:FILE"),
         "take[]" => arg.action(ArgAction::Append).value_name("FILE:TEXT"),
-        "reference[]" => arg.action(ArgAction::Append).value_name("FILE[:TEXT]"),
+        "reference[]" => arg
+            .action(ArgAction::Append)
+            .value_name(if definition["text"] == false {
+                "FILE"
+            } else {
+                "FILE[:TEXT]"
+            }),
         "integer[]" => arg
             .action(ArgAction::Append)
             .value_delimiter(',')
@@ -275,7 +281,7 @@ pub fn request(
                     .map(|values| values.map(|v| take(&flag(key), v)).collect())
                     .transpose()?
                     .map(Value::Array),
-                "reference[]" => matches
+                "reference[]" if definition["text"] != false => matches
                     .get_many::<String>(&id)
                     .map(|values| values.map(|v| reference(v)).collect()),
                 "integer[]" => matches
@@ -290,6 +296,9 @@ pub fn request(
                     .get_one::<String>(&id)
                     .map(|v| region(&flag(key), v))
                     .transpose()?,
+                "reference[]" => matches
+                    .get_many::<String>(&id)
+                    .map(|paths| paths.map(|path| json!({"audio": {"path": path}})).collect()),
                 _ => matches
                     .get_many::<String>(&id)
                     .map(|paths| paths.map(|path| json!({"path": path})).collect()),
@@ -578,6 +587,29 @@ fn takes_and_references_split_the_file_from_the_text() {
         json!([{"audio": {"path": "a.wav"}}, {"text": "<b>", "audio": {"path": "b.wav"}}])
     );
     assert!(take("previous-takes", "a.wav").is_err());
+}
+
+#[test]
+fn a_voice_without_text_keeps_the_colons_of_its_path() {
+    let kind = "zonos2/audio.speech";
+    let matches = crate::cli_command()
+        .mut_subcommand("run", |c| with_kind_args(c, kind))
+        .try_get_matches_from([
+            "ggen",
+            "run",
+            kind,
+            "--prompt",
+            "a",
+            "--references",
+            "voice:01.wav",
+        ])
+        .unwrap();
+    let matches = matches.subcommand_matches("run").unwrap();
+    let request = request(kind, matches, None, &[], None).unwrap();
+    assert_eq!(
+        request["inputs"]["references"],
+        json!([{"audio": {"path": "voice:01.wav"}}])
+    );
 }
 
 #[test]

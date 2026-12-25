@@ -8,7 +8,7 @@ class GGen
     type guide_media = { frame: Integer, path: String } | { frame: Integer, upload: String }
     type video_input = media | { frames: Array[media], fps: Integer | Float, ?audio: media }
     type take = { text: String, audio: media }
-    type reference = { audio: media, ?text: String }
+    type voice_reference = { audio: media, ?text: String }
     type lora = { file: String, ?sha256: String, ?strength: Integer | Float, ?url: String }
     type component = { } | { file: String, ?sha256: String, ?url: String }
     type component_with_loras = { ?loras: Array[lora] } | { file: String, ?loras: Array[lora], ?sha256: String, ?url: String }
@@ -67,7 +67,7 @@ class GGen
     type fibo2_image_generate_params = { ?cfgScale: (Integer | Float), ?eta: (Integer | Float), ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer }
     type fibo2_image_generate_formats = { ?image: "png" }
     type fibo2_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
-    type fish_drama3_audio_speech_inputs = { ?previousTakes: Array[take], prompt: String, ?references: Array[reference] }
+    type fish_drama3_audio_speech_inputs = { ?previousTakes: Array[take], prompt: String, ?references: Array[voice_reference] }
     type fish_drama3_audio_speech_params = { ?maxFrames: Integer, ?seed: Integer, ?shortenLongPauses: bool, ?temperature: (Integer | Float), ?topK: Integer, ?topP: (Integer | Float) }
     type fish_drama3_audio_speech_formats = { ?audio: "wav" | "ogg" }
     type fish_drama3_audio_speech_components = { ?asr: component, ?model: component }
@@ -87,7 +87,7 @@ class GGen
     type ideogram4_image_generate_params = { ?cfgScale: (Integer | Float), ?eta: (Integer | Float), ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer }
     type ideogram4_image_generate_formats = { ?image: "png" }
     type ideogram4_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?uncondDiffusionModel: component, ?vae: component }
-    type irodori_tts_audio_speech_inputs = { ?audios: Array[media], ?instruct: String, prompt: String }
+    type irodori_tts_audio_speech_inputs = { ?instruct: String, prompt: String, ?references: Array[voice_reference] }
     type irodori_tts_audio_speech_params = { ?captionCfgScale: (Integer | Float), ?cfgMaxT: (Integer | Float), ?cfgMinT: (Integer | Float), ?cfgMode: "independent" | "joint" | "alternating", ?duration: (Integer | Float), ?durationScale: (Integer | Float), ?scheduler: "linear" | "sway", ?seed: Integer, ?speakerCfgScale: (Integer | Float), ?steps: Integer, ?swayCoefficient: (Integer | Float), ?textCfgScale: (Integer | Float) }
     type irodori_tts_audio_speech_formats = { ?audio: "wav" | "ogg" }
     type irodori_tts_audio_speech_components = { ?model: component }
@@ -167,7 +167,7 @@ class GGen
     type qwen3_asr_audio_transcribe_params = { ?language: "ar" | "cs" | "da" | "de" | "el" | "en" | "es" | "fa" | "fi" | "fil" | "fr" | "hi" | "hu" | "id" | "it" | "ja" | "ko" | "mk" | "ms" | "nl" | "pl" | "pt" | "ro" | "ru" | "sv" | "th" | "tr" | "vi" | "yue" | "zh", ?maxTokens: Integer, ?timestamps: bool }
     type qwen3_asr_audio_transcribe_formats = { ?transcript: "json" }
     type qwen3_asr_audio_transcribe_components = { ?aligner: component, ?model: component }
-    type qwen3_tts_audio_speech_inputs = { audios: Array[media], prompt: String, ?referenceText: String }
+    type qwen3_tts_audio_speech_inputs = { prompt: String, references: Array[voice_reference] }
     type qwen3_tts_audio_speech_params = { ?language: "auto" | "zh" | "en" | "ja" | "ko" | "de" | "fr" | "ru" | "pt" | "es" | "it", ?maxTokens: Integer, ?repetitionPenalty: (Integer | Float), ?seed: Integer, ?subtalkerTemperature: (Integer | Float), ?subtalkerTopK: Integer, ?subtalkerTopP: (Integer | Float), ?temperature: (Integer | Float), ?topK: Integer, ?topP: (Integer | Float) }
     type qwen3_tts_audio_speech_formats = { ?audio: "wav" | "ogg" }
     type qwen3_tts_audio_speech_components = { ?asr: component, ?model: component }
@@ -271,7 +271,7 @@ class GGen
     type voice_isolator_audio_enhance_params = { }
     type voice_isolator_audio_enhance_formats = { ?audio: "wav" | "ogg" }
     type voice_isolator_audio_enhance_components = { ?model: component }
-    type voxcpm2_audio_speech_inputs = { ?audios: Array[media], ?instruct: String, prompt: String, ?referenceText: String }
+    type voxcpm2_audio_speech_inputs = { ?instruct: String, prompt: String, ?references: Array[voice_reference] }
     type voxcpm2_audio_speech_params = { ?cfgScale: (Integer | Float), ?maxTokens: Integer, ?seed: Integer, ?steps: Integer }
     type voxcpm2_audio_speech_formats = { ?audio: "wav" | "ogg" }
     type voxcpm2_audio_speech_components = { ?model: component }
@@ -283,11 +283,11 @@ class GGen
     type z_image_image_generate_params = { ?cfgScale: (Integer | Float), ?eta: (Integer | Float), ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer }
     type z_image_image_generate_formats = { ?image: "png" }
     type z_image_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
-    type zonos2_audio_speech_inputs = { audios: Array[media], prompt: String }
+    type zonos2_audio_speech_inputs = { prompt: String, references: Array[voice_reference] }
     type zonos2_audio_speech_params = { ?accurateMode: bool, ?cleanSpeakerBackground: bool, ?maxTokens: Integer, ?minP: (Integer | Float), ?repetitionCodebooks: Integer, ?repetitionPenalty: (Integer | Float), ?repetitionWindow: Integer, ?seed: Integer, ?speakingRateBucket: Integer, ?temperature: (Integer | Float), ?topK: Integer, ?topP: (Integer | Float) }
     type zonos2_audio_speech_formats = { ?audio: "wav" | "ogg" }
     type zonos2_audio_speech_components = { ?dac: component, ?model: component, ?speakerEncoder: component }
-    type zonos3_audio_speech_inputs = { ?audios: Array[media], prompt: String }
+    type zonos3_audio_speech_inputs = { prompt: String, ?references: Array[voice_reference] }
     type zonos3_audio_speech_params = { ?cfgScale: (Integer | Float), ?fmax: (Integer | Float), ?language: "en_us" | "en_gb" | "fr_fr" | "de" | "es" | "it" | "pt_br" | "ja" | "cmn" | "ko", ?loudness: (Integer | Float), ?maxTokens: Integer, ?minP: (Integer | Float), ?repetitionCodebooks: Integer, ?repetitionPenalty: (Integer | Float), ?repetitionWindow: Integer, ?seed: Integer, ?speakingRate: (Integer | Float), ?temperature: (Integer | Float), ?topK: Integer, ?topP: (Integer | Float) }
     type zonos3_audio_speech_formats = { ?audio: "wav" | "ogg" }
     type zonos3_audio_speech_components = { ?decoder: component, ?model: component, ?speakerEncoder: component }

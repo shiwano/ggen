@@ -63,7 +63,7 @@ class Take(TypedDict):
     audio: Media
 
 
-class Reference(TypedDict):
+class VoiceReference(TypedDict):
     audio: Media
     text: NotRequired[str]
 
@@ -182,7 +182,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "flux3/image.generate": (),
     "htdemucs/audio.separate": ("audios",),
     "ideogram4/image.generate": (),
-    "irodori_tts/audio.speech": ("audios",),
+    "irodori_tts/audio.speech": ("references",),
     "kandinsky_imagesr/image.upscale": ("images",),
     "krea2/image.generate": (),
     "lama/image.inpaint": ("images", "masks",),
@@ -202,7 +202,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "nafnet/image.enhance": ("images",),
     "nafnet:deblur/image.enhance": ("images",),
     "qwen3_asr/audio.transcribe": ("audios",),
-    "qwen3_tts/audio.speech": ("audios",),
+    "qwen3_tts/audio.speech": ("references",),
     "qwen3_tts:voicedesign/audio.speech": (),
     "qwen_image2_1/image.edit": ("images",),
     "qwen_image2_1/image.generate": (),
@@ -228,11 +228,11 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "video_depth_anything/video.geometry": ("videos",),
     "vitmatte/image.matte": ("images", "masks",),
     "voice_isolator/audio.enhance": ("audios",),
-    "voxcpm2/audio.speech": ("audios",),
+    "voxcpm2/audio.speech": ("references",),
     "yue2/audio.generate": (),
     "z_image/image.generate": (),
-    "zonos2/audio.speech": ("audios",),
-    "zonos3/audio.speech": ("audios",),
+    "zonos2/audio.speech": ("references",),
+    "zonos3/audio.speech": ("references",),
 }
 """The input keys of each kind that hold files."""
 
@@ -755,7 +755,7 @@ class FishDrama3AudioSpeechInputs(TypedDict):
 
     previousTakes: NotRequired[list[Take]]
     prompt: str
-    references: NotRequired[list[Reference]]
+    references: NotRequired[list[VoiceReference]]
 
 
 class FishDrama3AudioSpeechParams(TypedDict, total=False):
@@ -969,9 +969,9 @@ class Ideogram4ImageGenerateResult(Result):
 class IrodoriTtsAudioSpeechInputs(TypedDict):
     """The inputs of "irodori_tts/audio.speech"."""
 
-    audios: NotRequired[list[Media]]
     instruct: NotRequired[str]
     prompt: str
+    references: NotRequired[list[VoiceReference]]
 
 
 class IrodoriTtsAudioSpeechParams(TypedDict, total=False):
@@ -1981,9 +1981,8 @@ class Qwen3AsrAudioTranscribeResult(Result):
 class Qwen3TtsAudioSpeechInputs(TypedDict):
     """The inputs of "qwen3_tts/audio.speech"."""
 
-    audios: list[Media]
     prompt: str
-    referenceText: NotRequired[str]
+    references: list[VoiceReference]
 
 
 class Qwen3TtsAudioSpeechParams(TypedDict, total=False):
@@ -3055,10 +3054,9 @@ class VoiceIsolatorAudioEnhanceResult(Result):
 class Voxcpm2AudioSpeechInputs(TypedDict):
     """The inputs of "voxcpm2/audio.speech"."""
 
-    audios: NotRequired[list[Media]]
     instruct: NotRequired[str]
     prompt: str
-    referenceText: NotRequired[str]
+    references: NotRequired[list[VoiceReference]]
 
 
 class Voxcpm2AudioSpeechParams(TypedDict, total=False):
@@ -3190,8 +3188,8 @@ class ZImageImageGenerateResult(Result):
 class Zonos2AudioSpeechInputs(TypedDict):
     """The inputs of "zonos2/audio.speech"."""
 
-    audios: list[Media]
     prompt: str
+    references: list[VoiceReference]
 
 
 class Zonos2AudioSpeechParams(TypedDict, total=False):
@@ -3237,8 +3235,8 @@ class Zonos2AudioSpeechResult(Result):
 class Zonos3AudioSpeechInputs(TypedDict):
     """The inputs of "zonos3/audio.speech"."""
 
-    audios: NotRequired[list[Media]]
     prompt: str
+    references: NotRequired[list[VoiceReference]]
 
 
 class Zonos3AudioSpeechParams(TypedDict, total=False):
@@ -4760,7 +4758,6 @@ __all__ = [
     "RealesrganImageUpscaleModel",
     "RealesrganImageUpscaleParams",
     "RealesrganImageUpscaleResult",
-    "Reference",
     "RelayVsrVideoUpscaleAudioResult",
     "RelayVsrVideoUpscaleComponents",
     "RelayVsrVideoUpscaleFrameResult",
@@ -4884,6 +4881,7 @@ __all__ = [
     "VoiceIsolatorAudioEnhanceModel",
     "VoiceIsolatorAudioEnhanceParams",
     "VoiceIsolatorAudioEnhanceResult",
+    "VoiceReference",
     "Voxcpm2AudioSpeechComponents",
     "Voxcpm2AudioSpeechInputs",
     "Voxcpm2AudioSpeechModel",

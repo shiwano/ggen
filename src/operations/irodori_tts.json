@@ -28,11 +28,12 @@
       "type": "string",
       "required": false
     },
-    "audios": {
-      "type": "audio[]",
-      "required": false,
-      "minItems": 0,
-      "maxItems": 1
+    "references": {
+      "description": "The voice, without `text`.",
+      "type": "reference[]",
+      "default": [],
+      "maxItems": 1,
+      "text": false
     }
   },
   "params": {

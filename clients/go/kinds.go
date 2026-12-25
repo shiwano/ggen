@@ -124,12 +124,6 @@ type Point struct {
 	Y          int   `json:"y"`
 }
 
-// Reference is a voice sample: its Audio and what it says, Text, transcribed when nil.
-type Reference struct {
-	Audio Media  `json:"audio"`
-	Text  string `json:"text,omitempty"`
-}
-
 // Shot is the frames [Start, End) of a video.
 type Shot struct {
 	End   int `json:"end"`
@@ -192,6 +186,12 @@ type VideoInput struct {
 	Upload string  `json:"upload,omitempty"`
 }
 
+// VoiceReference is a voice sample: its Audio and what it says, Text.
+type VoiceReference struct {
+	Audio Media  `json:"audio"`
+	Text  string `json:"text,omitempty"`
+}
+
 // The input keys of each kind that hold files.
 var mediaInputs = map[string][]string{
 	"ace_step/audio.generate":                  {},
@@ -212,7 +212,7 @@ var mediaInputs = map[string][]string{
 	"flux3/image.generate":                     {},
 	"htdemucs/audio.separate":                  {"audios"},
 	"ideogram4/image.generate":                 {},
-	"irodori_tts/audio.speech":                 {"audios"},
+	"irodori_tts/audio.speech":                 {"references"},
 	"kandinsky_imagesr/image.upscale":          {"images"},
 	"krea2/image.generate":                     {},
 	"lama/image.inpaint":                       {"images", "masks"},
@@ -232,7 +232,7 @@ var mediaInputs = map[string][]string{
 	"nafnet/image.enhance":                     {"images"},
 	"nafnet:deblur/image.enhance":              {"images"},
 	"qwen3_asr/audio.transcribe":               {"audios"},
-	"qwen3_tts/audio.speech":                   {"audios"},
+	"qwen3_tts/audio.speech":                   {"references"},
 	"qwen3_tts:voicedesign/audio.speech":       {},
 	"qwen_image2_1/image.edit":                 {"images"},
 	"qwen_image2_1/image.generate":             {},
@@ -258,11 +258,11 @@ var mediaInputs = map[string][]string{
 	"video_depth_anything/video.geometry":      {"videos"},
 	"vitmatte/image.matte":                     {"images", "masks"},
 	"voice_isolator/audio.enhance":             {"audios"},
-	"voxcpm2/audio.speech":                     {"audios"},
+	"voxcpm2/audio.speech":                     {"references"},
 	"yue2/audio.generate":                      {},
 	"z_image/image.generate":                   {},
-	"zonos2/audio.speech":                      {"audios"},
-	"zonos3/audio.speech":                      {"audios"},
+	"zonos2/audio.speech":                      {"references"},
+	"zonos3/audio.speech":                      {"references"},
 }
 
 // AceStepAudioGenerate is a request of "ace_step/audio.generate".
@@ -904,9 +904,9 @@ type FishDrama3AudioSpeech struct {
 
 // FishDrama3AudioSpeechInputs are the inputs of "fish_drama3/audio.speech".
 type FishDrama3AudioSpeechInputs struct {
-	PreviousTakes []Take      `json:"previousTakes,omitempty"`
-	Prompt        string      `json:"prompt"`
-	References    []Reference `json:"references,omitempty"`
+	PreviousTakes []Take           `json:"previousTakes,omitempty"`
+	Prompt        string           `json:"prompt"`
+	References    []VoiceReference `json:"references,omitempty"`
 }
 
 // FishDrama3AudioSpeechParams are the params of "fish_drama3/audio.speech"; nil takes the default.
@@ -1164,9 +1164,9 @@ type IrodoriTtsAudioSpeech struct {
 
 // IrodoriTtsAudioSpeechInputs are the inputs of "irodori_tts/audio.speech".
 type IrodoriTtsAudioSpeechInputs struct {
-	Audios   []Media `json:"audios,omitempty"`
-	Instruct *string `json:"instruct,omitempty"`
-	Prompt   string  `json:"prompt"`
+	Instruct   *string          `json:"instruct,omitempty"`
+	Prompt     string           `json:"prompt"`
+	References []VoiceReference `json:"references,omitempty"`
 }
 
 // IrodoriTtsAudioSpeechParams are the params of "irodori_tts/audio.speech"; nil takes the default.
@@ -2282,9 +2282,8 @@ type Qwen3TtsAudioSpeech struct {
 
 // Qwen3TtsAudioSpeechInputs are the inputs of "qwen3_tts/audio.speech".
 type Qwen3TtsAudioSpeechInputs struct {
-	Audios        []Media `json:"audios"`
-	Prompt        string  `json:"prompt"`
-	ReferenceText *string `json:"referenceText,omitempty"`
+	Prompt     string           `json:"prompt"`
+	References []VoiceReference `json:"references"`
 }
 
 // Qwen3TtsAudioSpeechParams are the params of "qwen3_tts/audio.speech"; nil takes the default.
@@ -3534,10 +3533,9 @@ type Voxcpm2AudioSpeech struct {
 
 // Voxcpm2AudioSpeechInputs are the inputs of "voxcpm2/audio.speech".
 type Voxcpm2AudioSpeechInputs struct {
-	Audios        []Media `json:"audios,omitempty"`
-	Instruct      *string `json:"instruct,omitempty"`
-	Prompt        string  `json:"prompt"`
-	ReferenceText *string `json:"referenceText,omitempty"`
+	Instruct   *string          `json:"instruct,omitempty"`
+	Prompt     string           `json:"prompt"`
+	References []VoiceReference `json:"references,omitempty"`
 }
 
 // Voxcpm2AudioSpeechParams are the params of "voxcpm2/audio.speech"; nil takes the default.
@@ -3699,8 +3697,8 @@ type Zonos2AudioSpeech struct {
 
 // Zonos2AudioSpeechInputs are the inputs of "zonos2/audio.speech".
 type Zonos2AudioSpeechInputs struct {
-	Audios []Media `json:"audios"`
-	Prompt string  `json:"prompt"`
+	Prompt     string           `json:"prompt"`
+	References []VoiceReference `json:"references"`
 }
 
 // Zonos2AudioSpeechParams are the params of "zonos2/audio.speech"; nil takes the default.
@@ -3756,8 +3754,8 @@ type Zonos3AudioSpeech struct {
 
 // Zonos3AudioSpeechInputs are the inputs of "zonos3/audio.speech".
 type Zonos3AudioSpeechInputs struct {
-	Audios []Media `json:"audios,omitempty"`
-	Prompt string  `json:"prompt"`
+	Prompt     string           `json:"prompt"`
+	References []VoiceReference `json:"references,omitempty"`
 }
 
 // Zonos3AudioSpeechParams are the params of "zonos3/audio.speech"; nil takes the default.

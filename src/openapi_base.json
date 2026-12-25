@@ -2138,7 +2138,7 @@
           }
         }
       },
-      "Reference": {
+      "VoiceReference": {
         "type": "object",
         "additionalProperties": false,
         "required": [

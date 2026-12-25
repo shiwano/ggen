@@ -42,7 +42,6 @@
   },
   "fish_drama3": {
     "Covered by `references`": [
-      "reference_text",
       "multi_reference_cond"
     ],
     "Set by ggen": [

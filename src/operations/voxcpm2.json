@@ -28,16 +28,11 @@
       "type": "string",
       "required": false
     },
-    "audios": {
-      "type": "audio[]",
-      "required": false,
-      "minItems": 0,
+    "references": {
+      "description": "The voice. With `text`, the speech continues the recording.",
+      "type": "reference[]",
+      "default": [],
       "maxItems": 1
-    },
-    "referenceText": {
-      "description": "Transcript of inputs.audios.",
-      "type": "string",
-      "required": false
     }
   },
   "params": {

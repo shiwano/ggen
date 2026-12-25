@@ -2462,14 +2462,13 @@
   },
   "qwen3_tts/audio.speech": {
     "measurement": {
-      "request": "4e4b8e7529b279aa79c6011af0335edcf1ddf408e9f5f4ea04d2eee57dfb6225",
+      "request": "0b6577396b154cee2dcf450797b27a97b62ddc13bff270932db718d8eaa95251",
       "weights": "0f7d7be35be6c402270d747f76b1bd1b9a12d976370db564e460acf54c71cf19",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "date": "2026-12-25",
+      "ggen": "0.10.0",
+      "commit": "fc94e3da4",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
       "weightBytes": 5168203840,
       "outputs": [
         {
@@ -2483,18 +2482,18 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 4262686720,
-          "peakRamBytes": 2288635904,
-          "peakAnonymousRamBytes": 2133311488,
-          "firstSeconds": 14.611,
-          "loadSeconds": 3.187,
-          "nextSeconds": 0.813,
+          "peakVramBytes": 4332810240,
+          "peakRamBytes": 2289262592,
+          "firstSeconds": 25.526,
+          "loadSeconds": 5.354,
+          "nextSeconds": 1.15,
           "nextRuns": [
-            0.841,
-            0.737,
-            0.813
+            1.19,
+            0.996,
+            1.15
           ],
-          "nextJoules": 141.9
+          "peakAnonymousRamBytes": 2133606400,
+          "nextJoules": 155.2
         },
         {
           "gib": 24,
@@ -2504,10 +2503,11 @@
           "gib": 16,
           "fits": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
-      "request": "4e4b8e7529b279aa79c6011af0335edcf1ddf408e9f5f4ea04d2eee57dfb6225",
+      "request": "0b6577396b154cee2dcf450797b27a97b62ddc13bff270932db718d8eaa95251",
       "weights": "0f7d7be35be6c402270d747f76b1bd1b9a12d976370db564e460acf54c71cf19",
       "files": [
         "audio.mp3",
@@ -3948,14 +3948,13 @@
   },
   "voxcpm2/audio.speech": {
     "measurement": {
-      "request": "fb5bed55edde18bd0b26734b73a895b6648bb8e5395a51adfaaa3ccff21c3fe6",
+      "request": "9b14672079c5ccd8c2aebe608dbbb2444f7e4fe5fd4c50e0da160f7fc8215938",
       "weights": "7a521ebf503500979f40d01f3bea7aa2673a4d5a91ef8b0bbd89534952e0d803",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "date": "2026-12-25",
+      "ggen": "0.10.0",
+      "commit": "fc94e3da4",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
       "weightBytes": 2955007488,
       "outputs": [
         {
@@ -3969,18 +3968,18 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 4615008256,
-          "peakRamBytes": 1002987520,
-          "peakAnonymousRamBytes": 882171904,
-          "firstSeconds": 10.69,
-          "loadSeconds": 2.998,
-          "nextSeconds": 0.964,
+          "peakVramBytes": 4656164864,
+          "peakRamBytes": 1000538112,
+          "firstSeconds": 12.349,
+          "loadSeconds": 3.826,
+          "nextSeconds": 1.024,
           "nextRuns": [
-            0.964,
-            0.98,
-            0.893
+            1.017,
+            1.024,
+            1.045
           ],
-          "nextJoules": 149.3
+          "peakAnonymousRamBytes": 880160768,
+          "nextJoules": 169.2
         },
         {
           "gib": 24,
@@ -3990,10 +3989,11 @@
           "gib": 16,
           "fits": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
-      "request": "fb5bed55edde18bd0b26734b73a895b6648bb8e5395a51adfaaa3ccff21c3fe6",
+      "request": "9b14672079c5ccd8c2aebe608dbbb2444f7e4fe5fd4c50e0da160f7fc8215938",
       "weights": "7a521ebf503500979f40d01f3bea7aa2673a4d5a91ef8b0bbd89534952e0d803",
       "files": [
         "audio.mp3",
@@ -4112,14 +4112,13 @@
   },
   "zonos2/audio.speech": {
     "measurement": {
-      "request": "4857b415bc2886a613463a8ce6e1e97b81601cc2a838e9fc1b07eddad0bf38c5",
+      "request": "1907a745a70d46c623c0d2c311d875acf397fb295789eae40019092c25100f28",
       "weights": "a025a4dd3aa16ccc2230ab9d0f6e678920efece841259c81bc2818f8c24d9f0f",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "date": "2026-12-25",
+      "ggen": "0.10.0",
+      "commit": "fc94e3da4",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
       "weightBytes": 8820242624,
       "outputs": [
         {
@@ -4133,18 +4132,18 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 10210209792,
-          "peakRamBytes": 860045312,
-          "peakAnonymousRamBytes": 723369984,
-          "firstSeconds": 14.051,
-          "loadSeconds": 3.739,
-          "nextSeconds": 1.784,
+          "peakVramBytes": 10171740160,
+          "peakRamBytes": 862392320,
+          "firstSeconds": 18.04,
+          "loadSeconds": 7.152,
+          "nextSeconds": 2.314,
           "nextRuns": [
-            1.824,
-            1.655,
-            1.784
+            2.824,
+            2.314,
+            2.256
           ],
-          "nextJoules": 356.4
+          "peakAnonymousRamBytes": 725278720,
+          "nextJoules": 449.1
         },
         {
           "gib": 24,
@@ -4154,10 +4153,11 @@
           "gib": 16,
           "fits": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
-      "request": "4857b415bc2886a613463a8ce6e1e97b81601cc2a838e9fc1b07eddad0bf38c5",
+      "request": "1907a745a70d46c623c0d2c311d875acf397fb295789eae40019092c25100f28",
       "weights": "a025a4dd3aa16ccc2230ab9d0f6e678920efece841259c81bc2818f8c24d9f0f",
       "files": [
         "audio.mp3",
@@ -4167,14 +4167,13 @@
   },
   "zonos3/audio.speech": {
     "measurement": {
-      "request": "2f792a33004c3a7be06e20d167f09603bbbb748e6a2696a2d6a186204aaa9f3c",
+      "request": "53bfe61afb72e7cc4b6de0f3087fef718954129ca5453b9a11cecac6c045f6f3",
       "weights": "3b07f0398bca04d5bbf1a9640774abc83c225297dae912403220d4100ce2ec9f",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "date": "2026-12-25",
+      "ggen": "0.10.0",
+      "commit": "fc94e3da4",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
       "weightBytes": 1160861792,
       "outputs": [
         {
@@ -4188,18 +4187,18 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 1876127744,
-          "peakRamBytes": 1076494336,
-          "peakAnonymousRamBytes": 934989824,
-          "firstSeconds": 11.854,
-          "loadSeconds": 1.059,
-          "nextSeconds": 0.266,
+          "peakVramBytes": 1866493952,
+          "peakRamBytes": 1079926784,
+          "firstSeconds": 13.439,
+          "loadSeconds": 1.398,
+          "nextSeconds": 0.308,
           "nextRuns": [
-            0.263,
-            0.266,
-            0.28
+            0.292,
+            0.308,
+            0.32
           ],
-          "nextJoules": 22.7
+          "peakAnonymousRamBytes": 937639936,
+          "nextJoules": 34.3
         },
         {
           "gib": 24,
@@ -4209,10 +4208,11 @@
           "gib": 16,
           "fits": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
-      "request": "2f792a33004c3a7be06e20d167f09603bbbb748e6a2696a2d6a186204aaa9f3c",
+      "request": "53bfe61afb72e7cc4b6de0f3087fef718954129ca5453b9a11cecac6c045f6f3",
       "weights": "3b07f0398bca04d5bbf1a9640774abc83c225297dae912403220d4100ce2ec9f",
       "files": [
         "audio.mp3",

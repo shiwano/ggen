@@ -86,7 +86,8 @@ def test_jobs_run_concurrently_and_report_status_and_progress(g: ggen.GGen) -> N
     seen: list[ggen.Progress] = []
     image = g.submit("krea2/image.generate", inputs=IMAGE, params={"steps": 40}, on_progress=seen.append)
     speech = g.submit(
-        "qwen3_tts/audio.speech", inputs={"prompt": "Hello.", "audios": [os.path.join(support.MEDIA, "voice.wav")]}
+        "qwen3_tts/audio.speech",
+        inputs={"prompt": "Hello.", "references": [{"audio": os.path.join(support.MEDIA, "voice.wav")}]},
     )
     assert image.result().image.width == 256
     assert speech.result().audio.channels == 1
@@ -291,10 +292,10 @@ def test_a_request_over_the_session_line_limit_is_refused_before_sending(g: ggen
 
 def test_media_inputs_take_paths_and_frames(g: ggen.GGen) -> None:
     voice = pathlib.Path(support.MEDIA) / "voice.wav"
-    result = g.run("qwen3_tts/audio.speech", inputs={"prompt": "Hello.", "audios": [voice]})
+    result = g.run("qwen3_tts/audio.speech", inputs={"prompt": "Hello.", "references": [{"audio": voice}]})
     assert result.audio.channels == 1
     assert result.request["kind"] == "qwen3_tts/audio.speech"
-    assert result.request["inputs"]["audios"][0]["upload"].startswith("sha256:")
+    assert result.request["inputs"]["references"][0]["audio"]["upload"].startswith("sha256:")
     frames = g.run(
         "ltx2/video.generate",
         inputs={"prompt": "Steam.", "width": 64, "height": 64},

@@ -35,15 +35,12 @@
       "required": true,
       "nonBlank": true
     },
-    "audios": {
-      "type": "audio[]",
+    "references": {
+      "description": "The voice. Without `text`, it is transcribed.",
+      "type": "reference[]",
       "required": true,
       "minItems": 1,
       "maxItems": 1
-    },
-    "referenceText": {
-      "type": "string",
-      "required": false
     }
   },
   "params": {

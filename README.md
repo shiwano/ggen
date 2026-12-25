@@ -243,8 +243,7 @@ var speech = await ggen.RunAsync(new Qwen3TtsAudioSpeech
     Inputs = new()
     {
         Prompt = "The gate is closed until dawn.",
-        Audios = { "guard.wav" },
-        ReferenceText = "Halt. Who goes there?",
+        References = { new("guard.wav", "Halt. Who goes there?") },
     },
 });
 audioSource.PlayOneShot(await speech.Audio.ToAudioClipAsync());

@@ -26,9 +26,9 @@ Output:
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 4.3 GiB   | 0.9 GiB  | 11 s      | 1.0 s     |
+| 32 GiB     | 4.3 GiB   | 0.9 GiB  | 12 s      | 1.0 s     |
 
-The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 2.8 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12-25. The first run reads 2.8 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 
@@ -38,12 +38,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name            | Type      | Required | Default | Constraints | Description                                |
-| --------------- | --------- | -------- | ------- | ----------- | ------------------------------------------ |
-| `audios`        | `audio[]` |          |         | 0–1 items   |                                            |
-| `instruct`      | `string`  |          |         |             | Natural-language description of the voice. |
-| `prompt`        | `string`  | yes      |         | not blank   |                                            |
-| `referenceText` | `string`  |          |         |             | Transcript of inputs.audios.               |
+| Name         | Type          | Required | Default | Constraints | Description                                                 |
+| ------------ | ------------- | -------- | ------- | ----------- | ----------------------------------------------------------- |
+| `instruct`   | `string`      |          |         |             | Natural-language description of the voice.                  |
+| `prompt`     | `string`      | yes      |         | not blank   |                                                             |
+| `references` | `reference[]` |          | `[]`    | ≤ 1 items   | The voice. With `text`, the speech continues the recording. |
 
 ### Params
 

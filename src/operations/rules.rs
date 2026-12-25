@@ -44,21 +44,13 @@ pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
                 .as_str()
                 .is_some_and(|code| !QWEN3_ALIGNER_LANGUAGES.contains(&code));
     }
-    prepares_request(family, key) && !needs_transcript(family, &body["inputs"])
+    prepares_request(family, key) && !needs_transcript(&body["inputs"])
 }
 
-fn needs_transcript(family: &str, inputs: &Value) -> bool {
-    if family == "fish_drama3" {
-        return inputs["references"]
-            .as_array()
-            .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()));
-    }
-    inputs["audios"][0].is_object()
-        && inputs["referenceText"]
-            .as_str()
-            .unwrap_or("")
-            .trim()
-            .is_empty()
+fn needs_transcript(inputs: &Value) -> bool {
+    inputs["references"]
+        .as_array()
+        .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
 pub(crate) const IMAGING_FAMILIES: [&str; 21] = [
@@ -257,7 +249,6 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "fibo2" => fibo2(request),
         "ideogram4" => ideogram4(request),
         "ltx2" => check_stepped(request, "length", "8n + 1", 8, ltx2_frame_count),
-        "voxcpm2" => voxcpm2(request),
         "anyline" => anyline(request),
         "irodori_tts" => irodori_tts(request),
         "zonos3" => zonos3(request),
@@ -357,20 +348,8 @@ fn fish_drama3(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-fn voxcpm2(request: &Value) -> Result<(), Error> {
-    let inputs = &request["inputs"];
-    if inputs["referenceText"].is_string() && !inputs["audios"][0].is_object() {
-        return Err(error(
-            Code::InputInvalid,
-            "inputs.referenceText",
-            "requires inputs.audios",
-        ));
-    }
-    Ok(())
-}
-
 fn zonos3(request: &Value) -> Result<(), Error> {
-    if !request["inputs"]["audios"][0].is_object()
+    if !request["inputs"]["references"][0].is_object()
         && request["params"]["cfgScale"]
             .as_f64()
             .is_some_and(|n| n != 1.)
@@ -378,7 +357,7 @@ fn zonos3(request: &Value) -> Result<(), Error> {
         return Err(error(
             Code::InputInvalid,
             "params.cfgScale",
-            "must be 1 without inputs.audios",
+            "must be 1 without inputs.references",
         ));
     }
     Ok(())
@@ -408,7 +387,7 @@ fn irodori_tts(request: &Value) -> Result<(), Error> {
     if params["cfgMode"] == "joint" {
         let scales = [
             (true, "textCfgScale"),
-            (inputs["audios"][0].is_object(), "speakerCfgScale"),
+            (inputs["references"][0].is_object(), "speakerCfgScale"),
             (
                 inputs["instruct"]
                     .as_str()

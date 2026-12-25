@@ -166,9 +166,9 @@ pub struct Take {
     pub text: String,
 }
 
-/// A voice sample: its audio and what it says, transcribed when `text` is `None`.
+/// A voice sample: its audio and what it says.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Reference {
+pub struct VoiceReference {
     pub audio: Media,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
@@ -314,7 +314,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
         "flux3/image.edit" => &["images"],
         "htdemucs/audio.separate" => &["audios"],
-        "irodori_tts/audio.speech" => &["audios"],
+        "irodori_tts/audio.speech" => &["references"],
         "kandinsky_imagesr/image.upscale" => &["images"],
         "lama/image.inpaint" => &["images", "masks"],
         "ltx2/video.generate" => &["images"],
@@ -334,7 +334,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "nafnet/image.enhance" => &["images"],
         "nafnet:deblur/image.enhance" => &["images"],
         "qwen3_asr/audio.transcribe" => &["audios"],
-        "qwen3_tts/audio.speech" => &["audios"],
+        "qwen3_tts/audio.speech" => &["references"],
         "qwen_image2_1/image.edit" => &["images"],
         "real_cugan/image.upscale" => &["images"],
         "realesrgan/image.upscale" => &["images"],
@@ -356,9 +356,9 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "video_depth_anything/video.geometry" => &["videos"],
         "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
-        "voxcpm2/audio.speech" => &["audios"],
-        "zonos2/audio.speech" => &["audios"],
-        "zonos3/audio.speech" => &["audios"],
+        "voxcpm2/audio.speech" => &["references"],
+        "zonos2/audio.speech" => &["references"],
+        "zonos3/audio.speech" => &["references"],
         _ => &[],
     }
 }
@@ -1256,7 +1256,7 @@ pub struct FishDrama3AudioSpeechInputs {
     pub previous_takes: Vec<Take>,
     pub prompt: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub references: Vec<Reference>,
+    pub references: Vec<VoiceReference>,
 }
 
 /// The params of `fish_drama3/audio.speech`; `None` takes the default.
@@ -1618,11 +1618,11 @@ pub struct IrodoriTtsAudioSpeech {
 /// The inputs of `irodori_tts/audio.speech`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrodoriTtsAudioSpeechInputs {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub audios: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instruct: Option<String>,
     pub prompt: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<VoiceReference>,
 }
 
 /// The params of `irodori_tts/audio.speech`; `None` takes the default.
@@ -3188,11 +3188,9 @@ pub struct Qwen3TtsAudioSpeech {
 /// The inputs of `qwen3_tts/audio.speech`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3TtsAudioSpeechInputs {
-    #[serde(default)]
-    pub audios: Vec<Media>,
     pub prompt: String,
-    #[serde(rename = "referenceText", skip_serializing_if = "Option::is_none")]
-    pub reference_text: Option<String>,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
 }
 
 /// The params of `qwen3_tts/audio.speech`; `None` takes the default.
@@ -4871,13 +4869,11 @@ pub struct Voxcpm2AudioSpeech {
 /// The inputs of `voxcpm2/audio.speech`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Voxcpm2AudioSpeechInputs {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub audios: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instruct: Option<String>,
     pub prompt: String,
-    #[serde(rename = "referenceText", skip_serializing_if = "Option::is_none")]
-    pub reference_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<VoiceReference>,
 }
 
 /// The params of `voxcpm2/audio.speech`; `None` takes the default.
@@ -5120,9 +5116,9 @@ pub struct Zonos2AudioSpeech {
 /// The inputs of `zonos2/audio.speech`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Zonos2AudioSpeechInputs {
-    #[serde(default)]
-    pub audios: Vec<Media>,
     pub prompt: String,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
 }
 
 /// The params of `zonos2/audio.speech`; `None` takes the default.
@@ -5211,9 +5207,9 @@ pub struct Zonos3AudioSpeech {
 /// The inputs of `zonos3/audio.speech`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Zonos3AudioSpeechInputs {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub audios: Vec<Media>,
     pub prompt: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<VoiceReference>,
 }
 
 /// The params of `zonos3/audio.speech`; `None` takes the default.

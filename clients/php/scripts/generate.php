@@ -31,7 +31,7 @@ function fieldType(string $path, array $schema): string
             'GuideMedia' => 'GuideMedia',
             'VideoInput' => 'VideoInput',
             'Take' => 'Take',
-            'Reference' => 'Reference',
+            'VoiceReference' => 'VoiceReference',
             'Component' => 'Component',
             'ComponentWithLoras' => 'ComponentWithLoras',
             'Point' => 'Point',
@@ -158,7 +158,7 @@ namespace GGen;
  * @phpstan-type GuideMedia array{frame: int, path: string}|array{frame: int, upload: string}
  * @phpstan-type VideoInput Media|array{frames: list<Media>, fps: float|int, audio?: Media}
  * @phpstan-type Take array{text: string, audio: Media}
- * @phpstan-type Reference array{audio: Media, text?: string}
+ * @phpstan-type VoiceReference array{audio: Media, text?: string}
  * @phpstan-type Lora array{file: string, sha256?: string, strength?: float|int, url?: string}
  * @phpstan-type Component array{sha256?: never, url?: never}|array{file: string, sha256?: string, url?: string}
  * @phpstan-type ComponentWithLoras array{loras?: list<Lora>, sha256?: never, url?: never}|array{file: string, loras?: list<Lora>, sha256?: string, url?: string}

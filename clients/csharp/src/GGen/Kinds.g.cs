@@ -295,8 +295,8 @@ public sealed partial record GGenTake
     };
 }
 
-/// <summary>A voice sample: its audio and what it says, transcribed when <see cref="Text"/> is null.</summary>
-public sealed partial record GGenReference
+/// <summary>A voice sample: its audio and what it says.</summary>
+public sealed partial record GGenVoiceReference
 {
     public GGenMedia Audio { get; set; } = new();
 
@@ -315,7 +315,7 @@ public sealed partial record GGenReference
         w.WriteEndObject();
     }
 
-    internal static GGenReference Read(JsonElement e) => new()
+    internal static GGenVoiceReference Read(JsonElement e) => new()
     {
         Audio = Json.Object(e, "audio", GGenMedia.Read) ?? new(),
         Text = Json.OptString(e, "text"),
@@ -597,7 +597,7 @@ internal static class MediaInputs
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
         "htdemucs/audio.separate" => ["audios"],
-        "irodori_tts/audio.speech" => ["audios"],
+        "irodori_tts/audio.speech" => ["references"],
         "kandinsky_imagesr/image.upscale" => ["images"],
         "lama/image.inpaint" => ["images", "masks"],
         "ltx2/video.generate" => ["images"],
@@ -613,7 +613,7 @@ internal static class MediaInputs
         "nafnet/image.enhance" => ["images"],
         "nafnet:deblur/image.enhance" => ["images"],
         "qwen3_asr/audio.transcribe" => ["audios"],
-        "qwen3_tts/audio.speech" => ["audios"],
+        "qwen3_tts/audio.speech" => ["references"],
         "qwen_image2_1/image.edit" => ["images"],
         "real_cugan/image.upscale" => ["images"],
         "realesrgan/image.upscale" => ["images"],
@@ -635,9 +635,9 @@ internal static class MediaInputs
         "video_depth_anything/video.geometry" => ["videos"],
         "vitmatte/image.matte" => ["images", "masks"],
         "voice_isolator/audio.enhance" => ["audios"],
-        "voxcpm2/audio.speech" => ["audios"],
-        "zonos2/audio.speech" => ["audios"],
-        "zonos3/audio.speech" => ["audios"],
+        "voxcpm2/audio.speech" => ["references"],
+        "zonos2/audio.speech" => ["references"],
+        "zonos3/audio.speech" => ["references"],
         _ => [],
     };
 }
@@ -2698,7 +2698,7 @@ public sealed class FishDrama3AudioSpeechInputs
 
     public string Prompt { get; set; } = "";
 
-    public List<GGenReference> References { get; set; } = [];
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -2719,7 +2719,7 @@ public sealed class FishDrama3AudioSpeechInputs
     {
         PreviousTakes = Json.List(e, "previousTakes", GGenTake.Read),
         Prompt = Json.String(e, "prompt"),
-        References = Json.List(e, "references", GGenReference.Read),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
     };
 }
 
@@ -3581,32 +3581,32 @@ public sealed class IrodoriTtsAudioSpeech : GGenRequest<IrodoriTtsAudioSpeechRes
 /// <summary>The inputs of <c>irodori_tts/audio.speech</c>.</summary>
 public sealed class IrodoriTtsAudioSpeechInputs
 {
-    public List<GGenMedia> Audios { get; set; } = [];
-
     public string? Instruct { get; set; }
 
     public string Prompt { get; set; } = "";
 
+    public List<GGenVoiceReference> References { get; set; } = [];
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
         if (Instruct != null)
         {
             w.WriteString("instruct", Instruct);
         }
         w.WriteString("prompt", Prompt);
+        if (References.Count > 0)
+        {
+            Json.List(w, "references", References, (w, x) => x.Write(w));
+        }
         w.WriteEndObject();
     }
 
     internal static IrodoriTtsAudioSpeechInputs Read(JsonElement e) => new()
     {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
         Instruct = Json.OptString(e, "instruct"),
         Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
     };
 }
 
@@ -7379,29 +7379,22 @@ public sealed class Qwen3TtsAudioSpeech : GGenRequest<Qwen3TtsAudioSpeechResult>
 /// <summary>The inputs of <c>qwen3_tts/audio.speech</c>.</summary>
 public sealed class Qwen3TtsAudioSpeechInputs
 {
-    public List<GGenMedia> Audios { get; set; } = [];
-
     public string Prompt { get; set; } = "";
 
-    public string? ReferenceText { get; set; }
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
         w.WriteString("prompt", Prompt);
-        if (ReferenceText != null)
-        {
-            w.WriteString("referenceText", ReferenceText);
-        }
+        Json.List(w, "references", References, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
     internal static Qwen3TtsAudioSpeechInputs Read(JsonElement e) => new()
     {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
         Prompt = Json.String(e, "prompt"),
-        ReferenceText = Json.OptString(e, "referenceText"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
     };
 }
 
@@ -11104,39 +11097,32 @@ public sealed class Voxcpm2AudioSpeech : GGenRequest<Voxcpm2AudioSpeechResult>
 /// <summary>The inputs of <c>voxcpm2/audio.speech</c>.</summary>
 public sealed class Voxcpm2AudioSpeechInputs
 {
-    public List<GGenMedia> Audios { get; set; } = [];
-
     public string? Instruct { get; set; }
 
     public string Prompt { get; set; } = "";
 
-    public string? ReferenceText { get; set; }
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
         if (Instruct != null)
         {
             w.WriteString("instruct", Instruct);
         }
         w.WriteString("prompt", Prompt);
-        if (ReferenceText != null)
+        if (References.Count > 0)
         {
-            w.WriteString("referenceText", ReferenceText);
+            Json.List(w, "references", References, (w, x) => x.Write(w));
         }
         w.WriteEndObject();
     }
 
     internal static Voxcpm2AudioSpeechInputs Read(JsonElement e) => new()
     {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
         Instruct = Json.OptString(e, "instruct"),
         Prompt = Json.String(e, "prompt"),
-        ReferenceText = Json.OptString(e, "referenceText"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
     };
 }
 
@@ -11723,22 +11709,22 @@ public sealed class Zonos2AudioSpeech : GGenRequest<Zonos2AudioSpeechResult>
 /// <summary>The inputs of <c>zonos2/audio.speech</c>.</summary>
 public sealed class Zonos2AudioSpeechInputs
 {
-    public List<GGenMedia> Audios { get; set; } = [];
-
     public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
         w.WriteString("prompt", Prompt);
+        Json.List(w, "references", References, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
     internal static Zonos2AudioSpeechInputs Read(JsonElement e) => new()
     {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
         Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
     };
 }
 
@@ -11943,25 +11929,25 @@ public sealed class Zonos3AudioSpeech : GGenRequest<Zonos3AudioSpeechResult>
 /// <summary>The inputs of <c>zonos3/audio.speech</c>.</summary>
 public sealed class Zonos3AudioSpeechInputs
 {
-    public List<GGenMedia> Audios { get; set; } = [];
-
     public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
         w.WriteString("prompt", Prompt);
+        if (References.Count > 0)
+        {
+            Json.List(w, "references", References, (w, x) => x.Write(w));
+        }
         w.WriteEndObject();
     }
 
     internal static Zonos3AudioSpeechInputs Read(JsonElement e) => new()
     {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
         Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
     };
 }
 

@@ -66,7 +66,7 @@ public final class Generate {
           Map.entry("TranscriptSpan", "GGenTranscriptSpan"),
           Map.entry("VideoInput", "GGenVideoInput"),
           Map.entry("Take", "GGenTake"),
-          Map.entry("Reference", "GGenReference"));
+          Map.entry("VoiceReference", "GGenVoiceReference"));
 
   /** The Java enum of a string enum, by its values. */
   private static final Map<Set<String>, String> ENUMS =
@@ -242,11 +242,11 @@ public final class Generate {
                   doc("text", "the take's prompt"),
                   doc("audio", "the take's audio"))),
           Map.entry(
-              "Reference",
+              "VoiceReference",
               List.of(
-                  doc("A voice sample. {@link GGenInputs#reference} makes one."),
+                  doc("A voice sample. {@link GGenInputs#voiceReference} makes one."),
                   doc("audio", "the voice"),
-                  doc("text", "what the voice says, or null to transcribe it"))));
+                  doc("text", "what the voice says, or null"))));
 
   private Generate() {}
 

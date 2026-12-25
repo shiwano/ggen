@@ -83,7 +83,7 @@ def test_jobs_run_concurrently_and_callbacks_run_on_the_loop(options: dict[str, 
                 g.run("krea2/image.generate", inputs=IMAGE, params={"steps": 40}, on_progress=on_progress),
                 g.run(
                     "qwen3_tts/audio.speech",
-                    inputs={"prompt": "Hello.", "audios": [os.path.join(support.MEDIA, "voice.wav")]},
+                    inputs={"prompt": "Hello.", "references": [{"audio": os.path.join(support.MEDIA, "voice.wav")}]},
                 ),
             )
         assert image.image.width == 256

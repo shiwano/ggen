@@ -2248,7 +2248,7 @@
                 "default": [],
                 "description": "Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.",
                 "items": {
-                  "$ref": "#/components/schemas/Reference"
+                  "$ref": "#/components/schemas/VoiceReference"
                 },
                 "maxItems": 16,
                 "type": "array"
@@ -3290,14 +3290,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "audios": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 0,
-                "type": "array"
-              },
               "instruct": {
                 "description": "Natural-language description of the voice.",
                 "type": "string"
@@ -3305,6 +3297,22 @@
               "prompt": {
                 "pattern": "\\S",
                 "type": "string"
+              },
+              "references": {
+                "default": [],
+                "description": "The voice, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
               }
             },
             "required": [
@@ -3416,7 +3424,7 @@
         ],
         "type": "object",
         "x-media-inputs": [
-          "audios"
+          "references"
         ],
         "x-outputs": {
           "audio": {
@@ -7782,25 +7790,23 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "audios": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              },
               "prompt": {
                 "pattern": "\\S",
                 "type": "string"
               },
-              "referenceText": {
-                "type": "string"
+              "references": {
+                "description": "The voice. Without `text`, it is transcribed.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
               }
             },
             "required": [
-              "audios",
-              "prompt"
+              "prompt",
+              "references"
             ],
             "type": "object"
           },
@@ -7901,7 +7907,7 @@
         ],
         "type": "object",
         "x-media-inputs": [
-          "audios"
+          "references"
         ],
         "x-outputs": {
           "audio": {
@@ -8767,23 +8773,6 @@
             "type": "image"
           }
         }
-      },
-      "Reference": {
-        "additionalProperties": false,
-        "properties": {
-          "audio": {
-            "$ref": "#/components/schemas/MediaRef"
-          },
-          "text": {
-            "description": "What `audio` says, without speaker tags.",
-            "pattern": "\\S",
-            "type": "string"
-          }
-        },
-        "required": [
-          "audio"
-        ],
-        "type": "object"
       },
       "RelayVsrVideoUpscaleRequest": {
         "additionalProperties": false,
@@ -12543,6 +12532,23 @@
           }
         }
       },
+      "VoiceReference": {
+        "additionalProperties": false,
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "text": {
+            "description": "What `audio` says, without speaker tags.",
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audio"
+        ],
+        "type": "object"
+      },
       "Voxcpm2AudioSpeechRequest": {
         "additionalProperties": false,
         "properties": {
@@ -12579,14 +12585,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "audios": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 0,
-                "type": "array"
-              },
               "instruct": {
                 "description": "Natural-language description of the voice.",
                 "type": "string"
@@ -12595,9 +12593,14 @@
                 "pattern": "\\S",
                 "type": "string"
               },
-              "referenceText": {
-                "description": "Transcript of inputs.audios.",
-                "type": "string"
+              "references": {
+                "default": [],
+                "description": "The voice. With `text`, the speech continues the recording.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "type": "array"
               }
             },
             "required": [
@@ -12649,7 +12652,7 @@
         ],
         "type": "object",
         "x-media-inputs": [
-          "audios"
+          "references"
         ],
         "x-outputs": {
           "audio": {
@@ -13096,21 +13099,29 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "audios": {
+              "prompt": {
+                "type": "string"
+              },
+              "references": {
+                "description": "The voice, without `text`.",
                 "items": {
-                  "$ref": "#/components/schemas/MediaRef"
+                  "$ref": "#/components/schemas/VoiceReference"
                 },
                 "maxItems": 1,
                 "minItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
                 "type": "array"
-              },
-              "prompt": {
-                "type": "string"
               }
             },
             "required": [
-              "audios",
-              "prompt"
+              "prompt",
+              "references"
             ],
             "type": "object"
           },
@@ -13206,7 +13217,7 @@
         ],
         "type": "object",
         "x-media-inputs": [
-          "audios"
+          "references"
         ],
         "x-outputs": {
           "audio": {
@@ -13267,17 +13278,25 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "audios": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 0,
-                "type": "array"
-              },
               "prompt": {
                 "pattern": "\\S",
                 "type": "string"
+              },
+              "references": {
+                "default": [],
+                "description": "The voice, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
               }
             },
             "required": [
@@ -13403,7 +13422,7 @@
         ],
         "type": "object",
         "x-media-inputs": [
-          "audios"
+          "references"
         ],
         "x-outputs": {
           "audio": {

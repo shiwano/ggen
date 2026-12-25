@@ -22,7 +22,7 @@ class GGen
     "flux3/image.generate" => [].freeze,
     "htdemucs/audio.separate" => ["audios"].freeze,
     "ideogram4/image.generate" => [].freeze,
-    "irodori_tts/audio.speech" => ["audios"].freeze,
+    "irodori_tts/audio.speech" => ["references"].freeze,
     "kandinsky_imagesr/image.upscale" => ["images"].freeze,
     "krea2/image.generate" => [].freeze,
     "lama/image.inpaint" => ["images","masks"].freeze,
@@ -42,7 +42,7 @@ class GGen
     "nafnet/image.enhance" => ["images"].freeze,
     "nafnet:deblur/image.enhance" => ["images"].freeze,
     "qwen3_asr/audio.transcribe" => ["audios"].freeze,
-    "qwen3_tts/audio.speech" => ["audios"].freeze,
+    "qwen3_tts/audio.speech" => ["references"].freeze,
     "qwen3_tts:voicedesign/audio.speech" => [].freeze,
     "qwen_image2_1/image.edit" => ["images"].freeze,
     "qwen_image2_1/image.generate" => [].freeze,
@@ -68,11 +68,11 @@ class GGen
     "video_depth_anything/video.geometry" => ["videos"].freeze,
     "vitmatte/image.matte" => ["images","masks"].freeze,
     "voice_isolator/audio.enhance" => ["audios"].freeze,
-    "voxcpm2/audio.speech" => ["audios"].freeze,
+    "voxcpm2/audio.speech" => ["references"].freeze,
     "yue2/audio.generate" => [].freeze,
     "z_image/image.generate" => [].freeze,
-    "zonos2/audio.speech" => ["audios"].freeze,
-    "zonos3/audio.speech" => ["audios"].freeze,
+    "zonos2/audio.speech" => ["references"].freeze,
+    "zonos3/audio.speech" => ["references"].freeze,
   }.freeze
 
   # The result of each kind, by its outputs.

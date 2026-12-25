@@ -565,10 +565,16 @@ pub fn validate_with(
                 Some(kind @ ("take[]" | "reference[]")) => {
                     let text_required = kind == "take[]";
                     value.as_array().is_some_and(|items| {
-                        definition["maxItems"]
+                        definition["minItems"]
                             .as_u64()
-                            .is_none_or(|max| items.len() <= max as usize)
+                            .is_none_or(|min| items.len() >= min as usize)
+                            && definition["maxItems"]
+                                .as_u64()
+                                .is_none_or(|max| items.len() <= max as usize)
                             && items.iter().all(|item| {
+                                if definition["text"] == false && item.get("text").is_some() {
+                                    return false;
+                                }
                                 let text = item.get("text").map_or(!text_required, |text| {
                                     text.as_str()
                                         .is_some_and(|s| !s.contains('\0') && !s.trim().is_empty())

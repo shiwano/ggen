@@ -74,7 +74,7 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
   public static final class Inputs {
     private List<GGenTake> previousTakes;
     private String prompt;
-    private List<GGenReference> references;
+    private List<GGenVoiceReference> references;
 
     /** No values. */
     public Inputs() {}
@@ -108,18 +108,18 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     }
 
     /** The value of {@code references}, or null. */
-    public List<GGenReference> references() {
+    public List<GGenVoiceReference> references() {
       return references;
     }
 
     /** Sets {@code references}. */
-    public Inputs references(List<GGenReference> references) {
+    public Inputs references(List<GGenVoiceReference> references) {
       this.references = references;
       return this;
     }
 
     /** Sets {@code references}. */
-    public Inputs references(GGenReference... references) {
+    public Inputs references(GGenVoiceReference... references) {
       this.references = List.of(references);
       return this;
     }

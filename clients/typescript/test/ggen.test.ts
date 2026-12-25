@@ -91,7 +91,9 @@ test("jobs run concurrently and report status and progress", async (t) => {
     ggen.run("qwen3_tts/audio.speech", {
       inputs: {
         prompt: "Hello.",
-        audios: [join(import.meta.dirname, "../../../tests/conformance/media/voice.wav")],
+        references: [
+          { audio: join(import.meta.dirname, "../../../tests/conformance/media/voice.wav") },
+        ],
       },
     }),
   ]);

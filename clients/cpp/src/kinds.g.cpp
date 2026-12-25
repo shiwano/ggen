@@ -24,7 +24,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"flux3/image.generate", {}},
     {"htdemucs/audio.separate", {"audios"}},
     {"ideogram4/image.generate", {}},
-    {"irodori_tts/audio.speech", {"audios"}},
+    {"irodori_tts/audio.speech", {"references"}},
     {"kandinsky_imagesr/image.upscale", {"images"}},
     {"krea2/image.generate", {}},
     {"lama/image.inpaint", {"images", "masks"}},
@@ -44,7 +44,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"nafnet/image.enhance", {"images"}},
     {"nafnet:deblur/image.enhance", {"images"}},
     {"qwen3_asr/audio.transcribe", {"audios"}},
-    {"qwen3_tts/audio.speech", {"audios"}},
+    {"qwen3_tts/audio.speech", {"references"}},
     {"qwen3_tts:voicedesign/audio.speech", {}},
     {"qwen_image2_1/image.edit", {"images"}},
     {"qwen_image2_1/image.generate", {}},
@@ -70,11 +70,11 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"video_depth_anything/video.geometry", {"videos"}},
     {"vitmatte/image.matte", {"images", "masks"}},
     {"voice_isolator/audio.enhance", {"audios"}},
-    {"voxcpm2/audio.speech", {"audios"}},
+    {"voxcpm2/audio.speech", {"references"}},
     {"yue2/audio.generate", {}},
     {"z_image/image.generate", {}},
-    {"zonos2/audio.speech", {"audios"}},
-    {"zonos3/audio.speech", {"audios"}},
+    {"zonos2/audio.speech", {"references"}},
+    {"zonos3/audio.speech", {"references"}},
 };
 
 }  // namespace

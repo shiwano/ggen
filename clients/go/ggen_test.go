@@ -127,7 +127,7 @@ func TestJobsRunConcurrentlyAndReportStatusAndProgress(t *testing.T) {
 	var speechErr error
 	wg.Go(func() {
 		speech, speechErr = g.Run(ctx, Qwen3TtsAudioSpeech{
-			Inputs: Qwen3TtsAudioSpeechInputs{Prompt: "Hello.", Audios: []Media{{Path: filepath.Join(mediaDir, "voice.wav")}}},
+			Inputs: Qwen3TtsAudioSpeechInputs{Prompt: "Hello.", References: []VoiceReference{{Audio: Media{Path: filepath.Join(mediaDir, "voice.wav")}}}},
 		})
 	})
 	req := image(1)
@@ -384,7 +384,7 @@ func TestRawRequestsTakeMediaPaths(t *testing.T) {
 	g := openFake(t)
 	res, err := g.Run(context.Background(), Raw{
 		Kind:   "qwen3_tts/audio.speech",
-		Inputs: map[string]any{"prompt": "Hello.", "audios": []string{filepath.Join(mediaDir, "voice.wav")}},
+		Inputs: map[string]any{"prompt": "Hello.", "references": []map[string]any{{"audio": filepath.Join(mediaDir, "voice.wav")}}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -427,14 +427,14 @@ func TestVideoInputsEncodeAFileOrFrames(t *testing.T) {
 func TestTheRequestOfAResultHasTheUploadOfEachMediaInput(t *testing.T) {
 	g := openFake(t)
 	res, err := g.Run(context.Background(), Qwen3TtsAudioSpeech{
-		Inputs: Qwen3TtsAudioSpeechInputs{Prompt: "Hello.", Audios: []Media{{Path: filepath.Join(mediaDir, "voice.wav")}}},
+		Inputs: Qwen3TtsAudioSpeechInputs{Prompt: "Hello.", References: []VoiceReference{{Audio: Media{Path: filepath.Join(mediaDir, "voice.wav")}}}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	audios := res.Request.Inputs.Audios
-	if len(audios) != 1 || audios[0].Path != "" || !strings.HasPrefix(audios[0].Upload, "sha256:") {
-		t.Fatalf("audios: %+v", audios)
+	references := res.Request.Inputs.References
+	if len(references) != 1 || references[0].Audio.Path != "" || !strings.HasPrefix(references[0].Audio.Upload, "sha256:") {
+		t.Fatalf("references: %+v", references)
 	}
 }
 

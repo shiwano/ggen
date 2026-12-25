@@ -34,7 +34,7 @@ const SCHEMA_TYPES: [(&str, &str, bool); 23] = [
     ("GuideMedia", "GuideMedia", true),
     ("VideoInput", "VideoInput", true),
     ("Take", "Take", true),
-    ("Reference", "Reference", true),
+    ("VoiceReference", "VoiceReference", true),
     ("Point", "Point", true),
     ("Box", "BoundingBox", true),
     ("TranscriptSpan", "TranscriptSpan", false),
@@ -79,8 +79,8 @@ const DOCS: [(&str, &str); 42] = [
     ),
     ("Take", "An earlier take: its text and its audio."),
     (
-        "Reference",
-        "A voice sample: its audio and what it says, transcribed when `text` is `None`.",
+        "VoiceReference",
+        "A voice sample: its audio and what it says.",
     ),
     (
         "Transcript",

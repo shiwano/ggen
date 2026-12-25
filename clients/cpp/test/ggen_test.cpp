@@ -30,7 +30,8 @@ ggen::RunOptions image_options(int seed) { return {.inputs = image(), .params = 
 ggen::RunOptions rain() { return {.inputs = {{"prompt", "Rain."}}, .params = {{"steps", 1000}}}; }
 
 ggen::RunOptions speech() {
-  return {.inputs = {{"prompt", "Hello."}, {"audios", {ggen::detail::to_utf8(support::media("voice.wav"))}}}};
+  return {.inputs = {{"prompt", "Hello."},
+                     {"references", json::array({{{"audio", ggen::detail::to_utf8(support::media("voice.wav"))}}})}}};
 }
 
 // Resubmits the job `id`, which fails with a conflict while the job runs, until it ended.
@@ -302,9 +303,9 @@ TEST("the request of a result has the upload of each media input", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
   auto result = g.run("qwen3_tts/audio.speech", speech());
-  auto audios = result.request().at("inputs").at("audios");
-  CHECK_EQ(audios.size(), std::size_t{1});
-  CHECK(audios[0].at("upload").get<std::string>().starts_with("sha256:"));
+  auto references = result.request().at("inputs").at("references");
+  CHECK_EQ(references.size(), std::size_t{1});
+  CHECK(references[0].at("audio").at("upload").get<std::string>().starts_with("sha256:"));
   CHECK(result.request().at("params").contains("seed"));
 }
 

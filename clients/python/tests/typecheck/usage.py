@@ -49,7 +49,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     png = g.run("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"image": "png"})
     assert_type(png, ggen.Krea2ImageGenerateResult)
 
-    job = g.submit("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
+    job = g.submit("qwen3_tts/audio.speech", inputs={"prompt": "x", "references": [{"audio": "voice.wav"}]})
     assert_type(job, ggen.Job[ggen.Qwen3TtsAudioSpeechResult])
     with contextlib.suppress(concurrent.futures.CancelledError):
         assert_type(job.result().audio.sample_rate, int)
@@ -113,7 +113,7 @@ def frames(g: ggen.GGen) -> None:
 
 
 async def asynchronous(g: ggen.AsyncGGen) -> None:
-    speech = await g.run("qwen3_tts/audio.speech", inputs={"prompt": "x", "audios": ["voice.wav"]})
+    speech = await g.run("qwen3_tts/audio.speech", inputs={"prompt": "x", "references": [{"audio": "voice.wav"}]})
     assert_type(speech, ggen.Qwen3TtsAudioSpeechResult)
     assert_type(await speech.audio.save_async("speech.wav"), str)
     heard = await g.run("cohere_asr2/audio.transcribe", inputs={"audios": ["speech.wav"]})

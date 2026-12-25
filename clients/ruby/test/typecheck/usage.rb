@@ -11,7 +11,7 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   image => { image: teapot }
   teapot.save("teapot.png")
 
-  speech = ggen.submit("qwen3_tts/audio.speech", inputs: { prompt: "Hello.", audios: ["voice.wav"] }) do |progress|
+  speech = ggen.submit("qwen3_tts/audio.speech", inputs: { prompt: "Hello.", references: [{ audio: "voice.wav" }] }) do |progress|
     progress.fraction&.floor
   end
   speech.result[:audio].sample_rate

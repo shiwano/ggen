@@ -249,12 +249,15 @@ fn qwen3_tts_asr_is_resolved_only_for_untranscribed_audio() {
     let mut request: Value =
         serde_json::from_str(include_str!("requests/qwen3_tts-audio-speech.json")).unwrap();
     assert!(validate(&request, &[]).unwrap()["components"]["asr"].is_null());
-    request["inputs"]["referenceText"] = json!(" ");
+    request["inputs"]["references"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("text");
     assert!(validate(&request, &[]).unwrap()["components"]["asr"]["url"].is_string());
-    request["inputs"]["audios"] = json!([]);
+    request["inputs"]["references"] = json!([]);
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
-        "inputs.audios"
+        "inputs.references"
     );
 }
 
@@ -277,16 +280,25 @@ fn qwen3_asr_aligner_is_resolved_only_for_timed_aligned_languages() {
 }
 
 #[test]
-fn voxcpm2_reference_text_requires_audio() {
-    let mut request: Value =
-        serde_json::from_str(include_str!("requests/voxcpm2-audio-speech.json")).unwrap();
-    request["inputs"]["referenceText"] = json!("Good morning.");
-    assert_eq!(
-        validate(&request, &[]).unwrap_err().field.unwrap(),
-        "inputs.referenceText"
-    );
-    request["inputs"]["audios"] = json!([{"upload": "voice"}]);
-    validate(&request, &[]).unwrap();
+fn a_voice_takes_text_only_where_the_model_uses_it() {
+    for (family, uses_text) in [
+        ("fish_drama3", true),
+        ("qwen3_tts", true),
+        ("voxcpm2", true),
+        ("zonos2", false),
+        ("zonos3", false),
+        ("irodori_tts", false),
+    ] {
+        let mut body = sample(&json!(format!("{family}/audio.speech")));
+        body["inputs"]["references"] = json!([{"audio": {"upload": "voice"}}]);
+        validate(&body, &[]).unwrap();
+        body["inputs"]["references"][0]["text"] = json!("Good morning.");
+        assert_eq!(
+            validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
+            (!uses_text).then_some("inputs.references"),
+            "{family}"
+        );
+    }
 }
 
 #[test]
@@ -327,13 +339,16 @@ fn stable_audio_prompts_are_single_and_non_empty() {
 fn zonos3_guidance_requires_a_speaker() {
     let mut request: Value =
         serde_json::from_str(include_str!("requests/zonos3-audio-speech.json")).unwrap();
-    request["inputs"].as_object_mut().unwrap().remove("audios");
+    request["inputs"]
+        .as_object_mut()
+        .unwrap()
+        .remove("references");
     request["params"]["cfgScale"] = json!(2);
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
         "params.cfgScale"
     );
-    request["inputs"]["audios"] = json!([{"upload": "voice"}]);
+    request["inputs"]["references"] = json!([{"audio": {"upload": "voice"}}]);
     validate(&request, &[]).unwrap();
 }
 
@@ -363,7 +378,7 @@ fn irodori_tts_guidance_is_one_the_engine_can_apply() {
         given.extend(inputs.as_object().unwrap().clone());
         validate(&request, &[]).err().and_then(|e| e.field)
     };
-    let voice = json!({"audios": [{"upload": "voice"}]});
+    let voice = json!({"references": [{"audio": {"upload": "voice"}}]});
     let joint = json!({"cfgMode": "joint"});
     assert_eq!(request(json!({}), joint.clone()), None);
     assert_eq!(
@@ -479,10 +494,6 @@ fn request_schemas_agree_with_validation() {
                 let mut body = example.clone();
                 let fields = body[group].as_object_mut().unwrap();
                 fields.remove(key);
-                if key == "audios" {
-                    // The schema does not say that it requires `audios`.
-                    fields.remove("referenceText");
-                }
                 cases.push((format!("{group}.{key} removed"), body));
                 let mut set = |label: &str, value: Value| {
                     let mut body = example.clone();
@@ -533,7 +544,9 @@ fn request_schemas_agree_with_validation() {
                     Some("reference[]") => {
                         let audio = json!({"upload": format!("sha256:{}", "0".repeat(64))});
                         set("wrong type", json!("invalid"));
+                        set("empty", json!([]));
                         set("without text", json!([{"audio": audio}]));
+                        set("with text", json!([{"text": "a", "audio": audio}]));
                         set("blank text", json!([{"text": " ", "audio": audio}]));
                         set("text without audio", json!([{"text": "a"}]));
                         set(

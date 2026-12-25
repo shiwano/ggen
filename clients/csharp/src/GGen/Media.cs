@@ -39,13 +39,13 @@ public sealed partial record GGenTake
     }
 }
 
-public sealed partial record GGenReference
+public sealed partial record GGenVoiceReference
 {
-    public GGenReference()
+    public GGenVoiceReference()
     {
     }
 
-    public GGenReference(GGenMedia audio, string? text = null)
+    public GGenVoiceReference(GGenMedia audio, string? text = null)
     {
         Audio = audio;
         Text = text;

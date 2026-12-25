@@ -65,7 +65,7 @@ static class Generator
         ("VideoInput", "GGenVideoInput", true,
             "A WebM file (<see cref=\"File\"/>), or <see cref=\"Frames\"/> with their frame rate and an optional audio track."),
         ("Take", "GGenTake", true, "An earlier take: its text and its audio."),
-        ("Reference", "GGenReference", true, "A voice sample: its audio and what it says, transcribed when <see cref=\"Text\"/> is null."),
+        ("VoiceReference", "GGenVoiceReference", true, "A voice sample: its audio and what it says."),
         ("Transcript", "GGenTranscriptContent", false, "The contents of a <see cref=\"GGenTranscript\"/>."),
         ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn."),
         ("Beats", "GGenBeatsContent", false, "The contents of a <see cref=\"GGenBeats\"/>."),
