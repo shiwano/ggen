@@ -4,6 +4,8 @@
 
 Run image, video, and audio models as a library from many languages. No Python required.
 
+https://github.com/user-attachments/assets/5bd85391-f366-4c9f-8456-252ce66260ad
+
 ```ts
 import { GGen } from "@shiwano/ggen";
 
