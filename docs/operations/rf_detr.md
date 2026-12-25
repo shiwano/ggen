@@ -18,7 +18,11 @@ Input:
 
 Output:
 
-<img src="../samples/rf_detr-image-detect/boxes.webp" alt="boxes.webp" width="320"> [detections.json](../samples/rf_detr-image-detect/detections.json)
+[detections.json](../samples/rf_detr-image-detect/detections.json)
+
+Boxes drawn on the input:
+
+<img src="../samples/rf_detr-image-detect/boxes.webp" alt="boxes.webp" width="320">
 
 ### Measurements
 
@@ -62,7 +66,11 @@ Input:
 
 Output:
 
-<img src="../samples/rf_detr-video-track/boxes.webp" alt="boxes.webp" width="320"> [tracks.json](../samples/rf_detr-video-track/tracks.json)
+[tracks.json](../samples/rf_detr-video-track/tracks.json)
+
+Boxes drawn on the input:
+
+<img src="../samples/rf_detr-video-track/boxes.webp" alt="boxes.webp" width="320">
 
 ### Measurements
 

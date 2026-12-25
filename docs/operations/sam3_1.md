@@ -20,7 +20,11 @@ Input:
 
 Output:
 
-<img src="../samples/sam3_1-image-segment/boxes.webp" alt="boxes.webp" width="320"> [detections.json](../samples/sam3_1-image-segment/detections.json) <img src="../samples/sam3_1-image-segment/masks-0.webp" alt="masks-0.webp" width="320">
+[detections.json](../samples/sam3_1-image-segment/detections.json) <img src="../samples/sam3_1-image-segment/masks-0.webp" alt="masks-0.webp" width="320">
+
+Boxes drawn on the input:
+
+<img src="../samples/sam3_1-image-segment/boxes.webp" alt="boxes.webp" width="320">
 
 ### Measurements
 
@@ -67,7 +71,11 @@ Input:
 
 Output:
 
-<img src="../samples/sam3_1-video-segment/boxes.webp" alt="boxes.webp" width="320"> [tracks.json](../samples/sam3_1-video-segment/tracks.json) [<img src="../samples/sam3_1-video-segment/video.webp" alt="video.webm" width="320">](../samples/sam3_1-video-segment/video.webm)
+[tracks.json](../samples/sam3_1-video-segment/tracks.json) [<img src="../samples/sam3_1-video-segment/video.webp" alt="video.webm" width="320">](../samples/sam3_1-video-segment/video.webm)
+
+Boxes drawn on the input:
+
+<img src="../samples/sam3_1-video-segment/boxes.webp" alt="boxes.webp" width="320">
 
 ### Measurements
 

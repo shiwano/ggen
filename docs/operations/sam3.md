@@ -20,7 +20,11 @@ Input:
 
 Output:
 
-<img src="../samples/sam3-image-segment/boxes.webp" alt="boxes.webp" width="320"> [detections.json](../samples/sam3-image-segment/detections.json) <img src="../samples/sam3-image-segment/masks-0.webp" alt="masks-0.webp" width="320"> <img src="../samples/sam3-image-segment/masks-1.webp" alt="masks-1.webp" width="320"> <img src="../samples/sam3-image-segment/masks-2.webp" alt="masks-2.webp" width="320">
+[detections.json](../samples/sam3-image-segment/detections.json) <img src="../samples/sam3-image-segment/masks-0.webp" alt="masks-0.webp" width="320"> <img src="../samples/sam3-image-segment/masks-1.webp" alt="masks-1.webp" width="320"> <img src="../samples/sam3-image-segment/masks-2.webp" alt="masks-2.webp" width="320">
+
+Boxes drawn on the input:
+
+<img src="../samples/sam3-image-segment/boxes.webp" alt="boxes.webp" width="320">
 
 ### Measurements
 

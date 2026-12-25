@@ -243,11 +243,14 @@ fn sample(out: &mut String, kind: &str, entry: &Value, media: &BTreeMap<String, 
             .collect(),
         out,
     );
+    let (drawn, outputs): (Vec<&str>, Vec<&str>) = files
+        .iter()
+        .map(|file| file.as_str().unwrap())
+        .partition(|file| *file == "boxes.webp");
     show(
         "Output",
-        files
-            .iter()
-            .map(|file| file.as_str().unwrap())
+        outputs
+            .into_iter()
             .filter(|file| {
                 !file.strip_suffix(".webp").is_some_and(|stem| {
                     files
@@ -255,6 +258,14 @@ fn sample(out: &mut String, kind: &str, entry: &Value, media: &BTreeMap<String, 
                         .any(|file| previewed(file.as_str().unwrap()) == Some(stem))
                 })
             })
+            .map(|file| format!("../samples/{name}/{file}"))
+            .collect(),
+        out,
+    );
+    show(
+        "Boxes drawn on the input",
+        drawn
+            .into_iter()
             .map(|file| format!("../samples/{name}/{file}"))
             .collect(),
         out,
