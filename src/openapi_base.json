@@ -2255,7 +2255,7 @@
           },
           "loras": {
             "type": "array",
-            "description": "LoRA adapters applied to this model in order.",
+            "description": "LoRA adapters applied to this model in order, in place of the default ones. Without it, `file` has none.",
             "items": {
               "$ref": "#/components/schemas/Lora"
             }

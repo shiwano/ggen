@@ -1,0 +1,12 @@
+{
+  "kind": "ltx2:base/video.generate",
+  "inputs": {
+    "prompt": "A paper boat drifts down a rain-soaked street at night, neon signs reflected in the water, the camera follows close behind at water level. Steady rain and distant traffic.",
+    "width": 768,
+    "height": 512
+  },
+  "params": {
+    "seed": 7,
+    "length": 73
+  }
+}

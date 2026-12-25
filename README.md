@@ -327,7 +327,7 @@ Weights in a gated Hugging Face repository, such as those of `flux3` and `ltx2`,
 
 ## Custom weights and LoRAs
 
-`components` replaces the default weights of a kind, keyed by the names on its [operation page](docs/operations/). A `file` is relative to `modelDir`; with `url`, a missing file is downloaded. `loras` adds LoRA adapters to a component. `fetch` and `bundle` take the same `components`.
+`components` replaces the default weights of a kind, keyed by the names on its [operation page](docs/operations/). A `file` is relative to `modelDir`; with `url`, a missing file is downloaded. `loras` sets the LoRA adapters of a component, in place of its default ones; `[]` removes them, and so does a `file` without `loras`. `fetch` and `bundle` take the same `components`.
 
 ```ts
 await ggen.run("krea2/image.generate", {

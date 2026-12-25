@@ -1,0 +1,12 @@
+{
+  "kind": "minimax_h3:base/video.generate",
+  "inputs": {
+    "prompt": "A golden retriever runs along a beach at sunset toward the camera, splashing through shallow waves, gulls overhead. The sound of surf and distant gulls.",
+    "width": 832,
+    "height": 480
+  },
+  "params": {
+    "seed": 7,
+    "length": 73
+  }
+}

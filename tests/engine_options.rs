@@ -173,7 +173,7 @@ fn image_and_video_options_are_exposed_or_listed() {
                 .unwrap()
                 .starts_with("audio.")
                 || operation["params"].get("scheduler").is_none()
-                || operation["family"] == "minimax_h3_image"
+                || operation["params"]["steps"]["min"] == operation["params"]["steps"]["max"]
             {
                 continue;
             }

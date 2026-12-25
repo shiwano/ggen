@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace GGen.Tests;
@@ -616,5 +618,19 @@ public class GGenTests
         await b.Image.SaveAsync(target, Token);
         Assert.Throws<IOException>(() => a.Image.Path);
         Assert.Equal(target, b.Image.Path);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"loras":[]}""")]
+    public void LorasLeftOutAndEmptyLorasAreSentAsTheyAre(string json)
+    {
+        using var component = JsonDocument.Parse(json);
+        using var sent = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(sent))
+        {
+            GGenComponentWithLoras.Read(component.RootElement).Write(writer);
+        }
+        Assert.Equal(json, Encoding.UTF8.GetString(sent.ToArray()));
     }
 }

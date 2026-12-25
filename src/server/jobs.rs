@@ -508,7 +508,7 @@ impl Jobs {
             }
             request["operation"] = operation["operation"].clone();
             let media = super::media::resolve(&mut request, &operation["inputs"], uploads)?;
-            if (family, variant) == ("minimax_h3", Some("ref2va")) {
+            if family == "minimax_h3" && rules::h3_takes_references(variant) {
                 rules::check_videos(&request)?;
             }
             super::media::check_vorbis(&request)?;

@@ -10,7 +10,9 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
     [
         include_str!("krea2.json"),
         include_str!("minimax_h3.json"),
+        include_str!("minimax_h3_base.json"),
         include_str!("minimax_h3_ref2va.json"),
+        include_str!("minimax_h3_ref2va_base.json"),
         include_str!("minimax_h3_image.json"),
         include_str!("qwen_image2_1_generate.json"),
         include_str!("qwen_image2_1.json"),
@@ -23,6 +25,7 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("fibo2_edit.json"),
         include_str!("anima.json"),
         include_str!("ltx2.json"),
+        include_str!("ltx2_base.json"),
         include_str!("seedvr2.json"),
         include_str!("relay_vsr.json"),
         include_str!("rife.json"),
@@ -224,7 +227,8 @@ fn component(
             .ok_or_else(|| invalid(&format!("{field}.file")))?
     };
     model_file(&normalized, field, dirs, hosts, verify)?;
-    let Some(loras) = fields.get("loras") else {
+    let default_loras = normalized.as_object_mut().unwrap().remove("loras");
+    let Some(loras) = fields.get("loras").or(default_loras.as_ref()) else {
         return Ok(normalized);
     };
     let loras = loras
@@ -488,10 +492,18 @@ pub fn validate_with(
             }
             let Some(value) = fields.get(key) else {
                 if let Some(default) = definition.get("default") {
-                    if group == "components" {
-                        model_file(default, &field, model_dirs, download_hosts, false)?;
-                    }
-                    normalized[group][key] = default.clone();
+                    normalized[group][key] = if group == "components" {
+                        component(
+                            default,
+                            definition,
+                            &field,
+                            model_dirs,
+                            download_hosts,
+                            false,
+                        )?
+                    } else {
+                        default.clone()
+                    };
                     continue;
                 }
                 if group == "params" && key == "seed" {

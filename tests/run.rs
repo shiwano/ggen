@@ -110,7 +110,7 @@ fn run_writes_several_outputs_under_the_output_directory() {
         "--length",
         "9",
         "--steps",
-        "2",
+        "8",
         "--format",
         "images=png",
         "--output-dir",

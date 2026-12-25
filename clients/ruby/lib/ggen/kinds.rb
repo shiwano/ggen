@@ -27,8 +27,11 @@ class GGen
     "krea2/image.generate" => [].freeze,
     "lama/image.inpaint" => ["images","masks"].freeze,
     "ltx2/video.generate" => ["images"].freeze,
+    "ltx2:base/video.generate" => ["images"].freeze,
     "minimax_h3/video.generate" => ["images"].freeze,
+    "minimax_h3:base/video.generate" => ["images"].freeze,
     "minimax_h3:ref2va/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
+    "minimax_h3:ref2va_base/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
     "minimax_h3_image/image.edit" => ["images"].freeze,
     "minimax_music3/audio.generate" => [].freeze,
     "moge2/image.geometry" => ["images"].freeze,
@@ -100,14 +103,26 @@ class GGen
     class Ltx2VideoGenerateFrames < Result; end
     class Ltx2VideoGenerateFrame < Result; end
     class Ltx2VideoGenerateAudio < Result; end
+    class Ltx2BaseVideoGenerate < Result; end
+    class Ltx2BaseVideoGenerateFrames < Result; end
+    class Ltx2BaseVideoGenerateFrame < Result; end
+    class Ltx2BaseVideoGenerateAudio < Result; end
     class MinimaxH3VideoGenerate < Result; end
     class MinimaxH3VideoGenerateFrames < Result; end
     class MinimaxH3VideoGenerateFrame < Result; end
     class MinimaxH3VideoGenerateAudio < Result; end
+    class MinimaxH3BaseVideoGenerate < Result; end
+    class MinimaxH3BaseVideoGenerateFrames < Result; end
+    class MinimaxH3BaseVideoGenerateFrame < Result; end
+    class MinimaxH3BaseVideoGenerateAudio < Result; end
     class MinimaxH3Ref2vaVideoGenerate < Result; end
     class MinimaxH3Ref2vaVideoGenerateFrames < Result; end
     class MinimaxH3Ref2vaVideoGenerateFrame < Result; end
     class MinimaxH3Ref2vaVideoGenerateAudio < Result; end
+    class MinimaxH3Ref2vaBaseVideoGenerate < Result; end
+    class MinimaxH3Ref2vaBaseVideoGenerateFrames < Result; end
+    class MinimaxH3Ref2vaBaseVideoGenerateFrame < Result; end
+    class MinimaxH3Ref2vaBaseVideoGenerateAudio < Result; end
     class MinimaxH3ImageImageEdit < Result; end
     class MinimaxMusic3AudioGenerate < Result; end
     class Moge2ImageGeometry < Result; end
@@ -193,8 +208,11 @@ class GGen
     "krea2/image.generate" => { default: Kinds::Krea2ImageGenerate }.freeze,
     "lama/image.inpaint" => { default: Kinds::LamaImageInpaint }.freeze,
     "ltx2/video.generate" => { default: Kinds::Ltx2VideoGenerate, frames: Kinds::Ltx2VideoGenerateFrames, frame: Kinds::Ltx2VideoGenerateFrame, audio: Kinds::Ltx2VideoGenerateAudio }.freeze,
+    "ltx2:base/video.generate" => { default: Kinds::Ltx2BaseVideoGenerate, frames: Kinds::Ltx2BaseVideoGenerateFrames, frame: Kinds::Ltx2BaseVideoGenerateFrame, audio: Kinds::Ltx2BaseVideoGenerateAudio }.freeze,
     "minimax_h3/video.generate" => { default: Kinds::MinimaxH3VideoGenerate, frames: Kinds::MinimaxH3VideoGenerateFrames, frame: Kinds::MinimaxH3VideoGenerateFrame, audio: Kinds::MinimaxH3VideoGenerateAudio }.freeze,
+    "minimax_h3:base/video.generate" => { default: Kinds::MinimaxH3BaseVideoGenerate, frames: Kinds::MinimaxH3BaseVideoGenerateFrames, frame: Kinds::MinimaxH3BaseVideoGenerateFrame, audio: Kinds::MinimaxH3BaseVideoGenerateAudio }.freeze,
     "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
+    "minimax_h3:ref2va_base/video.generate" => { default: Kinds::MinimaxH3Ref2vaBaseVideoGenerate, frames: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaBaseVideoGenerateAudio }.freeze,
     "minimax_h3_image/image.edit" => { default: Kinds::MinimaxH3ImageImageEdit }.freeze,
     "minimax_music3/audio.generate" => { default: Kinds::MinimaxMusic3AudioGenerate }.freeze,
     "moge2/image.geometry" => { default: Kinds::Moge2ImageGeometry }.freeze,

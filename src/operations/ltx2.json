@@ -2,14 +2,14 @@
   "family": "ltx2",
   "operation": "video.generate",
   "homepage": "https://huggingface.co/Lightricks/LTX-2.5",
-  "description": "Generates a video with synchronized sound from a text prompt, optionally starting from a first frame and ending on a last one. One video can hold several shots of the same characters and setting.",
+  "description": "Generates a video with synchronized sound from a text prompt, optionally starting from a first frame and ending on a last one. One video can hold several shots of the same characters and setting. The default weights are distilled to 8 steps.",
   "components": {
     "diffusionModel": {
       "loras": true,
       "default": {
-        "file": "huggingface.co/Lightricks/LTX-2.5/diffusion_models/ltx-2.5-22b-dev-transformer-comfy-int8-convrot.safetensors",
-        "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-dev-transformer-comfy-int8-convrot.safetensors",
-        "sha256": "2edbdb4465cd6c3b532cd67a31ddb38a63e97dcad20be3729675e2a4e8caf92b"
+        "file": "huggingface.co/Lightricks/LTX-2.5/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+        "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+        "sha256": "c4279eeff115cbeaca494bd2183e7d768c38fe85a184dc6afbb7159157c44334"
       },
       "license": {
         "name": "LTX-2.x Community License Agreement",
@@ -93,13 +93,13 @@
     },
     "steps": {
       "type": "integer",
-      "default": 20,
-      "min": 1,
-      "max": 10000
+      "min": 8,
+      "max": 8,
+      "default": 8
     },
     "cfgScale": {
       "type": "number",
-      "default": 3,
+      "default": 1,
       "min": 0,
       "max": 1000
     },
@@ -130,21 +130,7 @@
     "scheduler": {
       "type": "string",
       "enum": [
-        "discrete",
-        "karras",
-        "exponential",
-        "sgm_uniform",
-        "simple",
-        "smoothstep",
-        "kl_optimal",
-        "lcm",
-        "bong_tangent",
-        "ltx2",
-        "logit_normal",
-        "flux2",
-        "flux",
-        "beta",
-        "llada_image"
+        "ltx2"
       ],
       "default": "ltx2"
     },
@@ -174,13 +160,6 @@
       "max": 1,
       "default": 0.75,
       "description": "How closely the output keeps the frames in inputs.images."
-    },
-    "shift": {
-      "description": "Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.",
-      "type": "number",
-      "required": false,
-      "min": 0.01,
-      "max": 8
     }
   },
   "outputs": {

@@ -89,13 +89,19 @@ pub fn with_kind_args(mut command: Command, kind: &str) -> Command {
         }
         command = command.arg(file);
         if definition["loras"] == true {
+            let defaults: String = definition["default"]["loras"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|lora| format!(" [default: {}]", lora["file"].as_str().unwrap()))
+                .collect();
             command = command.arg(
                 Arg::new(format!("loras.{key}"))
                     .long(format!("{}-lora", flag(key)))
                     .action(ArgAction::Append)
                     .value_name("FILE[:STRENGTH]")
                     .help_heading("Components")
-                    .help("A LoRA adapter [default strength: 1]"),
+                    .help(format!("A LoRA adapter [default strength: 1]{defaults}")),
             );
         }
     }

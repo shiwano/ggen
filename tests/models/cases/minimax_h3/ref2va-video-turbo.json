@@ -37,7 +37,8 @@
     "refImageSize": "match",
     "fps": 24,
     "sampler": "euler",
-    "scheduler": "simple"
+    "scheduler": "simple",
+    "shift": 12
   },
   "formats": {
     "images": "png"

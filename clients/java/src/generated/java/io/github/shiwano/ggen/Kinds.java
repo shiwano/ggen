@@ -32,9 +32,14 @@ final class Kinds {
           Map.entry("krea2/image.generate", List.of()),
           Map.entry("lama/image.inpaint", List.of("images", "masks")),
           Map.entry("ltx2/video.generate", List.of("images")),
+          Map.entry("ltx2:base/video.generate", List.of("images")),
           Map.entry("minimax_h3/video.generate", List.of("images")),
+          Map.entry("minimax_h3:base/video.generate", List.of("images")),
           Map.entry(
               "minimax_h3:ref2va/video.generate",
+              List.of("audios", "guideAudios", "guideImages", "images", "videos")),
+          Map.entry(
+              "minimax_h3:ref2va_base/video.generate",
               List.of("audios", "guideAudios", "guideImages", "images", "videos")),
           Map.entry("minimax_h3_image/image.edit", List.of("images")),
           Map.entry("minimax_music3/audio.generate", List.of()),

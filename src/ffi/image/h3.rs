@@ -298,7 +298,7 @@ impl References {
                 (frames * 5 + 1) / 3 - (5 * index + 2) / 3,
             )?;
         }
-        let keyframes = request["variant"].is_null();
+        let keyframes = !rules::h3_takes_references(request["variant"].as_str());
         for (index, image) in items("images").filter(|_| keyframes).enumerate() {
             let pixels = refs.guide_pixels(image.as_str().unwrap(), w, h)?;
             refs.visual(&format!("visual_latent(vae, {pixels}, rng)"));
@@ -484,6 +484,7 @@ pub(super) fn run(
         ("steps", &params["steps"]),
         ("method", &params["sampler"]),
         ("scheduler", &params["scheduler"]),
+        ("shift", &params["shift"]),
     ] {
         writeln!(source, "{name} = {value}").unwrap();
     }

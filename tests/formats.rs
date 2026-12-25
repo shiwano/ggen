@@ -32,7 +32,7 @@ fn speech() -> Value {
 
 fn video() -> Value {
     json!({"kind": "ltx2/video.generate", "inputs": {"prompt": "a", "width": 64, "height": 32},
-        "params": {"seed": 5, "steps": 1, "length": 9}})
+        "params": {"seed": 5, "steps": 8, "length": 9}})
 }
 
 #[test]

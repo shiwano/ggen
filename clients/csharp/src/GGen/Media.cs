@@ -524,13 +524,14 @@ public record GGenComponent
 /// <summary>A <see cref="GGenComponent"/> with LoRA adapters applied in order.</summary>
 public sealed record GGenComponentWithLoras : GGenComponent
 {
-    public List<GGenLora> Loras { get; set; } = [];
+    /// <summary><c>null</c> is the registered default ones; an empty list is none.</summary>
+    public List<GGenLora>? Loras { get; set; }
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
         WriteFields(w);
-        if (Loras.Count > 0)
+        if (Loras != null)
         {
             Json.List(w, "loras", Loras, (w, l) => l.Write(w));
         }
@@ -542,7 +543,7 @@ public sealed record GGenComponentWithLoras : GGenComponent
         File = Json.OptString(e, "file"),
         Sha256 = Json.OptString(e, "sha256"),
         Url = Json.OptString(e, "url"),
-        Loras = Json.List(e, "loras", GGenLora.Read),
+        Loras = Json.OptList(e, "loras", GGenLora.Read),
     };
 }
 

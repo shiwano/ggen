@@ -26,11 +26,11 @@ Output:
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 30.1 GiB  | 22.9 GiB | 37 s      | 6.6 s     |
-| 24 GiB     | 22.3 GiB  | 34.2 GiB | 37 s      | 9.3 s     |
-| 16 GiB     | 14.4 GiB  | 39.3 GiB | 60 s      | 15 s      |
+| 32 GiB     | 29.5 GiB  | 25.4 GiB | 35 s      | 10 s      |
+| 24 GiB     | 22.3 GiB  | 26.7 GiB | 35 s      | 9.6 s     |
+| 16 GiB     | 14.4 GiB  | 25.7 GiB | 68 s      | 16 s      |
 
-The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 37.6 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-25. The first run reads 37.6 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
 
 ### Components
 

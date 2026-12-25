@@ -1357,13 +1357,93 @@
   "ltx2/video.generate": {
     "measurement": {
       "request": "8b4897f6dcbdc2ce97611edfb02fe26b0a51f4434f5d3a1eae361fe429249884",
-      "weights": "942e8aee55d626bb3484de391d904a2ee4d3fab86f462b4f576e76acd29f03be",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "weights": "faf3bd4922a1f39dd92872bb907b36bf0aa54e1236bb50956d0993eddeb29964",
+      "date": "2026-12-25",
+      "ggen": "0.9.0",
+      "commit": "e2639eb11",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
+      "weightBytes": 38694140060,
+      "outputs": [
+        {
+          "name": "video",
+          "type": "video",
+          "width": 768,
+          "height": 512,
+          "count": 73,
+          "fps": 24,
+          "size": 2072042
+        }
+      ],
+      "memory": [
+        {
+          "gib": 32,
+          "peakVramBytes": 31076872192,
+          "peakRamBytes": 27569143808,
+          "firstSeconds": 63.106,
+          "loadSeconds": 0.007,
+          "nextSeconds": 16.721,
+          "nextRuns": [
+            26.977,
+            16.721,
+            16.458
+          ],
+          "peakAnonymousRamBytes": 27423207424,
+          "nextJoules": 3296.7
+        },
+        {
+          "gib": 24,
+          "peakVramBytes": 23984304128,
+          "peakRamBytes": 27648933888,
+          "firstSeconds": 52.918,
+          "loadSeconds": 0.007,
+          "nextSeconds": 17.857,
+          "nextRuns": [
+            20.97,
+            17.545,
+            17.857
+          ],
+          "peakAnonymousRamBytes": 27498770432,
+          "nextJoules": 3374.9,
+          "sameOutput": true
+        },
+        {
+          "gib": 16,
+          "peakVramBytes": 15614570496,
+          "peakRamBytes": 29187543040,
+          "firstSeconds": 88.838,
+          "loadSeconds": 0.006,
+          "nextSeconds": 28.013,
+          "nextRuns": [
+            30.387,
+            27.339,
+            28.013
+          ],
+          "peakAnonymousRamBytes": 29038919680,
+          "nextJoules": 4165.2,
+          "sameOutput": true
+        }
+      ],
+      "driver": "616.92"
+    },
+    "sample": {
+      "request": "8b4897f6dcbdc2ce97611edfb02fe26b0a51f4434f5d3a1eae361fe429249884",
+      "weights": "faf3bd4922a1f39dd92872bb907b36bf0aa54e1236bb50956d0993eddeb29964",
+      "files": [
+        "video.webm",
+        "video.webp"
+      ]
+    }
+  },
+  "ltx2:base/video.generate": {
+    "measurement": {
+      "request": "430541cbca17b17aac5a7804687898a5032daa5aaaf3e710b5eb7304384852ae",
+      "weights": "942e8aee55d626bb3484de391d904a2ee4d3fab86f462b4f576e76acd29f03be",
+      "date": "2026-12-25",
+      "ggen": "0.9.0",
+      "commit": "e2639eb11",
+      "backend": "cuda",
+      "device": "NVIDIA GeForce RTX 5090",
       "weightBytes": 38694140060,
       "outputs": [
         {
@@ -1379,55 +1459,54 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 32827994112,
-          "peakRamBytes": 29517815808,
-          "peakAnonymousRamBytes": 29365334016,
-          "firstSeconds": 63.194,
-          "loadSeconds": 0.01,
-          "nextSeconds": 29.119,
+          "peakVramBytes": 31076872192,
+          "peakRamBytes": 27954171904,
+          "firstSeconds": 63.463,
+          "loadSeconds": 0.007,
+          "nextSeconds": 32.124,
           "nextRuns": [
-            41.511,
-            29.119,
-            28.824
+            38.44,
+            32.124,
+            31.401
           ],
-          "nextJoules": 9750.4
+          "peakAnonymousRamBytes": 27802017792,
+          "nextJoules": 9919.7
         },
         {
           "gib": 24,
           "peakVramBytes": 23984304128,
-          "peakRamBytes": 39800000512,
-          "peakAnonymousRamBytes": 39629787136,
-          "firstSeconds": 69.163,
-          "loadSeconds": 0.008,
-          "nextSeconds": 30.83,
+          "peakRamBytes": 27670134784,
+          "firstSeconds": 71.724,
+          "loadSeconds": 0.007,
+          "nextSeconds": 32.643,
           "nextRuns": [
-            46.99,
-            30.83,
-            30.75
+            36.172,
+            32.507,
+            32.643
           ],
-          "nextJoules": 9902.7,
+          "peakAnonymousRamBytes": 27517562880,
+          "nextJoules": 10018.1,
           "sameOutput": true
         },
         {
           "gib": 16,
-          "peakVramBytes": 15560044544,
-          "peakRamBytes": 41873973248,
-          "peakAnonymousRamBytes": 41704112128,
-          "firstSeconds": 116.554,
-          "loadSeconds": 0.007,
-          "nextSeconds": 69.906,
+          "peakVramBytes": 15610376192,
+          "peakRamBytes": 28480065536,
+          "firstSeconds": 147.817,
+          "loadSeconds": 0.006,
+          "nextSeconds": 86.826,
           "nextRuns": [
-            76.709,
-            69.838,
-            69.906
+            86.826
           ],
-          "nextJoules": 13101.7,
+          "peakAnonymousRamBytes": 28322328576,
+          "nextJoules": 14157.3,
           "sameOutput": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
-      "request": "8b4897f6dcbdc2ce97611edfb02fe26b0a51f4434f5d3a1eae361fe429249884",
+      "request": "430541cbca17b17aac5a7804687898a5032daa5aaaf3e710b5eb7304384852ae",
       "weights": "942e8aee55d626bb3484de391d904a2ee4d3fab86f462b4f576e76acd29f03be",
       "files": [
         "video.webm",
@@ -1438,13 +1517,91 @@
   "minimax_h3/video.generate": {
     "measurement": {
       "request": "1efc63aa5928520de1bbdea85916dbbd5ac7de64deade661916d47021b33c35d",
-      "weights": "d83bd3456588ecd5db20a87a13f98a39de1fdce649a1c91b9290309476c68170",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "weights": "f241a631260276d5ca9f2248d4dcc63a9898e9735691614cbdb29fd793f0265e",
+      "date": "2026-12-25",
+      "ggen": "0.9.0",
+      "commit": "e2639eb11",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
+      "weightBytes": 44720536644,
+      "outputs": [
+        {
+          "name": "video",
+          "type": "video",
+          "width": 832,
+          "height": 480,
+          "count": 73,
+          "fps": 24,
+          "size": 2336651
+        }
+      ],
+      "memory": [
+        {
+          "gib": 32,
+          "peakVramBytes": 32198848512,
+          "peakRamBytes": 30202028032,
+          "firstSeconds": 61.549,
+          "loadSeconds": 0.01,
+          "nextSeconds": 23.874,
+          "nextRuns": [
+            28.979,
+            23.648,
+            23.874
+          ],
+          "peakAnonymousRamBytes": 30074912768,
+          "nextJoules": 6923.1
+        },
+        {
+          "gib": 24,
+          "peakVramBytes": 24063668224,
+          "peakRamBytes": 30889992192,
+          "firstSeconds": 66.859,
+          "loadSeconds": 0.006,
+          "nextSeconds": 25.694,
+          "nextRuns": [
+            26.551,
+            25.694,
+            25.063
+          ],
+          "peakAnonymousRamBytes": 30741827584,
+          "nextJoules": 7037.4,
+          "sameOutput": true
+        },
+        {
+          "gib": 16,
+          "peakVramBytes": 15475044352,
+          "peakRamBytes": 28857831424,
+          "firstSeconds": 149.207,
+          "loadSeconds": 0.008,
+          "nextSeconds": 85.57,
+          "nextRuns": [
+            85.57
+          ],
+          "peakAnonymousRamBytes": 28708823040,
+          "nextJoules": 13369.8,
+          "sameOutput": true
+        }
+      ],
+      "driver": "616.92"
+    },
+    "sample": {
+      "request": "1efc63aa5928520de1bbdea85916dbbd5ac7de64deade661916d47021b33c35d",
+      "weights": "f241a631260276d5ca9f2248d4dcc63a9898e9735691614cbdb29fd793f0265e",
+      "files": [
+        "video.webm",
+        "video.webp"
+      ]
+    }
+  },
+  "minimax_h3:base/video.generate": {
+    "measurement": {
+      "request": "0611e421494bdda7adf34a1c7e5534466d277a86913c4828a89b4fdc55ed67c2",
+      "weights": "d83bd3456588ecd5db20a87a13f98a39de1fdce649a1c91b9290309476c68170",
+      "date": "2026-12-25",
+      "ggen": "0.9.0",
+      "commit": "e2639eb11",
+      "backend": "cuda",
+      "device": "NVIDIA GeForce RTX 5090",
       "weightBytes": 42604764632,
       "outputs": [
         {
@@ -1460,55 +1617,56 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 32521809920,
-          "peakRamBytes": 20564455424,
-          "peakAnonymousRamBytes": 20400136192,
-          "firstSeconds": 57.871,
-          "loadSeconds": 0.009,
-          "nextSeconds": 32.929,
+          "peakVramBytes": 32223555584,
+          "peakRamBytes": 27277791232,
+          "firstSeconds": 59.158,
+          "loadSeconds": 0.007,
+          "nextSeconds": 34.743,
           "nextRuns": [
-            37.945,
-            32.374,
-            32.929
+            39.003,
+            34.39,
+            34.743
           ],
-          "nextJoules": 13970.0
+          "peakAnonymousRamBytes": 27125186560,
+          "nextJoules": 14248.9
         },
         {
           "gib": 24,
           "peakVramBytes": 23847989248,
-          "peakRamBytes": 37114331136,
-          "peakAnonymousRamBytes": 36950159360,
-          "firstSeconds": 64.266,
+          "peakRamBytes": 28524634112,
+          "firstSeconds": 63.133,
           "loadSeconds": 0.006,
-          "nextSeconds": 35.637,
+          "nextSeconds": 35.098,
           "nextRuns": [
-            46.205,
-            35.161,
-            35.637
+            38.972,
+            34.361,
+            35.098
           ],
-          "nextJoules": 14167.7,
+          "peakAnonymousRamBytes": 28374208512,
+          "nextJoules": 14296.4,
           "sameOutput": true
         },
         {
           "gib": 16,
-          "peakVramBytes": 15654416384,
-          "peakRamBytes": 42490105856,
-          "peakAnonymousRamBytes": 42326646784,
-          "firstSeconds": 92.428,
-          "loadSeconds": 0.007,
-          "nextSeconds": 48.999,
+          "peakVramBytes": 15806590976,
+          "peakRamBytes": 27269865472,
+          "firstSeconds": 107.815,
+          "loadSeconds": 0.008,
+          "nextSeconds": 51.439,
           "nextRuns": [
-            60.958,
-            48.505,
-            48.999
+            53.692,
+            50.671,
+            51.439
           ],
-          "nextJoules": 15974.0,
+          "peakAnonymousRamBytes": 27119513600,
+          "nextJoules": 16351.2,
           "sameOutput": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
-      "request": "1efc63aa5928520de1bbdea85916dbbd5ac7de64deade661916d47021b33c35d",
+      "request": "0611e421494bdda7adf34a1c7e5534466d277a86913c4828a89b4fdc55ed67c2",
       "weights": "d83bd3456588ecd5db20a87a13f98a39de1fdce649a1c91b9290309476c68170",
       "files": [
         "video.webm",
@@ -1520,12 +1678,11 @@
     "measurement": {
       "request": "a0cbe24f42016496ba711cceebe80d6f208255e3921e74395aded21c6aa6a914",
       "weights": "1cbcc346b6adc3f5a6b03cc4db021fb846c99e4e0bcf0304a728810253e1a25c",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "date": "2026-12-25",
+      "ggen": "0.9.0",
+      "commit": "e2639eb11",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
       "weightBytes": 40365885138,
       "outputs": [
         {
@@ -1539,52 +1696,53 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 32349777920,
-          "peakRamBytes": 24556339200,
-          "peakAnonymousRamBytes": 24407158784,
-          "firstSeconds": 36.521,
+          "peakVramBytes": 31630520320,
+          "peakRamBytes": 27258466304,
+          "firstSeconds": 34.795,
           "loadSeconds": 0.016,
-          "nextSeconds": 6.569,
+          "nextSeconds": 10.156,
           "nextRuns": [
-            16.016,
-            6.569,
-            6.465
+            15.694,
+            10.156,
+            8.606
           ],
-          "nextJoules": 1566.3
+          "peakAnonymousRamBytes": 27111821312,
+          "nextJoules": 1891.2
         },
         {
           "gib": 24,
           "peakVramBytes": 23896223744,
-          "peakRamBytes": 36774227968,
-          "peakAnonymousRamBytes": 36612423680,
-          "firstSeconds": 36.962,
-          "loadSeconds": 0.014,
-          "nextSeconds": 9.301,
+          "peakRamBytes": 28623908864,
+          "firstSeconds": 35.308,
+          "loadSeconds": 0.013,
+          "nextSeconds": 9.559,
           "nextRuns": [
-            24.603,
-            9.301,
-            9.227
+            14.485,
+            9.559,
+            9.176
           ],
-          "nextJoules": 1771.1,
+          "peakAnonymousRamBytes": 28473872384,
+          "nextJoules": 1832.6,
           "sameOutput": true
         },
         {
           "gib": 16,
-          "peakVramBytes": 15423729664,
-          "peakRamBytes": 42173718528,
-          "peakAnonymousRamBytes": 42012131328,
-          "firstSeconds": 59.625,
+          "peakVramBytes": 15432118272,
+          "peakRamBytes": 27591389184,
+          "firstSeconds": 67.775,
           "loadSeconds": 0.014,
-          "nextSeconds": 14.719,
+          "nextSeconds": 16.028,
           "nextRuns": [
-            28.925,
-            14.701,
-            14.719
+            19.924,
+            16.028,
+            15.592
           ],
-          "nextJoules": 2237.5,
+          "peakAnonymousRamBytes": 27471323136,
+          "nextJoules": 2409.0,
           "sameOutput": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
       "request": "a0cbe24f42016496ba711cceebe80d6f208255e3921e74395aded21c6aa6a914",
@@ -1597,13 +1755,91 @@
   "minimax_h3:ref2va/video.generate": {
     "measurement": {
       "request": "b5b7e472ae36f8de11f932ed1159ced642dd7a2b9b4acf2f91aae2fe799a296a",
-      "weights": "ee25bd3ac2d7b97511823b53899e63bb9f411c24c1df906b14f595ff151306b0",
-      "date": "2026-12-24",
-      "ggen": "0.7.0",
-      "commit": "f6b015865",
+      "weights": "a668ce91dbba79c3f787c0f4b16ca01561023ade8cbbdf6d1417415e2c541ff3",
+      "date": "2026-12-25",
+      "ggen": "0.9.0",
+      "commit": "e2639eb11",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
-      "driver": "616.92",
+      "weightBytes": 44560957632,
+      "outputs": [
+        {
+          "name": "video",
+          "type": "video",
+          "width": 480,
+          "height": 640,
+          "count": 73,
+          "fps": 24,
+          "size": 2660566
+        }
+      ],
+      "memory": [
+        {
+          "gib": 32,
+          "peakVramBytes": 32146419712,
+          "peakRamBytes": 29913591808,
+          "firstSeconds": 63.498,
+          "loadSeconds": 0.016,
+          "nextSeconds": 22.735,
+          "nextRuns": [
+            23.758,
+            22.735,
+            20.421
+          ],
+          "peakAnonymousRamBytes": 29768224768,
+          "nextJoules": 5959.1
+        },
+        {
+          "gib": 24,
+          "peakVramBytes": 23965429760,
+          "peakRamBytes": 30520250368,
+          "firstSeconds": 60.545,
+          "loadSeconds": 0.014,
+          "nextSeconds": 21.633,
+          "nextRuns": [
+            24.652,
+            21.23,
+            21.633
+          ],
+          "peakAnonymousRamBytes": 30438318080,
+          "nextJoules": 5915.1,
+          "sameOutput": true
+        },
+        {
+          "gib": 16,
+          "peakVramBytes": 15430021120,
+          "peakRamBytes": 28915560448,
+          "firstSeconds": 125.7,
+          "loadSeconds": 0.016,
+          "nextSeconds": 70.775,
+          "nextRuns": [
+            70.775
+          ],
+          "peakAnonymousRamBytes": 28776067072,
+          "nextJoules": 11430.8,
+          "sameOutput": true
+        }
+      ],
+      "driver": "616.92"
+    },
+    "sample": {
+      "request": "b5b7e472ae36f8de11f932ed1159ced642dd7a2b9b4acf2f91aae2fe799a296a",
+      "weights": "a668ce91dbba79c3f787c0f4b16ca01561023ade8cbbdf6d1417415e2c541ff3",
+      "files": [
+        "video.webm",
+        "video.webp"
+      ]
+    }
+  },
+  "minimax_h3:ref2va_base/video.generate": {
+    "measurement": {
+      "request": "30978e43d223a2992894d25fee06264116f384eb9305e8bc40c871d50503e8d3",
+      "weights": "ee25bd3ac2d7b97511823b53899e63bb9f411c24c1df906b14f595ff151306b0",
+      "date": "2026-12-25",
+      "ggen": "0.9.0",
+      "commit": "e2639eb11",
+      "backend": "cuda",
+      "device": "NVIDIA GeForce RTX 5090",
       "weightBytes": 42604764632,
       "outputs": [
         {
@@ -1619,55 +1855,56 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 32341454848,
-          "peakRamBytes": 25370816512,
-          "peakAnonymousRamBytes": 25204899840,
-          "firstSeconds": 57.621,
-          "loadSeconds": 0.015,
-          "nextSeconds": 27.434,
+          "peakVramBytes": 31322238976,
+          "peakRamBytes": 27484680192,
+          "firstSeconds": 73.32,
+          "loadSeconds": 0.014,
+          "nextSeconds": 28.372,
           "nextRuns": [
-            38.505,
-            27.232,
-            27.434
+            33.756,
+            28.372,
+            28.163
           ],
-          "nextJoules": 11155.7
+          "peakAnonymousRamBytes": 27341475840,
+          "nextJoules": 11410.8
         },
         {
           "gib": 24,
-          "peakVramBytes": 24009469952,
-          "peakRamBytes": 39919603712,
-          "peakAnonymousRamBytes": 39753539584,
-          "firstSeconds": 62.643,
-          "loadSeconds": 0.016,
-          "nextSeconds": 30.169,
+          "peakVramBytes": 23981944832,
+          "peakRamBytes": 28550598656,
+          "firstSeconds": 56.575,
+          "loadSeconds": 0.015,
+          "nextSeconds": 29.05,
           "nextRuns": [
-            45.565,
-            29.981,
-            30.169
+            32.443,
+            28.388,
+            29.05
           ],
-          "nextJoules": 11409.7,
+          "peakAnonymousRamBytes": 28423176192,
+          "nextJoules": 11504.7,
           "sameOutput": true
         },
         {
           "gib": 16,
-          "peakVramBytes": 15629250560,
-          "peakRamBytes": 44275707904,
-          "peakAnonymousRamBytes": 44110057472,
-          "firstSeconds": 92.244,
-          "loadSeconds": 0.018,
-          "nextSeconds": 44.977,
+          "peakVramBytes": 15631347712,
+          "peakRamBytes": 27624607744,
+          "firstSeconds": 95.876,
+          "loadSeconds": 0.015,
+          "nextSeconds": 46.298,
           "nextRuns": [
-            60.007,
-            44.872,
-            44.977
+            48.484,
+            45.817,
+            46.298
           ],
-          "nextJoules": 13175.8,
+          "peakAnonymousRamBytes": 27509555200,
+          "nextJoules": 13558.4,
           "sameOutput": true
         }
-      ]
+      ],
+      "driver": "616.92"
     },
     "sample": {
-      "request": "b5b7e472ae36f8de11f932ed1159ced642dd7a2b9b4acf2f91aae2fe799a296a",
+      "request": "30978e43d223a2992894d25fee06264116f384eb9305e8bc40c871d50503e8d3",
       "weights": "ee25bd3ac2d7b97511823b53899e63bb9f411c24c1df906b14f595ff151306b0",
       "files": [
         "video.webm",

@@ -456,7 +456,11 @@ fn a_variant_loads_its_own_session_and_is_reported_as_loaded() {
         run("default", "minimax_h3/video.generate"),
         json!({"family": "minimax_h3"})
     );
-    assert_eq!(LOADS.load(std::sync::atomic::Ordering::Relaxed), 2);
+    assert_eq!(
+        run("base", "minimax_h3:base/video.generate"),
+        json!({"family": "minimax_h3", "variant": "base"})
+    );
+    assert_eq!(LOADS.load(std::sync::atomic::Ordering::Relaxed), 3);
     jobs.stop();
     thread.join().unwrap();
 }

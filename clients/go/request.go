@@ -218,12 +218,13 @@ type Component struct {
 	URL string `json:"url,omitempty"`
 }
 
-// ComponentWithLoras is a Component with LoRA adapters applied in order.
+// ComponentWithLoras is a Component with LoRA adapters applied in order. Nil Loras are the
+// registered default ones; empty Loras are none.
 type ComponentWithLoras struct {
 	File   string `json:"file,omitempty"`
 	SHA256 string `json:"sha256,omitempty"`
 	URL    string `json:"url,omitempty"`
-	Loras  []Lora `json:"loras,omitempty"`
+	Loras  []Lora `json:"loras,omitzero"`
 }
 
 // Lora is a LoRA adapter. A nil Strength is 1.

@@ -100,16 +100,26 @@ fn fields(out: &mut String, title: &str, group: &Value) {
     table(out, title, &header, rows);
 }
 
+/// The default weights of a component, then its default LoRAs.
+fn files(definition: &Value) -> impl Iterator<Item = &Value> {
+    let default = definition.get("default");
+    let loras = default.and_then(|default| default["loras"].as_array());
+    default.into_iter().chain(loras.into_iter().flatten())
+}
+
 fn components(out: &mut String, group: &Value) {
     let rows = group
         .as_object()
         .unwrap()
         .iter()
         .map(|(key, definition)| {
-            let weights = definition["default"]["url"]
-                .as_str()
-                .map(|url| link(url.rsplit('/').next().unwrap(), url))
-                .unwrap_or_default();
+            let weights = files(definition)
+                .map(|file| {
+                    let url = file["url"].as_str().unwrap();
+                    link(url.rsplit('/').next().unwrap(), url)
+                })
+                .collect::<Vec<_>>()
+                .join(" + ");
             let license = &definition["license"];
             let license = license["name"]
                 .as_str()
@@ -413,13 +423,17 @@ fn every_operation_has_a_current_measurement_and_sample() {
             assert!(media.contains_key(&id), "{kind}: {id} is not in media");
             used.insert(id);
         }
-        let weights: BTreeMap<&String, &str> = operation["components"]
+        let weights: BTreeMap<&String, &Value> = operation["components"]
             .as_object()
             .unwrap()
             .iter()
-            .filter_map(|(key, component)| Some((key, component["default"]["sha256"].as_str()?)))
             .collect();
-        let weights = hash(weights.into_values().collect::<String>().as_bytes());
+        let weights: String = weights
+            .into_values()
+            .flat_map(files)
+            .map(|file| file["sha256"].as_str().unwrap())
+            .collect();
+        let weights = hash(weights.as_bytes());
         let entry = measured[kind]
             .as_object()
             .unwrap_or_else(|| panic!("{kind}: no measurement; {RUN}"));

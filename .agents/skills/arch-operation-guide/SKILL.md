@@ -12,11 +12,11 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 | `family`, `variant`, `operation` | the kind `<family>[:<variant>]/<operation>`                                                                          |
 | `homepage`                       | the page of the model the default weights come from                                                                  |
 | `description`                    | what the operation does, and what tells it from the others of its `operation`                                        |
-| `components.<key>`               | `default` (`file`, `url`, `sha256`), `license` (`name`, `url`), `loras`, `packageFile`, `required`                   |
+| `components.<key>`               | `default` (`file`, `url`, `sha256`, `loras`), `license` (`name`, `url`), `loras`, `packageFile`, `required`          |
 | `inputs`, `params`               | `type`, `required`, `default`, `min`, `max`, `multipleOf`, `minItems`, `maxItems`, `enum`, `nonBlank`, `description` |
 | `outputs`                        | what the engine produces, by name and type; `format_choices` derives the `formats` from them                         |
 
-- A default's `file` is its `url` without `https://` and `/resolve/main/`. Every default has `url` and `sha256`.
+- A default's `file` is its `url` without `https://` and `/resolve/main/`. Every default has `url` and `sha256`, and so does each of its `loras`, which a component with `loras` may have.
 - For imaging.cpp, use the GGUF precision recommended for that checkpoint in `engines/imaging.cpp/docs/models/<name>.md`. Check the download link and CLI example for the selected checkpoint.
 - A component key in several operations of a variant has the same default in each.
 - A field without `default` is required unless `required: false`. `params.seed` has `required: false`, no default and `min` 0; `max` is 9007199254740991, or 4294967295 where the engine takes a 32-bit seed. Any other param with `required: false` and no default says in its `description`, in a sentence starting `Omitted`, what omitting it does. `src/ffi/` never supplies a default.
@@ -28,8 +28,9 @@ An operation is one `src/operations/<name>.json` in the list of `src/operations/
 
 - The family is the engine's name for the model (sd.cpp's and imaging.cpp's `docs/models/<name>.md`, audio.cpp's `model_specs/<name>.json`), with its version number, without a `v`, joined to the word before it and `.` as `_`: `qwen_image_2.1` is `qwen_image2_1`, `xtts_v2` is `xtts2`.
 - The default variant has no `variant`: the one the engine uses for its basic mode. Another is named after its upstream checkpoint, lowercased, when that name tells its task (`ref2va`, `voicedesign`), else after the task (`deblur`, not `gopro`).
-- A variant is another upstream checkpoint of the family, trained for another task or data. Another size or quantization is not a variant: callers pass it in `components`.
-- `fetch` downloads every variant's defaults; a component whose default differs from the default variant's is keyed `<variant>:<key>`.
+- Where the default weights are distilled, the undistilled ones are the variant `base`, or `<variant>_base` for another variant.
+- A variant is another upstream checkpoint of the family, trained for another task or data, or not distilled. Another size or quantization is not a variant: callers pass it in `components`.
+- `fetch` downloads the defaults of the kinds it is given.
 - The request reaching `src/ffi/` carries `family` and, for a variant, `variant`.
 
 ## Homepage and licenses

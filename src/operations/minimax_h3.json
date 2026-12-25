@@ -2,14 +2,21 @@
   "family": "minimax_h3",
   "operation": "video.generate",
   "homepage": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
-  "description": "Generates a video with stereo sound from a text prompt, optionally starting from a first frame and ending on a last one. Characters can speak in 11 languages, including English, Chinese and Japanese.",
+  "description": "Generates a video with stereo sound from a text prompt, optionally starting from a first frame and ending on a last one. Characters can speak in 11 languages, including English, Chinese and Japanese. The default weights are distilled to 8 steps.",
   "components": {
     "diffusionModel": {
       "loras": true,
       "default": {
         "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
-        "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a"
+        "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a",
+        "loras": [
+          {
+            "file": "huggingface.co/lightx2v/Minimax-h3-Turbo/minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
+            "url": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
+            "sha256": "2d8e2235c2f24c44507ab762f7b48e6f80dcd6cca3d304b9eb80212be2d93fd2"
+          }
+        ]
       },
       "license": {
         "name": "MiniMax H3 Community License Agreement",
@@ -87,7 +94,7 @@
     },
     "steps": {
       "type": "integer",
-      "default": 20,
+      "default": 8,
       "min": 1,
       "max": 10000
     },
@@ -119,7 +126,7 @@
         "euler_ge",
         "lms"
       ],
-      "default": "res_multistep"
+      "default": "euler"
     },
     "scheduler": {
       "type": "string",
@@ -140,7 +147,14 @@
         "beta",
         "llada_image"
       ],
-      "default": "beta"
+      "default": "simple"
+    },
+    "shift": {
+      "type": "number",
+      "default": 6,
+      "min": 0.01,
+      "max": 100,
+      "description": "The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it."
     },
     "eta": {
       "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",

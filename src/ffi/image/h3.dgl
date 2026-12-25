@@ -12,19 +12,19 @@ fn main(@inputs) {
     rng = make_rng("cuda", seed = seed)
     video_base = tensor::zeros(latent_shape(vae, width = width, height = height, frames = frames))
     audio_shape = audio_latent_shape(audio_vae, frames = frames, fps = 24)
-    base = pack_av(video_base, tensor::zeros(audio_shape), audio_scale = 4.0)
+    base = pack_av(video_base, tensor::zeros(audio_shape), audio_scale = shift / 3)
     @references
     positive = encode_prompt(text, prompt, width = width, height = height, clip_skip = 0@media)
     @negative
-    pos = predictor(model, positive, guidance = 3.5, prediction = "auto", audio_length = audio_shape[0], fps = 24, video_sigma_shift = 12.0@conditioning)
-    neg = predictor(model, negative, guidance = 3.5, prediction = "auto", audio_length = audio_shape[0], fps = 24, video_sigma_shift = 12.0@conditioning)
+    pos = predictor(model, positive, guidance = 3.5, prediction = "auto", audio_length = audio_shape[0], fps = 24, video_sigma_shift = shift@conditioning)
+    neg = predictor(model, negative, guidance = 3.5, prediction = "auto", audio_length = audio_shape[0], fps = 24, video_sigma_shift = shift@conditioning)
     guided = cfg(pos, neg, scale = cfg_scale)
-    sigmas = make_sigmas(guided, latent = base, steps = steps, scheduler = scheduler)
+    sigmas = make_sigmas(guided, latent = base, steps = steps, scheduler = scheduler, flow_shift = shift)
     start = add_noise(guided, base, tensor::randn_like(base, rng = rng), sigma = sigmas[0])
     latent = sample(start, sigmas, predict = guided, method = method, rng = rng, eta = eta)
     video_latent = latent[:, :, :tensor::shape(video_base)[2], :tensor::shape(video_base)[3]]
     frames_out = vae_decode(vae, dit_to_vae_latents(vae, video_latent))
-    sound = unpack_audio(latent, channels = tensor::shape(video_base)[3], audio_shape = audio_shape, audio_scale = 4.0)
+    sound = unpack_audio(latent, channels = tensor::shape(video_base)[3], audio_shape = audio_shape, audio_scale = shift / 3)
     decoded = audio_vae_decode(audio_vae, sound)
     count = math::floor(tensor::shape(frames_out)[3] * decoded.sample_rate / 24)
     return {frames = frames_out, samples = decoded.samples[:, :count], rate = decoded.sample_rate@reference_outputs}

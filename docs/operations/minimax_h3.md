@@ -4,7 +4,7 @@
 
 ## minimax_h3/video.generate
 
-Generates a video with stereo sound from a text prompt, optionally starting from a first frame and ending on a last one. Characters can speak in 11 languages, including English, Chinese and Japanese.
+Generates a video with stereo sound from a text prompt, optionally starting from a first frame and ending on a last one. Characters can speak in 11 languages, including English, Chinese and Japanese. The default weights are distilled to 8 steps.
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 
@@ -22,11 +22,69 @@ Output:
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 30.3 GiB  | 19.2 GiB | 58 s      | 33 s      |
-| 24 GiB     | 22.2 GiB  | 34.6 GiB | 64 s      | 36 s      |
-| 16 GiB     | 14.6 GiB  | 39.6 GiB | 92 s      | 49 s      |
+| 32 GiB     | 30.0 GiB  | 28.1 GiB | 62 s      | 24 s      |
+| 24 GiB     | 22.4 GiB  | 28.8 GiB | 67 s      | 26 s      |
+| 16 GiB     | 14.4 GiB  | 26.9 GiB | 149 s     | 86 s      |
 
-The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 39.7 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-25. The first run reads 41.6 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+
+### Components
+
+| Name             | LoRAs | Default weights                                                                                                                                                                                                                                                                                                                                                                 | License                                                                                                 |
+| ---------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `audioVae`       |       | [minimax_h3_audio_vae_fp32.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors)                                                                                                                                                                                                                                     | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+| `diffusionModel` | yes   | [minimax_h3_fl2va_pruned_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) + [minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors) | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+| `llm`            | yes   | [qwen3vl_32b_minimax_h3-Q4_K_M.gguf](https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf)                                                                                                                                                                                                                                             | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+| `vae`            |       | [minimax_h3_video_vae_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors)                                                                                                                                                                                                                     | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+
+### Inputs
+
+| Name     | Type      | Required | Default | Constraints             | Description                                      |
+| -------- | --------- | -------- | ------- | ----------------------- | ------------------------------------------------ |
+| `height` | `integer` | yes      |         | 32–4096; multiple of 32 |                                                  |
+| `images` | `image[]` |          | `[]`    | 0–2 items               | The first frame, then optionally the last frame. |
+| `prompt` | `string`  | yes      |         |                         |                                                  |
+| `width`  | `integer` | yes      |         | 32–4096; multiple of 32 |                                                  |
+
+### Params
+
+| Name        | Type      | Required | Default    | Constraints                                                                                                                                                                                                                            | Description                                                                                                                                                                                                                                                          |
+| ----------- | --------- | -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cfgScale`  | `number`  |          | `1`        | 0–1000                                                                                                                                                                                                                                 |                                                                                                                                                                                                                                                                      |
+| `eta`       | `number`  |          |            | 0–1                                                                                                                                                                                                                                    | How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. |
+| `fps`       | `integer` |          | `24`       | 24–24                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                                      |
+| `length`    | `integer` |          | `5`        | 1–2147483647                                                                                                                                                                                                                           |                                                                                                                                                                                                                                                                      |
+| `sampler`   | `string`  |          | `"euler"`  | `"euler"`, `"euler_a"`, `"heun"`, `"dpm2"`, `"dpm++2s_a"`, `"dpm++2m"`, `"dpm++2mv2"`, `"ipndm"`, `"ipndm_v"`, `"lcm"`, `"ddim_trailing"`, `"tcd"`, `"res_multistep"`, `"res_2s"`, `"er_sde"`, `"euler_cfg_pp"`, `"euler_ge"`, `"lms"` |                                                                                                                                                                                                                                                                      |
+| `scheduler` | `string`  |          | `"simple"` | `"discrete"`, `"karras"`, `"exponential"`, `"sgm_uniform"`, `"simple"`, `"smoothstep"`, `"kl_optimal"`, `"lcm"`, `"bong_tangent"`, `"ltx2"`, `"logit_normal"`, `"flux2"`, `"flux"`, `"beta"`, `"llada_image"`                          |                                                                                                                                                                                                                                                                      |
+| `seed`      | `integer` |          |            | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
+| `shift`     | `number`  |          | `6`        | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
+| `steps`     | `integer` |          | `8`        | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
+
+## minimax_h3:base/video.generate
+
+Generates a video with stereo sound from a text prompt, optionally starting from a first frame and ending on a last one. Characters can speak in 11 languages, including English, Chinese and Japanese. The weights are not distilled to fewer steps.
+
+Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
+
+### Sample
+
+[Request](../samples/minimax_h3.base-video-generate/request.json)
+
+> A golden retriever runs along a beach at sunset toward the camera, splashing through shallow waves, gulls overhead. The sound of surf and distant gulls.
+
+Output:
+
+[<img src="../samples/minimax_h3.base-video-generate/video.webp" alt="video.webm" width="320">](../samples/minimax_h3.base-video-generate/video.webm)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 30.0 GiB  | 25.4 GiB | 59 s      | 35 s      |
+| 24 GiB     | 22.2 GiB  | 26.6 GiB | 63 s      | 35 s      |
+| 16 GiB     | 14.7 GiB  | 25.4 GiB | 108 s     | 51 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-25. The first run reads 39.7 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
 
 ### Components
 
@@ -57,11 +115,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `sampler`   | `string`  |          | `"res_multistep"` | `"euler"`, `"euler_a"`, `"heun"`, `"dpm2"`, `"dpm++2s_a"`, `"dpm++2m"`, `"dpm++2mv2"`, `"ipndm"`, `"ipndm_v"`, `"lcm"`, `"ddim_trailing"`, `"tcd"`, `"res_multistep"`, `"res_2s"`, `"er_sde"`, `"euler_cfg_pp"`, `"euler_ge"`, `"lms"` |                                                                                                                                                                                                                                                                      |
 | `scheduler` | `string`  |          | `"beta"`          | `"discrete"`, `"karras"`, `"exponential"`, `"sgm_uniform"`, `"simple"`, `"smoothstep"`, `"kl_optimal"`, `"lcm"`, `"bong_tangent"`, `"ltx2"`, `"logit_normal"`, `"flux2"`, `"flux"`, `"beta"`, `"llada_image"`                          |                                                                                                                                                                                                                                                                      |
 | `seed`      | `integer` |          |                   | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
+| `shift`     | `number`  |          | `12`              | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
 | `steps`     | `integer` |          | `20`              | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
 
 ## minimax_h3:ref2va/video.generate
 
-Generates a video with stereo sound from a text prompt and reference images, videos and audio, to carry over a character, a style, a motion or a voice.
+Generates a video with stereo sound from a text prompt and reference images, videos and audio, to carry over a character, a style, a motion or a voice. The default weights are distilled to 8 steps.
 
 Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
 
@@ -83,11 +142,78 @@ Output:
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 30.1 GiB  | 23.6 GiB | 58 s      | 27 s      |
-| 24 GiB     | 22.4 GiB  | 37.2 GiB | 63 s      | 30 s      |
-| 16 GiB     | 14.6 GiB  | 41.2 GiB | 92 s      | 45 s      |
+| 32 GiB     | 29.9 GiB  | 27.9 GiB | 63 s      | 23 s      |
+| 24 GiB     | 22.3 GiB  | 28.4 GiB | 61 s      | 22 s      |
+| 16 GiB     | 14.4 GiB  | 26.9 GiB | 126 s     | 71 s      |
 
-The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 39.7 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-25. The first run reads 41.5 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+
+### Components
+
+| Name             | LoRAs | Default weights                                                                                                                                                                                                                                                                                                                                                                     | License                                                                                                 |
+| ---------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `audioVae`       |       | [minimax_h3_audio_vae_fp32.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors)                                                                                                                                                                                                                                         | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+| `diffusionModel` | yes   | [minimax_h3_ref2va_pruned_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) + [minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+| `llm`            | yes   | [qwen3vl_32b_minimax_h3-Q4_K_M.gguf](https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf)                                                                                                                                                                                                                                                 | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+| `vae`            |       | [minimax_h3_video_vae_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors)                                                                                                                                                                                                                         | [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) |
+
+### Inputs
+
+| Name          | Type           | Required | Default | Constraints             | Description |
+| ------------- | -------------- | -------- | ------- | ----------------------- | ----------- |
+| `audios`      | `audio[]`      |          | `[]`    | 0–3 items               |             |
+| `guideAudios` | `guideAudio[]` |          | `[]`    |                         |             |
+| `guideImages` | `guideImage[]` |          | `[]`    |                         |             |
+| `height`      | `integer`      | yes      |         | 32–4096; multiple of 32 |             |
+| `images`      | `image[]`      |          | `[]`    | 0–9 items               |             |
+| `prompt`      | `string`       | yes      |         |                         |             |
+| `videos`      | `video[]`      |          | `[]`    | ≤ 3 items               |             |
+| `width`       | `integer`      | yes      |         | 32–4096; multiple of 32 |             |
+
+### Params
+
+| Name           | Type      | Required | Default    | Constraints                                                                                                                                                                                                                            | Description                                                                                                                                                                                                                                                          |
+| -------------- | --------- | -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cfgScale`     | `number`  |          | `1`        | 0–1000                                                                                                                                                                                                                                 |                                                                                                                                                                                                                                                                      |
+| `eta`          | `number`  |          |            | 0–1                                                                                                                                                                                                                                    | How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. |
+| `fps`          | `integer` |          | `24`       | 24–24                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                                      |
+| `length`       | `integer` |          | `5`        | 1–2147483647                                                                                                                                                                                                                           |                                                                                                                                                                                                                                                                      |
+| `refImageSize` | `string`  |          | `"match"`  | `"match"`, `"max"`                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
+| `sampler`      | `string`  |          | `"euler"`  | `"euler"`, `"euler_a"`, `"heun"`, `"dpm2"`, `"dpm++2s_a"`, `"dpm++2m"`, `"dpm++2mv2"`, `"ipndm"`, `"ipndm_v"`, `"lcm"`, `"ddim_trailing"`, `"tcd"`, `"res_multistep"`, `"res_2s"`, `"er_sde"`, `"euler_cfg_pp"`, `"euler_ge"`, `"lms"` |                                                                                                                                                                                                                                                                      |
+| `scheduler`    | `string`  |          | `"simple"` | `"discrete"`, `"karras"`, `"exponential"`, `"sgm_uniform"`, `"simple"`, `"smoothstep"`, `"kl_optimal"`, `"lcm"`, `"bong_tangent"`, `"ltx2"`, `"logit_normal"`, `"flux2"`, `"flux"`, `"beta"`, `"llada_image"`                          |                                                                                                                                                                                                                                                                      |
+| `seed`         | `integer` |          |            | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
+| `shift`        | `number`  |          | `6`        | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
+| `steps`        | `integer` |          | `8`        | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
+
+## minimax_h3:ref2va_base/video.generate
+
+Generates a video with stereo sound from a text prompt and reference images, videos and audio, to carry over a character, a style, a motion or a voice. The weights are not distilled to fewer steps.
+
+Model: https://huggingface.co/MiniMaxAI/MiniMax-H3
+
+### Sample
+
+[Request](../samples/minimax_h3.ref2va_base-video-generate/request.json)
+
+> Task: reference generation. [Picture 1] The woman with curly hair turns toward the camera in a sunny park, laughs softly and brushes the hair from her face. Birds sing and leaves rustle.
+
+Input:
+
+<img src="../samples/media/portrait.png" alt="portrait.png" width="320">
+
+Output:
+
+[<img src="../samples/minimax_h3.ref2va_base-video-generate/video.webp" alt="video.webm" width="320">](../samples/minimax_h3.ref2va_base-video-generate/video.webm)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 29.2 GiB  | 25.6 GiB | 73 s      | 28 s      |
+| 24 GiB     | 22.3 GiB  | 26.6 GiB | 57 s      | 29 s      |
+| 16 GiB     | 14.6 GiB  | 25.7 GiB | 96 s      | 46 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-25. The first run reads 39.7 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
 
 ### Components
 
@@ -123,4 +249,5 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `sampler`      | `string`  |          | `"res_multistep"` | `"euler"`, `"euler_a"`, `"heun"`, `"dpm2"`, `"dpm++2s_a"`, `"dpm++2m"`, `"dpm++2mv2"`, `"ipndm"`, `"ipndm_v"`, `"lcm"`, `"ddim_trailing"`, `"tcd"`, `"res_multistep"`, `"res_2s"`, `"er_sde"`, `"euler_cfg_pp"`, `"euler_ge"`, `"lms"` |                                                                                                                                                                                                                                                                      |
 | `scheduler`    | `string`  |          | `"beta"`          | `"discrete"`, `"karras"`, `"exponential"`, `"sgm_uniform"`, `"simple"`, `"smoothstep"`, `"kl_optimal"`, `"lcm"`, `"bong_tangent"`, `"ltx2"`, `"logit_normal"`, `"flux2"`, `"flux"`, `"beta"`, `"llada_image"`                          |                                                                                                                                                                                                                                                                      |
 | `seed`         | `integer` |          |                   | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
+| `shift`        | `number`  |          | `12`              | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
 | `steps`        | `integer` |          | `20`              | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |

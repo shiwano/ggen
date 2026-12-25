@@ -637,6 +637,67 @@ fn loras_nest_under_their_target_model() {
 }
 
 #[test]
+fn default_loras_apply_until_replaced() {
+    let dir = tempfile::tempdir().unwrap();
+    for file in ["dit.safetensors", "style.safetensors"] {
+        std::fs::write(dir.path().join(file), b"weights").unwrap();
+    }
+    let registry = operations();
+    let kind = "minimax_h3/video.generate";
+    let operation = registry["operations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|operation| operation["kind"] == kind)
+        .unwrap();
+    let default = &operation["components"]["diffusionModel"]["default"];
+    let mut turbo = default["loras"].clone();
+    turbo[0]["strength"] = json!(1.0);
+    let mut style = json!({"file": "style.safetensors"});
+    let request = |components: Value| {
+        json!({"kind": kind, "components": components, "params": {},
+            "inputs": {"prompt": "a", "width": 64, "height": 32}})
+    };
+    let fetch = |components: Value| json!({"kind": "fetch", "model": {"kind": kind, "components": components}});
+    let dirs = [dir.path().to_path_buf()];
+    let model = |body: &Value| {
+        let body = validate(body, &dirs).unwrap();
+        let components = body
+            .get("components")
+            .unwrap_or(&body["model"]["components"]);
+        components["diffusionModel"].clone()
+    };
+    for components in [json!({}), json!({"diffusionModel": {}})] {
+        for body in [request(components.clone()), fetch(components)] {
+            let model = model(&body);
+            assert_eq!(model["file"], default["file"]);
+            assert_eq!(model["loras"], turbo);
+        }
+    }
+    let replaced = json!({"diffusionModel": {"loras": [style]}});
+    style["strength"] = json!(1.0);
+    for body in [request(replaced.clone()), fetch(replaced)] {
+        let model = model(&body);
+        assert_eq!(model["file"], default["file"]);
+        assert_eq!(model["loras"], json!([style]));
+    }
+    for (given, file) in [
+        (json!({"loras": []}), &default["file"]),
+        (
+            json!({"file": "dit.safetensors"}),
+            &json!("dit.safetensors"),
+        ),
+    ] {
+        let components = json!({"diffusionModel": given});
+        for body in [request(components.clone()), fetch(components)] {
+            let model = model(&body);
+            assert_eq!(&model["file"], file);
+            assert!(model.get("loras").is_none());
+        }
+    }
+}
+
+#[test]
 fn h3_rejects_unusable_references_before_loading() {
     let example: Value = serde_json::from_str(include_str!(
         "requests/minimax_h3.ref2va-video-generate.json"
@@ -815,7 +876,7 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
             );
         }
     }
-    assert_eq!(checked, 15);
+    assert_eq!(checked, 18);
 }
 
 #[test]

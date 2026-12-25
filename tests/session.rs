@@ -137,7 +137,7 @@ fn image_request() -> Value {
 fn video_request(image: &Path) -> Value {
     json!({"kind": "ltx2/video.generate",
         "inputs": {"prompt": "steam", "width": 64, "height": 64, "images": [{"path": image}]},
-        "params": {"seed": 7, "length": 9, "steps": 2}, "formats": {"images": "png"}})
+        "params": {"seed": 7, "length": 9, "steps": 8}, "formats": {"images": "png"}})
 }
 
 fn decode_webm(path: &str) -> ggen::codec::webm::Decoded {

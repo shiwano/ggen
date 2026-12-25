@@ -450,10 +450,16 @@ impl Session {
         if let Some(negative) = inputs["negativePrompt"].as_str() {
             opts.string(c"negative_prompt", negative)?;
         }
-        if request["family"] == "minimax_h3_image" {
-            let sigmas = [
-                1_f32, 0.9675237, 0.8875485, 0.75, 0.5327739, 0.23200887, 0.0,
-            ];
+        let sigmas: Option<&[f32]> = match (request["family"].as_str(), &request["variant"]) {
+            (Some("minimax_h3_image"), _) => {
+                Some(&[1., 0.9675237, 0.8875485, 0.75, 0.5327739, 0.23200887, 0.])
+            }
+            (Some("ltx2"), Value::Null) => Some(&[
+                1., 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.,
+            ]),
+            _ => None,
+        };
+        if let Some(sigmas) = sigmas {
             check(unsafe {
                 sd_opt_set_floats(
                     opts.0.as_ptr(),

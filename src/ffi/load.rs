@@ -130,6 +130,10 @@ pub(crate) fn load(
             files.push((key, file));
         }
     }
+    if (h3 || matches!(family, "minimax_h3_image" | "ltx2")) && !backend.starts_with("cpu") {
+        // GiB of weights kept in RAM, which otherwise grow until 1 GiB is free.
+        files.push((c"max_ram", "24"));
+    }
     Ok(Box::new(image::Session::load(
         path(paths, "diffusionModel")?,
         path(paths, "llm")?,

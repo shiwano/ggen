@@ -142,6 +142,15 @@ export interface GGenKinds {
       Audio: { audio: GGenAudio };
     };
   };
+  "ltx2:base/video.generate": {
+    request: S["Ltx2BaseVideoGenerateRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+      Audio: { audio: GGenAudio };
+    };
+  };
   "minimax_h3/video.generate": {
     request: S["MinimaxH3VideoGenerateRequest"];
     outputs: { video: GGenVideo };
@@ -151,8 +160,26 @@ export interface GGenKinds {
       Audio: { audio: GGenAudio };
     };
   };
+  "minimax_h3:base/video.generate": {
+    request: S["MinimaxH3BaseVideoGenerateRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+      Audio: { audio: GGenAudio };
+    };
+  };
   "minimax_h3:ref2va/video.generate": {
     request: S["MinimaxH3Ref2vaVideoGenerateRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+      Audio: { audio: GGenAudio };
+    };
+  };
+  "minimax_h3:ref2va_base/video.generate": {
+    request: S["MinimaxH3Ref2vaBaseVideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
       Frames: { frames: GGenImages };
@@ -425,8 +452,17 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "krea2/image.generate": [],
   "lama/image.inpaint": ["images", "masks"],
   "ltx2/video.generate": ["images"],
+  "ltx2:base/video.generate": ["images"],
   "minimax_h3/video.generate": ["images"],
+  "minimax_h3:base/video.generate": ["images"],
   "minimax_h3:ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],
+  "minimax_h3:ref2va_base/video.generate": [
+    "audios",
+    "guideAudios",
+    "guideImages",
+    "images",
+    "videos",
+  ],
   "minimax_h3_image/image.edit": ["images"],
   "minimax_music3/audio.generate": [],
   "moge2/image.geometry": ["images"],

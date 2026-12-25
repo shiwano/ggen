@@ -240,7 +240,7 @@
     ]
   },
   "stable-diffusion.cpp": {
-    "Set by ggen only for minimax_h3_image": [
+    "Set by ggen only for minimax_h3_image and ltx2": [
       "sample.sigmas"
     ],
     "Needs a model that no family is": [

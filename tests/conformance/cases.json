@@ -1081,7 +1081,7 @@
       },
       "params": {
         "length": 9,
-        "steps": 2
+        "steps": 8
       },
       "expect": {
         "outputs": {
@@ -1110,7 +1110,7 @@
       },
       "params": {
         "length": 9,
-        "steps": 2
+        "steps": 8
       },
       "formats": {
         "images": "png"
@@ -1137,7 +1137,7 @@
       },
       "params": {
         "length": 9,
-        "steps": 2
+        "steps": 8
       },
       "formats": {
         "image": "png",
@@ -1164,7 +1164,7 @@
       },
       "params": {
         "length": 9,
-        "steps": 2
+        "steps": 8
       },
       "formats": {
         "audio": "wav"
@@ -1228,7 +1228,7 @@
       },
       "params": {
         "length": 9,
-        "steps": 2
+        "steps": 8
       },
       "expect": {
         "outputs": {
@@ -1258,7 +1258,7 @@
       },
       "params": {
         "length": 9,
-        "steps": 2
+        "steps": 8
       },
       "expect": {
         "outputs": {

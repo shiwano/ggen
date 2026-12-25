@@ -43,9 +43,13 @@ DESCRIBED = (
 )
 
 
+def files(default):
+    return [default, *default.get("loras", [])]
+
+
 def default_hashes(operation):
     return {
-        name: component["default"]["sha256"]
+        name: [file["sha256"] for file in files(component["default"])]
         for name, component in operation["components"].items()
         if component.get("default")
     }
@@ -210,7 +214,10 @@ def directory(kind):
 def defaults(operation):
     components = sorted(operation["components"].items())
     return [
-        component["default"] for _, component in components if component.get("default")
+        file
+        for _, component in components
+        if component.get("default")
+        for file in files(component["default"])
     ]
 
 
@@ -386,9 +393,9 @@ class Measurement:
                             "message": str(error),
                         }
                         return lost, None, None
+                    run["peakVramBytes"] -= baseline
                     if limited and run["peakVramBytes"] > gib * GIB:
                         raise RuntimeError(f"the {gib} GiB limit did not hold")
-                    run["peakVramBytes"] -= baseline
                     (raw / f"{job_id}.log").write_text(
                         client.log(job_id), encoding="utf-8"
                     )

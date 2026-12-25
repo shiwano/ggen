@@ -217,8 +217,11 @@ var mediaInputs = map[string][]string{
 	"krea2/image.generate":                     {},
 	"lama/image.inpaint":                       {"images", "masks"},
 	"ltx2/video.generate":                      {"images"},
+	"ltx2:base/video.generate":                 {"images"},
 	"minimax_h3/video.generate":                {"images"},
+	"minimax_h3:base/video.generate":           {"images"},
 	"minimax_h3:ref2va/video.generate":         {"audios", "guideAudios", "guideImages", "images", "videos"},
+	"minimax_h3:ref2va_base/video.generate":    {"audios", "guideAudios", "guideImages", "images", "videos"},
 	"minimax_h3_image/image.edit":              {"images"},
 	"minimax_music3/audio.generate":            {},
 	"moge2/image.geometry":                     {"images"},
@@ -1375,7 +1378,6 @@ type Ltx2VideoGenerateParams struct {
 	Sampler       *string  `json:"sampler,omitempty"`
 	Scheduler     *string  `json:"scheduler,omitempty"`
 	Seed          *int64   `json:"seed,omitempty"`
-	Shift         *float64 `json:"shift,omitempty"`
 	Steps         *int     `json:"steps,omitempty"`
 }
 
@@ -1418,6 +1420,76 @@ func (Ltx2VideoGenerate) newResult(r *Result) (*Ltx2VideoGenerateResult, error) 
 	return result, nil
 }
 
+// Ltx2BaseVideoGenerate is a request of "ltx2:base/video.generate".
+type Ltx2BaseVideoGenerate struct {
+	Inputs     Ltx2BaseVideoGenerateInputs     `json:"inputs"`
+	Params     Ltx2BaseVideoGenerateParams     `json:"params"`
+	Formats    VideoFormats                    `json:"formats,omitzero"`
+	Components Ltx2BaseVideoGenerateComponents `json:"components,omitzero"`
+}
+
+// Ltx2BaseVideoGenerateInputs are the inputs of "ltx2:base/video.generate".
+type Ltx2BaseVideoGenerateInputs struct {
+	Height         int     `json:"height"`
+	Images         []Media `json:"images,omitempty"`
+	NegativePrompt *string `json:"negativePrompt,omitempty"`
+	Prompt         string  `json:"prompt"`
+	Width          int     `json:"width"`
+}
+
+// Ltx2BaseVideoGenerateParams are the params of "ltx2:base/video.generate"; nil takes the default.
+type Ltx2BaseVideoGenerateParams struct {
+	CFGScale      *float64 `json:"cfgScale,omitempty"`
+	Eta           *float64 `json:"eta,omitempty"`
+	FPS           *int     `json:"fps,omitempty"`
+	ImageStrength *float64 `json:"imageStrength,omitempty"`
+	Length        *int     `json:"length,omitempty"`
+	Sampler       *string  `json:"sampler,omitempty"`
+	Scheduler     *string  `json:"scheduler,omitempty"`
+	Seed          *int64   `json:"seed,omitempty"`
+	Shift         *float64 `json:"shift,omitempty"`
+	Steps         *int     `json:"steps,omitempty"`
+}
+
+// Ltx2BaseVideoGenerateComponents are the components of "ltx2:base/video.generate"; nil takes the default.
+type Ltx2BaseVideoGenerateComponents struct {
+	AudioVAE             *Component          `json:"audioVae,omitempty"`
+	DiffusionModel       *ComponentWithLoras `json:"diffusionModel,omitempty"`
+	EmbeddingsConnectors *Component          `json:"embeddingsConnectors,omitempty"`
+	LLM                  *Component          `json:"llm,omitempty"`
+	VAE                  *Component          `json:"vae,omitempty"`
+}
+
+// Ltx2BaseVideoGenerateResult is the result of "ltx2:base/video.generate". Only the outputs of its formats are set.
+type Ltx2BaseVideoGenerateResult struct {
+	// Audio is set with Formats.Audio.
+	Audio *Audio
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Ltx2BaseVideoGenerate
+}
+
+func (Ltx2BaseVideoGenerate) kind() string { return "ltx2:base/video.generate" }
+
+func (r Ltx2BaseVideoGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Ltx2BaseVideoGenerate) newResult(r *Result) (*Ltx2BaseVideoGenerateResult, error) {
+	result := &Ltx2BaseVideoGenerateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
 // MinimaxH3VideoGenerate is a request of "minimax_h3/video.generate".
 type MinimaxH3VideoGenerate struct {
 	Inputs     MinimaxH3VideoGenerateInputs     `json:"inputs"`
@@ -1443,6 +1515,7 @@ type MinimaxH3VideoGenerateParams struct {
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
 }
 
@@ -1484,6 +1557,73 @@ func (MinimaxH3VideoGenerate) newResult(r *Result) (*MinimaxH3VideoGenerateResul
 	return result, nil
 }
 
+// MinimaxH3BaseVideoGenerate is a request of "minimax_h3:base/video.generate".
+type MinimaxH3BaseVideoGenerate struct {
+	Inputs     MinimaxH3BaseVideoGenerateInputs     `json:"inputs"`
+	Params     MinimaxH3BaseVideoGenerateParams     `json:"params"`
+	Formats    VideoFormats                         `json:"formats,omitzero"`
+	Components MinimaxH3BaseVideoGenerateComponents `json:"components,omitzero"`
+}
+
+// MinimaxH3BaseVideoGenerateInputs are the inputs of "minimax_h3:base/video.generate".
+type MinimaxH3BaseVideoGenerateInputs struct {
+	Height int     `json:"height"`
+	Images []Media `json:"images,omitempty"`
+	Prompt string  `json:"prompt"`
+	Width  int     `json:"width"`
+}
+
+// MinimaxH3BaseVideoGenerateParams are the params of "minimax_h3:base/video.generate"; nil takes the default.
+type MinimaxH3BaseVideoGenerateParams struct {
+	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Eta       *float64 `json:"eta,omitempty"`
+	FPS       *int     `json:"fps,omitempty"`
+	Length    *int     `json:"length,omitempty"`
+	Sampler   *string  `json:"sampler,omitempty"`
+	Scheduler *string  `json:"scheduler,omitempty"`
+	Seed      *int64   `json:"seed,omitempty"`
+	Shift     *float64 `json:"shift,omitempty"`
+	Steps     *int     `json:"steps,omitempty"`
+}
+
+// MinimaxH3BaseVideoGenerateComponents are the components of "minimax_h3:base/video.generate"; nil takes the default.
+type MinimaxH3BaseVideoGenerateComponents struct {
+	AudioVAE       *Component          `json:"audioVae,omitempty"`
+	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
+	LLM            *ComponentWithLoras `json:"llm,omitempty"`
+	VAE            *Component          `json:"vae,omitempty"`
+}
+
+// MinimaxH3BaseVideoGenerateResult is the result of "minimax_h3:base/video.generate". Only the outputs of its formats are set.
+type MinimaxH3BaseVideoGenerateResult struct {
+	// Audio is set with Formats.Audio.
+	Audio *Audio
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request MinimaxH3BaseVideoGenerate
+}
+
+func (MinimaxH3BaseVideoGenerate) kind() string { return "minimax_h3:base/video.generate" }
+
+func (r MinimaxH3BaseVideoGenerate) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (MinimaxH3BaseVideoGenerate) newResult(r *Result) (*MinimaxH3BaseVideoGenerateResult, error) {
+	result := &MinimaxH3BaseVideoGenerateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
 // MinimaxH3Ref2vaVideoGenerate is a request of "minimax_h3:ref2va/video.generate".
 type MinimaxH3Ref2vaVideoGenerate struct {
 	Inputs     MinimaxH3Ref2vaVideoGenerateInputs     `json:"inputs"`
@@ -1514,6 +1654,7 @@ type MinimaxH3Ref2vaVideoGenerateParams struct {
 	Sampler      *string  `json:"sampler,omitempty"`
 	Scheduler    *string  `json:"scheduler,omitempty"`
 	Seed         *int64   `json:"seed,omitempty"`
+	Shift        *float64 `json:"shift,omitempty"`
 	Steps        *int     `json:"steps,omitempty"`
 }
 
@@ -1545,6 +1686,80 @@ func (r MinimaxH3Ref2vaVideoGenerate) encode() (json.RawMessage, error) { return
 
 func (MinimaxH3Ref2vaVideoGenerate) newResult(r *Result) (*MinimaxH3Ref2vaVideoGenerateResult, error) {
 	result := &MinimaxH3Ref2vaVideoGenerateResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// MinimaxH3Ref2vaBaseVideoGenerate is a request of "minimax_h3:ref2va_base/video.generate".
+type MinimaxH3Ref2vaBaseVideoGenerate struct {
+	Inputs     MinimaxH3Ref2vaBaseVideoGenerateInputs     `json:"inputs"`
+	Params     MinimaxH3Ref2vaBaseVideoGenerateParams     `json:"params"`
+	Formats    VideoFormats                               `json:"formats,omitzero"`
+	Components MinimaxH3Ref2vaBaseVideoGenerateComponents `json:"components,omitzero"`
+}
+
+// MinimaxH3Ref2vaBaseVideoGenerateInputs are the inputs of "minimax_h3:ref2va_base/video.generate".
+type MinimaxH3Ref2vaBaseVideoGenerateInputs struct {
+	Audios      []Media      `json:"audios,omitempty"`
+	GuideAudios []GuideMedia `json:"guideAudios,omitempty"`
+	GuideImages []GuideMedia `json:"guideImages,omitempty"`
+	Height      int          `json:"height"`
+	Images      []Media      `json:"images,omitempty"`
+	Prompt      string       `json:"prompt"`
+	Videos      []VideoInput `json:"videos,omitempty"`
+	Width       int          `json:"width"`
+}
+
+// MinimaxH3Ref2vaBaseVideoGenerateParams are the params of "minimax_h3:ref2va_base/video.generate"; nil takes the default.
+type MinimaxH3Ref2vaBaseVideoGenerateParams struct {
+	CFGScale     *float64 `json:"cfgScale,omitempty"`
+	Eta          *float64 `json:"eta,omitempty"`
+	FPS          *int     `json:"fps,omitempty"`
+	Length       *int     `json:"length,omitempty"`
+	RefImageSize *string  `json:"refImageSize,omitempty"`
+	Sampler      *string  `json:"sampler,omitempty"`
+	Scheduler    *string  `json:"scheduler,omitempty"`
+	Seed         *int64   `json:"seed,omitempty"`
+	Shift        *float64 `json:"shift,omitempty"`
+	Steps        *int     `json:"steps,omitempty"`
+}
+
+// MinimaxH3Ref2vaBaseVideoGenerateComponents are the components of "minimax_h3:ref2va_base/video.generate"; nil takes the default.
+type MinimaxH3Ref2vaBaseVideoGenerateComponents struct {
+	AudioVAE       *Component          `json:"audioVae,omitempty"`
+	DiffusionModel *ComponentWithLoras `json:"diffusionModel,omitempty"`
+	LLM            *ComponentWithLoras `json:"llm,omitempty"`
+	VAE            *Component          `json:"vae,omitempty"`
+}
+
+// MinimaxH3Ref2vaBaseVideoGenerateResult is the result of "minimax_h3:ref2va_base/video.generate". Only the outputs of its formats are set.
+type MinimaxH3Ref2vaBaseVideoGenerateResult struct {
+	// Audio is set with Formats.Audio.
+	Audio *Audio
+	// Frames is set with Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request MinimaxH3Ref2vaBaseVideoGenerate
+}
+
+func (MinimaxH3Ref2vaBaseVideoGenerate) kind() string { return "minimax_h3:ref2va_base/video.generate" }
+
+func (r MinimaxH3Ref2vaBaseVideoGenerate) encode() (json.RawMessage, error) {
+	return withKind(r.kind(), r)
+}
+
+func (MinimaxH3Ref2vaBaseVideoGenerate) newResult(r *Result) (*MinimaxH3Ref2vaBaseVideoGenerateResult, error) {
+	result := &MinimaxH3Ref2vaBaseVideoGenerateResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

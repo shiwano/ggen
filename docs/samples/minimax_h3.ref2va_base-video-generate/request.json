@@ -1,0 +1,17 @@
+{
+  "kind": "minimax_h3:ref2va_base/video.generate",
+  "inputs": {
+    "prompt": "Task: reference generation. [Picture 1] The woman with curly hair turns toward the camera in a sunny park, laughs softly and brushes the hair from her face. Birds sing and leaves rustle.",
+    "images": [
+      {
+        "upload": "sha256:d64407ef0af4e01ec789bd1d8784861114cc11c828d1dbb124a7f8d84d03ca2f"
+      }
+    ],
+    "width": 480,
+    "height": 640
+  },
+  "params": {
+    "seed": 7,
+    "length": 73
+  }
+}

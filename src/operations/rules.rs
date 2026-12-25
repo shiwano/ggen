@@ -245,7 +245,7 @@ fn check_scheduler_steps(params: &Value) -> Result<(), Error> {
 
 pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
     check_scheduler_steps(&request["params"])?;
-    if (family, variant) == ("minimax_h3", Some("ref2va")) {
+    if family == "minimax_h3" && h3_takes_references(variant) {
         return minimax_h3_ref2va(request);
     }
     match family {
@@ -663,6 +663,10 @@ pub(crate) fn upscale_factor(
         )
     })?;
     Ok(resolution.div_ceil(u64::from(width.min(height))) as i64)
+}
+
+pub(crate) fn h3_takes_references(variant: Option<&str>) -> bool {
+    matches!(variant, Some("ref2va" | "ref2va_base"))
 }
 
 pub(crate) fn h3_frame_count(length: i64) -> i64 {

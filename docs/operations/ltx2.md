@@ -4,7 +4,7 @@
 
 ## ltx2/video.generate
 
-Generates a video with synchronized sound from a text prompt, optionally starting from a first frame and ending on a last one. One video can hold several shots of the same characters and setting.
+Generates a video with synchronized sound from a text prompt, optionally starting from a first frame and ending on a last one. One video can hold several shots of the same characters and setting. The default weights are distilled to 8 steps.
 
 Model: https://huggingface.co/Lightricks/LTX-2.5
 
@@ -22,11 +22,71 @@ Output:
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 30.6 GiB  | 27.5 GiB | 63 s      | 29 s      |
-| 24 GiB     | 22.3 GiB  | 37.1 GiB | 69 s      | 31 s      |
-| 16 GiB     | 14.5 GiB  | 39.0 GiB | 117 s     | 70 s      |
+| 32 GiB     | 28.9 GiB  | 25.7 GiB | 63 s      | 17 s      |
+| 24 GiB     | 22.3 GiB  | 25.8 GiB | 53 s      | 18 s      |
+| 16 GiB     | 14.5 GiB  | 27.2 GiB | 89 s      | 28 s      |
 
-The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 36.0 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-25. The first run reads 36.0 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
+
+### Components
+
+| Name                   | LoRAs | Default weights                                                                                                                                                                                              | License                                                                                          |
+| ---------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `audioVae`             |       | [ltx-2.5-audio-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors)                                                                          | [LTX-2.x Community License Agreement](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x) |
+| `diffusionModel`       | yes   | [ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors) | [LTX-2.x Community License Agreement](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x) |
+| `embeddingsConnectors` |       |                                                                                                                                                                                                              |                                                                                                  |
+| `llm`                  |       | [gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors)              | [LTX-2.x Community License Agreement](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x) |
+| `vae`                  |       | [ltx-2.5-video-vae-conv-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors)                                                                | [LTX-2.x Community License Agreement](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x) |
+
+### Inputs
+
+| Name             | Type      | Required | Default | Constraints             | Description                                      |
+| ---------------- | --------- | -------- | ------- | ----------------------- | ------------------------------------------------ |
+| `height`         | `integer` | yes      |         | 32–4096; multiple of 32 |                                                  |
+| `images`         | `image[]` |          | `[]`    | 0–2 items               | The first frame, then optionally the last frame. |
+| `negativePrompt` | `string`  |          | `""`    |                         |                                                  |
+| `prompt`         | `string`  | yes      |         |                         |                                                  |
+| `width`          | `integer` | yes      |         | 32–4096; multiple of 32 |                                                  |
+
+### Params
+
+| Name            | Type      | Required | Default   | Constraints                                                                                                                                                                                                                            | Description                                                                                                                                                                                                                                                          |
+| --------------- | --------- | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cfgScale`      | `number`  |          | `1`       | 0–1000                                                                                                                                                                                                                                 |                                                                                                                                                                                                                                                                      |
+| `eta`           | `number`  |          |           | 0–1                                                                                                                                                                                                                                    | How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. |
+| `fps`           | `integer` |          | `24`      | 1–240                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                                      |
+| `imageStrength` | `number`  |          | `0.75`    | 0–1                                                                                                                                                                                                                                    | How closely the output keeps the frames in inputs.images.                                                                                                                                                                                                            |
+| `length`        | `integer` |          | `121`     | 1–65529                                                                                                                                                                                                                                | Frame count. Must be 8n + 1.                                                                                                                                                                                                                                         |
+| `sampler`       | `string`  |          | `"euler"` | `"euler"`, `"euler_a"`, `"heun"`, `"dpm2"`, `"dpm++2s_a"`, `"dpm++2m"`, `"dpm++2mv2"`, `"ipndm"`, `"ipndm_v"`, `"lcm"`, `"ddim_trailing"`, `"tcd"`, `"res_multistep"`, `"res_2s"`, `"er_sde"`, `"euler_cfg_pp"`, `"euler_ge"`, `"lms"` |                                                                                                                                                                                                                                                                      |
+| `scheduler`     | `string`  |          | `"ltx2"`  | `"ltx2"`                                                                                                                                                                                                                               |                                                                                                                                                                                                                                                                      |
+| `seed`          | `integer` |          |           | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
+| `steps`         | `integer` |          | `8`       | 8–8                                                                                                                                                                                                                                    |                                                                                                                                                                                                                                                                      |
+
+## ltx2:base/video.generate
+
+Generates a video with synchronized sound from a text prompt, optionally starting from a first frame and ending on a last one. One video can hold several shots of the same characters and setting. The weights are not distilled to fewer steps.
+
+Model: https://huggingface.co/Lightricks/LTX-2.5
+
+### Sample
+
+[Request](../samples/ltx2.base-video-generate/request.json)
+
+> A paper boat drifts down a rain-soaked street at night, neon signs reflected in the water, the camera follows close behind at water level. Steady rain and distant traffic.
+
+Output:
+
+[<img src="../samples/ltx2.base-video-generate/video.webp" alt="video.webm" width="320">](../samples/ltx2.base-video-generate/video.webm)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 28.9 GiB  | 26.0 GiB | 63 s      | 32 s      |
+| 24 GiB     | 22.3 GiB  | 25.8 GiB | 72 s      | 33 s      |
+| 16 GiB     | 14.5 GiB  | 26.5 GiB | 148 s     | 87 s      |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-25. The first run reads 36.0 GiB of weights from disk. The smaller sizes are the same GPU limited to that much memory.
 
 ### Components
 

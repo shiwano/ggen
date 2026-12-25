@@ -753,7 +753,7 @@ export interface components {
         ComponentWithLoras: {
             /** @description Path relative to a `--model-dir`. */
             file?: string;
-            /** @description LoRA adapters applied to this model in order. */
+            /** @description LoRA adapters applied to this model in order, in place of the default ones. Without it, `file` has none. */
             loras?: components["schemas"]["Lora"][];
             /** @description Checked when the file is downloaded from `url`, and against `<file>.ggen.json` beside a local file when that exists. */
             sha256?: string;
@@ -907,7 +907,7 @@ export interface components {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            kind: "ace_step/audio.generate" | "anima/image.generate" | "anyline/image.lineart" | "beat_this/audio.beats" | "ben2/image.matte" | "birefnet/image.matte" | "birefnet:matting/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "depth_anything3/image.geometry" | "dinov2/image.embed" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "htdemucs/audio.separate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "minimax_h3/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge2/image.geometry" | "moge3/image.geometry" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "nafnet/image.enhance" | "nafnet:deblur/image.enhance" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image2_1/image.edit" | "qwen_image2_1/image.generate" | "real_cugan/image.upscale" | "realesrgan/image.upscale" | "realesrgan:animevideov3/image.upscale" | "relay_vsr/video.upscale" | "rf_detr/image.detect" | "rf_detr/video.track" | "rife/video.interpolate" | "sam/image.segment" | "sam2_1/image.segment" | "sam2_1/video.segment" | "sam3/image.segment" | "sam3_1/image.segment" | "sam3_1/video.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip2/image.embed" | "siglip2/text.embed" | "stable_audio/audio.generate" | "transnet2/video.shots" | "video_depth_anything/video.geometry" | "vitmatte/image.matte" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+            kind: "ace_step/audio.generate" | "anima/image.generate" | "anyline/image.lineart" | "beat_this/audio.beats" | "ben2/image.matte" | "birefnet/image.matte" | "birefnet:matting/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "depth_anything3/image.geometry" | "dinov2/image.embed" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "htdemucs/audio.separate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "ltx2:base/video.generate" | "minimax_h3/video.generate" | "minimax_h3:base/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3:ref2va_base/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge2/image.geometry" | "moge3/image.geometry" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "nafnet/image.enhance" | "nafnet:deblur/image.enhance" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image2_1/image.edit" | "qwen_image2_1/image.generate" | "real_cugan/image.upscale" | "realesrgan/image.upscale" | "realesrgan:animevideov3/image.upscale" | "relay_vsr/video.upscale" | "rf_detr/image.detect" | "rf_detr/video.track" | "rife/video.interpolate" | "sam/image.segment" | "sam2_1/image.segment" | "sam2_1/video.segment" | "sam3/image.segment" | "sam3_1/image.segment" | "sam3_1/video.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip2/image.embed" | "siglip2/text.embed" | "stable_audio/audio.generate" | "transnet2/video.shots" | "video_depth_anything/video.geometry" | "vitmatte/image.matte" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
         };
         /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without running the model. */
         FetchRequest: {
@@ -1590,7 +1590,7 @@ export interface components {
             records: components["schemas"]["LogRecord"][];
         };
         JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"] | components["schemas"]["RasterOutput"] | components["schemas"]["IntrinsicsOutput"] | components["schemas"]["EmbeddingOutput"] | components["schemas"]["DetectionsOutput"] | components["schemas"]["ShotsOutput"] | components["schemas"]["TracksOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["RifeVideoInterpolateRequest"] | components["schemas"]["VideoDepthAnythingVideoGeometryRequest"] | components["schemas"]["Transnet2VideoShotsRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["Sam21VideoSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["Sam3ImageSegmentRequest"] | components["schemas"]["Sam31ImageSegmentRequest"] | components["schemas"]["Sam31VideoSegmentRequest"] | components["schemas"]["RfDetrImageDetectRequest"] | components["schemas"]["RfDetrVideoTrackRequest"] | components["schemas"]["AnylineImageLineartRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["NafnetImageEnhanceRequest"] | components["schemas"]["NafnetDeblurImageEnhanceRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3BaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaBaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Ltx2BaseVideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["RifeVideoInterpolateRequest"] | components["schemas"]["VideoDepthAnythingVideoGeometryRequest"] | components["schemas"]["Transnet2VideoShotsRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["Sam21VideoSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["Sam3ImageSegmentRequest"] | components["schemas"]["Sam31ImageSegmentRequest"] | components["schemas"]["Sam31VideoSegmentRequest"] | components["schemas"]["RfDetrImageDetectRequest"] | components["schemas"]["RfDetrVideoTrackRequest"] | components["schemas"]["AnylineImageLineartRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["NafnetImageEnhanceRequest"] | components["schemas"]["NafnetDeblurImageEnhanceRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -1774,7 +1774,7 @@ export interface components {
              */
             url?: string;
         };
-        Ltx2VideoGenerateRequest: {
+        Ltx2BaseVideoGenerateRequest: {
             components?: {
                 /**
                  * @default {
@@ -1854,7 +1854,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "ltx2/video.generate";
+            kind: "ltx2:base/video.generate";
             params: {
                 /** @default 3 */
                 cfgScale?: number;
@@ -1890,11 +1890,233 @@ export interface components {
                 steps?: number;
             };
         };
+        Ltx2VideoGenerateRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Lightricks/LTX-2.5/vae/ltx-2.5-audio-vae-bf16.safetensors",
+                 *       "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+                 *       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors"
+                 *     }
+                 */
+                audioVae?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Lightricks/LTX-2.5/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+                 *       "sha256": "c4279eeff115cbeaca494bd2183e7d768c38fe85a184dc6afbb7159157c44334",
+                 *       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+                 *     }
+                 */
+                diffusionModel?: components["schemas"]["ComponentWithLoras"];
+                embeddingsConnectors?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Lightricks/LTX-2.5/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+                 *       "sha256": "6ce688a0aa98a5fa36a9f1e6c3f42152a498cc2b53ee8c15674c64244f91487f",
+                 *       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+                 *     }
+                 */
+                llm?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Lightricks/LTX-2.5/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+                 *       "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+                 *       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors"
+                 *     }
+                 */
+                vae?: components["schemas"]["Component"];
+            };
+            /** @description Output formats: one key, the first by default. */
+            formats?: {
+                /**
+                 * @default webm
+                 * @enum {string}
+                 */
+                video?: "webm";
+            } | {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                images: "png";
+            } | {
+                /** @description The 0-based frame to return. */
+                frame: number;
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image: "png";
+            } | {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio: "wav" | "ogg";
+            };
+            inputs: {
+                height: number;
+                /**
+                 * @description The first frame, then optionally the last frame.
+                 * @default []
+                 */
+                images?: components["schemas"]["MediaRef"][];
+                /** @default  */
+                negativePrompt?: string;
+                prompt: string;
+                width: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ltx2/video.generate";
+            params: {
+                /** @default 1 */
+                cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
+                /** @default 24 */
+                fps?: number;
+                /**
+                 * @description How closely the output keeps the frames in inputs.images.
+                 * @default 0.75
+                 */
+                imageStrength?: number;
+                /**
+                 * @description Frame count. Must be 8n + 1.
+                 * @default 121
+                 */
+                length?: number;
+                /**
+                 * @default euler
+                 * @enum {string}
+                 */
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
+                /**
+                 * @default ltx2
+                 * @enum {string}
+                 */
+                scheduler?: "ltx2";
+                /** Format: int64 */
+                seed?: number;
+                /** @default 8 */
+                steps?: number;
+            };
+        };
         MediaRef: {
             upload: components["schemas"]["UploadId"];
         } | {
             /** @description File read by `ggen session` at submission. Relative to the session's current directory. Rejected over HTTP. */
             path: string;
+        };
+        MinimaxH3BaseVideoGenerateRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
+                 *       "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
+                 *     }
+                 */
+                audioVae?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+                 *       "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+                 *     }
+                 */
+                diffusionModel?: components["schemas"]["ComponentWithLoras"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+                 *       "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
+                 *       "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+                 *     }
+                 */
+                llm?: components["schemas"]["ComponentWithLoras"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+                 *       "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
+                 *     }
+                 */
+                vae?: components["schemas"]["Component"];
+            };
+            /** @description Output formats: one key, the first by default. */
+            formats?: {
+                /**
+                 * @default webm
+                 * @enum {string}
+                 */
+                video?: "webm";
+            } | {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                images: "png";
+            } | {
+                /** @description The 0-based frame to return. */
+                frame: number;
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image: "png";
+            } | {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio: "wav" | "ogg";
+            };
+            inputs: {
+                height: number;
+                /**
+                 * @description The first frame, then optionally the last frame.
+                 * @default []
+                 */
+                images?: components["schemas"]["MediaRef"][];
+                prompt: string;
+                width: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3:base/video.generate";
+            params: {
+                /** @default 1 */
+                cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
+                /** @default 24 */
+                fps?: number;
+                /** @default 5 */
+                length?: number;
+                /**
+                 * @default res_multistep
+                 * @enum {string}
+                 */
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
+                /**
+                 * @default beta
+                 * @enum {string}
+                 */
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
+                /** Format: int64 */
+                seed?: number;
+                /**
+                 * @description The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.
+                 * @default 12
+                 */
+                shift?: number;
+                /** @default 20 */
+                steps?: number;
+            };
         };
         MinimaxH3ImageImageEditRequest: {
             components?: {
@@ -1961,6 +2183,124 @@ export interface components {
                 steps?: number;
             };
         };
+        MinimaxH3Ref2vaBaseVideoGenerateRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors",
+                 *       "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
+                 *     }
+                 */
+                audioVae?: components["schemas"]["Component"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+                 *       "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+                 *     }
+                 */
+                diffusionModel?: components["schemas"]["ComponentWithLoras"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/leejet/MiniMax-H3-GGUF/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+                 *       "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
+                 *       "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+                 *     }
+                 */
+                llm?: components["schemas"]["ComponentWithLoras"];
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+                 *       "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+                 *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
+                 *     }
+                 */
+                vae?: components["schemas"]["Component"];
+            };
+            /** @description Output formats: one key, the first by default. */
+            formats?: {
+                /**
+                 * @default webm
+                 * @enum {string}
+                 */
+                video?: "webm";
+            } | {
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                images: "png";
+            } | {
+                /** @description The 0-based frame to return. */
+                frame: number;
+                /**
+                 * @default png
+                 * @enum {string}
+                 */
+                image: "png";
+            } | {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio: "wav" | "ogg";
+            };
+            inputs: {
+                /** @default [] */
+                audios?: components["schemas"]["MediaRef"][];
+                /** @default [] */
+                guideAudios?: components["schemas"]["GuideMedia"][];
+                /** @default [] */
+                guideImages?: components["schemas"]["GuideMedia"][];
+                height: number;
+                /** @default [] */
+                images?: components["schemas"]["MediaRef"][];
+                prompt: string;
+                /** @default [] */
+                videos?: components["schemas"]["VideoInput"][];
+                width: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3:ref2va_base/video.generate";
+            params: {
+                /** @default 1 */
+                cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
+                /** @default 24 */
+                fps?: number;
+                /** @default 5 */
+                length?: number;
+                /**
+                 * @default match
+                 * @enum {string}
+                 */
+                refImageSize?: "match" | "max";
+                /**
+                 * @default res_multistep
+                 * @enum {string}
+                 */
+                sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
+                /**
+                 * @default beta
+                 * @enum {string}
+                 */
+                scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
+                /** Format: int64 */
+                seed?: number;
+                /**
+                 * @description The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.
+                 * @default 12
+                 */
+                shift?: number;
+                /** @default 20 */
+                steps?: number;
+            };
+        };
         MinimaxH3Ref2vaVideoGenerateRequest: {
             components?: {
                 /**
@@ -1974,6 +2314,13 @@ export interface components {
                 /**
                  * @default {
                  *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+                 *       "loras": [
+                 *         {
+                 *           "file": "huggingface.co/lightx2v/Minimax-h3-Turbo/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
+                 *           "sha256": "e56863a7524e0300729cbb7b64cc8b548d90698c1abbf7d83898b0122fbe1e81",
+                 *           "url": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors"
+                 *         }
+                 *       ],
                  *       "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
                  *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
                  *     }
@@ -2059,18 +2406,23 @@ export interface components {
                  */
                 refImageSize?: "match" | "max";
                 /**
-                 * @default res_multistep
+                 * @default euler
                  * @enum {string}
                  */
                 sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
-                 * @default beta
+                 * @default simple
                  * @enum {string}
                  */
                 scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
-                /** @default 20 */
+                /**
+                 * @description The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.
+                 * @default 6
+                 */
+                shift?: number;
+                /** @default 8 */
                 steps?: number;
             };
         };
@@ -2087,6 +2439,13 @@ export interface components {
                 /**
                  * @default {
                  *       "file": "huggingface.co/Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+                 *       "loras": [
+                 *         {
+                 *           "file": "huggingface.co/lightx2v/Minimax-h3-Turbo/minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
+                 *           "sha256": "2d8e2235c2f24c44507ab762f7b48e6f80dcd6cca3d304b9eb80212be2d93fd2",
+                 *           "url": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors"
+                 *         }
+                 *       ],
                  *       "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a",
                  *       "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors"
                  *     }
@@ -2162,18 +2521,23 @@ export interface components {
                 /** @default 5 */
                 length?: number;
                 /**
-                 * @default res_multistep
+                 * @default euler
                  * @enum {string}
                  */
                 sampler?: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms";
                 /**
-                 * @default beta
+                 * @default simple
                  * @enum {string}
                  */
                 scheduler?: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image";
                 /** Format: int64 */
                 seed?: number;
-                /** @default 20 */
+                /**
+                 * @description The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.
+                 * @default 6
+                 */
+                shift?: number;
+                /** @default 8 */
                 steps?: number;
             };
         };

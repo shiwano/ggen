@@ -272,7 +272,7 @@ impl From<Component> for ComponentWithLoras {
             file: c.file,
             sha256: c.sha256,
             url: c.url,
-            loras: Vec::new(),
+            loras: None,
         }
     }
 }
@@ -627,8 +627,9 @@ pub struct ComponentWithLoras {
     pub sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub loras: Vec<Lora>,
+    /// `None` is the registered default ones; an empty list is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loras: Option<Vec<Lora>>,
 }
 
 /// A LoRA adapter. A `strength` of `None` is 1.
@@ -645,4 +646,21 @@ pub struct Lora {
 
 pub(crate) fn is_default<T: Default + PartialEq>(value: &T) -> bool {
     *value == T::default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ComponentWithLoras;
+    use serde_json::json;
+
+    #[test]
+    fn empty_loras_are_sent() {
+        for (loras, expected) in [(None, json!({})), (Some(vec![]), json!({"loras": []}))] {
+            let component = ComponentWithLoras {
+                loras,
+                ..Default::default()
+            };
+            assert_eq!(serde_json::to_value(&component).unwrap(), expected);
+        }
+    }
 }
