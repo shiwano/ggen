@@ -245,15 +245,18 @@ fn check_scheduler_steps(params: &Value) -> Result<(), Error> {
 
 pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
     check_scheduler_steps(&request["params"])?;
-    if family == "minimax_h3" && h3_takes_references(variant) {
-        return minimax_h3_ref2va(request);
+    if family == "minimax_h3" {
+        check_length(request, "17n + 5", 17, h3_frame_count)?;
+        if h3_takes_references(variant) {
+            return minimax_h3_ref2va(request);
+        }
     }
     match family {
         "seedvr2" => seedvr2(request),
         "stable_audio" => stable_audio(request),
         "fibo2" => fibo2(request),
         "ideogram4" => ideogram4(request),
-        "ltx2" => ltx2(request),
+        "ltx2" => check_length(request, "8n + 1", 8, ltx2_frame_count),
         "voxcpm2" => voxcpm2(request),
         "anyline" => anyline(request),
         "irodori_tts" => irodori_tts(request),
@@ -669,22 +672,56 @@ pub(crate) fn h3_takes_references(variant: Option<&str>) -> bool {
     matches!(variant, Some("ref2va" | "ref2va_base"))
 }
 
-pub(crate) fn h3_frame_count(length: i64) -> i64 {
+fn h3_frame_count(length: i64) -> i64 {
     let length = length.max(5);
     5 + (length - 5 + 16) / 17 * 17
+}
+
+fn ltx2_frame_count(length: i64) -> i64 {
+    1 + (length.max(1) + 6) / 8 * 8
+}
+
+/// Replaces a video's `duration` with the `length` it stands for.
+pub(super) fn resolve_duration(
+    operation: &Value,
+    body: &Value,
+    request: &mut Value,
+) -> Result<(), Error> {
+    let frame_count = match operation["family"].as_str() {
+        Some("minimax_h3") => h3_frame_count,
+        Some("ltx2") => ltx2_frame_count,
+        _ => return Ok(()),
+    };
+    let Some(duration) = request["params"]["duration"].as_f64() else {
+        return Ok(());
+    };
+    if body["params"].get("length").is_some() {
+        return Err(error(
+            Code::InputInvalid,
+            "params.duration",
+            "cannot be combined with params.length",
+        ));
+    }
+    let max = operation["params"]["length"]["max"].as_i64().unwrap();
+    let frames = (duration * request["params"]["fps"].as_f64().unwrap()).round();
+    if frames > max as f64 || frame_count(frames as i64) > max {
+        return Err(error(
+            Code::InputInvalid,
+            "params.duration",
+            &format!("must give at most {max} frames"),
+        ));
+    }
+    let params = request["params"].as_object_mut().unwrap();
+    params.remove("duration");
+    params.insert("length".into(), frame_count(frames as i64).into());
+    Ok(())
 }
 
 pub(crate) fn check_frame(request: &Value) -> Result<(), Error> {
     let Some(frame) = request["formats"]["frame"].as_u64() else {
         return Ok(());
     };
-    let length = request["params"]["length"].as_i64();
-    let count = match request["family"].as_str() {
-        Some("minimax_h3") => length.map(h3_frame_count),
-        _ => length,
-    }
-    .map(|count| count as u64)
-    .or_else(|| {
+    let count = request["params"]["length"].as_u64().or_else(|| {
         request["inputs"]["videos"][0]["frames"]
             .as_array()
             .map(|frames| frames.len() as u64 * frame_multiplier(request))
@@ -762,14 +799,30 @@ fn ideogram4(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-fn ltx2(request: &Value) -> Result<(), Error> {
-    if request["params"]["length"]
-        .as_i64()
-        .is_some_and(|n| (n - 1) % 8 != 0)
-    {
-        return Err(invalid("params.length"));
+fn check_length(
+    request: &Value,
+    form: &str,
+    step: i64,
+    frame_count: fn(i64) -> i64,
+) -> Result<(), Error> {
+    let Some(length) = request["params"]["length"].as_i64() else {
+        return Ok(());
+    };
+    let above = frame_count(length);
+    if above == length {
+        return Ok(());
     }
-    Ok(())
+    let below = above - step;
+    let examples = if below > 0 {
+        format!("{below} or {above}")
+    } else {
+        above.to_string()
+    };
+    Err(error(
+        Code::InputInvalid,
+        "params.length",
+        &format!("must be {form}, such as {examples}"),
+    ))
 }
 
 fn minimax_h3_ref2va(request: &Value) -> Result<(), Error> {
@@ -777,11 +830,9 @@ fn minimax_h3_ref2va(request: &Value) -> Result<(), Error> {
     let params = &request["params"];
     let items = |key: &str| inputs[key].as_array().into_iter().flatten();
     let beyond = |frame: &Value| {
-        params["length"].as_i64().is_some_and(|length| {
-            frame
-                .as_i64()
-                .is_some_and(|frame| frame >= h3_frame_count(length))
-        })
+        params["length"]
+            .as_i64()
+            .is_some_and(|length| frame.as_i64().is_some_and(|frame| frame >= length))
     };
     for key in ["guideImages", "guideAudios"] {
         if items(key).any(|guide| beyond(&guide["frame"])) {

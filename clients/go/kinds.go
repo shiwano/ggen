@@ -1371,6 +1371,7 @@ type Ltx2VideoGenerateInputs struct {
 // Ltx2VideoGenerateParams are the params of "ltx2/video.generate"; nil takes the default.
 type Ltx2VideoGenerateParams struct {
 	CFGScale      *float64 `json:"cfgScale,omitempty"`
+	Duration      *float64 `json:"duration,omitempty"`
 	Eta           *float64 `json:"eta,omitempty"`
 	FPS           *int     `json:"fps,omitempty"`
 	ImageStrength *float64 `json:"imageStrength,omitempty"`
@@ -1440,6 +1441,7 @@ type Ltx2BaseVideoGenerateInputs struct {
 // Ltx2BaseVideoGenerateParams are the params of "ltx2:base/video.generate"; nil takes the default.
 type Ltx2BaseVideoGenerateParams struct {
 	CFGScale      *float64 `json:"cfgScale,omitempty"`
+	Duration      *float64 `json:"duration,omitempty"`
 	Eta           *float64 `json:"eta,omitempty"`
 	FPS           *int     `json:"fps,omitempty"`
 	ImageStrength *float64 `json:"imageStrength,omitempty"`
@@ -1509,6 +1511,7 @@ type MinimaxH3VideoGenerateInputs struct {
 // MinimaxH3VideoGenerateParams are the params of "minimax_h3/video.generate"; nil takes the default.
 type MinimaxH3VideoGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Duration  *float64 `json:"duration,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
 	FPS       *int     `json:"fps,omitempty"`
 	Length    *int     `json:"length,omitempty"`
@@ -1576,6 +1579,7 @@ type MinimaxH3BaseVideoGenerateInputs struct {
 // MinimaxH3BaseVideoGenerateParams are the params of "minimax_h3:base/video.generate"; nil takes the default.
 type MinimaxH3BaseVideoGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Duration  *float64 `json:"duration,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
 	FPS       *int     `json:"fps,omitempty"`
 	Length    *int     `json:"length,omitempty"`
@@ -1647,6 +1651,7 @@ type MinimaxH3Ref2vaVideoGenerateInputs struct {
 // MinimaxH3Ref2vaVideoGenerateParams are the params of "minimax_h3:ref2va/video.generate"; nil takes the default.
 type MinimaxH3Ref2vaVideoGenerateParams struct {
 	CFGScale     *float64 `json:"cfgScale,omitempty"`
+	Duration     *float64 `json:"duration,omitempty"`
 	Eta          *float64 `json:"eta,omitempty"`
 	FPS          *int     `json:"fps,omitempty"`
 	Length       *int     `json:"length,omitempty"`
@@ -1719,6 +1724,7 @@ type MinimaxH3Ref2vaBaseVideoGenerateInputs struct {
 // MinimaxH3Ref2vaBaseVideoGenerateParams are the params of "minimax_h3:ref2va_base/video.generate"; nil takes the default.
 type MinimaxH3Ref2vaBaseVideoGenerateParams struct {
 	CFGScale     *float64 `json:"cfgScale,omitempty"`
+	Duration     *float64 `json:"duration,omitempty"`
 	Eta          *float64 `json:"eta,omitempty"`
 	FPS          *int     `json:"fps,omitempty"`
 	Length       *int     `json:"length,omitempty"`

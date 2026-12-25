@@ -156,6 +156,7 @@ public final class Ltx2VideoGenerate extends GGenRequest<Ltx2VideoGenerate.Resul
   /** The params of {@code ltx2/video.generate}; null takes the default. */
   public static final class Params {
     private Double cfgScale;
+    private Double duration;
     private Double eta;
     private Integer fps;
     private Double imageStrength;
@@ -176,6 +177,17 @@ public final class Ltx2VideoGenerate extends GGenRequest<Ltx2VideoGenerate.Resul
     /** Sets {@code cfgScale}. */
     public Params cfgScale(double cfgScale) {
       this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Double duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Params duration(double duration) {
+      this.duration = duration;
       return this;
     }
 

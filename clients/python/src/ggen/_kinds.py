@@ -1137,6 +1137,7 @@ class Ltx2VideoGenerateParams(TypedDict, total=False):
     """The params of "ltx2/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    duration: float
     eta: float
     fps: int
     imageStrength: float
@@ -1210,6 +1211,7 @@ class Ltx2BaseVideoGenerateParams(TypedDict, total=False):
     """The params of "ltx2:base/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    duration: float
     eta: float
     fps: int
     imageStrength: float
@@ -1283,6 +1285,7 @@ class MinimaxH3VideoGenerateParams(TypedDict, total=False):
     """The params of "minimax_h3/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    duration: float
     eta: float
     fps: int
     length: int
@@ -1354,6 +1357,7 @@ class MinimaxH3BaseVideoGenerateParams(TypedDict, total=False):
     """The params of "minimax_h3:base/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    duration: float
     eta: float
     fps: int
     length: int
@@ -1429,6 +1433,7 @@ class MinimaxH3Ref2vaVideoGenerateParams(TypedDict, total=False):
     """The params of "minimax_h3:ref2va/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    duration: float
     eta: float
     fps: int
     length: int
@@ -1505,6 +1510,7 @@ class MinimaxH3Ref2vaBaseVideoGenerateParams(TypedDict, total=False):
     """The params of "minimax_h3:ref2va_base/video.generate"; an absent key takes the default."""
 
     cfgScale: float
+    duration: float
     eta: float
     fps: int
     length: int

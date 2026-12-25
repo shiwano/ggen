@@ -652,6 +652,7 @@ pub fn validate_with(
             ));
         }
     }
+    super::rules::resolve_duration(operation, body, &mut normalized)?;
     super::rules::check(family, operation["variant"].as_str(), &normalized)?;
     normalized["formats"] = formats.into();
     Ok(normalized)

@@ -106,7 +106,7 @@ fn formats_are_validated_at_submission() {
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let h3 = || {
         json!({"kind": "minimax_h3:ref2va/video.generate", "inputs": {"prompt": "a", "width": 64,
-            "height": 64}, "params": {"length": 6}})
+            "height": 64}, "params": {"length": 22}})
     };
     let image = json!({"kind": "krea2/image.generate", "inputs": {"prompt": "a", "width": 256,
         "height": 256}, "params": {}});
@@ -235,7 +235,7 @@ fn webm_uploads_are_decoded_at_submission() {
 
     let h3 = |video: &str| {
         json!({"kind": "minimax_h3:ref2va/video.generate", "inputs": {"prompt": "a", "width": 64,
-            "height": 64, "videos": [{"upload": video}]}, "params": {"seed": 1, "length": 9}})
+            "height": 64, "videos": [{"upload": video}]}, "params": {"seed": 1, "length": 22}})
     };
     let upscale = |video: &str| {
         json!({"kind": "seedvr2/video.upscale", "inputs": {"videos": [{"upload": video}]},

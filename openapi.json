@@ -4568,6 +4568,11 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 8n + 1. Omitted uses length.",
+                "minimum": 0.01,
+                "type": "number"
+              },
               "eta": {
                 "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
                 "maximum": 1,
@@ -4881,6 +4886,11 @@
                 "default": 1,
                 "maximum": 1000,
                 "minimum": 0,
+                "type": "number"
+              },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 8n + 1. Omitted uses length.",
+                "minimum": 0.01,
                 "type": "number"
               },
               "eta": {
@@ -5198,6 +5208,11 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
+                "minimum": 0.01,
+                "type": "number"
+              },
               "eta": {
                 "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
                 "maximum": 1,
@@ -5212,6 +5227,7 @@
               },
               "length": {
                 "default": 5,
+                "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"
@@ -5675,6 +5691,11 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
+                "minimum": 0.01,
+                "type": "number"
+              },
               "eta": {
                 "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
                 "maximum": 1,
@@ -5689,6 +5710,7 @@
               },
               "length": {
                 "default": 5,
+                "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"
@@ -6026,6 +6048,11 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
+                "minimum": 0.01,
+                "type": "number"
+              },
               "eta": {
                 "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
                 "maximum": 1,
@@ -6040,6 +6067,7 @@
               },
               "length": {
                 "default": 5,
+                "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"
@@ -6346,6 +6374,11 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
+                "minimum": 0.01,
+                "type": "number"
+              },
               "eta": {
                 "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
                 "maximum": 1,
@@ -6360,6 +6393,7 @@
               },
               "length": {
                 "default": 5,
+                "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"

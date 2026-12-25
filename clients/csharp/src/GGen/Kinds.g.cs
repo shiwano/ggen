@@ -4287,6 +4287,8 @@ public sealed class Ltx2VideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Duration { get; set; }
+
     public double? Eta { get; set; }
 
     public int? Fps { get; set; }
@@ -4309,6 +4311,10 @@ public sealed class Ltx2VideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Duration != null)
+        {
+            w.WriteNumber("duration", Duration.Value);
         }
         if (Eta != null)
         {
@@ -4348,6 +4354,7 @@ public sealed class Ltx2VideoGenerateParams
     internal static Ltx2VideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         ImageStrength = Json.OptDouble(e, "imageStrength"),
@@ -4536,6 +4543,8 @@ public sealed class Ltx2BaseVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Duration { get; set; }
+
     public double? Eta { get; set; }
 
     public int? Fps { get; set; }
@@ -4560,6 +4569,10 @@ public sealed class Ltx2BaseVideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Duration != null)
+        {
+            w.WriteNumber("duration", Duration.Value);
         }
         if (Eta != null)
         {
@@ -4603,6 +4616,7 @@ public sealed class Ltx2BaseVideoGenerateParams
     internal static Ltx2BaseVideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         ImageStrength = Json.OptDouble(e, "imageStrength"),
@@ -4785,6 +4799,8 @@ public sealed class MinimaxH3VideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Duration { get; set; }
+
     public double? Eta { get; set; }
 
     public int? Fps { get; set; }
@@ -4807,6 +4823,10 @@ public sealed class MinimaxH3VideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Duration != null)
+        {
+            w.WriteNumber("duration", Duration.Value);
         }
         if (Eta != null)
         {
@@ -4846,6 +4866,7 @@ public sealed class MinimaxH3VideoGenerateParams
     internal static MinimaxH3VideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         Length = Json.OptInt(e, "length"),
@@ -5019,6 +5040,8 @@ public sealed class MinimaxH3BaseVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Duration { get; set; }
+
     public double? Eta { get; set; }
 
     public int? Fps { get; set; }
@@ -5041,6 +5064,10 @@ public sealed class MinimaxH3BaseVideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Duration != null)
+        {
+            w.WriteNumber("duration", Duration.Value);
         }
         if (Eta != null)
         {
@@ -5080,6 +5107,7 @@ public sealed class MinimaxH3BaseVideoGenerateParams
     internal static MinimaxH3BaseVideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         Length = Json.OptInt(e, "length"),
@@ -5281,6 +5309,8 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Duration { get; set; }
+
     public double? Eta { get; set; }
 
     public int? Fps { get; set; }
@@ -5305,6 +5335,10 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Duration != null)
+        {
+            w.WriteNumber("duration", Duration.Value);
         }
         if (Eta != null)
         {
@@ -5348,6 +5382,7 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
     internal static MinimaxH3Ref2vaVideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         Length = Json.OptInt(e, "length"),
@@ -5550,6 +5585,8 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
+    public double? Duration { get; set; }
+
     public double? Eta { get; set; }
 
     public int? Fps { get; set; }
@@ -5574,6 +5611,10 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateParams
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Duration != null)
+        {
+            w.WriteNumber("duration", Duration.Value);
         }
         if (Eta != null)
         {
@@ -5617,6 +5658,7 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateParams
     internal static MinimaxH3Ref2vaBaseVideoGenerateParams Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
         Length = Json.OptInt(e, "length"),

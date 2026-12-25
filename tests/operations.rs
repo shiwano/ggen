@@ -57,6 +57,86 @@ fn ltx2_length_is_8n_plus_1() {
 }
 
 #[test]
+fn minimax_h3_length_is_17n_plus_5() {
+    for model in [
+        "minimax_h3",
+        "minimax_h3:base",
+        "minimax_h3:ref2va",
+        "minimax_h3:ref2va_base",
+    ] {
+        let mut body = sample(&json!(format!("{model}/video.generate")));
+        for (length, message) in [
+            (5, None),
+            (22, None),
+            (124, None),
+            (1, Some("must be 17n + 5, such as 5")),
+            (120, Some("must be 17n + 5, such as 107 or 124")),
+        ] {
+            body["params"] = json!({"length": length});
+            let error = validate(&body, &[]).err();
+            assert_eq!(error.is_some(), message.is_some(), "{model} {length}");
+            if let (Some(error), Some(message)) = (error, message) {
+                assert_eq!(error.field.as_deref(), Some("params.length"));
+                assert!(error.to_string().contains(message), "{error}");
+            }
+        }
+    }
+}
+
+#[test]
+fn video_duration_resolves_to_a_length() {
+    for (kind, params, length) in [
+        ("minimax_h3", json!({"duration": 0.2}), 5),
+        ("minimax_h3", json!({"duration": 5}), 124),
+        ("minimax_h3", json!({"duration": 124. / 24.}), 124),
+        ("minimax_h3", json!({}), 5),
+        ("minimax_h3:base", json!({"duration": 5}), 124),
+        ("minimax_h3:ref2va", json!({"duration": 5}), 124),
+        ("minimax_h3:ref2va_base", json!({"duration": 5}), 124),
+        ("ltx2", json!({"duration": 0.01}), 1),
+        ("ltx2", json!({"duration": 5}), 121),
+        ("ltx2", json!({"duration": 5, "fps": 25}), 129),
+        ("ltx2", json!({}), 121),
+        ("ltx2:base", json!({"duration": 5}), 121),
+    ] {
+        let mut body = sample(&json!(format!("{kind}/video.generate")));
+        body["params"] = params;
+        let request = validate(&body, &[]).unwrap();
+        assert_eq!(request["params"]["length"], length, "{body}");
+        assert!(request["params"].get("duration").is_none());
+    }
+}
+
+#[test]
+fn video_duration_is_rejected_with_a_length_or_out_of_range() {
+    for kind in ["minimax_h3/video.generate", "ltx2/video.generate"] {
+        for params in [
+            json!({"duration": 5, "length": 121}),
+            json!({"duration": 0}),
+            json!({"duration": 1e9}),
+        ] {
+            let mut body = sample(&json!(kind));
+            body["params"] = params;
+            assert_eq!(
+                validate(&body, &[]).unwrap_err().field.as_deref(),
+                Some("params.duration"),
+                "{body}"
+            );
+        }
+    }
+}
+
+#[test]
+fn guide_frames_are_checked_against_the_duration() {
+    let mut body = sample(&json!("minimax_h3:ref2va/video.generate"));
+    body["params"] = json!({"duration": 5});
+    for (frame, valid) in [(123, true), (124, false)] {
+        body["inputs"]["guideImages"] = json!([{"frame": frame, "upload": "0".repeat(64)}]);
+        assert_eq!(validate(&body, &[]).is_ok(), valid, "{frame}");
+    }
+}
+
+#[test]
 fn ace_step_seed_fits_engine_uint32() {
     let mut body: Value =
         serde_json::from_str(include_str!("requests/ace_step-audio-generate.json")).unwrap();
@@ -742,7 +822,7 @@ fn h3_rejects_unusable_references_before_loading() {
         let mut body = example.clone();
         body["inputs"]["guideImages"] = guide(0);
         body["inputs"]["videos"] = json!([]);
-        body["params"]["length"] = json!(6);
+        body["params"]["length"] = json!(22);
         body[group][key] = value;
         let field = field.map(str::to_owned);
         assert_eq!(validate(&body, &[]).err().and_then(|e| e.field), field);

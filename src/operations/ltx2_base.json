@@ -163,6 +163,12 @@
       "default": 121,
       "description": "Frame count. Must be 8n + 1."
     },
+    "duration": {
+      "type": "number",
+      "required": false,
+      "min": 0.01,
+      "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 8n + 1. Omitted uses length."
+    },
     "fps": {
       "type": "integer",
       "min": 1,

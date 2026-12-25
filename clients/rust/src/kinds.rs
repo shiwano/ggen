@@ -1911,6 +1911,8 @@ pub struct Ltx2VideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
@@ -2010,6 +2012,8 @@ pub struct Ltx2BaseVideoGenerateInputs {
 pub struct Ltx2BaseVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2111,6 +2115,8 @@ pub struct MinimaxH3VideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
@@ -2203,6 +2209,8 @@ pub struct MinimaxH3BaseVideoGenerateInputs {
 pub struct MinimaxH3BaseVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2304,6 +2312,8 @@ pub struct MinimaxH3Ref2vaVideoGenerateInputs {
 pub struct MinimaxH3Ref2vaVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2407,6 +2417,8 @@ pub struct MinimaxH3Ref2vaBaseVideoGenerateInputs {
 pub struct MinimaxH3Ref2vaBaseVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]

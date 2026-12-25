@@ -1858,6 +1858,8 @@ export interface components {
             params: {
                 /** @default 3 */
                 cfgScale?: number;
+                /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 8n + 1. Omitted uses length. */
+                duration?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
                 /** @default 24 */
@@ -1974,6 +1976,8 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 8n + 1. Omitted uses length. */
+                duration?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
                 /** @default 24 */
@@ -2091,11 +2095,16 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
+                duration?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
-                /** @default 5 */
+                /**
+                 * @description Frame count. Must be 17n + 5.
+                 * @default 5
+                 */
                 length?: number;
                 /**
                  * @default res_multistep
@@ -2269,11 +2278,16 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
+                duration?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
-                /** @default 5 */
+                /**
+                 * @description Frame count. Must be 17n + 5.
+                 * @default 5
+                 */
                 length?: number;
                 /**
                  * @default match
@@ -2394,11 +2408,16 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
+                duration?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
-                /** @default 5 */
+                /**
+                 * @description Frame count. Must be 17n + 5.
+                 * @default 5
+                 */
                 length?: number;
                 /**
                  * @default match
@@ -2514,11 +2533,16 @@ export interface components {
             params: {
                 /** @default 1 */
                 cfgScale?: number;
+                /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
+                duration?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
-                /** @default 5 */
+                /**
+                 * @description Frame count. Must be 17n + 5.
+                 * @default 5
+                 */
                 length?: number;
                 /**
                  * @default euler

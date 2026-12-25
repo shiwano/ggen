@@ -223,6 +223,7 @@ public final class MinimaxH3Ref2vaBaseVideoGenerate
   /** The params of {@code minimax_h3:ref2va_base/video.generate}; null takes the default. */
   public static final class Params {
     private Double cfgScale;
+    private Double duration;
     private Double eta;
     private Integer fps;
     private Integer length;
@@ -244,6 +245,17 @@ public final class MinimaxH3Ref2vaBaseVideoGenerate
     /** Sets {@code cfgScale}. */
     public Params cfgScale(double cfgScale) {
       this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Double duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Params duration(double duration) {
+      this.duration = duration;
       return this;
     }
 
