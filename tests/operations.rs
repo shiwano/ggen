@@ -43,6 +43,25 @@ fn seedvr2_rejects_invalid_params_before_loading() {
 }
 
 #[test]
+fn seedvr2_temporal_chunk_size_errors_name_the_nearest_sizes() {
+    let mut body: Value =
+        serde_json::from_str(include_str!("requests/seedvr2-video-upscale.json")).unwrap();
+    for (size, message) in [
+        (1, None),
+        (5, None),
+        (2, Some("must be 4n + 1, such as 1 or 5")),
+        (8, Some("must be 4n + 1, such as 5 or 9")),
+    ] {
+        body["params"]["temporalChunkSize"] = json!(size);
+        let error = validate(&body, &[]).err().map(|e| e.to_string());
+        assert_eq!(error.is_some(), message.is_some(), "{size}");
+        if let (Some(error), Some(message)) = (error, message) {
+            assert!(error.contains(message), "{error}");
+        }
+    }
+}
+
+#[test]
 fn ltx2_length_is_8n_plus_1() {
     let mut body: Value =
         serde_json::from_str(include_str!("requests/ltx2-video-generate.json")).unwrap();
@@ -89,7 +108,7 @@ fn video_duration_resolves_to_a_length() {
         ("minimax_h3", json!({"duration": 0.2}), 5),
         ("minimax_h3", json!({"duration": 5}), 124),
         ("minimax_h3", json!({"duration": 124. / 24.}), 124),
-        ("minimax_h3", json!({}), 5),
+        ("minimax_h3", json!({}), 124),
         ("minimax_h3:base", json!({"duration": 5}), 124),
         ("minimax_h3:ref2va", json!({"duration": 5}), 124),
         ("minimax_h3:ref2va_base", json!({"duration": 5}), 124),
@@ -150,10 +169,10 @@ fn ace_step_seed_fits_engine_uint32() {
 }
 
 #[test]
-fn ace_step_duration_is_at_least_one_second() {
+fn ace_step_duration_is_whole_seconds() {
     let mut body: Value =
         serde_json::from_str(include_str!("requests/ace_step-audio-generate.json")).unwrap();
-    for (duration, valid) in [(1.0, true), (1.5, true), (0.99, false), (0.5, false)] {
+    for (duration, valid) in [(1.0, true), (1.5, false), (0.99, false), (0.5, false)] {
         body["params"]["duration"] = json!(duration);
         assert_eq!(
             validate(&body, &[]).err().and_then(|e| e.field).as_deref(),

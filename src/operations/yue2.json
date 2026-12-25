@@ -111,7 +111,8 @@
     "maxDuration": {
       "type": "number",
       "default": 360,
-      "min": 0.01
+      "min": 0.01,
+      "description": "Seconds. A longer song is cut after it is generated, so a lower value does not shorten the job."
     },
     "steps": {
       "type": "integer",

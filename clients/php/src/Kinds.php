@@ -24,7 +24,7 @@ namespace GGen;
  * @phpstan-type Point array{x: int, y: int, foreground?: bool}
  * @phpstan-type Box array{x0: int, y0: int, x1: int, y1: int}
  * @phpstan-type AceStepAudioGenerateInputs array{lyrics?: string, negativePrompt?: string, prompt: string}
- * @phpstan-type AceStepAudioGenerateParams array{bpm?: int, cfgScale?: float|int, duration?: float|int, keyscale?: string, language?: string, lmCfgScale?: float|int, lmRepetitionPenalty?: float|int, lmTemperature?: float|int, lmTopK?: int, lmTopP?: float|int, sampler?: 'euler'|'heun', seed?: int, shift?: float|int, steps?: int, thinking?: bool, timesignature?: string}
+ * @phpstan-type AceStepAudioGenerateParams array{bpm?: int, cfgScale?: float|int, duration?: int, keyscale?: string, language?: string, lmCfgScale?: float|int, lmRepetitionPenalty?: float|int, lmTemperature?: float|int, lmTopK?: int, lmTopP?: float|int, sampler?: 'euler'|'heun', seed?: int, shift?: float|int, steps?: int, thinking?: bool, timesignature?: string}
  * @phpstan-type AceStepAudioGenerateFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type AceStepAudioGenerateComponents array{model?: Component}
  * @phpstan-type AceStepAudioGenerateResult Result<array{audio: Audio}>
@@ -187,7 +187,7 @@ namespace GGen;
  * @phpstan-type MinimaxH3ImageImageEditComponents array{diffusionModel?: ComponentWithLoras, llm?: Component, vae?: Component}
  * @phpstan-type MinimaxH3ImageImageEditResult Result<array{image: Image}>
  * @phpstan-type MinimaxMusic3AudioGenerateInputs array{lyrics: string, prompt: string}
- * @phpstan-type MinimaxMusic3AudioGenerateParams array{arCfgScale?: float|int, cfgScale?: float|int, duration?: float|int, seed?: int, steps?: int, topK?: int}
+ * @phpstan-type MinimaxMusic3AudioGenerateParams array{arCfgScale?: float|int, cfgScale?: float|int, maxDuration?: float|int, seed?: int, steps?: int, topK?: int}
  * @phpstan-type MinimaxMusic3AudioGenerateFormats array{audio?: 'wav'|'ogg'}
  * @phpstan-type MinimaxMusic3AudioGenerateComponents array{conditionEncoder?: Component, conditionEncoderConfig?: Component, config?: Component, languageModelConfig?: Component, model?: Component, rvqDepthDecoder?: Component, rvqDepthDecoderConfig?: Component, tokenizer?: Component, tokenizerConfig?: Component, transformer?: Component, transformerConfig?: Component, vocoder?: Component, vocoderConfig?: Component}
  * @phpstan-type MinimaxMusic3AudioGenerateResult Result<array{audio: Audio}>

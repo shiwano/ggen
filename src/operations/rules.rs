@@ -246,7 +246,7 @@ fn check_scheduler_steps(params: &Value) -> Result<(), Error> {
 pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
     check_scheduler_steps(&request["params"])?;
     if family == "minimax_h3" {
-        check_length(request, "17n + 5", 17, h3_frame_count)?;
+        check_stepped(request, "length", "17n + 5", 17, h3_frame_count)?;
         if h3_takes_references(variant) {
             return minimax_h3_ref2va(request);
         }
@@ -256,7 +256,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "stable_audio" => stable_audio(request),
         "fibo2" => fibo2(request),
         "ideogram4" => ideogram4(request),
-        "ltx2" => check_length(request, "8n + 1", 8, ltx2_frame_count),
+        "ltx2" => check_stepped(request, "length", "8n + 1", 8, ltx2_frame_count),
         "voxcpm2" => voxcpm2(request),
         "anyline" => anyline(request),
         "irodori_tts" => irodori_tts(request),
@@ -760,13 +760,9 @@ pub(crate) fn output_fps(request: &Value) -> Option<Value> {
 }
 
 fn seedvr2(request: &Value) -> Result<(), Error> {
-    if request["params"]["temporalChunkSize"]
-        .as_i64()
-        .is_some_and(|n| (n - 1) % 4 != 0)
-    {
-        return Err(invalid("params.temporalChunkSize"));
-    }
-    Ok(())
+    check_stepped(request, "temporalChunkSize", "4n + 1", 4, |size| {
+        1 + (size + 2) / 4 * 4
+    })
 }
 
 fn stable_audio(request: &Value) -> Result<(), Error> {
@@ -799,17 +795,18 @@ fn ideogram4(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-fn check_length(
+fn check_stepped(
     request: &Value,
+    key: &str,
     form: &str,
     step: i64,
-    frame_count: fn(i64) -> i64,
+    round_up: fn(i64) -> i64,
 ) -> Result<(), Error> {
-    let Some(length) = request["params"]["length"].as_i64() else {
+    let Some(value) = request["params"][key].as_i64() else {
         return Ok(());
     };
-    let above = frame_count(length);
-    if above == length {
+    let above = round_up(value);
+    if above == value {
         return Ok(());
     }
     let below = above - step;
@@ -820,7 +817,7 @@ fn check_length(
     };
     Err(error(
         Code::InputInvalid,
-        "params.length",
+        &format!("params.{key}"),
         &format!("must be {form}, such as {examples}"),
     ))
 }

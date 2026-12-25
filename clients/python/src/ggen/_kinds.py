@@ -250,7 +250,7 @@ class AceStepAudioGenerateParams(TypedDict, total=False):
 
     bpm: int
     cfgScale: float
-    duration: float
+    duration: int
     keyscale: str
     language: str
     lmCfgScale: float
@@ -1624,7 +1624,7 @@ class MinimaxMusic3AudioGenerateParams(TypedDict, total=False):
 
     arCfgScale: float
     cfgScale: float
-    duration: float
+    maxDuration: float
     seed: int
     steps: int
     topK: int

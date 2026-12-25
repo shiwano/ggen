@@ -5,7 +5,7 @@
     "lyrics": "[verse] City lights are shining low."
   },
   "params": {
-    "duration": 5,
+    "maxDuration": 5,
     "steps": 8,
     "seed": 123
   }

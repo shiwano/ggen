@@ -6,6 +6,6 @@
   },
   "params": {
     "seed": 7,
-    "duration": 20
+    "maxDuration": 20
   }
 }

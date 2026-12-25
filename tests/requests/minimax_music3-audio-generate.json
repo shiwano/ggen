@@ -5,7 +5,7 @@
     "lyrics": "[verse] City lights are shining low. I keep moving with the glow. [chorus] Turn it up and let it fly. Sing the melody tonight."
   },
   "params": {
-    "duration": 30,
+    "maxDuration": 30,
     "seed": 123
   }
 }

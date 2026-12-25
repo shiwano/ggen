@@ -16,7 +16,7 @@ class GGen
     type box = { x0: Integer, y0: Integer, x1: Integer, y1: Integer }
 
     type ace_step_audio_generate_inputs = { ?lyrics: String, ?negativePrompt: String, prompt: String }
-    type ace_step_audio_generate_params = { ?bpm: Integer, ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?keyscale: String, ?language: String, ?lmCfgScale: (Integer | Float), ?lmRepetitionPenalty: (Integer | Float), ?lmTemperature: (Integer | Float), ?lmTopK: Integer, ?lmTopP: (Integer | Float), ?sampler: "euler" | "heun", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer, ?thinking: bool, ?timesignature: String }
+    type ace_step_audio_generate_params = { ?bpm: Integer, ?cfgScale: (Integer | Float), ?duration: Integer, ?keyscale: String, ?language: String, ?lmCfgScale: (Integer | Float), ?lmRepetitionPenalty: (Integer | Float), ?lmTemperature: (Integer | Float), ?lmTopK: Integer, ?lmTopP: (Integer | Float), ?sampler: "euler" | "heun", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer, ?thinking: bool, ?timesignature: String }
     type ace_step_audio_generate_formats = { ?audio: "wav" | "ogg" }
     type ace_step_audio_generate_components = { ?model: component }
     type anima_image_generate_inputs = { height: Integer, ?negativePrompt: String, prompt: String, width: Integer }
@@ -132,7 +132,7 @@ class GGen
     type minimax_h3_image_image_edit_formats = { ?image: "png" }
     type minimax_h3_image_image_edit_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
     type minimax_music3_audio_generate_inputs = { lyrics: String, prompt: String }
-    type minimax_music3_audio_generate_params = { ?arCfgScale: (Integer | Float), ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?seed: Integer, ?steps: Integer, ?topK: Integer }
+    type minimax_music3_audio_generate_params = { ?arCfgScale: (Integer | Float), ?cfgScale: (Integer | Float), ?maxDuration: (Integer | Float), ?seed: Integer, ?steps: Integer, ?topK: Integer }
     type minimax_music3_audio_generate_formats = { ?audio: "wav" | "ogg" }
     type minimax_music3_audio_generate_components = { ?conditionEncoder: component, ?conditionEncoderConfig: component, ?config: component, ?languageModelConfig: component, ?model: component, ?rvqDepthDecoder: component, ?rvqDepthDecoderConfig: component, ?tokenizer: component, ?tokenizerConfig: component, ?transformer: component, ?transformerConfig: component, ?vocoder: component, ?vocoderConfig: component }
     type moge2_image_geometry_inputs = { images: Array[media] }

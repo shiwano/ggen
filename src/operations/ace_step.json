@@ -57,10 +57,10 @@
       "default": 1
     },
     "duration": {
-      "type": "number",
+      "type": "integer",
       "default": 30,
       "min": 1,
-      "description": "Whole seconds; a fraction is dropped."
+      "description": "Whole seconds."
     },
     "bpm": {
       "type": "integer",

@@ -180,8 +180,8 @@
       "min": 0,
       "max": 9007199254740991
     },
-    "duration": {
-      "description": "Generation budget in seconds; the song can end earlier.",
+    "maxDuration": {
+      "description": "Seconds; the song can end earlier.",
       "type": "number",
       "default": 20,
       "min": 0.1,

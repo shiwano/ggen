@@ -22,9 +22,9 @@ Output:
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 6.9 GiB   | 2.7 GiB  | 27 s      | 16 s      |
+| 32 GiB     | 6.8 GiB   | 2.7 GiB  | 39 s      | 16 s      |
 
-The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-24. The first run reads 7.9 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12-25. The first run reads 7.9 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
 ### Components
 
@@ -53,11 +53,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name         | Type      | Required | Default | Constraints        | Description                                                                       |
-| ------------ | --------- | -------- | ------- | ------------------ | --------------------------------------------------------------------------------- |
-| `arCfgScale` | `number`  |          | `1.5`   | 0.01–100           | Guidance of the autoregressive stage, before the flow stage that cfgScale guides. |
-| `cfgScale`   | `number`  |          | `1.7`   | 0.01–100           |                                                                                   |
-| `duration`   | `number`  |          | `20`    | 0.1–360            | Generation budget in seconds; the song can end earlier.                           |
-| `seed`       | `integer` |          |         | 0–9007199254740991 |                                                                                   |
-| `steps`      | `integer` |          | `30`    | 1–1000             |                                                                                   |
-| `topK`       | `integer` |          | `50`    | 1–65536            |                                                                                   |
+| Name          | Type      | Required | Default | Constraints        | Description                                                                       |
+| ------------- | --------- | -------- | ------- | ------------------ | --------------------------------------------------------------------------------- |
+| `arCfgScale`  | `number`  |          | `1.5`   | 0.01–100           | Guidance of the autoregressive stage, before the flow stage that cfgScale guides. |
+| `cfgScale`    | `number`  |          | `1.7`   | 0.01–100           |                                                                                   |
+| `maxDuration` | `number`  |          | `20`    | 0.1–360            | Seconds; the song can end earlier.                                                |
+| `seed`        | `integer` |          |         | 0–9007199254740991 |                                                                                   |
+| `steps`       | `integer` |          | `30`    | 1–1000             |                                                                                   |
+| `topK`        | `integer` |          | `50`    | 1–65536            |                                                                                   |

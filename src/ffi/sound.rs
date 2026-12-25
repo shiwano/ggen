@@ -721,6 +721,7 @@ impl Session for AudioSession {
             ("negative_prompt", &inputs["negativePrompt"]),
             ("instruct", &inputs["instruct"]),
             ("duration_sec", &params["duration"]),
+            ("duration_sec", &params["maxDuration"]),
             (steps, &params["steps"]),
             ("guidance_scale", &params["cfgScale"]),
             ("seed", &params["seed"]),
@@ -782,7 +783,7 @@ impl Session for AudioSession {
             ),
         ] {
             if value.is_null()
-                || (body["family"] == "yue2" && key == "bpm")
+                || (body["family"] == "yue2" && matches!(key, "bpm" | "duration_sec"))
                 || (voxcpm2 && key == "instruct")
             {
                 continue;

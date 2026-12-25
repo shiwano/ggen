@@ -187,9 +187,10 @@
               },
               "duration": {
                 "default": 30,
-                "description": "Whole seconds; a fraction is dropped.",
+                "description": "Whole seconds.",
+                "format": "int64",
                 "minimum": 1,
-                "type": "number"
+                "type": "integer"
               },
               "keyscale": {
                 "default": "E minor",
@@ -5226,7 +5227,7 @@
                 "type": "integer"
               },
               "length": {
-                "default": 5,
+                "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
@@ -5709,7 +5710,7 @@
                 "type": "integer"
               },
               "length": {
-                "default": 5,
+                "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
@@ -6066,7 +6067,7 @@
                 "type": "integer"
               },
               "length": {
-                "default": 5,
+                "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
@@ -6392,7 +6393,7 @@
                 "type": "integer"
               },
               "length": {
-                "default": 5,
+                "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
@@ -6684,9 +6685,9 @@
                 "minimum": 0.01,
                 "type": "number"
               },
-              "duration": {
+              "maxDuration": {
                 "default": 20,
-                "description": "Generation budget in seconds; the song can end earlier.",
+                "description": "Seconds; the song can end earlier.",
                 "maximum": 360,
                 "minimum": 0.1,
                 "type": "number"
@@ -12799,6 +12800,7 @@
               },
               "maxDuration": {
                 "default": 360,
+                "description": "Seconds. A longer song is cut after it is generated, so a lower value does not shorten the job.",
                 "minimum": 0.01,
                 "type": "number"
               },

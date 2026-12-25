@@ -46,20 +46,20 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Params
 
-| Name                        | Type      | Required | Default  | Constraints          | Description                                                         |
-| --------------------------- | --------- | -------- | -------- | -------------------- | ------------------------------------------------------------------- |
-| `abcRepetitionPenalty`      | `number`  |          |          | 0.01–100             | Omitted uses the value in components.generationConfig.              |
-| `abcTemperature`            | `number`  |          |          | 0–5                  | Omitted uses the value in components.generationConfig.              |
-| `abcTopK`                   | `integer` |          |          | 1–65536              | Omitted uses the value in components.generationConfig.              |
-| `abcTopP`                   | `number`  |          |          | 0.01–1               | Omitted uses the value in components.generationConfig.              |
-| `bpm`                       | `integer` |          | `120`    | 1–600                |                                                                     |
-| `cfgScale`                  | `number`  |          | `1`      | 0–20                 |                                                                     |
-| `lyricsCfgScale`            | `number`  |          |          | 0–20                 | Guidance of the lyrics apart from the style. Omitted uses cfgScale. |
-| `maxDuration`               | `number`  |          | `360`    | ≥ 0.01               |                                                                     |
-| `mode`                      | `string`  |          | `"full"` | `"full"`, `"melody"` |                                                                     |
-| `seed`                      | `integer` |          |          | 0–9007199254740991   |                                                                     |
-| `semanticRepetitionPenalty` | `number`  |          |          | 0.01–100             | Omitted uses the value in components.generationConfig.              |
-| `semanticTemperature`       | `number`  |          |          | 0–5                  | Omitted uses the value in components.generationConfig.              |
-| `semanticTopK`              | `integer` |          |          | 1–65536              | Omitted uses the value in components.generationConfig.              |
-| `semanticTopP`              | `number`  |          |          | 0.01–1               | Omitted uses the value in components.generationConfig.              |
-| `steps`                     | `integer` |          | `8`      | 1–1000               |                                                                     |
+| Name                        | Type      | Required | Default  | Constraints          | Description                                                                                     |
+| --------------------------- | --------- | -------- | -------- | -------------------- | ----------------------------------------------------------------------------------------------- |
+| `abcRepetitionPenalty`      | `number`  |          |          | 0.01–100             | Omitted uses the value in components.generationConfig.                                          |
+| `abcTemperature`            | `number`  |          |          | 0–5                  | Omitted uses the value in components.generationConfig.                                          |
+| `abcTopK`                   | `integer` |          |          | 1–65536              | Omitted uses the value in components.generationConfig.                                          |
+| `abcTopP`                   | `number`  |          |          | 0.01–1               | Omitted uses the value in components.generationConfig.                                          |
+| `bpm`                       | `integer` |          | `120`    | 1–600                |                                                                                                 |
+| `cfgScale`                  | `number`  |          | `1`      | 0–20                 |                                                                                                 |
+| `lyricsCfgScale`            | `number`  |          |          | 0–20                 | Guidance of the lyrics apart from the style. Omitted uses cfgScale.                             |
+| `maxDuration`               | `number`  |          | `360`    | ≥ 0.01               | Seconds. A longer song is cut after it is generated, so a lower value does not shorten the job. |
+| `mode`                      | `string`  |          | `"full"` | `"full"`, `"melody"` |                                                                                                 |
+| `seed`                      | `integer` |          |          | 0–9007199254740991   |                                                                                                 |
+| `semanticRepetitionPenalty` | `number`  |          |          | 0.01–100             | Omitted uses the value in components.generationConfig.                                          |
+| `semanticTemperature`       | `number`  |          |          | 0–5                  | Omitted uses the value in components.generationConfig.                                          |
+| `semanticTopK`              | `integer` |          |          | 1–65536              | Omitted uses the value in components.generationConfig.                                          |
+| `semanticTopP`              | `number`  |          |          | 0.01–1               | Omitted uses the value in components.generationConfig.                                          |
+| `steps`                     | `integer` |          | `8`      | 1–1000               |                                                                                                 |

@@ -726,7 +726,7 @@ public sealed class AceStepAudioGenerateParams
 
     public double? CfgScale { get; set; }
 
-    public double? Duration { get; set; }
+    public long? Duration { get; set; }
 
     public string? Keyscale { get; set; }
 
@@ -828,7 +828,7 @@ public sealed class AceStepAudioGenerateParams
     {
         Bpm = Json.OptInt(e, "bpm"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
-        Duration = Json.OptDouble(e, "duration"),
+        Duration = Json.OptLong(e, "duration"),
         Keyscale = Json.OptString(e, "keyscale"),
         Language = Json.OptString(e, "language"),
         LmCfgScale = Json.OptDouble(e, "lmCfgScale"),
@@ -6000,7 +6000,7 @@ public sealed class MinimaxMusic3AudioGenerateParams
 
     public double? CfgScale { get; set; }
 
-    public double? Duration { get; set; }
+    public double? MaxDuration { get; set; }
 
     public long? Seed { get; set; }
 
@@ -6019,9 +6019,9 @@ public sealed class MinimaxMusic3AudioGenerateParams
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
         }
-        if (Duration != null)
+        if (MaxDuration != null)
         {
-            w.WriteNumber("duration", Duration.Value);
+            w.WriteNumber("maxDuration", MaxDuration.Value);
         }
         if (Seed != null)
         {
@@ -6042,7 +6042,7 @@ public sealed class MinimaxMusic3AudioGenerateParams
     {
         ArCfgScale = Json.OptDouble(e, "arCfgScale"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
-        Duration = Json.OptDouble(e, "duration"),
+        MaxDuration = Json.OptDouble(e, "maxDuration"),
         Seed = Json.OptLong(e, "seed"),
         Steps = Json.OptInt(e, "steps"),
         TopK = Json.OptInt(e, "topK"),

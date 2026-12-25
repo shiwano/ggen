@@ -306,7 +306,8 @@ export interface components {
                  */
                 cfgScale?: number;
                 /**
-                 * @description Whole seconds; a fraction is dropped.
+                 * Format: int64
+                 * @description Whole seconds.
                  * @default 30
                  */
                 duration?: number;
@@ -2103,7 +2104,7 @@ export interface components {
                 fps?: number;
                 /**
                  * @description Frame count. Must be 17n + 5.
-                 * @default 5
+                 * @default 124
                  */
                 length?: number;
                 /**
@@ -2286,7 +2287,7 @@ export interface components {
                 fps?: number;
                 /**
                  * @description Frame count. Must be 17n + 5.
-                 * @default 5
+                 * @default 124
                  */
                 length?: number;
                 /**
@@ -2416,7 +2417,7 @@ export interface components {
                 fps?: number;
                 /**
                  * @description Frame count. Must be 17n + 5.
-                 * @default 5
+                 * @default 124
                  */
                 length?: number;
                 /**
@@ -2541,7 +2542,7 @@ export interface components {
                 fps?: number;
                 /**
                  * @description Frame count. Must be 17n + 5.
-                 * @default 5
+                 * @default 124
                  */
                 length?: number;
                 /**
@@ -2698,10 +2699,10 @@ export interface components {
                 /** @default 1.7 */
                 cfgScale?: number;
                 /**
-                 * @description Generation budget in seconds; the song can end earlier.
+                 * @description Seconds; the song can end earlier.
                  * @default 20
                  */
-                duration?: number;
+                maxDuration?: number;
                 /** Format: int64 */
                 seed?: number;
                 /** @default 30 */
@@ -4966,7 +4967,10 @@ export interface components {
                 cfgScale?: number;
                 /** @description Guidance of the lyrics apart from the style. Omitted uses cfgScale. */
                 lyricsCfgScale?: number;
-                /** @default 360 */
+                /**
+                 * @description Seconds. A longer song is cut after it is generated, so a lower value does not shorten the job.
+                 * @default 360
+                 */
                 maxDuration?: number;
                 /**
                  * @default full

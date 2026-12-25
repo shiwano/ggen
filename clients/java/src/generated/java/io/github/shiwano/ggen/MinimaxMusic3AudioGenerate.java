@@ -104,7 +104,7 @@ public final class MinimaxMusic3AudioGenerate
   public static final class Params {
     private Double arCfgScale;
     private Double cfgScale;
-    private Double duration;
+    private Double maxDuration;
     private Long seed;
     private Integer steps;
     private Integer topK;
@@ -134,14 +134,14 @@ public final class MinimaxMusic3AudioGenerate
       return this;
     }
 
-    /** The value of {@code duration}, or null. */
-    public Double duration() {
-      return duration;
+    /** The value of {@code maxDuration}, or null. */
+    public Double maxDuration() {
+      return maxDuration;
     }
 
-    /** Sets {@code duration}. */
-    public Params duration(double duration) {
-      this.duration = duration;
+    /** Sets {@code maxDuration}. */
+    public Params maxDuration(double maxDuration) {
+      this.maxDuration = maxDuration;
       return this;
     }
 

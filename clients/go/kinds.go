@@ -284,7 +284,7 @@ type AceStepAudioGenerateInputs struct {
 type AceStepAudioGenerateParams struct {
 	BPM                 *int     `json:"bpm,omitempty"`
 	CFGScale            *float64 `json:"cfgScale,omitempty"`
-	Duration            *float64 `json:"duration,omitempty"`
+	Duration            *int64   `json:"duration,omitempty"`
 	Keyscale            *string  `json:"keyscale,omitempty"`
 	Language            *string  `json:"language,omitempty"`
 	LmCFGScale          *float64 `json:"lmCfgScale,omitempty"`
@@ -1844,12 +1844,12 @@ type MinimaxMusic3AudioGenerateInputs struct {
 
 // MinimaxMusic3AudioGenerateParams are the params of "minimax_music3/audio.generate"; nil takes the default.
 type MinimaxMusic3AudioGenerateParams struct {
-	ArCFGScale *float64 `json:"arCfgScale,omitempty"`
-	CFGScale   *float64 `json:"cfgScale,omitempty"`
-	Duration   *float64 `json:"duration,omitempty"`
-	Seed       *int64   `json:"seed,omitempty"`
-	Steps      *int     `json:"steps,omitempty"`
-	TopK       *int     `json:"topK,omitempty"`
+	ArCFGScale  *float64 `json:"arCfgScale,omitempty"`
+	CFGScale    *float64 `json:"cfgScale,omitempty"`
+	MaxDuration *float64 `json:"maxDuration,omitempty"`
+	Seed        *int64   `json:"seed,omitempty"`
+	Steps       *int     `json:"steps,omitempty"`
+	TopK        *int     `json:"topK,omitempty"`
 }
 
 // MinimaxMusic3AudioGenerateComponents are the components of "minimax_music3/audio.generate"; nil takes the default.

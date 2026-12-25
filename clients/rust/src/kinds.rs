@@ -393,7 +393,7 @@ pub struct AceStepAudioGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub duration: Option<f64>,
+    pub duration: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keyscale: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2586,8 +2586,8 @@ pub struct MinimaxMusic3AudioGenerateParams {
     pub ar_cfg_scale: Option<f64>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub duration: Option<f64>,
+    #[serde(rename = "maxDuration", skip_serializing_if = "Option::is_none")]
+    pub max_duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
