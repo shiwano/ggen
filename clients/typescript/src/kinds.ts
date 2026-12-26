@@ -137,6 +137,7 @@ export interface GGenKinds {
     request: S["Ltx2VideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio: GGenAudio };
@@ -146,6 +147,7 @@ export interface GGenKinds {
     request: S["Ltx2BaseVideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio: GGenAudio };
@@ -155,6 +157,7 @@ export interface GGenKinds {
     request: S["MinimaxH3VideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio: GGenAudio };
@@ -164,6 +167,7 @@ export interface GGenKinds {
     request: S["MinimaxH3BaseVideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio: GGenAudio };
@@ -173,6 +177,7 @@ export interface GGenKinds {
     request: S["MinimaxH3Ref2vaVideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio: GGenAudio };
@@ -182,6 +187,7 @@ export interface GGenKinds {
     request: S["MinimaxH3Ref2vaBaseVideoGenerateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio: GGenAudio };
@@ -288,6 +294,7 @@ export interface GGenKinds {
     request: S["RelayVsrVideoUpscaleRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio?: GGenAudio };
@@ -307,6 +314,7 @@ export interface GGenKinds {
     request: S["RifeVideoInterpolateRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio?: GGenAudio };
@@ -326,6 +334,7 @@ export interface GGenKinds {
     request: S["Sam21VideoSegmentRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
     };
@@ -344,6 +353,7 @@ export interface GGenKinds {
     request: S["Sam31VideoSegmentRequest"];
     outputs: { tracks: GGenTracks; video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; tracks: GGenTracks; video: GGenVideo };
       Frames: { frames: GGenImages; tracks: GGenTracks };
       Frame: { image: GGenImage; tracks: GGenTracks };
     };
@@ -352,6 +362,7 @@ export interface GGenKinds {
     request: S["Seedvr2VideoUpscaleRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Audio: { audio?: GGenAudio };
@@ -386,6 +397,7 @@ export interface GGenKinds {
     request: S["VideoDepthAnythingVideoGeometryRequest"];
     outputs: { video: GGenVideo };
     formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
       Frames: { frames: GGenImages };
       Frame: { image: GGenImage };
       Raster: { depth: GGenRaster };

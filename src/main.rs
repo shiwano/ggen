@@ -200,7 +200,7 @@ struct RunArgs {
     /// A request body to start from, or - for stdin; the flags override its inputs and params
     #[arg(long, value_name = "FILE")]
     request: Option<PathBuf>,
-    /// An output format, such as audio=ogg or frame=0
+    /// An output format, such as audio=ogg, frame=0 or frames=0,-1
     #[arg(long = "format", value_name = "KEY=VALUE")]
     formats: Vec<String>,
 }

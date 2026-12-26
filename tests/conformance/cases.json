@@ -1159,6 +1159,49 @@
       }
     },
     {
+      "name": "a video with two of its frames",
+      "kind": "ltx2/video.generate",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "width": 64,
+        "height": 64
+      },
+      "params": {
+        "length": 9,
+        "steps": 8
+      },
+      "formats": {
+        "video": "webm",
+        "frames": [
+          0,
+          -1
+        ]
+      },
+      "expect": {
+        "outputs": {
+          "video": {
+            "type": "video",
+            "mediaType": "video/webm",
+            "width": 64,
+            "height": 64,
+            "count": 9,
+            "fps": 24,
+            "audio": {
+              "sampleRate": 24000,
+              "channels": 1
+            }
+          },
+          "frames": {
+            "type": "images",
+            "mediaType": "image/png",
+            "count": 2,
+            "width": 64,
+            "height": 64
+          }
+        }
+      }
+    },
+    {
       "name": "the audio of a video",
       "kind": "ltx2/video.generate",
       "inputs": {

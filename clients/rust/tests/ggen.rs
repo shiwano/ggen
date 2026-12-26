@@ -261,6 +261,15 @@ async fn a_result_is_the_type_of_its_kind_and_formats() {
     assert_eq!(frame.image.unwrap().media_type, "image/png");
     assert_eq!(frame.request.formats, VideoFormats::Frame(3));
 
+    video.formats = VideoFormats::VideoFrames(vec![0, -1]);
+    let beside = ggen.run(&video).await.unwrap();
+    assert_eq!(beside.video.unwrap().count, 9);
+    assert_eq!(beside.frames.unwrap().items.len(), 2);
+    assert_eq!(
+        beside.request.formats,
+        VideoFormats::VideoFrames(vec![0, 8])
+    );
+
     video.formats = VideoFormats::Audio(AudioFormat::Wav);
     let audio = ggen.run(&video).await.unwrap();
     assert!(audio.video.is_none() && audio.frames.is_none());
@@ -272,6 +281,10 @@ async fn a_result_is_the_type_of_its_kind_and_formats() {
 fn video_formats_encode_one_output() {
     for (formats, json) in [
         (VideoFormats::Video, json!({"video": "webm"})),
+        (
+            VideoFormats::VideoFrames(vec![-1]),
+            json!({"video": "webm", "frames": [-1]}),
+        ),
         (VideoFormats::Frames, json!({"images": "png"})),
         (VideoFormats::Frame(3), json!({"image": "png", "frame": 3})),
         (
@@ -280,7 +293,7 @@ fn video_formats_encode_one_output() {
         ),
         (VideoFormats::Raster, json!({"raster": "f32"})),
     ] {
-        assert_eq!(serde_json::to_value(formats).unwrap(), json);
+        assert_eq!(serde_json::to_value(&formats).unwrap(), json);
         assert_eq!(
             serde_json::from_value::<VideoFormats>(json).unwrap(),
             formats
@@ -295,6 +308,7 @@ fn video_formats_encode_one_output() {
         json!({"image": "png", "frame": 3, "audio": "wav"}),
         json!({"image": "png"}),
         json!({"images": "png", "frame": 3}),
+        json!({"images": "png", "frames": [3]}),
         json!({"images": "png", "image": "png", "frame": 3}),
         json!({"frame": 3}),
         json!({"raster": "f32", "images": "png"}),

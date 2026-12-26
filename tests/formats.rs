@@ -123,7 +123,7 @@ fn formats_are_validated_at_submission() {
         (video(), json!({"frame": 0}), "formats.frame"),
         (
             video(),
-            json!({"image": "png", "frame": -1}),
+            json!({"image": "png", "frame": -10}),
             "formats.frame",
         ),
         (
@@ -139,6 +139,42 @@ fn formats_are_validated_at_submission() {
             "formats.frame",
         ),
         (h3(), json!({"image": "png", "frame": 22}), "formats.frame"),
+        (
+            video(),
+            json!({"video": "webm", "frames": []}),
+            "formats.frames",
+        ),
+        (
+            video(),
+            json!({"video": "webm", "frames": -1}),
+            "formats.frames",
+        ),
+        (
+            video(),
+            json!({"video": "webm", "frames": [0.5]}),
+            "formats.frames",
+        ),
+        (
+            video(),
+            json!({"images": "png", "frames": [0]}),
+            "formats.frames",
+        ),
+        (image.clone(), json!({"frames": [0]}), "formats.frames"),
+        (
+            video(),
+            json!({"video": "webm", "frames": [0, 9]}),
+            "formats.frames[1]",
+        ),
+        (
+            video(),
+            json!({"video": "webm", "frames": [-10]}),
+            "formats.frames[0]",
+        ),
+        (
+            video(),
+            json!({"video": "webm", "frames": [8, -1]}),
+            "formats.frames[1]",
+        ),
     ];
     for (i, (mut request, formats, field)) in rejected.into_iter().enumerate() {
         request["formats"] = formats;
@@ -170,6 +206,32 @@ fn formats_are_validated_at_submission() {
             "path": "/v1/jobs/frame/outputs/image", "size": item["size"],
             "sha256": item["sha256"], "width": 64, "height": 32})
         ]
+    );
+    let plain = outputs("plain", json!({"video": "webm"}));
+    let mut request = video();
+    request["formats"] = json!({"frames": [-1, 0]});
+    let job = jobs.submit("beside", request.clone()).unwrap().job;
+    assert_eq!(
+        job["request"]["formats"],
+        json!({"video": "webm", "frames": [8, 0]})
+    );
+    assert!(!jobs.submit("beside", request).unwrap().created);
+    let beside = finished(&jobs, "beside")["outputs"].clone();
+    assert_eq!(beside[0]["sha256"], plain[0]["sha256"]);
+    let items = &frames[0]["items"];
+    assert_eq!(
+        beside[1],
+        json!({"name": "frames", "type": "images", "mediaType": "image/png",
+            "path": "/v1/jobs/beside/outputs/frames", "count": 2,
+            "items": [items[8], items[0]], "width": 64, "height": 32})
+    );
+    let mut last = video();
+    last["formats"] = json!({"image": "png", "frame": -1});
+    let job = jobs.submit("last", last).unwrap().job;
+    assert_eq!(job["request"]["formats"]["frame"], 8);
+    assert_eq!(
+        finished(&jobs, "last")["outputs"][0]["sha256"],
+        items[8]["sha256"]
     );
     let audio = outputs("audio", json!({"audio": "ogg"}));
     assert_eq!(

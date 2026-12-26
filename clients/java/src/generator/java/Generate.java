@@ -22,6 +22,7 @@ public final class Generate {
           + ";\n\n";
   private static final Map<String, String> FORMAT_CONDITIONS =
       Map.of(
+          "VideoFrames", "{@link GGenVideoFormats#frames}",
           "Frames", "{@link GGenVideoFormats#images}",
           "Frame", "{@link GGenVideoFormats#image}",
           "Audio", "{@link GGenVideoFormats#audio}",

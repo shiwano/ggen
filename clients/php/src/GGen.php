@@ -276,11 +276,12 @@ final class GGen
      * @param (callable(LogRecord): void)|null                      $onLog
      *
      * @return (
-     *     $formats is array{images: string} ? Result&KindMap[K]['imagesResult']
+     *     $formats is array{video?: string, frames: list<int>} ? Result&KindMap[K]['framesResult']
+     *     : ($formats is array{images: string} ? Result&KindMap[K]['imagesResult']
      *     : ($formats is array{image: string} ? Result&KindMap[K]['imageResult']
      *     : ($formats is array{audio: string} ? Result&KindMap[K]['audioResult']
      *     : ($formats is array{raster: string} ? Result&KindMap[K]['rasterResult']
-     *     : Result&KindMap[K]['result'])))
+     *     : Result&KindMap[K]['result']))))
      * )
      *
      * @throws GGenException `CANCELLED` once `cancellation` is cancelled

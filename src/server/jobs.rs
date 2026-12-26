@@ -485,7 +485,7 @@ impl Jobs {
             return result;
         }
         let hosts = (!self.offline.load(Ordering::Relaxed)).then_some(&self.download_hosts[..]);
-        let resolved = validate_with(&body, &self.dirs, hosts)?;
+        let mut resolved = validate_with(&body, &self.dirs, hosts)?;
         let kind = resolved["kind"].as_str().unwrap().to_owned();
         let fetch = kind == FETCH;
         let mut request = resolved.clone();
@@ -513,7 +513,8 @@ impl Jobs {
             }
             super::media::check_vorbis(&request)?;
             super::media::check_audio(&request)?;
-            rules::check_frame(&request)?;
+            rules::resolve_frames(&mut request)?;
+            resolved["formats"] = request["formats"].clone();
             let upscale_factor = rules::upscale_factor(family, &request, media.video_size)?;
             rules::check_output_size(family, &request, media.image_size, media.video_size)?;
             rules::check_images(family, &request, &media.image_sizes)?;

@@ -1953,11 +1953,11 @@ pub struct Ltx2VideoGenerateComponents {
 pub struct Ltx2VideoGenerateResult {
     /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Ltx2VideoGenerate,
@@ -2057,11 +2057,11 @@ pub struct Ltx2BaseVideoGenerateComponents {
 pub struct Ltx2BaseVideoGenerateResult {
     /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Ltx2BaseVideoGenerate,
@@ -2152,11 +2152,11 @@ pub struct MinimaxH3VideoGenerateComponents {
 pub struct MinimaxH3VideoGenerateResult {
     /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: MinimaxH3VideoGenerate,
@@ -2247,11 +2247,11 @@ pub struct MinimaxH3BaseVideoGenerateComponents {
 pub struct MinimaxH3BaseVideoGenerateResult {
     /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: MinimaxH3BaseVideoGenerate,
@@ -2352,11 +2352,11 @@ pub struct MinimaxH3Ref2vaVideoGenerateComponents {
 pub struct MinimaxH3Ref2vaVideoGenerateResult {
     /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: MinimaxH3Ref2vaVideoGenerate,
@@ -2457,11 +2457,11 @@ pub struct MinimaxH3Ref2vaBaseVideoGenerateComponents {
 pub struct MinimaxH3Ref2vaBaseVideoGenerateResult {
     /// With [`VideoFormats::Audio`].
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: MinimaxH3Ref2vaBaseVideoGenerate,
@@ -3703,11 +3703,11 @@ pub struct RelayVsrVideoUpscaleComponents {
 pub struct RelayVsrVideoUpscaleResult {
     /// With [`VideoFormats::Audio`] if any.
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: RelayVsrVideoUpscale,
@@ -3891,11 +3891,11 @@ pub struct RifeVideoInterpolateComponents {
 pub struct RifeVideoInterpolateResult {
     /// With [`VideoFormats::Audio`] if any.
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: RifeVideoInterpolate,
@@ -4079,11 +4079,11 @@ pub struct Sam21VideoSegmentComponents {
 /// The result of `sam2_1/video.segment`. It has the outputs of its [`VideoFormats`].
 #[derive(Clone, Debug)]
 pub struct Sam21VideoSegmentResult {
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Sam21VideoSegment,
@@ -4271,12 +4271,12 @@ pub struct Sam31VideoSegmentComponents {
 /// The result of `sam3_1/video.segment`. It has the outputs of its [`VideoFormats`].
 #[derive(Clone, Debug)]
 pub struct Sam31VideoSegmentResult {
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
     pub tracks: Tracks,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Sam31VideoSegment,
@@ -4346,11 +4346,11 @@ pub struct Seedvr2VideoUpscaleComponents {
 pub struct Seedvr2VideoUpscaleResult {
     /// With [`VideoFormats::Audio`] if any.
     pub audio: Option<Audio>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Seedvr2VideoUpscale,
@@ -4705,11 +4705,11 @@ pub struct VideoDepthAnythingVideoGeometryComponents {
 pub struct VideoDepthAnythingVideoGeometryResult {
     /// With [`VideoFormats::Raster`].
     pub depth: Option<Raster>,
-    /// With [`VideoFormats::Frames`].
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
     pub frames: Option<Images>,
     /// With [`VideoFormats::Frame`].
     pub image: Option<Image>,
-    /// With [`VideoFormats::Video`].
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
     pub video: Option<Video>,
     /// The request as run, with defaults and the seed filled in.
     pub request: VideoDepthAnythingVideoGeometry,

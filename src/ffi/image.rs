@@ -5,7 +5,7 @@ pub mod upscale;
 use super::sd::*;
 use crate::codec::write_png;
 use crate::error::{Code, Error};
-use crate::output::{Artifact, OutputWriter};
+use crate::output::{Artifact, OutputWriter, STILLS};
 use serde_json::Value;
 use std::{
     ffi::{CStr, CString},
@@ -616,10 +616,14 @@ fn artifacts(
                 file.write_all(&bytes)
             })?]);
         }
-        let write = frame_writer(formats);
-        let mut files = encode_frames(&mut out, 0, &frames, usize::MAX, |file, frame| {
-            write(file, width, height, frame)
-        })?;
+        let mut files = encode_frames(
+            &mut out,
+            formats,
+            0,
+            &frames,
+            usize::MAX,
+            |file, frame, temporary| write_frame(file, width, height, frame, temporary),
+        )?;
         if let (false, Some(audio)) = (formats["images"].is_string(), audio) {
             files.push(encode_wav(&mut out, audio)?);
         }
@@ -690,30 +694,39 @@ pub(super) fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact,
         .map_err(|e| Error::internal(e.to_string()))
 }
 
-type FrameWriter = fn(&mut Vec<u8>, u32, u32, &[u8]) -> Result<(), Error>;
-
-/// How to write a frame as PNG: fast when it is only the source of a WebM.
-pub(super) fn frame_writer(formats: &Value) -> FrameWriter {
-    if formats["video"] == "webm" {
-        |file, width, height, frame| crate::codec::write_temporary_png(file, width, height, frame)
+/// `temporary` writes faster, for a frame that is only the source of a WebM.
+pub(super) fn write_frame(
+    file: &mut Vec<u8>,
+    width: u32,
+    height: u32,
+    frame: &[u8],
+    temporary: bool,
+) -> Result<(), Error> {
+    if temporary {
+        crate::codec::write_temporary_png(file, width, height, frame)?;
     } else {
-        |file, width, height, frame| write_png(file, width, height, frame)
+        write_png(file, width, height, frame)?;
     }
+    Ok(())
 }
 
-/// `first` is the index of the first of `frames` in the output.
+/// `first` is the index of the first of `frames` in the output. `encode` is told whether the
+/// frame is only the source of a WebM; the frames of `formats.frames` are encoded again as
+/// `STILLS`.
 pub(super) fn encode_frames<T: Sync>(
     out: &mut OutputWriter,
+    formats: &Value,
     first: usize,
     frames: &[&[T]],
     max_threads: usize,
-    encode: impl Fn(&mut Vec<u8>, &[T]) -> Result<(), Error> + Sync,
+    encode: impl Fn(&mut Vec<u8>, &[T], bool) -> Result<(), Error> + Sync,
 ) -> Result<Vec<Artifact>, Error> {
     let threads = std::thread::available_parallelism()
         .map_or(1, usize::from)
         .min(max_threads)
         .max(1);
     let encode = &encode;
+    let temporary = formats["video"] == "webm";
     let mut files = Vec::with_capacity(frames.len());
     for batch in frames.chunks(threads) {
         let encoded = std::thread::scope(|scope| {
@@ -722,7 +735,7 @@ pub(super) fn encode_frames<T: Sync>(
                 .map(|frame| {
                     let work = move || {
                         let mut bytes = Vec::new();
-                        encode(&mut bytes, frame).map(|()| bytes)
+                        encode(&mut bytes, frame, temporary).map(|()| bytes)
                     };
                     std::thread::Builder::new()
                         .spawn_scoped(scope, work)
@@ -741,6 +754,15 @@ pub(super) fn encode_frames<T: Sync>(
             let index = first + files.len();
             files.push(out.image_item("frames", index, |file| file.write_all(&bytes))?);
         }
+    }
+    let stills = formats["frames"].as_array().into_iter().flatten();
+    for index in stills.filter_map(|index| usize::try_from(index.as_u64()?).ok()) {
+        let Some(frame) = index.checked_sub(first).and_then(|i| frames.get(i)) else {
+            continue;
+        };
+        let mut bytes = Vec::new();
+        encode(&mut bytes, frame, false)?;
+        files.push(out.image_item(STILLS, index, |file| file.write_all(&bytes))?);
     }
     Ok(files)
 }
@@ -937,7 +959,8 @@ fn frames_keep_order_when_encoded_in_parallel() {
     let pixels: Vec<Vec<u8>> = (0..37u8).map(|i| vec![i; 4 * 3 * 3]).collect();
     let frames: Vec<&[u8]> = pixels.iter().map(Vec::as_slice).collect();
     let mut out = OutputWriter::new().unwrap();
-    let files = encode_frames(&mut out, 0, &frames, 8, |file, frame| {
+    let formats = serde_json::json!({"images": "png"});
+    let files = encode_frames(&mut out, &formats, 0, &frames, 8, |file, frame, _| {
         write_png(file, 4, 3, frame)
     })
     .unwrap();
@@ -951,7 +974,7 @@ fn frames_keep_order_when_encoded_in_parallel() {
         assert_eq!(actual, expected);
     }
     assert!(
-        encode_frames(&mut out, 0, &frames, usize::MAX, |_, frame| {
+        encode_frames(&mut out, &formats, 0, &frames, usize::MAX, |_, frame, _| {
             if frame[0] == 20 {
                 Err(Error::internal("failed"))
             } else {

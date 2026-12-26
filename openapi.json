@@ -3131,7 +3131,7 @@
             "type": "integer"
           },
           "fps": {
-            "description": "Present for video.",
+            "description": "Present for all frames of a video.",
             "type": "number"
           },
           "height": {
@@ -4450,11 +4450,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -4485,8 +4494,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -4684,6 +4692,20 @@
         "type": "object",
         "x-format-outputs": [
           {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
+          {
             "key": "images",
             "name": "Frames",
             "outputs": {
@@ -4770,11 +4792,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -4805,8 +4836,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -4984,6 +5014,20 @@
         "type": "object",
         "x-format-outputs": [
           {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
+          {
             "key": "images",
             "name": "Frames",
             "outputs": {
@@ -5094,11 +5138,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -5129,8 +5182,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -5317,6 +5369,20 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",
@@ -5546,11 +5612,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -5581,8 +5656,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -5809,6 +5883,20 @@
         "type": "object",
         "x-format-outputs": [
           {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
+          {
             "key": "images",
             "name": "Frames",
             "outputs": {
@@ -5903,11 +5991,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -5938,8 +6035,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -6166,6 +6262,20 @@
         "type": "object",
         "x-format-outputs": [
           {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
+          {
             "key": "images",
             "name": "Frames",
             "outputs": {
@@ -6260,11 +6370,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -6295,8 +6414,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -6483,6 +6601,20 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",
@@ -8801,11 +8933,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -8836,8 +8977,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -8931,6 +9071,20 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",
@@ -9181,11 +9335,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -9216,8 +9379,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -9301,6 +9463,20 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",
@@ -9465,11 +9641,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -9500,8 +9685,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -9584,6 +9768,20 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",
@@ -9730,11 +9928,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -9765,8 +9972,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -9851,6 +10057,24 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "tracks": {
+                "required": true,
+                "type": "tracks"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",
@@ -10121,11 +10345,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -10156,8 +10389,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -10250,6 +10482,20 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",
@@ -10717,7 +10963,7 @@
             "type": "integer"
           },
           "fps": {
-            "description": "Present for video.",
+            "description": "Present for all frames of a video.",
             "type": "number"
           },
           "height": {
@@ -12081,11 +12327,20 @@
             "type": "object"
           },
           "formats": {
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "video": {
                     "default": "webm",
                     "enum": [
@@ -12116,8 +12371,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "frame": {
-                    "description": "The 0-based frame to return.",
-                    "minimum": 0,
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
                     "type": "integer"
                   },
                   "image": {
@@ -12199,6 +12453,20 @@
         ],
         "type": "object",
         "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
           {
             "key": "images",
             "name": "Frames",

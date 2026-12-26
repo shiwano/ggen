@@ -130,7 +130,11 @@ schemas.dig("JobRequest", "discriminator", "mapping").each do |kind, ref|
     record("#{kind}: formats", by_key.fetch(keys))
   end
   union = ->(*names) { "(#{names.map { |n| "Kinds::#{n}" }.join(' | ')})" }
-  methods << overloads(kind, alias_name, "?formats: #{variant_formats.call('video')}", "Kinds::#{name}")
+  video = by_key.fetch("frames,video")
+  beside = record("#{kind}: formats", video.merge("required" => ["frames"]))
+  alone = record("#{kind}: formats", video.merge("properties" => video.fetch("properties").except("frames")))
+  methods << overloads(kind, alias_name, "?formats: #{alone}", "Kinds::#{name}")
+  methods << overloads(kind, alias_name, "formats: #{beside}", "Kinds::#{name}VideoFrames")
   if variants["Frames"]
     methods << overloads(kind, alias_name, "formats: #{variant_formats.call('images')}", "Kinds::#{name}Frames")
   end
@@ -161,8 +165,8 @@ File.write(File.join(__dir__, "../lib/ggen/kinds.rb"), <<~RUBY)
   #{classes.join("\n")}
     end
 
-    # The result class of each kind under the default formats, and of a video under `images`, `image`,
-    # `audio`, and `raster`.
+    # The result class of each kind under the default formats, and of a video under `frames`, `images`,
+    # `image`, `audio`, and `raster`.
     RESULTS = {
   #{results.join("\n")}
     }.freeze

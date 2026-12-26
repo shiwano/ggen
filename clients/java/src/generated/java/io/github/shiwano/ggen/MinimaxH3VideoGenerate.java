@@ -349,7 +349,10 @@ public final class MinimaxH3VideoGenerate extends GGenRequest<MinimaxH3VideoGene
       return audio;
     }
 
-    /** The output {@code frames}, set with {@link GGenVideoFormats#images}. */
+    /**
+     * The output {@code frames}, set with {@link GGenVideoFormats#frames}, or {@link
+     * GGenVideoFormats#images}.
+     */
     public GGenImages frames() {
       return frames;
     }
@@ -359,7 +362,10 @@ public final class MinimaxH3VideoGenerate extends GGenRequest<MinimaxH3VideoGene
       return image;
     }
 
-    /** The output {@code video}, set with {@link GGenVideoFormats#video}, the default. */
+    /**
+     * The output {@code video}, set with {@link GGenVideoFormats#video}, the default, or {@link
+     * GGenVideoFormats#frames}.
+     */
     public GGenVideo video() {
       return video;
     }

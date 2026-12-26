@@ -1395,11 +1395,11 @@ type Ltx2VideoGenerateComponents struct {
 type Ltx2VideoGenerateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request Ltx2VideoGenerate
@@ -1466,11 +1466,11 @@ type Ltx2BaseVideoGenerateComponents struct {
 type Ltx2BaseVideoGenerateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request Ltx2BaseVideoGenerate
@@ -1534,11 +1534,11 @@ type MinimaxH3VideoGenerateComponents struct {
 type MinimaxH3VideoGenerateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request MinimaxH3VideoGenerate
@@ -1602,11 +1602,11 @@ type MinimaxH3BaseVideoGenerateComponents struct {
 type MinimaxH3BaseVideoGenerateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request MinimaxH3BaseVideoGenerate
@@ -1675,11 +1675,11 @@ type MinimaxH3Ref2vaVideoGenerateComponents struct {
 type MinimaxH3Ref2vaVideoGenerateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request MinimaxH3Ref2vaVideoGenerate
@@ -1748,11 +1748,11 @@ type MinimaxH3Ref2vaBaseVideoGenerateComponents struct {
 type MinimaxH3Ref2vaBaseVideoGenerateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request MinimaxH3Ref2vaBaseVideoGenerate
@@ -2652,11 +2652,11 @@ type RelayVsrVideoUpscaleComponents struct {
 type RelayVsrVideoUpscaleResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request RelayVsrVideoUpscale
@@ -2793,11 +2793,11 @@ type RifeVideoInterpolateComponents struct {
 type RifeVideoInterpolateResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request RifeVideoInterpolate
@@ -2933,11 +2933,11 @@ type Sam21VideoSegmentComponents struct {
 
 // Sam21VideoSegmentResult is the result of "sam2_1/video.segment". Only the outputs of its formats are set.
 type Sam21VideoSegmentResult struct {
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request Sam21VideoSegment
@@ -3078,12 +3078,12 @@ type Sam31VideoSegmentComponents struct {
 
 // Sam31VideoSegmentResult is the result of "sam3_1/video.segment". Only the outputs of its formats are set.
 type Sam31VideoSegmentResult struct {
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image  *Image
 	Tracks *Tracks
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request Sam31VideoSegment
@@ -3135,11 +3135,11 @@ type Seedvr2VideoUpscaleComponents struct {
 type Seedvr2VideoUpscaleResult struct {
 	// Audio is set with Formats.Audio.
 	Audio *Audio
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request Seedvr2VideoUpscale
@@ -3406,11 +3406,11 @@ type VideoDepthAnythingVideoGeometryComponents struct {
 type VideoDepthAnythingVideoGeometryResult struct {
 	// Depth is set with Formats.Raster.
 	Depth *Raster
-	// Frames is set with Formats.Images.
+	// Frames is set with Formats.Frames, or Formats.Images.
 	Frames *Images
 	// Image is set with Formats.Image and Formats.Frame.
 	Image *Image
-	// Video is set with Formats.Video, the default.
+	// Video is set with Formats.Video, the default, or Formats.Frames.
 	Video *Video
 	// Request is the request as run, with defaults and the seed filled in.
 	Request VideoDepthAnythingVideoGeometry

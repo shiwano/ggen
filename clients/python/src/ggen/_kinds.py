@@ -138,6 +138,13 @@ class VideoFormats(TypedDict, total=False):
     video: Literal["webm"]
 
 
+class VideoAndFramesFormats(TypedDict):
+    """The video, with its audio, and its 0-based `frames` as PNG; a negative one counts from the end."""
+
+    video: NotRequired[Literal["webm"]]
+    frames: list[int]
+
+
 class VideoFramesFormats(TypedDict):
     """Every frame of the video."""
 
@@ -145,7 +152,7 @@ class VideoFramesFormats(TypedDict):
 
 
 class VideoFrameFormats(TypedDict):
-    """The 0-based `frame` of the video."""
+    """The 0-based `frame` of the video; a negative one counts from the end."""
 
     image: Literal["png"]
     frame: int
@@ -1173,6 +1180,14 @@ class Ltx2VideoGenerateResult(Result):
         return cast(Video, self["video"])
 
 
+class Ltx2VideoGenerateVideoFramesResult(Ltx2VideoGenerateResult):
+    """The result of "ltx2/video.generate", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
 class Ltx2VideoGenerateFramesResult(Result):
     """The result of "ltx2/video.generate", with `formats.images`."""
 
@@ -1248,6 +1263,14 @@ class Ltx2BaseVideoGenerateResult(Result):
         return cast(Video, self["video"])
 
 
+class Ltx2BaseVideoGenerateVideoFramesResult(Ltx2BaseVideoGenerateResult):
+    """The result of "ltx2:base/video.generate", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
 class Ltx2BaseVideoGenerateFramesResult(Result):
     """The result of "ltx2:base/video.generate", with `formats.images`."""
 
@@ -1320,6 +1343,14 @@ class MinimaxH3VideoGenerateResult(Result):
         return cast(Video, self["video"])
 
 
+class MinimaxH3VideoGenerateVideoFramesResult(MinimaxH3VideoGenerateResult):
+    """The result of "minimax_h3/video.generate", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
 class MinimaxH3VideoGenerateFramesResult(Result):
     """The result of "minimax_h3/video.generate", with `formats.images`."""
 
@@ -1390,6 +1421,14 @@ class MinimaxH3BaseVideoGenerateResult(Result):
     @property
     def video(self) -> Video:
         return cast(Video, self["video"])
+
+
+class MinimaxH3BaseVideoGenerateVideoFramesResult(MinimaxH3BaseVideoGenerateResult):
+    """The result of "minimax_h3:base/video.generate", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
 
 
 class MinimaxH3BaseVideoGenerateFramesResult(Result):
@@ -1469,6 +1508,14 @@ class MinimaxH3Ref2vaVideoGenerateResult(Result):
         return cast(Video, self["video"])
 
 
+class MinimaxH3Ref2vaVideoGenerateVideoFramesResult(MinimaxH3Ref2vaVideoGenerateResult):
+    """The result of "minimax_h3:ref2va/video.generate", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
 class MinimaxH3Ref2vaVideoGenerateFramesResult(Result):
     """The result of "minimax_h3:ref2va/video.generate", with `formats.images`."""
 
@@ -1544,6 +1591,14 @@ class MinimaxH3Ref2vaBaseVideoGenerateResult(Result):
     @property
     def video(self) -> Video:
         return cast(Video, self["video"])
+
+
+class MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult(MinimaxH3Ref2vaBaseVideoGenerateResult):
+    """The result of "minimax_h3:ref2va_base/video.generate", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
 
 
 class MinimaxH3Ref2vaBaseVideoGenerateFramesResult(Result):
@@ -2288,6 +2343,14 @@ class RelayVsrVideoUpscaleResult(Result):
         return cast(Video, self["video"])
 
 
+class RelayVsrVideoUpscaleVideoFramesResult(RelayVsrVideoUpscaleResult):
+    """The result of "relay_vsr/video.upscale", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
 class RelayVsrVideoUpscaleFramesResult(Result):
     """The result of "relay_vsr/video.upscale", with `formats.images`."""
 
@@ -2411,6 +2474,14 @@ class RifeVideoInterpolateResult(Result):
     @property
     def video(self) -> Video:
         return cast(Video, self["video"])
+
+
+class RifeVideoInterpolateVideoFramesResult(RifeVideoInterpolateResult):
+    """The result of "rife/video.interpolate", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
 
 
 class RifeVideoInterpolateFramesResult(Result):
@@ -2537,6 +2608,14 @@ class Sam21VideoSegmentResult(Result):
     @property
     def video(self) -> Video:
         return cast(Video, self["video"])
+
+
+class Sam21VideoSegmentVideoFramesResult(Sam21VideoSegmentResult):
+    """The result of "sam2_1/video.segment", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
 
 
 class Sam21VideoSegmentFramesResult(Result):
@@ -2671,6 +2750,14 @@ class Sam31VideoSegmentResult(Result):
         return cast(Video, self["video"])
 
 
+class Sam31VideoSegmentVideoFramesResult(Sam31VideoSegmentResult):
+    """The result of "sam3_1/video.segment", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
 class Sam31VideoSegmentFramesResult(Result):
     """The result of "sam3_1/video.segment", with `formats.images`."""
 
@@ -2729,6 +2816,14 @@ class Seedvr2VideoUpscaleResult(Result):
     @property
     def video(self) -> Video:
         return cast(Video, self["video"])
+
+
+class Seedvr2VideoUpscaleVideoFramesResult(Seedvr2VideoUpscaleResult):
+    """The result of "seedvr2/video.upscale", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
 
 
 class Seedvr2VideoUpscaleFramesResult(Result):
@@ -2954,6 +3049,14 @@ class VideoDepthAnythingVideoGeometryResult(Result):
     @property
     def video(self) -> Video:
         return cast(Video, self["video"])
+
+
+class VideoDepthAnythingVideoGeometryVideoFramesResult(VideoDepthAnythingVideoGeometryResult):
+    """The result of "video_depth_anything/video.geometry", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
 
 
 class VideoDepthAnythingVideoGeometryFramesResult(Result):
@@ -3307,12 +3410,12 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "kandinsky_imagesr/image.upscale": (KandinskyImagesrImageUpscaleResult, ()),
     "krea2/image.generate": (Krea2ImageGenerateResult, ()),
     "lama/image.inpaint": (LamaImageInpaintResult, ()),
-    "ltx2/video.generate": (Ltx2VideoGenerateResult, (("images", Ltx2VideoGenerateFramesResult), ("image", Ltx2VideoGenerateFrameResult), ("audio", Ltx2VideoGenerateAudioResult),)),
-    "ltx2:base/video.generate": (Ltx2BaseVideoGenerateResult, (("images", Ltx2BaseVideoGenerateFramesResult), ("image", Ltx2BaseVideoGenerateFrameResult), ("audio", Ltx2BaseVideoGenerateAudioResult),)),
-    "minimax_h3/video.generate": (MinimaxH3VideoGenerateResult, (("images", MinimaxH3VideoGenerateFramesResult), ("image", MinimaxH3VideoGenerateFrameResult), ("audio", MinimaxH3VideoGenerateAudioResult),)),
-    "minimax_h3:base/video.generate": (MinimaxH3BaseVideoGenerateResult, (("images", MinimaxH3BaseVideoGenerateFramesResult), ("image", MinimaxH3BaseVideoGenerateFrameResult), ("audio", MinimaxH3BaseVideoGenerateAudioResult),)),
-    "minimax_h3:ref2va/video.generate": (MinimaxH3Ref2vaVideoGenerateResult, (("images", MinimaxH3Ref2vaVideoGenerateFramesResult), ("image", MinimaxH3Ref2vaVideoGenerateFrameResult), ("audio", MinimaxH3Ref2vaVideoGenerateAudioResult),)),
-    "minimax_h3:ref2va_base/video.generate": (MinimaxH3Ref2vaBaseVideoGenerateResult, (("images", MinimaxH3Ref2vaBaseVideoGenerateFramesResult), ("image", MinimaxH3Ref2vaBaseVideoGenerateFrameResult), ("audio", MinimaxH3Ref2vaBaseVideoGenerateAudioResult),)),
+    "ltx2/video.generate": (Ltx2VideoGenerateResult, (("frames", Ltx2VideoGenerateVideoFramesResult), ("images", Ltx2VideoGenerateFramesResult), ("image", Ltx2VideoGenerateFrameResult), ("audio", Ltx2VideoGenerateAudioResult),)),
+    "ltx2:base/video.generate": (Ltx2BaseVideoGenerateResult, (("frames", Ltx2BaseVideoGenerateVideoFramesResult), ("images", Ltx2BaseVideoGenerateFramesResult), ("image", Ltx2BaseVideoGenerateFrameResult), ("audio", Ltx2BaseVideoGenerateAudioResult),)),
+    "minimax_h3/video.generate": (MinimaxH3VideoGenerateResult, (("frames", MinimaxH3VideoGenerateVideoFramesResult), ("images", MinimaxH3VideoGenerateFramesResult), ("image", MinimaxH3VideoGenerateFrameResult), ("audio", MinimaxH3VideoGenerateAudioResult),)),
+    "minimax_h3:base/video.generate": (MinimaxH3BaseVideoGenerateResult, (("frames", MinimaxH3BaseVideoGenerateVideoFramesResult), ("images", MinimaxH3BaseVideoGenerateFramesResult), ("image", MinimaxH3BaseVideoGenerateFrameResult), ("audio", MinimaxH3BaseVideoGenerateAudioResult),)),
+    "minimax_h3:ref2va/video.generate": (MinimaxH3Ref2vaVideoGenerateResult, (("frames", MinimaxH3Ref2vaVideoGenerateVideoFramesResult), ("images", MinimaxH3Ref2vaVideoGenerateFramesResult), ("image", MinimaxH3Ref2vaVideoGenerateFrameResult), ("audio", MinimaxH3Ref2vaVideoGenerateAudioResult),)),
+    "minimax_h3:ref2va_base/video.generate": (MinimaxH3Ref2vaBaseVideoGenerateResult, (("frames", MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult), ("images", MinimaxH3Ref2vaBaseVideoGenerateFramesResult), ("image", MinimaxH3Ref2vaBaseVideoGenerateFrameResult), ("audio", MinimaxH3Ref2vaBaseVideoGenerateAudioResult),)),
     "minimax_h3_image/image.edit": (MinimaxH3ImageImageEditResult, ()),
     "minimax_music3/audio.generate": (MinimaxMusic3AudioGenerateResult, ()),
     "moge2/image.geometry": (Moge2ImageGeometryResult, ()),
@@ -3330,23 +3433,23 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "real_cugan/image.upscale": (RealCuganImageUpscaleResult, ()),
     "realesrgan/image.upscale": (RealesrganImageUpscaleResult, ()),
     "realesrgan:animevideov3/image.upscale": (RealesrganAnimevideov3ImageUpscaleResult, ()),
-    "relay_vsr/video.upscale": (RelayVsrVideoUpscaleResult, (("images", RelayVsrVideoUpscaleFramesResult), ("image", RelayVsrVideoUpscaleFrameResult), ("audio", RelayVsrVideoUpscaleAudioResult),)),
+    "relay_vsr/video.upscale": (RelayVsrVideoUpscaleResult, (("frames", RelayVsrVideoUpscaleVideoFramesResult), ("images", RelayVsrVideoUpscaleFramesResult), ("image", RelayVsrVideoUpscaleFrameResult), ("audio", RelayVsrVideoUpscaleAudioResult),)),
     "rf_detr/image.detect": (RfDetrImageDetectResult, ()),
     "rf_detr/video.track": (RfDetrVideoTrackResult, ()),
-    "rife/video.interpolate": (RifeVideoInterpolateResult, (("images", RifeVideoInterpolateFramesResult), ("image", RifeVideoInterpolateFrameResult), ("audio", RifeVideoInterpolateAudioResult),)),
+    "rife/video.interpolate": (RifeVideoInterpolateResult, (("frames", RifeVideoInterpolateVideoFramesResult), ("images", RifeVideoInterpolateFramesResult), ("image", RifeVideoInterpolateFrameResult), ("audio", RifeVideoInterpolateAudioResult),)),
     "sam/image.segment": (SamImageSegmentResult, ()),
     "sam2_1/image.segment": (Sam21ImageSegmentResult, ()),
-    "sam2_1/video.segment": (Sam21VideoSegmentResult, (("images", Sam21VideoSegmentFramesResult), ("image", Sam21VideoSegmentFrameResult),)),
+    "sam2_1/video.segment": (Sam21VideoSegmentResult, (("frames", Sam21VideoSegmentVideoFramesResult), ("images", Sam21VideoSegmentFramesResult), ("image", Sam21VideoSegmentFrameResult),)),
     "sam3/image.segment": (Sam3ImageSegmentResult, ()),
     "sam3_1/image.segment": (Sam31ImageSegmentResult, ()),
-    "sam3_1/video.segment": (Sam31VideoSegmentResult, (("images", Sam31VideoSegmentFramesResult), ("image", Sam31VideoSegmentFrameResult),)),
-    "seedvr2/video.upscale": (Seedvr2VideoUpscaleResult, (("images", Seedvr2VideoUpscaleFramesResult), ("image", Seedvr2VideoUpscaleFrameResult), ("audio", Seedvr2VideoUpscaleAudioResult),)),
+    "sam3_1/video.segment": (Sam31VideoSegmentResult, (("frames", Sam31VideoSegmentVideoFramesResult), ("images", Sam31VideoSegmentFramesResult), ("image", Sam31VideoSegmentFrameResult),)),
+    "seedvr2/video.upscale": (Seedvr2VideoUpscaleResult, (("frames", Seedvr2VideoUpscaleVideoFramesResult), ("images", Seedvr2VideoUpscaleFramesResult), ("image", Seedvr2VideoUpscaleFrameResult), ("audio", Seedvr2VideoUpscaleAudioResult),)),
     "sidon/audio.enhance": (SidonAudioEnhanceResult, ()),
     "siglip2/image.embed": (Siglip2ImageEmbedResult, ()),
     "siglip2/text.embed": (Siglip2TextEmbedResult, ()),
     "stable_audio/audio.generate": (StableAudioAudioGenerateResult, ()),
     "transnet2/video.shots": (Transnet2VideoShotsResult, ()),
-    "video_depth_anything/video.geometry": (VideoDepthAnythingVideoGeometryResult, (("images", VideoDepthAnythingVideoGeometryFramesResult), ("image", VideoDepthAnythingVideoGeometryFrameResult), ("raster", VideoDepthAnythingVideoGeometryRasterResult),)),
+    "video_depth_anything/video.geometry": (VideoDepthAnythingVideoGeometryResult, (("frames", VideoDepthAnythingVideoGeometryVideoFramesResult), ("images", VideoDepthAnythingVideoGeometryFramesResult), ("image", VideoDepthAnythingVideoGeometryFrameResult), ("raster", VideoDepthAnythingVideoGeometryRasterResult),)),
     "vitmatte/image.matte": (VitmatteImageMatteResult, ()),
     "voice_isolator/audio.enhance": (VoiceIsolatorAudioEnhanceResult, ()),
     "voxcpm2/audio.speech": (Voxcpm2AudioSpeechResult, ()),
@@ -3426,6 +3529,9 @@ class SyncKinds:
     def run(self, kind: Literal["lama/image.inpaint"], *, inputs: LamaImageInpaintInputs, params: LamaImageInpaintParams | None = None, formats: ImageFormats | None = None, components: LamaImageInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> LamaImageInpaintResult: ...
 
     @overload
+    def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateVideoFramesResult: ...
+
+    @overload
     def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFramesFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateFramesResult: ...
 
     @overload
@@ -3438,7 +3544,10 @@ class SyncKinds:
     def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult: ...
 
     @overload
-    def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult | Ltx2VideoGenerateFramesResult | Ltx2VideoGenerateFrameResult | Ltx2VideoGenerateAudioResult: ...
+    def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult | Ltx2VideoGenerateVideoFramesResult | Ltx2VideoGenerateFramesResult | Ltx2VideoGenerateFrameResult | Ltx2VideoGenerateAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateFramesResult: ...
@@ -3453,7 +3562,10 @@ class SyncKinds:
     def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult: ...
 
     @overload
-    def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult: ...
+    def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateVideoFramesResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateFramesResult: ...
@@ -3468,7 +3580,10 @@ class SyncKinds:
     def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult: ...
 
     @overload
-    def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateFramesResult | MinimaxH3VideoGenerateFrameResult | MinimaxH3VideoGenerateAudioResult: ...
+    def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateVideoFramesResult | MinimaxH3VideoGenerateFramesResult | MinimaxH3VideoGenerateFrameResult | MinimaxH3VideoGenerateAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateFramesResult: ...
@@ -3483,7 +3598,10 @@ class SyncKinds:
     def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateResult: ...
 
     @overload
-    def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateResult | MinimaxH3BaseVideoGenerateFramesResult | MinimaxH3BaseVideoGenerateFrameResult | MinimaxH3BaseVideoGenerateAudioResult: ...
+    def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateResult | MinimaxH3BaseVideoGenerateVideoFramesResult | MinimaxH3BaseVideoGenerateFramesResult | MinimaxH3BaseVideoGenerateFrameResult | MinimaxH3BaseVideoGenerateAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateFramesResult: ...
@@ -3498,7 +3616,10 @@ class SyncKinds:
     def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult: ...
 
     @overload
-    def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateFramesResult | MinimaxH3Ref2vaVideoGenerateFrameResult | MinimaxH3Ref2vaVideoGenerateAudioResult: ...
+    def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateVideoFramesResult | MinimaxH3Ref2vaVideoGenerateFramesResult | MinimaxH3Ref2vaVideoGenerateFrameResult | MinimaxH3Ref2vaVideoGenerateAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateFramesResult: ...
@@ -3513,7 +3634,7 @@ class SyncKinds:
     def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateResult: ...
 
     @overload
-    def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateResult | MinimaxH3Ref2vaBaseVideoGenerateFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFrameResult | MinimaxH3Ref2vaBaseVideoGenerateAudioResult: ...
+    def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateResult | MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFrameResult | MinimaxH3Ref2vaBaseVideoGenerateAudioResult: ...
 
     @overload
     def run(self, kind: Literal["minimax_h3_image/image.edit"], *, inputs: MinimaxH3ImageImageEditInputs, params: MinimaxH3ImageImageEditParams | None = None, formats: ImageFormats | None = None, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3ImageImageEditResult: ...
@@ -3567,6 +3688,9 @@ class SyncKinds:
     def run(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, inputs: RealesrganAnimevideov3ImageUpscaleInputs, params: RealesrganAnimevideov3ImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganAnimevideov3ImageUpscaleResult: ...
 
     @overload
+    def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoAndFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleVideoFramesResult: ...
+
+    @overload
     def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleFramesResult: ...
 
     @overload
@@ -3579,13 +3703,16 @@ class SyncKinds:
     def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | None = None, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleResult: ...
 
     @overload
-    def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleResult | RelayVsrVideoUpscaleFramesResult | RelayVsrVideoUpscaleFrameResult | RelayVsrVideoUpscaleAudioResult: ...
+    def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleResult | RelayVsrVideoUpscaleVideoFramesResult | RelayVsrVideoUpscaleFramesResult | RelayVsrVideoUpscaleFrameResult | RelayVsrVideoUpscaleAudioResult: ...
 
     @overload
     def run(self, kind: Literal["rf_detr/image.detect"], *, inputs: RfDetrImageDetectInputs, params: RfDetrImageDetectParams | None = None, formats: DetectionsFormats | None = None, components: RfDetrImageDetectComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RfDetrImageDetectResult: ...
 
     @overload
     def run(self, kind: Literal["rf_detr/video.track"], *, inputs: RfDetrVideoTrackInputs, params: RfDetrVideoTrackParams | None = None, formats: TracksFormats | None = None, components: RfDetrVideoTrackComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RfDetrVideoTrackResult: ...
+
+    @overload
+    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoAndFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateFramesResult: ...
@@ -3600,13 +3727,16 @@ class SyncKinds:
     def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | None = None, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult: ...
 
     @overload
-    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
+    def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateVideoFramesResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
 
     @overload
     def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
 
     @overload
     def run(self, kind: Literal["sam2_1/image.segment"], *, inputs: Sam21ImageSegmentInputs, params: Sam21ImageSegmentParams | None = None, formats: ImageFormats | None = None, components: Sam21ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21ImageSegmentResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoAndFramesFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentFramesResult: ...
@@ -3618,13 +3748,16 @@ class SyncKinds:
     def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentResult: ...
 
     @overload
-    def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentResult | Sam21VideoSegmentFramesResult | Sam21VideoSegmentFrameResult: ...
+    def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentResult | Sam21VideoSegmentVideoFramesResult | Sam21VideoSegmentFramesResult | Sam21VideoSegmentFrameResult: ...
 
     @overload
     def run(self, kind: Literal["sam3/image.segment"], *, inputs: Sam3ImageSegmentInputs, params: Sam3ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam3ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam3ImageSegmentResult: ...
 
     @overload
     def run(self, kind: Literal["sam3_1/image.segment"], *, inputs: Sam31ImageSegmentInputs, params: Sam31ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam31ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31ImageSegmentResult: ...
+
+    @overload
+    def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoAndFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentFramesResult: ...
@@ -3636,7 +3769,10 @@ class SyncKinds:
     def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult: ...
 
     @overload
-    def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult: ...
+    def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult | Sam31VideoSegmentVideoFramesResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult: ...
+
+    @overload
+    def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoAndFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleVideoFramesResult: ...
 
     @overload
     def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleFramesResult: ...
@@ -3651,7 +3787,7 @@ class SyncKinds:
     def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | None = None, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult: ...
 
     @overload
-    def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult: ...
+    def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleVideoFramesResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult: ...
 
     @overload
     def run(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SidonAudioEnhanceResult: ...
@@ -3669,6 +3805,9 @@ class SyncKinds:
     def run(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Transnet2VideoShotsResult: ...
 
     @overload
+    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoAndFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryVideoFramesResult: ...
+
+    @overload
     def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryFramesResult: ...
 
     @overload
@@ -3681,7 +3820,7 @@ class SyncKinds:
     def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | None = None, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult: ...
 
     @overload
-    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult: ...
+    def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryVideoFramesResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult: ...
 
     @overload
     def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...
@@ -3778,6 +3917,9 @@ class SyncKinds:
     def submit(self, kind: Literal["lama/image.inpaint"], *, inputs: LamaImageInpaintInputs, params: LamaImageInpaintParams | None = None, formats: ImageFormats | None = None, components: LamaImageInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[LamaImageInpaintResult]: ...
 
     @overload
+    def submit(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2VideoGenerateVideoFramesResult]: ...
+
+    @overload
     def submit(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFramesFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2VideoGenerateFramesResult]: ...
 
     @overload
@@ -3790,7 +3932,10 @@ class SyncKinds:
     def submit(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2VideoGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2VideoGenerateResult | Ltx2VideoGenerateFramesResult | Ltx2VideoGenerateFrameResult | Ltx2VideoGenerateAudioResult]: ...
+    def submit(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2VideoGenerateResult | Ltx2VideoGenerateVideoFramesResult | Ltx2VideoGenerateFramesResult | Ltx2VideoGenerateFrameResult | Ltx2VideoGenerateAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2BaseVideoGenerateVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2BaseVideoGenerateFramesResult]: ...
@@ -3805,7 +3950,10 @@ class SyncKinds:
     def submit(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2BaseVideoGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult]: ...
+    def submit(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateVideoFramesResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateFramesResult]: ...
@@ -3820,7 +3968,10 @@ class SyncKinds:
     def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateFramesResult | MinimaxH3VideoGenerateFrameResult | MinimaxH3VideoGenerateAudioResult]: ...
+    def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateVideoFramesResult | MinimaxH3VideoGenerateFramesResult | MinimaxH3VideoGenerateFrameResult | MinimaxH3VideoGenerateAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3BaseVideoGenerateVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3BaseVideoGenerateFramesResult]: ...
@@ -3835,7 +3986,10 @@ class SyncKinds:
     def submit(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3BaseVideoGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3BaseVideoGenerateResult | MinimaxH3BaseVideoGenerateFramesResult | MinimaxH3BaseVideoGenerateFrameResult | MinimaxH3BaseVideoGenerateAudioResult]: ...
+    def submit(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3BaseVideoGenerateResult | MinimaxH3BaseVideoGenerateVideoFramesResult | MinimaxH3BaseVideoGenerateFramesResult | MinimaxH3BaseVideoGenerateFrameResult | MinimaxH3BaseVideoGenerateAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateFramesResult]: ...
@@ -3850,7 +4004,10 @@ class SyncKinds:
     def submit(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateFramesResult | MinimaxH3Ref2vaVideoGenerateFrameResult | MinimaxH3Ref2vaVideoGenerateAudioResult]: ...
+    def submit(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateVideoFramesResult | MinimaxH3Ref2vaVideoGenerateFramesResult | MinimaxH3Ref2vaVideoGenerateFrameResult | MinimaxH3Ref2vaVideoGenerateAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaBaseVideoGenerateFramesResult]: ...
@@ -3865,7 +4022,7 @@ class SyncKinds:
     def submit(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaBaseVideoGenerateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaBaseVideoGenerateResult | MinimaxH3Ref2vaBaseVideoGenerateFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFrameResult | MinimaxH3Ref2vaBaseVideoGenerateAudioResult]: ...
+    def submit(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3Ref2vaBaseVideoGenerateResult | MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFrameResult | MinimaxH3Ref2vaBaseVideoGenerateAudioResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_h3_image/image.edit"], *, inputs: MinimaxH3ImageImageEditInputs, params: MinimaxH3ImageImageEditParams | None = None, formats: ImageFormats | None = None, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3ImageImageEditResult]: ...
@@ -3919,6 +4076,9 @@ class SyncKinds:
     def submit(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, inputs: RealesrganAnimevideov3ImageUpscaleInputs, params: RealesrganAnimevideov3ImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RealesrganAnimevideov3ImageUpscaleResult]: ...
 
     @overload
+    def submit(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoAndFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RelayVsrVideoUpscaleVideoFramesResult]: ...
+
+    @overload
     def submit(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RelayVsrVideoUpscaleFramesResult]: ...
 
     @overload
@@ -3931,13 +4091,16 @@ class SyncKinds:
     def submit(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | None = None, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RelayVsrVideoUpscaleResult]: ...
 
     @overload
-    def submit(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RelayVsrVideoUpscaleResult | RelayVsrVideoUpscaleFramesResult | RelayVsrVideoUpscaleFrameResult | RelayVsrVideoUpscaleAudioResult]: ...
+    def submit(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RelayVsrVideoUpscaleResult | RelayVsrVideoUpscaleVideoFramesResult | RelayVsrVideoUpscaleFramesResult | RelayVsrVideoUpscaleFrameResult | RelayVsrVideoUpscaleAudioResult]: ...
 
     @overload
     def submit(self, kind: Literal["rf_detr/image.detect"], *, inputs: RfDetrImageDetectInputs, params: RfDetrImageDetectParams | None = None, formats: DetectionsFormats | None = None, components: RfDetrImageDetectComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RfDetrImageDetectResult]: ...
 
     @overload
     def submit(self, kind: Literal["rf_detr/video.track"], *, inputs: RfDetrVideoTrackInputs, params: RfDetrVideoTrackParams | None = None, formats: TracksFormats | None = None, components: RfDetrVideoTrackComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RfDetrVideoTrackResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoAndFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateFramesResult]: ...
@@ -3952,13 +4115,16 @@ class SyncKinds:
     def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | None = None, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateResult]: ...
 
     @overload
-    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult]: ...
+    def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateResult | RifeVideoInterpolateVideoFramesResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult]: ...
 
     @overload
     def submit(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SamImageSegmentResult]: ...
 
     @overload
     def submit(self, kind: Literal["sam2_1/image.segment"], *, inputs: Sam21ImageSegmentInputs, params: Sam21ImageSegmentParams | None = None, formats: ImageFormats | None = None, components: Sam21ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam21ImageSegmentResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoAndFramesFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam21VideoSegmentVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam21VideoSegmentFramesResult]: ...
@@ -3970,13 +4136,16 @@ class SyncKinds:
     def submit(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam21VideoSegmentResult]: ...
 
     @overload
-    def submit(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam21VideoSegmentResult | Sam21VideoSegmentFramesResult | Sam21VideoSegmentFrameResult]: ...
+    def submit(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam21VideoSegmentResult | Sam21VideoSegmentVideoFramesResult | Sam21VideoSegmentFramesResult | Sam21VideoSegmentFrameResult]: ...
 
     @overload
     def submit(self, kind: Literal["sam3/image.segment"], *, inputs: Sam3ImageSegmentInputs, params: Sam3ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam3ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam3ImageSegmentResult]: ...
 
     @overload
     def submit(self, kind: Literal["sam3_1/image.segment"], *, inputs: Sam31ImageSegmentInputs, params: Sam31ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam31ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31ImageSegmentResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoAndFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentFramesResult]: ...
@@ -3988,7 +4157,10 @@ class SyncKinds:
     def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentResult]: ...
 
     @overload
-    def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult]: ...
+    def submit(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Sam31VideoSegmentResult | Sam31VideoSegmentVideoFramesResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoAndFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleVideoFramesResult]: ...
 
     @overload
     def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleFramesResult]: ...
@@ -4003,7 +4175,7 @@ class SyncKinds:
     def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | None = None, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleResult]: ...
 
     @overload
-    def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult]: ...
+    def submit(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleVideoFramesResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult]: ...
 
     @overload
     def submit(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SidonAudioEnhanceResult]: ...
@@ -4021,6 +4193,9 @@ class SyncKinds:
     def submit(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Transnet2VideoShotsResult]: ...
 
     @overload
+    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoAndFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryVideoFramesResult]: ...
+
+    @overload
     def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryFramesResult]: ...
 
     @overload
@@ -4033,7 +4208,7 @@ class SyncKinds:
     def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | None = None, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryResult]: ...
 
     @overload
-    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult]: ...
+    def submit(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryVideoFramesResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult]: ...
 
     @overload
     def submit(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[VitmatteImageMatteResult]: ...
@@ -4628,6 +4803,7 @@ __all__ = [
     "Ltx2BaseVideoGenerateModel",
     "Ltx2BaseVideoGenerateParams",
     "Ltx2BaseVideoGenerateResult",
+    "Ltx2BaseVideoGenerateVideoFramesResult",
     "Ltx2VideoGenerateAudioResult",
     "Ltx2VideoGenerateComponents",
     "Ltx2VideoGenerateFrameResult",
@@ -4636,6 +4812,7 @@ __all__ = [
     "Ltx2VideoGenerateModel",
     "Ltx2VideoGenerateParams",
     "Ltx2VideoGenerateResult",
+    "Ltx2VideoGenerateVideoFramesResult",
     "Media",
     "MinimaxH3BaseVideoGenerateAudioResult",
     "MinimaxH3BaseVideoGenerateComponents",
@@ -4645,6 +4822,7 @@ __all__ = [
     "MinimaxH3BaseVideoGenerateModel",
     "MinimaxH3BaseVideoGenerateParams",
     "MinimaxH3BaseVideoGenerateResult",
+    "MinimaxH3BaseVideoGenerateVideoFramesResult",
     "MinimaxH3ImageImageEditComponents",
     "MinimaxH3ImageImageEditInputs",
     "MinimaxH3ImageImageEditModel",
@@ -4658,6 +4836,7 @@ __all__ = [
     "MinimaxH3Ref2vaBaseVideoGenerateModel",
     "MinimaxH3Ref2vaBaseVideoGenerateParams",
     "MinimaxH3Ref2vaBaseVideoGenerateResult",
+    "MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult",
     "MinimaxH3Ref2vaVideoGenerateAudioResult",
     "MinimaxH3Ref2vaVideoGenerateComponents",
     "MinimaxH3Ref2vaVideoGenerateFrameResult",
@@ -4666,6 +4845,7 @@ __all__ = [
     "MinimaxH3Ref2vaVideoGenerateModel",
     "MinimaxH3Ref2vaVideoGenerateParams",
     "MinimaxH3Ref2vaVideoGenerateResult",
+    "MinimaxH3Ref2vaVideoGenerateVideoFramesResult",
     "MinimaxH3VideoGenerateAudioResult",
     "MinimaxH3VideoGenerateComponents",
     "MinimaxH3VideoGenerateFrameResult",
@@ -4674,6 +4854,7 @@ __all__ = [
     "MinimaxH3VideoGenerateModel",
     "MinimaxH3VideoGenerateParams",
     "MinimaxH3VideoGenerateResult",
+    "MinimaxH3VideoGenerateVideoFramesResult",
     "MinimaxMusic3AudioGenerateComponents",
     "MinimaxMusic3AudioGenerateInputs",
     "MinimaxMusic3AudioGenerateModel",
@@ -4766,6 +4947,7 @@ __all__ = [
     "RelayVsrVideoUpscaleModel",
     "RelayVsrVideoUpscaleParams",
     "RelayVsrVideoUpscaleResult",
+    "RelayVsrVideoUpscaleVideoFramesResult",
     "RfDetrImageDetectComponents",
     "RfDetrImageDetectInputs",
     "RfDetrImageDetectModel",
@@ -4784,6 +4966,7 @@ __all__ = [
     "RifeVideoInterpolateModel",
     "RifeVideoInterpolateParams",
     "RifeVideoInterpolateResult",
+    "RifeVideoInterpolateVideoFramesResult",
     "Sam21ImageSegmentComponents",
     "Sam21ImageSegmentInputs",
     "Sam21ImageSegmentModel",
@@ -4796,6 +4979,7 @@ __all__ = [
     "Sam21VideoSegmentModel",
     "Sam21VideoSegmentParams",
     "Sam21VideoSegmentResult",
+    "Sam21VideoSegmentVideoFramesResult",
     "Sam31ImageSegmentComponents",
     "Sam31ImageSegmentInputs",
     "Sam31ImageSegmentModel",
@@ -4808,6 +4992,7 @@ __all__ = [
     "Sam31VideoSegmentModel",
     "Sam31VideoSegmentParams",
     "Sam31VideoSegmentResult",
+    "Sam31VideoSegmentVideoFramesResult",
     "Sam3ImageSegmentComponents",
     "Sam3ImageSegmentInputs",
     "Sam3ImageSegmentModel",
@@ -4826,6 +5011,7 @@ __all__ = [
     "Seedvr2VideoUpscaleModel",
     "Seedvr2VideoUpscaleParams",
     "Seedvr2VideoUpscaleResult",
+    "Seedvr2VideoUpscaleVideoFramesResult",
     "ShotsFormats",
     "SidonAudioEnhanceComponents",
     "SidonAudioEnhanceInputs",
@@ -4856,6 +5042,7 @@ __all__ = [
     "Transnet2VideoShotsParams",
     "Transnet2VideoShotsResult",
     "UploadRef",
+    "VideoAndFramesFormats",
     "VideoAudioFormats",
     "VideoDepthAnythingVideoGeometryComponents",
     "VideoDepthAnythingVideoGeometryFrameResult",
@@ -4865,6 +5052,7 @@ __all__ = [
     "VideoDepthAnythingVideoGeometryParams",
     "VideoDepthAnythingVideoGeometryRasterResult",
     "VideoDepthAnythingVideoGeometryResult",
+    "VideoDepthAnythingVideoGeometryVideoFramesResult",
     "VideoFormats",
     "VideoFrameFormats",
     "VideoFrames",
@@ -4978,6 +5166,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["lama/image.inpaint"], *, inputs: LamaImageInpaintInputs, params: LamaImageInpaintParams | None = None, formats: ImageFormats | None = None, components: LamaImageInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> LamaImageInpaintResult: ...
 
     @overload
+    async def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateVideoFramesResult: ...
+
+    @overload
     async def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFramesFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateFramesResult: ...
 
     @overload
@@ -4990,7 +5181,10 @@ class AsyncKinds:
     async def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult: ...
 
     @overload
-    async def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult | Ltx2VideoGenerateFramesResult | Ltx2VideoGenerateFrameResult | Ltx2VideoGenerateAudioResult: ...
+    async def run(self, kind: Literal["ltx2/video.generate"], *, inputs: Ltx2VideoGenerateInputs, params: Ltx2VideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2VideoGenerateResult | Ltx2VideoGenerateVideoFramesResult | Ltx2VideoGenerateFramesResult | Ltx2VideoGenerateFrameResult | Ltx2VideoGenerateAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateFramesResult: ...
@@ -5005,7 +5199,10 @@ class AsyncKinds:
     async def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult: ...
 
     @overload
-    async def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult: ...
+    async def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, params: Ltx2BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateVideoFramesResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateFramesResult: ...
@@ -5020,7 +5217,10 @@ class AsyncKinds:
     async def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult: ...
 
     @overload
-    async def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateFramesResult | MinimaxH3VideoGenerateFrameResult | MinimaxH3VideoGenerateAudioResult: ...
+    async def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, params: MinimaxH3VideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateResult | MinimaxH3VideoGenerateVideoFramesResult | MinimaxH3VideoGenerateFramesResult | MinimaxH3VideoGenerateFrameResult | MinimaxH3VideoGenerateAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateFramesResult: ...
@@ -5035,7 +5235,10 @@ class AsyncKinds:
     async def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateResult: ...
 
     @overload
-    async def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateResult | MinimaxH3BaseVideoGenerateFramesResult | MinimaxH3BaseVideoGenerateFrameResult | MinimaxH3BaseVideoGenerateAudioResult: ...
+    async def run(self, kind: Literal["minimax_h3:base/video.generate"], *, inputs: MinimaxH3BaseVideoGenerateInputs, params: MinimaxH3BaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3BaseVideoGenerateResult | MinimaxH3BaseVideoGenerateVideoFramesResult | MinimaxH3BaseVideoGenerateFramesResult | MinimaxH3BaseVideoGenerateFrameResult | MinimaxH3BaseVideoGenerateAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateFramesResult: ...
@@ -5050,7 +5253,10 @@ class AsyncKinds:
     async def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult: ...
 
     @overload
-    async def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateFramesResult | MinimaxH3Ref2vaVideoGenerateFrameResult | MinimaxH3Ref2vaVideoGenerateAudioResult: ...
+    async def run(self, kind: Literal["minimax_h3:ref2va/video.generate"], *, inputs: MinimaxH3Ref2vaVideoGenerateInputs, params: MinimaxH3Ref2vaVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaVideoGenerateResult | MinimaxH3Ref2vaVideoGenerateVideoFramesResult | MinimaxH3Ref2vaVideoGenerateFramesResult | MinimaxH3Ref2vaVideoGenerateFrameResult | MinimaxH3Ref2vaVideoGenerateAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoAndFramesFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFramesFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateFramesResult: ...
@@ -5065,7 +5271,7 @@ class AsyncKinds:
     async def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | None = None, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateResult: ...
 
     @overload
-    async def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateResult | MinimaxH3Ref2vaBaseVideoGenerateFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFrameResult | MinimaxH3Ref2vaBaseVideoGenerateAudioResult: ...
+    async def run(self, kind: Literal["minimax_h3:ref2va_base/video.generate"], *, inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs, params: MinimaxH3Ref2vaBaseVideoGenerateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: MinimaxH3Ref2vaBaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3Ref2vaBaseVideoGenerateResult | MinimaxH3Ref2vaBaseVideoGenerateVideoFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFramesResult | MinimaxH3Ref2vaBaseVideoGenerateFrameResult | MinimaxH3Ref2vaBaseVideoGenerateAudioResult: ...
 
     @overload
     async def run(self, kind: Literal["minimax_h3_image/image.edit"], *, inputs: MinimaxH3ImageImageEditInputs, params: MinimaxH3ImageImageEditParams | None = None, formats: ImageFormats | None = None, components: MinimaxH3ImageImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3ImageImageEditResult: ...
@@ -5119,6 +5325,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["realesrgan:animevideov3/image.upscale"], *, inputs: RealesrganAnimevideov3ImageUpscaleInputs, params: RealesrganAnimevideov3ImageUpscaleParams | None = None, formats: ImageFormats | None = None, components: RealesrganAnimevideov3ImageUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RealesrganAnimevideov3ImageUpscaleResult: ...
 
     @overload
+    async def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoAndFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleVideoFramesResult: ...
+
+    @overload
     async def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFramesFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleFramesResult: ...
 
     @overload
@@ -5131,13 +5340,16 @@ class AsyncKinds:
     async def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | None = None, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleResult: ...
 
     @overload
-    async def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleResult | RelayVsrVideoUpscaleFramesResult | RelayVsrVideoUpscaleFrameResult | RelayVsrVideoUpscaleAudioResult: ...
+    async def run(self, kind: Literal["relay_vsr/video.upscale"], *, inputs: RelayVsrVideoUpscaleInputs, params: RelayVsrVideoUpscaleParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RelayVsrVideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RelayVsrVideoUpscaleResult | RelayVsrVideoUpscaleVideoFramesResult | RelayVsrVideoUpscaleFramesResult | RelayVsrVideoUpscaleFrameResult | RelayVsrVideoUpscaleAudioResult: ...
 
     @overload
     async def run(self, kind: Literal["rf_detr/image.detect"], *, inputs: RfDetrImageDetectInputs, params: RfDetrImageDetectParams | None = None, formats: DetectionsFormats | None = None, components: RfDetrImageDetectComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RfDetrImageDetectResult: ...
 
     @overload
     async def run(self, kind: Literal["rf_detr/video.track"], *, inputs: RfDetrVideoTrackInputs, params: RfDetrVideoTrackParams | None = None, formats: TracksFormats | None = None, components: RfDetrVideoTrackComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RfDetrVideoTrackResult: ...
+
+    @overload
+    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoAndFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFramesFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateFramesResult: ...
@@ -5152,13 +5364,16 @@ class AsyncKinds:
     async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | None = None, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult: ...
 
     @overload
-    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
+    async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateVideoFramesResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
 
     @overload
     async def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
 
     @overload
     async def run(self, kind: Literal["sam2_1/image.segment"], *, inputs: Sam21ImageSegmentInputs, params: Sam21ImageSegmentParams | None = None, formats: ImageFormats | None = None, components: Sam21ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21ImageSegmentResult: ...
+
+    @overload
+    async def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoAndFramesFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentFramesResult: ...
@@ -5170,13 +5385,16 @@ class AsyncKinds:
     async def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentResult: ...
 
     @overload
-    async def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentResult | Sam21VideoSegmentFramesResult | Sam21VideoSegmentFrameResult: ...
+    async def run(self, kind: Literal["sam2_1/video.segment"], *, inputs: Sam21VideoSegmentInputs, params: Sam21VideoSegmentParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats, components: Sam21VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam21VideoSegmentResult | Sam21VideoSegmentVideoFramesResult | Sam21VideoSegmentFramesResult | Sam21VideoSegmentFrameResult: ...
 
     @overload
     async def run(self, kind: Literal["sam3/image.segment"], *, inputs: Sam3ImageSegmentInputs, params: Sam3ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam3ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam3ImageSegmentResult: ...
 
     @overload
     async def run(self, kind: Literal["sam3_1/image.segment"], *, inputs: Sam31ImageSegmentInputs, params: Sam31ImageSegmentParams | None = None, formats: DetectionsFormats | None = None, components: Sam31ImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31ImageSegmentResult: ...
+
+    @overload
+    async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoAndFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFramesFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentFramesResult: ...
@@ -5188,7 +5406,10 @@ class AsyncKinds:
     async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | None = None, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult: ...
 
     @overload
-    async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult: ...
+    async def run(self, kind: Literal["sam3_1/video.segment"], *, inputs: Sam31VideoSegmentInputs, params: Sam31VideoSegmentParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats, components: Sam31VideoSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Sam31VideoSegmentResult | Sam31VideoSegmentVideoFramesResult | Sam31VideoSegmentFramesResult | Sam31VideoSegmentFrameResult: ...
+
+    @overload
+    async def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoAndFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleVideoFramesResult: ...
 
     @overload
     async def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFramesFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleFramesResult: ...
@@ -5203,7 +5424,7 @@ class AsyncKinds:
     async def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | None = None, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult: ...
 
     @overload
-    async def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult: ...
+    async def run(self, kind: Literal["seedvr2/video.upscale"], *, inputs: Seedvr2VideoUpscaleInputs, params: Seedvr2VideoUpscaleParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Seedvr2VideoUpscaleComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Seedvr2VideoUpscaleResult | Seedvr2VideoUpscaleVideoFramesResult | Seedvr2VideoUpscaleFramesResult | Seedvr2VideoUpscaleFrameResult | Seedvr2VideoUpscaleAudioResult: ...
 
     @overload
     async def run(self, kind: Literal["sidon/audio.enhance"], *, inputs: SidonAudioEnhanceInputs, params: SidonAudioEnhanceParams | None = None, formats: AudioFormats | None = None, components: SidonAudioEnhanceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SidonAudioEnhanceResult: ...
@@ -5221,6 +5442,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["transnet2/video.shots"], *, inputs: Transnet2VideoShotsInputs, params: Transnet2VideoShotsParams | None = None, formats: ShotsFormats | None = None, components: Transnet2VideoShotsComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Transnet2VideoShotsResult: ...
 
     @overload
+    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoAndFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryVideoFramesResult: ...
+
+    @overload
     async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFramesFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryFramesResult: ...
 
     @overload
@@ -5233,7 +5457,7 @@ class AsyncKinds:
     async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | None = None, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult: ...
 
     @overload
-    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult: ...
+    async def run(self, kind: Literal["video_depth_anything/video.geometry"], *, inputs: VideoDepthAnythingVideoGeometryInputs, params: VideoDepthAnythingVideoGeometryParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoRasterFormats, components: VideoDepthAnythingVideoGeometryComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VideoDepthAnythingVideoGeometryResult | VideoDepthAnythingVideoGeometryVideoFramesResult | VideoDepthAnythingVideoGeometryFramesResult | VideoDepthAnythingVideoGeometryFrameResult | VideoDepthAnythingVideoGeometryRasterResult: ...
 
     @overload
     async def run(self, kind: Literal["vitmatte/image.matte"], *, inputs: VitmatteImageMatteInputs, params: VitmatteImageMatteParams | None = None, formats: ImageFormats | None = None, components: VitmatteImageMatteComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> VitmatteImageMatteResult: ...

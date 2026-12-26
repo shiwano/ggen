@@ -7,7 +7,7 @@ $openapi = json_decode((string) file_get_contents("{$root}/openapi.json"), true,
 $schemas = $openapi['components']['schemas'];
 
 const OUTPUT_CLASSES = ['image' => 'Image', 'images' => 'Images', 'audio' => 'Audio', 'video' => 'Video', 'transcript' => 'Transcript', 'beats' => 'Beats', 'raster' => 'Raster', 'intrinsics' => 'Intrinsics', 'embedding' => 'Embedding', 'detections' => 'Detections', 'shots' => 'Shots', 'tracks' => 'Tracks'];
-const FORMAT_KEYS = ['images', 'image', 'audio', 'raster'];
+const FORMAT_KEYS = ['frames', 'images', 'image', 'audio', 'raster'];
 
 function refName(string $ref): string
 {
@@ -150,9 +150,9 @@ namespace GGen;
 /**
  * The PHPStan types of each kind's request and result, by the kind's request schema name:
  * `<Name>Inputs`, `<Name>Params`, `<Name>Formats`, `<Name>Components`, `<Name>Result` under the
- * default `formats`, and for a `video.*` operation `<Name>FramesResult`, `<Name>FrameResult` and
- * `<Name>AudioResult` under `formats` with `images`, `image` and `audio`. `KindMap` maps each kind
- * to them, with the result under `formats` with each of those keys as `<key>Result`.
+ * default `formats`, and for a `video.*` operation `<Name>VideoFramesResult`, `<Name>FramesResult`,
+ * `<Name>FrameResult` and `<Name>AudioResult` under `formats` with `frames`, `images`, `image` and
+ * `audio`. `KindMap` maps each kind to them, with the result under `formats` with each of those keys as `<key>Result`.
  *
  * @phpstan-type Media string|\SplFileInfo|array{path: string}|array{upload: string}
  * @phpstan-type GuideMedia array{frame: int, path: string}|array{frame: int, upload: string}

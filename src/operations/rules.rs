@@ -696,21 +696,53 @@ pub(super) fn resolve_duration(
     Ok(())
 }
 
-pub(crate) fn check_frame(request: &Value) -> Result<(), Error> {
-    let Some(frame) = request["formats"]["frame"].as_u64() else {
+/// Replaces the negative `frame` and `frames` of `formats`, which count from the end.
+pub(crate) fn resolve_frames(request: &mut Value) -> Result<(), Error> {
+    let formats = &request["formats"];
+    if formats["frame"].is_null() && formats["frames"].is_null() {
         return Ok(());
+    }
+    let count = request["params"]["length"]
+        .as_u64()
+        .or_else(|| {
+            request["inputs"]["videos"][0]["frames"]
+                .as_array()
+                .map(|frames| frames.len() as u64 * frame_multiplier(request))
+        })
+        .ok_or_else(|| Error::internal("video output without a frame count"))?
+        as i64;
+    let resolve = |frame: &mut Value, field: &str| {
+        let index = frame
+            .as_i64()
+            .map(|n| if n < 0 { n.saturating_add(count) } else { n })
+            .filter(|n| (0..count).contains(n))
+            .ok_or_else(|| {
+                error(
+                    Code::InputInvalid,
+                    field,
+                    &format!("must be from {} to {}", -count, count - 1),
+                )
+            })?;
+        *frame = index.into();
+        Ok::<(), Error>(())
     };
-    let count = request["params"]["length"].as_u64().or_else(|| {
-        request["inputs"]["videos"][0]["frames"]
-            .as_array()
-            .map(|frames| frames.len() as u64 * frame_multiplier(request))
-    });
-    if count.is_some_and(|count| frame >= count) {
-        return Err(error(
-            Code::InputInvalid,
-            "formats.frame",
-            "must be less than the frame count",
-        ));
+    let formats = &mut request["formats"];
+    if let Some(frame) = formats.get_mut("frame") {
+        resolve(frame, "formats.frame")?;
+    }
+    if let Some(frames) = formats.get_mut("frames").and_then(Value::as_array_mut) {
+        for i in 0..frames.len() {
+            let field = format!("formats.frames[{i}]");
+            resolve(&mut frames[i], &field)?;
+        }
+        let mut seen = std::collections::HashSet::new();
+        if let Some(i) = frames.iter().position(|frame| !seen.insert(frame.as_i64())) {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("formats.frames[{i}]"),
+                "must not repeat a frame",
+            ));
+        }
     }
     Ok(())
 }
@@ -1119,7 +1151,7 @@ fn cuts_lie_inside_the_video() {
 
 #[test]
 fn interpolation_doubles_the_frame_rate_and_count() {
-    let request = |operation: &str, fps: Value, frame: u64| {
+    let request = |operation: &str, fps: Value, frame: i64| {
         serde_json::json!({"operation": operation, "formats": {"frame": frame},
             "inputs": {"videos": [{"fps": fps, "frames": [1, 2]}]}})
     };
@@ -1134,9 +1166,16 @@ fn interpolation_doubles_the_frame_rate_and_count() {
             Some(fps)
         );
     }
-    assert!(check_frame(&request("video.interpolate", 24.into(), 3)).is_ok());
-    assert!(check_frame(&request("video.interpolate", 24.into(), 4)).is_err());
-    assert!(check_frame(&request("video.upscale", 24.into(), 2)).is_err());
+    let resolved = |operation: &str, frame: i64| {
+        let mut request = request(operation, 24.into(), frame);
+        resolve_frames(&mut request).ok()?;
+        request["formats"]["frame"].as_i64()
+    };
+    assert_eq!(resolved("video.interpolate", 3), Some(3));
+    assert_eq!(resolved("video.interpolate", 4), None);
+    assert_eq!(resolved("video.interpolate", -1), Some(3));
+    assert_eq!(resolved("video.interpolate", -5), None);
+    assert_eq!(resolved("video.upscale", 2), None);
 }
 
 #[test]

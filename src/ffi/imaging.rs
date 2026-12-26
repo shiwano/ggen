@@ -687,7 +687,8 @@ impl ImagingSession {
         }
         let formats = &body["formats"];
         let webm = formats["video"] == "webm";
-        if !webm && found.len() > usize::from(u8::MAX) {
+        let numbered = !webm || formats["frames"].is_array();
+        if numbered && found.len() > usize::from(u8::MAX) {
             return Err(Error::rejected_after_load(
                 "has more than the 255 objects a PNG can number",
             )
@@ -700,23 +701,24 @@ impl ImagingSession {
         };
         let mut out = OutputWriter::new()?;
         let mut files = Vec::with_capacity(shown.len() + 1);
-        for batch in shown.chunks(FRAME_BATCH) {
+        for (i, batch) in shown.chunks(FRAME_BATCH).enumerate() {
             files.extend(super::image::encode_frames(
                 &mut out,
-                only.unwrap_or(files.len()),
+                formats,
+                only.unwrap_or(i * FRAME_BATCH),
                 batch,
                 FRAME_BATCH,
-                |file, masks| {
+                |file, masks, temporary| {
                     let mut values = [0; 256];
                     let Some(mask) = masks.first() else {
                         let blank = std::iter::repeat_n(0, width as usize * height as usize);
-                        return write_gray_frame(file, width, height, blank, webm);
+                        return write_gray_frame(file, width, height, blank, temporary);
                     };
                     for (value, (id, _)) in values[1..].iter_mut().zip(&mask.objects) {
-                        *value = if webm { 255 } else { *id as u8 };
+                        *value = if temporary { 255 } else { *id as u8 };
                     }
                     let gray = mask.data.iter().map(|v| values[usize::from(*v)]);
-                    write_gray_frame(file, width, height, gray, webm)
+                    write_gray_frame(file, width, height, gray, temporary)
                 },
             )?);
         }
@@ -740,7 +742,6 @@ impl ImagingSession {
         let only = body["formats"]["frame"].as_u64().map(|n| n as usize);
         let paths = only.and_then(|frame| paths.get(..=frame)).unwrap_or(paths);
         let total = paths.len() as i64 * PROGRESS_STEPS;
-        let webm = body["formats"]["video"] == "webm";
         let mut out = OutputWriter::new()?;
         let mut files = Vec::with_capacity(paths.len());
         let mut pending = Vec::with_capacity(FRAME_BATCH);
@@ -761,10 +762,13 @@ impl ImagingSession {
                 let masks: Vec<_> = pending.iter().map(Vec::as_slice).collect();
                 files.extend(super::image::encode_frames(
                     &mut out,
-                    only.unwrap_or(files.len()),
+                    &body["formats"],
+                    only.unwrap_or(index + 1 - masks.len()),
                     &masks,
                     FRAME_BATCH,
-                    |file, mask| write_gray_frame(file, width, height, mask.iter().copied(), webm),
+                    |file, mask, temporary| {
+                        write_gray_frame(file, width, height, mask.iter().copied(), temporary)
+                    },
                 )?);
                 pending.clear();
             }
@@ -822,17 +826,17 @@ impl ImagingSession {
             Some(frame) => depth.get(frame..=frame).unwrap_or(&[]),
             None => &depth[..],
         };
-        let webm = formats["video"] == "webm";
         let mut files = Vec::with_capacity(shown.len());
-        for batch in shown.chunks(FRAME_BATCH) {
+        for (i, batch) in shown.chunks(FRAME_BATCH).enumerate() {
             files.extend(super::image::encode_frames(
                 &mut out,
-                only.unwrap_or(files.len()),
+                formats,
+                only.unwrap_or(i * FRAME_BATCH),
                 batch,
                 FRAME_BATCH,
-                |file, map| {
+                |file, map, temporary| {
                     let gray = map.iter().map(|v| ((v - low) * scale).round() as u8);
-                    write_gray_frame(file, width, height, gray, webm)
+                    write_gray_frame(file, width, height, gray, temporary)
                 },
             )?);
         }
@@ -860,7 +864,7 @@ impl ImagingSession {
         let mut out = OutputWriter::new()?;
         let mut files = Vec::with_capacity(paths.len() * 2 + 1);
         let mut pending = Vec::with_capacity(FRAME_BATCH);
-        let write = super::image::frame_writer(&body["formats"]);
+        let mut written = 0;
         let (width, height, mut frame) = read(0)?;
         for index in 0..paths.len() {
             if index + 1 < paths.len() {
@@ -889,11 +893,15 @@ impl ImagingSession {
                 let frames: Vec<_> = pending.iter().map(Vec::as_slice).collect();
                 files.extend(super::image::encode_frames(
                     &mut out,
-                    files.len(),
+                    &body["formats"],
+                    written,
                     &frames,
                     FRAME_BATCH,
-                    |file, frame| write(file, width, height, frame),
+                    |file, frame, temporary| {
+                        super::image::write_frame(file, width, height, frame, temporary)
+                    },
                 )?);
+                written += frames.len();
                 pending.clear();
             }
         }
@@ -916,15 +924,15 @@ fn cuts(body: &Value) -> Vec<u64> {
         .collect()
 }
 
-/// A gray frame as PNG: fast when it is only the source of a WebM.
+/// `write_frame` for a gray frame.
 fn write_gray_frame(
     file: &mut Vec<u8>,
     width: u32,
     height: u32,
     gray: impl Iterator<Item = u8>,
-    webm: bool,
+    temporary: bool,
 ) -> Result<(), Error> {
-    if webm {
+    if temporary {
         let rgb: Vec<_> = gray.flat_map(|v| [v; 3]).collect();
         write_temporary_png(file, width, height, &rgb)
     } else {

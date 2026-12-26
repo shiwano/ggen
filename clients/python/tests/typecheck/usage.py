@@ -27,6 +27,9 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(frame, ggen.Ltx2VideoGenerateFrameResult)
     assert_type(frame.image, ggen.Image)
     clip: ggen.Ltx2VideoGenerateInputs = {"prompt": "x", "width": 64, "height": 64}
+    beside = g.run("ltx2/video.generate", inputs=clip, formats={"video": "webm", "frames": [0, -1]})
+    assert_type(beside, ggen.Ltx2VideoGenerateVideoFramesResult)
+    assert_type((beside.video, beside.frames), tuple[ggen.Video, ggen.Images])
     audio = g.run("ltx2/video.generate", inputs=clip, formats={"audio": "wav"})
     assert_type(audio, ggen.Ltx2VideoGenerateAudioResult)
     assert_type(audio.audio, ggen.Audio)
@@ -42,6 +45,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(
         either,
         ggen.Ltx2VideoGenerateResult
+        | ggen.Ltx2VideoGenerateVideoFramesResult
         | ggen.Ltx2VideoGenerateFramesResult
         | ggen.Ltx2VideoGenerateFrameResult
         | ggen.Ltx2VideoGenerateAudioResult,

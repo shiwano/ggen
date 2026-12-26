@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -307,6 +308,14 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	}
 	if f := frame.Request.Formats.Frame; f == nil || *f != 3 {
 		t.Fatalf("request: %+v", frame.Request)
+	}
+	video.Formats = VideoFormats{Frames: []int{0, -1}}
+	beside, err := g.Run(ctx, video)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if beside.Video == nil || len(beside.Frames.Items) != 2 || !slices.Equal(beside.Request.Formats.Frames, []int{0, 8}) {
+		t.Fatalf("beside: %+v", beside)
 	}
 	video.Formats = VideoFormats{Audio: "wav"}
 	audio, err := g.Run(ctx, video)

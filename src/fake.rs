@@ -122,9 +122,16 @@ impl Session for FakeSession {
                     };
                     for index in 0..count {
                         let bytes = png(width, height, seed + index as u64)?;
-                        artifacts.push(
-                            out.image_item(name, index, |f| std::io::Write::write_all(f, &bytes))?,
-                        );
+                        let still = request["formats"]["frames"]
+                            .as_array()
+                            .is_some_and(|frames| frames.contains(&json!(index)));
+                        for name in std::iter::once(name.as_str())
+                            .chain(still.then_some(crate::output::STILLS))
+                        {
+                            artifacts.push(out.image_item(name, index, |f| {
+                                std::io::Write::write_all(f, &bytes)
+                            })?);
+                        }
                     }
                 }
                 "audio" if output["required"] != false || video["audio"].is_string() => {

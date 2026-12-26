@@ -218,10 +218,18 @@ fn request(operation: &Value) -> Value {
         if *key == "image" && takes_frame {
             properties["frame"] = json!({
                 "type": "integer",
-                "minimum": 0,
-                "description": "The 0-based frame to return.",
+                "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
             });
             required.push("frame");
+        }
+        if *key == "video" {
+            properties["frames"] = json!({
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {"type": "integer"},
+                "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+            });
         }
         let mut schema = json!({
             "type": "object",
@@ -239,7 +247,7 @@ fn request(operation: &Value) -> Value {
         schema
     } else {
         json!({
-            "description": "Output formats: one key, the first by default.",
+            "description": "Output formats: the key of one output, the first by default.",
             "oneOf": choices
                 .iter()
                 .enumerate()
@@ -268,7 +276,10 @@ fn request(operation: &Value) -> Value {
         outputs
     };
     let (outputs, format_outputs): (Map<String, Value>, Vec<Value>) = if takes_frame {
+        let mut with_frames = with_tracks(of_type("image[]"));
+        with_frames.insert("video".into(), json!({"type": "video", "required": true}));
         let mut variants = vec![
+            json!({"name": "VideoFrames", "key": "frames", "outputs": with_frames}),
             json!({"name": "Frames", "key": "images", "outputs": with_tracks(of_type("image[]"))}),
             json!({"name": "Frame", "key": "image",
                 "outputs": with_tracks(Map::from_iter([("image".into(), json!({"type": "image", "required": true}))]))}),

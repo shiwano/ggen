@@ -99,8 +99,8 @@ def components_dict(name: str, kind: str, schema: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def result_class(name: str, kind: str, outputs: dict[str, Any], note: str) -> str:
-    lines = [f"class {name}(Result):", f'    """The result of {json.dumps(kind)}{note}."""', ""]
+def result_class(name: str, kind: str, outputs: dict[str, Any], note: str, base: str = "Result") -> str:
+    lines = [f"class {name}({base}):", f'    """The result of {json.dumps(kind)}{note}."""', ""]
     for key in sorted(outputs):
         if key in RESERVED or keyword.iskeyword(key) or not key.isidentifier():
             raise SystemExit(f"{kind}: output {key} cannot be an attribute")
@@ -117,13 +117,14 @@ def result_class(name: str, kind: str, outputs: dict[str, Any], note: str) -> st
 
 
 FORMAT_TYPES = {
+    "frames": "VideoAndFramesFormats",
     "images": "VideoFramesFormats",
     "image": "VideoFrameFormats",
     "audio": "VideoAudioFormats",
     "raster": "VideoRasterFormats",
 }
 VARIANT_KEYS = {
-    "video": ("video",),
+    "frames": ("frames", "video"),
     "images": ("images",),
     "image": ("frame", "image"),
     "audio": ("audio",),
@@ -139,7 +140,7 @@ def formats_variants(
         return [("", name + "Result")]
     if "oneOf" in schema:
         types = [FORMAT_TYPES[v["key"]] for v in variants]
-        expected = sorted({VARIANT_KEYS[key] for key in ["video", *(v["key"] for v in variants)]})
+        expected = sorted({VARIANT_KEYS[key] for key in (v["key"] for v in variants)})
         if sorted(tuple(sorted(v.get("properties", {}))) for v in schema["oneOf"]) != expected:
             raise SystemExit(f"{kind}: unsupported formats")
         out = [(f"formats: {typ}, ", f"{name}{v['name']}Result") for v, typ in zip(variants, types, strict=True)]
@@ -260,7 +261,10 @@ def main() -> None:
         by_format = []
         for variant in variants:
             cls = f"{name}{variant['name']}Result"
-            types.append(result_class(cls, kind, variant["outputs"], f", with `formats.{variant['key']}`"))
+            own, base = variant["outputs"], "Result"
+            if own.items() >= schema["x-outputs"].items():
+                own, base = {k: v for k, v in own.items() if k not in schema["x-outputs"]}, f"{name}Result"
+            types.append(result_class(cls, kind, own, f", with `formats.{variant['key']}`", base))
             by_format.append(f"({json.dumps(variant['key'])}, {cls})")
         results.append(f"    {json.dumps(kind)}: ({name}Result, ({''.join(f + ', ' for f in by_format).rstrip(' ')})),")
         formats = formats_variants(kind, props.get("formats"), name, variants)
@@ -291,6 +295,7 @@ def main() -> None:
         "UploadRef",
         "ImageFormats",
         "TranscriptFormats",
+        "VideoAndFramesFormats",
         "VideoAudioFormats",
         "VideoFormats",
         "VideoFrameFormats",
@@ -442,6 +447,13 @@ class VideoFormats(TypedDict, total=False):
     video: Literal["webm"]
 
 
+class VideoAndFramesFormats(TypedDict):
+    """The video, with its audio, and its 0-based `frames` as PNG; a negative one counts from the end."""
+
+    video: NotRequired[Literal["webm"]]
+    frames: list[int]
+
+
 class VideoFramesFormats(TypedDict):
     """Every frame of the video."""
 
@@ -449,7 +461,7 @@ class VideoFramesFormats(TypedDict):
 
 
 class VideoFrameFormats(TypedDict):
-    """The 0-based `frame` of the video."""
+    """The 0-based `frame` of the video; a negative one counts from the end."""
 
     image: Literal["png"]
     frame: int

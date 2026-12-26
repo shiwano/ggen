@@ -1,11 +1,15 @@
 package io.github.shiwano.ggen;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
- * The output formats of a video operation: the video with its audio inside, the default, its
- * frames, one frame, its audio alone, or the values of its frames.
+ * The output formats of a video operation: the video with its audio inside, the default, and any of
+ * its frames beside it, its frames, one frame, its audio alone, or the values of its frames.
  */
 public final class GGenVideoFormats {
   private GGenVideoFormat video;
+  private List<Integer> frames;
   private GGenImageFormat images;
   private GGenImageFormat image;
   private Integer frame;
@@ -21,6 +25,16 @@ public final class GGenVideoFormats {
     return formats;
   }
 
+  /**
+   * The video as {@code format}, with its audio inside, and its 0-based {@code frames} as PNG, in
+   * the output {@code frames}. A negative one counts from the end: -1 is the last.
+   */
+  public static GGenVideoFormats video(GGenVideoFormat format, int... frames) {
+    GGenVideoFormats formats = video(format);
+    formats.frames = Arrays.stream(frames).boxed().toList();
+    return formats;
+  }
+
   /** The frames, each as {@code format}, in the output {@code frames}. */
   public static GGenVideoFormats images(GGenImageFormat format) {
     GGenVideoFormats formats = new GGenVideoFormats();
@@ -28,7 +42,10 @@ public final class GGenVideoFormats {
     return formats;
   }
 
-  /** The 0-based {@code frame} alone as {@code format}, in the output {@code image}. */
+  /**
+   * The 0-based {@code frame} alone as {@code format}, in the output {@code image}. A negative one
+   * counts from the end: -1 is the last.
+   */
   public static GGenVideoFormats image(GGenImageFormat format, int frame) {
     GGenVideoFormats formats = new GGenVideoFormats();
     formats.image = format;
@@ -53,6 +70,11 @@ public final class GGenVideoFormats {
   /** The format of the video, or null. */
   public GGenVideoFormat video() {
     return video;
+  }
+
+  /** The 0-based frames given beside the video, or null. */
+  public List<Integer> frames() {
+    return frames;
   }
 
   /** The format of the frames, or null. */

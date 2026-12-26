@@ -37,11 +37,22 @@ export type GGenInputs<T> = T extends MediaRef
       ? { [K in keyof T]: GGenInputs<T[K]> }
       : T;
 
+type ReadonlyFrames<F> = F extends unknown
+  ? { [P in keyof F]: F[P] extends number[] | undefined ? readonly number[] : F[P] }
+  : never;
+
 export type GGenFormats<K extends GGenKind> =
-  GGenRequest<K> extends { formats?: infer F } ? F : undefined;
+  GGenRequest<K> extends { formats?: infer F } ? ReadonlyFrames<F> : undefined;
 
 type FormatOutputs<K extends GGenKind, Name extends string> =
   GGenKinds[K]["formatOutputs"] extends Record<Name, infer O> ? O : GGenKinds[K]["outputs"];
+
+/** Optional `frames` give either shape. */
+type VideoResult<K extends GGenKind, F> = F extends { frames: readonly number[] }
+  ? FormatOutputs<K, "VideoFrames">
+  : "frames" extends keyof F
+    ? FormatOutputs<K, "VideoFrames"> | GGenKinds[K]["outputs"]
+    : GGenKinds[K]["outputs"];
 
 type FormatResult<K extends GGenKind, F> = F extends { images: string }
   ? FormatOutputs<K, "Frames">
@@ -51,7 +62,7 @@ type FormatResult<K extends GGenKind, F> = F extends { images: string }
       ? FormatOutputs<K, "Audio">
       : F extends { raster: string }
         ? FormatOutputs<K, "Raster">
-        : GGenKinds[K]["outputs"];
+        : VideoResult<K, F>;
 
 type GGenOutputs<K extends GGenKind, F> = F extends unknown ? FormatResult<K, F> : never;
 

@@ -47,6 +47,8 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   steam = { prompt: "Steam.", width: 768, height: 448 } # : GGen::Kinds::ltx2_video_generate_inputs
   frames = ggen.run("ltx2/video.generate", inputs: steam, formats: { images: "png" })
   frames[:frames].items.first&.save("frame.png")
+  beside = ggen.run("ltx2/video.generate", inputs: steam, formats: { video: "webm", frames: [0, -1] })
+  puts beside[:video].count, beside[:frames].items.size
   frame = ggen.run("ltx2/video.generate", inputs: steam, formats: { image: "png", frame: 3 })
   frame[:image].save("frame.png")
   audio = ggen.run("ltx2/video.generate", inputs: steam, formats: { audio: "ogg" })

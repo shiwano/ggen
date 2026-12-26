@@ -2,6 +2,7 @@ use crate::{error::Error, temp::Dir};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs::File,
     io::{self, BufWriter, Read, Seek, SeekFrom, Write},
     iter::once,
@@ -334,6 +335,7 @@ fn png_size(file: &Artifact) -> Result<(u32, u32), Error> {
 
 pub fn describe(job_id: &str, files: &[Artifact], fps: Option<&Value>) -> Result<Value, Error> {
     let mut outputs: Vec<Value> = Vec::new();
+    let fps = fps.filter(|_| files.iter().all(|file| file.kind != "video"));
     for file in files {
         let path = format!("/v1/jobs/{job_id}/outputs/{}", file.name);
         let item = json!({"size": file.size, "sha256": file.sha256});
@@ -409,6 +411,9 @@ fn ogg(out: &mut OutputWriter, file: &Artifact) -> Result<Artifact, Error> {
     )
 }
 
+/// The frames `formats.frames` returns beside a WebM, by their index in the video.
+pub(crate) const STILLS: &str = "stills";
+
 pub fn apply_formats(
     request: &Value,
     files: Vec<Artifact>,
@@ -422,8 +427,26 @@ pub fn apply_formats(
     if formats["video"] == "webm" {
         let fps = crate::operations::rules::output_fps(request)
             .ok_or_else(|| Error::internal("video output without fps"))?;
-        return crate::codec::webm::encode(files, &fps, progress)
-            .map(|video| once(video).chain(tracks).collect());
+        let (stills, files): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.name == STILLS);
+        let mut stills: HashMap<_, _> = stills.into_iter().map(|f| (f.index, f)).collect();
+        let mut outputs = vec![crate::codec::webm::encode(files, &fps, progress)?];
+        for (i, frame) in formats["frames"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let index = frame.as_u64().map(|n| n as usize);
+            let mut still = stills.remove(&index).ok_or_else(|| {
+                Error::rejected_after_load("must be less than the frame count")
+                    .at(format!("formats.frames[{i}]"))
+            })?;
+            still.name = "frames".into();
+            still.index = Some(i);
+            outputs.push(still);
+        }
+        outputs.extend(tracks);
+        return Ok(outputs);
     }
     if formats["image"].is_string() || formats["images"].is_string() {
         let mut files: Vec<_> = files.into_iter().filter(|f| f.kind == "image").collect();

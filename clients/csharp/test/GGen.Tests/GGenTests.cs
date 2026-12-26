@@ -210,6 +210,11 @@ public class GGenTests
         Assert.Null(frame.Frames);
         Assert.Equal("image/png", frame.Image!.MediaType);
         Assert.Equal(3, frame.Request.Formats.Frame);
+        video.Formats = new() { Frames = [0, -1] };
+        var beside = await ggen.RunAsync(video, cancellationToken: Token);
+        Assert.Equal(9, beside.Video!.Count);
+        Assert.Equal(2, beside.Frames!.Items.Count);
+        Assert.Equal([0, 8], beside.Request.Formats.Frames!);
         video.Formats = new() { Image = GGenImageFormat.Png };
         var missing = await Assert.ThrowsAsync<GGenException>(() => ggen.RunAsync(video, cancellationToken: Token));
         Assert.Equal("formats.frame", missing.Field);

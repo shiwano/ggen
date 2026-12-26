@@ -1423,7 +1423,7 @@ export interface components {
         };
         ImagesOutput: {
             count: number;
-            /** @description Present for video. */
+            /** @description Present for all frames of a video. */
             fps?: number;
             /** @description Shared by all items. */
             height: number;
@@ -1815,8 +1815,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -1829,7 +1831,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -1933,8 +1935,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -1947,7 +1951,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -2054,8 +2058,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -2068,7 +2074,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -2232,8 +2238,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -2246,7 +2254,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -2362,8 +2370,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -2376,7 +2386,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -2492,8 +2502,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -2506,7 +2518,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -3537,8 +3549,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -3551,7 +3565,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -3678,8 +3692,10 @@ export interface components {
                  */
                 model?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -3692,7 +3708,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -3768,8 +3784,10 @@ export interface components {
                  */
                 model?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -3782,7 +3800,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -3854,8 +3872,10 @@ export interface components {
                  */
                 model?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -3868,7 +3888,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -3995,8 +4015,10 @@ export interface components {
                  */
                 vae?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -4009,7 +4031,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png
@@ -4194,7 +4216,7 @@ export interface components {
         };
         SessionImagesOutput: {
             count: number;
-            /** @description Present for video. */
+            /** @description Present for all frames of a video. */
             fps?: number;
             /** @description Shared by all items. */
             height: number;
@@ -4698,8 +4720,10 @@ export interface components {
                  */
                 model?: components["schemas"]["Component"];
             };
-            /** @description Output formats: one key, the first by default. */
+            /** @description Output formats: the key of one output, the first by default. */
             formats?: {
+                /** @description The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last. */
+                frames?: number[];
                 /**
                  * @default webm
                  * @enum {string}
@@ -4712,7 +4736,7 @@ export interface components {
                  */
                 images: "png";
             } | {
-                /** @description The 0-based frame to return. */
+                /** @description The 0-based frame to return. A negative one counts from the end: -1 is the last. */
                 frame: number;
                 /**
                  * @default png

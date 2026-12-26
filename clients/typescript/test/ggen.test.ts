@@ -266,6 +266,28 @@ test("a video format chosen at run time gives either shape", async (t) => {
       formats: { image: "png" },
     });
   void unnamed;
+  const beside = await ggen.run("ltx2/video.generate", {
+    inputs: { prompt: "Steam.", width: 64, height: 64 },
+    params: { length: 9 },
+    formats: { video: "webm", frames: [0, -1] },
+  });
+  assert.equal(beside.video.count, 9);
+  assert.equal(beside.frames.items.length, 2);
+  assert.equal(beside.frames.fps, undefined);
+  assert.deepEqual(beside.request.formats, { video: "webm", frames: [0, 8] });
+  const last = await ggen.run("ltx2/video.generate", {
+    inputs: { prompt: "Steam.", width: 64, height: 64, images: [beside.frames.items[1]!.file] },
+    params: { length: 9 },
+  });
+  assert.equal(last.video.count, 9);
+  const maybe = (formats: { video: "webm"; frames?: number[] }) =>
+    ggen.run("ltx2/video.generate", {
+      inputs: { prompt: "Steam.", width: 64, height: 64 },
+      formats,
+    });
+  // @ts-expect-error optional `frames` may be absent
+  const either = async () => (await maybe({ video: "webm" })).frames;
+  void either;
   const audio = await ggen.run("ltx2/video.generate", {
     inputs: { prompt: "Steam.", width: 64, height: 64 },
     params: { length: 9 },

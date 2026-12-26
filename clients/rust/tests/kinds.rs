@@ -379,6 +379,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
     for f in s["x-format-outputs"].as_array().into_iter().flatten() {
         let variant = f["name"].as_str().unwrap();
         let expected = match variant {
+            "VideoFrames" => "frames",
             "Frames" => "images",
             "Frame" => "image",
             "Audio" => "audio",
@@ -464,7 +465,7 @@ fn video_formats(kind: &str, f: &Value) -> &'static str {
         })
         .collect();
     let mut expected: Vec<(Vec<&str>, Vec<&str>)> = vec![
-        (vec!["video"], vec![]),
+        (vec!["frames", "video"], vec![]),
         (vec!["images"], vec!["images"]),
         (vec!["frame", "image"], vec!["image", "frame"]),
     ];

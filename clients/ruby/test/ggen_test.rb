@@ -201,6 +201,10 @@ class GGenTest < Minitest::Test
       frames = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { images: "png" })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrames, frames
       assert_equal %i[frames], frames.map(&:first)
+      beside = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { frames: [0, -1] })
+      assert_instance_of GGen::Kinds::Ltx2VideoGenerateVideoFrames, beside
+      assert_equal 2, beside[:frames].items.size
+      assert_equal 9, beside[:video].count
       frame = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { image: "png", frame: 3 })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrame, frame
       assert_equal "image/png", frame[:image].media_type

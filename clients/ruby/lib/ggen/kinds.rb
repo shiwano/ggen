@@ -100,26 +100,32 @@ class GGen
     class Krea2ImageGenerate < Result; end
     class LamaImageInpaint < Result; end
     class Ltx2VideoGenerate < Result; end
+    class Ltx2VideoGenerateVideoFrames < Result; end
     class Ltx2VideoGenerateFrames < Result; end
     class Ltx2VideoGenerateFrame < Result; end
     class Ltx2VideoGenerateAudio < Result; end
     class Ltx2BaseVideoGenerate < Result; end
+    class Ltx2BaseVideoGenerateVideoFrames < Result; end
     class Ltx2BaseVideoGenerateFrames < Result; end
     class Ltx2BaseVideoGenerateFrame < Result; end
     class Ltx2BaseVideoGenerateAudio < Result; end
     class MinimaxH3VideoGenerate < Result; end
+    class MinimaxH3VideoGenerateVideoFrames < Result; end
     class MinimaxH3VideoGenerateFrames < Result; end
     class MinimaxH3VideoGenerateFrame < Result; end
     class MinimaxH3VideoGenerateAudio < Result; end
     class MinimaxH3BaseVideoGenerate < Result; end
+    class MinimaxH3BaseVideoGenerateVideoFrames < Result; end
     class MinimaxH3BaseVideoGenerateFrames < Result; end
     class MinimaxH3BaseVideoGenerateFrame < Result; end
     class MinimaxH3BaseVideoGenerateAudio < Result; end
     class MinimaxH3Ref2vaVideoGenerate < Result; end
+    class MinimaxH3Ref2vaVideoGenerateVideoFrames < Result; end
     class MinimaxH3Ref2vaVideoGenerateFrames < Result; end
     class MinimaxH3Ref2vaVideoGenerateFrame < Result; end
     class MinimaxH3Ref2vaVideoGenerateAudio < Result; end
     class MinimaxH3Ref2vaBaseVideoGenerate < Result; end
+    class MinimaxH3Ref2vaBaseVideoGenerateVideoFrames < Result; end
     class MinimaxH3Ref2vaBaseVideoGenerateFrames < Result; end
     class MinimaxH3Ref2vaBaseVideoGenerateFrame < Result; end
     class MinimaxH3Ref2vaBaseVideoGenerateAudio < Result; end
@@ -141,26 +147,31 @@ class GGen
     class RealesrganImageUpscale < Result; end
     class RealesrganAnimevideov3ImageUpscale < Result; end
     class RelayVsrVideoUpscale < Result; end
+    class RelayVsrVideoUpscaleVideoFrames < Result; end
     class RelayVsrVideoUpscaleFrames < Result; end
     class RelayVsrVideoUpscaleFrame < Result; end
     class RelayVsrVideoUpscaleAudio < Result; end
     class RfDetrImageDetect < Result; end
     class RfDetrVideoTrack < Result; end
     class RifeVideoInterpolate < Result; end
+    class RifeVideoInterpolateVideoFrames < Result; end
     class RifeVideoInterpolateFrames < Result; end
     class RifeVideoInterpolateFrame < Result; end
     class RifeVideoInterpolateAudio < Result; end
     class SamImageSegment < Result; end
     class Sam21ImageSegment < Result; end
     class Sam21VideoSegment < Result; end
+    class Sam21VideoSegmentVideoFrames < Result; end
     class Sam21VideoSegmentFrames < Result; end
     class Sam21VideoSegmentFrame < Result; end
     class Sam3ImageSegment < Result; end
     class Sam31ImageSegment < Result; end
     class Sam31VideoSegment < Result; end
+    class Sam31VideoSegmentVideoFrames < Result; end
     class Sam31VideoSegmentFrames < Result; end
     class Sam31VideoSegmentFrame < Result; end
     class Seedvr2VideoUpscale < Result; end
+    class Seedvr2VideoUpscaleVideoFrames < Result; end
     class Seedvr2VideoUpscaleFrames < Result; end
     class Seedvr2VideoUpscaleFrame < Result; end
     class Seedvr2VideoUpscaleAudio < Result; end
@@ -170,6 +181,7 @@ class GGen
     class StableAudioAudioGenerate < Result; end
     class Transnet2VideoShots < Result; end
     class VideoDepthAnythingVideoGeometry < Result; end
+    class VideoDepthAnythingVideoGeometryVideoFrames < Result; end
     class VideoDepthAnythingVideoGeometryFrames < Result; end
     class VideoDepthAnythingVideoGeometryFrame < Result; end
     class VideoDepthAnythingVideoGeometryRaster < Result; end
@@ -182,8 +194,8 @@ class GGen
     class Zonos3AudioSpeech < Result; end
   end
 
-  # The result class of each kind under the default formats, and of a video under `images`, `image`,
-  # `audio`, and `raster`.
+  # The result class of each kind under the default formats, and of a video under `frames`, `images`,
+  # `image`, `audio`, and `raster`.
   RESULTS = {
     "ace_step/audio.generate" => { default: Kinds::AceStepAudioGenerate }.freeze,
     "anima/image.generate" => { default: Kinds::AnimaImageGenerate }.freeze,
@@ -207,12 +219,12 @@ class GGen
     "kandinsky_imagesr/image.upscale" => { default: Kinds::KandinskyImagesrImageUpscale }.freeze,
     "krea2/image.generate" => { default: Kinds::Krea2ImageGenerate }.freeze,
     "lama/image.inpaint" => { default: Kinds::LamaImageInpaint }.freeze,
-    "ltx2/video.generate" => { default: Kinds::Ltx2VideoGenerate, frames: Kinds::Ltx2VideoGenerateFrames, frame: Kinds::Ltx2VideoGenerateFrame, audio: Kinds::Ltx2VideoGenerateAudio }.freeze,
-    "ltx2:base/video.generate" => { default: Kinds::Ltx2BaseVideoGenerate, frames: Kinds::Ltx2BaseVideoGenerateFrames, frame: Kinds::Ltx2BaseVideoGenerateFrame, audio: Kinds::Ltx2BaseVideoGenerateAudio }.freeze,
-    "minimax_h3/video.generate" => { default: Kinds::MinimaxH3VideoGenerate, frames: Kinds::MinimaxH3VideoGenerateFrames, frame: Kinds::MinimaxH3VideoGenerateFrame, audio: Kinds::MinimaxH3VideoGenerateAudio }.freeze,
-    "minimax_h3:base/video.generate" => { default: Kinds::MinimaxH3BaseVideoGenerate, frames: Kinds::MinimaxH3BaseVideoGenerateFrames, frame: Kinds::MinimaxH3BaseVideoGenerateFrame, audio: Kinds::MinimaxH3BaseVideoGenerateAudio }.freeze,
-    "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
-    "minimax_h3:ref2va_base/video.generate" => { default: Kinds::MinimaxH3Ref2vaBaseVideoGenerate, frames: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaBaseVideoGenerateAudio }.freeze,
+    "ltx2/video.generate" => { default: Kinds::Ltx2VideoGenerate, videoframes: Kinds::Ltx2VideoGenerateVideoFrames, frames: Kinds::Ltx2VideoGenerateFrames, frame: Kinds::Ltx2VideoGenerateFrame, audio: Kinds::Ltx2VideoGenerateAudio }.freeze,
+    "ltx2:base/video.generate" => { default: Kinds::Ltx2BaseVideoGenerate, videoframes: Kinds::Ltx2BaseVideoGenerateVideoFrames, frames: Kinds::Ltx2BaseVideoGenerateFrames, frame: Kinds::Ltx2BaseVideoGenerateFrame, audio: Kinds::Ltx2BaseVideoGenerateAudio }.freeze,
+    "minimax_h3/video.generate" => { default: Kinds::MinimaxH3VideoGenerate, videoframes: Kinds::MinimaxH3VideoGenerateVideoFrames, frames: Kinds::MinimaxH3VideoGenerateFrames, frame: Kinds::MinimaxH3VideoGenerateFrame, audio: Kinds::MinimaxH3VideoGenerateAudio }.freeze,
+    "minimax_h3:base/video.generate" => { default: Kinds::MinimaxH3BaseVideoGenerate, videoframes: Kinds::MinimaxH3BaseVideoGenerateVideoFrames, frames: Kinds::MinimaxH3BaseVideoGenerateFrames, frame: Kinds::MinimaxH3BaseVideoGenerateFrame, audio: Kinds::MinimaxH3BaseVideoGenerateAudio }.freeze,
+    "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, videoframes: Kinds::MinimaxH3Ref2vaVideoGenerateVideoFrames, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
+    "minimax_h3:ref2va_base/video.generate" => { default: Kinds::MinimaxH3Ref2vaBaseVideoGenerate, videoframes: Kinds::MinimaxH3Ref2vaBaseVideoGenerateVideoFrames, frames: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaBaseVideoGenerateAudio }.freeze,
     "minimax_h3_image/image.edit" => { default: Kinds::MinimaxH3ImageImageEdit }.freeze,
     "minimax_music3/audio.generate" => { default: Kinds::MinimaxMusic3AudioGenerate }.freeze,
     "moge2/image.geometry" => { default: Kinds::Moge2ImageGeometry }.freeze,
@@ -230,23 +242,23 @@ class GGen
     "real_cugan/image.upscale" => { default: Kinds::RealCuganImageUpscale }.freeze,
     "realesrgan/image.upscale" => { default: Kinds::RealesrganImageUpscale }.freeze,
     "realesrgan:animevideov3/image.upscale" => { default: Kinds::RealesrganAnimevideov3ImageUpscale }.freeze,
-    "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
+    "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, videoframes: Kinds::RelayVsrVideoUpscaleVideoFrames, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
     "rf_detr/image.detect" => { default: Kinds::RfDetrImageDetect }.freeze,
     "rf_detr/video.track" => { default: Kinds::RfDetrVideoTrack }.freeze,
-    "rife/video.interpolate" => { default: Kinds::RifeVideoInterpolate, frames: Kinds::RifeVideoInterpolateFrames, frame: Kinds::RifeVideoInterpolateFrame, audio: Kinds::RifeVideoInterpolateAudio }.freeze,
+    "rife/video.interpolate" => { default: Kinds::RifeVideoInterpolate, videoframes: Kinds::RifeVideoInterpolateVideoFrames, frames: Kinds::RifeVideoInterpolateFrames, frame: Kinds::RifeVideoInterpolateFrame, audio: Kinds::RifeVideoInterpolateAudio }.freeze,
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
     "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,
-    "sam2_1/video.segment" => { default: Kinds::Sam21VideoSegment, frames: Kinds::Sam21VideoSegmentFrames, frame: Kinds::Sam21VideoSegmentFrame }.freeze,
+    "sam2_1/video.segment" => { default: Kinds::Sam21VideoSegment, videoframes: Kinds::Sam21VideoSegmentVideoFrames, frames: Kinds::Sam21VideoSegmentFrames, frame: Kinds::Sam21VideoSegmentFrame }.freeze,
     "sam3/image.segment" => { default: Kinds::Sam3ImageSegment }.freeze,
     "sam3_1/image.segment" => { default: Kinds::Sam31ImageSegment }.freeze,
-    "sam3_1/video.segment" => { default: Kinds::Sam31VideoSegment, frames: Kinds::Sam31VideoSegmentFrames, frame: Kinds::Sam31VideoSegmentFrame }.freeze,
-    "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
+    "sam3_1/video.segment" => { default: Kinds::Sam31VideoSegment, videoframes: Kinds::Sam31VideoSegmentVideoFrames, frames: Kinds::Sam31VideoSegmentFrames, frame: Kinds::Sam31VideoSegmentFrame }.freeze,
+    "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, videoframes: Kinds::Seedvr2VideoUpscaleVideoFrames, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
     "sidon/audio.enhance" => { default: Kinds::SidonAudioEnhance }.freeze,
     "siglip2/image.embed" => { default: Kinds::Siglip2ImageEmbed }.freeze,
     "siglip2/text.embed" => { default: Kinds::Siglip2TextEmbed }.freeze,
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,
     "transnet2/video.shots" => { default: Kinds::Transnet2VideoShots }.freeze,
-    "video_depth_anything/video.geometry" => { default: Kinds::VideoDepthAnythingVideoGeometry, frames: Kinds::VideoDepthAnythingVideoGeometryFrames, frame: Kinds::VideoDepthAnythingVideoGeometryFrame, raster: Kinds::VideoDepthAnythingVideoGeometryRaster }.freeze,
+    "video_depth_anything/video.geometry" => { default: Kinds::VideoDepthAnythingVideoGeometry, videoframes: Kinds::VideoDepthAnythingVideoGeometryVideoFrames, frames: Kinds::VideoDepthAnythingVideoGeometryFrames, frame: Kinds::VideoDepthAnythingVideoGeometryFrame, raster: Kinds::VideoDepthAnythingVideoGeometryRaster }.freeze,
     "vitmatte/image.matte" => { default: Kinds::VitmatteImageMatte }.freeze,
     "voice_isolator/audio.enhance" => { default: Kinds::VoiceIsolatorAudioEnhance }.freeze,
     "voxcpm2/audio.speech" => { default: Kinds::Voxcpm2AudioSpeech }.freeze,

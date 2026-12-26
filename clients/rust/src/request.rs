@@ -485,16 +485,20 @@ pub struct TracksFormats {
 }
 
 /// The output of a video operation.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(into = "VideoFormatsJson", try_from = "VideoFormatsJson")]
 pub enum VideoFormats {
     /// `video`: a WebM file with any audio inside; `{"video": "webm"}`.
     #[default]
     Video,
+    /// `video`, and `frames`: those 0-based frames of it as PNG, a negative one counting from the
+    /// end; `{"video": "webm", "frames": [...]}`.
+    VideoFrames(Vec<i32>),
     /// `frames`: every frame as PNG, without audio; `{"images": "png"}`.
     Frames,
-    /// `image`: the 0-based frame alone as PNG; `{"image": "png", "frame": n}`.
-    Frame(u32),
+    /// `image`: the 0-based frame alone as PNG, a negative one counting from the end;
+    /// `{"image": "png", "frame": n}`.
+    Frame(i32),
     /// `audio`: the audio alone; `{"audio": ...}`.
     Audio(AudioFormat),
     /// `raster`: the float32 values of every frame; `{"raster": "f32"}`.
@@ -513,11 +517,13 @@ struct VideoFormatsJson {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     video: Option<VideoFormat>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    frames: Option<Vec<i32>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     images: Option<ImageFormat>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     image: Option<ImageFormat>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    frame: Option<u32>,
+    frame: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     audio: Option<AudioFormat>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -529,6 +535,11 @@ impl From<VideoFormats> for VideoFormatsJson {
         match formats {
             VideoFormats::Video => Self {
                 video: Some(VideoFormat::Webm),
+                ..Self::default()
+            },
+            VideoFormats::VideoFrames(frames) => Self {
+                video: Some(VideoFormat::Webm),
+                frames: Some(frames),
                 ..Self::default()
             },
             VideoFormats::Frames => Self {
@@ -558,15 +569,17 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
     fn try_from(json: VideoFormatsJson) -> std::result::Result<Self, String> {
         match json {
             VideoFormatsJson {
+                frames,
                 images: None,
                 image: None,
                 frame: None,
                 audio: None,
                 raster: None,
                 ..
-            } => Ok(Self::Video),
+            } => Ok(frames.map_or(Self::Video, Self::VideoFrames)),
             VideoFormatsJson {
                 video: None,
+                frames: None,
                 images: Some(ImageFormat::Png),
                 image: None,
                 frame: None,
@@ -575,6 +588,7 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
             } => Ok(Self::Frames),
             VideoFormatsJson {
                 video: None,
+                frames: None,
                 images: None,
                 image: Some(ImageFormat::Png),
                 frame: Some(frame),
@@ -583,6 +597,7 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
             } => Ok(Self::Frame(frame)),
             VideoFormatsJson {
                 video: None,
+                frames: None,
                 images: None,
                 image: None,
                 frame: None,
@@ -591,6 +606,7 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
             } => Ok(Self::Audio(audio)),
             VideoFormatsJson {
                 video: None,
+                frames: None,
                 images: None,
                 image: None,
                 frame: None,
@@ -598,7 +614,7 @@ impl TryFrom<VideoFormatsJson> for VideoFormats {
                 raster: Some(RasterFormat::F32),
             } => Ok(Self::Raster),
             _ => Err(
-                "formats takes one of video, images, image with a frame, audio, or raster".into(),
+                "formats takes one of video with any frames, images, image with a frame, audio, or raster".into(),
             ),
         }
     }

@@ -287,6 +287,10 @@ TEST("the formats of a video choose its outputs", "server") {
   auto frame = g.run("ltx2/video.generate", options);
   CHECK(!frame.contains("frames"));
   CHECK_EQ(frame.at("image").media_type, std::string("image/png"));
+  options.formats = {{"video", "webm"}, {"frames", {0, -1}}};
+  auto beside = g.run("ltx2/video.generate", options);
+  CHECK_EQ(beside.at("video").media_type, std::string("video/webm"));
+  CHECK_EQ(beside.at("frames").items.size(), std::size_t{2});
   options.formats = {{"audio", "wav"}};
   auto audio = g.run("ltx2/video.generate", options);
   CHECK(!audio.contains("video"));

@@ -325,6 +325,7 @@ fn output_formats(
     };
     let choices = format_choices(operation);
     let frame = given.remove("frame");
+    let frames = given.remove("frames");
     if let Some(key) = given
         .keys()
         .find(|key| !choices.iter().any(|(name, _)| name == key))
@@ -355,11 +356,21 @@ fn output_formats(
     formats.insert((*key).into(), json!(value));
     let takes_frame = *key == "image" && takes_frame(operation);
     match frame {
-        Some(frame) if takes_frame && frame.as_i64().is_some_and(|n| n >= 0) => {
+        Some(frame) if takes_frame && frame.is_i64() => {
             formats.insert("frame".into(), frame);
         }
         None if !takes_frame => {}
         _ => return Err(invalid("formats.frame")),
+    }
+    if let Some(frames) = frames {
+        let valid = *key == "video"
+            && frames
+                .as_array()
+                .is_some_and(|frames| !frames.is_empty() && frames.iter().all(Value::is_i64));
+        if !valid {
+            return Err(invalid("formats.frames"));
+        }
+        formats.insert("frames".into(), frames);
     }
     Ok(formats)
 }

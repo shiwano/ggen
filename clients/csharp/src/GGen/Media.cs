@@ -424,13 +424,16 @@ public sealed record GGenVideoFormats
     /// <summary>The video with its audio, as <c>video</c>.</summary>
     public GGenVideoFormat? Video { get; set; }
 
-    /// <summary>The frames, as <c>frames</c>.</summary>
+    /// <summary>The 0-based frames to return beside the video, as PNG in <c>frames</c>; a negative one counts from the end.</summary>
+    public List<int>? Frames { get; set; }
+
+    /// <summary>Every frame, as <c>frames</c>.</summary>
     public GGenImageFormat? Images { get; set; }
 
     /// <summary>The frame <see cref="Frame"/> alone, as <c>image</c>.</summary>
     public GGenImageFormat? Image { get; set; }
 
-    /// <summary>The 0-based frame to return with <see cref="Image"/>, which requires it.</summary>
+    /// <summary>The 0-based frame to return with <see cref="Image"/>, which requires it; a negative one counts from the end.</summary>
     public int? Frame { get; set; }
 
     /// <summary>The audio alone, as <c>audio</c>.</summary>
@@ -439,7 +442,7 @@ public sealed record GGenVideoFormats
     /// <summary>The float32 values of every frame.</summary>
     public GGenRasterFormat? Raster { get; set; }
 
-    internal bool IsDefault => Video == null && Images == null && Image == null && Frame == null && Audio == null && Raster == null;
+    internal bool IsDefault => Video == null && Frames == null && Images == null && Image == null && Frame == null && Audio == null && Raster == null;
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -447,6 +450,10 @@ public sealed record GGenVideoFormats
         if (Video is { } video)
         {
             w.WriteString("video", Formats.Name(video));
+        }
+        if (Frames is { } frames)
+        {
+            Json.List(w, "frames", frames, (w, x) => w.WriteNumberValue(x));
         }
         if (Images is { } images)
         {
@@ -474,6 +481,7 @@ public sealed record GGenVideoFormats
     internal static GGenVideoFormats Read(JsonElement e) => new()
     {
         Video = Formats.Video(Json.OptString(e, "video")),
+        Frames = Json.OptList(e, "frames", x => x.GetInt32()),
         Images = Formats.Image(Json.OptString(e, "images")),
         Image = Formats.Image(Json.OptString(e, "image")),
         Frame = Json.OptInt(e, "frame"),

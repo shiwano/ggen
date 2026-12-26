@@ -44,10 +44,11 @@ type formatOutputs struct {
 
 // formatConditions documents, by x-format-outputs name, the formats that give those outputs.
 var formatConditions = map[string]string{
-	"Frames": "Formats.Images",
-	"Frame":  "Formats.Image and Formats.Frame",
-	"Audio":  "Formats.Audio",
-	"Raster": "Formats.Raster",
+	"VideoFrames": "Formats.Frames",
+	"Frames":      "Formats.Images",
+	"Frame":       "Formats.Image and Formats.Frame",
+	"Audio":       "Formats.Audio",
+	"Raster":      "Formats.Raster",
 }
 
 var initialisms = map[string]string{

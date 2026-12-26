@@ -129,22 +129,35 @@ impl VideoUpscaler {
         } else {
             RESIZE_THREADS
         };
-        let write = frame_writer(&request["formats"]);
-        let mut files = encode_frames(&mut out, 0, &frames, max_threads, |file, frame| {
-            if (width, height) == (target_width, target_height) {
-                return write(file, width, height, frame);
-            }
-            let source =
-                image::ImageBuffer::<image::Rgb<u8>, &[u8]>::from_raw(width, height, frame)
-                    .ok_or_else(invalid)?;
-            let output = image::imageops::resize(
-                &source,
-                target_width,
-                target_height,
-                image::imageops::FilterType::Lanczos3,
-            );
-            write(file, target_width, target_height, output.as_raw())
-        })?;
+        let formats = &request["formats"];
+        let mut files = encode_frames(
+            &mut out,
+            formats,
+            0,
+            &frames,
+            max_threads,
+            |file, frame, temporary| {
+                if (width, height) == (target_width, target_height) {
+                    return write_frame(file, width, height, frame, temporary);
+                }
+                let source =
+                    image::ImageBuffer::<image::Rgb<u8>, &[u8]>::from_raw(width, height, frame)
+                        .ok_or_else(invalid)?;
+                let output = image::imageops::resize(
+                    &source,
+                    target_width,
+                    target_height,
+                    image::imageops::FilterType::Lanczos3,
+                );
+                write_frame(
+                    file,
+                    target_width,
+                    target_height,
+                    output.as_raw(),
+                    temporary,
+                )
+            },
+        )?;
         if let Some(path) = video["audio"].as_str() {
             files.push(copy_audio(&mut out, path)?);
         }

@@ -303,6 +303,11 @@ class GGenTest {
       assertEquals("image/png", frame.image().mediaType());
       assertEquals(3, frame.request().formats().frame());
 
+      var beside = g.run(video.formats(GGenVideoFormats.video(GGenVideoFormat.WEBM, 0, -1)));
+      assertEquals(9, beside.video().count());
+      assertEquals(2, beside.frames().items().size());
+      assertEquals(List.of(0, 8), beside.request().formats().frames());
+
       var audio = g.run(video.formats(GGenVideoFormats.audio(GGenAudioFormat.WAV)));
       assertNull(audio.video());
       assertEquals("audio/wav", audio.audio().mediaType());

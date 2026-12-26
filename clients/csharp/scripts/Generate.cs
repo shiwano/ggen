@@ -203,7 +203,7 @@ static class Generator
         {
             if (f.TryGetProperty("oneOf", out var oneOf)
                 && string.Join(" ", oneOf.EnumerateArray().Select(v => string.Join(",", Sorted(v.GetProperty("properties")).Select(p => p.Name))))
-                    is "video images frame,image audio" or "video images frame,image raster" or "video images frame,image")
+                    is "frames,video images frame,image audio" or "frames,video images frame,image raster" or "frames,video images frame,image")
             {
                 formats = "GGenVideoFormats";
             }
@@ -224,34 +224,30 @@ static class Generator
             throw new InvalidOperationException($"{kind}: format outputs without video formats");
         }
         var outputs = new SortedDictionary<string, (string Type, bool Required, string? Doc)>(StringComparer.Ordinal);
-        void Add(JsonElement source, string? doc)
+        var defaults = s.GetProperty("x-outputs");
+        foreach (var o in variants.Select(v => v.GetProperty("outputs")).Prepend(defaults).SelectMany(v => v.EnumerateObject()))
         {
-            foreach (var o in source.EnumerateObject())
+            var type = OutputTypes.TryGetValue(o.Value.GetProperty("type").GetString()!, out var t)
+                ? t
+                : throw new InvalidOperationException($"{kind}: output {o.Name} of unknown type");
+            if (outputs.TryGetValue(o.Name, out var known))
             {
-                var type = OutputTypes.TryGetValue(o.Value.GetProperty("type").GetString()!, out var t)
-                    ? t
-                    : throw new InvalidOperationException($"{kind}: output {o.Name} of unknown type");
-                var always = variants.All(v => v.GetProperty("outputs").TryGetProperty(o.Name, out _))
-                    && s.GetProperty("x-outputs").TryGetProperty(o.Name, out _);
-                if (always && outputs.ContainsKey(o.Name))
+                if (known.Type != type)
                 {
-                    continue;
+                    throw new InvalidOperationException($"{kind}: output {o.Name} of two types");
                 }
-                var required = always && o.Value.TryGetProperty("required", out var r) && r.GetBoolean();
-                if (!outputs.TryAdd(o.Name, (type, required, always ? null : doc)))
-                {
-                    throw new InvalidOperationException($"{kind}: output {o.Name} under more than one formats");
-                }
+                continue;
             }
-        }
-        var keys = variants.Select(v => Pascal(v.GetProperty("key").GetString()!, '_')).Distinct().ToList();
-        Add(s.GetProperty("x-outputs"), variants.Count == 0 ? null
-            : $"Without {string.Join(" or ", keys.Select(k => $"<see cref=\"GGenVideoFormats.{k}\"/>"))}.");
-        foreach (var v in variants)
-        {
-            var key = $"<see cref=\"GGenVideoFormats.{Pascal(v.GetProperty("key").GetString()!, '_')}\"/>";
-            var frame = v.GetProperty("key").GetString() == "image" ? " and <see cref=\"GGenVideoFormats.Frame\"/>" : "";
-            Add(v.GetProperty("outputs"), $"With {key}{frame}.");
+            var having = variants.ToLookup(v => v.GetProperty("outputs").TryGetProperty(o.Name, out _));
+            var byDefault = defaults.TryGetProperty(o.Name, out _);
+            var always = byDefault && !having[false].Any();
+            var required = always && o.Value.TryGetProperty("required", out var r) && r.GetBoolean();
+            var keys = having[!byDefault].Select(v => v.GetProperty("key").GetString()! switch
+            {
+                "image" when !byDefault => "<see cref=\"GGenVideoFormats.Image\"/> and <see cref=\"GGenVideoFormats.Frame\"/>",
+                var key => $"<see cref=\"GGenVideoFormats.{Pascal(key, '_')}\"/>",
+            });
+            outputs[o.Name] = (type, required, always ? null : $"{(byDefault ? "Without" : "With")} {string.Join(" or ", keys)}.");
         }
 
         b.Append($$"""

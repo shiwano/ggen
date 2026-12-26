@@ -4437,7 +4437,7 @@ public sealed class Ltx2VideoGenerateResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -4700,7 +4700,7 @@ public sealed class Ltx2BaseVideoGenerateResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -4941,7 +4941,7 @@ public sealed class MinimaxH3VideoGenerateResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -5182,7 +5182,7 @@ public sealed class MinimaxH3BaseVideoGenerateResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -5458,7 +5458,7 @@ public sealed class MinimaxH3Ref2vaVideoGenerateResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -5734,7 +5734,7 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -8625,7 +8625,7 @@ public sealed class RelayVsrVideoUpscaleResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -9024,7 +9024,7 @@ public sealed class RifeVideoInterpolateResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -9428,7 +9428,7 @@ public sealed class Sam21VideoSegmentResult
         Request = request;
     }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -9844,7 +9844,7 @@ public sealed class Sam31VideoSegmentResult
         Request = request;
     }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -10007,7 +10007,7 @@ public sealed class Seedvr2VideoUpscaleResult
     /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
     public GGenAudio? Audio { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
@@ -10782,7 +10782,7 @@ public sealed class VideoDepthAnythingVideoGeometryResult
     /// <summary>With <see cref="GGenVideoFormats.Raster"/>.</summary>
     public GGenRaster? Depth { get; }
 
-    /// <summary>With <see cref="GGenVideoFormats.Images"/>.</summary>
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
     public GGenImages? Frames { get; }
 
     /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>

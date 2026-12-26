@@ -134,6 +134,12 @@ fn run_writes_several_outputs_under_the_output_directory() {
         json!({"image": "png", "frame": 3})
     );
 
+    let mut beside = args[..args.len() - 4].to_vec();
+    beside.extend(["--format", "frames=0,-1", "--output-dir", "beside"]);
+    succeeded(run(dir.path(), models.path(), &beside, ""));
+    assert_eq!(files(&dir.path().join("beside")), ["frames", "video.webm"]);
+    assert_eq!(files(&dir.path().join("beside/frames")).len(), 2);
+
     let mut defaulted = args[..args.len() - 2].to_vec();
     defaulted[8] = "frame.png";
     let done = succeeded(run(dir.path(), models.path(), &defaulted, ""));

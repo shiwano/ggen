@@ -367,8 +367,17 @@ fn set_formats(
         let value = match key {
             "frame" => json!(
                 value
-                    .parse::<u64>()
+                    .parse::<i64>()
                     .map_err(|_| format!("--format: frame: expected an integer, got {value:?}"))?
+            ),
+            "frames" => json!(
+                value
+                    .split(',')
+                    .map(str::parse)
+                    .collect::<Result<Vec<i64>, _>>()
+                    .map_err(|_| format!(
+                        "--format: frames: expected integers separated by commas, got {value:?}"
+                    ))?
             ),
             _ => json!(value),
         };
@@ -394,8 +403,13 @@ fn set_formats(
                 }
             }
         }
-        if given.contains_key("images") {
-            return Err("-o: formats.images writes several files; use --output-dir".into());
+        if let Some(key) = ["images", "frames"]
+            .iter()
+            .find(|key| given.contains_key(**key))
+        {
+            return Err(format!(
+                "-o: formats.{key} writes several files; use --output-dir"
+            ));
         }
         if let Some(extension) = output.extension() {
             let extension = extension.to_string_lossy().to_ascii_lowercase();

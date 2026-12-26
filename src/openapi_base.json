@@ -1954,7 +1954,7 @@
           },
           "fps": {
             "type": "number",
-            "description": "Present for video."
+            "description": "Present for all frames of a video."
           }
         }
       },
