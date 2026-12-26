@@ -60,9 +60,9 @@ ggen runs on Linux x86_64 and Windows x64 (CUDA, ROCm, Vulkan, CPU), Linux arm64
 
 ### Rented GPUs
 
-| Provider                           | Option   | Billing                                     |
-| ---------------------------------- | -------- | ------------------------------------------- |
-| [Runpod](docs/providers/runpod.md) | `runpod` | [Per second](https://www.runpod.io/pricing) |
+| Provider                           | Requires                                                          | Billing                                     |
+| ---------------------------------- | ----------------------------------------------------------------- | ------------------------------------------- |
+| [Runpod](docs/providers/runpod.md) | [API key](https://console.runpod.io/user/credentials?tab=api-key) | [Per second](https://www.runpod.io/pricing) |
 
 Without a GPU, ggen can run on one rented from a cloud provider. The GPU is rented when a session opens and released when it closes.
 
