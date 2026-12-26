@@ -47,6 +47,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. |
 | `points` | `point[]` |          |         | 1–256 items | Pixels in the image. Omitted, `box` alone selects the subject.                           |
 
+### Outputs
+
+| Name   | Type    | Format |
+| ------ | ------- | ------ |
+| `mask` | `image` | PNG    |
+
 ## sam2_1/video.segment
 
 Follows the one subject that points or a box select in the first frame through a video, returning its mask in every frame.
@@ -91,3 +97,14 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------------- |
 | `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the first frame. Omitted, `points` alone select the subject. |
 | `points` | `point[]` |          |         | 1–256 items | Pixels in the first frame. Omitted, `box` alone selects the subject.                           |
+
+### Outputs
+
+| `formats`                            | Outputs           |
+| ------------------------------------ | ----------------- |
+| `{ video: "webm" }` (default)        | `video`           |
+| `{ video: "webm", frames: [0, -1] }` | `frames`, `video` |
+| `{ images: "png" }`                  | `frames`          |
+| `{ image: "png", frame: -1 }`        | `image`           |
+
+Frames are 0-based; a negative one counts from the end.

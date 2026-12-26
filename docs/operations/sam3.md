@@ -52,3 +52,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name             | Type     | Required | Default | Constraints | Description                                                                                      |
 | ---------------- | -------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
 | `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned, up to 200, with their masks in the same order. |
+
+### Outputs
+
+| Name         | Type         | Format      |
+| ------------ | ------------ | ----------- |
+| `detections` | `detections` | JSON        |
+| `masks`      | `images`     | PNG, if any |

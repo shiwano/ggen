@@ -50,6 +50,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | ---------------- | -------- | -------- | ------- | ----------- | ------------------------------------------------- |
 | `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned. |
 
+### Outputs
+
+| Name         | Type         | Format |
+| ------------ | ------------ | ------ |
+| `detections` | `detections` | JSON   |
+
 ## rf_detr/video.track
 
 Detects common objects such as people, vehicles, animals and furniture in a video and follows each one across frames, returning boxes with a stable `id`.
@@ -99,3 +105,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `cuts`           | `integer[]` |          | `[]`    | ≥ 1          | The 0-based frames that start a new shot. No object is followed across one.                                                                                                         |
 | `maxLostFrames`  | `integer`   |          | `30`    | 0–2147483647 | An object not found for more frames than this gets a new `id` when it returns.                                                                                                      |
 | `scoreThreshold` | `number`    |          | `0.5`   | 0.1–0.9      | An object starts to be followed at a detection with a score at least 0.1 higher. In any but the first frame of a shot, it is returned from the next frame on, if found there again. |
+
+### Outputs
+
+| Name     | Type     | Format |
+| -------- | -------- | ------ |
+| `tracks` | `tracks` | JSON   |

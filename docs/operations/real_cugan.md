@@ -39,3 +39,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description                                                                                      |
 | -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
 | `images` | `image[]` | yes      |         | 1 items     | An anime image of at most 4096 pixels per edge. Upscaled by the scale of `model`, 2× by default. |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

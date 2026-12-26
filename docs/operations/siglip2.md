@@ -40,6 +40,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | -------- | --------- | -------- | ------- | ----------- | ----------- |
 | `images` | `image[]` | yes      |         | 1 items     |             |
 
+### Outputs
+
+| Name        | Type        | Format |
+| ----------- | ----------- | ------ |
+| `embedding` | `embedding` | JSON   |
+
 ## siglip2/text.embed
 
 Turns a text into a vector comparable with those of `siglip2/image.embed`. For searching images by text and zero-shot classification.
@@ -75,3 +81,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type     | Required | Default | Constraints | Description                                   |
 | -------- | -------- | -------- | ------- | ----------- | --------------------------------------------- |
 | `prompt` | `string` | yes      |         | not blank   | Lowercased; tokens past the 63rd are ignored. |
+
+### Outputs
+
+| Name        | Type        | Format |
+| ----------- | ----------- | ------ |
+| `embedding` | `embedding` | JSON   |

@@ -58,3 +58,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-
 | `scheduler` | `string`  |          | `"simple"` | `"simple"`         |             |
 | `seed`      | `integer` |          |            | 0–9007199254740991 |             |
 | `steps`     | `integer` |          | `6`        | 6–6                |             |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

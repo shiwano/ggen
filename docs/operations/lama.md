@@ -46,3 +46,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name          | Type      | Required | Default | Constraints | Description                                                                                                                                                                                               |
 | ------------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cropPadding` | `integer` |          | `0`     | 0–16384     | Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge. |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

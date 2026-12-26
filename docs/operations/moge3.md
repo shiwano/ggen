@@ -46,3 +46,13 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | ------------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------- |
 | `refineSteps` | `integer` |          | `3`     | 0–100       | Passes that refine the depth. 0 returns the base estimate.        |
 | `tokens`      | `integer` |          | `1200`  | 1–3600      | The ViT tokens the image is resized to, keeping its aspect ratio. |
+
+### Outputs
+
+| Name         | Type         | Format         |
+| ------------ | ------------ | -------------- |
+| `depth`      | `raster`     | float32 values |
+| `intrinsics` | `intrinsics` | JSON           |
+| `mask`       | `image`      | PNG            |
+| `normal`     | `raster`     | float32 values |
+| `points`     | `raster`     | float32 values |

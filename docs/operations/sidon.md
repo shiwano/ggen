@@ -39,3 +39,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description                                                                                                             |
 | -------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `audios` | `audio[]` | yes      |         | 1 items     | One speaker's speech, resynthesized to remove noise and reverberation and restore bandwidth; the output is 48 kHz mono. |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

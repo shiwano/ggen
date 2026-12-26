@@ -63,3 +63,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `semanticTopK`              | `integer` |          |          | 1–65536              | Omitted uses the value in components.generationConfig.                                          |
 | `semanticTopP`              | `number`  |          |          | 0.01–1               | Omitted uses the value in components.generationConfig.                                          |
 | `steps`                     | `integer` |          | `8`      | 1–1000               |                                                                                                 |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

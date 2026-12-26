@@ -53,6 +53,13 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | ---------------- | -------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
 | `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned, up to 200, with their masks in the same order. |
 
+### Outputs
+
+| Name         | Type         | Format      |
+| ------------ | ------------ | ----------- |
+| `detections` | `detections` | JSON        |
+| `masks`      | `images`     | PNG, if any |
+
 ## sam3_1/video.segment
 
 Finds every object in a video that matches a short text phrase and follows each one, returning its mask and box in every frame.
@@ -105,3 +112,14 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `memoryHistory`  | `integer` |          | `7`     | 1–7         | Recent frames whose masks guide the tracking, at most pointerHistory.                               |
 | `pointerHistory` | `integer` |          | `16`    | 1–16        | Recent frames whose object features guide the tracking.                                             |
 | `scoreThreshold` | `number`  |          | `0.4`   | 0–1         | Only detections with a higher score are followed. A new object also needs a score of at least 0.65. |
+
+### Outputs
+
+| `formats`                            | Outputs                     |
+| ------------------------------------ | --------------------------- |
+| `{ video: "webm" }` (default)        | `tracks`, `video`           |
+| `{ video: "webm", frames: [0, -1] }` | `frames`, `tracks`, `video` |
+| `{ images: "png" }`                  | `frames`, `tracks`          |
+| `{ image: "png", frame: -1 }`        | `image`, `tracks`           |
+
+Frames are 0-based; a negative one counts from the end.

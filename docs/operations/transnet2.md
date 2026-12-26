@@ -45,3 +45,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name             | Type     | Required | Default | Constraints | Description                                                            |
 | ---------------- | -------- | -------- | ------- | ----------- | ---------------------------------------------------------------------- |
 | `scoreThreshold` | `number` |          | `0.5`   | 0–1         | A frame with a higher score is part of a transition between two shots. |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `shots` | `shots` | JSON   |

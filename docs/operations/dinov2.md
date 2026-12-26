@@ -39,3 +39,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description                                                                 |
 | -------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------- |
 | `images` | `image[]` | yes      |         | 1 items     | Only the central square, 7/8 of the shorter edge on each side, is embedded. |
+
+### Outputs
+
+| Name        | Type        | Format |
+| ----------- | ----------- | ------ |
+| `embedding` | `embedding` | JSON   |

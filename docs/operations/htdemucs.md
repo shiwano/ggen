@@ -45,3 +45,14 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description            |
 | -------- | --------- | -------- | ------- | ----------- | ---------------------- |
 | `audios` | `audio[]` | yes      |         | 1 items     | Resampled to 44.1 kHz. |
+
+### Outputs
+
+| Name     | Type    | Format            |
+| -------- | ------- | ----------------- |
+| `bass`   | `audio` | WAV or Ogg Vorbis |
+| `drums`  | `audio` | WAV or Ogg Vorbis |
+| `other`  | `audio` | WAV or Ogg Vorbis |
+| `vocals` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

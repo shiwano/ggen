@@ -137,6 +137,77 @@ fn components(out: &mut String, group: &Value) {
     table(out, "Components", &header, rows);
 }
 
+fn output_names(outputs: &Value) -> String {
+    outputs
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(name, output)| {
+            let when = if output["required"] == true {
+                ""
+            } else {
+                " if any"
+            };
+            format!("`{name}`{when}")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The `formats` that give a video operation each set of outputs.
+fn video_formats(out: &mut String, schema: &Value) {
+    let mut rows = vec![vec![
+        "`{ video: \"webm\" }` (default)".into(),
+        output_names(&schema["x-outputs"]),
+    ]];
+    for variant in schema["x-format-outputs"].as_array().unwrap() {
+        let formats = match variant["key"].as_str().unwrap() {
+            "frames" => "`{ video: \"webm\", frames: [0, -1] }`",
+            "images" => "`{ images: \"png\" }`",
+            "image" => "`{ image: \"png\", frame: -1 }`",
+            "audio" => "`{ audio: \"wav\" }`, `{ audio: \"ogg\" }`",
+            "raster" => "`{ raster: \"f32\" }`",
+            key => panic!("undocumented formats {key}"),
+        };
+        rows.push(vec![formats.into(), output_names(&variant["outputs"])]);
+    }
+    table(out, "Outputs", &["`formats`", "Outputs"], rows);
+    out.push_str("\nFrames are 0-based; a negative one counts from the end.\n");
+}
+
+fn outputs(out: &mut String, schema: &Value) {
+    if schema["x-format-outputs"].is_array() {
+        return video_formats(out, schema);
+    }
+    let outputs = schema["x-outputs"].as_object().unwrap();
+    let rows = outputs
+        .iter()
+        .map(|(name, output)| {
+            let kind = output["type"].as_str().unwrap();
+            let format = match kind {
+                "image" | "images" => "PNG",
+                "audio" => "WAV or Ogg Vorbis",
+                "raster" => "float32 values",
+                _ => "JSON",
+            };
+            let when = if output["required"] == true {
+                ""
+            } else {
+                ", if any"
+            };
+            vec![
+                format!("`{name}`"),
+                format!("`{kind}`"),
+                format!("{format}{when}"),
+            ]
+        })
+        .collect();
+    table(out, "Outputs", &["Name", "Type", "Format"], rows);
+    if outputs.values().any(|output| output["type"] == "audio") {
+        out.push_str("\n`formats` is `{ audio: \"wav\" }` (default) or `{ audio: \"ogg\" }`.\n");
+    }
+}
+
 fn docs() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("docs")
 }
@@ -358,6 +429,7 @@ fn measurements(out: &mut String, entry: &Value) {
 fn family_page(
     family: &str,
     operations: &[&Value],
+    schemas: &Value,
     measured: &Value,
     media: &BTreeMap<String, String>,
 ) -> String {
@@ -375,6 +447,7 @@ fn family_page(
         components(&mut out, &operation["components"]);
         fields(&mut out, "Inputs", &operation["inputs"]);
         fields(&mut out, "Params", &operation["params"]);
+        outputs(&mut out, &schemas[ggen::openapi::request_name(operation)]);
     }
     out
 }
@@ -509,10 +582,11 @@ fn committed_operation_docs_match_registry() {
     }
     let dir = docs().join("operations");
     let (measured, media) = (measured(), sample_media());
+    let schemas = &ggen::openapi::openapi()["components"]["schemas"];
     let pages: BTreeMap<String, String> = families
         .iter()
         .map(|(family, operations)| {
-            let page = family_page(family, operations, &measured, &media);
+            let page = family_page(family, operations, schemas, &measured, &media);
             (format!("{family}.md"), page)
         })
         .collect();

@@ -46,3 +46,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | ------------------ | --------- | -------- | ------- | ------------------------- | ------------------------------------------------------------- |
 | `inputSize`        | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model. |
 | `refineForeground` | `boolean` |          | `false` |                           | Recomputes the foreground colors of `image`.                  |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |
+| `mask`  | `image` | PNG    |

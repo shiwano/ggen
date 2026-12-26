@@ -292,6 +292,33 @@ ggen run krea2/image.generate \
 
 `ggen run <kind> --help` lists the kind's inputs and params as flags.
 
+## Output formats
+
+`formats` chooses what a video or audio job returns. Each [operation page](docs/operations/) lists the outputs.
+
+- Audio is WAV, or Ogg Vorbis with `{ audio: "ogg" }`.
+- A video is WebM with its audio inside. `{ images: "png" }` returns every frame, `{ image: "png", frame: 0 }` one frame, and `{ audio: "wav" }` the audio alone.
+- `frames` returns those frames as PNG beside the video. `-1` is the last frame.
+
+To continue a video, start the next one from its last frame:
+
+```ts
+const first = await ggen.run("ltx2/video.generate", {
+  inputs: { prompt: "A paper boat drifts down a street.", width: 768, height: 448 },
+  formats: { video: "webm", frames: [-1] },
+});
+const next = await ggen.run("ltx2/video.generate", {
+  inputs: {
+    prompt: "The boat reaches the sea.",
+    width: 768,
+    height: 448,
+    images: [first.frames.items[0]!.file],
+  },
+});
+await first.video.save("first.webm");
+await next.video.save("next.webm");
+```
+
 ## Progress, logs, cancellation, and seeds
 
 ```ts

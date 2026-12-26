@@ -40,6 +40,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | -------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
 | `images` | `image[]` | yes      |         | 1 items     | Camera noise is removed. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels. |
 
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |
+
 ## nafnet:deblur/image.enhance
 
 Removes motion blur from a photo, keeping its size. For shots blurred by a moving camera or subject.
@@ -77,3 +83,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                 |
 | -------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `images` | `image[]` | yes      |         | 1 items     | Motion blur is removed. Noise in the image can corrupt the result. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels. |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

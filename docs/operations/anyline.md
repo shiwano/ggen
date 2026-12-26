@@ -48,3 +48,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `lowerBound` | `integer` |          | `0`     | 0–255        | Fine lines fainter than this are removed. The bolder lines blended with them are not filtered.                                                  |
 | `minSize`    | `integer` |          | `12`    | 0–2147483647 | Fine lines of fewer connected pixels are removed.                                                                                               |
 | `upperBound` | `integer` |          | `255`   | 0–255        | Fine lines stronger than this are removed.                                                                                                      |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

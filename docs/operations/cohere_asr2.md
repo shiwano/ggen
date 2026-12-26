@@ -49,3 +49,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `numBeams`       | `integer` |          | `1`          | 1–16                                                                                                           | 1 decodes greedily.                                                      |
 | `timestamps`     | `boolean` |          | `true`       |                                                                                                                | Times the transcript's spans; in ja and zh, a span is a tokenizer piece. |
 | `transcriptMode` | `string`  |          | `"verbatim"` | `"verbatim"`, `"clean"`                                                                                        | clean removes spoken fillers and repetitions.                            |
+
+### Outputs
+
+| Name         | Type         | Format |
+| ------------ | ------------ | ------ |
+| `transcript` | `transcript` | JSON   |

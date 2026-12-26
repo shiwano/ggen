@@ -48,3 +48,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `scale`      | `integer` |          | `2`     | 2–4; multiple of 2 | Must match the weights. The default weights are 2x. |
 | `seed`       | `integer` |          |         | 0–9007199254740991 |                                                     |
 | `windowSize` | `integer` |          | `16`    | 2–4097             |                                                     |
+
+### Outputs
+
+| `formats`                              | Outputs           |
+| -------------------------------------- | ----------------- |
+| `{ video: "webm" }` (default)          | `video`           |
+| `{ video: "webm", frames: [0, -1] }`   | `frames`, `video` |
+| `{ images: "png" }`                    | `frames`          |
+| `{ image: "png", frame: -1 }`          | `image`           |
+| `{ audio: "wav" }`, `{ audio: "ogg" }` | `audio` if any    |
+
+Frames are 0-based; a negative one counts from the end.

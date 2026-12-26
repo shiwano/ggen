@@ -61,3 +61,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `steps`               | `integer` |          | `8`         | 1–1000              |                                                                            |
 | `thinking`            | `boolean` |          | `true`      |                     | Plans the song's audio codes with the language model before the diffusion. |
 | `timesignature`       | `string`  |          | `"4"`       |                     |                                                                            |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

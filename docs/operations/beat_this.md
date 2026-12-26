@@ -39,3 +39,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description                                      |
 | -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------ |
 | `audios` | `audio[]` | yes      |         | 1 items     | Music, mixed to mono and resampled to 22.05 kHz. |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `beats` | `beats` | JSON   |

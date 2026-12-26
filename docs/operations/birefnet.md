@@ -46,6 +46,13 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | ----------- | --------- | -------- | ------- | ------------------------- | ------------------------------------------------------------- |
 | `inputSize` | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model. |
 
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |
+| `mask`  | `image` | PNG    |
+
 ## birefnet:matting/image.matte
 
 Cuts the foreground out of an image without a prompt, returning it on a transparent background with its mask. Trained for matting, for soft or translucent edges such as hair.
@@ -89,3 +96,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name        | Type      | Required | Default | Constraints               | Description                                                   |
 | ----------- | --------- | -------- | ------- | ------------------------- | ------------------------------------------------------------- |
 | `inputSize` | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model. |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |
+| `mask`  | `image` | PNG    |

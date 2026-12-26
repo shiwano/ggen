@@ -49,3 +49,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `sampler`  | `string`  |          | `"pingpong"` | `"pingpong"`, `"euler"` |                                   |
 | `seed`     | `integer` |          |              | 0–9007199254740991      |                                   |
 | `steps`    | `integer` |          | `8`          | 1–1000                  |                                   |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

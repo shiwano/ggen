@@ -61,3 +61,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12
 | `seed`        | `integer` |          |         | 0–9007199254740991 |                                                                                   |
 | `steps`       | `integer` |          | `30`    | 1–1000             |                                                                                   |
 | `topK`        | `integer` |          | `50`    | 1–65536            |                                                                                   |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

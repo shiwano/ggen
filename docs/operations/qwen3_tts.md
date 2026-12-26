@@ -59,6 +59,14 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12
 | `topK`                 | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
 | `topP`                 | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |
 
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.
+
 ## qwen3_tts:voicedesign/audio.speech
 
 Speaks a text in a new voice made from a written description, in 10 languages. For when there is no recording to clone.
@@ -110,3 +118,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `temperature`          | `number`  |          | `0.9`    | 0.01–100                                                                                 |                                                                                       |
 | `topK`                 | `integer` |          | `50`     | 0–65536                                                                                  | 0 keeps every candidate.                                                              |
 | `topP`                 | `number`  |          | `1`      | 0–1                                                                                      | 0 keeps every candidate.                                                              |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

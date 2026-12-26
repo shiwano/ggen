@@ -57,6 +57,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `shift`     | `number`  |          |            | 0.01–100                                                                                                                                                                                                                               | Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                  |
 | `steps`     | `integer` |          | `40`       | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
 
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |
+
 ## qwen_image2_1/image.edit
 
 Edits an image, or combines up to 3 reference images, following a text instruction. It can edit transparent images and cut a subject out onto a transparent background.
@@ -116,3 +122,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `seed`      | `integer` |          |            | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
 | `shift`     | `number`  |          |            | 0.01–100                                                                                                                                                                                                                               | Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                  |
 | `steps`     | `integer` |          | `40`       | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

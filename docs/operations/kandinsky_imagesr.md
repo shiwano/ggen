@@ -46,3 +46,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name    | Type      | Required | Default | Constraints        | Description |
 | ------- | --------- | -------- | ------- | ------------------ | ----------- |
 | `scale` | `integer` |          | `2`     | 2–4; multiple of 2 |             |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

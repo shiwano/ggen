@@ -40,6 +40,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | -------- | --------- | -------- | ------- | ----------- | ------------ |
 | `images` | `image[]` | yes      |         | 1 items     | Upscaled 4×. |
 
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |
+
 ## realesrgan:animevideov3/image.upscale
 
 Upscales an anime image or a frame of an anime video 4×, with a small, fast model.
@@ -77,3 +83,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name     | Type      | Required | Default | Constraints | Description  |
 | -------- | --------- | -------- | ------- | ----------- | ------------ |
 | `images` | `image[]` | yes      |         | 1 items     | Upscaled 4×. |
+
+### Outputs
+
+| Name    | Type    | Format |
+| ------- | ------- | ------ |
+| `image` | `image` | PNG    |

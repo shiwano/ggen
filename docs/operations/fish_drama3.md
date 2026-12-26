@@ -56,3 +56,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `temperature`       | `number`  |          | `1`     | 0–100        |                                                                                                                   |
 | `topK`              | `integer` |          | `4097`  | 1–65536      |                                                                                                                   |
 | `topP`              | `number`  |          | `0.9`   | 0.01–1       |                                                                                                                   |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

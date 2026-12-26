@@ -61,6 +61,18 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-
 | `shift`     | `number`  |          | `6`        | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
 | `steps`     | `integer` |          | `8`        | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
 
+### Outputs
+
+| `formats`                              | Outputs           |
+| -------------------------------------- | ----------------- |
+| `{ video: "webm" }` (default)          | `video`           |
+| `{ video: "webm", frames: [0, -1] }`   | `frames`, `video` |
+| `{ images: "png" }`                    | `frames`          |
+| `{ image: "png", frame: -1 }`          | `image`           |
+| `{ audio: "wav" }`, `{ audio: "ogg" }` | `audio`           |
+
+Frames are 0-based; a negative one counts from the end.
+
 ## minimax_h3:base/video.generate
 
 Generates a video with stereo sound from a text prompt, optionally starting from a first frame and ending on a last one. Characters can speak in 11 languages, including English, Chinese and Japanese. The weights are not distilled to fewer steps.
@@ -119,6 +131,18 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-
 | `seed`      | `integer` |          |                   | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
 | `shift`     | `number`  |          | `12`              | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
 | `steps`     | `integer` |          | `20`              | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
+
+### Outputs
+
+| `formats`                              | Outputs           |
+| -------------------------------------- | ----------------- |
+| `{ video: "webm" }` (default)          | `video`           |
+| `{ video: "webm", frames: [0, -1] }`   | `frames`, `video` |
+| `{ images: "png" }`                    | `frames`          |
+| `{ image: "png", frame: -1 }`          | `image`           |
+| `{ audio: "wav" }`, `{ audio: "ogg" }` | `audio`           |
+
+Frames are 0-based; a negative one counts from the end.
 
 ## minimax_h3:ref2va/video.generate
 
@@ -188,6 +212,18 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-
 | `shift`        | `number`  |          | `6`        | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
 | `steps`        | `integer` |          | `8`        | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
 
+### Outputs
+
+| `formats`                              | Outputs           |
+| -------------------------------------- | ----------------- |
+| `{ video: "webm" }` (default)          | `video`           |
+| `{ video: "webm", frames: [0, -1] }`   | `frames`, `video` |
+| `{ images: "png" }`                    | `frames`          |
+| `{ image: "png", frame: -1 }`          | `image`           |
+| `{ audio: "wav" }`, `{ audio: "ogg" }` | `audio`           |
+
+Frames are 0-based; a negative one counts from the end.
+
 ## minimax_h3:ref2va_base/video.generate
 
 Generates a video with stereo sound from a text prompt and reference images, videos and audio, to carry over a character, a style, a motion or a voice. The weights are not distilled to fewer steps.
@@ -255,3 +291,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-
 | `seed`         | `integer` |          |                   | 0–9007199254740991                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                      |
 | `shift`        | `number`  |          | `12`              | 0.01–100                                                                                                                                                                                                                               | The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.                                                                                                                                                                                            |
 | `steps`        | `integer` |          | `20`              | 1–10000                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                      |
+
+### Outputs
+
+| `formats`                              | Outputs           |
+| -------------------------------------- | ----------------- |
+| `{ video: "webm" }` (default)          | `video`           |
+| `{ video: "webm", frames: [0, -1] }`   | `frames`, `video` |
+| `{ images: "png" }`                    | `frames`          |
+| `{ image: "png", frame: -1 }`          | `image`           |
+| `{ audio: "wav" }`, `{ audio: "ogg" }` | `audio`           |
+
+Frames are 0-based; a negative one counts from the end.

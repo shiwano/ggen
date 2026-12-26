@@ -46,3 +46,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------- |
 | `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. |
 | `points` | `point[]` |          |         | 1–256 items | Pixels in the image. Omitted, `box` alone selects the subject.                           |
+
+### Outputs
+
+| Name   | Type    | Format |
+| ------ | ------- | ------ |
+| `mask` | `image` | PNG    |

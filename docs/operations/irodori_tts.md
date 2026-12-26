@@ -56,3 +56,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `steps`           | `integer` |          |                 | 1–1000                                      | Omitted uses the checkpoint default.                                                                                              |
 | `swayCoefficient` | `number`  |          | `-1`            | -1–1.7                                      | Used by the sway scheduler.                                                                                                       |
 | `textCfgScale`    | `number`  |          | `3`             | 0–100                                       |                                                                                                                                   |
+
+### Outputs
+
+| Name    | Type    | Format            |
+| ------- | ------- | ----------------- |
+| `audio` | `audio` | WAV or Ogg Vorbis |
+
+`formats` is `{ audio: "wav" }` (default) or `{ audio: "ogg" }`.

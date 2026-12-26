@@ -45,3 +45,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | Name        | Type      | Required | Default | Constraints            | Description                                          |
 | ----------- | --------- | -------- | ------- | ---------------------- | ---------------------------------------------------- |
 | `inputSize` | `integer` |          | `504`   | 14–896; multiple of 14 | The long side the image is resized to for the model. |
+
+### Outputs
+
+| Name         | Type         | Format         |
+| ------------ | ------------ | -------------- |
+| `confidence` | `raster`     | float32 values |
+| `depth`      | `raster`     | float32 values |
+| `intrinsics` | `intrinsics` | JSON           |
+| `points`     | `raster`     | float32 values |

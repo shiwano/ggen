@@ -49,3 +49,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `resolution`        | `integer` |          | `1080`  | 1–8192             |                 |
 | `seed`              | `integer` |          |         | 0–9007199254740991 |                 |
 | `temporalChunkSize` | `integer` |          | `5`     | 1–2147483641       | Must be 4n + 1. |
+
+### Outputs
+
+| `formats`                              | Outputs           |
+| -------------------------------------- | ----------------- |
+| `{ video: "webm" }` (default)          | `video`           |
+| `{ video: "webm", frames: [0, -1] }`   | `frames`, `video` |
+| `{ images: "png" }`                    | `frames`          |
+| `{ image: "png", frame: -1 }`          | `image`           |
+| `{ audio: "wav" }`, `{ audio: "ogg" }` | `audio` if any    |
+
+Frames are 0-based; a negative one counts from the end.
