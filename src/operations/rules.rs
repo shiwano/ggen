@@ -731,9 +731,8 @@ pub(crate) fn resolve_frames(request: &mut Value) -> Result<(), Error> {
         resolve(frame, "formats.frame")?;
     }
     if let Some(frames) = formats.get_mut("frames").and_then(Value::as_array_mut) {
-        for i in 0..frames.len() {
-            let field = format!("formats.frames[{i}]");
-            resolve(&mut frames[i], &field)?;
+        for (i, frame) in frames.iter_mut().enumerate() {
+            resolve(frame, &format!("formats.frames[{i}]"))?;
         }
         let mut seen = std::collections::HashSet::new();
         if let Some(i) = frames.iter().position(|frame| !seen.insert(frame.as_i64())) {
