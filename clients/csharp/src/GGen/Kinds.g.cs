@@ -593,6 +593,7 @@ internal static class MediaInputs
         "cohere_asr2/audio.transcribe" => ["audios"],
         "depth_anything3/image.geometry" => ["images"],
         "dinov2/image.embed" => ["images"],
+        "fgt/video.inpaint" => ["masks", "videos"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
@@ -2248,6 +2249,164 @@ public sealed class Dinov2ImageEmbedResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Dinov2ImageEmbed Request { get; }
+}
+
+/// <summary>A request of <c>fgt/video.inpaint</c>.</summary>
+public sealed class FgtVideoInpaint : GGenRequest<FgtVideoInpaintResult>
+{
+    public FgtVideoInpaintInputs Inputs { get; set; } = new();
+
+    public FgtVideoInpaintParams Params { get; set; } = new();
+
+    public GGenVideoFormats Formats { get; set; } = new();
+
+    public FgtVideoInpaintComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "fgt/video.inpaint");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static FgtVideoInpaint Read(JsonElement e) => new()
+    {
+        Inputs = FgtVideoInpaintInputs.Read(Json.Get(e, "inputs")),
+        Params = FgtVideoInpaintParams.Read(Json.Get(e, "params")),
+        Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
+        Components = FgtVideoInpaintComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override FgtVideoInpaintResult Decode(GGenRawResult result) => new(
+        result.TakeOptional<GGenAudio>("audio"),
+        result.TakeOptional<GGenImages>("frames"),
+        result.TakeOptional<GGenImage>("image"),
+        result.TakeOptional<GGenVideo>("video"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>fgt/video.inpaint</c>.</summary>
+public sealed class FgtVideoInpaintInputs
+{
+    public List<GGenVideoInput> Masks { get; set; } = [];
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static FgtVideoInpaintInputs Read(JsonElement e) => new()
+    {
+        Masks = Json.List(e, "masks", GGenVideoInput.Read),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>fgt/video.inpaint</c>; <c>null</c> takes the default.</summary>
+public sealed class FgtVideoInpaintParams
+{
+    public int? MaskGrow { get; set; }
+
+    public List<int> TrackIds { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (MaskGrow != null)
+        {
+            w.WriteNumber("maskGrow", MaskGrow.Value);
+        }
+        if (TrackIds.Count > 0)
+        {
+            Json.List(w, "trackIds", TrackIds, (w, x) => w.WriteNumberValue(x));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static FgtVideoInpaintParams Read(JsonElement e) => new()
+    {
+        MaskGrow = Json.OptInt(e, "maskGrow"),
+        TrackIds = Json.List(e, "trackIds", x => x.GetInt32()),
+    };
+}
+
+/// <summary>The components of <c>fgt/video.inpaint</c>; <c>null</c> takes the default.</summary>
+public sealed class FgtVideoInpaintComponents
+{
+    public GGenComponent? FlowModel { get; set; }
+
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => FlowModel == null && Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (FlowModel != null)
+        {
+            w.WritePropertyName("flowModel");
+            FlowModel.Write(w);
+        }
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static FgtVideoInpaintComponents Read(JsonElement e) => new()
+    {
+        FlowModel = Json.Object(e, "flowModel", GGenComponent.Read),
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>fgt/video.inpaint</c>; <see cref="FgtVideoInpaint.Formats"/> chooses which output it has.</summary>
+public sealed class FgtVideoInpaintResult
+{
+    internal FgtVideoInpaintResult(GGenAudio? audio, GGenImages? frames, GGenImage? image, GGenVideo? video, FgtVideoInpaint request)
+    {
+        Audio = audio;
+        Frames = frames;
+        Image = image;
+        Video = video;
+        Request = request;
+    }
+
+    /// <summary>With <see cref="GGenVideoFormats.Audio"/>.</summary>
+    public GGenAudio? Audio { get; }
+
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
+    public GGenImages? Frames { get; }
+
+    /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
+    public GGenImage? Image { get; }
+
+    /// <summary>Without <see cref="GGenVideoFormats.Images"/> or <see cref="GGenVideoFormats.Image"/> or <see cref="GGenVideoFormats.Audio"/>.</summary>
+    public GGenVideo? Video { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public FgtVideoInpaint Request { get; }
 }
 
 /// <summary>A request of <c>fibo2/image.edit</c>.</summary>

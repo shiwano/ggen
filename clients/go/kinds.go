@@ -205,6 +205,7 @@ var mediaInputs = map[string][]string{
 	"cohere_asr2/audio.transcribe":             {"audios"},
 	"depth_anything3/image.geometry":           {"images"},
 	"dinov2/image.embed":                       {"images"},
+	"fgt/video.inpaint":                        {"masks", "videos"},
 	"fibo2/image.edit":                         {"images"},
 	"fibo2/image.generate":                     {},
 	"fish_drama3/audio.speech":                 {"previousTakes", "references"},
@@ -782,6 +783,62 @@ func (Dinov2ImageEmbed) newResult(r *Result) (*Dinov2ImageEmbedResult, error) {
 		return nil, err
 	}
 	result.Embedding, _ = r.Outputs["embedding"].(*Embedding)
+	return result, nil
+}
+
+// FgtVideoInpaint is a request of "fgt/video.inpaint".
+type FgtVideoInpaint struct {
+	Inputs     FgtVideoInpaintInputs     `json:"inputs"`
+	Params     FgtVideoInpaintParams     `json:"params"`
+	Formats    VideoFormats              `json:"formats,omitzero"`
+	Components FgtVideoInpaintComponents `json:"components,omitzero"`
+}
+
+// FgtVideoInpaintInputs are the inputs of "fgt/video.inpaint".
+type FgtVideoInpaintInputs struct {
+	Masks  []VideoInput `json:"masks"`
+	Videos []VideoInput `json:"videos"`
+}
+
+// FgtVideoInpaintParams are the params of "fgt/video.inpaint"; nil takes the default.
+type FgtVideoInpaintParams struct {
+	MaskGrow *int  `json:"maskGrow,omitempty"`
+	TrackIds []int `json:"trackIds,omitempty"`
+}
+
+// FgtVideoInpaintComponents are the components of "fgt/video.inpaint"; nil takes the default.
+type FgtVideoInpaintComponents struct {
+	FlowModel *Component `json:"flowModel,omitempty"`
+	Model     *Component `json:"model,omitempty"`
+}
+
+// FgtVideoInpaintResult is the result of "fgt/video.inpaint". Only the outputs of its formats are set.
+type FgtVideoInpaintResult struct {
+	// Audio is set with Formats.Audio.
+	Audio *Audio
+	// Frames is set with Formats.Frames, or Formats.Images.
+	Frames *Images
+	// Image is set with Formats.Image and Formats.Frame.
+	Image *Image
+	// Video is set with Formats.Video, the default, or Formats.Frames.
+	Video *Video
+	// Request is the request as run, with defaults and the seed filled in.
+	Request FgtVideoInpaint
+}
+
+func (FgtVideoInpaint) kind() string { return "fgt/video.inpaint" }
+
+func (r FgtVideoInpaint) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (FgtVideoInpaint) newResult(r *Result) (*FgtVideoInpaintResult, error) {
+	result := &FgtVideoInpaintResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	result.Frames, _ = r.Outputs["frames"].(*Images)
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Video, _ = r.Outputs["video"].(*Video)
 	return result, nil
 }
 

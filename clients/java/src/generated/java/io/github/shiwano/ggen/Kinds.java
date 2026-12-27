@@ -20,6 +20,7 @@ final class Kinds {
           Map.entry("cohere_asr2/audio.transcribe", List.of("audios")),
           Map.entry("depth_anything3/image.geometry", List.of("images")),
           Map.entry("dinov2/image.embed", List.of("images")),
+          Map.entry("fgt/video.inpaint", List.of("masks", "videos")),
           Map.entry("fibo2/image.edit", List.of("images")),
           Map.entry("fibo2/image.generate", List.of()),
           Map.entry("fish_drama3/audio.speech", List.of("previousTakes", "references")),

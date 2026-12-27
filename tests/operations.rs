@@ -1128,6 +1128,23 @@ fn rife_takes_cuts_from_the_second_frame_on() {
 }
 
 #[test]
+fn fgt_takes_track_ids_of_up_to_255() {
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/fgt-video-inpaint.json")).unwrap();
+    let params = &validate(&request, &[]).unwrap()["params"];
+    assert_eq!(*params, json!({"trackIds": [], "maskGrow": 8}));
+    request["params"]["trackIds"] = json!([1, 255]);
+    assert!(validate(&request, &[]).is_ok());
+    for (ids, field) in [
+        (json!([0]), "params.trackIds"),
+        (json!([1, 256]), "params.trackIds[1]"),
+    ] {
+        request["params"]["trackIds"] = ids;
+        assert_eq!(validate(&request, &[]).unwrap_err().field.unwrap(), field);
+    }
+}
+
+#[test]
 fn sam3_takes_a_prompt_of_up_to_512_bytes() {
     for request in [
         include_str!("requests/sam3-image-segment.json"),

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "depth_anything3/image.geometry", "dinov2/image.embed", "fgt/video.inpaint", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -182,6 +182,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "cohere_asr2/audio.transcribe": ("audios",),
     "depth_anything3/image.geometry": ("images",),
     "dinov2/image.embed": ("images",),
+    "fgt/video.inpaint": ("masks", "videos",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
     "fish_drama3/audio.speech": ("previousTakes", "references",),
@@ -666,6 +667,74 @@ class Dinov2ImageEmbedResult(Result):
     @property
     def embedding(self) -> Embedding:
         return cast(Embedding, self["embedding"])
+
+
+class FgtVideoInpaintInputs(TypedDict):
+    """The inputs of "fgt/video.inpaint"."""
+
+    masks: list[VideoInput]
+    videos: list[VideoInput]
+
+
+class FgtVideoInpaintParams(TypedDict, total=False):
+    """The params of "fgt/video.inpaint"; an absent key takes the default."""
+
+    maskGrow: int
+    trackIds: list[int]
+
+
+class FgtVideoInpaintComponents(TypedDict, total=False):
+    """The components of "fgt/video.inpaint"; an absent key takes the default."""
+
+    flowModel: Component
+    model: Component
+
+
+class FgtVideoInpaintModel(TypedDict):
+    """The kind "fgt/video.inpaint", with the components that replace its defaults."""
+
+    kind: Literal["fgt/video.inpaint"]
+    components: NotRequired[FgtVideoInpaintComponents]
+
+
+class FgtVideoInpaintResult(Result):
+    """The result of "fgt/video.inpaint", with `formats.video` or no `formats`."""
+
+    @property
+    def video(self) -> Video:
+        return cast(Video, self["video"])
+
+
+class FgtVideoInpaintVideoFramesResult(FgtVideoInpaintResult):
+    """The result of "fgt/video.inpaint", with `formats.frames`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
+class FgtVideoInpaintFramesResult(Result):
+    """The result of "fgt/video.inpaint", with `formats.images`."""
+
+    @property
+    def frames(self) -> Images:
+        return cast(Images, self["frames"])
+
+
+class FgtVideoInpaintFrameResult(Result):
+    """The result of "fgt/video.inpaint", with `formats.image`."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+
+class FgtVideoInpaintAudioResult(Result):
+    """The result of "fgt/video.inpaint", with `formats.audio`."""
+
+    @property
+    def audio(self) -> Audio | None:
+        return cast(Audio | None, self.get("audio"))
 
 
 class Fibo2ImageEditInputs(TypedDict):
@@ -3384,7 +3453,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | FgtVideoInpaintModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -3399,6 +3468,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "cohere_asr2/audio.transcribe": (CohereAsr2AudioTranscribeResult, ()),
     "depth_anything3/image.geometry": (DepthAnything3ImageGeometryResult, ()),
     "dinov2/image.embed": (Dinov2ImageEmbedResult, ()),
+    "fgt/video.inpaint": (FgtVideoInpaintResult, (("frames", FgtVideoInpaintVideoFramesResult), ("images", FgtVideoInpaintFramesResult), ("image", FgtVideoInpaintFrameResult), ("audio", FgtVideoInpaintAudioResult),)),
     "fibo2/image.edit": (Fibo2ImageEditResult, ()),
     "fibo2/image.generate": (Fibo2ImageGenerateResult, ()),
     "fish_drama3/audio.speech": (FishDrama3AudioSpeechResult, ()),
@@ -3494,6 +3564,24 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["dinov2/image.embed"], *, inputs: Dinov2ImageEmbedInputs, params: Dinov2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Dinov2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Dinov2ImageEmbedResult: ...
+
+    @overload
+    def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAndFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintVideoFramesResult: ...
+
+    @overload
+    def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintFramesResult: ...
+
+    @overload
+    def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFrameFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintFrameResult: ...
+
+    @overload
+    def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAudioFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFormats | None = None, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintResult: ...
+
+    @overload
+    def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintResult | FgtVideoInpaintVideoFramesResult | FgtVideoInpaintFramesResult | FgtVideoInpaintFrameResult | FgtVideoInpaintAudioResult: ...
 
     @overload
     def run(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Fibo2ImageEditResult: ...
@@ -3884,6 +3972,24 @@ class SyncKinds:
     def submit(self, kind: Literal["dinov2/image.embed"], *, inputs: Dinov2ImageEmbedInputs, params: Dinov2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Dinov2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Dinov2ImageEmbedResult]: ...
 
     @overload
+    def submit(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAndFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[FgtVideoInpaintVideoFramesResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[FgtVideoInpaintFramesResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFrameFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[FgtVideoInpaintFrameResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAudioFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[FgtVideoInpaintAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFormats | None = None, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[FgtVideoInpaintResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[FgtVideoInpaintResult | FgtVideoInpaintVideoFramesResult | FgtVideoInpaintFramesResult | FgtVideoInpaintFrameResult | FgtVideoInpaintAudioResult]: ...
+
+    @overload
     def submit(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Fibo2ImageEditResult]: ...
 
     @overload
@@ -4269,6 +4375,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["dinov2/image.embed"], *, components: Dinov2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["fgt/video.inpaint"], *, components: FgtVideoInpaintComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -4480,6 +4589,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["dinov2/image.embed"], *, components: Dinov2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["fgt/video.inpaint"], *, components: FgtVideoInpaintComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -4736,6 +4848,15 @@ __all__ = [
     "Dinov2ImageEmbedResult",
     "EmbeddingFormats",
     "ErrorCode",
+    "FgtVideoInpaintAudioResult",
+    "FgtVideoInpaintComponents",
+    "FgtVideoInpaintFrameResult",
+    "FgtVideoInpaintFramesResult",
+    "FgtVideoInpaintInputs",
+    "FgtVideoInpaintModel",
+    "FgtVideoInpaintParams",
+    "FgtVideoInpaintResult",
+    "FgtVideoInpaintVideoFramesResult",
     "Fibo2ImageEditComponents",
     "Fibo2ImageEditInputs",
     "Fibo2ImageEditModel",
@@ -5133,6 +5254,24 @@ class AsyncKinds:
     async def run(self, kind: Literal["dinov2/image.embed"], *, inputs: Dinov2ImageEmbedInputs, params: Dinov2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Dinov2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Dinov2ImageEmbedResult: ...
 
     @overload
+    async def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAndFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintVideoFramesResult: ...
+
+    @overload
+    async def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintFramesResult: ...
+
+    @overload
+    async def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFrameFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintFrameResult: ...
+
+    @overload
+    async def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAudioFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFormats | None = None, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintResult: ...
+
+    @overload
+    async def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintResult | FgtVideoInpaintVideoFramesResult | FgtVideoInpaintFramesResult | FgtVideoInpaintFrameResult | FgtVideoInpaintAudioResult: ...
+
+    @overload
     async def run(self, kind: Literal["fibo2/image.edit"], *, inputs: Fibo2ImageEditInputs, params: Fibo2ImageEditParams | None = None, formats: ImageFormats | None = None, components: Fibo2ImageEditComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Fibo2ImageEditResult: ...
 
     @overload
@@ -5517,6 +5656,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["dinov2/image.embed"], *, components: Dinov2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["fgt/video.inpaint"], *, components: FgtVideoInpaintComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["fibo2/image.edit"], *, components: Fibo2ImageEditComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

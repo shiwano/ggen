@@ -170,6 +170,18 @@
     ]
   },
   {
+    "name": "FGT",
+    "files": [
+      "engines/imaging.cpp/licenses/FGT.txt"
+    ]
+  },
+  {
+    "name": "FGVC",
+    "files": [
+      "engines/imaging.cpp/licenses/FGVC.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"

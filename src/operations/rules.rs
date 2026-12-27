@@ -53,7 +53,7 @@ fn needs_transcript(inputs: &Value) -> bool {
         .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 21] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 22] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -73,6 +73,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 21] = [
     "siglip2",
     "dinov2",
     "rife",
+    "fgt",
     "transnet2",
     "video_depth_anything",
 ];
@@ -256,6 +257,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "sam" | "sam2_1" => sam(request),
         "sam3" | "sam3_1" => sam3(request),
         "rife" => rife_fps(request, "inputs.videos[0].fps"),
+        "fgt" => track_ids(request),
         _ => Ok(()),
     }
 }
@@ -446,7 +448,7 @@ pub(crate) fn check_output_size(
                 let scale = request["params"]["scale"].as_u64().unwrap_or(2) as u32;
                 Some(((width * scale, height * scale), "params.scale"))
             }
-            ("rife" | "sam2_1" | "sam3_1" | "video_depth_anything", Some(size)) => {
+            ("rife" | "fgt" | "sam2_1" | "sam3_1" | "video_depth_anything", Some(size)) => {
                 Some((size, "inputs.videos[0]"))
             }
             _ => None,
@@ -526,6 +528,9 @@ pub(crate) fn check_output_size(
                 check_video_pixels(request, (width, height), SAM3_1_PIXEL_LIMIT)?;
             }
         }
+        ("fgt", _, Some(size)) => {
+            fgt(request, size)?;
+        }
         ("video_depth_anything", _, Some(size)) => {
             video_depth_anything(request, size)?;
         }
@@ -553,6 +558,100 @@ pub(crate) fn check_output_size(
             }
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// The engine holds the input, the output and the mask, 8 bytes a pixel, in 8 GiB.
+const FGT_PIXEL_LIMIT: u64 = (8 << 30) / 8;
+const FGT_WINDOW_TOKENS: u64 = 45_000;
+
+/// The frames whose attention window, 11 neighbors and every tenth frame outside them, fits the
+/// engine's token limit at its working size.
+fn fgt_frame_limit((width, height): (u32, u32)) -> u64 {
+    let (w, h) = (f64::from(width), f64::from(height));
+    let scale = [1., 432. / w, 432. / h, (432. * 240. / (w * h)).sqrt()]
+        .into_iter()
+        .fold(f64::INFINITY, f64::min);
+    let patches = |edge: f64| ((edge * scale / 24. + 0.5) as u64).max(1) * 2;
+    (FGT_WINDOW_TOKENS / (patches(w) * patches(h)) - 10) * 10
+}
+
+fn fgt(request: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    if width.max(height) > IMAGING_MAX_EDGE {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.videos[0]",
+            &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
+        ));
+    }
+    check_video_pixels(request, (width, height), FGT_PIXEL_LIMIT)?;
+    let limit = fgt_frame_limit((width, height));
+    if frame_count(&request["inputs"]["videos"][0]) > limit {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.videos[0].frames",
+            &format!("must have at most {limit} frames of {width}x{height}"),
+        ));
+    }
+    Ok(())
+}
+
+fn frame_count(video: &Value) -> u64 {
+    video["frames"].as_array().map_or(0, Vec::len) as u64
+}
+
+/// Checks a video of masks against the video it covers.
+pub(crate) fn check_video_masks(
+    request: &Value,
+    video_size: Option<(u32, u32)>,
+    mask_size: Option<(u32, u32)>,
+) -> Result<(), Error> {
+    let (Some((width, height)), Some(mask)) = (video_size, mask_size) else {
+        return Ok(());
+    };
+    let (videos, masks) = (&request["inputs"]["videos"], &request["inputs"]["masks"]);
+    if mask != (width, height) {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.masks[0]",
+            &format!("must be {width}x{height}, the size of inputs.videos[0]"),
+        ));
+    }
+    let frames = frame_count(&videos[0]);
+    if frame_count(&masks[0]) != frames {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.masks[0].frames",
+            &format!("must have {frames} frames, as inputs.videos[0]"),
+        ));
+    }
+    let selects = request["params"]["trackIds"]
+        .as_array()
+        .is_some_and(|ids| !ids.is_empty());
+    if selects && masks[0]["lossy"] == true {
+        return Err(error(
+            Code::InputInvalid,
+            "params.trackIds",
+            "needs inputs.masks[0] as frames, since a WebM does not number the objects",
+        ));
+    }
+    Ok(())
+}
+
+fn track_ids(request: &Value) -> Result<(), Error> {
+    let ids = request["params"]["trackIds"]
+        .as_array()
+        .into_iter()
+        .flatten();
+    for (i, id) in ids.enumerate() {
+        if id.as_u64().is_none_or(|id| id > u8::MAX.into()) {
+            return Err(error(
+                Code::InputInvalid,
+                &format!("params.trackIds[{i}]"),
+                "must be at most 255",
+            ));
+        }
     }
     Ok(())
 }
@@ -1102,6 +1201,55 @@ fn sam3_1_holds_the_masks_in_8_gib() {
     };
     assert_eq!(field(1035), None);
     assert_eq!(field(1036).as_deref(), Some("inputs.videos[0].frames"));
+}
+
+#[test]
+fn fgt_frames_fit_the_attention_window_and_8_gib() {
+    let field = |frames: usize, size| {
+        let request = serde_json::json!({"inputs": {"videos": [{"frames": vec![0; frames]}]}});
+        check_output_size("fgt", &request, None, Some(size))
+            .err()
+            .and_then(|e| e.field)
+    };
+    let frames = Some("inputs.videos[0].frames".to_owned());
+    for (size, limit) in [
+        ((960, 540), 520),
+        ((720, 1280), 520),
+        ((1080, 1080), 560),
+        ((720, 480), 530),
+        ((1920, 1080), 517),
+    ] {
+        assert_eq!(field(limit, size), None);
+        assert_eq!(field(limit + 1, size), frames);
+    }
+    assert_eq!(field(1, (1, 1)), None);
+    assert_eq!(field(1, (16385, 9)).as_deref(), Some("inputs.videos[0]"));
+}
+
+#[test]
+fn masks_cover_every_frame_of_the_video() {
+    let check = |masks: Value, ids: Value, mask_size| {
+        let request = serde_json::json!({"params": {"trackIds": ids},
+            "inputs": {"videos": [{"frames": [1, 2]}], "masks": [masks]}});
+        check_video_masks(&request, Some((64, 32)), mask_size)
+            .err()
+            .and_then(|e| e.field)
+    };
+    let png = serde_json::json!({"frames": [1, 2]});
+    let webm = serde_json::json!({"frames": [1, 2], "lossy": true});
+    let (none, two) = (serde_json::json!([]), serde_json::json!([2]));
+    let size = Some((64, 32));
+    assert_eq!(check(png.clone(), two.clone(), size), None);
+    assert_eq!(check(webm.clone(), none.clone(), size), None);
+    assert_eq!(check(webm, two, size).as_deref(), Some("params.trackIds"));
+    assert_eq!(
+        check(png, none.clone(), Some((32, 64))).as_deref(),
+        Some("inputs.masks[0]")
+    );
+    assert_eq!(
+        check(serde_json::json!({"frames": [1]}), none, size).as_deref(),
+        Some("inputs.masks[0].frames")
+    );
 }
 
 #[test]

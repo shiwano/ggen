@@ -78,6 +78,16 @@ export interface GGenKinds {
     outputs: { embedding: GGenEmbedding };
     formatOutputs: {};
   };
+  "fgt/video.inpaint": {
+    request: S["FgtVideoInpaintRequest"];
+    outputs: { video: GGenVideo };
+    formatOutputs: {
+      VideoFrames: { frames: GGenImages; video: GGenVideo };
+      Frames: { frames: GGenImages };
+      Frame: { image: GGenImage };
+      Audio: { audio?: GGenAudio };
+    };
+  };
   "fibo2/image.edit": {
     request: S["Fibo2ImageEditRequest"];
     outputs: { image: GGenImage };
@@ -452,6 +462,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "cohere_asr2/audio.transcribe": ["audios"],
   "depth_anything3/image.geometry": ["images"],
   "dinov2/image.embed": ["images"],
+  "fgt/video.inpaint": ["masks", "videos"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
   "fish_drama3/audio.speech": ["previousTakes", "references"],

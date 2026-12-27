@@ -84,6 +84,7 @@ pub(crate) fn load(
     if crate::operations::rules::imaging(family) {
         return Ok(Box::new(super::imaging::ImagingSession::load(
             path(paths, "model")?,
+            optional_path(paths, "flowModel")?,
             request,
             backend,
         )?));

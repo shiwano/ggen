@@ -1723,6 +1723,7 @@
               "cohere_asr2/audio.transcribe",
               "depth_anything3/image.geometry",
               "dinov2/image.embed",
+              "fgt/video.inpaint",
               "fibo2/image.edit",
               "fibo2/image.generate",
               "fish_drama3/audio.speech",
@@ -1814,6 +1815,234 @@
           "model"
         ],
         "type": "object"
+      },
+      "FgtVideoInpaintRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "flowModel": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/raft-gguf/raft-small-f32.gguf",
+                  "sha256": "6746b42f1cc0102f82a4a4312230e1629712b30704d78dbe4e18348830965eb2",
+                  "url": "https://huggingface.co/shiwano/raft-gguf/resolve/main/raft-small-f32.gguf"
+                }
+              },
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/fgt-gguf/fgt-lafc-f32.gguf",
+                  "sha256": "ada7150f565d23c49120dd597f9e53f2c95540b99b3032fd3957e1dbea063ed3",
+                  "url": "https://huggingface.co/shiwano/fgt-gguf/resolve/main/fgt-lafc-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "description": "Output formats: the key of one output, the first by default.",
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "video": {
+                    "default": "webm",
+                    "enum": [
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "audio": {
+                    "default": "wav",
+                    "enum": [
+                      "wav",
+                      "ogg"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "audio"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "masks": {
+                "description": "The pixels to fill, in as many frames of the same size as `videos`, such as the output of `sam3_1/video.segment` or `sam2_1/video.segment`: nonzero in any color channel in `frames`, brighter than half in a WebM. Its `fps` and `audio` are ignored.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "videos": {
+                "description": "One shot, without cuts. Its length is limited to 1073741824 pixels in all its frames, about 517 at 1920x1080, and by its aspect ratio to 480 frames or more: 520 at 16:9.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "masks",
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "fgt/video.inpaint"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "maskGrow": {
+                "default": 8,
+                "description": "Extends the masked area by this many pixels, to cover the edge of an object. The fill blends into up to 4 pixels more, also at 0. A shadow or a carried item farther away needs its own mask.",
+                "maximum": 256,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "trackIds": {
+                "default": [],
+                "description": "Fills only the pixels of these values, at most 255: the `id` of each object to remove in the `tracks` of `sam3_1/video.segment`. Needs `masks` as `frames`. Empty fills every masked pixel.",
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
+          },
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "audio",
+            "name": "Audio",
+            "outputs": {
+              "audio": {
+                "required": false,
+                "type": "audio"
+              }
+            }
+          }
+        ],
+        "x-media-inputs": [
+          "masks",
+          "videos"
+        ],
+        "x-outputs": {
+          "video": {
+            "required": true,
+            "type": "video"
+          }
+        }
       },
       "Fibo2ImageEditRequest": {
         "additionalProperties": false,
@@ -3650,6 +3879,7 @@
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
             "dinov2/image.embed": "#/components/schemas/Dinov2ImageEmbedRequest",
             "fetch": "#/components/schemas/FetchRequest",
+            "fgt/video.inpaint": "#/components/schemas/FgtVideoInpaintRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
             "fibo2/image.generate": "#/components/schemas/Fibo2ImageGenerateRequest",
             "fish_drama3/audio.speech": "#/components/schemas/FishDrama3AudioSpeechRequest",
@@ -3774,6 +4004,9 @@
           },
           {
             "$ref": "#/components/schemas/RifeVideoInterpolateRequest"
+          },
+          {
+            "$ref": "#/components/schemas/FgtVideoInpaintRequest"
           },
           {
             "$ref": "#/components/schemas/VideoDepthAnythingVideoGeometryRequest"

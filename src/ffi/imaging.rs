@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashMap, hash_map::Entry},
     ffi::{CStr, CString, c_char, c_void},
+    mem::MaybeUninit,
     path::Path,
     ptr::{self, NonNull},
     sync::Mutex,
@@ -51,6 +52,19 @@ fn check(status: imaging_status, field: Option<&str>) -> Result<(), Error> {
 }
 
 struct Model(NonNull<imaging_model>);
+impl Model {
+    fn load(path: &str) -> Result<Self, Error> {
+        let file = CString::new(path).map_err(|_| Error::internal("embedded NUL"))?;
+        let mut model = ptr::null_mut();
+        check(
+            unsafe { imaging_model_load(file.as_ptr(), &mut model) },
+            None,
+        )?;
+        NonNull::new(model)
+            .map(Self)
+            .ok_or_else(|| Error::internal("empty model"))
+    }
+}
 impl Drop for Model {
     fn drop(&mut self) {
         unsafe { imaging_model_free(self.0.as_ptr()) }
@@ -90,6 +104,7 @@ impl Drop for Output {
 pub struct ImagingSession {
     session: NonNull<imaging_session>,
     _model: Model,
+    _flow_model: Option<Model>,
 }
 
 impl Drop for ImagingSession {
@@ -101,7 +116,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 14] = [
+const TASKS: [(&str, &CStr); 15] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -112,6 +127,7 @@ const TASKS: [(&str, &CStr); 14] = [
     ("image.embed", c"image.embed"),
     ("text.embed", c"text.embed"),
     ("video.interpolate", c"video.interpolate"),
+    ("video.inpaint", c"video.inpaint"),
     ("video.shots", c"video.detect_shots"),
     ("video.track", c"image.detect"),
     ("video.segment", c"video.segment"),
@@ -119,7 +135,7 @@ const TASKS: [(&str, &CStr); 14] = [
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 21] = [
+const ARCHITECTURES: [(&str, &[&str]); 22] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -152,6 +168,7 @@ const ARCHITECTURES: [(&str, &[&str]); 21] = [
     ("siglip2", &["siglip2"]),
     ("dinov2", &["dinov2-small"]),
     ("rife", &["rife-4.26"]),
+    ("fgt", &["fgt-lafc"]),
     ("transnet2", &["transnetv2"]),
     ("video_depth_anything", &["video-depth-anything-small"]),
 ];
@@ -274,17 +291,16 @@ fn task(operation: &str, variant: Option<&str>) -> Result<&'static CStr, Error> 
 }
 
 impl ImagingSession {
-    pub fn load(path: &str, request: &Value, backend: &str) -> Result<Self, Error> {
+    pub fn load(
+        path: &str,
+        flow_path: Option<&str>,
+        request: &Value,
+        backend: &str,
+    ) -> Result<Self, Error> {
         let family = request["family"].as_str().unwrap_or("");
         let operation = request["operation"].as_str().unwrap_or("");
         let task = task(operation, request["variant"].as_str())?;
-        let file = CString::new(path).map_err(|_| Error::internal("embedded NUL"))?;
-        let mut model = ptr::null_mut();
-        check(
-            unsafe { imaging_model_load(file.as_ptr(), &mut model) },
-            None,
-        )?;
-        let model = Model(NonNull::new(model).ok_or_else(|| Error::internal("empty model"))?);
+        let model = Model::load(path)?;
         let architecture = unsafe { imaging_model_architecture(model.0.as_ptr()) };
         let architecture = if architecture.is_null() {
             String::new()
@@ -321,10 +337,20 @@ impl ImagingSession {
             unsafe { imaging_session_create(model.0.as_ptr(), options.0.as_ptr(), &mut session) },
             None,
         )?;
-        Ok(Self {
+        let mut loaded = Self {
             session: NonNull::new(session).ok_or_else(|| Error::internal("empty session"))?,
             _model: model,
-        })
+            _flow_model: None,
+        };
+        if let Some(path) = flow_path {
+            let model = Model::load(path)?;
+            check(
+                unsafe { imaging_session_set_flow_model(session, model.0.as_ptr()) },
+                Some("components.flowModel"),
+            )?;
+            loaded._flow_model = Some(model);
+        }
+        Ok(loaded)
     }
 
     fn request(&self, body: &Value) -> Result<(Request, Vec<Vec<u8>>), Error> {
@@ -912,6 +938,149 @@ impl ImagingSession {
     }
 }
 
+impl ImagingSession {
+    fn inpaint(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let video = &body["inputs"]["videos"][0];
+        let masks = &body["inputs"]["masks"][0];
+        let (Some(paths), Some(mask_paths)) =
+            (video["frames"].as_array(), masks["frames"].as_array())
+        else {
+            return Err(Error::internal("missing frames"));
+        };
+        let grow = body["params"]["maskGrow"]
+            .as_u64()
+            .ok_or_else(|| Error::internal("missing maskGrow"))? as usize;
+        let least = if masks["lossy"] == true { 128 } else { 1 };
+        let holes = hole_values(&body["params"]["trackIds"], least);
+        let count = paths.len() as i64;
+        let (width, height, frames) = read_frames(
+            paths,
+            &mut |stage, done, _| notify(stage, done, count * 2),
+            |path| Ok(crate::codec::read_png(path)?),
+        )?;
+        let (_, _, masks) = read_frames(
+            mask_paths,
+            &mut |stage, done, _| notify(stage, count + done, count * 2),
+            |path| {
+                let (width, height, mut mask) = crate::codec::read_png_gray(path)?;
+                for value in &mut mask {
+                    *value = holes[usize::from(*value)].into();
+                }
+                grow_mask(&mut mask, width as usize, grow);
+                Ok((width, height, mask))
+            },
+        )?;
+        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+        let request = frames_request(task("video.inpaint", None)?, width, height, &slices)?;
+        let chunks: Vec<_> = masks
+            .iter()
+            .map(|mask| imaging_frames {
+                data: mask.as_ptr(),
+                size: mask.len(),
+                row_stride: width as usize,
+                frame_stride: mask.len(),
+                width: width as i32,
+                height: height as i32,
+                count: 1,
+                format: imaging_format_IMAGING_FRAMES_GRAY8,
+            })
+            .collect();
+        check(
+            unsafe { imaging_request_set_masks(request.0.as_ptr(), chunks.as_ptr(), chunks.len()) },
+            Some("inputs.masks[0]"),
+        )?;
+        let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
+        drop(request);
+        drop(frames);
+        drop(masks);
+        let mut filled = MaybeUninit::uninit();
+        check(
+            unsafe {
+                imaging_result_get_frames(
+                    result.0.as_ptr(),
+                    c"frames".as_ptr(),
+                    filled.as_mut_ptr(),
+                )
+            },
+            None,
+        )?;
+        let filled: imaging_frames = unsafe { filled.assume_init() };
+        let frame = width as usize * height as usize * 3;
+        if filled.data.is_null()
+            || filled.count as usize != paths.len()
+            || filled.size != frame * paths.len()
+        {
+            return Err(Error::internal("unexpected frames"));
+        }
+        let filled = unsafe { crate::raw::slice(filled.data, filled.size) };
+        let frames: Vec<_> = filled.chunks_exact(frame).collect();
+        let mut out = OutputWriter::new()?;
+        let mut files = Vec::with_capacity(frames.len() + 1);
+        for (i, batch) in frames.chunks(FRAME_BATCH).enumerate() {
+            files.extend(super::image::encode_frames(
+                &mut out,
+                &body["formats"],
+                i * FRAME_BATCH,
+                batch,
+                FRAME_BATCH,
+                |file, frame, temporary| {
+                    super::image::write_frame(file, width, height, frame, temporary)
+                },
+            )?);
+        }
+        if let Some(path) = video["audio"].as_str() {
+            files.push(super::image::copy_audio(&mut out, path)?);
+        }
+        Ok(files)
+    }
+}
+
+/// Whether each mask value is to fill: the ones in `ids`, or without any, those from `least` on.
+fn hole_values(ids: &Value, least: usize) -> [bool; 256] {
+    let ids = ids.as_array().map_or(&[][..], Vec::as_slice);
+    let mut holes = std::array::from_fn(|value| ids.is_empty() && value >= least);
+    for id in ids.iter().filter_map(Value::as_u64) {
+        if let Some(hole) = holes.get_mut(id as usize) {
+            *hole = true;
+        }
+    }
+    holes
+}
+
+/// Extends the pixels of 1 by a square of `radius` pixels on each side.
+fn grow_mask(mask: &mut [u8], width: usize, radius: usize) {
+    let height = mask.len() / width;
+    let mut line = Vec::with_capacity(width.max(height));
+    let mut spread = |start: usize, step: usize, length: usize| {
+        line.clear();
+        line.extend((0..length).map(|i| mask[start + i * step]));
+        let mut last = None;
+        for i in 0..length {
+            if line[i] == 1 {
+                last = Some(i);
+            }
+            if last.is_some_and(|last| i - last <= radius) {
+                mask[start + i * step] = 1;
+            }
+        }
+        let mut next = None;
+        for i in (0..length).rev() {
+            if line[i] == 1 {
+                next = Some(i);
+            }
+            if next.is_some_and(|next| next - i <= radius) {
+                mask[start + i * step] = 1;
+            }
+        }
+    };
+    (0..height).for_each(|y| spread(y * width, 1, width));
+    (0..width).for_each(|x| spread(x, width, height));
+}
+
 /// ByteTrack also takes the detections too weak to start a track.
 const TRACKED_DETECTION_SCORE: f32 = 0.1;
 
@@ -1443,6 +1612,9 @@ impl crate::session::Session for ImagingSession {
         if body["operation"] == "video.interpolate" {
             return self.interpolate(body, notify);
         }
+        if body["operation"] == "video.inpaint" {
+            return self.inpaint(body, notify);
+        }
         if body["operation"] == "video.track" {
             return self.track(body, notify);
         }
@@ -1490,6 +1662,31 @@ fn mask_regions_enclose_the_pixels_of_each_object() {
         ]
     );
     assert!(mask_regions(&mask, 4, 1).is_err());
+}
+
+#[test]
+fn mask_values_to_fill_are_the_track_ids_or_all_from_the_least_on() {
+    let filled = |ids: Value, least| {
+        let holes = hole_values(&ids, least);
+        (0..256).filter(|&value| holes[value]).collect::<Vec<_>>()
+    };
+    assert_eq!(filled(json!([]), 1), (1..256).collect::<Vec<_>>());
+    assert_eq!(filled(json!([]), 128), (128..256).collect::<Vec<_>>());
+    assert_eq!(filled(json!([255, 2, 2]), 1), [2, 255]);
+}
+
+#[test]
+fn a_mask_grows_by_a_square_cut_at_the_edges() {
+    let mut mask = vec![0; 6 * 4];
+    mask[6 + 4] = 1;
+    let before = mask.clone();
+    grow_mask(&mut mask, 6, 0);
+    assert_eq!(mask, before);
+    grow_mask(&mut mask, 6, 1);
+    let row = [0, 0, 0, 1, 1, 1];
+    assert_eq!(mask, [row, row, row, [0; 6]].concat());
+    grow_mask(&mut mask, 6, 9);
+    assert_eq!(mask, [1; 6 * 4]);
 }
 
 #[test]

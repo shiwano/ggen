@@ -18,6 +18,7 @@ pub(super) struct Media {
     pub uploads: Vec<(Arc<Upload>, String)>,
     pub decoded: Option<Arc<Dir>>,
     pub video_size: Option<(u32, u32)>,
+    pub mask_size: Option<(u32, u32)>,
     pub image_size: Option<(u32, u32)>,
     /// The size of each `image[]` item, by field.
     pub image_sizes: Vec<(String, (u32, u32))>,
@@ -78,6 +79,7 @@ fn decode_webm(path: &Path, directory: &Path) -> Result<(Value, (u32, u32)), Err
     let mut video = json!({
         "frames": frames,
         "fps": fps,
+        "lossy": true,
     });
     if let Some(audio) = decoded.audio {
         let representable = audio.channels <= u16::MAX / 4
@@ -187,7 +189,7 @@ pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
     let formats = &request["formats"];
     if !matches!(
         request["operation"].as_str(),
-        Some("video.upscale" | "video.interpolate")
+        Some("video.upscale" | "video.interpolate" | "video.inpaint")
     ) || (formats["video"] != "webm" && formats["audio"] != "ogg")
     {
         return Ok(());
@@ -275,6 +277,7 @@ pub(super) fn resolve(
         videos: HashMap::new(),
     };
     let mut video_size = None;
+    let mut mask_size = None;
     let mut image_size = None;
     let mut image_sizes = Vec::new();
     for (key, definition) in definitions.as_object().unwrap() {
@@ -298,7 +301,12 @@ pub(super) fn resolve(
                 }
                 "video[]" => {
                     let size = resolver.video(item, &field)?;
-                    video_size = video_size.or(size);
+                    let first = if key == "masks" {
+                        &mut mask_size
+                    } else {
+                        &mut video_size
+                    };
+                    *first = first.or(size);
                 }
                 _ => break,
             }
@@ -308,6 +316,7 @@ pub(super) fn resolve(
         uploads: resolver.retained.into_values().collect(),
         decoded: resolver.decoded.map(Arc::new),
         video_size,
+        mask_size,
         image_size,
         image_sizes,
     })

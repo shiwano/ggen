@@ -1,0 +1,16 @@
+{
+  "kind": "fgt/video.inpaint",
+  "inputs": {
+    "videos": [
+      {
+        "upload": "sha256:7e31729748bc9588ebd3931da9f41294a7f18be9e096dbc1b2209cc19e41cc98"
+      }
+    ],
+    "masks": [
+      {
+        "upload": "sha256:4c39ac441826891966fb527fd6f63eff25bad3db56251c80ac627c28060e7d99"
+      }
+    ]
+  },
+  "params": {}
+}

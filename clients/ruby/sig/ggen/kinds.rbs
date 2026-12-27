@@ -59,6 +59,10 @@ class GGen
     type dinov2_image_embed_params = { }
     type dinov2_image_embed_formats = { ?embedding: "json" }
     type dinov2_image_embed_components = { ?model: component }
+    type fgt_video_inpaint_inputs = { masks: Array[video_input], videos: Array[video_input] }
+    type fgt_video_inpaint_params = { ?maskGrow: Integer, ?trackIds: Array[Integer] }
+    type fgt_video_inpaint_formats = { ?frames: Array[Integer], ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
+    type fgt_video_inpaint_components = { ?flowModel: component, ?model: component }
     type fibo2_image_edit_inputs = { height: Integer, images: Array[media], ?negativePrompt: String, prompt: String, width: Integer }
     type fibo2_image_edit_params = { ?cfgScale: (Integer | Float), ?eta: (Integer | Float), ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer }
     type fibo2_image_edit_formats = { ?image: "png" }
@@ -303,6 +307,7 @@ class GGen
               | "cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe"
               | "depth_anything3/image.geometry" | :"depth_anything3/image.geometry"
               | "dinov2/image.embed" | :"dinov2/image.embed"
+              | "fgt/video.inpaint" | :"fgt/video.inpaint"
               | "fibo2/image.edit" | :"fibo2/image.edit"
               | "fibo2/image.generate" | :"fibo2/image.generate"
               | "fish_drama3/audio.speech" | :"fish_drama3/audio.speech"
@@ -440,6 +445,38 @@ class GGen
       def []: (:embedding | "embedding") -> Embedding
       def fetch: (:embedding | "embedding") -> Embedding
       def deconstruct_keys: (Array[Symbol]? keys) -> { embedding: Embedding }
+    end
+
+    class FgtVideoInpaint < Result
+      def []: (:video | "video") -> Video
+      def fetch: (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { video: Video }
+    end
+
+    class FgtVideoInpaintVideoFrames < Result
+      def []: (:frames | "frames") -> Images
+            | (:video | "video") -> Video
+      def fetch: (:frames | "frames") -> Images
+               | (:video | "video") -> Video
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images, video: Video }
+    end
+
+    class FgtVideoInpaintFrames < Result
+      def []: (:frames | "frames") -> Images
+      def fetch: (:frames | "frames") -> Images
+      def deconstruct_keys: (Array[Symbol]? keys) -> { frames: Images }
+    end
+
+    class FgtVideoInpaintFrame < Result
+      def []: (:image | "image") -> Image
+      def fetch: (:image | "image") -> Image
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
+    end
+
+    class FgtVideoInpaintAudio < Result
+      def []: (:audio | "audio") -> Audio?
+      def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { ?audio: Audio }
     end
 
     class Fibo2ImageEdit < Result
@@ -1140,6 +1177,12 @@ class GGen
         | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::CohereAsr2AudioTranscribe
         | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything3ImageGeometry
         | ("dinov2/image.embed" | :"dinov2/image.embed" kind, inputs: (Kinds::dinov2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::dinov2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::dinov2_image_embed_params | Hash[String, json])?, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Dinov2ImageEmbed
+        | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaint
+        | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { frames: Array[Integer], ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaintVideoFrames
+        | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaintFrames
+        | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaintFrame
+        | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaintAudio
+        | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: (Kinds::fgt_video_inpaint_formats | Hash[String, json])?, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::FgtVideoInpaint | Kinds::FgtVideoInpaintVideoFrames | Kinds::FgtVideoInpaintFrames | Kinds::FgtVideoInpaintFrame | Kinds::FgtVideoInpaintAudio)
         | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageEdit
         | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Fibo2ImageGenerate
         | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FishDrama3AudioSpeech
@@ -1268,6 +1311,12 @@ class GGen
            | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?params: (Kinds::cohere_asr2_audio_transcribe_params | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::CohereAsr2AudioTranscribe]
            | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything3ImageGeometry]
            | ("dinov2/image.embed" | :"dinov2/image.embed" kind, inputs: (Kinds::dinov2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::dinov2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::dinov2_image_embed_params | Hash[String, json])?, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Dinov2ImageEmbed]
+           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaint]
+           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { frames: Array[Integer], ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaintVideoFrames]
+           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaintFrames]
+           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaintFrame]
+           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaintAudio]
+           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: (Kinds::fgt_video_inpaint_formats | Hash[String, json])?, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::FgtVideoInpaint | Kinds::FgtVideoInpaintVideoFrames | Kinds::FgtVideoInpaintFrames | Kinds::FgtVideoInpaintFrame | Kinds::FgtVideoInpaintAudio)]
            | ("fibo2/image.edit" | :"fibo2/image.edit" kind, inputs: (Kinds::fibo2_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_edit_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_edit_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageEdit]
            | ("fibo2/image.generate" | :"fibo2/image.generate" kind, inputs: (Kinds::fibo2_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::fibo2_image_generate_formats | Hash[String, json])?, ?params: (Kinds::fibo2_image_generate_params | Hash[String, json])?, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Fibo2ImageGenerate]
            | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FishDrama3AudioSpeech]
@@ -1396,6 +1445,7 @@ class GGen
           | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("dinov2/image.embed" | :"dinov2/image.embed" kind, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1467,6 +1517,7 @@ class GGen
                  | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("dinov2/image.embed" | :"dinov2/image.embed" kind, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

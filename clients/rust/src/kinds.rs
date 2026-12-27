@@ -310,6 +310,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "cohere_asr2/audio.transcribe" => &["audios"],
         "depth_anything3/image.geometry" => &["images"],
         "dinov2/image.embed" => &["images"],
+        "fgt/video.inpaint" => &["masks", "videos"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
         "flux3/image.edit" => &["images"],
@@ -1072,6 +1073,80 @@ impl Request for Dinov2ImageEmbed {
     fn decode(mut result: RawResult) -> Result<Dinov2ImageEmbedResult> {
         Ok(Dinov2ImageEmbedResult {
             embedding: take(&mut result.outputs, "embedding")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `fgt/video.inpaint`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FgtVideoInpaint {
+    pub inputs: FgtVideoInpaintInputs,
+    #[serde(default)]
+    pub params: FgtVideoInpaintParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: VideoFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: FgtVideoInpaintComponents,
+}
+
+/// The inputs of `fgt/video.inpaint`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FgtVideoInpaintInputs {
+    #[serde(default)]
+    pub masks: Vec<VideoInput>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `fgt/video.inpaint`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FgtVideoInpaintParams {
+    #[serde(rename = "maskGrow", skip_serializing_if = "Option::is_none")]
+    pub mask_grow: Option<u32>,
+    #[serde(rename = "trackIds", default, skip_serializing_if = "Vec::is_empty")]
+    pub track_ids: Vec<u32>,
+}
+
+/// The components of `fgt/video.inpaint`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FgtVideoInpaintComponents {
+    #[serde(rename = "flowModel", skip_serializing_if = "Option::is_none")]
+    pub flow_model: Option<Component>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `fgt/video.inpaint`. It has the outputs of its [`VideoFormats`].
+#[derive(Clone, Debug)]
+pub struct FgtVideoInpaintResult {
+    /// With [`VideoFormats::Audio`] if any.
+    pub audio: Option<Audio>,
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
+    pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
+    pub video: Option<Video>,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: FgtVideoInpaint,
+}
+
+impl sealed::Sealed for FgtVideoInpaint {}
+
+impl Request for FgtVideoInpaint {
+    type Result = FgtVideoInpaintResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("fgt/video.inpaint", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<FgtVideoInpaintResult> {
+        Ok(FgtVideoInpaintResult {
+            audio: take_optional(&mut result.outputs, "audio")?,
+            frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
+            video: take_optional(&mut result.outputs, "video")?,
             request: decode_request(result.request)?,
         })
     }
