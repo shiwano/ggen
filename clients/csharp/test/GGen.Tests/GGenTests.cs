@@ -67,6 +67,30 @@ public class GGenTests
     }
 
     [Fact]
+    public async Task AJobAndItsUnsavedOutputsGoAfterOutputTtl()
+    {
+        using var dirs = new Dirs();
+        var options = dirs.Fake();
+        options.OutputTtl = 2;
+        await using var ggen = await GGenSession.OpenAsync(options, Token);
+        async Task<GGenImage> Run(string id) =>
+            (await ggen.RunAsync(Image(1), new GGenJobOptions { Id = id }, Token)).Image;
+        var kept = await Run("kept");
+        var saved = Path.Combine(dirs.NewDir(), "teapot.png");
+        await kept.SaveAsync(saved, Token);
+        var unsaved = (await Run("unsaved")).Path;
+        var waited = Stopwatch.StartNew();
+        while (File.Exists(unsaved))
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), $"{unsaved} outlived OutputTtl");
+            await Task.Delay(50, Token);
+        }
+        Assert.Equal(saved, kept.Path);
+        Assert.True(File.Exists(saved));
+        Assert.NotEqual(saved, (await Run("kept")).Path);
+    }
+
+    [Fact]
     public async Task JobsRunConcurrentlyAndReportStatusAndProgress()
     {
         using var dirs = new Dirs();

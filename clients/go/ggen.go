@@ -41,6 +41,7 @@ type options struct {
 	onProvision  func(Provision)
 	host         string
 	port         int
+	outputTTL    *int
 	onDownload   func(DownloadProgress)
 	releases     string
 	set          []string
@@ -157,6 +158,11 @@ func WithDownloadProgress(f func(DownloadProgress)) Option {
 	return func(o *options) { o.onDownload = f }
 }
 
+// WithOutputTTL sets the seconds a finished job and its unsaved outputs last. The default is 3600.
+func WithOutputTTL(seconds int) Option {
+	return func(o *options) { o.outputTTL = &seconds; o.mark("outputTtl") }
+}
+
 // WithHost sets the IP address Serve listens on, by default 127.0.0.1.
 func WithHost(host string) Option {
 	return func(o *options) { o.host = host; o.mark("host") }
@@ -241,6 +247,9 @@ func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 		}
 	default:
 		start.args, start.env = o.localArgs(res.backend)
+	}
+	if o.outputTTL != nil {
+		start.args = append(start.args, "--output-ttl="+strconv.Itoa(*o.outputTTL))
 	}
 	s, err := startSession(ctx, start)
 	if err != nil {

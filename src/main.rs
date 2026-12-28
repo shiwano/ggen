@@ -176,8 +176,13 @@ struct SessionArgs {
     #[arg(long, value_name = "SECONDS", default_value_t = 300, requires = "runpod_gpus",
           value_parser = clap::value_parser!(u64).range(60..))]
     runpod_unused_timeout: u64,
+    /// Keeps the outputs here instead of a temporary directory
     #[arg(long)]
     output_dir: Option<PathBuf>,
+    /// How long a finished job and its outputs in the temporary directory last
+    #[arg(long, value_name = "SECONDS", default_value_t = 3600, conflicts_with = "output_dir",
+          value_parser = clap::value_parser!(u64).range(1..))]
+    output_ttl: u64,
     #[arg(long, default_value_t = 16 << 20)]
     max_job_bytes: u64,
 }
@@ -446,6 +451,7 @@ fn session(args: SessionArgs) -> i32 {
     let stopped = move || !parent.alive() || STOP.load(Ordering::Acquire);
     let mut options = stdio::Options {
         output_dir: args.output_dir,
+        output_ttl: Duration::from_secs(args.output_ttl),
         max_line_bytes: args.max_job_bytes,
         closing: || {},
     };

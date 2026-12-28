@@ -98,6 +98,29 @@ TEST("outputs can be read, streamed and saved, and unsaved ones go at close", "s
   CHECK(fs::exists(overwritten));
 }
 
+TEST("a job and its unsaved outputs go after output_ttl", "server") {
+  support::Fake fake;
+  auto options = fake.options();
+  options.output_ttl = 2;
+  auto g = ggen::GGen::open(options);
+  auto run = [&](const std::string& id) {
+    auto job = image_options(1);
+    job.id = id;
+    return g.run("krea2/image.generate", job);
+  };
+  auto kept = run("kept");
+  auto saved = kept.at("image").save(fake.out() / "teapot.png");
+  auto unsaved = run("unsaved").at("image").file();
+  auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+  while (fs::exists(unsaved) && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  CHECK(!fs::exists(unsaved));
+  CHECK_EQ(kept.at("image").file(), saved);
+  CHECK(fs::exists(saved));
+  CHECK(run("kept").at("image").file() != saved);
+}
+
 TEST("jobs run concurrently and report status and progress", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());

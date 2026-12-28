@@ -105,6 +105,9 @@ public final class GGen implements AutoCloseable {
     } else {
       options.localArgs(resolved.backend(), args, env);
     }
+    if (options.outputTtl != null) {
+      args.add("--output-ttl=" + options.outputTtl);
+    }
     return new GGen(
         Session.start(resolved.path(), args, env, options.onProvision, options.runpod != null));
   }

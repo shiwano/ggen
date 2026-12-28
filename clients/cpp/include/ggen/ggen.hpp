@@ -230,7 +230,7 @@ void to_json(json& j, const Tracks& tracks);
 void from_json(const json& j, Tracks& tracks);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots` and `tracks` are files, removed at `close` unless saved;
+// `embedding`, `detections`, `shots` and `tracks` are files, removed after `output_ttl` or at `close` unless saved;
 // `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a
 // header, `channels` per pixel, row by row from the top left; for video, frame after frame.
 class Output {
@@ -394,7 +394,8 @@ struct Instance {
 // the download and the start. `runpod` relays jobs to a `ggen serve` on a Runpod Pod it starts, with `hf_token` and
 // `civitai_token` passed to the Pod, and `api_key` as the `GGEN_API_KEY` of the Pod's server, defaulting to a new Pod's
 // random key, or a reused Pod's own; `on_provision` receives its start until the Pod's server answers, on the thread
-// that reads the session, and one that throws fails `open` and ends the session.
+// that reads the session, and one that throws fails `open` and ends the session. `output_ttl` is the seconds a finished
+// job and its unsaved outputs last, defaulting to 3600.
 struct Options {
   std::vector<std::filesystem::path> model_dirs{};
   std::filesystem::path binary_dir{};
@@ -411,6 +412,7 @@ struct Options {
   std::optional<std::string> civitai_token{};
   std::optional<RunpodOptions> runpod{};
   std::function<void(const Provision&)> on_provision{};
+  std::optional<int> output_ttl{};
 };
 
 // Runs a `ggen serve` of this machine, with the options of a local `Options`. `host`, an IP

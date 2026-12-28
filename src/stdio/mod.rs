@@ -14,11 +14,11 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
     thread::JoinHandle,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const WAIT_MS: u64 = 30000;
@@ -78,6 +78,8 @@ impl<R: Read> Read for Closable<'_, R> {
 
 pub struct Options {
     pub output_dir: Option<PathBuf>,
+    /// How long a finished job and its outputs last without `output_dir`.
+    pub output_ttl: Duration,
     pub max_line_bytes: u64,
     pub closing: fn(),
 }
@@ -94,6 +96,10 @@ struct Entry {
     submitting: usize,
     /// Whether closing sent its cancel.
     cancelled: bool,
+    /// Names the directory of the outputs with a TTL, so that a job run again after it expired
+    /// never writes to a path a client has seen.
+    run: u64,
+    expires: Option<Instant>,
 }
 
 #[derive(Default)]
@@ -106,6 +112,10 @@ struct Shared<B> {
     backend: B,
     output: Box<dyn Fn(&Value) + Send + Sync>,
     dir: PathBuf,
+    ttl: Option<Duration>,
+    runs: AtomicU64,
+    /// The runs whose expired outputs are not removed yet, such as one open on Windows.
+    expired: Mutex<Vec<u64>>,
     entries: Mutex<HashMap<String, Entry>>,
     watchers: Mutex<Vec<JoinHandle<()>>>,
     closing: AtomicBool,
@@ -347,7 +357,14 @@ impl<B: Backend> Shared<B> {
     }
 
     fn materialize(&self, id: &str, outputs: &Value) -> Result<Value, Error> {
-        let directory = self.dir.join(directory_name(id));
+        let directory = match self.ttl {
+            Some(_) => {
+                let run = self.entries.lock().unwrap().get(id).map_or(0, |e| e.run);
+                self.run_directory(run)
+            }
+            None => self.dir.clone(),
+        }
+        .join(directory_name(id));
         let mut saved = Vec::new();
         for output in outputs.as_array().into_iter().flatten() {
             let mut output = output.as_object().cloned().unwrap_or_default();
@@ -391,6 +408,34 @@ impl<B: Backend> Shared<B> {
         Ok(json!(saved))
     }
 
+    fn run_directory(&self, run: u64) -> PathBuf {
+        self.dir.join(run.to_string())
+    }
+
+    /// Forgets the jobs finished longer than the TTL ago and removes their outputs.
+    fn expire(&self) {
+        let now = Instant::now();
+        let entries: Vec<_> = self
+            .entries
+            .lock()
+            .unwrap()
+            .extract_if(|_, entry| {
+                entry.submitting == 0 && entry.expires.is_some_and(|at| at <= now)
+            })
+            .collect();
+        let mut expired = self.expired.lock().unwrap();
+        for (id, entry) in entries {
+            if entry.unsaved.is_some() {
+                self.backend.delete(&id);
+            }
+            expired.push(entry.run);
+        }
+        expired.retain(|&run| {
+            std::fs::remove_dir_all(self.run_directory(run))
+                .is_err_and(|error| error.kind() != io::ErrorKind::NotFound)
+        });
+    }
+
     fn finish(&self, id: &str, info: &Value) {
         let failed = |error: Value| {
             let log = self.backend.log(id, 0).unwrap_or_default();
@@ -416,6 +461,7 @@ impl<B: Backend> Shared<B> {
         else {
             return;
         };
+        entry.expires = self.ttl.and_then(|ttl| Instant::now().checked_add(ttl));
         if unsaved {
             entry.unsaved = Some(info.clone());
             return self.emit(message);
@@ -492,6 +538,7 @@ impl<B: Backend> Shared<B> {
             } else if let Some(finished) = &entry.finished {
                 self.emit(finished.clone());
             } else if let Some(info) = entry.unsaved.take() {
+                entry.expires = None;
                 drop(entries);
                 let (shared, id) = (self.clone(), id.to_owned());
                 let watcher = std::thread::spawn(move || shared.finish(&id, &info));
@@ -549,6 +596,8 @@ impl<B: Backend> Shared<B> {
                 revision: 0,
                 submitting: 1,
                 cancelled: false,
+                run: self.runs.fetch_add(1, Ordering::Relaxed),
+                expires: None,
             },
         );
         let result = self.backend.submit(id, &body);
@@ -729,6 +778,7 @@ pub fn run(
         Ok(health) => health,
         Err(error) => return fail(output, error),
     };
+    let ttl = options.output_dir.is_none().then_some(options.output_ttl);
     let mut temporary = None;
     let dir = match options.output_dir {
         Some(dir) => std::fs::create_dir_all(&dir).and_then(|()| std::path::absolute(dir)),
@@ -747,6 +797,9 @@ pub fn run(
             let _ = output.flush();
         }),
         dir,
+        ttl,
+        runs: AtomicU64::new(0),
+        expired: Mutex::default(),
         entries: Mutex::default(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
@@ -788,7 +841,9 @@ pub fn run(
         });
     }
     loop {
-        match lines.recv_timeout(Duration::from_millis(100)) {
+        let line = lines.recv_timeout(Duration::from_millis(100));
+        shared.expire();
+        match line {
             Ok(Line::Text(line)) => shared.handle(&line),
             Ok(Line::TooLarge) => shared.reject(
                 None,
@@ -837,6 +892,9 @@ pub fn run_once(
             }
         }),
         dir,
+        ttl: None,
+        runs: AtomicU64::new(0),
+        expired: Mutex::default(),
         entries: Mutex::default(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
@@ -851,7 +909,7 @@ pub fn run_once(
             }
             Err(mpsc::RecvTimeoutError::Timeout) => match cancelled {
                 None if stopped() => {
-                    cancelled = Some(std::time::Instant::now());
+                    cancelled = Some(Instant::now());
                     shared.cancel(id);
                 }
                 Some(at) if at.elapsed() >= CANCEL_WAIT => break,
@@ -958,6 +1016,9 @@ fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
             move |message| messages.lock().unwrap().push(message.clone())
         }),
         dir: dir.path().to_owned(),
+        ttl: None,
+        runs: AtomicU64::new(0),
+        expired: Mutex::default(),
         entries: Mutex::default(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
@@ -993,6 +1054,76 @@ fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
     assert_eq!(messages.lock().unwrap().pop().unwrap(), succeeded);
     assert_eq!(backend.reads.load(Ordering::Relaxed), 2);
     assert_eq!(backend.submits.load(Ordering::Relaxed), 1);
+
+    backend.reads.store(0, Ordering::Relaxed);
+    shared.submit("b", &request);
+    assert_eq!(messages.lock().unwrap().pop().unwrap()["type"], "failed");
+    shared.entries.lock().unwrap().get_mut("b").unwrap().expires = Some(Instant::now());
+    shared.expire();
+    assert_eq!(backend.deleted.load(Ordering::Relaxed), 2);
+}
+
+#[test]
+fn a_job_run_again_after_it_expired_writes_to_another_path() {
+    struct Succeeding;
+    impl Backend for Succeeding {
+        fn health(&self) -> Result<Value, Error> {
+            Ok(json!({}))
+        }
+        fn upload(&self, _: &str, _: &str, _: &Upload) -> Result<(), Error> {
+            Ok(())
+        }
+        fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
+            Ok(json!({"status": "succeeded", "outputs":
+                [{"name": "audio", "type": "audio", "mediaType": "audio/wav"}]}))
+        }
+        fn cancel(&self, _: &str) -> Result<Value, Error> {
+            unreachable!()
+        }
+        fn wait(&self, _: &str, _: u64) -> Result<Option<Value>, Error> {
+            unreachable!()
+        }
+        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
+            Ok(Box::new(io::Cursor::new(b"RIFF".to_vec())))
+        }
+        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
+            Ok(vec![])
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let messages = Arc::new(Mutex::new(Vec::new()));
+    let shared = Arc::new(Shared {
+        backend: Succeeding,
+        output: Box::new({
+            let messages = messages.clone();
+            move |message| messages.lock().unwrap().push(message.clone())
+        }),
+        dir: dir.path().to_owned(),
+        ttl: Some(Duration::from_secs(3600)),
+        runs: AtomicU64::new(0),
+        expired: Mutex::default(),
+        entries: Mutex::default(),
+        watchers: Mutex::default(),
+        closing: AtomicBool::new(false),
+    });
+    let run = |id: &str| {
+        shared.submit(id, &json!({"kind": "a/audio.speech"}));
+        let message = messages.lock().unwrap().pop().unwrap();
+        PathBuf::from(message["outputs"][0]["file"].as_str().unwrap())
+    };
+    let first = run("a");
+    let other = run("b");
+    shared.expire();
+    assert_eq!(run("a"), first);
+    assert!(first.exists());
+
+    shared.entries.lock().unwrap().get_mut("a").unwrap().expires = Some(Instant::now());
+    shared.expire();
+    assert!(!first.exists());
+    assert!(other.exists());
+    let again = run("a");
+    assert_ne!(again, first);
+    assert!(again.exists());
 }
 
 #[test]
@@ -1038,6 +1169,9 @@ fn malformed_outputs_fail_the_job() {
                 move |message| messages.lock().unwrap().push(message.clone())
             }),
             dir: dir.path().to_owned(),
+            ttl: None,
+            runs: AtomicU64::new(0),
+            expired: Mutex::default(),
             entries: Mutex::default(),
             watchers: Mutex::default(),
             closing: AtomicBool::new(false),
@@ -1097,6 +1231,9 @@ fn gated<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static>(
             let _ = send.lock().unwrap().send(message.clone());
         }),
         dir: PathBuf::new(),
+        ttl: None,
+        runs: AtomicU64::new(0),
+        expired: Mutex::default(),
         entries: Mutex::default(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
@@ -1283,6 +1420,7 @@ fn closing_stdin_during_an_upload_cancels_the_pending_jobs() {
         move || {
             let options = Options {
                 output_dir: None,
+                output_ttl: Duration::from_secs(3600),
                 max_line_bytes: 1 << 20,
                 closing: || {},
             };

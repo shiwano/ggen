@@ -103,6 +103,24 @@ final class GGenTest extends TestCase
         self::assertFileDoesNotExist($unsaved);
     }
 
+    public function testAJobAndItsUnsavedOutputsGoAfterOutputTtl(): void
+    {
+        $ggen = GGen::open(binaryDir: $this->bin, modelDir: $this->models, backend: 'cpu', engine: 'fake', outputTtl: 2);
+        $kept = self::image($ggen, id: 'kept');
+        $saved = $kept->save("{$this->out}/teapot.png");
+        $unsaved = self::image($ggen, id: 'unsaved')->file();
+        $deadline = microtime(true) + 30;
+        while (is_file($unsaved)) {
+            self::assertLessThan($deadline, microtime(true));
+            usleep(50_000);
+            clearstatcache();
+        }
+        self::assertSame($saved, $kept->file());
+        self::assertFileExists($saved);
+        self::assertNotSame($saved, self::image($ggen, id: 'kept')->file());
+        $ggen->close();
+    }
+
     public function testProgressReportsStatusAndFraction(): void
     {
         $ggen = $this->start();

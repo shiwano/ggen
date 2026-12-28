@@ -95,6 +95,27 @@ async fn outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_job_and_its_unsaved_outputs_go_after_output_ttl() {
+    let mut dirs = Dirs::default();
+    let ggen = dirs.fake().output_ttl(2).open().await.unwrap();
+    let saved = dirs.new_dir().join("teapot.png");
+    let kept = ggen.run(image(1)).id("kept").await.unwrap().image;
+    kept.save(&saved).await.unwrap();
+    let unsaved = ggen.run(image(1)).id("unsaved").await.unwrap().image;
+    let unsaved = unsaved.path().unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while unsaved.exists() {
+        assert!(std::time::Instant::now() < deadline);
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(kept.path().unwrap(), saved);
+    assert!(saved.exists());
+    let again = ggen.run(image(1)).id("kept").await.unwrap().image;
+    assert_ne!(again.path().unwrap(), saved);
+    ggen.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn jobs_run_concurrently_and_report_status_and_progress() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();

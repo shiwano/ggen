@@ -408,6 +408,10 @@ func TestRunpodOptionsOfAnotherModeOrOutOfRangeAreRefusedOnTheirField(t *testing
 	if e := wantCode(t, err, CodeInputInvalid); e.Field != "names" {
 		t.Errorf("got %+v", e)
 	}
+	_, err = Serve(t.Context(), WithOutputTTL(60))
+	if e := wantCode(t, err, CodeInputInvalid); e.Field != "outputTtl" {
+		t.Fatalf("field %q", e.Field)
+	}
 }
 
 func TestRunpodPanicInProvisionStopsThePod(t *testing.T) {

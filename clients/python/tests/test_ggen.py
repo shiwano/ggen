@@ -82,6 +82,20 @@ def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close(
     assert not os.path.exists(unsaved)
 
 
+def test_a_job_and_its_unsaved_outputs_go_after_output_ttl(options: dict[str, Any], dirs: dict[str, str]) -> None:
+    with ggen.open(**options, output_ttl=2) as g:
+        kept = g.run("krea2/image.generate", inputs=IMAGE, id="kept").image
+        saved = kept.save(os.path.join(dirs["out"], "teapot.png"))
+        unsaved = g.run("krea2/image.generate", inputs=IMAGE, id="unsaved").image.file
+        deadline = time.monotonic() + 30
+        while os.path.exists(unsaved):
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
+        assert kept.file == saved
+        assert os.path.getsize(saved) == kept.size
+        assert g.run("krea2/image.generate", inputs=IMAGE, id="kept").image.file != saved
+
+
 def test_jobs_run_concurrently_and_report_status_and_progress(g: ggen.GGen) -> None:
     seen: list[ggen.Progress] = []
     image = g.submit("krea2/image.generate", inputs=IMAGE, params={"steps": 40}, on_progress=seen.append)

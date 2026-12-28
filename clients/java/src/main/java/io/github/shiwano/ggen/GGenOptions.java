@@ -7,6 +7,7 @@ public final class GGenOptions extends LocalOptions<GGenOptions> {
   String url;
   GGenRunpodOptions runpod;
   Consumer<GGenProvision> onProvision;
+  Integer outputTtl;
 
   /** The defaults. */
   public GGenOptions() {}
@@ -50,6 +51,12 @@ public final class GGenOptions extends LocalOptions<GGenOptions> {
    */
   public GGenOptions onProvision(Consumer<GGenProvision> onProvision) {
     this.onProvision = onProvision;
+    return this;
+  }
+
+  /** Sets the seconds a finished job and its unsaved outputs last. The default is 3600. */
+  public GGenOptions outputTtl(int outputTtl) {
+    this.outputTtl = outputTtl;
     return this;
   }
 }

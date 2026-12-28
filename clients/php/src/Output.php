@@ -8,7 +8,7 @@ use GGen\Internal\Json;
 use GGen\Internal\Moves;
 use GGen\Internal\Paths;
 
-/** An output file. It is removed at `close` unless saved. */
+/** An output file. It is removed after `outputTtl` or at `close` unless saved. */
 abstract class Output
 {
     public readonly string $name;

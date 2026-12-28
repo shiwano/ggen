@@ -99,7 +99,7 @@ public abstract class GGenOutput
     }
 }
 
-/// <summary>An output file. It is removed when the session closes unless saved.</summary>
+/// <summary>An output file. It is removed after <see cref="GGenOptions.OutputTtl"/> or when the session closes unless saved.</summary>
 public abstract class GGenFile : GGenOutput
 {
     private readonly string _origin;

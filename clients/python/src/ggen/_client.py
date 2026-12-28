@@ -113,6 +113,7 @@ class _Options:
         on_download: Callable[[DownloadProgress], object] | None,
         runpod: Runpod | None = None,
         on_provision: ProvisionCallback | None = None,
+        output_ttl: int | None = None,
     ) -> None:
         given = {
             "url": url,
@@ -144,11 +145,18 @@ class _Options:
         self._url = url
         self._api_key = api_key
         self._runpod = runpod
+        self._output_ttl = output_ttl
         self.on_provision: ProvisionHandler | None = (
             None if on_provision is None else lambda provision, _fail: on_provision(provision)
         )
 
     def arguments(self, backend: str) -> tuple[list[str], dict[str, str]]:
+        args, env = self._mode_arguments(backend)
+        if self._output_ttl is not None:
+            args.append(f"--output-ttl={self._output_ttl}")
+        return args, env
+
+    def _mode_arguments(self, backend: str) -> tuple[list[str], dict[str, str]]:
         args: list[str] = []
         env: dict[str, str] = {}
         if self._runpod is not None:
@@ -669,6 +677,7 @@ def open(
     api_key: str | None = None,
     runpod: Runpod | None = None,
     on_provision: ProvisionCallback | None = None,
+    output_ttl: int | None = None,
     on_download: Callable[[DownloadProgress], object] | None = None,
 ) -> GGen:
     """Starts a session. With `url`, jobs are relayed to that `ggen serve`, and with `runpod`, to a `ggen serve`
@@ -690,6 +699,7 @@ def open(
     - `runpod`: the Pod to start, or reuse by its name.
     - `on_provision`: with `runpod`, called with a `Provision` until the Pod's server answers. What it raises
       ends the start and is raised.
+    - `output_ttl`: the seconds a finished job and its unsaved outputs last. Defaults to 3600.
     - `on_download`: called with a `DownloadProgress` while the binary downloads.
     """
     options = _Options(
@@ -706,6 +716,7 @@ def open(
         api_key=api_key,
         runpod=runpod,
         on_provision=on_provision,
+        output_ttl=output_ttl,
         on_download=on_download,
     )
     return GGen(options.start())
@@ -887,6 +898,7 @@ def open_async(
     api_key: str | None = None,
     runpod: Runpod | None = None,
     on_provision: ProvisionCallback | None = None,
+    output_ttl: int | None = None,
     on_download: Callable[[DownloadProgress], object] | None = None,
 ) -> _Opening:
     """Starts a session for asyncio: `await ggen.open_async()`, or `async with ggen.open_async() as g`.
@@ -907,6 +919,7 @@ def open_async(
             api_key=api_key,
             runpod=runpod,
             on_provision=on_provision,
+            output_ttl=output_ttl,
             on_download=on_download,
         )
     )

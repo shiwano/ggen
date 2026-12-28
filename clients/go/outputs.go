@@ -54,7 +54,7 @@ func (m *moves) set(origin string, v moved) {
 	m.moved[origin] = v
 }
 
-// File is an output file. It is removed at Close unless saved.
+// File is an output file. It is removed after WithOutputTTL or at Close unless saved.
 type File struct {
 	Name      string
 	MediaType string

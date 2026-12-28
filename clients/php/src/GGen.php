@@ -56,6 +56,8 @@ final class GGen
      *                                                               as `CIVITAI_TOKEN`
      * @param (callable(Provision): void)|null        $onProvision   with `runpod`, called until the Pod's server answers;
      *                                                               an exception it throws ends the session and is rethrown
+     * @param int|null                                $outputTtl     the seconds a finished job and its unsaved outputs last;
+     *                                                               defaults to 3600
      */
     public static function open(
         string|array|null $modelDir = null,
@@ -72,6 +74,7 @@ final class GGen
         ?string $civitaiToken = null,
         ?Runpod $runpod = null,
         ?callable $onProvision = null,
+        ?int $outputTtl = null,
     ): self {
         $mode = $runpod !== null ? 'runpod' : ($url !== null ? 'url' : 'local');
         $options = [
@@ -108,12 +111,13 @@ final class GGen
         }
         $resolved = Binary::resolve($binaryDir, $mode === 'local' ? $backend : Binary::relayBackend(), $download, $onDownload, pruneBinaries: $pruneBinaries);
         $env = [];
+        $outputArgs = $outputTtl === null ? [] : ["--output-ttl={$outputTtl}"];
         if ($runpod !== null) {
             if ($apiKey !== null) {
                 $env['GGEN_API_KEY'] = $apiKey;
             }
 
-            return new self(Session::start($resolved['path'], self::runpodArgs($runpod, $hfToken, $civitaiToken, $env), $env, $onProvision, killOnInterrupt: false));
+            return new self(Session::start($resolved['path'], [...self::runpodArgs($runpod, $hfToken, $civitaiToken, $env), ...$outputArgs], $env, $onProvision, killOnInterrupt: false));
         }
         if ($url !== null) {
             $args = ['--url', $url];
@@ -124,7 +128,7 @@ final class GGen
             $args = self::localArgs($modelDir, $resolved['backend'], $device, $download, $engine, $hfToken, $civitaiToken, $env);
         }
 
-        return new self(Session::start($resolved['path'], $args, $env));
+        return new self(Session::start($resolved['path'], [...$args, ...$outputArgs], $env));
     }
 
     /**

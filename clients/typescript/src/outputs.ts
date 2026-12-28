@@ -39,7 +39,7 @@ export class GGenFile {
     this.#moves = moves;
   }
 
-  /** Absolute path of the file. Removed at `close` unless saved. */
+  /** Absolute path of the file. Removed after `outputTtl` or at `close` unless saved. */
   get file(): string {
     const moved = this.#moves.get(this.#origin);
     if (!moved) return this.#origin;

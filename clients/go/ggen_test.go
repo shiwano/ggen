@@ -119,6 +119,44 @@ func TestOutputsCanBeReadStreamedAndSavedAndUnsavedOnesGoAtClose(t *testing.T) {
 	}
 }
 
+func TestAJobAndItsUnsavedOutputsGoAfterOutputTTL(t *testing.T) {
+	ctx := t.Context()
+	g := openFake(t, WithOutputTTL(2))
+	run := func(id string) *Image {
+		t.Helper()
+		result, err := g.Run(ctx, image(1), WithJobID(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Image
+	}
+	kept := run("kept")
+	saved := filepath.Join(t.TempDir(), "teapot.png")
+	if err := kept.Save(saved); err != nil {
+		t.Fatal(err)
+	}
+	unsaved, _ := run("unsaved").Path()
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		if _, err := os.Stat(unsaved); errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%s outlived the TTL", unsaved)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if path, err := kept.Path(); err != nil || path != saved {
+		t.Fatalf("path: %s, %v", path, err)
+	}
+	if _, err := os.Stat(saved); err != nil {
+		t.Fatal(err)
+	}
+	if path, _ := run("kept").Path(); path == saved {
+		t.Fatal("the job run again has the saved path")
+	}
+}
+
 func TestJobsRunConcurrentlyAndReportStatusAndProgress(t *testing.T) {
 	g := openFake(t)
 	ctx := context.Background()

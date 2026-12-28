@@ -78,7 +78,8 @@ struct GGEN_API FGGenDownloadProgress
  * backend's default. Without bDownload, neither the binary nor weights are
  * downloaded. Engine "fake" runs jobs without an engine or weights. HfToken is
  * passed to ggen as HF_TOKEN, and CivitaiToken as CIVITAI_TOKEN. Url and
- * ApiKey name a ggen serve to relay jobs to.
+ * ApiKey name a ggen serve to relay jobs to. OutputTtl is the seconds a
+ * finished job and its unsaved outputs last; 0 is the default, 3600.
  */
 USTRUCT(BlueprintType)
 struct GGEN_API FGGenOptions
@@ -117,6 +118,9 @@ struct GGEN_API FGGenOptions
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString ApiKey;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
+	int32 OutputTtl = 0;
 };
 
 /**

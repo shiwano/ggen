@@ -40,7 +40,7 @@ def _cross_device(error: OSError) -> bool:
 
 
 class Output:
-    """An output file. It is removed at `close` unless saved."""
+    """An output file. It is removed after `output_ttl` or at `close` unless saved."""
 
     def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:
         self.name: str = output["name"]

@@ -114,6 +114,8 @@ interface GGenBaseOptions {
   /** `false` downloads neither the binary nor weights. With `url`, only the binary. */
   download?: boolean | undefined;
   onDownload?: ((progress: GGenDownloadProgress) => void) | undefined;
+  /** `--output-ttl`: the seconds a finished job and its unsaved outputs last. Defaults to 3600. */
+  outputTtl?: number | undefined;
 }
 
 /** Runs jobs in a `ggen session` of this machine. */
@@ -220,7 +222,7 @@ export interface GGenStopInstancesOptions extends GGenInstancesOptions {
 }
 
 /** Runs a `ggen serve` of this machine. */
-export interface GGenServeOptions extends Omit<GGenLocalOptions, "url" | "apiKey"> {
+export interface GGenServeOptions extends Omit<GGenLocalOptions, "url" | "apiKey" | "outputTtl"> {
   /** `--host`: an IP address. Defaults to `127.0.0.1`. */
   host?: string | undefined;
   /** `--port`. Defaults to 0, a free port. */
@@ -366,6 +368,7 @@ export class GGen implements AsyncDisposable {
     } else {
       args = localArgs(options, backend, env);
     }
+    args.push(...outputArgs(options));
     return new GGen(await Session.start(binary, args, env));
   }
 
@@ -376,7 +379,7 @@ export class GGen implements AsyncDisposable {
   ): Promise<GGen> {
     const { runpod } = options;
     const name = runpod.name ?? randomUUID().replaceAll("-", "").slice(0, 16);
-    const args = [`--runpod-name=${name}`];
+    const args = [`--runpod-name=${name}`, ...outputArgs(options)];
     for (const gpu of [runpod.gpu].flat()) args.push(`--runpod-gpu=${gpu}`);
     if (runpod.containerDisk !== undefined) {
       args.push(`--runpod-container-disk=${runpod.containerDisk}`);
@@ -587,6 +590,10 @@ function instancesCommand(args: string[], options: GGenInstancesOptions): Promis
 
 function relayBackend(): GGenBackend {
   return platform() === "darwin-arm64" ? "metal" : "cpu";
+}
+
+function outputArgs({ outputTtl }: GGenOptions): string[] {
+  return outputTtl === undefined ? [] : [`--output-ttl=${outputTtl}`];
 }
 
 function toMediaRefs(kind: string, inputs: Record<string, unknown>): Record<string, unknown> {

@@ -9,7 +9,10 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 
-/** An output file. It is removed at {@link GGen#close} unless saved. */
+/**
+ * An output file. It is removed after {@link GGenOptions#outputTtl} or at {@link GGen#close} unless
+ * saved.
+ */
 public abstract sealed class GGenFile extends GGenOutput
     permits GGenImage,
         GGenAudio,

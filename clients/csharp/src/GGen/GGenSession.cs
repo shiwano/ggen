@@ -60,6 +60,9 @@ public sealed class GGenOptions : GGenLocalOptions
 
     /// <summary>Reports the start of the <see cref="Runpod"/> Pod until its server answers. An exception it throws fails the open.</summary>
     public IProgress<GGenProvision>? ProvisionProgress { get; set; }
+
+    /// <summary>The seconds a finished job and its unsaved outputs last. <c>null</c> is 3600.</summary>
+    public int? OutputTtl { get; set; }
 }
 
 /// <summary>The options of <see cref="GGenSession.ServeAsync(GGenServeOptions, CancellationToken)"/>: those of a local session, and where to listen.</summary>
@@ -215,6 +218,10 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
         else
         {
             args = LocalArgs(options, resolved.Backend, env);
+        }
+        if (options.OutputTtl is { } ttl)
+        {
+            args.Add($"--output-ttl={ttl.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         }
         var session = await Session.Start(resolved.Path, args, env, options.ProvisionProgress, options.Runpod != null, cancellationToken).ConfigureAwait(false);
         return new GGenSession(session);

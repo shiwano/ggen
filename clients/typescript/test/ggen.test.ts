@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { access, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { once } from "node:events";
 import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { platform } from "../src/binary.ts";
 import { SERVER_VERSION } from "../src/version.ts";
 import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
@@ -76,6 +78,30 @@ test("outputs can be read, streamed and saved, and unsaved ones go at close", as
   await ggen.close();
   assert.equal((await stat(join(out, "overwritten.png"))).size, third.image.size);
   await assert.rejects(access(unsaved));
+});
+
+test("a job and its unsaved outputs go after outputTtl", async (t) => {
+  const ggen = await GGen.open({
+    binaryDir: bin,
+    modelDir: models,
+    backend: "cpu",
+    engine: "fake",
+    outputTtl: 2,
+  });
+  t.after(() => ggen.close());
+  const run = (id: string) => ggen.run("krea2/image.generate", { inputs: image, id });
+  const kept = await run("kept");
+  const saved = join(out, "expired.png");
+  await kept.image.save(saved);
+  const unsaved = (await run("unsaved")).image.file;
+  const deadline = Date.now() + 30_000;
+  while (existsSync(unsaved)) {
+    assert.ok(Date.now() < deadline, `${unsaved} outlived outputTtl`);
+    await delay(50);
+  }
+  assert.equal(kept.image.file, saved);
+  assert.equal((await stat(saved)).size, kept.image.size);
+  assert.notEqual((await run("kept")).image.file, saved);
 });
 
 test("jobs run concurrently and report status and progress", async (t) => {

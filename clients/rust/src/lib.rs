@@ -91,6 +91,7 @@ pub struct Builder {
     port: Option<u16>,
     runpod: Option<Runpod>,
     on_provision: Option<OnProvision>,
+    output_ttl: Option<u64>,
     on_download: Option<binary::OnDownload>,
     releases: Option<String>,
 }
@@ -113,6 +114,7 @@ impl Default for Builder {
             port: None,
             runpod: None,
             on_provision: None,
+            output_ttl: None,
             on_download: None,
             releases: None,
         }
@@ -216,6 +218,13 @@ impl Builder {
         self
     }
 
+    /// The seconds a finished job and its unsaved outputs last in the session of
+    /// [`Builder::open`]. The default is 3600.
+    pub fn output_ttl(mut self, seconds: u64) -> Self {
+        self.output_ttl = Some(seconds);
+        self
+    }
+
     /// Calls `f` while the binary downloads.
     pub fn on_download(mut self, f: impl Fn(&DownloadProgress) + Send + Sync + 'static) -> Self {
         self.on_download = Some(Arc::new(f));
@@ -297,7 +306,7 @@ impl Builder {
         let resolved = resolve_binary(self.binary(), backend).await?;
         let mut env = Vec::new();
         let mut start = Start::default();
-        let args = if let Some(runpod) = &self.runpod {
+        let mut args = if let Some(runpod) = &self.runpod {
             env.extend(runpod.api_key_env());
             if let Some(key) = &self.api_key {
                 env.push(("GGEN_API_KEY", key.clone()));
@@ -316,6 +325,9 @@ impl Builder {
         } else {
             self.local_args(resolved.backend, &mut env)
         };
+        if let Some(seconds) = self.output_ttl {
+            args.push(format!("--output-ttl={seconds}").into());
+        }
         let session = Session::start(&resolved.path, args, env, start).await?;
         Ok(GGen {
             session,
@@ -335,6 +347,7 @@ impl Builder {
             "apiKey" => self.api_key.is_some(),
             "runpod" => self.runpod.is_some(),
             "onProvision" => self.on_provision.is_some(),
+            "outputTtl" => self.output_ttl.is_some(),
             _ => unreachable!("{option}"),
         }
     }
@@ -343,7 +356,7 @@ impl Builder {
     /// session without [`Builder::url`], which returns once it listens. Dropping the future stops
     /// the start.
     pub async fn serve(self) -> Result<Server> {
-        if let Some(field) = ["url", "runpod", "onProvision"]
+        if let Some(field) = ["url", "runpod", "onProvision", "outputTtl"]
             .into_iter()
             .find(|name| self.is_set(name))
         {
@@ -858,6 +871,7 @@ impl fmt::Debug for Builder {
             .field("host", &self.host)
             .field("port", &self.port)
             .field("runpod", &self.runpod)
+            .field("output_ttl", &self.output_ttl)
             .finish_non_exhaustive()
     }
 }

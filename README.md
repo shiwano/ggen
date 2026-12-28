@@ -320,6 +320,14 @@ await first.video.save("first.webm");
 await next.video.save("next.webm");
 ```
 
+Every output, such as `image`, `video` or one of `frames.items`, is a file on your machine, and its `file` is the absolute path. Pass it to the next job as above, or open it like any other file.
+
+The file is temporary: it is removed an hour after its job ends, or when `ggen` closes if that is sooner. To keep it, call `save(path)`, which moves it there. To change the hour, set `outputTtl` in seconds:
+
+```ts
+await using ggen = await GGen.open({ outputTtl: 86400 });
+```
+
 ## Progress, logs, cancellation, and seeds
 
 ```ts
@@ -402,7 +410,7 @@ await using ggen = await GGen.open({
 
 Run one server and pass its URL from every process. The model stays loaded between processes, and jobs run one at a time. The server must be the version the package pins.
 
-`GGen.serve()` takes the options of `GGen.open()`.
+`GGen.serve()` takes the options of `GGen.open()` except `outputTtl`.
 
 ```ts
 const server = await GGen.serve({

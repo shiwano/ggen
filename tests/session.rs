@@ -319,6 +319,36 @@ fn session_runs_jobs_and_relays_the_same_messages() {
 }
 
 #[test]
+fn a_job_and_its_outputs_expire() {
+    let models = tempfile::tempdir().unwrap();
+    let mut session = Process::session(&[
+        "--engine",
+        "fake",
+        "--model-dir",
+        models.path().to_str().unwrap(),
+        "--output-ttl",
+        "1",
+    ]);
+    let mut run = || {
+        session.send(submit("a", image_request()));
+        let messages = session.until("a", "succeeded");
+        PathBuf::from(
+            messages.last().unwrap()["outputs"][0]["file"]
+                .as_str()
+                .unwrap(),
+        )
+    };
+    let first = run();
+    let deadline = std::time::Instant::now() + TIMEOUT;
+    while first.exists() {
+        assert!(std::time::Instant::now() < deadline, "{}", first.display());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_ne!(run(), first);
+    session.close();
+}
+
+#[test]
 fn a_line_that_fails_to_parse_is_rejected_with_its_id() {
     let models = tempfile::tempdir().unwrap();
     let mut session = Process::session(&[

@@ -192,6 +192,10 @@ ggen::Options Convert(const FGGenOptions& Options)
 	Converted.civitai_token = Optional(Options.CivitaiToken);
 	Converted.url = Optional(Options.Url);
 	Converted.api_key = Optional(Options.ApiKey);
+	if (Options.OutputTtl > 0)
+	{
+		Converted.output_ttl = Options.OutputTtl;
+	}
 	return Converted;
 }
 } // namespace

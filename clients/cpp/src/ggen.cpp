@@ -386,6 +386,9 @@ std::vector<Instance> instances_command(const O& options, std::vector<std::strin
 }  // namespace
 
 GGen GGen::open(Options options) {
+  auto output_args = [&](std::vector<std::string>& args) {
+    if (options.output_ttl) args.push_back("--output-ttl=" + std::to_string(*options.output_ttl));
+  };
   bool runpod = options.runpod.has_value();
   bool relay = !runpod && options.url.has_value();
   std::vector<std::string> misplaced;
@@ -421,6 +424,7 @@ GGen GGen::open(Options options) {
   detail::Env env;
   if (runpod) {
     args = runpod_args(options, env);
+    output_args(args);
     return GGen(
         detail::Session::start(resolved.path, args, env, options.stop_token, true, std::move(options.on_provision)));
   }
@@ -430,6 +434,7 @@ GGen GGen::open(Options options) {
   } else {
     args = local_args(options, resolved.backend, env);
   }
+  output_args(args);
   return GGen(detail::Session::start(resolved.path, args, env, options.stop_token));
 }
 

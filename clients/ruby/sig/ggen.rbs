@@ -26,11 +26,11 @@ class GGen
 
   def self.open: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                   ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
-                  ?url: String?, ?api_key: String?, ?runpod: runpod?, ?on_provision: provision_block?,
+                  ?url: String?, ?api_key: String?, ?runpod: runpod?, ?on_provision: provision_block?, ?output_ttl: Integer?,
                   ?on_download: download_block?) -> GGen
                | [T] (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,
                       ?device: Integer?, ?download: bool, ?engine: "native" | "fake" | Symbol?, ?hf_token: String?, ?civitai_token: String?,
-                      ?url: String?, ?api_key: String?, ?runpod: runpod?, ?on_provision: provision_block?,
+                      ?url: String?, ?api_key: String?, ?runpod: runpod?, ?on_provision: provision_block?, ?output_ttl: Integer?,
                   ?on_download: download_block?) { (GGen) -> T } -> T
 
   def self.serve: (?model_dir: path | Array[path]?, ?binary_dir: path?, ?prune_binaries: bool, ?backend: backend | "auto" | Symbol?,

@@ -90,6 +90,25 @@ class GGenTest {
   }
 
   @Test
+  void aJobAndItsUnsavedOutputsGoAfterOutputTtl() throws Exception {
+    try (GGen g = GGen.open(Support.fakeOptions(temp).outputTtl(2))) {
+      var kept = g.run(image(1), new GGenJobOptions().id("kept")).image();
+      Path saved = temp.resolve("teapot.png");
+      kept.save(saved);
+      Path unsaved = g.run(image(1), new GGenJobOptions().id("unsaved")).image().path();
+      long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+      while (Files.exists(unsaved)) {
+        assertTrue(System.nanoTime() < deadline, unsaved + " outlived outputTtl");
+        Thread.sleep(50);
+      }
+      assertEquals(saved, kept.path());
+      assertTrue(Files.exists(saved));
+      Path again = g.run(image(1), new GGenJobOptions().id("kept")).image().path();
+      assertFalse(saved.equals(again));
+    }
+  }
+
+  @Test
   void jobsRunConcurrentlyAndReportStatusAndProgress() throws Exception {
     try (GGen g = Support.openFake(temp)) {
       List<GGenProgress> seen = Collections.synchronizedList(new ArrayList<>());

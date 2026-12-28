@@ -118,6 +118,7 @@ namespace GGen
                 ApiKey = "key",
                 Runpod = new GGenRunpodOptions(),
                 ProvisionProgress = new Progress<GGenProvision>(),
+                OutputTtl = 60,
                 DownloadProgress = new Progress<GGenDownloadProgress>(),
             };
             var properties = typeof(GGenOptions).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);

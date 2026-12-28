@@ -71,11 +71,12 @@ class GGen
     #   - `unused_timeout`: `--runpod-unused-timeout`: the seconds the Pod stays once no session or job uses it,
     #     at least 60. Defaults to 300. A reused Pod keeps the value it was created with.
     #   - `api_key`: defaults to the `RUNPOD_API_KEY` environment variable.
+    # - `output_ttl`: the seconds a finished job and its unsaved outputs last. Defaults to 3600.
     # - `on_provision`: with `runpod`, called with a `GGen::Provision` until the Pod's server answers.
     # - `on_download`: called with a `GGen::DownloadProgress` while the binary downloads.
     def open(model_dir: nil, binary_dir: nil, prune_binaries: true, backend: nil, device: nil, download: true,
              engine: nil, hf_token: nil, civitai_token: nil, url: nil, api_key: nil, runpod: nil, on_provision: nil,
-             on_download: nil)
+             output_ttl: nil, on_download: nil)
       mode = if !runpod.nil? then :runpod
              elsif !url.nil? then :url
              else :local
@@ -106,6 +107,7 @@ class GGen
                     local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
                                                       engine: engine, hf_token: hf_token, civitai_token: civitai_token)
                   end
+      args << "--output-ttl=#{output_ttl}" unless output_ttl.nil?
       provision = on_provision && ->(message) { on_provision.call(Provision.from_json(message)) }
       ggen = new(Session.start(resolved.path, args, env, on_provision: provision,
                                                          kill_on_interrupt: mode != :runpod))

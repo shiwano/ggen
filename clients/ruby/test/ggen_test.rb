@@ -58,6 +58,20 @@ class GGenTest < Minitest::Test
     refute File.exist?(unsaved)
   end
 
+  def test_a_job_and_its_unsaved_outputs_go_after_output_ttl
+    start(output_ttl: 2) do |ggen|
+      run = ->(id) { ggen.run("krea2/image.generate", inputs: IMAGE, id: id)[:image] }
+      kept = run.call("kept")
+      saved = File.join(@out, "teapot.png")
+      kept.save(saved)
+      unsaved = run.call("unsaved").file
+      Timeout.timeout(30) { sleep 0.05 while File.exist?(unsaved) }
+      assert_equal saved, kept.file
+      assert_equal kept.size, File.size(saved)
+      refute_equal saved, run.call("kept").file
+    end
+  end
+
   def test_jobs_run_concurrently_and_report_status_and_progress
     start do |ggen|
       seen = []

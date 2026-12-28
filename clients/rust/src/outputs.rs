@@ -73,7 +73,8 @@ fn identity(path: &Path) -> io::Result<FileId> {
     Ok(FileId(u64::from(info.dwVolumeSerialNumber), index))
 }
 
-/// An output file. It is removed at [`GGen::close`](crate::GGen::close) unless saved.
+/// An output file. It is removed after [`Builder::output_ttl`](crate::Builder::output_ttl) or at
+/// [`GGen::close`](crate::GGen::close) unless saved.
 #[derive(Clone, Debug)]
 pub struct File {
     pub name: String,

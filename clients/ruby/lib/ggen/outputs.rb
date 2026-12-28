@@ -21,7 +21,7 @@ class GGen
     end
   end
 
-  # An output file. It is removed at `close` unless saved.
+  # An output file. It is removed after `output_ttl` or at `close` unless saved.
   class Output
     attr_reader :name, :media_type, :size, :sha256
 
