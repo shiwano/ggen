@@ -258,6 +258,8 @@ var mediaInputs = map[string][]string{
 	"transnet2/video.shots":                      {"videos"},
 	"video_depth_anything/video.geometry":        {"videos"},
 	"video_depth_anything:metric/video.geometry": {"videos"},
+	"videoprism/text.embed":                      {},
+	"videoprism/video.embed":                     {"videos"},
 	"vitmatte/image.matte":                       {"images", "masks"},
 	"voice_isolator/audio.enhance":               {"audios"},
 	"voxcpm2/audio.speech":                       {"references"},
@@ -3546,6 +3548,90 @@ func (VideoDepthAnythingMetricVideoGeometry) newResult(r *Result) (*VideoDepthAn
 	result.Frames, _ = r.Outputs["frames"].(*Images)
 	result.Image, _ = r.Outputs["image"].(*Image)
 	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// VideoprismTextEmbed is a request of "videoprism/text.embed".
+type VideoprismTextEmbed struct {
+	Inputs     VideoprismTextEmbedInputs     `json:"inputs"`
+	Params     VideoprismTextEmbedParams     `json:"params"`
+	Formats    EmbeddingFormats              `json:"formats,omitzero"`
+	Components VideoprismTextEmbedComponents `json:"components,omitzero"`
+}
+
+// VideoprismTextEmbedInputs are the inputs of "videoprism/text.embed".
+type VideoprismTextEmbedInputs struct {
+	Prompt string `json:"prompt"`
+}
+
+// VideoprismTextEmbedParams are the params of "videoprism/text.embed"; nil takes the default.
+type VideoprismTextEmbedParams struct {
+}
+
+// VideoprismTextEmbedComponents are the components of "videoprism/text.embed"; nil takes the default.
+type VideoprismTextEmbedComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// VideoprismTextEmbedResult is the result of "videoprism/text.embed".
+type VideoprismTextEmbedResult struct {
+	Embedding *Embedding
+	// Request is the request as run, with defaults and the seed filled in.
+	Request VideoprismTextEmbed
+}
+
+func (VideoprismTextEmbed) kind() string { return "videoprism/text.embed" }
+
+func (r VideoprismTextEmbed) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (VideoprismTextEmbed) newResult(r *Result) (*VideoprismTextEmbedResult, error) {
+	result := &VideoprismTextEmbedResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Embedding, _ = r.Outputs["embedding"].(*Embedding)
+	return result, nil
+}
+
+// VideoprismVideoEmbed is a request of "videoprism/video.embed".
+type VideoprismVideoEmbed struct {
+	Inputs     VideoprismVideoEmbedInputs     `json:"inputs"`
+	Params     VideoprismVideoEmbedParams     `json:"params"`
+	Formats    EmbeddingFormats               `json:"formats,omitzero"`
+	Components VideoprismVideoEmbedComponents `json:"components,omitzero"`
+}
+
+// VideoprismVideoEmbedInputs are the inputs of "videoprism/video.embed".
+type VideoprismVideoEmbedInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// VideoprismVideoEmbedParams are the params of "videoprism/video.embed"; nil takes the default.
+type VideoprismVideoEmbedParams struct {
+}
+
+// VideoprismVideoEmbedComponents are the components of "videoprism/video.embed"; nil takes the default.
+type VideoprismVideoEmbedComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// VideoprismVideoEmbedResult is the result of "videoprism/video.embed".
+type VideoprismVideoEmbedResult struct {
+	Embedding *Embedding
+	// Request is the request as run, with defaults and the seed filled in.
+	Request VideoprismVideoEmbed
+}
+
+func (VideoprismVideoEmbed) kind() string { return "videoprism/video.embed" }
+
+func (r VideoprismVideoEmbed) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (VideoprismVideoEmbed) newResult(r *Result) (*VideoprismVideoEmbedResult, error) {
+	result := &VideoprismVideoEmbedResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Embedding, _ = r.Outputs["embedding"].(*Embedding)
 	return result, nil
 }
 

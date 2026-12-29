@@ -635,6 +635,7 @@ internal static class MediaInputs
         "transnet2/video.shots" => ["videos"],
         "video_depth_anything/video.geometry" => ["videos"],
         "video_depth_anything:metric/video.geometry" => ["videos"],
+        "videoprism/video.embed" => ["videos"],
         "vitmatte/image.matte" => ["images", "masks"],
         "voice_isolator/audio.enhance" => ["audios"],
         "voxcpm2/audio.speech" => ["references"],
@@ -11092,6 +11093,238 @@ public sealed class VideoDepthAnythingMetricVideoGeometryResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public VideoDepthAnythingMetricVideoGeometry Request { get; }
+}
+
+/// <summary>A request of <c>videoprism/text.embed</c>.</summary>
+public sealed class VideoprismTextEmbed : GGenRequest<VideoprismTextEmbedResult>
+{
+    public VideoprismTextEmbedInputs Inputs { get; set; } = new();
+
+    public VideoprismTextEmbedParams Params { get; set; } = new();
+
+    public GGenEmbeddingFormats Formats { get; set; } = new();
+
+    public VideoprismTextEmbedComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "videoprism/text.embed");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismTextEmbed Read(JsonElement e) => new()
+    {
+        Inputs = VideoprismTextEmbedInputs.Read(Json.Get(e, "inputs")),
+        Params = VideoprismTextEmbedParams.Read(Json.Get(e, "params")),
+        Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
+        Components = VideoprismTextEmbedComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override VideoprismTextEmbedResult Decode(GGenRawResult result) => new(
+        result.Take<GGenEmbedding>("embedding"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>videoprism/text.embed</c>.</summary>
+public sealed class VideoprismTextEmbedInputs
+{
+    public string Prompt { get; set; } = "";
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("prompt", Prompt);
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismTextEmbedInputs Read(JsonElement e) => new()
+    {
+        Prompt = Json.String(e, "prompt"),
+    };
+}
+
+/// <summary>The params of <c>videoprism/text.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class VideoprismTextEmbedParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismTextEmbedParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>videoprism/text.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class VideoprismTextEmbedComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismTextEmbedComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>videoprism/text.embed</c>.</summary>
+public sealed class VideoprismTextEmbedResult
+{
+    internal VideoprismTextEmbedResult(GGenEmbedding embedding, VideoprismTextEmbed request)
+    {
+        Embedding = embedding;
+        Request = request;
+    }
+
+    public GGenEmbedding Embedding { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public VideoprismTextEmbed Request { get; }
+}
+
+/// <summary>A request of <c>videoprism/video.embed</c>.</summary>
+public sealed class VideoprismVideoEmbed : GGenRequest<VideoprismVideoEmbedResult>
+{
+    public VideoprismVideoEmbedInputs Inputs { get; set; } = new();
+
+    public VideoprismVideoEmbedParams Params { get; set; } = new();
+
+    public GGenEmbeddingFormats Formats { get; set; } = new();
+
+    public VideoprismVideoEmbedComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "videoprism/video.embed");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismVideoEmbed Read(JsonElement e) => new()
+    {
+        Inputs = VideoprismVideoEmbedInputs.Read(Json.Get(e, "inputs")),
+        Params = VideoprismVideoEmbedParams.Read(Json.Get(e, "params")),
+        Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
+        Components = VideoprismVideoEmbedComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override VideoprismVideoEmbedResult Decode(GGenRawResult result) => new(
+        result.Take<GGenEmbedding>("embedding"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>videoprism/video.embed</c>.</summary>
+public sealed class VideoprismVideoEmbedInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismVideoEmbedInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>videoprism/video.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class VideoprismVideoEmbedParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismVideoEmbedParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>videoprism/video.embed</c>; <c>null</c> takes the default.</summary>
+public sealed class VideoprismVideoEmbedComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideoprismVideoEmbedComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>videoprism/video.embed</c>.</summary>
+public sealed class VideoprismVideoEmbedResult
+{
+    internal VideoprismVideoEmbedResult(GGenEmbedding embedding, VideoprismVideoEmbed request)
+    {
+        Embedding = embedding;
+        Request = request;
+    }
+
+    public GGenEmbedding Embedding { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public VideoprismVideoEmbed Request { get; }
 }
 
 /// <summary>A request of <c>vitmatte/image.matte</c>.</summary>

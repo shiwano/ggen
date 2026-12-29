@@ -182,6 +182,12 @@
     ]
   },
   {
+    "name": "VideoPrism",
+    "files": [
+      "engines/imaging.cpp/licenses/VideoPrism.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"

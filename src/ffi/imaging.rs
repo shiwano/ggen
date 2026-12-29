@@ -150,7 +150,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 15] = [
+const TASKS: [(&str, &CStr); 16] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -166,10 +166,11 @@ const TASKS: [(&str, &CStr); 15] = [
     ("video.track", c"image.detect"),
     ("video.segment", c"video.segment"),
     ("video.geometry", c"video.estimate"),
+    ("video.embed", c"video.embed"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 22] = [
+const ARCHITECTURES: [(&str, &[&str]); 23] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -211,6 +212,7 @@ const ARCHITECTURES: [(&str, &[&str]); 22] = [
             "metric-video-depth-anything-small",
         ],
     ),
+    ("videoprism", &["videoprism-lvt-base"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -884,6 +886,21 @@ impl ImagingSession {
         Ok(files)
     }
 
+    /// Runs a task that reads the whole of a video and returns no frames.
+    fn read_video(
+        &mut self,
+        body: &Value,
+        paths: &[Value],
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Output, Error> {
+        let task = task(body["operation"].as_str().unwrap_or(""), None)?;
+        let (width, height, frames) =
+            read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
+        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+        let request = frames_request(task, width, height, &slices)?;
+        self.run(&request, Some("inputs.videos[0]"), notify)
+    }
+
     /// Writes every frame followed by its midpoint with the next, and the last frame of each shot
     /// twice.
     fn interpolate(
@@ -1349,6 +1366,26 @@ fn tracked_region(track: imaging_track, width: u32, height: u32) -> Option<Value
     (x0 < x1 && y0 < y1).then(|| json!({"x0": x0, "y0": y0, "x1": x1, "y1": y1}))
 }
 
+/// The frames the engine would pick from the whole video: the middle one of each of `count` parts.
+fn middle_frames(paths: &[Value], count: usize) -> Vec<Value> {
+    if paths.len() <= count {
+        return paths.to_vec();
+    }
+    (0..count)
+        .map(|i| paths[(2 * i + 1) * paths.len() / (2 * count)].clone())
+        .collect()
+}
+
+fn video_frames(body: &Value) -> Result<&[Value], Error> {
+    body["inputs"]["videos"][0]["frames"]
+        .as_array()
+        .map(Vec::as_slice)
+        .ok_or_else(|| Error::internal("missing frames"))
+}
+
+/// The frames VideoPrism reads.
+const EMBEDDED_FRAMES: usize = 16;
+
 const SHOTS_WIDTH: u32 = 48;
 const SHOTS_HEIGHT: u32 = 27;
 
@@ -1646,6 +1683,11 @@ impl crate::session::Session for ImagingSession {
         if body["operation"] == "video.shots" {
             return self.shots(body, notify);
         }
+        if body["operation"] == "video.embed" {
+            let paths = middle_frames(video_frames(body)?, EMBEDDED_FRAMES);
+            let result = self.read_video(body, &paths, notify)?;
+            return artifacts(&result, None);
+        }
         let (request, _buffers) = self.request(body)?;
         let prompt = body["inputs"]["prompt"].as_str();
         let result = self.run(&request, prompt.map(|_| "inputs.prompt"), notify)?;
@@ -1665,6 +1707,18 @@ fn shots_end_with_the_first_frame_of_a_transition() {
     assert_eq!(shots(&[0.9, 0., 0.9, 0.9, 0., 0.9], 0.5), [(1, 3), (4, 6)]);
     assert_eq!(shots(&[0.5, 0.5], 0.5), [(0, 2)]);
     assert_eq!(shots(&[0.9, 0.9], 0.5), [(0, 2)]);
+}
+
+#[test]
+fn middle_frames_are_those_of_equal_parts() {
+    let picked = |frames: u64, count| {
+        let paths: Vec<_> = (0..frames).map(Value::from).collect();
+        middle_frames(&paths, count)
+    };
+    assert_eq!(picked(12, 6), [1, 3, 5, 7, 9, 11]);
+    assert_eq!(picked(7, 6), [0, 1, 2, 4, 5, 6]);
+    assert_eq!(picked(6, 6), [0, 1, 2, 3, 4, 5]);
+    assert_eq!(picked(2, 6), [0, 1]);
 }
 
 #[test]

@@ -356,6 +356,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "transnet2/video.shots" => &["videos"],
         "video_depth_anything/video.geometry" => &["videos"],
         "video_depth_anything:metric/video.geometry" => &["videos"],
+        "videoprism/video.embed" => &["videos"],
         "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["references"],
@@ -4874,6 +4875,115 @@ impl Request for VideoDepthAnythingMetricVideoGeometry {
             frames: take_optional(&mut result.outputs, "frames")?,
             image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `videoprism/text.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismTextEmbed {
+    pub inputs: VideoprismTextEmbedInputs,
+    #[serde(default)]
+    pub params: VideoprismTextEmbedParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: EmbeddingFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: VideoprismTextEmbedComponents,
+}
+
+/// The inputs of `videoprism/text.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismTextEmbedInputs {
+    pub prompt: String,
+}
+
+/// The params of `videoprism/text.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismTextEmbedParams {}
+
+/// The components of `videoprism/text.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismTextEmbedComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `videoprism/text.embed`.
+#[derive(Clone, Debug)]
+pub struct VideoprismTextEmbedResult {
+    pub embedding: Embedding,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: VideoprismTextEmbed,
+}
+
+impl sealed::Sealed for VideoprismTextEmbed {}
+
+impl Request for VideoprismTextEmbed {
+    type Result = VideoprismTextEmbedResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("videoprism/text.embed", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<VideoprismTextEmbedResult> {
+        Ok(VideoprismTextEmbedResult {
+            embedding: take(&mut result.outputs, "embedding")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `videoprism/video.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismVideoEmbed {
+    pub inputs: VideoprismVideoEmbedInputs,
+    #[serde(default)]
+    pub params: VideoprismVideoEmbedParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: EmbeddingFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: VideoprismVideoEmbedComponents,
+}
+
+/// The inputs of `videoprism/video.embed`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismVideoEmbedInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `videoprism/video.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismVideoEmbedParams {}
+
+/// The components of `videoprism/video.embed`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoprismVideoEmbedComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `videoprism/video.embed`.
+#[derive(Clone, Debug)]
+pub struct VideoprismVideoEmbedResult {
+    pub embedding: Embedding,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: VideoprismVideoEmbed,
+}
+
+impl sealed::Sealed for VideoprismVideoEmbed {}
+
+impl Request for VideoprismVideoEmbed {
+    type Result = VideoprismVideoEmbedResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("videoprism/video.embed", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<VideoprismVideoEmbedResult> {
+        Ok(VideoprismVideoEmbedResult {
+            embedding: take(&mut result.outputs, "embedding")?,
             request: decode_request(result.request)?,
         })
     }

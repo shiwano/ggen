@@ -271,6 +271,14 @@ class GGen
     type video_depth_anything_metric_video_geometry_params = { ?inputSize: Integer }
     type video_depth_anything_metric_video_geometry_formats = { ?frames: Array[Integer], ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { raster: "f32" }
     type video_depth_anything_metric_video_geometry_components = { ?model: component }
+    type videoprism_text_embed_inputs = { prompt: String }
+    type videoprism_text_embed_params = { }
+    type videoprism_text_embed_formats = { ?embedding: "json" }
+    type videoprism_text_embed_components = { ?model: component }
+    type videoprism_video_embed_inputs = { videos: Array[video_input] }
+    type videoprism_video_embed_params = { }
+    type videoprism_video_embed_formats = { ?embedding: "json" }
+    type videoprism_video_embed_components = { ?model: component }
     type vitmatte_image_matte_inputs = { images: Array[media], masks: Array[media] }
     type vitmatte_image_matte_params = { ?inputSize: Integer, ?trimapRadius: Integer }
     type vitmatte_image_matte_formats = { ?image: "png" }
@@ -364,6 +372,8 @@ class GGen
               | "transnet2/video.shots" | :"transnet2/video.shots"
               | "video_depth_anything/video.geometry" | :"video_depth_anything/video.geometry"
               | "video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry"
+              | "videoprism/text.embed" | :"videoprism/text.embed"
+              | "videoprism/video.embed" | :"videoprism/video.embed"
               | "vitmatte/image.matte" | :"vitmatte/image.matte"
               | "voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance"
               | "voxcpm2/audio.speech" | :"voxcpm2/audio.speech"
@@ -1156,6 +1166,18 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { depth: Raster }
     end
 
+    class VideoprismTextEmbed < Result
+      def []: (:embedding | "embedding") -> Embedding
+      def fetch: (:embedding | "embedding") -> Embedding
+      def deconstruct_keys: (Array[Symbol]? keys) -> { embedding: Embedding }
+    end
+
+    class VideoprismVideoEmbed < Result
+      def []: (:embedding | "embedding") -> Embedding
+      def fetch: (:embedding | "embedding") -> Embedding
+      def deconstruct_keys: (Array[Symbol]? keys) -> { embedding: Embedding }
+    end
+
     class VitmatteImageMatte < Result
       def []: (:image | "image") -> Image
             | (:mask | "mask") -> Image
@@ -1335,6 +1357,8 @@ class GGen
         | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, inputs: (Kinds::video_depth_anything_metric_video_geometry_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::video_depth_anything_metric_video_geometry_params | Hash[String, json])?, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VideoDepthAnythingMetricVideoGeometryFrame
         | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, inputs: (Kinds::video_depth_anything_metric_video_geometry_inputs | Hash[String, json]), formats: { raster: "f32" }, ?params: (Kinds::video_depth_anything_metric_video_geometry_params | Hash[String, json])?, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VideoDepthAnythingMetricVideoGeometryRaster
         | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, inputs: (Kinds::video_depth_anything_metric_video_geometry_inputs | Hash[String, json]), ?formats: (Kinds::video_depth_anything_metric_video_geometry_formats | Hash[String, json])?, ?params: (Kinds::video_depth_anything_metric_video_geometry_params | Hash[String, json])?, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::VideoDepthAnythingMetricVideoGeometry | Kinds::VideoDepthAnythingMetricVideoGeometryVideoFrames | Kinds::VideoDepthAnythingMetricVideoGeometryFrames | Kinds::VideoDepthAnythingMetricVideoGeometryFrame | Kinds::VideoDepthAnythingMetricVideoGeometryRaster)
+        | ("videoprism/text.embed" | :"videoprism/text.embed" kind, inputs: (Kinds::videoprism_text_embed_inputs | Hash[String, json]), ?formats: (Kinds::videoprism_text_embed_formats | Hash[String, json])?, ?params: (Kinds::videoprism_text_embed_params | Hash[String, json])?, ?components: (Kinds::videoprism_text_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VideoprismTextEmbed
+        | ("videoprism/video.embed" | :"videoprism/video.embed" kind, inputs: (Kinds::videoprism_video_embed_inputs | Hash[String, json]), ?formats: (Kinds::videoprism_video_embed_formats | Hash[String, json])?, ?params: (Kinds::videoprism_video_embed_params | Hash[String, json])?, ?components: (Kinds::videoprism_video_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VideoprismVideoEmbed
         | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, inputs: (Kinds::vitmatte_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::vitmatte_image_matte_formats | Hash[String, json])?, ?params: (Kinds::vitmatte_image_matte_params | Hash[String, json])?, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VitmatteImageMatte
         | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VoiceIsolatorAudioEnhance
         | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Voxcpm2AudioSpeech
@@ -1475,6 +1499,8 @@ class GGen
            | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, inputs: (Kinds::video_depth_anything_metric_video_geometry_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::video_depth_anything_metric_video_geometry_params | Hash[String, json])?, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VideoDepthAnythingMetricVideoGeometryFrame]
            | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, inputs: (Kinds::video_depth_anything_metric_video_geometry_inputs | Hash[String, json]), formats: { raster: "f32" }, ?params: (Kinds::video_depth_anything_metric_video_geometry_params | Hash[String, json])?, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VideoDepthAnythingMetricVideoGeometryRaster]
            | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, inputs: (Kinds::video_depth_anything_metric_video_geometry_inputs | Hash[String, json]), ?formats: (Kinds::video_depth_anything_metric_video_geometry_formats | Hash[String, json])?, ?params: (Kinds::video_depth_anything_metric_video_geometry_params | Hash[String, json])?, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::VideoDepthAnythingMetricVideoGeometry | Kinds::VideoDepthAnythingMetricVideoGeometryVideoFrames | Kinds::VideoDepthAnythingMetricVideoGeometryFrames | Kinds::VideoDepthAnythingMetricVideoGeometryFrame | Kinds::VideoDepthAnythingMetricVideoGeometryRaster)]
+           | ("videoprism/text.embed" | :"videoprism/text.embed" kind, inputs: (Kinds::videoprism_text_embed_inputs | Hash[String, json]), ?formats: (Kinds::videoprism_text_embed_formats | Hash[String, json])?, ?params: (Kinds::videoprism_text_embed_params | Hash[String, json])?, ?components: (Kinds::videoprism_text_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VideoprismTextEmbed]
+           | ("videoprism/video.embed" | :"videoprism/video.embed" kind, inputs: (Kinds::videoprism_video_embed_inputs | Hash[String, json]), ?formats: (Kinds::videoprism_video_embed_formats | Hash[String, json])?, ?params: (Kinds::videoprism_video_embed_params | Hash[String, json])?, ?components: (Kinds::videoprism_video_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VideoprismVideoEmbed]
            | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, inputs: (Kinds::vitmatte_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::vitmatte_image_matte_formats | Hash[String, json])?, ?params: (Kinds::vitmatte_image_matte_params | Hash[String, json])?, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VitmatteImageMatte]
            | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VoiceIsolatorAudioEnhance]
            | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Voxcpm2AudioSpeech]
@@ -1547,6 +1573,8 @@ class GGen
           | ("transnet2/video.shots" | :"transnet2/video.shots" kind, ?components: (Kinds::transnet2_video_shots_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("video_depth_anything/video.geometry" | :"video_depth_anything/video.geometry" kind, ?components: (Kinds::video_depth_anything_video_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("videoprism/text.embed" | :"videoprism/text.embed" kind, ?components: (Kinds::videoprism_text_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("videoprism/video.embed" | :"videoprism/video.embed" kind, ?components: (Kinds::videoprism_video_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1620,6 +1648,8 @@ class GGen
                  | ("transnet2/video.shots" | :"transnet2/video.shots" kind, ?components: (Kinds::transnet2_video_shots_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("video_depth_anything/video.geometry" | :"video_depth_anything/video.geometry" kind, ?components: (Kinds::video_depth_anything_video_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("video_depth_anything:metric/video.geometry" | :"video_depth_anything:metric/video.geometry" kind, ?components: (Kinds::video_depth_anything_metric_video_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("videoprism/text.embed" | :"videoprism/text.embed" kind, ?components: (Kinds::videoprism_text_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("videoprism/video.embed" | :"videoprism/video.embed" kind, ?components: (Kinds::videoprism_video_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("vitmatte/image.matte" | :"vitmatte/image.matte" kind, ?components: (Kinds::vitmatte_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

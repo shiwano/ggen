@@ -1,0 +1,33 @@
+{
+  "family": "videoprism",
+  "operation": "text.embed",
+  "homepage": "https://huggingface.co/google/videoprism-lvt-base-f16r288",
+  "description": "Turns a text into a vector comparable with those of `videoprism/video.embed`. For searching videos by text.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/videoprism-gguf/videoprism-lvt-base-f16.gguf",
+        "url": "https://huggingface.co/shiwano/videoprism-gguf/resolve/main/videoprism-lvt-base-f16.gguf",
+        "sha256": "b7021e8498300cfcbbbcce0ca790523378357517442bb6980750260b0a215a66"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true,
+      "description": "Lowercased, without its ASCII punctuation; tokens past the 64th are ignored."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "embedding": {
+      "type": "embedding"
+    }
+  }
+}

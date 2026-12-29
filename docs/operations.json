@@ -3943,6 +3943,110 @@
       ]
     }
   },
+  "videoprism/video.embed": {
+    "measurement": {
+      "request": "b6d5f59c53a889b6c061b81183a31f935c41937514ae068f05c604d4a1bc3bf6",
+      "weights": "5e8ab1d4f8ce189d365e13dff6cc0aadf519f07f4be1b130dfbd5e2b9a582d8e",
+      "date": "2026-12-29",
+      "ggen": "0.12.0",
+      "commit": "a1ab7e15f",
+      "backend": "cuda",
+      "device": "NVIDIA GeForce RTX 5090",
+      "weightBytes": 503486624,
+      "outputs": [
+        {
+          "name": "embedding",
+          "type": "embedding",
+          "size": 9550
+        }
+      ],
+      "memory": [
+        {
+          "gib": 32,
+          "peakVramBytes": 1257467904,
+          "peakRamBytes": 1235906560,
+          "firstSeconds": 6.818,
+          "loadSeconds": 1.137,
+          "nextSeconds": 0.27,
+          "nextRuns": [
+            0.27,
+            0.261,
+            0.278
+          ],
+          "peakAnonymousRamBytes": 1108922368,
+          "nextJoules": 9.3
+        },
+        {
+          "gib": 24,
+          "fits": true
+        },
+        {
+          "gib": 16,
+          "fits": true
+        }
+      ],
+      "driver": "616.92"
+    },
+    "sample": {
+      "request": "b6d5f59c53a889b6c061b81183a31f935c41937514ae068f05c604d4a1bc3bf6",
+      "weights": "5e8ab1d4f8ce189d365e13dff6cc0aadf519f07f4be1b130dfbd5e2b9a582d8e",
+      "files": [
+        "embedding.json"
+      ]
+    }
+  },
+  "videoprism/text.embed": {
+    "measurement": {
+      "request": "0760dcb60a02cf9a42de7bc771f253dfe4210b638b96e412289040f206797a8f",
+      "weights": "5e8ab1d4f8ce189d365e13dff6cc0aadf519f07f4be1b130dfbd5e2b9a582d8e",
+      "date": "2026-12-29",
+      "ggen": "0.12.0",
+      "commit": "a1ab7e15f",
+      "backend": "cuda",
+      "device": "NVIDIA GeForce RTX 5090",
+      "weightBytes": 503486624,
+      "outputs": [
+        {
+          "name": "embedding",
+          "type": "embedding",
+          "size": 9614
+        }
+      ],
+      "memory": [
+        {
+          "gib": 32,
+          "peakVramBytes": 1072918528,
+          "peakRamBytes": 1157914624,
+          "firstSeconds": 5.441,
+          "loadSeconds": 0.43,
+          "nextSeconds": 0.007,
+          "nextRuns": [
+            0.007,
+            0.008,
+            0.007
+          ],
+          "peakAnonymousRamBytes": 1031467008,
+          "nextJoules": 0.0
+        },
+        {
+          "gib": 24,
+          "fits": true
+        },
+        {
+          "gib": 16,
+          "fits": true
+        }
+      ],
+      "driver": "616.92"
+    },
+    "sample": {
+      "request": "0760dcb60a02cf9a42de7bc771f253dfe4210b638b96e412289040f206797a8f",
+      "weights": "5e8ab1d4f8ce189d365e13dff6cc0aadf519f07f4be1b130dfbd5e2b9a582d8e",
+      "files": [
+        "embedding.json"
+      ]
+    }
+  },
   "vitmatte/image.matte": {
     "measurement": {
       "request": "9db4408f859ad649d2b65a2b243cf15871bed40261e88e3f95614559d496fea1",

@@ -1776,6 +1776,8 @@
               "transnet2/video.shots",
               "video_depth_anything/video.geometry",
               "video_depth_anything:metric/video.geometry",
+              "videoprism/text.embed",
+              "videoprism/video.embed",
               "vitmatte/image.matte",
               "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
@@ -3933,6 +3935,8 @@
             "transnet2/video.shots": "#/components/schemas/Transnet2VideoShotsRequest",
             "video_depth_anything/video.geometry": "#/components/schemas/VideoDepthAnythingVideoGeometryRequest",
             "video_depth_anything:metric/video.geometry": "#/components/schemas/VideoDepthAnythingMetricVideoGeometryRequest",
+            "videoprism/text.embed": "#/components/schemas/VideoprismTextEmbedRequest",
+            "videoprism/video.embed": "#/components/schemas/VideoprismVideoEmbedRequest",
             "vitmatte/image.matte": "#/components/schemas/VitmatteImageMatteRequest",
             "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
@@ -4096,6 +4100,12 @@
           },
           {
             "$ref": "#/components/schemas/Dinov2ImageEmbedRequest"
+          },
+          {
+            "$ref": "#/components/schemas/VideoprismVideoEmbedRequest"
+          },
+          {
+            "$ref": "#/components/schemas/VideoprismTextEmbedRequest"
           },
           {
             "$ref": "#/components/schemas/StableAudioAudioGenerateRequest"
@@ -13049,6 +13059,158 @@
           "fps"
         ],
         "type": "object"
+      },
+      "VideoprismTextEmbedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/videoprism-gguf/videoprism-lvt-base-f16.gguf",
+                  "sha256": "b7021e8498300cfcbbbcce0ca790523378357517442bb6980750260b0a215a66",
+                  "url": "https://huggingface.co/shiwano/videoprism-gguf/resolve/main/videoprism-lvt-base-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "embedding": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "prompt": {
+                "description": "Lowercased, without its ASCII punctuation; tokens past the 64th are ignored.",
+                "pattern": "\\S",
+                "type": "string"
+              }
+            },
+            "required": [
+              "prompt"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "videoprism/text.embed"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [],
+        "x-outputs": {
+          "embedding": {
+            "required": true,
+            "type": "embedding"
+          }
+        }
+      },
+      "VideoprismVideoEmbedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/videoprism-gguf/videoprism-lvt-base-f16.gguf",
+                  "sha256": "b7021e8498300cfcbbbcce0ca790523378357517442bb6980750260b0a215a66",
+                  "url": "https://huggingface.co/shiwano/videoprism-gguf/resolve/main/videoprism-lvt-base-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "embedding": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "description": "16 frames are read, one from the middle of each 16th of the video.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "videoprism/video.embed"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "embedding": {
+            "required": true,
+            "type": "embedding"
+          }
+        }
       },
       "VitmatteImageMatteRequest": {
         "additionalProperties": false,

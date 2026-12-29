@@ -1,0 +1,34 @@
+{
+  "family": "videoprism",
+  "operation": "video.embed",
+  "homepage": "https://huggingface.co/google/videoprism-lvt-base-f16r288",
+  "description": "Turns a video into a vector comparable with those of `videoprism/text.embed`. For searching videos by text and finding videos of similar content; a video of several shots is best split with `video.shots` first.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/videoprism-gguf/videoprism-lvt-base-f16.gguf",
+        "url": "https://huggingface.co/shiwano/videoprism-gguf/resolve/main/videoprism-lvt-base-f16.gguf",
+        "sha256": "b7021e8498300cfcbbbcce0ca790523378357517442bb6980750260b0a215a66"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "16 frames are read, one from the middle of each 16th of the video."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "embedding": {
+      "type": "embedding"
+    }
+  }
+}
