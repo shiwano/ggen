@@ -555,6 +555,44 @@ FGGenCaption UGGenOutputs::ToCaption(const FGGenOutput& Caption, FGGenError& Err
 	}
 }
 
+FGGenClasses UGGenOutputs::ToClasses(const FGGenOutput& Classes, FGGenError& Error)
+{
+	FGGenClasses Result;
+	if (Classes.Type != TEXT("classes"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Classes.Name + TEXT(" is not a classes output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Classes, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Classes Source = ggen::json::parse(In).get<ggen::Classes>();
+		for (const ggen::ClassScore& From : Source.classes)
+		{
+			FGGenClassScore Added;
+			Added.Label = FromUtf8(From.label);
+			Added.Score = From.score;
+			Result.Classes.Add(MoveTemp(Added));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenClasses();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

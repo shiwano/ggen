@@ -235,6 +235,13 @@ impl Session for FakeSession {
                     artifacts
                         .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
                 }
+                "classes" => {
+                    let classes = json!([
+                        {"label": "stirring", "score": 0.75},
+                        {"label": "pouring", "score": 0.25},
+                    ]);
+                    artifacts.push(out.classes(name, &json!({"classes": classes}))?);
+                }
                 "caption" => {
                     artifacts.push(out.caption(name, &json!({"text": "a cup and a spoon"}))?);
                 }

@@ -53,7 +53,7 @@ fn needs_transcript(inputs: &Value) -> bool {
         .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 28] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 29] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -82,6 +82,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 28] = [
     "dwpose",
     "yunet",
     "git",
+    "videomae",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -546,7 +547,7 @@ pub(crate) fn check_output_size(
             }
         }
         (
-            "transnet2" | "rf_detr" | "sam2_1" | "sam3_1" | "videoprism" | "git",
+            "transnet2" | "rf_detr" | "sam2_1" | "sam3_1" | "videoprism" | "git" | "videomae",
             _,
             Some((width, height)),
         ) => {
@@ -1221,6 +1222,7 @@ fn a_video_only_read_is_at_most_16384_per_edge() {
         "sam3_1",
         "videoprism",
         "git",
+        "videomae",
     ] {
         assert!(check_output_size(family, &request, None, Some((16384, 1))).is_ok());
         let error = check_output_size(family, &request, None, Some((1, 16385))).unwrap_err();

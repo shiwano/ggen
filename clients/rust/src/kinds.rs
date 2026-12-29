@@ -8,13 +8,13 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Caption, Detections, Embedding, Faces, Image, Images, Intrinsics, Poses, Raster,
-    RawResult, Shots, Tracks, Transcript, Video, take, take_optional,
+    Audio, Beats, Caption, Classes, Detections, Embedding, Faces, Image, Images, Intrinsics, Poses,
+    Raster, RawResult, Shots, Tracks, Transcript, Video, take, take_optional,
 };
 use crate::request::{
-    AudioFormats, BeatsFormats, CaptionFormats, Component, ComponentWithLoras, DetectionsFormats,
-    EmbeddingFormats, FacesFormats, ImageFormats, PosesFormats, RasterFormats, Request,
-    ShotsFormats, TracksFormats, TranscriptFormats, VideoFormats, decode_request, encode,
+    AudioFormats, BeatsFormats, CaptionFormats, ClassesFormats, Component, ComponentWithLoras,
+    DetectionsFormats, EmbeddingFormats, FacesFormats, ImageFormats, PosesFormats, RasterFormats,
+    Request, ShotsFormats, TracksFormats, TranscriptFormats, VideoFormats, decode_request, encode,
     is_default, sealed,
 };
 
@@ -359,6 +359,22 @@ pub struct CaptionContent {
     pub text: String,
 }
 
+/// How likely a class is.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ClassScore {
+    /// The name of the class.
+    pub label: String,
+    /// The score, from 0 to 1; those of all classes add up to 1.
+    pub score: f64,
+}
+
+/// The contents of a [`Classes`](crate::Classes).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ClassesContent {
+    /// Every class of the model, by descending score.
+    pub classes: Vec<ClassScore>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -422,6 +438,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "transnet2/video.shots" => &["videos"],
         "video_depth_anything/video.geometry" => &["videos"],
         "video_depth_anything:metric/video.geometry" => &["videos"],
+        "videomae/video.classify" => &["videos"],
         "videoprism/video.embed" => &["videos"],
         "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
@@ -5243,6 +5260,61 @@ impl Request for VideoDepthAnythingMetricVideoGeometry {
             frames: take_optional(&mut result.outputs, "frames")?,
             image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `videomae/video.classify`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideomaeVideoClassify {
+    pub inputs: VideomaeVideoClassifyInputs,
+    #[serde(default)]
+    pub params: VideomaeVideoClassifyParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ClassesFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: VideomaeVideoClassifyComponents,
+}
+
+/// The inputs of `videomae/video.classify`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideomaeVideoClassifyInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `videomae/video.classify`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideomaeVideoClassifyParams {}
+
+/// The components of `videomae/video.classify`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideomaeVideoClassifyComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `videomae/video.classify`.
+#[derive(Clone, Debug)]
+pub struct VideomaeVideoClassifyResult {
+    pub classes: Classes,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: VideomaeVideoClassify,
+}
+
+impl sealed::Sealed for VideomaeVideoClassify {}
+
+impl Request for VideomaeVideoClassify {
+    type Result = VideomaeVideoClassifyResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("videomae/video.classify", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<VideomaeVideoClassifyResult> {
+        Ok(VideomaeVideoClassifyResult {
+            classes: take(&mut result.outputs, "classes")?,
             request: decode_request(result.request)?,
         })
     }

@@ -622,6 +622,34 @@ public sealed partial record GGenCaptionContent
     };
 }
 
+/// <summary>The contents of a <see cref="GGenClasses"/>.</summary>
+public sealed partial record GGenClassesContent
+{
+    /// <summary>Every class of the model, by descending score.</summary>
+    public IReadOnlyList<GGenClassScore> Classes { get; init; } = [];
+
+    internal static GGenClassesContent Read(JsonElement e) => new()
+    {
+        Classes = Json.List(e, "classes", GGenClassScore.Read),
+    };
+}
+
+/// <summary>How likely a class is.</summary>
+public sealed partial record GGenClassScore
+{
+    /// <summary>The name of the class.</summary>
+    public string Label { get; init; } = "";
+
+    /// <summary>From 0 to 1. Those of all classes add up to 1.</summary>
+    public double Score { get; init; }
+
+    internal static GGenClassScore Read(JsonElement e) => new()
+    {
+        Label = Json.String(e, "label"),
+        Score = Json.Double(e, "score"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -743,6 +771,7 @@ internal static class MediaInputs
         "transnet2/video.shots" => ["videos"],
         "video_depth_anything/video.geometry" => ["videos"],
         "video_depth_anything:metric/video.geometry" => ["videos"],
+        "videomae/video.classify" => ["videos"],
         "videoprism/video.embed" => ["videos"],
         "vitmatte/image.matte" => ["images", "masks"],
         "voice_isolator/audio.enhance" => ["audios"],
@@ -11860,6 +11889,122 @@ public sealed class VideoDepthAnythingMetricVideoGeometryResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public VideoDepthAnythingMetricVideoGeometry Request { get; }
+}
+
+/// <summary>A request of <c>videomae/video.classify</c>.</summary>
+public sealed class VideomaeVideoClassify : GGenRequest<VideomaeVideoClassifyResult>
+{
+    public VideomaeVideoClassifyInputs Inputs { get; set; } = new();
+
+    public VideomaeVideoClassifyParams Params { get; set; } = new();
+
+    public GGenClassesFormats Formats { get; set; } = new();
+
+    public VideomaeVideoClassifyComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "videomae/video.classify");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideomaeVideoClassify Read(JsonElement e) => new()
+    {
+        Inputs = VideomaeVideoClassifyInputs.Read(Json.Get(e, "inputs")),
+        Params = VideomaeVideoClassifyParams.Read(Json.Get(e, "params")),
+        Formats = GGenClassesFormats.Read(Json.Get(e, "formats")),
+        Components = VideomaeVideoClassifyComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override VideomaeVideoClassifyResult Decode(GGenRawResult result) => new(
+        result.Take<GGenClasses>("classes"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>videomae/video.classify</c>.</summary>
+public sealed class VideomaeVideoClassifyInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static VideomaeVideoClassifyInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>videomae/video.classify</c>; <c>null</c> takes the default.</summary>
+public sealed class VideomaeVideoClassifyParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static VideomaeVideoClassifyParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>videomae/video.classify</c>; <c>null</c> takes the default.</summary>
+public sealed class VideomaeVideoClassifyComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideomaeVideoClassifyComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>videomae/video.classify</c>.</summary>
+public sealed class VideomaeVideoClassifyResult
+{
+    internal VideomaeVideoClassifyResult(GGenClasses classes, VideomaeVideoClassify request)
+    {
+        Classes = classes;
+        Request = request;
+    }
+
+    public GGenClasses Classes { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public VideomaeVideoClassify Request { get; }
 }
 
 /// <summary>A request of <c>videoprism/text.embed</c>.</summary>

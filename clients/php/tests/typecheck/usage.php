@@ -57,6 +57,9 @@ final class Usage
             echo $face->box['x0'], $face->landmarks[0]->x, $face->score;
         }
         echo $ggen->run('git/image.caption', inputs: ['images' => ['room.png']])['caption']->read()->text;
+        foreach ($ggen->run('videomae/video.classify', inputs: ['videos' => ['clip.webm']])['classes']->read()->classes as $class) {
+            echo $class->label, $class->score;
+        }
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

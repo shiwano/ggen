@@ -258,6 +258,21 @@ struct Caption {
   bool operator==(const Caption&) const = default;
 };
 
+// How likely a class is, from 0 to 1.
+struct ClassScore {
+  std::string label;
+  double score = 0;
+
+  bool operator==(const ClassScore&) const = default;
+};
+
+// The contents of a `classes` output: every class of the model, by descending score.
+struct Classes {
+  std::vector<ClassScore> classes;
+
+  bool operator==(const Classes&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -298,16 +313,20 @@ void to_json(json& j, const Faces& faces);
 void from_json(const json& j, Faces& faces);
 void to_json(json& j, const Caption& caption);
 void from_json(const json& j, Caption& caption);
+void to_json(json& j, const ClassScore& score);
+void from_json(const json& j, ClassScore& score);
+void to_json(json& j, const Classes& classes);
+void from_json(const json& j, Classes& classes);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces` and `caption` are files, removed after `output_ttl` or
-// at `close` unless saved; `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a
-// header, `channels` per pixel, row by row from the top left; for video, frame after frame.
+// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption` and `classes` are files, removed after
+// `output_ttl` or at `close` unless saved; `images` holds one `image` per frame in `items`. A `raster` holds float32
+// values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces` or `caption`.
+  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption` or `classes`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -355,6 +374,8 @@ class Output {
   Faces read_faces() const;
   // Parses the file of a `caption`.
   Caption read_caption() const;
+  // Parses the file of a `classes`.
+  Classes read_classes() const;
 
  private:
   friend class detail::Session;

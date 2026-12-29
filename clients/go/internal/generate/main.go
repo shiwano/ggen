@@ -69,7 +69,8 @@ var componentTypes = map[string]string{
 	"Poses": "PosesContent", "Pose": "Pose", "Keypoint": "Keypoint",
 	"Faces": "FacesContent", "Face": "Face", "Landmark": "Landmark",
 	"Caption": "CaptionContent",
-	"Point":   "Point", "Box": "Box",
+	"Classes": "ClassesContent", "ClassScore": "ClassScore",
+	"Point": "Point", "Box": "Box",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
@@ -117,6 +118,11 @@ var docs = map[string]string{
 	"Landmark":                     "Landmark is a point of a face, in pixels from the top left of the image.",
 	"CaptionContent":               "CaptionContent is the contents of a Caption.",
 	"CaptionContent.text":          "Text says what the image or video shows, in English.",
+	"ClassesContent":               "ClassesContent is the contents of a Classes.",
+	"ClassesContent.classes":       "Classes are every class of the model, by descending score.",
+	"ClassScore":                   "ClassScore is how likely a class is.",
+	"ClassScore.label":             "Label is the name of the class.",
+	"ClassScore.score":             "Score is from 0 to 1. Those of all classes add up to 1.",
 	"Point":                        "Point is a pixel in an image.",
 	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
@@ -130,6 +136,7 @@ var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "aud
 	"poses":   "*Poses",
 	"faces":   "*Faces",
 	"caption": "*Caption",
+	"classes": "*Classes",
 }
 
 func main() {
@@ -418,6 +425,8 @@ func formatsType(kind string, s *schema) string {
 		return "FacesFormats"
 	case slices.Equal(keys, []string{"caption"}):
 		return "CaptionFormats"
+	case slices.Equal(keys, []string{"classes"}):
+		return "ClassesFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

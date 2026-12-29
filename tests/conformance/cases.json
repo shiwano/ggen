@@ -976,6 +976,46 @@
       "name": "caption"
     },
     {
+      "kind": "videomae/video.classify",
+      "inputs": {
+        "videos": [
+          {
+            "fps": 24,
+            "frames": [
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              }
+            ]
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "classes": {
+            "type": "classes",
+            "mediaType": "application/json"
+          }
+        },
+        "classes": {
+          "classes": [
+            {
+              "label": "stirring",
+              "score": 0.75
+            },
+            {
+              "label": "pouring",
+              "score": 0.25
+            }
+          ]
+        }
+      },
+      "name": "classes"
+    },
+    {
       "name": "cuts",
       "kind": "rife/video.interpolate",
       "inputs": {

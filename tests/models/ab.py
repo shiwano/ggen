@@ -430,6 +430,16 @@ def faces(a, b):
     return f"same count, boxes shift up to {box} px, landmarks up to {shift:.3g} px, scores up to {score:.3g}"
 
 
+def classes(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8"))["classes"] for path in (a, b))
+    scores = [{c["label"]: c["score"] for c in x} for x in (a, b)]
+    if scores[0].keys() != scores[1].keys():
+        return "labels differ"
+    shift = max(abs(scores[0][label] - scores[1][label]) for label in scores[0])
+    top = "same top class" if a[0]["label"] == b[0]["label"] else "top class differs"
+    return f"{top}, scores shift up to {shift:.3g}"
+
+
 def float_difference(a, b):
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} values"
@@ -488,6 +498,8 @@ def compare(base, head):
             return shots(base[0], head[0])
         if base[0].stem == "tracks":
             return tracks(base[0], head[0])
+        if base[0].stem == "classes":
+            return classes(base[0], head[0])
         if base[0].stem == "caption":
             return "text differs"
         if base[0].stem == "faces":

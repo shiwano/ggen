@@ -442,6 +442,13 @@ pub enum CaptionFormat {
     Json,
 }
 
+/// A classes output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClassesFormat {
+    Json,
+}
+
 /// The output formats of an audio operation. `None` is WAV.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioFormats {
@@ -524,6 +531,13 @@ pub struct FacesFormats {
 pub struct CaptionFormats {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<CaptionFormat>,
+}
+
+/// The output formats of a classification. `None` is JSON.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClassesFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classes: Option<ClassesFormat>,
 }
 
 /// The output of a video operation.

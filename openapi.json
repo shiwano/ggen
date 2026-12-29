@@ -1203,6 +1203,78 @@
         ],
         "type": "object"
       },
+      "ClassScore": {
+        "description": "How likely a class is.",
+        "properties": {
+          "label": {
+            "description": "The name of the class.",
+            "type": "string"
+          },
+          "score": {
+            "description": "From 0 to 1. Those of all classes add up to 1.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "score"
+        ],
+        "type": "object"
+      },
+      "Classes": {
+        "properties": {
+          "classes": {
+            "description": "Every class of the model, by descending score.",
+            "items": {
+              "$ref": "#/components/schemas/ClassScore"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "classes"
+        ],
+        "type": "object"
+      },
+      "ClassesOutput": {
+        "description": "`Classes` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "classes"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "CohereAsr2AudioTranscribeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2101,6 +2173,7 @@
               "transnet2/video.shots",
               "video_depth_anything/video.geometry",
               "video_depth_anything:metric/video.geometry",
+              "videomae/video.classify",
               "videoprism/text.embed",
               "videoprism/video.embed",
               "vitmatte/image.matte",
@@ -4300,6 +4373,7 @@
             "audio": "#/components/schemas/AudioOutput",
             "beats": "#/components/schemas/BeatsOutput",
             "caption": "#/components/schemas/CaptionOutput",
+            "classes": "#/components/schemas/ClassesOutput",
             "detections": "#/components/schemas/DetectionsOutput",
             "embedding": "#/components/schemas/EmbeddingOutput",
             "faces": "#/components/schemas/FacesOutput",
@@ -4360,6 +4434,9 @@
           },
           {
             "$ref": "#/components/schemas/CaptionOutput"
+          },
+          {
+            "$ref": "#/components/schemas/ClassesOutput"
           }
         ]
       },
@@ -4436,6 +4513,7 @@
             "transnet2/video.shots": "#/components/schemas/Transnet2VideoShotsRequest",
             "video_depth_anything/video.geometry": "#/components/schemas/VideoDepthAnythingVideoGeometryRequest",
             "video_depth_anything:metric/video.geometry": "#/components/schemas/VideoDepthAnythingMetricVideoGeometryRequest",
+            "videomae/video.classify": "#/components/schemas/VideomaeVideoClassifyRequest",
             "videoprism/text.embed": "#/components/schemas/VideoprismTextEmbedRequest",
             "videoprism/video.embed": "#/components/schemas/VideoprismVideoEmbedRequest",
             "vitmatte/image.matte": "#/components/schemas/VitmatteImageMatteRequest",
@@ -4578,6 +4656,9 @@
           },
           {
             "$ref": "#/components/schemas/GitVatexVideoCaptionRequest"
+          },
+          {
+            "$ref": "#/components/schemas/VideomaeVideoClassifyRequest"
           },
           {
             "$ref": "#/components/schemas/RfDetrVideoTrackRequest"
@@ -11695,6 +11776,46 @@
         ],
         "type": "object"
       },
+      "SessionClassesOutput": {
+        "description": "`Classes` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "classes"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionCommand": {
         "discriminator": {
           "mapping": {
@@ -12165,6 +12286,7 @@
             "audio": "#/components/schemas/SessionAudioOutput",
             "beats": "#/components/schemas/SessionBeatsOutput",
             "caption": "#/components/schemas/SessionCaptionOutput",
+            "classes": "#/components/schemas/SessionClassesOutput",
             "detections": "#/components/schemas/SessionDetectionsOutput",
             "embedding": "#/components/schemas/SessionEmbeddingOutput",
             "faces": "#/components/schemas/SessionFacesOutput",
@@ -12189,6 +12311,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionCaptionOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionClassesOutput"
           },
           {
             "$ref": "#/components/schemas/SessionDetectionsOutput"
@@ -13933,6 +14058,85 @@
           "fps"
         ],
         "type": "object"
+      },
+      "VideomaeVideoClassifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/videomae-gguf/videomae-base-kinetics-f16.gguf",
+                  "sha256": "4f79e0e281a4d5f7fdcb5c56dfd9ab89bc3c7a475fe91fc35f70bc18cd1e011b",
+                  "url": "https://huggingface.co/shiwano/videomae-gguf/resolve/main/videomae-base-kinetics-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "classes": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "description": "The first 61 frames count: every 4th is read, 16 in all, and of each the center square, resized to 224x224. A shorter video repeats its last read frame.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "videomae/video.classify"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "classes": {
+            "required": true,
+            "type": "classes"
+          }
+        }
       },
       "VideoprismTextEmbedRequest": {
         "additionalProperties": false,

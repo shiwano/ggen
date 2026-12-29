@@ -24,6 +24,7 @@ It is the [C++ client](https://github.com/shiwano/ggen/tree/main/clients/cpp) wi
 | `GGen Run Poses`      | `FGGenPoses`, with each person's keypoints                 |
 | `GGen Run Faces`      | `FGGenFaces`, with each box, landmarks and score           |
 | `GGen Run Caption`    | `FGGenCaption`, with the text                              |
+| `GGen Run Classes`    | `FGGenClasses`, with each label and score                  |
 | `GGen Bundle`         | the binaries and weights in `GGen/` to ship                |
 
 `Kind` is the operation, such as `krea2/image.generate`. `Inputs` and `Params` are JSON objects with the keys of the request, such as `{"prompt": "A mossy stone wall.", "width": 1024}`; a media input is a file path. Each node also fires `On Progress` and, on a failure, `On Failed` with the error. `Cancel` on the node stops it.

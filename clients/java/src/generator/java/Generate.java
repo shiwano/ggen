@@ -43,7 +43,8 @@ public final class Generate {
           Map.entry("tracks", "GGenTracks"),
           Map.entry("poses", "GGenPoses"),
           Map.entry("faces", "GGenFaces"),
-          Map.entry("caption", "GGenCaption"));
+          Map.entry("caption", "GGenCaption"),
+          Map.entry("classes", "GGenClasses"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -71,6 +72,8 @@ public final class Generate {
           Map.entry("Face", "GGenFace"),
           Map.entry("Landmark", "GGenLandmark"),
           Map.entry("Caption", "GGenCaptionContent"),
+          Map.entry("Classes", "GGenClassesContent"),
+          Map.entry("ClassScore", "GGenClassScore"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -242,6 +245,17 @@ public final class Generate {
               List.of(
                   doc("The contents of a {@link GGenCaption}."),
                   doc("text", "what the image or video shows, in English"))),
+          Map.entry(
+              "Classes",
+              List.of(
+                  doc("The contents of a {@link GGenClasses}."),
+                  doc("classes", "every class of the model, by descending score"))),
+          Map.entry(
+              "ClassScore",
+              List.of(
+                  doc("How likely a class is."),
+                  doc("label", "the name of the class"),
+                  doc("score", "the score, from 0 to 1; those of all classes add up to 1"))),
           Map.entry(
               "Point",
               List.of(
@@ -781,7 +795,8 @@ public final class Generate {
         || keys.equals(List.of("tracks"))
         || keys.equals(List.of("poses"))
         || keys.equals(List.of("faces"))
-        || keys.equals(List.of("caption"))) {
+        || keys.equals(List.of("caption"))
+        || keys.equals(List.of("classes"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

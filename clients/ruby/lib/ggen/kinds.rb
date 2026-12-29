@@ -73,6 +73,7 @@ class GGen
     "transnet2/video.shots" => ["videos"].freeze,
     "video_depth_anything/video.geometry" => ["videos"].freeze,
     "video_depth_anything:metric/video.geometry" => ["videos"].freeze,
+    "videomae/video.classify" => ["videos"].freeze,
     "videoprism/text.embed" => [].freeze,
     "videoprism/video.embed" => ["videos"].freeze,
     "vitmatte/image.matte" => ["images","masks"].freeze,
@@ -210,6 +211,7 @@ class GGen
     class VideoDepthAnythingMetricVideoGeometryFrames < Result; end
     class VideoDepthAnythingMetricVideoGeometryFrame < Result; end
     class VideoDepthAnythingMetricVideoGeometryRaster < Result; end
+    class VideomaeVideoClassify < Result; end
     class VideoprismTextEmbed < Result; end
     class VideoprismVideoEmbed < Result; end
     class VitmatteImageMatte < Result; end
@@ -294,6 +296,7 @@ class GGen
     "transnet2/video.shots" => { default: Kinds::Transnet2VideoShots }.freeze,
     "video_depth_anything/video.geometry" => { default: Kinds::VideoDepthAnythingVideoGeometry, videoframes: Kinds::VideoDepthAnythingVideoGeometryVideoFrames, frames: Kinds::VideoDepthAnythingVideoGeometryFrames, frame: Kinds::VideoDepthAnythingVideoGeometryFrame, raster: Kinds::VideoDepthAnythingVideoGeometryRaster }.freeze,
     "video_depth_anything:metric/video.geometry" => { default: Kinds::VideoDepthAnythingMetricVideoGeometry, videoframes: Kinds::VideoDepthAnythingMetricVideoGeometryVideoFrames, frames: Kinds::VideoDepthAnythingMetricVideoGeometryFrames, frame: Kinds::VideoDepthAnythingMetricVideoGeometryFrame, raster: Kinds::VideoDepthAnythingMetricVideoGeometryRaster }.freeze,
+    "videomae/video.classify" => { default: Kinds::VideomaeVideoClassify }.freeze,
     "videoprism/text.embed" => { default: Kinds::VideoprismTextEmbed }.freeze,
     "videoprism/video.embed" => { default: Kinds::VideoprismVideoEmbed }.freeze,
     "vitmatte/image.matte" => { default: Kinds::VitmatteImageMatte }.freeze,

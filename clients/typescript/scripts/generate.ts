@@ -29,6 +29,7 @@ const classes = {
   poses: "GGenPoses",
   faces: "GGenFaces",
   caption: "GGenCaption",
+  classes: "GGenClasses",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -67,6 +68,7 @@ await writeFile(
     "  GGenAudio,",
     "  GGenBeats,",
     "  GGenCaption,",
+    "  GGenClasses,",
     "  GGenDetections,",
     "  GGenEmbedding,",
     "  GGenFaces,",

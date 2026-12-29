@@ -215,6 +215,11 @@ type CaptionFormats struct {
 	Caption string `json:"caption,omitempty"`
 }
 
+// ClassesFormats are the output formats of a classification. Classes is "json", the default.
+type ClassesFormats struct {
+	Classes string `json:"classes,omitempty"`
+}
+
 // VideoFormats are the output formats of a video operation; set at most one of Video, Images,
 // Image, Audio and Raster. Video "webm", the default, gives the video with its audio inside, and
 // Frames gives those 0-based frames beside it, as PNG. Images "png" gives every frame. Image "png"

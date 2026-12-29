@@ -169,6 +169,12 @@ public enum GGenCaptionFormat
     Json,
 }
 
+/// <summary>A classes output format.</summary>
+public enum GGenClassesFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -196,6 +202,8 @@ internal static class Formats
     public static string Name(GGenFacesFormat format) => "json";
 
     public static string Name(GGenCaptionFormat format) => "json";
+
+    public static string Name(GGenClassesFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -273,6 +281,12 @@ internal static class Formats
     public static GGenCaptionFormat? Caption(string? name) => name switch
     {
         "json" => GGenCaptionFormat.Json,
+        _ => null,
+    };
+
+    public static GGenClassesFormat? Classes(string? name) => name switch
+    {
+        "json" => GGenClassesFormat.Json,
         _ => null,
     };
 }
@@ -515,6 +529,26 @@ public sealed record GGenCaptionFormats
     }
 
     internal static GGenCaptionFormats Read(JsonElement e) => new() { Caption = Formats.Caption(Json.OptString(e, "caption")) };
+}
+
+/// <summary>The output formats of a classification. <c>null</c> is JSON.</summary>
+public sealed record GGenClassesFormats
+{
+    public GGenClassesFormat? Classes { get; set; }
+
+    internal bool IsDefault => Classes == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Classes is { } classes)
+        {
+            w.WriteString("classes", Formats.Name(classes));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenClassesFormats Read(JsonElement e) => new() { Classes = Formats.Classes(Json.OptString(e, "classes")) };
 }
 
 /// <summary>

@@ -483,6 +483,34 @@ class Caption(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class ClassScore:
+    """How likely a class is: `score` is from 0 to 1, and those of all classes add up to 1."""
+
+    label: str
+    score: float
+
+
+@dataclass(frozen=True)
+class ClassesContent:
+    """Every class of the model, by descending score."""
+
+    classes: list[ClassScore]
+
+
+class Classes(Output):
+    """Classes as JSON; `parse` reads them."""
+
+    def parse(self) -> ClassesContent:
+        """The classes in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return ClassesContent(classes=[ClassScore(label=p["label"], score=p["score"]) for p in data["classes"]])
+
+    async def parse_async(self) -> ClassesContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -559,6 +587,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "poses": Poses,
     "faces": Faces,
     "caption": Caption,
+    "classes": Classes,
 }
 
 

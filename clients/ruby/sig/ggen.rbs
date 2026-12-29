@@ -78,7 +78,7 @@ class GGen
 
   def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video | Transcript | Beats | Raster
                                                               | Intrinsics | Embedding | Detections | Shots | Tracks
-                                                              | Poses | Faces | Caption)
+                                                              | Poses | Faces | Caption | Classes)
 
   def self.log_record: (json_object record) -> LogRecord
 
@@ -469,6 +469,23 @@ class GGen
     def read: () -> Content
   end
 
+  class Classes < Output
+    class ClassScore < Data
+      attr_reader label: String
+      attr_reader score: Numeric
+
+      def self.new: (label: String, score: Numeric) -> instance
+    end
+
+    class Content < Data
+      attr_reader classes: Array[ClassScore]
+
+      def self.new: (classes: Array[ClassScore]) -> instance
+    end
+
+    def read: () -> Content
+  end
+
   class Images
     include Enumerable[Image]
 
@@ -488,7 +505,7 @@ class GGen
 
   class Result
     type output = Image | Images | Audio | Video | Transcript | Beats | Raster | Intrinsics | Embedding
-                | Detections | Shots | Tracks | Poses | Faces | Caption
+                | Detections | Shots | Tracks | Poses | Faces | Caption | Classes
 
     include Enumerable[[Symbol, output]]
 
@@ -518,7 +535,7 @@ class GGen
                           | singleton(Transcript) | singleton(Beats) | singleton(Raster)
                           | singleton(Intrinsics) | singleton(Embedding) | singleton(Detections)
                           | singleton(Shots) | singleton(Tracks) | singleton(Poses) | singleton(Faces)
-                          | singleton(Caption)]
+                          | singleton(Caption) | singleton(Classes)]
 
   module Zip
     CHUNK: Integer

@@ -544,6 +544,7 @@ final class GGen
             'poses' => new Poses($output, $this->moves),
             'faces' => new Faces($output, $this->moves),
             'caption' => new Caption($output, $this->moves),
+            'classes' => new Classes($output, $this->moves),
             default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
         };
     }

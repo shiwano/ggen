@@ -4,6 +4,7 @@ import type {
   GGenAudio,
   GGenBeats,
   GGenCaption,
+  GGenClasses,
   GGenDetections,
   GGenEmbedding,
   GGenFaces,
@@ -451,6 +452,11 @@ export interface GGenKinds {
       Raster: { depth: GGenRaster };
     };
   };
+  "videomae/video.classify": {
+    request: S["VideomaeVideoClassifyRequest"];
+    outputs: { classes: GGenClasses };
+    formatOutputs: {};
+  };
   "videoprism/text.embed": {
     request: S["VideoprismTextEmbedRequest"];
     outputs: { embedding: GGenEmbedding };
@@ -579,6 +585,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "transnet2/video.shots": ["videos"],
   "video_depth_anything/video.geometry": ["videos"],
   "video_depth_anything:metric/video.geometry": ["videos"],
+  "videomae/video.classify": ["videos"],
   "videoprism/text.embed": [],
   "videoprism/video.embed": ["videos"],
   "vitmatte/image.matte": ["images", "masks"],

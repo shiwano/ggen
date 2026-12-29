@@ -314,6 +314,9 @@ impl OutputWriter {
     pub fn caption(&mut self, name: &str, caption: &Value) -> Result<Artifact, Error> {
         self.named_json(name, "caption", caption)
     }
+    pub fn classes(&mut self, name: &str, classes: &Value) -> Result<Artifact, Error> {
+        self.named_json(name, "classes", classes)
+    }
     fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
         self.named_json(kind, kind, value)
     }
@@ -487,6 +490,7 @@ pub fn apply_formats(
         "poses",
         "faces",
         "caption",
+        "classes",
     ]
     .iter()
     .any(|key| formats[key].is_string())

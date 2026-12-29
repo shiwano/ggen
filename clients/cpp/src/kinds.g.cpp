@@ -75,6 +75,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"transnet2/video.shots", {"videos"}},
     {"video_depth_anything/video.geometry", {"videos"}},
     {"video_depth_anything:metric/video.geometry", {"videos"}},
+    {"videomae/video.classify", {"videos"}},
     {"videoprism/text.embed", {}},
     {"videoprism/video.embed", {"videos"}},
     {"vitmatte/image.matte", {"images", "masks"}},

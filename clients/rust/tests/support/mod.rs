@@ -178,6 +178,7 @@ pub fn view(output: &Output) -> Value {
         Output::Poses(o) => json!({ "type": "poses", "mediaType": o.media_type }),
         Output::Faces(o) => json!({ "type": "faces", "mediaType": o.media_type }),
         Output::Caption(o) => json!({ "type": "caption", "mediaType": o.media_type }),
+        Output::Classes(o) => json!({ "type": "classes", "mediaType": o.media_type }),
     }
 }
 

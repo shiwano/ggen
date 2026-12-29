@@ -285,6 +285,20 @@ export class GGenCaption extends GGenFile {
   }
 }
 
+export type GGenClassScore = S["ClassScore"];
+
+export type GGenClassesContent = S["Classes"];
+
+export class GGenClasses extends GGenFile {
+  constructor(output: S["SessionClassesOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenClassesContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenClassesContent;
+  }
+}
+
 export class GGenImages {
   readonly name: string;
   readonly mediaType: string;
@@ -333,7 +347,8 @@ export type GGenOutput =
   | GGenTracks
   | GGenPoses
   | GGenFaces
-  | GGenCaption;
+  | GGenCaption
+  | GGenClasses;
 
 export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
   switch (output.type) {
@@ -367,5 +382,7 @@ export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput 
       return new GGenFaces(output, moves);
     case "caption":
       return new GGenCaption(output, moves);
+    case "classes":
+      return new GGenClasses(output, moves);
   }
 }

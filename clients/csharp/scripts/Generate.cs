@@ -36,6 +36,7 @@ static class Generator
         ["poses"] = "GGenPoses",
         ["faces"] = "GGenFaces",
         ["caption"] = "GGenCaption",
+        ["classes"] = "GGenClasses",
     };
 
     /// <summary>The formats type of an operation whose formats have this one key.</summary>
@@ -53,6 +54,7 @@ static class Generator
         ["poses"] = "GGenPosesFormats",
         ["faces"] = "GGenFacesFormats",
         ["caption"] = "GGenCaptionFormats",
+        ["classes"] = "GGenClassesFormats",
     };
 
     /// <summary>
@@ -91,6 +93,8 @@ static class Generator
         ("Face", "GGenFace", false, "A face found in an image."),
         ("Landmark", "GGenLandmark", false, "A point of a face."),
         ("Caption", "GGenCaptionContent", false, "The contents of a <see cref=\"GGenCaption\"/>."),
+        ("Classes", "GGenClassesContent", false, "The contents of a <see cref=\"GGenClasses\"/>."),
+        ("ClassScore", "GGenClassScore", false, "How likely a class is."),
         ("Point", "GGenPoint", true, "A pixel of an image."),
         ("Box", "GGenBox", true, "A region of an image."),
     ];

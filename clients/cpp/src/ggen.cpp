@@ -110,6 +110,12 @@ Caption Output::read_caption() const {
   return json::parse(in).get<Caption>();
 }
 
+Classes Output::read_classes() const {
+  if (type != "classes") throw std::logic_error(name + " is not classes");
+  auto in = open();
+  return json::parse(in).get<Classes>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -259,6 +265,17 @@ void from_json(const json& j, Faces& faces) { faces.faces = j.at("faces").get<st
 void to_json(json& j, const Caption& caption) { j = json{{"text", caption.text}}; }
 
 void from_json(const json& j, Caption& caption) { caption.text = j.at("text").get<std::string>(); }
+
+void to_json(json& j, const ClassScore& score) { j = json{{"label", score.label}, {"score", score.score}}; }
+
+void from_json(const json& j, ClassScore& score) {
+  score.label = j.at("label").get<std::string>();
+  score.score = j.at("score").get<double>();
+}
+
+void to_json(json& j, const Classes& classes) { j = json{{"classes", classes.classes}}; }
+
+void from_json(const json& j, Classes& classes) { classes.classes = j.at("classes").get<std::vector<ClassScore>>(); }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}

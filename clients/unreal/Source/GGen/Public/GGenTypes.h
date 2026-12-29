@@ -460,6 +460,31 @@ struct GGEN_API FGGenCaption
 	FString Text;
 };
 
+/** How likely a class is. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenClassScore
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Label;
+
+	/** From 0 to 1. Those of all classes add up to 1. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Score = 0;
+};
+
+/** The contents of a classes output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenClasses
+{
+	GENERATED_BODY()
+
+	/** Every class of the model, by descending score. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenClassScore> Classes;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -473,7 +498,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses, faces or caption. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses, faces, caption or classes. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

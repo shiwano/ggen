@@ -290,6 +290,20 @@ class GGen
     end
   end
 
+  class Classes < Output
+    # How likely a class is: `score` is from 0 to 1, and those of all classes add up to 1.
+    ClassScore = Data.define(:label, :score)
+    # `classes` are every class of the model, by descending score.
+    Content = Data.define(:classes)
+
+    # The classes the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      classes = content[:classes].map { |c| ClassScore.new(label: c[:label], score: c[:score]) }
+      Content.new(classes: classes)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -345,7 +359,7 @@ class GGen
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
                      "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks,
-                     "poses" => Poses, "faces" => Faces, "caption" => Caption }.freeze
+                     "poses" => Poses, "faces" => Faces, "caption" => Caption, "classes" => Classes }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

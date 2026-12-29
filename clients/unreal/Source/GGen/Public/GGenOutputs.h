@@ -75,6 +75,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static FGGenCaption ToCaption(const FGGenOutput& Caption, FGGenError& Error);
 
+	/** The classes a classes output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenClasses ToClasses(const FGGenOutput& Classes, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

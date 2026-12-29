@@ -42,6 +42,20 @@ type CaptionContent struct {
 	Text string `json:"text"`
 }
 
+// ClassScore is how likely a class is.
+type ClassScore struct {
+	// Label is the name of the class.
+	Label string `json:"label"`
+	// Score is from 0 to 1. Those of all classes add up to 1.
+	Score float64 `json:"score"`
+}
+
+// ClassesContent is the contents of a Classes.
+type ClassesContent struct {
+	// Classes are every class of the model, by descending score.
+	Classes []ClassScore `json:"classes"`
+}
+
 // Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.
 type Detection struct {
 	Box   Box     `json:"box"`
@@ -309,6 +323,7 @@ var mediaInputs = map[string][]string{
 	"transnet2/video.shots":                      {"videos"},
 	"video_depth_anything/video.geometry":        {"videos"},
 	"video_depth_anything:metric/video.geometry": {"videos"},
+	"videomae/video.classify":                    {"videos"},
 	"videoprism/text.embed":                      {},
 	"videoprism/video.embed":                     {"videos"},
 	"vitmatte/image.matte":                       {"images", "masks"},
@@ -3824,6 +3839,48 @@ func (VideoDepthAnythingMetricVideoGeometry) newResult(r *Result) (*VideoDepthAn
 	result.Frames, _ = r.Outputs["frames"].(*Images)
 	result.Image, _ = r.Outputs["image"].(*Image)
 	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// VideomaeVideoClassify is a request of "videomae/video.classify".
+type VideomaeVideoClassify struct {
+	Inputs     VideomaeVideoClassifyInputs     `json:"inputs"`
+	Params     VideomaeVideoClassifyParams     `json:"params"`
+	Formats    ClassesFormats                  `json:"formats,omitzero"`
+	Components VideomaeVideoClassifyComponents `json:"components,omitzero"`
+}
+
+// VideomaeVideoClassifyInputs are the inputs of "videomae/video.classify".
+type VideomaeVideoClassifyInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// VideomaeVideoClassifyParams are the params of "videomae/video.classify"; nil takes the default.
+type VideomaeVideoClassifyParams struct {
+}
+
+// VideomaeVideoClassifyComponents are the components of "videomae/video.classify"; nil takes the default.
+type VideomaeVideoClassifyComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// VideomaeVideoClassifyResult is the result of "videomae/video.classify".
+type VideomaeVideoClassifyResult struct {
+	Classes *Classes
+	// Request is the request as run, with defaults and the seed filled in.
+	Request VideomaeVideoClassify
+}
+
+func (VideomaeVideoClassify) kind() string { return "videomae/video.classify" }
+
+func (r VideomaeVideoClassify) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (VideomaeVideoClassify) newResult(r *Result) (*VideomaeVideoClassifyResult, error) {
+	result := &VideomaeVideoClassifyResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Classes, _ = r.Outputs["classes"].(*Classes)
 	return result, nil
 }
 

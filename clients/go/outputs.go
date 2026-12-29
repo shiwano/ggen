@@ -14,14 +14,14 @@ import (
 // Result is the outputs of a job by name, and the request as run.
 type Result struct {
 	// Outputs holds an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics,
-	// *Embedding, *Detections, *Shots, *Tracks, *Poses, *Faces or *Caption by output name.
+	// *Embedding, *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption or *Classes by output name.
 	Outputs map[string]Output
 	// Request is the request as run, with defaults and the seed filled in.
 	Request json.RawMessage
 }
 
 // Output is an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics, *Embedding,
-// *Detections, *Shots, *Tracks, *Poses, *Faces or *Caption.
+// *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption or *Classes.
 type Output interface {
 	output()
 }
@@ -392,6 +392,24 @@ func (s *Caption) Read() (*CaptionContent, error) {
 	return &content, nil
 }
 
+// Classes is a JSON file of a ClassesContent.
+type Classes struct {
+	File
+}
+
+// Read reads and parses the file.
+func (s *Classes) Read() (*ClassesContent, error) {
+	data, err := s.Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var content ClassesContent
+	if err := json.Unmarshal(data, &content); err != nil {
+		return nil, err
+	}
+	return &content, nil
+}
+
 // AudioTrack is the audio track of a Video.
 type AudioTrack struct {
 	SampleRate int `json:"sampleRate"`
@@ -425,6 +443,7 @@ func (*Tracks) output()     {}
 func (*Poses) output()      {}
 func (*Faces) output()      {}
 func (*Caption) output()    {}
+func (*Classes) output()    {}
 
 type sessionOutput struct {
 	Name       string      `json:"name"`
@@ -484,6 +503,8 @@ func (o *sessionOutput) toOutput(m *moves) (Output, error) {
 		return &Faces{File: file}, nil
 	case "caption":
 		return &Caption{File: file}, nil
+	case "classes":
+		return &Classes{File: file}, nil
 	case "images":
 		images := &Images{Name: o.Name, MediaType: o.MediaType, Count: o.Count, Width: o.Width, Height: o.Height, FPS: o.FPS}
 		for i, item := range o.Items {

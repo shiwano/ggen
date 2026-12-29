@@ -8,6 +8,7 @@ import {
   GGenAudio,
   GGenBeats,
   GGenCaption,
+  GGenClasses,
   GGenDetections,
   GGenEmbedding,
   GGenError,
@@ -52,6 +53,7 @@ interface Case {
     poses?: Record<string, unknown>;
     faces?: Record<string, unknown>;
     caption?: Record<string, unknown>;
+    classes?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -119,6 +121,7 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenPoses) return "poses";
   if (output instanceof GGenFaces) return "faces";
   if (output instanceof GGenCaption) return "caption";
+  if (output instanceof GGenClasses) return "classes";
   return undefined;
 }
 
@@ -243,6 +246,11 @@ for (const c of cases) {
       const output = result!.caption;
       assert.ok(output instanceof GGenCaption, "caption: type");
       contains(await output.read(), expect.caption, "caption");
+    }
+    if (expect.classes) {
+      const output = result!.classes;
+      assert.ok(output instanceof GGenClasses, "classes: type");
+      contains(await output.read(), expect.classes, "classes");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {

@@ -155,7 +155,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 21] = [
+const TASKS: [(&str, &CStr); 22] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -177,10 +177,11 @@ const TASKS: [(&str, &CStr); 21] = [
     ("image.detect_face", c"image.detect_face"),
     ("image.caption", c"image.caption"),
     ("video.caption", c"video.caption"),
+    ("video.classify", c"video.classify"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 28] = [
+const ARCHITECTURES: [(&str, &[&str]); 29] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -228,6 +229,7 @@ const ARCHITECTURES: [(&str, &[&str]); 28] = [
     ("dwpose", &["dwpose-l-384"]),
     ("yunet", &["yunet"]),
     ("git", &["git-base-coco", "git-base-vatex"]),
+    ("videomae", &["videomae-base-kinetics"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -914,19 +916,66 @@ impl ImagingSession {
         Ok(files)
     }
 
-    /// Runs a task that reads the whole of a video and returns no frames.
+    /// Runs a task that reads the whole of a video, each frame of `paths` standing for `repeat`
+    /// of it, and returns no frames.
     fn read_video(
         &mut self,
         body: &Value,
         paths: &[Value],
+        repeat: usize,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Output, Error> {
         let task = task(body["operation"].as_str().unwrap_or(""), None)?;
         let (width, height, frames) =
             read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
-        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+        let slices: Vec<_> = frames
+            .iter()
+            .flat_map(|frame| std::iter::repeat_n(frame.as_slice(), repeat))
+            .collect();
         let request = frames_request(task, width, height, &slices)?;
         self.run(&request, Some("inputs.videos[0]"), notify)
+    }
+
+    fn classify(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let paths: Vec<_> = video_frames(body)?
+            .iter()
+            .step_by(CLASSIFIED_STEP)
+            .take(CLASSIFIED_FRAMES)
+            .cloned()
+            .collect();
+        let result = self.read_video(body, &paths, CLASSIFIED_STEP, notify)?;
+        let (mut data, mut count) = (ptr::null(), 0);
+        check(
+            unsafe {
+                imaging_result_get_vector(
+                    result.0.as_ptr(),
+                    c"class_probabilities".as_ptr(),
+                    &mut data,
+                    &mut count,
+                )
+            },
+            None,
+        )?;
+        let scores = unsafe { floats(data, count) }?;
+        let mut order: Vec<usize> = (0..count).collect();
+        order.sort_by(|a, b| scores[*b].total_cmp(&scores[*a]));
+        let classes = order
+            .into_iter()
+            .map(|class| {
+                let label = unsafe { imaging_model_class_label(self.model.0.as_ptr(), class) };
+                if label.is_null() {
+                    return Err(Error::internal("unnamed class"));
+                }
+                let label = unsafe { CStr::from_ptr(label) }.to_string_lossy();
+                Ok(json!({"label": label, "score": scores[class]}))
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
+        let mut out = OutputWriter::new()?;
+        Ok(vec![out.classes("classes", &json!({"classes": classes}))?])
     }
 
     /// Writes every frame followed by its midpoint with the next, and the last frame of each shot
@@ -1420,6 +1469,10 @@ const EMBEDDED_FRAMES: usize = 16;
 /// The frames GIT reads.
 const CAPTIONED_FRAMES: usize = 6;
 
+/// VideoMAE reads this many frames, each this many after the one before.
+const CLASSIFIED_FRAMES: usize = 16;
+const CLASSIFIED_STEP: usize = 4;
+
 const SHOTS_WIDTH: u32 = 48;
 const SHOTS_HEIGHT: u32 = 27;
 
@@ -1787,13 +1840,16 @@ impl crate::session::Session for ImagingSession {
         }
         if body["operation"] == "video.embed" {
             let paths = middle_frames(video_frames(body)?, EMBEDDED_FRAMES);
-            let result = self.read_video(body, &paths, notify)?;
+            let result = self.read_video(body, &paths, 1, notify)?;
             return artifacts(&result, None, (0, 0));
         }
         if body["operation"] == "video.caption" {
             let paths = middle_frames(video_frames(body)?, CAPTIONED_FRAMES);
-            let result = self.read_video(body, &paths, notify)?;
+            let result = self.read_video(body, &paths, 1, notify)?;
             return artifacts(&result, None, (0, 0));
+        }
+        if body["operation"] == "video.classify" {
+            return self.classify(body, notify);
         }
         let (request, _buffers, size) = self.request(body)?;
         let prompt = body["inputs"]["prompt"].as_str();

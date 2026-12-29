@@ -208,6 +208,11 @@ void run_case(const json& c) {
     CHECK_EQ(output.type, std::string("caption"));
     support::contains(json(output.read_caption()), expect["caption"], "caption");
   }
+  if (expect.contains("classes")) {
+    const auto& output = result.at("classes");
+    CHECK_EQ(output.type, std::string("classes"));
+    support::contains(json(output.read_classes()), expect["classes"], "classes");
+  }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {
     std::lock_guard guard(lock);

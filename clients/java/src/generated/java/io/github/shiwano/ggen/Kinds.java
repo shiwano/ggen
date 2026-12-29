@@ -82,6 +82,7 @@ final class Kinds {
           Map.entry("transnet2/video.shots", List.of("videos")),
           Map.entry("video_depth_anything/video.geometry", List.of("videos")),
           Map.entry("video_depth_anything:metric/video.geometry", List.of("videos")),
+          Map.entry("videomae/video.classify", List.of("videos")),
           Map.entry("videoprism/text.embed", List.of()),
           Map.entry("videoprism/video.embed", List.of("videos")),
           Map.entry("vitmatte/image.matte", List.of("images", "masks")),

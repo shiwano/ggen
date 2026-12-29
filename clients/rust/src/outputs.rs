@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use crate::error::{Code, Error, Result};
 use crate::kinds::{
-    BeatsContent, CaptionContent, DetectionsContent, EmbeddingContent, FacesContent,
-    IntrinsicsContent, PosesContent, ShotsContent, TracksContent, TranscriptContent,
+    BeatsContent, CaptionContent, ClassesContent, DetectionsContent, EmbeddingContent,
+    FacesContent, IntrinsicsContent, PosesContent, ShotsContent, TracksContent, TranscriptContent,
 };
 
 /// The outputs of a job by name, and the request as run.
@@ -39,6 +39,7 @@ pub enum Output {
     Poses(Poses),
     Faces(Faces),
     Caption(Caption),
+    Classes(Classes),
 }
 
 /// Where [`File::save`] moved each session file, and the file's identity there, so that a
@@ -349,6 +350,20 @@ impl Caption {
     }
 }
 
+/// A [`ClassesContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Classes {
+    pub file: File,
+}
+
+impl Classes {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<ClassesContent> {
+        serde_json::from_slice(&self.bytes().await?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+}
+
 /// The audio track of a [`Video`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -384,7 +399,7 @@ macro_rules! file_output {
 
 file_output!(
     Image, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding, Detections, Shots,
-    Tracks, Poses, Faces, Caption
+    Tracks, Poses, Faces, Caption, Classes
 );
 
 #[derive(Deserialize)]
@@ -479,6 +494,7 @@ impl SessionOutput {
             "poses" => Output::Poses(Poses { file }),
             "faces" => Output::Faces(Faces { file }),
             "caption" => Output::Caption(Caption { file }),
+            "classes" => Output::Classes(Classes { file }),
             "images" => Output::Images(Images {
                 items: self
                     .items
@@ -534,7 +550,7 @@ macro_rules! from_output {
 
 from_output!(
     Image, Images, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding, Detections,
-    Shots, Tracks, Poses, Faces, Caption
+    Shots, Tracks, Poses, Faces, Caption, Classes
 );
 
 pub(crate) fn take_optional<T: FromOutput>(

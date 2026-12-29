@@ -23,6 +23,7 @@ const TCHAR* ImageKind = TEXT("krea2/image.generate");
 const TCHAR* PosesKind = TEXT("rtmw/image.pose");
 const TCHAR* FacesKind = TEXT("yunet/image.detect_face");
 const TCHAR* CaptionKind = TEXT("git/image.caption");
+const TCHAR* ClassesKind = TEXT("videomae/video.classify");
 const TCHAR* ImageInputs = TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320})");
 const TCHAR* VideoKind = TEXT("ltx2/video.generate");
 const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32})");
@@ -641,6 +642,39 @@ void FGGenSpec::Define()
 					                             Result.Outputs.FindChecked(TEXT("caption")), Error);
 					                         TestEqual(TEXT("Code"), Error.Code, FString());
 					                         TestEqual(TEXT("Text"), Caption.Text, TEXT("a cup and a spoon"));
+				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a classes output's classes",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Run(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FRunResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(
+				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
+				            ExpectResult(FGGenRequest(ClassesKind, Inputs, TEXT("{}")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenClasses Classes = UGGenOutputs::ToClasses(
+					                             Result.Outputs.FindChecked(TEXT("classes")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         if (TestEqual(TEXT("Classes"), Classes.Classes.Num(), 2))
+					                         {
+						                         TestEqual(TEXT("Label"), Classes.Classes[0].Label, TEXT("stirring"));
+					                         }
 				                         });
 			            });
 		        });

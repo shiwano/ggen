@@ -1,0 +1,34 @@
+{
+  "family": "videomae",
+  "operation": "video.classify",
+  "homepage": "https://huggingface.co/MCG-NJU/videomae-base-finetuned-kinetics",
+  "description": "Tells which of the 400 human actions of Kinetics-400 a video shows, from its first frames, with a score for each. For sorting and searching clips of people.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/videomae-gguf/videomae-base-kinetics-f16.gguf",
+        "url": "https://huggingface.co/shiwano/videomae-gguf/resolve/main/videomae-base-kinetics-f16.gguf",
+        "sha256": "4f79e0e281a4d5f7fdcb5c56dfd9ab89bc3c7a475fe91fc35f70bc18cd1e011b"
+      },
+      "license": {
+        "name": "CC-BY-NC-4.0",
+        "url": "https://spdx.org/licenses/CC-BY-NC-4.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The first 61 frames count: every 4th is read, 16 in all, and of each the center square, resized to 224x224. A shorter video repeats its last read frame."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "classes": {
+      "type": "classes"
+    }
+  }
+}
