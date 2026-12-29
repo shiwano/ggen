@@ -512,6 +512,7 @@ TEST("a session replaced by move in its own callback ends", "server", "posix") {
   auto g = ggen::GGen::open(fake.options());
   auto old_pid = static_cast<pid_t>(g.pid());
   auto options = image_options(1);
+  options.params["steps"] = 1000;
   options.on_progress = [&](const ggen::Progress& p) {
     if (p.status == "running" && g.pid() == old_pid) g = ggen::GGen::open(fake.options());
   };
