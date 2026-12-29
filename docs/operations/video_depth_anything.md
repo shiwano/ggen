@@ -4,7 +4,7 @@
 
 ## video_depth_anything/video.geometry
 
-Estimates the relative depth of every frame of a video, consistent over time. For depth-based effects and depth-guided video generation.
+Estimates the relative depth of every frame of a video, consistent over time; `video_depth_anything:metric` gives meters. For depth-based effects and depth-guided video generation.
 
 Model: https://huggingface.co/depth-anything/Video-Depth-Anything-Small
 
@@ -36,9 +36,65 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                                                                             |
-| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `videos` | `video[]` | yes      |         | 1 items     | One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest. |
+| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                                                                                                  |
+| -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `videos` | `video[]` | yes      |         | 1 items     | One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is nearest. |
+
+### Params
+
+| Name        | Type      | Required | Default | Constraints            | Description                                                                                            |
+| ----------- | --------- | -------- | ------- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `inputSize` | `integer` |          | `518`   | 14–518; multiple of 14 | The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9. |
+
+### Outputs
+
+| `formats`                            | Outputs           |
+| ------------------------------------ | ----------------- |
+| `{ video: "webm" }` (default)        | `video`           |
+| `{ video: "webm", frames: [0, -1] }` | `frames`, `video` |
+| `{ images: "png" }`                  | `frames`          |
+| `{ image: "png", frame: -1 }`        | `image`           |
+| `{ raster: "f32" }`                  | `depth`           |
+
+Frames are 0-based; a negative one counts from the end.
+
+## video_depth_anything:metric/video.geometry
+
+Estimates the depth in meters of every frame of a video, consistent over time. For measuring distances and placing objects in a scene.
+
+Model: https://huggingface.co/depth-anything/Metric-Video-Depth-Anything-Small
+
+### Sample
+
+[Request](../samples/video_depth_anything.metric-video-geometry/request.json)
+
+Input:
+
+[<img src="../samples/previews/clip.webp" alt="clip.webm" width="320">](../samples/media/clip.webm)
+
+Output:
+
+[<img src="../samples/video_depth_anything.metric-video-geometry/video.webp" alt="video.webm" width="320">](../samples/video_depth_anything.metric-video-geometry/video.webm)
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.5 GiB   | 0.9 GiB  | 8.0 s     | 2.8 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12-29. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
+### Components
+
+| Name    | LoRAs | Default weights                                                                                                                                                | License                                                 |
+| ------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `model` |       | [metric-video-depth-anything-small-f32.gguf](https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/metric-video-depth-anything-small-f32.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+
+### Inputs
+
+| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                                                                                  |
+| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `videos` | `video[]` | yes      |         | 1 items     | One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the distance of every frame in meters along the camera's axis, larger where farther. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is farthest. |
 
 ### Params
 

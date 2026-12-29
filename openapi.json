@@ -1775,6 +1775,7 @@
               "stable_audio/audio.generate",
               "transnet2/video.shots",
               "video_depth_anything/video.geometry",
+              "video_depth_anything:metric/video.geometry",
               "vitmatte/image.matte",
               "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
@@ -3931,6 +3932,7 @@
             "stable_audio/audio.generate": "#/components/schemas/StableAudioAudioGenerateRequest",
             "transnet2/video.shots": "#/components/schemas/Transnet2VideoShotsRequest",
             "video_depth_anything/video.geometry": "#/components/schemas/VideoDepthAnythingVideoGeometryRequest",
+            "video_depth_anything:metric/video.geometry": "#/components/schemas/VideoDepthAnythingMetricVideoGeometryRequest",
             "vitmatte/image.matte": "#/components/schemas/VitmatteImageMatteRequest",
             "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
@@ -4010,6 +4012,9 @@
           },
           {
             "$ref": "#/components/schemas/VideoDepthAnythingVideoGeometryRequest"
+          },
+          {
+            "$ref": "#/components/schemas/VideoDepthAnythingMetricVideoGeometryRequest"
           },
           {
             "$ref": "#/components/schemas/Transnet2VideoShotsRequest"
@@ -12541,6 +12546,206 @@
         "pattern": "^sha256:[0-9a-f]{64}$",
         "type": "string"
       },
+      "VideoDepthAnythingMetricVideoGeometryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/video-depth-anything-gguf/metric-video-depth-anything-small-f32.gguf",
+                  "sha256": "67aeade197953bda0750007d3a04018be7621b0e39af5fe50f6cb788ffddaa66",
+                  "url": "https://huggingface.co/shiwano/video-depth-anything-gguf/resolve/main/metric-video-depth-anything-small-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "description": "Output formats: the key of one output, the first by default.",
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frames": {
+                    "description": "The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "video": {
+                    "default": "webm",
+                    "enum": [
+                      "webm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "images": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "frame": {
+                    "description": "The 0-based frame to return. A negative one counts from the end: -1 is the last.",
+                    "type": "integer"
+                  },
+                  "image": {
+                    "default": "png",
+                    "enum": [
+                      "png"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "frame"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "raster": {
+                    "default": "f32",
+                    "enum": [
+                      "f32"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "raster"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the distance of every frame in meters along the camera's axis, larger where farther. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is farthest.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "video_depth_anything:metric/video.geometry"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 518,
+                "description": "The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.",
+                "maximum": 518,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-format-outputs": [
+          {
+            "key": "frames",
+            "name": "VideoFrames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              },
+              "video": {
+                "required": true,
+                "type": "video"
+              }
+            }
+          },
+          {
+            "key": "images",
+            "name": "Frames",
+            "outputs": {
+              "frames": {
+                "required": true,
+                "type": "images"
+              }
+            }
+          },
+          {
+            "key": "image",
+            "name": "Frame",
+            "outputs": {
+              "image": {
+                "required": true,
+                "type": "image"
+              }
+            }
+          },
+          {
+            "key": "raster",
+            "name": "Raster",
+            "outputs": {
+              "depth": {
+                "required": true,
+                "type": "raster"
+              }
+            }
+          }
+        ],
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "video": {
+            "required": true,
+            "type": "video"
+          }
+        }
+      },
       "VideoDepthAnythingVideoGeometryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -12643,7 +12848,7 @@
             "additionalProperties": false,
             "properties": {
               "videos": {
-                "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest.",
+                "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is nearest.",
                 "items": {
                   "$ref": "#/components/schemas/VideoInput"
                 },

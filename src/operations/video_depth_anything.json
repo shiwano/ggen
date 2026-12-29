@@ -2,7 +2,7 @@
   "family": "video_depth_anything",
   "operation": "video.geometry",
   "homepage": "https://huggingface.co/depth-anything/Video-Depth-Anything-Small",
-  "description": "Estimates the relative depth of every frame of a video, consistent over time. For depth-based effects and depth-guided video generation.",
+  "description": "Estimates the relative depth of every frame of a video, consistent over time; `video_depth_anything:metric` gives meters. For depth-based effects and depth-guided video generation.",
   "components": {
     "model": {
       "default": {
@@ -22,7 +22,7 @@
       "required": true,
       "minItems": 1,
       "maxItems": 1,
-      "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest."
+      "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is nearest."
     }
   },
   "params": {

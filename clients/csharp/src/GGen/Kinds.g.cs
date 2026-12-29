@@ -634,6 +634,7 @@ internal static class MediaInputs
         "siglip2/image.embed" => ["images"],
         "transnet2/video.shots" => ["videos"],
         "video_depth_anything/video.geometry" => ["videos"],
+        "video_depth_anything:metric/video.geometry" => ["videos"],
         "vitmatte/image.matte" => ["images", "masks"],
         "voice_isolator/audio.enhance" => ["audios"],
         "voxcpm2/audio.speech" => ["references"],
@@ -10952,6 +10953,145 @@ public sealed class VideoDepthAnythingVideoGeometryResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public VideoDepthAnythingVideoGeometry Request { get; }
+}
+
+/// <summary>A request of <c>video_depth_anything:metric/video.geometry</c>.</summary>
+public sealed class VideoDepthAnythingMetricVideoGeometry : GGenRequest<VideoDepthAnythingMetricVideoGeometryResult>
+{
+    public VideoDepthAnythingMetricVideoGeometryInputs Inputs { get; set; } = new();
+
+    public VideoDepthAnythingMetricVideoGeometryParams Params { get; set; } = new();
+
+    public GGenVideoFormats Formats { get; set; } = new();
+
+    public VideoDepthAnythingMetricVideoGeometryComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "video_depth_anything:metric/video.geometry");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideoDepthAnythingMetricVideoGeometry Read(JsonElement e) => new()
+    {
+        Inputs = VideoDepthAnythingMetricVideoGeometryInputs.Read(Json.Get(e, "inputs")),
+        Params = VideoDepthAnythingMetricVideoGeometryParams.Read(Json.Get(e, "params")),
+        Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
+        Components = VideoDepthAnythingMetricVideoGeometryComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override VideoDepthAnythingMetricVideoGeometryResult Decode(GGenRawResult result) => new(
+        result.TakeOptional<GGenRaster>("depth"),
+        result.TakeOptional<GGenImages>("frames"),
+        result.TakeOptional<GGenImage>("image"),
+        result.TakeOptional<GGenVideo>("video"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>video_depth_anything:metric/video.geometry</c>.</summary>
+public sealed class VideoDepthAnythingMetricVideoGeometryInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static VideoDepthAnythingMetricVideoGeometryInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>video_depth_anything:metric/video.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class VideoDepthAnythingMetricVideoGeometryParams
+{
+    public int? InputSize { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (InputSize != null)
+        {
+            w.WriteNumber("inputSize", InputSize.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideoDepthAnythingMetricVideoGeometryParams Read(JsonElement e) => new()
+    {
+        InputSize = Json.OptInt(e, "inputSize"),
+    };
+}
+
+/// <summary>The components of <c>video_depth_anything:metric/video.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class VideoDepthAnythingMetricVideoGeometryComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static VideoDepthAnythingMetricVideoGeometryComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>video_depth_anything:metric/video.geometry</c>; <see cref="VideoDepthAnythingMetricVideoGeometry.Formats"/> chooses which output it has.</summary>
+public sealed class VideoDepthAnythingMetricVideoGeometryResult
+{
+    internal VideoDepthAnythingMetricVideoGeometryResult(GGenRaster? depth, GGenImages? frames, GGenImage? image, GGenVideo? video, VideoDepthAnythingMetricVideoGeometry request)
+    {
+        Depth = depth;
+        Frames = frames;
+        Image = image;
+        Video = video;
+        Request = request;
+    }
+
+    /// <summary>With <see cref="GGenVideoFormats.Raster"/>.</summary>
+    public GGenRaster? Depth { get; }
+
+    /// <summary>With <see cref="GGenVideoFormats.Frames"/> or <see cref="GGenVideoFormats.Images"/>.</summary>
+    public GGenImages? Frames { get; }
+
+    /// <summary>With <see cref="GGenVideoFormats.Image"/> and <see cref="GGenVideoFormats.Frame"/>.</summary>
+    public GGenImage? Image { get; }
+
+    /// <summary>Without <see cref="GGenVideoFormats.Images"/> or <see cref="GGenVideoFormats.Image"/> or <see cref="GGenVideoFormats.Raster"/>.</summary>
+    public GGenVideo? Video { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public VideoDepthAnythingMetricVideoGeometry Request { get; }
 }
 
 /// <summary>A request of <c>vitmatte/image.matte</c>.</summary>

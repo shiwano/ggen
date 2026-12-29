@@ -355,6 +355,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "siglip2/image.embed" => &["images"],
         "transnet2/video.shots" => &["videos"],
         "video_depth_anything/video.geometry" => &["videos"],
+        "video_depth_anything:metric/video.geometry" => &["videos"],
         "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["references"],
@@ -4801,6 +4802,74 @@ impl Request for VideoDepthAnythingVideoGeometry {
 
     fn decode(mut result: RawResult) -> Result<VideoDepthAnythingVideoGeometryResult> {
         Ok(VideoDepthAnythingVideoGeometryResult {
+            depth: take_optional(&mut result.outputs, "depth")?,
+            frames: take_optional(&mut result.outputs, "frames")?,
+            image: take_optional(&mut result.outputs, "image")?,
+            video: take_optional(&mut result.outputs, "video")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `video_depth_anything:metric/video.geometry`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoDepthAnythingMetricVideoGeometry {
+    pub inputs: VideoDepthAnythingMetricVideoGeometryInputs,
+    #[serde(default)]
+    pub params: VideoDepthAnythingMetricVideoGeometryParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: VideoFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: VideoDepthAnythingMetricVideoGeometryComponents,
+}
+
+/// The inputs of `video_depth_anything:metric/video.geometry`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoDepthAnythingMetricVideoGeometryInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `video_depth_anything:metric/video.geometry`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoDepthAnythingMetricVideoGeometryParams {
+    #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
+    pub input_size: Option<u32>,
+}
+
+/// The components of `video_depth_anything:metric/video.geometry`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoDepthAnythingMetricVideoGeometryComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `video_depth_anything:metric/video.geometry`. It has the outputs of its [`VideoFormats`].
+#[derive(Clone, Debug)]
+pub struct VideoDepthAnythingMetricVideoGeometryResult {
+    /// With [`VideoFormats::Raster`].
+    pub depth: Option<Raster>,
+    /// With [`VideoFormats::VideoFrames`] or [`VideoFormats::Frames`].
+    pub frames: Option<Images>,
+    /// With [`VideoFormats::Frame`].
+    pub image: Option<Image>,
+    /// With [`VideoFormats::Video`] or [`VideoFormats::VideoFrames`].
+    pub video: Option<Video>,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: VideoDepthAnythingMetricVideoGeometry,
+}
+
+impl sealed::Sealed for VideoDepthAnythingMetricVideoGeometry {}
+
+impl Request for VideoDepthAnythingMetricVideoGeometry {
+    type Result = VideoDepthAnythingMetricVideoGeometryResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("video_depth_anything:metric/video.geometry", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<VideoDepthAnythingMetricVideoGeometryResult> {
+        Ok(VideoDepthAnythingMetricVideoGeometryResult {
             depth: take_optional(&mut result.outputs, "depth")?,
             frames: take_optional(&mut result.outputs, "frames")?,
             image: take_optional(&mut result.outputs, "image")?,

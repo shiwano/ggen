@@ -67,6 +67,7 @@ class GGen
     "stable_audio/audio.generate" => [].freeze,
     "transnet2/video.shots" => ["videos"].freeze,
     "video_depth_anything/video.geometry" => ["videos"].freeze,
+    "video_depth_anything:metric/video.geometry" => ["videos"].freeze,
     "vitmatte/image.matte" => ["images","masks"].freeze,
     "voice_isolator/audio.enhance" => ["audios"].freeze,
     "voxcpm2/audio.speech" => ["references"].freeze,
@@ -191,6 +192,11 @@ class GGen
     class VideoDepthAnythingVideoGeometryFrames < Result; end
     class VideoDepthAnythingVideoGeometryFrame < Result; end
     class VideoDepthAnythingVideoGeometryRaster < Result; end
+    class VideoDepthAnythingMetricVideoGeometry < Result; end
+    class VideoDepthAnythingMetricVideoGeometryVideoFrames < Result; end
+    class VideoDepthAnythingMetricVideoGeometryFrames < Result; end
+    class VideoDepthAnythingMetricVideoGeometryFrame < Result; end
+    class VideoDepthAnythingMetricVideoGeometryRaster < Result; end
     class VitmatteImageMatte < Result; end
     class VoiceIsolatorAudioEnhance < Result; end
     class Voxcpm2AudioSpeech < Result; end
@@ -266,6 +272,7 @@ class GGen
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,
     "transnet2/video.shots" => { default: Kinds::Transnet2VideoShots }.freeze,
     "video_depth_anything/video.geometry" => { default: Kinds::VideoDepthAnythingVideoGeometry, videoframes: Kinds::VideoDepthAnythingVideoGeometryVideoFrames, frames: Kinds::VideoDepthAnythingVideoGeometryFrames, frame: Kinds::VideoDepthAnythingVideoGeometryFrame, raster: Kinds::VideoDepthAnythingVideoGeometryRaster }.freeze,
+    "video_depth_anything:metric/video.geometry" => { default: Kinds::VideoDepthAnythingMetricVideoGeometry, videoframes: Kinds::VideoDepthAnythingMetricVideoGeometryVideoFrames, frames: Kinds::VideoDepthAnythingMetricVideoGeometryFrames, frame: Kinds::VideoDepthAnythingMetricVideoGeometryFrame, raster: Kinds::VideoDepthAnythingMetricVideoGeometryRaster }.freeze,
     "vitmatte/image.matte" => { default: Kinds::VitmatteImageMatte }.freeze,
     "voice_isolator/audio.enhance" => { default: Kinds::VoiceIsolatorAudioEnhance }.freeze,
     "voxcpm2/audio.speech" => { default: Kinds::Voxcpm2AudioSpeech }.freeze,

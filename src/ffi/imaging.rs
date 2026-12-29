@@ -65,6 +65,40 @@ impl Model {
             .ok_or_else(|| Error::internal("empty model"))
     }
 }
+impl Model {
+    fn architecture(&self) -> String {
+        let architecture = unsafe { imaging_model_architecture(self.0.as_ptr()) };
+        if architecture.is_null() {
+            return String::new();
+        }
+        unsafe { CStr::from_ptr(architecture) }
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    /// A session loaded for one operation of a family may run another with the same file.
+    fn check(&self, request: &Value) -> Result<(), Error> {
+        let variant = request["variant"].as_str();
+        let task = task(request["operation"].as_str().unwrap_or(""), variant)?;
+        let architecture = self.architecture();
+        let same_depth = request["family"] != "video_depth_anything"
+            || architecture.starts_with("metric-") == (variant == Some("metric"));
+        if same_depth && unsafe { imaging_model_supports(self.0.as_ptr(), task.as_ptr()) } != 0 {
+            return Ok(());
+        }
+        Err(wrong_model(&architecture, request))
+    }
+}
+
+fn wrong_model(architecture: &str, request: &Value) -> Error {
+    Error::rejected_after_load(format!(
+        "{architecture} is not a model for {}/{}",
+        crate::operations::model(request),
+        request["operation"].as_str().unwrap_or("")
+    ))
+    .at("components.model")
+}
+
 impl Drop for Model {
     fn drop(&mut self) {
         unsafe { imaging_model_free(self.0.as_ptr()) }
@@ -103,7 +137,7 @@ impl Drop for Output {
 
 pub struct ImagingSession {
     session: NonNull<imaging_session>,
-    _model: Model,
+    model: Model,
     _flow_model: Option<Model>,
 }
 
@@ -170,7 +204,13 @@ const ARCHITECTURES: [(&str, &[&str]); 22] = [
     ("rife", &["rife-4.26"]),
     ("fgt", &["fgt-lafc"]),
     ("transnet2", &["transnetv2"]),
-    ("video_depth_anything", &["video-depth-anything-small"]),
+    (
+        "video_depth_anything",
+        &[
+            "video-depth-anything-small",
+            "metric-video-depth-anything-small",
+        ],
+    ),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -298,28 +338,15 @@ impl ImagingSession {
         backend: &str,
     ) -> Result<Self, Error> {
         let family = request["family"].as_str().unwrap_or("");
-        let operation = request["operation"].as_str().unwrap_or("");
-        let task = task(operation, request["variant"].as_str())?;
         let model = Model::load(path)?;
-        let architecture = unsafe { imaging_model_architecture(model.0.as_ptr()) };
-        let architecture = if architecture.is_null() {
-            String::new()
-        } else {
-            unsafe { CStr::from_ptr(architecture) }
-                .to_string_lossy()
-                .into_owned()
-        };
-        let supported = ARCHITECTURES.iter().any(|(name, architectures)| {
-            *name == family && architectures.contains(&&*architecture)
-        }) && unsafe { imaging_model_supports(model.0.as_ptr(), task.as_ptr()) }
-            != 0;
-        if !supported {
-            return Err(Error::rejected_after_load(format!(
-                "{architecture} is not a model for {}/{operation}",
-                crate::operations::model(request)
-            ))
-            .at("components.model"));
+        let architecture = model.architecture();
+        if !ARCHITECTURES
+            .iter()
+            .any(|(name, architectures)| *name == family && architectures.contains(&&*architecture))
+        {
+            return Err(wrong_model(&architecture, request));
         }
+        model.check(request)?;
         let options = Options(
             NonNull::new(unsafe { imaging_options_create() })
                 .ok_or_else(|| Error::out_of_memory("options allocation failed"))?,
@@ -339,7 +366,7 @@ impl ImagingSession {
         )?;
         let mut loaded = Self {
             session: NonNull::new(session).ok_or_else(|| Error::internal("empty session"))?,
-            _model: model,
+            model,
             _flow_model: None,
         };
         if let Some(path) = flow_path {
@@ -620,18 +647,6 @@ impl ImagingSession {
         Ok(vec![out.tracks("tracks", &content)?])
     }
 
-    /// A session loaded for `image.segment` may hold a model for images only.
-    fn segments_video(&self) -> Result<&'static CStr, Error> {
-        let task = task("video.segment", None)?;
-        if unsafe { imaging_model_supports(self._model.0.as_ptr(), task.as_ptr()) } == 0 {
-            return Err(
-                Error::rejected_after_load("the model does not support video.segment")
-                    .at("components.model"),
-            );
-        }
-        Ok(task)
-    }
-
     /// Follows every object the prompt names, numbered from 1 in the order they appear: the value
     /// of their pixels, which no two objects share.
     fn segment_named(
@@ -640,7 +655,7 @@ impl ImagingSession {
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        let task = self.segments_video()?;
+        let task = task("video.segment", None)?;
         let video = &body["inputs"]["videos"][0];
         let paths = video["frames"]
             .as_array()
@@ -761,7 +776,7 @@ impl ImagingSession {
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        let task = self.segments_video()?;
+        let task = task("video.segment", None)?;
         let paths = body["inputs"]["videos"][0]["frames"]
             .as_array()
             .ok_or_else(|| Error::internal("missing frames"))?;
@@ -1609,6 +1624,7 @@ impl crate::session::Session for ImagingSession {
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
+        self.model.check(body)?;
         if body["operation"] == "video.interpolate" {
             return self.interpolate(body, notify);
         }

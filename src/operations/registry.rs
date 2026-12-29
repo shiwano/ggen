@@ -31,6 +31,7 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("rife.json"),
         include_str!("fgt.json"),
         include_str!("video_depth_anything.json"),
+        include_str!("video_depth_anything_metric.json"),
         include_str!("transnet2.json"),
         include_str!("kandinsky_imagesr.json"),
         include_str!("moge3.json"),
