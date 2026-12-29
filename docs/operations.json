@@ -4730,13 +4730,13 @@
       ]
     }
   },
-  "yunet/image.detect_face": {
+  "yunet/image.detect": {
     "measurement": {
-      "request": "faef4b2f6301229735dc7a6fc31b8a6578b61c5e8d1ed650fcf5db484c2fadb7",
+      "request": "36c57177d7a3d75531bd3a58bdf6292dfa82aa8f209bb78fa3bc370bcad127c8",
       "weights": "db4278a0a11ee06f7c554861aa97d124cc476b597e4b7002cf1b18dcdf254e85",
       "date": "2026-12-29",
       "ggen": "0.12.0",
-      "commit": "8aeb2e1c5",
+      "commit": "ede680e3c",
       "backend": "cuda",
       "device": "NVIDIA GeForce RTX 5090",
       "weightBytes": 221760,
@@ -4750,18 +4750,18 @@
       "memory": [
         {
           "gib": 32,
-          "peakVramBytes": 609447936,
-          "peakRamBytes": 589762560,
-          "firstSeconds": 4.49,
-          "loadSeconds": 0.042,
-          "nextSeconds": 0.03,
+          "peakVramBytes": 626356224,
+          "peakRamBytes": 589721600,
+          "firstSeconds": 4.823,
+          "loadSeconds": 0.034,
+          "nextSeconds": 0.026,
           "nextRuns": [
-            0.03,
-            0.025,
-            0.049
+            0.032,
+            0.024,
+            0.026
           ],
-          "peakAnonymousRamBytes": 465907712,
-          "nextJoules": 5.0
+          "peakAnonymousRamBytes": 465727488,
+          "nextJoules": 0.0
         },
         {
           "gib": 24,
@@ -4775,7 +4775,7 @@
       "driver": "616.92"
     },
     "sample": {
-      "request": "faef4b2f6301229735dc7a6fc31b8a6578b61c5e8d1ed650fcf5db484c2fadb7",
+      "request": "36c57177d7a3d75531bd3a58bdf6292dfa82aa8f209bb78fa3bc370bcad127c8",
       "weights": "db4278a0a11ee06f7c554861aa97d124cc476b597e4b7002cf1b18dcdf254e85",
       "files": [
         "boxes.webp",

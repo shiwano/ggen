@@ -1,6 +1,6 @@
 {
   "family": "yunet",
-  "operation": "image.detect_face",
+  "operation": "image.detect",
   "homepage": "https://huggingface.co/opencv/face_detection_yunet",
   "description": "Detects the faces in an image, returning a box, five landmarks and a score for each.",
   "components": {

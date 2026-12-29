@@ -370,7 +370,7 @@ var mediaInputs = map[string][]string{
 	"voice_isolator/audio.enhance":               {"audios"},
 	"voxcpm2/audio.speech":                       {"references"},
 	"yue2/audio.generate":                        {},
-	"yunet/image.detect_face":                    {"images"},
+	"yunet/image.detect":                         {"images"},
 	"z_image/image.generate":                     {},
 	"zonos2/audio.speech":                        {"references"},
 	"zonos3/audio.speech":                        {"references"},
@@ -4303,42 +4303,42 @@ func (Yue2AudioGenerate) newResult(r *Result) (*Yue2AudioGenerateResult, error) 
 	return result, nil
 }
 
-// YunetImageDetectFace is a request of "yunet/image.detect_face".
-type YunetImageDetectFace struct {
-	Inputs     YunetImageDetectFaceInputs     `json:"inputs"`
-	Params     YunetImageDetectFaceParams     `json:"params"`
-	Formats    FacesFormats                   `json:"formats,omitzero"`
-	Components YunetImageDetectFaceComponents `json:"components,omitzero"`
+// YunetImageDetect is a request of "yunet/image.detect".
+type YunetImageDetect struct {
+	Inputs     YunetImageDetectInputs     `json:"inputs"`
+	Params     YunetImageDetectParams     `json:"params"`
+	Formats    FacesFormats               `json:"formats,omitzero"`
+	Components YunetImageDetectComponents `json:"components,omitzero"`
 }
 
-// YunetImageDetectFaceInputs are the inputs of "yunet/image.detect_face".
-type YunetImageDetectFaceInputs struct {
+// YunetImageDetectInputs are the inputs of "yunet/image.detect".
+type YunetImageDetectInputs struct {
 	Images []Media `json:"images"`
 }
 
-// YunetImageDetectFaceParams are the params of "yunet/image.detect_face"; nil takes the default.
-type YunetImageDetectFaceParams struct {
+// YunetImageDetectParams are the params of "yunet/image.detect"; nil takes the default.
+type YunetImageDetectParams struct {
 	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
-// YunetImageDetectFaceComponents are the components of "yunet/image.detect_face"; nil takes the default.
-type YunetImageDetectFaceComponents struct {
+// YunetImageDetectComponents are the components of "yunet/image.detect"; nil takes the default.
+type YunetImageDetectComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// YunetImageDetectFaceResult is the result of "yunet/image.detect_face".
-type YunetImageDetectFaceResult struct {
+// YunetImageDetectResult is the result of "yunet/image.detect".
+type YunetImageDetectResult struct {
 	Faces *Faces
 	// Request is the request as run, with defaults and the seed filled in.
-	Request YunetImageDetectFace
+	Request YunetImageDetect
 }
 
-func (YunetImageDetectFace) kind() string { return "yunet/image.detect_face" }
+func (YunetImageDetect) kind() string { return "yunet/image.detect" }
 
-func (r YunetImageDetectFace) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r YunetImageDetect) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (YunetImageDetectFace) newResult(r *Result) (*YunetImageDetectFaceResult, error) {
-	result := &YunetImageDetectFaceResult{}
+func (YunetImageDetect) newResult(r *Result) (*YunetImageDetectResult, error) {
+	result := &YunetImageDetectResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

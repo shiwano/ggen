@@ -82,7 +82,7 @@ class GGen
     "voice_isolator/audio.enhance" => ["audios"].freeze,
     "voxcpm2/audio.speech" => ["references"].freeze,
     "yue2/audio.generate" => [].freeze,
-    "yunet/image.detect_face" => ["images"].freeze,
+    "yunet/image.detect" => ["images"].freeze,
     "z_image/image.generate" => [].freeze,
     "zonos2/audio.speech" => ["references"].freeze,
     "zonos3/audio.speech" => ["references"].freeze,
@@ -222,7 +222,7 @@ class GGen
     class VoiceIsolatorAudioEnhance < Result; end
     class Voxcpm2AudioSpeech < Result; end
     class Yue2AudioGenerate < Result; end
-    class YunetImageDetectFace < Result; end
+    class YunetImageDetect < Result; end
     class ZImageImageGenerate < Result; end
     class Zonos2AudioSpeech < Result; end
     class Zonos3AudioSpeech < Result; end
@@ -309,7 +309,7 @@ class GGen
     "voice_isolator/audio.enhance" => { default: Kinds::VoiceIsolatorAudioEnhance }.freeze,
     "voxcpm2/audio.speech" => { default: Kinds::Voxcpm2AudioSpeech }.freeze,
     "yue2/audio.generate" => { default: Kinds::Yue2AudioGenerate }.freeze,
-    "yunet/image.detect_face" => { default: Kinds::YunetImageDetectFace }.freeze,
+    "yunet/image.detect" => { default: Kinds::YunetImageDetect }.freeze,
     "z_image/image.generate" => { default: Kinds::ZImageImageGenerate }.freeze,
     "zonos2/audio.speech" => { default: Kinds::Zonos2AudioSpeech }.freeze,
     "zonos3/audio.speech" => { default: Kinds::Zonos3AudioSpeech }.freeze,

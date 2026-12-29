@@ -41,7 +41,7 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   ggen.run("rtmw/image.pose", inputs: photo, params: { drawFace: false })[:poses].read.poses.each do |pose|
     puts pose.keypoints.sum(&:score)
   end
-  ggen.run("yunet/image.detect_face", inputs: photo)[:faces].read.faces.each do |face|
+  ggen.run("yunet/image.detect", inputs: photo)[:faces].read.faces.each do |face|
     puts face.box[:x0], face.landmarks.first&.x, face.score
   end
   puts ggen.run("git/image.caption", inputs: photo)[:caption].read.text

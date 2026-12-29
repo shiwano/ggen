@@ -79,7 +79,7 @@ impl Model {
     /// A session loaded for one operation of a family may run another with the same file.
     fn check(&self, request: &Value) -> Result<(), Error> {
         let variant = request["variant"].as_str();
-        let task = task(request["operation"].as_str().unwrap_or(""), variant)?;
+        let task = request_task(request)?;
         let architecture = self.architecture();
         let same_depth = request["family"] != "video_depth_anything"
             || architecture.starts_with("metric-") == (variant == Some("metric"));
@@ -155,7 +155,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 24] = [
+const TASKS: [(&str, &CStr); 23] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -174,7 +174,6 @@ const TASKS: [(&str, &CStr); 24] = [
     ("video.embed", c"video.embed"),
     ("image.colorize", c"image.colorize"),
     ("image.pose", c"image.pose"),
-    ("image.detect_face", c"image.detect_face"),
     ("image.caption", c"image.caption"),
     ("video.caption", c"video.caption"),
     ("video.classify", c"video.classify"),
@@ -342,6 +341,14 @@ fn rf_detr_label(class: i32) -> Result<&'static str, Error> {
         .ok_or_else(|| Error::internal("unknown class"))
 }
 
+fn request_task(request: &Value) -> Result<&'static CStr, Error> {
+    let operation = request["operation"].as_str().unwrap_or("");
+    if request["family"] == "yunet" && operation == "image.detect" {
+        return Ok(c"image.detect_face");
+    }
+    task(operation, request["variant"].as_str())
+}
+
 fn task(operation: &str, variant: Option<&str>) -> Result<&'static CStr, Error> {
     if operation == "image.enhance" {
         return Ok(match variant {
@@ -410,7 +417,7 @@ impl ImagingSession {
         let inputs = &body["inputs"];
         let params = &body["params"];
         let operation = body["operation"].as_str().unwrap_or("");
-        let task = task(operation, body["variant"].as_str())?;
+        let task = request_task(body)?;
         let mut request = ptr::null_mut();
         if operation == "text.embed" {
             let text = inputs["prompt"]

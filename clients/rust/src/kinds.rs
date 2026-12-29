@@ -491,7 +491,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["references"],
-        "yunet/image.detect_face" => &["images"],
+        "yunet/image.detect" => &["images"],
         "zonos2/audio.speech" => &["references"],
         "zonos3/audio.speech" => &["references"],
         _ => &[],
@@ -5889,58 +5889,58 @@ impl Request for Yue2AudioGenerate {
     }
 }
 
-/// A request of `yunet/image.detect_face`.
+/// A request of `yunet/image.detect`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct YunetImageDetectFace {
-    pub inputs: YunetImageDetectFaceInputs,
+pub struct YunetImageDetect {
+    pub inputs: YunetImageDetectInputs,
     #[serde(default)]
-    pub params: YunetImageDetectFaceParams,
+    pub params: YunetImageDetectParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: FacesFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: YunetImageDetectFaceComponents,
+    pub components: YunetImageDetectComponents,
 }
 
-/// The inputs of `yunet/image.detect_face`.
+/// The inputs of `yunet/image.detect`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct YunetImageDetectFaceInputs {
+pub struct YunetImageDetectInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
 
-/// The params of `yunet/image.detect_face`; `None` takes the default.
+/// The params of `yunet/image.detect`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct YunetImageDetectFaceParams {
+pub struct YunetImageDetectParams {
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
 }
 
-/// The components of `yunet/image.detect_face`; `None` takes the default.
+/// The components of `yunet/image.detect`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct YunetImageDetectFaceComponents {
+pub struct YunetImageDetectComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `yunet/image.detect_face`.
+/// The result of `yunet/image.detect`.
 #[derive(Clone, Debug)]
-pub struct YunetImageDetectFaceResult {
+pub struct YunetImageDetectResult {
     pub faces: Faces,
     /// The request as run, with defaults and the seed filled in.
-    pub request: YunetImageDetectFace,
+    pub request: YunetImageDetect,
 }
 
-impl sealed::Sealed for YunetImageDetectFace {}
+impl sealed::Sealed for YunetImageDetect {}
 
-impl Request for YunetImageDetectFace {
-    type Result = YunetImageDetectFaceResult;
+impl Request for YunetImageDetect {
+    type Result = YunetImageDetectResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("yunet/image.detect_face", self)
+        encode("yunet/image.detect", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<YunetImageDetectFaceResult> {
-        Ok(YunetImageDetectFaceResult {
+    fn decode(mut result: RawResult) -> Result<YunetImageDetectResult> {
+        Ok(YunetImageDetectResult {
             faces: take(&mut result.outputs, "faces")?,
             request: decode_request(result.request)?,
         })

@@ -21,7 +21,7 @@ const FTimespan Timeout = FTimespan::FromMinutes(10);
 
 const TCHAR* ImageKind = TEXT("krea2/image.generate");
 const TCHAR* PosesKind = TEXT("rtmw/image.pose");
-const TCHAR* FacesKind = TEXT("yunet/image.detect_face");
+const TCHAR* FacesKind = TEXT("yunet/image.detect");
 const TCHAR* CaptionKind = TEXT("git/image.caption");
 const TCHAR* ClassesKind = TEXT("videomae/video.classify");
 const TCHAR* TrajectoriesKind = TEXT("cotracker3/video.track_points");

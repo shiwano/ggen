@@ -5,14 +5,14 @@ package io.github.shiwano.ggen;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A request of {@code yunet/image.detect_face}. */
-public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace.Result> {
+/** A request of {@code yunet/image.detect}. */
+public final class YunetImageDetect extends GGenRequest<YunetImageDetect.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public YunetImageDetectFace() {}
+  public YunetImageDetect() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -20,7 +20,7 @@ public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace
   }
 
   /** Sets the inputs. */
-  public YunetImageDetectFace inputs(Inputs inputs) {
+  public YunetImageDetect inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -31,7 +31,7 @@ public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace
   }
 
   /** Sets the params. */
-  public YunetImageDetectFace params(Params params) {
+  public YunetImageDetect params(Params params) {
     this.params = params;
     return this;
   }
@@ -42,24 +42,24 @@ public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace
   }
 
   /** Sets the components that replace the defaults. */
-  public YunetImageDetectFace components(Components components) {
+  public YunetImageDetect components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("yunet/image.detect_face", Json.MAPPER.valueToTree(this));
+    return withKind("yunet/image.detect", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
         result.take(GGenFaces.class, "faces"),
-        Json.convert(result.request(), YunetImageDetectFace.class));
+        Json.convert(result.request(), YunetImageDetect.class));
   }
 
-  /** The inputs of {@code yunet/image.detect_face}. */
+  /** The inputs of {@code yunet/image.detect}. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -90,7 +90,7 @@ public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace
     }
   }
 
-  /** The params of {@code yunet/image.detect_face}; null takes the default. */
+  /** The params of {@code yunet/image.detect}; null takes the default. */
   public static final class Params {
     private Double scoreThreshold;
 
@@ -109,7 +109,7 @@ public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace
     }
   }
 
-  /** The components of {@code yunet/image.detect_face}; null takes the default. */
+  /** The components of {@code yunet/image.detect}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -128,12 +128,12 @@ public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace
     }
   }
 
-  /** The result of {@code yunet/image.detect_face}. */
+  /** The result of {@code yunet/image.detect}. */
   public static final class Result {
     private final GGenFaces faces;
-    private final YunetImageDetectFace request;
+    private final YunetImageDetect request;
 
-    Result(GGenFaces faces, YunetImageDetectFace request) {
+    Result(GGenFaces faces, YunetImageDetect request) {
       this.faces = faces;
       this.request = request;
     }
@@ -144,7 +144,7 @@ public final class YunetImageDetectFace extends GGenRequest<YunetImageDetectFace
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public YunetImageDetectFace request() {
+    public YunetImageDetect request() {
       return request;
     }
   }

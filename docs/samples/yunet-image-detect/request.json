@@ -1,5 +1,5 @@
 {
-  "kind": "yunet/image.detect_face",
+  "kind": "yunet/image.detect",
   "inputs": {
     "images": [
       {

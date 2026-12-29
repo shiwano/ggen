@@ -2,7 +2,7 @@
 
 # yunet
 
-## yunet/image.detect_face
+## yunet/image.detect
 
 Detects the faces in an image, returning a box, five landmarks and a score for each.
 
@@ -10,7 +10,7 @@ Model: https://huggingface.co/opencv/face_detection_yunet
 
 ### Sample
 
-[Request](../samples/yunet-image-detect_face/request.json)
+[Request](../samples/yunet-image-detect/request.json)
 
 Input:
 
@@ -18,17 +18,17 @@ Input:
 
 Output:
 
-[faces.json](../samples/yunet-image-detect_face/faces.json)
+[faces.json](../samples/yunet-image-detect/faces.json)
 
 Boxes drawn on the input:
 
-<img src="../samples/yunet-image-detect_face/boxes.webp" alt="boxes.webp" width="320">
+<img src="../samples/yunet-image-detect/boxes.webp" alt="boxes.webp" width="320">
 
 ### Measurements
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 0.6 GiB   | 0.5 GiB  | 4.5 s     | 0.03 s    |
+| 32 GiB     | 0.6 GiB   | 0.5 GiB  | 4.8 s     | 0.03 s    |
 
 The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12-29. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 
