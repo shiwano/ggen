@@ -1,0 +1,11 @@
+{
+  "kind": "rtmw/image.pose",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  "params": {}
+}

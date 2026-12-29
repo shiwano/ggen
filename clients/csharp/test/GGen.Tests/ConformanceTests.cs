@@ -253,6 +253,17 @@ public class ConformanceTests
                 failures.Add("tracks: type");
             }
         }
+        if (expect.TryGetProperty("poses", out var wantPoses))
+        {
+            if (result.Outputs.GetValueOrDefault("poses") is GGenPoses poses)
+            {
+                Contains(failures, "poses", View(await poses.ReadAsync()), wantPoses);
+            }
+            else
+            {
+                failures.Add("poses: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -315,6 +326,7 @@ public class ConformanceTests
         GGenDetections o => new() { ["type"] = "detections", ["mediaType"] = o.MediaType },
         GGenShots o => new() { ["type"] = "shots", ["mediaType"] = o.MediaType },
         GGenTracks o => new() { ["type"] = "tracks", ["mediaType"] = o.MediaType },
+        GGenPoses o => new() { ["type"] = "poses", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -379,6 +391,14 @@ public class ConformanceTests
                 ["score"] = b.Score,
                 ["box"] = new JsonObject { ["x0"] = b.Box.X0, ["y0"] = b.Box.Y0, ["x1"] = b.Box.X1, ["y1"] = b.Box.Y1 },
             })]),
+        })]),
+    };
+
+    private static JsonObject View(GGenPosesContent content) => new()
+    {
+        ["poses"] = new JsonArray([.. content.Poses.Select(a => new JsonObject
+        {
+            ["keypoints"] = new JsonArray([.. a.Keypoints.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y, ["score"] = b.Score })]),
         })]),
     };
 

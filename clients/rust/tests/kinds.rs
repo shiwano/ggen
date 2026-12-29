@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 12] = [
+const OUTPUT_TYPES: [(&str, &str); 13] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
@@ -21,11 +21,12 @@ const OUTPUT_TYPES: [(&str, &str); 12] = [
     ("detections", "Detections"),
     ("shots", "Shots"),
     ("tracks", "Tracks"),
+    ("poses", "Poses"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 23] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 26] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -49,9 +50,12 @@ const SCHEMA_TYPES: [(&str, &str, bool); 23] = [
     ("TrackedBox", "TrackedBox", false),
     ("ObjectTrack", "ObjectTrack", false),
     ("Tracks", "TracksContent", false),
+    ("Keypoint", "Keypoint", false),
+    ("Pose", "Pose", false),
+    ("Poses", "PosesContent", false),
 ];
 
-const DOCS: [(&str, &str); 42] = [
+const DOCS: [(&str, &str); 50] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -154,6 +158,29 @@ const DOCS: [(&str, &str); 42] = [
     ("TrackedBox", "Where an object is in a frame of a video."),
     ("TrackedBox.frame", "The 0-based frame."),
     ("TrackedBox.score", "From 0 to 1."),
+    ("Poses", "The contents of a [`Poses`](crate::Poses)."),
+    (
+        "Poses.poses",
+        "The people, in the order of the boxes given.",
+    ),
+    ("Pose", "A person in an image."),
+    (
+        "Pose.keypoints",
+        "The 133 keypoints of COCO-WholeBody in its order.",
+    ),
+    ("Keypoint", "A point of a body."),
+    (
+        "Keypoint.x",
+        "The distance from the left edge of the image in pixels.",
+    ),
+    (
+        "Keypoint.y",
+        "The distance from the top edge of the image in pixels.",
+    ),
+    (
+        "Keypoint.score",
+        "The score; at 0 or below, the point has no meaning.",
+    ),
 ];
 
 const FIELD_TYPES: [(&str, &str); 8] = [
@@ -218,8 +245,8 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
-         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
+         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, PosesFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -315,6 +342,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
             Some(keys) if keys == ["detections"] => Some("DetectionsFormats"),
             Some(keys) if keys == ["shots"] => Some("ShotsFormats"),
             Some(keys) if keys == ["tracks"] => Some("TracksFormats"),
+            Some(keys) if keys == ["poses"] => Some("PosesFormats"),
             _ => panic!("{kind}: unsupported formats"),
         },
     };

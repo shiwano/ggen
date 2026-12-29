@@ -53,7 +53,7 @@ fn needs_transcript(inputs: &Value) -> bool {
         .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 24] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 26] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -78,6 +78,8 @@ pub(crate) const IMAGING_FAMILIES: [&str; 24] = [
     "video_depth_anything",
     "videoprism",
     "ddcolor",
+    "rtmw",
+    "dwpose",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -163,7 +165,7 @@ pub(crate) fn check_images(
     check_subject(params, (width, height))
 }
 
-/// Checks the points and the box that select what to segment against the size of the image.
+/// Checks the points and the boxes that select subjects against the size of the image.
 fn check_subject(params: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
     for (i, point) in params["points"]
         .as_array()
@@ -180,31 +182,44 @@ fn check_subject(params: &Value, (width, height): (u32, u32)) -> Result<(), Erro
             ));
         }
     }
-    let region = &params["box"];
-    if region.is_object()
-        && !(region["x1"].as_u64().is_some_and(|n| n <= width.into())
+    for (field, region) in boxes(params) {
+        if !(region["x1"].as_u64().is_some_and(|n| n <= width.into())
             && region["y1"].as_u64().is_some_and(|n| n <= height.into()))
-    {
-        return Err(error(
-            Code::InputInvalid,
-            "params.box",
-            &format!("must lie inside the {width}x{height} image"),
-        ));
+        {
+            return Err(error(
+                Code::InputInvalid,
+                &field,
+                &format!("must lie inside the {width}x{height} image"),
+            ));
+        }
     }
     Ok(())
 }
 
-fn sam(request: &Value) -> Result<(), Error> {
-    let region = &request["params"]["box"];
-    if region.is_object()
-        && !(region["x0"].as_u64() < region["x1"].as_u64()
+/// `params.box` and `params.boxes` with the names of their fields.
+fn boxes(params: &Value) -> impl Iterator<Item = (String, &Value)> {
+    let listed = params["boxes"].as_array().into_iter().flatten();
+    let named = listed
+        .enumerate()
+        .map(|(i, region)| (format!("params.boxes[{i}]"), region));
+    params
+        .get("box")
+        .map(|region| ("params.box".to_owned(), region))
+        .into_iter()
+        .chain(named)
+}
+
+fn check_boxes(request: &Value) -> Result<(), Error> {
+    for (field, region) in boxes(&request["params"]) {
+        if !(region["x0"].as_u64() < region["x1"].as_u64()
             && region["y0"].as_u64() < region["y1"].as_u64())
-    {
-        return Err(error(
-            Code::InputInvalid,
-            "params.box",
-            "must have x0 below x1 and y0 below y1",
-        ));
+        {
+            return Err(error(
+                Code::InputInvalid,
+                &field,
+                "must have x0 below x1 and y0 below y1",
+            ));
+        }
     }
     Ok(())
 }
@@ -256,7 +271,7 @@ pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Res
         "irodori_tts" => irodori_tts(request),
         "zonos3" => zonos3(request),
         "fish_drama3" => fish_drama3(request),
-        "sam" | "sam2_1" => sam(request),
+        "sam" | "sam2_1" | "rtmw" | "dwpose" => check_boxes(request),
         "sam3" | "sam3_1" => sam3(request),
         "rife" => rife_fps(request, "inputs.videos[0].fps"),
         "fgt" => track_ids(request),
@@ -1112,6 +1127,13 @@ fn imaging_inputs_must_fit_the_image() {
         (
             serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 320, "y1": 193}}),
             Some("params.box"),
+        ),
+        (
+            serde_json::json!({"boxes": [
+                {"x0": 0, "y0": 0, "x1": 320, "y1": 192},
+                {"x0": 0, "y0": 0, "x1": 321, "y1": 192},
+            ]}),
+            Some("params.boxes[1]"),
         ),
     ] {
         let result = check_images("sam", &serde_json::json!({"params": params}), &image);

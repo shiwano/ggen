@@ -400,6 +400,22 @@ def tracks(a, b):
     return f"same objects and frames, boxes shift up to {shift} px"
 
 
+def poses(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8"))["poses"] for path in (a, b))
+    if len(a) != len(b):
+        return f"{len(a)} → {len(b)} people"
+    counts = [[len(person["keypoints"]) for person in x] for x in (a, b)]
+    if counts[0] != counts[1]:
+        return f"{sum(counts[0])} → {sum(counts[1])} keypoints"
+    pairs = [
+        pair for x, y in zip(a, b) for pair in zip(x["keypoints"], y["keypoints"])
+    ]
+    found = [(x, y) for x, y in pairs if min(x["score"], y["score"]) > 0]
+    shift = max((abs(x[k] - y[k]) for x, y in found for k in ("x", "y")), default=0)
+    score = max((abs(x["score"] - y["score"]) for x, y in pairs), default=0)
+    return f"same people, keypoints shift up to {shift:.3g} px, scores up to {score:.3g}"
+
+
 def float_difference(a, b):
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} values"
@@ -458,6 +474,8 @@ def compare(base, head):
             return shots(base[0], head[0])
         if base[0].stem == "tracks":
             return tracks(base[0], head[0])
+        if base[0].stem == "poses":
+            return poses(base[0], head[0])
         if base[0].stem in ("intrinsics", "embedding"):
             return numbers(base[0], head[0])
         return transcripts(base[0], head[0])

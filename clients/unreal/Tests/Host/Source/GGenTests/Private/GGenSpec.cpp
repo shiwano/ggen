@@ -20,6 +20,7 @@ namespace
 const FTimespan Timeout = FTimespan::FromMinutes(10);
 
 const TCHAR* ImageKind = TEXT("krea2/image.generate");
+const TCHAR* PosesKind = TEXT("rtmw/image.pose");
 const TCHAR* ImageInputs = TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320})");
 const TCHAR* VideoKind = TEXT("ltx2/video.generate");
 const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32})");
@@ -539,6 +540,44 @@ void FGGenSpec::Define()
 						                         }
 					                         }
 				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a poses output's poses",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Run(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FRunResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
+				            ExpectResult(
+				                FGGenRequest(
+				                    PosesKind, Inputs,
+				                    TEXT(
+				                        R"({"boxes": [{"x0": 0, "y0": 0, "x1": 24, "y1": 32}, {"x0": 24, "y0": 0, "x1": 48, "y1": 32}]})")),
+				                Done,
+				                [this](const FGGenResult& Result)
+				                {
+					                FGGenError Error;
+					                const FGGenPoses Poses =
+					                    UGGenOutputs::ToPoses(Result.Outputs.FindChecked(TEXT("poses")), Error);
+					                TestEqual(TEXT("Code"), Error.Code, FString());
+					                if (TestEqual(TEXT("Poses"), Poses.Poses.Num(), 2) &&
+					                    TestEqual(TEXT("Keypoints"), Poses.Poses[1].Keypoints.Num(), 2))
+					                {
+						                TestEqual(TEXT("Score"), Poses.Poses[1].Keypoints[0].Score, 0.75);
+					                }
+				                });
 			            });
 		        });
 

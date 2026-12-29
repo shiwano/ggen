@@ -16,6 +16,7 @@ use GGen\Images;
 use GGen\Intrinsics;
 use GGen\LogRecord;
 use GGen\Output;
+use GGen\Poses;
 use GGen\Progress;
 use GGen\Raster;
 use GGen\Result;
@@ -200,6 +201,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Detections => 'detections',
             $output instanceof Shots => 'shots',
             $output instanceof Tracks => 'tracks',
+            $output instanceof Poses => 'poses',
             default => 'unknown',
         };
     }
@@ -288,6 +290,11 @@ final class ConformanceTest extends TestCase
             $output = $result['tracks'];
             self::assertInstanceOf(Tracks::class, $output, 'tracks: type');
             $this->contains($output->read(), $expect['tracks'], 'tracks');
+        }
+        if (isset($expect['poses'])) {
+            $output = $result['poses'];
+            self::assertInstanceOf(Poses::class, $output, 'poses: type');
+            $this->contains($output->read(), $expect['poses'], 'poses');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

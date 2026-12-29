@@ -63,6 +63,10 @@ class GGen
     type dinov2_image_embed_params = { }
     type dinov2_image_embed_formats = { ?embedding: "json" }
     type dinov2_image_embed_components = { ?model: component }
+    type dwpose_image_pose_inputs = { images: Array[media] }
+    type dwpose_image_pose_params = { ?boxes: Array[box], ?drawBody: bool, ?drawFace: bool, ?drawHands: bool, ?scoreThreshold: (Integer | Float) }
+    type dwpose_image_pose_formats = { ?poses: "json" }
+    type dwpose_image_pose_components = { ?model: component }
     type fgt_video_inpaint_inputs = { masks: Array[video_input], videos: Array[video_input] }
     type fgt_video_inpaint_params = { ?maskGrow: Integer, ?trackIds: Array[Integer] }
     type fgt_video_inpaint_formats = { ?frames: Array[Integer], ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
@@ -219,6 +223,10 @@ class GGen
     type rife_video_interpolate_params = { ?cuts: Array[Integer] }
     type rife_video_interpolate_formats = { ?frames: Array[Integer], ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
     type rife_video_interpolate_components = { ?model: component }
+    type rtmw_image_pose_inputs = { images: Array[media] }
+    type rtmw_image_pose_params = { ?boxes: Array[box], ?drawBody: bool, ?drawFace: bool, ?drawHands: bool, ?scoreThreshold: (Integer | Float) }
+    type rtmw_image_pose_formats = { ?poses: "json" }
+    type rtmw_image_pose_components = { ?model: component }
     type sam_image_segment_inputs = { images: Array[media] }
     type sam_image_segment_params = { ?box: box, ?points: Array[point] }
     type sam_image_segment_formats = { ?image: "png" }
@@ -324,6 +332,7 @@ class GGen
               | "ddcolor/image.colorize" | :"ddcolor/image.colorize"
               | "depth_anything3/image.geometry" | :"depth_anything3/image.geometry"
               | "dinov2/image.embed" | :"dinov2/image.embed"
+              | "dwpose/image.pose" | :"dwpose/image.pose"
               | "fgt/video.inpaint" | :"fgt/video.inpaint"
               | "fibo2/image.edit" | :"fibo2/image.edit"
               | "fibo2/image.generate" | :"fibo2/image.generate"
@@ -363,6 +372,7 @@ class GGen
               | "rf_detr/image.detect" | :"rf_detr/image.detect"
               | "rf_detr/video.track" | :"rf_detr/video.track"
               | "rife/video.interpolate" | :"rife/video.interpolate"
+              | "rtmw/image.pose" | :"rtmw/image.pose"
               | "sam/image.segment" | :"sam/image.segment"
               | "sam2_1/image.segment" | :"sam2_1/image.segment"
               | "sam2_1/video.segment" | :"sam2_1/video.segment"
@@ -471,6 +481,14 @@ class GGen
       def []: (:embedding | "embedding") -> Embedding
       def fetch: (:embedding | "embedding") -> Embedding
       def deconstruct_keys: (Array[Symbol]? keys) -> { embedding: Embedding }
+    end
+
+    class DwposeImagePose < Result
+      def []: (:image | "image") -> Image
+            | (:poses | "poses") -> Poses
+      def fetch: (:image | "image") -> Image
+               | (:poses | "poses") -> Poses
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image, poses: Poses }
     end
 
     class FgtVideoInpaint < Result
@@ -963,6 +981,14 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { ?audio: Audio }
     end
 
+    class RtmwImagePose < Result
+      def []: (:image | "image") -> Image
+            | (:poses | "poses") -> Poses
+      def fetch: (:image | "image") -> Image
+               | (:poses | "poses") -> Poses
+      def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image, poses: Poses }
+    end
+
     class SamImageSegment < Result
       def []: (:mask | "mask") -> Image
       def fetch: (:mask | "mask") -> Image
@@ -1248,6 +1274,7 @@ class GGen
         | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, inputs: (Kinds::ddcolor_image_colorize_inputs | Hash[String, json]), ?formats: (Kinds::ddcolor_image_colorize_formats | Hash[String, json])?, ?params: (Kinds::ddcolor_image_colorize_params | Hash[String, json])?, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DdcolorImageColorize
         | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything3ImageGeometry
         | ("dinov2/image.embed" | :"dinov2/image.embed" kind, inputs: (Kinds::dinov2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::dinov2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::dinov2_image_embed_params | Hash[String, json])?, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Dinov2ImageEmbed
+        | ("dwpose/image.pose" | :"dwpose/image.pose" kind, inputs: (Kinds::dwpose_image_pose_inputs | Hash[String, json]), ?formats: (Kinds::dwpose_image_pose_formats | Hash[String, json])?, ?params: (Kinds::dwpose_image_pose_params | Hash[String, json])?, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DwposeImagePose
         | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaint
         | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { frames: Array[Integer], ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaintVideoFrames
         | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaintFrames
@@ -1332,6 +1359,7 @@ class GGen
         | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RifeVideoInterpolateFrame
         | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RifeVideoInterpolateAudio
         | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), ?formats: (Kinds::rife_video_interpolate_formats | Hash[String, json])?, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::RifeVideoInterpolate | Kinds::RifeVideoInterpolateVideoFrames | Kinds::RifeVideoInterpolateFrames | Kinds::RifeVideoInterpolateFrame | Kinds::RifeVideoInterpolateAudio)
+        | ("rtmw/image.pose" | :"rtmw/image.pose" kind, inputs: (Kinds::rtmw_image_pose_inputs | Hash[String, json]), ?formats: (Kinds::rtmw_image_pose_formats | Hash[String, json])?, ?params: (Kinds::rtmw_image_pose_params | Hash[String, json])?, ?components: (Kinds::rtmw_image_pose_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::RtmwImagePose
         | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::SamImageSegment
         | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, inputs: (Kinds::sam2_1_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam21ImageSegment
         | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Sam21VideoSegment
@@ -1391,6 +1419,7 @@ class GGen
            | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, inputs: (Kinds::ddcolor_image_colorize_inputs | Hash[String, json]), ?formats: (Kinds::ddcolor_image_colorize_formats | Hash[String, json])?, ?params: (Kinds::ddcolor_image_colorize_params | Hash[String, json])?, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DdcolorImageColorize]
            | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything3ImageGeometry]
            | ("dinov2/image.embed" | :"dinov2/image.embed" kind, inputs: (Kinds::dinov2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::dinov2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::dinov2_image_embed_params | Hash[String, json])?, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Dinov2ImageEmbed]
+           | ("dwpose/image.pose" | :"dwpose/image.pose" kind, inputs: (Kinds::dwpose_image_pose_inputs | Hash[String, json]), ?formats: (Kinds::dwpose_image_pose_formats | Hash[String, json])?, ?params: (Kinds::dwpose_image_pose_params | Hash[String, json])?, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DwposeImagePose]
            | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaint]
            | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { frames: Array[Integer], ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaintVideoFrames]
            | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), formats: { images: "png" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaintFrames]
@@ -1475,6 +1504,7 @@ class GGen
            | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RifeVideoInterpolateFrame]
            | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RifeVideoInterpolateAudio]
            | ("rife/video.interpolate" | :"rife/video.interpolate" kind, inputs: (Kinds::rife_video_interpolate_inputs | Hash[String, json]), ?formats: (Kinds::rife_video_interpolate_formats | Hash[String, json])?, ?params: (Kinds::rife_video_interpolate_params | Hash[String, json])?, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::RifeVideoInterpolate | Kinds::RifeVideoInterpolateVideoFrames | Kinds::RifeVideoInterpolateFrames | Kinds::RifeVideoInterpolateFrame | Kinds::RifeVideoInterpolateAudio)]
+           | ("rtmw/image.pose" | :"rtmw/image.pose" kind, inputs: (Kinds::rtmw_image_pose_inputs | Hash[String, json]), ?formats: (Kinds::rtmw_image_pose_formats | Hash[String, json])?, ?params: (Kinds::rtmw_image_pose_params | Hash[String, json])?, ?components: (Kinds::rtmw_image_pose_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::RtmwImagePose]
            | ("sam/image.segment" | :"sam/image.segment" kind, inputs: (Kinds::sam_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::SamImageSegment]
            | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, inputs: (Kinds::sam2_1_image_segment_inputs | Hash[String, json]), ?formats: (Kinds::sam2_1_image_segment_formats | Hash[String, json])?, ?params: (Kinds::sam2_1_image_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam21ImageSegment]
            | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, inputs: (Kinds::sam2_1_video_segment_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::sam2_1_video_segment_params | Hash[String, json])?, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Sam21VideoSegment]
@@ -1534,6 +1564,7 @@ class GGen
           | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("dinov2/image.embed" | :"dinov2/image.embed" kind, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("dwpose/image.pose" | :"dwpose/image.pose" kind, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1573,6 +1604,7 @@ class GGen
           | ("rf_detr/image.detect" | :"rf_detr/image.detect" kind, ?components: (Kinds::rf_detr_image_detect_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("rf_detr/video.track" | :"rf_detr/video.track" kind, ?components: (Kinds::rf_detr_video_track_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("rife/video.interpolate" | :"rife/video.interpolate" kind, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("rtmw/image.pose" | :"rtmw/image.pose" kind, ?components: (Kinds::rtmw_image_pose_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1610,6 +1642,7 @@ class GGen
                  | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("dinov2/image.embed" | :"dinov2/image.embed" kind, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("dwpose/image.pose" | :"dwpose/image.pose" kind, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.edit" | :"fibo2/image.edit" kind, ?components: (Kinds::fibo2_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fibo2/image.generate" | :"fibo2/image.generate" kind, ?components: (Kinds::fibo2_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
@@ -1649,6 +1682,7 @@ class GGen
                  | ("rf_detr/image.detect" | :"rf_detr/image.detect" kind, ?components: (Kinds::rf_detr_image_detect_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("rf_detr/video.track" | :"rf_detr/video.track" kind, ?components: (Kinds::rf_detr_video_track_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("rife/video.interpolate" | :"rife/video.interpolate" kind, ?components: (Kinds::rife_video_interpolate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("rtmw/image.pose" | :"rtmw/image.pose" kind, ?components: (Kinds::rtmw_image_pose_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam/image.segment" | :"sam/image.segment" kind, ?components: (Kinds::sam_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam2_1/image.segment" | :"sam2_1/image.segment" kind, ?components: (Kinds::sam2_1_image_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("sam2_1/video.segment" | :"sam2_1/video.segment" kind, ?components: (Kinds::sam2_1_video_segment_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

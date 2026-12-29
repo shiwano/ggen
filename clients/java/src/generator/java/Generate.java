@@ -40,7 +40,8 @@ public final class Generate {
           Map.entry("embedding", "GGenEmbedding"),
           Map.entry("detections", "GGenDetections"),
           Map.entry("shots", "GGenShots"),
-          Map.entry("tracks", "GGenTracks"));
+          Map.entry("tracks", "GGenTracks"),
+          Map.entry("poses", "GGenPoses"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -61,6 +62,9 @@ public final class Generate {
           Map.entry("Tracks", "GGenTracksContent"),
           Map.entry("ObjectTrack", "GGenObjectTrack"),
           Map.entry("TrackedBox", "GGenTrackedBox"),
+          Map.entry("Poses", "GGenPosesContent"),
+          Map.entry("Pose", "GGenPose"),
+          Map.entry("Keypoint", "GGenKeypoint"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -190,6 +194,23 @@ public final class Generate {
                   doc("frame", "the 0-based frame"),
                   doc("score", "the score, from 0 to 1"),
                   doc("box", "the region of the object"))),
+          Map.entry(
+              "Poses",
+              List.of(
+                  doc("The contents of a {@link GGenPoses}."),
+                  doc("poses", "the people, in the order of the boxes given"))),
+          Map.entry(
+              "Pose",
+              List.of(
+                  doc("A person in an image."),
+                  doc("keypoints", "the 133 keypoints of COCO-WholeBody in its order"))),
+          Map.entry(
+              "Keypoint",
+              List.of(
+                  doc("A point of a body."),
+                  doc("x", "the distance from the left edge of the image in pixels"),
+                  doc("y", "the distance from the top edge of the image in pixels"),
+                  doc("score", "the score; at 0 or below, the point has no meaning"))),
           Map.entry(
               "Point",
               List.of(
@@ -726,7 +747,8 @@ public final class Generate {
         || keys.equals(List.of("embedding"))
         || keys.equals(List.of("detections"))
         || keys.equals(List.of("shots"))
-        || keys.equals(List.of("tracks"))) {
+        || keys.equals(List.of("tracks"))
+        || keys.equals(List.of("poses"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

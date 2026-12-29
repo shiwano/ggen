@@ -329,8 +329,6 @@
       "indexed_masks"
     ],
     "Needs a model that no family is": [
-      "imaging_request_add_pose_box",
-      "pose_parts",
       "window"
     ],
     "Not exposed yet": [

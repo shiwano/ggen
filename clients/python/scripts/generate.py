@@ -24,6 +24,7 @@ OUTPUT_CLASSES = {
     "detections": "Detections",
     "shots": "Shots",
     "tracks": "Tracks",
+    "poses": "Poses",
 }
 RESERVED = {"get", "items", "keys", "values", "request"}
 JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
@@ -66,6 +67,8 @@ def field_type(path: str, schema: dict[str, Any]) -> str:
             return "list[VoiceReference]"
         if ref == "Point":
             return "list[Point]"
+        if ref == "Box":
+            return "list[Box]"
         if items.get("type") == "integer":
             return "list[int]"
     raise SystemExit(f"{path}: unsupported schema {schema}")
@@ -167,6 +170,8 @@ def formats_variants(
         return [("formats: ShotsFormats | None = None, ", name + "Result")]
     if keys == ["tracks"]:
         return [("formats: TracksFormats | None = None, ", name + "Result")]
+    if keys == ["poses"]:
+        return [("formats: PosesFormats | None = None, ", name + "Result")]
     raise SystemExit(f"{kind}: unsupported formats")
 
 
@@ -291,6 +296,7 @@ def main() -> None:
         "VoiceReference",
         "ShotsFormats",
         "TracksFormats",
+        "PosesFormats",
         "Take",
         "UploadRef",
         "ImageFormats",
@@ -323,6 +329,7 @@ from ._outputs import (
     Image,
     Images,
     Intrinsics,
+    Poses,
     Raster,
     Result,
     Shots,
@@ -435,6 +442,10 @@ class ShotsFormats(TypedDict, total=False):
 
 class TracksFormats(TypedDict, total=False):
     tracks: Literal["json"]
+
+
+class PosesFormats(TypedDict, total=False):
+    poses: Literal["json"]
 
 
 class TranscriptFormats(TypedDict, total=False):

@@ -365,6 +365,29 @@ void UGGenRunTracksAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunPosesAction* UGGenRunPosesAction::RunPoses(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                   const FString& Params, const FString& Formats)
+{
+	UGGenRunPosesAction* Action = NewObject<UGGenRunPosesAction>();
+	Action->Type = TEXT("poses");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunPosesAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenPoses Poses = UGGenOutputs::ToPoses(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Poses, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

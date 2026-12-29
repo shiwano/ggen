@@ -235,6 +235,22 @@ impl Session for FakeSession {
                     artifacts
                         .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
                 }
+                "poses" => {
+                    let whole = [json!({"x0": 0, "y0": 0, "x1": width, "y1": height})];
+                    let boxes = params["boxes"].as_array().map_or(&whole[..], Vec::as_slice);
+                    let poses: Vec<_> = boxes
+                        .iter()
+                        .map(|region| {
+                            let edge = |key: &str| region[key].as_f64().unwrap();
+                            let (x, y) = (edge("x0"), edge("y0"));
+                            json!({"keypoints": [
+                                {"x": (x + edge("x1")) / 2., "y": (y + edge("y1")) / 2., "score": 0.75},
+                                {"x": x, "y": y, "score": 0.625},
+                            ]})
+                        })
+                        .collect();
+                    artifacts.push(out.poses(name, &json!({"poses": poses}))?);
+                }
                 "beats" => {
                     artifacts.push(out.beats(&json!({
                         "beats": [0.5, 1.0, 1.5, 2.0, 2.5],

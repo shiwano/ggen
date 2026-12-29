@@ -519,6 +519,50 @@ public sealed partial record GGenTrackedBox
     };
 }
 
+/// <summary>The contents of a <see cref="GGenPoses"/>.</summary>
+public sealed partial record GGenPosesContent
+{
+    /// <summary>The people, in the order of <c>boxes</c>.</summary>
+    public IReadOnlyList<GGenPose> Poses { get; init; } = [];
+
+    internal static GGenPosesContent Read(JsonElement e) => new()
+    {
+        Poses = Json.List(e, "poses", GGenPose.Read),
+    };
+}
+
+/// <summary>A person in an image.</summary>
+public sealed partial record GGenPose
+{
+    /// <summary>The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.</summary>
+    public IReadOnlyList<GGenKeypoint> Keypoints { get; init; } = [];
+
+    internal static GGenPose Read(JsonElement e) => new()
+    {
+        Keypoints = Json.List(e, "keypoints", GGenKeypoint.Read),
+    };
+}
+
+/// <summary>A point of a body.</summary>
+public sealed partial record GGenKeypoint
+{
+    /// <summary>How sure the model is of the point. At 0 or below, <c>x</c> and <c>y</c> have no meaning.</summary>
+    public double Score { get; init; }
+
+    /// <summary>In pixels from the left edge of the image, which it can lie outside of.</summary>
+    public double X { get; init; }
+
+    /// <summary>In pixels from the top edge of the image, which it can lie outside of.</summary>
+    public double Y { get; init; }
+
+    internal static GGenKeypoint Read(JsonElement e) => new()
+    {
+        Score = Json.Double(e, "score"),
+        X = Json.Double(e, "x"),
+        Y = Json.Double(e, "y"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -594,6 +638,7 @@ internal static class MediaInputs
         "ddcolor/image.colorize" => ["images"],
         "depth_anything3/image.geometry" => ["images"],
         "dinov2/image.embed" => ["images"],
+        "dwpose/image.pose" => ["images"],
         "fgt/video.inpaint" => ["masks", "videos"],
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
@@ -624,6 +669,7 @@ internal static class MediaInputs
         "rf_detr/image.detect" => ["images"],
         "rf_detr/video.track" => ["videos"],
         "rife/video.interpolate" => ["videos"],
+        "rtmw/image.pose" => ["images"],
         "sam/image.segment" => ["images"],
         "sam2_1/image.segment" => ["images"],
         "sam2_1/video.segment" => ["videos"],
@@ -2368,6 +2414,161 @@ public sealed class Dinov2ImageEmbedResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Dinov2ImageEmbed Request { get; }
+}
+
+/// <summary>A request of <c>dwpose/image.pose</c>.</summary>
+public sealed class DwposeImagePose : GGenRequest<DwposeImagePoseResult>
+{
+    public DwposeImagePoseInputs Inputs { get; set; } = new();
+
+    public DwposeImagePoseParams Params { get; set; } = new();
+
+    public GGenPosesFormats Formats { get; set; } = new();
+
+    public DwposeImagePoseComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "dwpose/image.pose");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DwposeImagePose Read(JsonElement e) => new()
+    {
+        Inputs = DwposeImagePoseInputs.Read(Json.Get(e, "inputs")),
+        Params = DwposeImagePoseParams.Read(Json.Get(e, "params")),
+        Formats = GGenPosesFormats.Read(Json.Get(e, "formats")),
+        Components = DwposeImagePoseComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override DwposeImagePoseResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        result.Take<GGenPoses>("poses"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>dwpose/image.pose</c>.</summary>
+public sealed class DwposeImagePoseInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static DwposeImagePoseInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>dwpose/image.pose</c>; <c>null</c> takes the default.</summary>
+public sealed class DwposeImagePoseParams
+{
+    public List<GGenBox> Boxes { get; set; } = [];
+
+    public bool? DrawBody { get; set; }
+
+    public bool? DrawFace { get; set; }
+
+    public bool? DrawHands { get; set; }
+
+    public double? ScoreThreshold { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Boxes.Count > 0)
+        {
+            Json.List(w, "boxes", Boxes, (w, x) => x.Write(w));
+        }
+        if (DrawBody != null)
+        {
+            w.WriteBoolean("drawBody", DrawBody.Value);
+        }
+        if (DrawFace != null)
+        {
+            w.WriteBoolean("drawFace", DrawFace.Value);
+        }
+        if (DrawHands != null)
+        {
+            w.WriteBoolean("drawHands", DrawHands.Value);
+        }
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DwposeImagePoseParams Read(JsonElement e) => new()
+    {
+        Boxes = Json.List(e, "boxes", GGenBox.Read),
+        DrawBody = Json.OptBool(e, "drawBody"),
+        DrawFace = Json.OptBool(e, "drawFace"),
+        DrawHands = Json.OptBool(e, "drawHands"),
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+    };
+}
+
+/// <summary>The components of <c>dwpose/image.pose</c>; <c>null</c> takes the default.</summary>
+public sealed class DwposeImagePoseComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DwposeImagePoseComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>dwpose/image.pose</c>.</summary>
+public sealed class DwposeImagePoseResult
+{
+    internal DwposeImagePoseResult(GGenImage image, GGenPoses poses, DwposeImagePose request)
+    {
+        Image = image;
+        Poses = poses;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    public GGenPoses Poses { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public DwposeImagePose Request { get; }
 }
 
 /// <summary>A request of <c>fgt/video.inpaint</c>.</summary>
@@ -9313,6 +9514,161 @@ public sealed class RifeVideoInterpolateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public RifeVideoInterpolate Request { get; }
+}
+
+/// <summary>A request of <c>rtmw/image.pose</c>.</summary>
+public sealed class RtmwImagePose : GGenRequest<RtmwImagePoseResult>
+{
+    public RtmwImagePoseInputs Inputs { get; set; } = new();
+
+    public RtmwImagePoseParams Params { get; set; } = new();
+
+    public GGenPosesFormats Formats { get; set; } = new();
+
+    public RtmwImagePoseComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "rtmw/image.pose");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RtmwImagePose Read(JsonElement e) => new()
+    {
+        Inputs = RtmwImagePoseInputs.Read(Json.Get(e, "inputs")),
+        Params = RtmwImagePoseParams.Read(Json.Get(e, "params")),
+        Formats = GGenPosesFormats.Read(Json.Get(e, "formats")),
+        Components = RtmwImagePoseComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override RtmwImagePoseResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        result.Take<GGenPoses>("poses"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>rtmw/image.pose</c>.</summary>
+public sealed class RtmwImagePoseInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static RtmwImagePoseInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>rtmw/image.pose</c>; <c>null</c> takes the default.</summary>
+public sealed class RtmwImagePoseParams
+{
+    public List<GGenBox> Boxes { get; set; } = [];
+
+    public bool? DrawBody { get; set; }
+
+    public bool? DrawFace { get; set; }
+
+    public bool? DrawHands { get; set; }
+
+    public double? ScoreThreshold { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Boxes.Count > 0)
+        {
+            Json.List(w, "boxes", Boxes, (w, x) => x.Write(w));
+        }
+        if (DrawBody != null)
+        {
+            w.WriteBoolean("drawBody", DrawBody.Value);
+        }
+        if (DrawFace != null)
+        {
+            w.WriteBoolean("drawFace", DrawFace.Value);
+        }
+        if (DrawHands != null)
+        {
+            w.WriteBoolean("drawHands", DrawHands.Value);
+        }
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RtmwImagePoseParams Read(JsonElement e) => new()
+    {
+        Boxes = Json.List(e, "boxes", GGenBox.Read),
+        DrawBody = Json.OptBool(e, "drawBody"),
+        DrawFace = Json.OptBool(e, "drawFace"),
+        DrawHands = Json.OptBool(e, "drawHands"),
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+    };
+}
+
+/// <summary>The components of <c>rtmw/image.pose</c>; <c>null</c> takes the default.</summary>
+public sealed class RtmwImagePoseComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static RtmwImagePoseComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>rtmw/image.pose</c>.</summary>
+public sealed class RtmwImagePoseResult
+{
+    internal RtmwImagePoseResult(GGenImage image, GGenPoses poses, RtmwImagePose request)
+    {
+        Image = image;
+        Poses = poses;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    public GGenPoses Poses { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public RtmwImagePose Request { get; }
 }
 
 /// <summary>A request of <c>sam/image.segment</c>.</summary>

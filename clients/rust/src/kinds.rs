@@ -8,13 +8,13 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Raster, RawResult, Shots,
-    Tracks, Transcript, Video, take, take_optional,
+    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Raster, RawResult,
+    Shots, Tracks, Transcript, Video, take, take_optional,
 };
 use crate::request::{
     AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,
-    ImageFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,
-    VideoFormats, decode_request, encode, is_default, sealed,
+    ImageFormats, PosesFormats, RasterFormats, Request, ShotsFormats, TracksFormats,
+    TranscriptFormats, VideoFormats, decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -298,6 +298,31 @@ pub struct TracksContent {
     pub tracks: Vec<ObjectTrack>,
 }
 
+/// A point of a body.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Keypoint {
+    /// The score; at 0 or below, the point has no meaning.
+    pub score: f64,
+    /// The distance from the left edge of the image in pixels.
+    pub x: f64,
+    /// The distance from the top edge of the image in pixels.
+    pub y: f64,
+}
+
+/// A person in an image.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Pose {
+    /// The 133 keypoints of COCO-WholeBody in its order.
+    pub keypoints: Vec<Keypoint>,
+}
+
+/// The contents of a [`Poses`](crate::Poses).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct PosesContent {
+    /// The people, in the order of the boxes given.
+    pub poses: Vec<Pose>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -311,6 +336,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "ddcolor/image.colorize" => &["images"],
         "depth_anything3/image.geometry" => &["images"],
         "dinov2/image.embed" => &["images"],
+        "dwpose/image.pose" => &["images"],
         "fgt/video.inpaint" => &["masks", "videos"],
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
@@ -345,6 +371,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "rf_detr/image.detect" => &["images"],
         "rf_detr/video.track" => &["videos"],
         "rife/video.interpolate" => &["videos"],
+        "rtmw/image.pose" => &["images"],
         "sam/image.segment" => &["images"],
         "sam2_1/image.segment" => &["images"],
         "sam2_1/video.segment" => &["videos"],
@@ -1131,6 +1158,74 @@ impl Request for Dinov2ImageEmbed {
     fn decode(mut result: RawResult) -> Result<Dinov2ImageEmbedResult> {
         Ok(Dinov2ImageEmbedResult {
             embedding: take(&mut result.outputs, "embedding")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `dwpose/image.pose`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DwposeImagePose {
+    pub inputs: DwposeImagePoseInputs,
+    #[serde(default)]
+    pub params: DwposeImagePoseParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: PosesFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: DwposeImagePoseComponents,
+}
+
+/// The inputs of `dwpose/image.pose`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DwposeImagePoseInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `dwpose/image.pose`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DwposeImagePoseParams {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boxes: Vec<BoundingBox>,
+    #[serde(rename = "drawBody", skip_serializing_if = "Option::is_none")]
+    pub draw_body: Option<bool>,
+    #[serde(rename = "drawFace", skip_serializing_if = "Option::is_none")]
+    pub draw_face: Option<bool>,
+    #[serde(rename = "drawHands", skip_serializing_if = "Option::is_none")]
+    pub draw_hands: Option<bool>,
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
+}
+
+/// The components of `dwpose/image.pose`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DwposeImagePoseComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `dwpose/image.pose`.
+#[derive(Clone, Debug)]
+pub struct DwposeImagePoseResult {
+    pub image: Image,
+    pub poses: Poses,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: DwposeImagePose,
+}
+
+impl sealed::Sealed for DwposeImagePose {}
+
+impl Request for DwposeImagePose {
+    type Result = DwposeImagePoseResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("dwpose/image.pose", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<DwposeImagePoseResult> {
+        Ok(DwposeImagePoseResult {
+            image: take(&mut result.outputs, "image")?,
+            poses: take(&mut result.outputs, "poses")?,
             request: decode_request(result.request)?,
         })
     }
@@ -4049,6 +4144,74 @@ impl Request for RifeVideoInterpolate {
             frames: take_optional(&mut result.outputs, "frames")?,
             image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `rtmw/image.pose`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RtmwImagePose {
+    pub inputs: RtmwImagePoseInputs,
+    #[serde(default)]
+    pub params: RtmwImagePoseParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: PosesFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: RtmwImagePoseComponents,
+}
+
+/// The inputs of `rtmw/image.pose`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RtmwImagePoseInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `rtmw/image.pose`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RtmwImagePoseParams {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boxes: Vec<BoundingBox>,
+    #[serde(rename = "drawBody", skip_serializing_if = "Option::is_none")]
+    pub draw_body: Option<bool>,
+    #[serde(rename = "drawFace", skip_serializing_if = "Option::is_none")]
+    pub draw_face: Option<bool>,
+    #[serde(rename = "drawHands", skip_serializing_if = "Option::is_none")]
+    pub draw_hands: Option<bool>,
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
+}
+
+/// The components of `rtmw/image.pose`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RtmwImagePoseComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `rtmw/image.pose`.
+#[derive(Clone, Debug)]
+pub struct RtmwImagePoseResult {
+    pub image: Image,
+    pub poses: Poses,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: RtmwImagePose,
+}
+
+impl sealed::Sealed for RtmwImagePose {}
+
+impl Request for RtmwImagePose {
+    type Result = RtmwImagePoseResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("rtmw/image.pose", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<RtmwImagePoseResult> {
+        Ok(RtmwImagePoseResult {
+            image: take(&mut result.outputs, "image")?,
+            poses: take(&mut result.outputs, "poses")?,
             request: decode_request(result.request)?,
         })
     }

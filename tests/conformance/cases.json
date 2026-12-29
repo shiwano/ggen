@@ -823,6 +823,79 @@
       }
     },
     {
+      "kind": "rtmw/image.pose",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {
+        "boxes": [
+          {
+            "x0": 0,
+            "y0": 0,
+            "x1": 24,
+            "y1": 32
+          },
+          {
+            "x0": 24,
+            "y0": 0,
+            "x1": 48,
+            "y1": 32
+          }
+        ]
+      },
+      "expect": {
+        "outputs": {
+          "image": {
+            "type": "image",
+            "mediaType": "image/png",
+            "width": 48,
+            "height": 32
+          },
+          "poses": {
+            "type": "poses",
+            "mediaType": "application/json"
+          }
+        },
+        "poses": {
+          "poses": [
+            {
+              "keypoints": [
+                {
+                  "x": 12,
+                  "y": 16,
+                  "score": 0.75
+                },
+                {
+                  "x": 0,
+                  "y": 0,
+                  "score": 0.625
+                }
+              ]
+            },
+            {
+              "keypoints": [
+                {
+                  "x": 36,
+                  "y": 16,
+                  "score": 0.75
+                },
+                {
+                  "x": 24,
+                  "y": 0,
+                  "score": 0.625
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "name": "poses"
+    },
+    {
       "name": "cuts",
       "kind": "rife/video.interpolate",
       "inputs": {

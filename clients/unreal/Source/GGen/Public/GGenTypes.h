@@ -368,6 +368,45 @@ struct GGEN_API FGGenTracks
 	TArray<FGGenObjectTrack> Tracks;
 };
 
+/** A point of a body, in pixels from the top left of the image. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenKeypoint
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double X = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Y = 0;
+
+	/** At 0 or below, X and Y have no meaning. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Score = 0;
+};
+
+/** A person in an image. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenPose
+{
+	GENERATED_BODY()
+
+	/** The 133 keypoints of COCO-WholeBody in its order. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenKeypoint> Keypoints;
+};
+
+/** The contents of a poses output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenPoses
+{
+	GENERATED_BODY()
+
+	/** The people, in the order of the boxes given. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenPose> Poses;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -381,7 +420,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots or tracks. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks or poses. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

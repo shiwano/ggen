@@ -1676,6 +1676,117 @@
           }
         }
       },
+      "DwposeImagePoseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/dwpose-gguf/dwpose-l-384-f32.gguf",
+                  "sha256": "7fc139f43ce5ee1541a898d44668124009d1f2147c9238941238e9194e060d5c",
+                  "url": "https://huggingface.co/shiwano/dwpose-gguf/resolve/main/dwpose-l-384-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "poses": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "dwpose/image.pose"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "boxes": {
+                "description": "The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person.",
+                "items": {
+                  "$ref": "#/components/schemas/Box"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              "drawBody": {
+                "default": true,
+                "type": "boolean"
+              },
+              "drawFace": {
+                "default": true,
+                "type": "boolean"
+              },
+              "drawHands": {
+                "default": true,
+                "type": "boolean"
+              },
+              "scoreThreshold": {
+                "default": 0.3,
+                "description": "Only keypoints with a higher score are drawn. `poses` has all.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          },
+          "poses": {
+            "required": true,
+            "type": "poses"
+          }
+        }
+      },
       "Embedding": {
         "properties": {
           "vector": {
@@ -1803,6 +1914,7 @@
               "ddcolor/image.colorize",
               "depth_anything3/image.geometry",
               "dinov2/image.embed",
+              "dwpose/image.pose",
               "fgt/video.inpaint",
               "fibo2/image.edit",
               "fibo2/image.generate",
@@ -1842,6 +1954,7 @@
               "rf_detr/image.detect",
               "rf_detr/video.track",
               "rife/video.interpolate",
+              "rtmw/image.pose",
               "sam/image.segment",
               "sam2_1/image.segment",
               "sam2_1/video.segment",
@@ -3900,6 +4013,7 @@
             "image": "#/components/schemas/ImageOutput",
             "images": "#/components/schemas/ImagesOutput",
             "intrinsics": "#/components/schemas/IntrinsicsOutput",
+            "poses": "#/components/schemas/PosesOutput",
             "raster": "#/components/schemas/RasterOutput",
             "shots": "#/components/schemas/ShotsOutput",
             "tracks": "#/components/schemas/TracksOutput",
@@ -3944,6 +4058,9 @@
           },
           {
             "$ref": "#/components/schemas/TracksOutput"
+          },
+          {
+            "$ref": "#/components/schemas/PosesOutput"
           }
         ]
       },
@@ -3962,6 +4079,7 @@
             "ddcolor/image.colorize": "#/components/schemas/DdcolorImageColorizeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
             "dinov2/image.embed": "#/components/schemas/Dinov2ImageEmbedRequest",
+            "dwpose/image.pose": "#/components/schemas/DwposeImagePoseRequest",
             "fetch": "#/components/schemas/FetchRequest",
             "fgt/video.inpaint": "#/components/schemas/FgtVideoInpaintRequest",
             "fibo2/image.edit": "#/components/schemas/Fibo2ImageEditRequest",
@@ -4002,6 +4120,7 @@
             "rf_detr/image.detect": "#/components/schemas/RfDetrImageDetectRequest",
             "rf_detr/video.track": "#/components/schemas/RfDetrVideoTrackRequest",
             "rife/video.interpolate": "#/components/schemas/RifeVideoInterpolateRequest",
+            "rtmw/image.pose": "#/components/schemas/RtmwImagePoseRequest",
             "sam/image.segment": "#/components/schemas/SamImageSegmentRequest",
             "sam2_1/image.segment": "#/components/schemas/Sam21ImageSegmentRequest",
             "sam2_1/video.segment": "#/components/schemas/Sam21VideoSegmentRequest",
@@ -4175,6 +4294,12 @@
           },
           {
             "$ref": "#/components/schemas/DdcolorImageColorizeRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RtmwImagePoseRequest"
+          },
+          {
+            "$ref": "#/components/schemas/DwposeImagePoseRequest"
           },
           {
             "$ref": "#/components/schemas/Siglip2ImageEmbedRequest"
@@ -4393,6 +4518,29 @@
             "type": "image"
           }
         }
+      },
+      "Keypoint": {
+        "description": "A point of a body.",
+        "properties": {
+          "score": {
+            "description": "How sure the model is of the point. At 0 or below, `x` and `y` have no meaning.",
+            "type": "number"
+          },
+          "x": {
+            "description": "In pixels from the left edge of the image, which it can lie outside of.",
+            "type": "number"
+          },
+          "y": {
+            "description": "In pixels from the top edge of the image, which it can lie outside of.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "score"
+        ],
+        "type": "object"
       },
       "Krea2ImageGenerateRequest": {
         "additionalProperties": false,
@@ -8076,6 +8224,76 @@
         ],
         "type": "object"
       },
+      "Pose": {
+        "description": "A person in an image.",
+        "properties": {
+          "keypoints": {
+            "description": "The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.",
+            "items": {
+              "$ref": "#/components/schemas/Keypoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "keypoints"
+        ],
+        "type": "object"
+      },
+      "Poses": {
+        "properties": {
+          "poses": {
+            "description": "The people, in the order of `boxes`.",
+            "items": {
+              "$ref": "#/components/schemas/Pose"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "poses"
+        ],
+        "type": "object"
+      },
+      "PosesOutput": {
+        "description": "`Poses` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "poses"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "Qwen3AsrAudioTranscribeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -9850,6 +10068,117 @@
           }
         }
       },
+      "RtmwImagePoseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/rtmw-gguf/rtmw-l-384-f32.gguf",
+                  "sha256": "adcf3f376074a8ddc9f73fb8232a4405274cf74d4b5a4f867e0b9fa9a2f9cdc6",
+                  "url": "https://huggingface.co/shiwano/rtmw-gguf/resolve/main/rtmw-l-384-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "poses": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "rtmw/image.pose"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "boxes": {
+                "description": "The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person.",
+                "items": {
+                  "$ref": "#/components/schemas/Box"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              "drawBody": {
+                "default": true,
+                "type": "boolean"
+              },
+              "drawFace": {
+                "default": true,
+                "type": "boolean"
+              },
+              "drawHands": {
+                "default": true,
+                "type": "boolean"
+              },
+              "scoreThreshold": {
+                "default": 0.3,
+                "description": "Only keypoints with a higher score are drawn. `poses` has all.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          },
+          "poses": {
+            "required": true,
+            "type": "poses"
+          }
+        }
+      },
       "Sam21ImageSegmentRequest": {
         "additionalProperties": false,
         "properties": {
@@ -11431,6 +11760,7 @@
             "image": "#/components/schemas/SessionImageOutput",
             "images": "#/components/schemas/SessionImagesOutput",
             "intrinsics": "#/components/schemas/SessionIntrinsicsOutput",
+            "poses": "#/components/schemas/SessionPosesOutput",
             "raster": "#/components/schemas/SessionRasterOutput",
             "shots": "#/components/schemas/SessionShotsOutput",
             "tracks": "#/components/schemas/SessionTracksOutput",
@@ -11462,6 +11792,9 @@
             "$ref": "#/components/schemas/SessionIntrinsicsOutput"
           },
           {
+            "$ref": "#/components/schemas/SessionPosesOutput"
+          },
+          {
             "$ref": "#/components/schemas/SessionRasterOutput"
           },
           {
@@ -11477,6 +11810,46 @@
             "$ref": "#/components/schemas/SessionVideoOutput"
           }
         ]
+      },
+      "SessionPosesOutput": {
+        "description": "`Poses` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "poses"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
       },
       "SessionProvision": {
         "description": "Before `ready`, while the instance of `--runpod-gpu` starts.",

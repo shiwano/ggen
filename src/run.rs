@@ -165,6 +165,7 @@ fn arg(group: &str, key: &str, definition: &'static Value) -> Arg {
             .value_name("INTEGER,..."),
         "point[]" => arg.action(ArgAction::Append).value_name("X,Y[,FOREGROUND]"),
         "box" => arg.value_name("X0,Y0,X1,Y1"),
+        "box[]" => arg.action(ArgAction::Append).value_name("X0,Y0,X1,Y1"),
         _ => arg.action(ArgAction::Append).value_name("FILE"),
     };
     arg.help(help)
@@ -296,6 +297,11 @@ pub fn request(
                     .get_one::<String>(&id)
                     .map(|v| region(&flag(key), v))
                     .transpose()?,
+                "box[]" => matches
+                    .get_many::<String>(&id)
+                    .map(|values| values.map(|v| region(&flag(key), v)).collect())
+                    .transpose()?
+                    .map(Value::Array),
                 "reference[]" => matches
                     .get_many::<String>(&id)
                     .map(|paths| paths.map(|path| json!({"audio": {"path": path}})).collect()),
@@ -601,6 +607,34 @@ fn takes_and_references_split_the_file_from_the_text() {
         json!([{"audio": {"path": "a.wav"}}, {"text": "<b>", "audio": {"path": "b.wav"}}])
     );
     assert!(take("previous-takes", "a.wav").is_err());
+}
+
+#[test]
+fn boxes_repeat_their_flag() {
+    let kind = "rtmw/image.pose";
+    let request = |boxes: [&str; 2]| {
+        let matches = crate::cli_command()
+            .mut_subcommand("run", |c| with_kind_args(c, kind))
+            .try_get_matches_from([
+                "ggen", "run", kind, "--images", "a.png", "--boxes", boxes[0], "--boxes", boxes[1],
+            ])
+            .unwrap();
+        request(
+            kind,
+            matches.subcommand_matches("run").unwrap(),
+            None,
+            &[],
+            None,
+        )
+    };
+    assert_eq!(
+        request(["0,1,2,3", "4,5,6,7"]).unwrap()["params"]["boxes"],
+        json!([
+            {"x0": 0, "y0": 1, "x1": 2, "y1": 3},
+            {"x0": 4, "y0": 5, "x1": 6, "y1": 7},
+        ])
+    );
+    assert!(request(["0,1,2,3", "4,5,6"]).is_err());
 }
 
 #[test]

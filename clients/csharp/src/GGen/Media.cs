@@ -151,6 +151,12 @@ public enum GGenTracksFormat
     Json,
 }
 
+/// <summary>A poses output format.</summary>
+public enum GGenPosesFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -172,6 +178,8 @@ internal static class Formats
     public static string Name(GGenShotsFormat format) => "json";
 
     public static string Name(GGenTracksFormat format) => "json";
+
+    public static string Name(GGenPosesFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -231,6 +239,12 @@ internal static class Formats
     public static GGenTracksFormat? Tracks(string? name) => name switch
     {
         "json" => GGenTracksFormat.Json,
+        _ => null,
+    };
+
+    public static GGenPosesFormat? Poses(string? name) => name switch
+    {
+        "json" => GGenPosesFormat.Json,
         _ => null,
     };
 }
@@ -413,6 +427,26 @@ public sealed record GGenTracksFormats
     }
 
     internal static GGenTracksFormats Read(JsonElement e) => new() { Tracks = Formats.Tracks(Json.OptString(e, "tracks")) };
+}
+
+/// <summary>The output formats of a pose estimation. <c>null</c> is JSON.</summary>
+public sealed record GGenPosesFormats
+{
+    public GGenPosesFormat? Poses { get; set; }
+
+    internal bool IsDefault => Poses == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Poses is { } poses)
+        {
+            w.WriteString("poses", Formats.Name(poses));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenPosesFormats Read(JsonElement e) => new() { Poses = Formats.Poses(Json.OptString(e, "poses")) };
 }
 
 /// <summary>

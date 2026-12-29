@@ -240,6 +240,24 @@ class GGen
     end
   end
 
+  class Poses < Output
+    # A point of a body, in pixels from the top left of the image. At a `score` of 0 or below, it has no meaning.
+    Keypoint = Data.define(:x, :y, :score)
+    # A person in an image: `keypoints` are the 133 of COCO-WholeBody in its order.
+    Pose = Data.define(:keypoints)
+    # `poses` are the people, in the order of the boxes given.
+    Content = Data.define(:poses)
+
+    # The poses the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      poses = content[:poses].map do |pose|
+        Pose.new(keypoints: pose[:keypoints].map { |k| Keypoint.new(x: k[:x], y: k[:y], score: k[:score]) })
+      end
+      Content.new(poses: poses)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -294,7 +312,8 @@ class GGen
 
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
-                     "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks }.freeze
+                     "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks,
+                     "poses" => Poses }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

@@ -359,6 +359,7 @@ fn field(definition: &Value) -> Value {
         }
         "point[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Point"}}),
         "box" => json!({"$ref": "#/components/schemas/Box"}),
+        "box[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Box"}}),
         "video[]" => json!({
             "type": "array",
             "minItems": VIDEO_ITEMS.start(),

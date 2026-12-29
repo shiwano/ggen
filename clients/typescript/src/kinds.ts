@@ -8,6 +8,7 @@ import type {
   GGenImage,
   GGenImages,
   GGenIntrinsics,
+  GGenPoses,
   GGenRaster,
   GGenShots,
   GGenTracks,
@@ -81,6 +82,11 @@ export interface GGenKinds {
   "dinov2/image.embed": {
     request: S["Dinov2ImageEmbedRequest"];
     outputs: { embedding: GGenEmbedding };
+    formatOutputs: {};
+  };
+  "dwpose/image.pose": {
+    request: S["DwposeImagePoseRequest"];
+    outputs: { image: GGenImage; poses: GGenPoses };
     formatOutputs: {};
   };
   "fgt/video.inpaint": {
@@ -335,6 +341,11 @@ export interface GGenKinds {
       Audio: { audio?: GGenAudio };
     };
   };
+  "rtmw/image.pose": {
+    request: S["RtmwImagePoseRequest"];
+    outputs: { image: GGenImage; poses: GGenPoses };
+    formatOutputs: {};
+  };
   "sam/image.segment": {
     request: S["SamImageSegmentRequest"];
     outputs: { mask: GGenImage };
@@ -488,6 +499,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "ddcolor/image.colorize": ["images"],
   "depth_anything3/image.geometry": ["images"],
   "dinov2/image.embed": ["images"],
+  "dwpose/image.pose": ["images"],
   "fgt/video.inpaint": ["masks", "videos"],
   "fibo2/image.edit": ["images"],
   "fibo2/image.generate": [],
@@ -533,6 +545,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "rf_detr/image.detect": ["images"],
   "rf_detr/video.track": ["videos"],
   "rife/video.interpolate": ["videos"],
+  "rtmw/image.pose": ["images"],
   "sam/image.segment": ["images"],
   "sam2_1/image.segment": ["images"],
   "sam2_1/video.segment": ["videos"],

@@ -1161,3 +1161,26 @@ fn sam3_takes_a_prompt_of_up_to_512_bytes() {
         );
     }
 }
+
+#[test]
+fn pose_takes_up_to_300_boxes() {
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/rtmw-image-pose.json")).unwrap();
+    let normalized = validate(&request, &[]).unwrap();
+    assert_eq!(normalized["formats"], json!({"poses": "json"}));
+    let region = json!({"x0": 0, "y0": 0, "x1": 4, "y1": 8});
+    request["params"] = json!({"boxes": vec![region.clone(); 300]});
+    validate(&request, &[]).unwrap();
+    for (boxes, field) in [
+        (json!([]), "params.boxes"),
+        (json!(vec![region.clone(); 301]), "params.boxes"),
+        (json!([{"x0": 0, "y0": 0, "x1": 4}]), "params.boxes"),
+        (
+            json!([region, {"x0": 4, "y0": 0, "x1": 4, "y1": 8}]),
+            "params.boxes[1]",
+        ),
+    ] {
+        request["params"]["boxes"] = boxes;
+        assert_eq!(validate(&request, &[]).unwrap_err().field.unwrap(), field);
+    }
+}

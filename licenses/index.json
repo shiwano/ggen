@@ -194,6 +194,18 @@
     ]
   },
   {
+    "name": "MMPose",
+    "files": [
+      "engines/imaging.cpp/licenses/MMPose.txt"
+    ]
+  },
+  {
+    "name": "DWPose",
+    "files": [
+      "engines/imaging.cpp/licenses/DWPose.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"

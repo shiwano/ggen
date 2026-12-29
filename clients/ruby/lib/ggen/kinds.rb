@@ -16,6 +16,7 @@ class GGen
     "ddcolor/image.colorize" => ["images"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
     "dinov2/image.embed" => ["images"].freeze,
+    "dwpose/image.pose" => ["images"].freeze,
     "fgt/video.inpaint" => ["masks","videos"].freeze,
     "fibo2/image.edit" => ["images"].freeze,
     "fibo2/image.generate" => [].freeze,
@@ -55,6 +56,7 @@ class GGen
     "rf_detr/image.detect" => ["images"].freeze,
     "rf_detr/video.track" => ["videos"].freeze,
     "rife/video.interpolate" => ["videos"].freeze,
+    "rtmw/image.pose" => ["images"].freeze,
     "sam/image.segment" => ["images"].freeze,
     "sam2_1/image.segment" => ["images"].freeze,
     "sam2_1/video.segment" => ["videos"].freeze,
@@ -94,6 +96,7 @@ class GGen
     class DdcolorImageColorize < Result; end
     class DepthAnything3ImageGeometry < Result; end
     class Dinov2ImageEmbed < Result; end
+    class DwposeImagePose < Result; end
     class FgtVideoInpaint < Result; end
     class FgtVideoInpaintVideoFrames < Result; end
     class FgtVideoInpaintFrames < Result; end
@@ -169,6 +172,7 @@ class GGen
     class RifeVideoInterpolateFrames < Result; end
     class RifeVideoInterpolateFrame < Result; end
     class RifeVideoInterpolateAudio < Result; end
+    class RtmwImagePose < Result; end
     class SamImageSegment < Result; end
     class Sam21ImageSegment < Result; end
     class Sam21VideoSegment < Result; end
@@ -227,6 +231,7 @@ class GGen
     "ddcolor/image.colorize" => { default: Kinds::DdcolorImageColorize }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
     "dinov2/image.embed" => { default: Kinds::Dinov2ImageEmbed }.freeze,
+    "dwpose/image.pose" => { default: Kinds::DwposeImagePose }.freeze,
     "fgt/video.inpaint" => { default: Kinds::FgtVideoInpaint, videoframes: Kinds::FgtVideoInpaintVideoFrames, frames: Kinds::FgtVideoInpaintFrames, frame: Kinds::FgtVideoInpaintFrame, audio: Kinds::FgtVideoInpaintAudio }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,
     "fibo2/image.generate" => { default: Kinds::Fibo2ImageGenerate }.freeze,
@@ -266,6 +271,7 @@ class GGen
     "rf_detr/image.detect" => { default: Kinds::RfDetrImageDetect }.freeze,
     "rf_detr/video.track" => { default: Kinds::RfDetrVideoTrack }.freeze,
     "rife/video.interpolate" => { default: Kinds::RifeVideoInterpolate, videoframes: Kinds::RifeVideoInterpolateVideoFrames, frames: Kinds::RifeVideoInterpolateFrames, frame: Kinds::RifeVideoInterpolateFrame, audio: Kinds::RifeVideoInterpolateAudio }.freeze,
+    "rtmw/image.pose" => { default: Kinds::RtmwImagePose }.freeze,
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
     "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,
     "sam2_1/video.segment" => { default: Kinds::Sam21VideoSegment, videoframes: Kinds::Sam21VideoSegmentVideoFrames, frames: Kinds::Sam21VideoSegmentFrames, frame: Kinds::Sam21VideoSegmentFrame }.freeze,

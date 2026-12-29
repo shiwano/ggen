@@ -57,6 +57,8 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("nafnet.json"),
         include_str!("nafnet_deblur.json"),
         include_str!("ddcolor.json"),
+        include_str!("rtmw.json"),
+        include_str!("dwpose.json"),
         include_str!("siglip2.json"),
         include_str!("siglip2_text.json"),
         include_str!("dinov2.json"),
@@ -277,7 +279,7 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
         choices.push(("video", &["webm"]));
         choices.push(("images", &["png"]));
     }
-    if video || (outputs("image") && !outputs("raster")) {
+    if video || (outputs("image") && !outputs("raster") && !outputs("poses")) {
         choices.push(("image", &["png"]));
     }
     if outputs("raster") {
@@ -304,7 +306,19 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
     if outputs("tracks") && !video {
         choices.push(("tracks", &["json"]));
     }
+    if outputs("poses") {
+        choices.push(("poses", &["json"]));
+    }
     choices
+}
+
+fn is_box(value: &Value) -> bool {
+    value.as_object().is_some_and(|region| {
+        region.len() == 4
+            && ["x0", "y0", "x1", "y1"]
+                .iter()
+                .all(|key| region.get(*key).is_some_and(Value::is_u64))
+    })
 }
 
 pub fn takes_frame(operation: &Value) -> bool {
@@ -627,11 +641,15 @@ pub fn validate_with(
                                 })
                         })
                 }),
-                Some("box") => value.as_object().is_some_and(|region| {
-                    region.len() == 4
-                        && ["x0", "y0", "x1", "y1"]
-                            .iter()
-                            .all(|key| region.get(*key).is_some_and(Value::is_u64))
+                Some("box") => is_box(value),
+                Some("box[]") => value.as_array().is_some_and(|boxes| {
+                    definition["minItems"]
+                        .as_u64()
+                        .is_none_or(|min| boxes.len() >= min as usize)
+                        && definition["maxItems"]
+                            .as_u64()
+                            .is_none_or(|max| boxes.len() <= max as usize)
+                        && boxes.iter().all(is_box)
                 }),
                 Some("integer") => value.as_i64().is_some_and(|n| {
                     definition["min"].as_i64().is_none_or(|min| n >= min)

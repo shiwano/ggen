@@ -1165,6 +1165,9 @@
           },
           {
             "$ref": "#/components/schemas/TracksOutput"
+          },
+          {
+            "$ref": "#/components/schemas/PosesOutput"
           }
         ],
         "discriminator": {
@@ -1181,7 +1184,8 @@
             "embedding": "#/components/schemas/EmbeddingOutput",
             "detections": "#/components/schemas/DetectionsOutput",
             "shots": "#/components/schemas/ShotsOutput",
-            "tracks": "#/components/schemas/TracksOutput"
+            "tracks": "#/components/schemas/TracksOutput",
+            "poses": "#/components/schemas/PosesOutput"
           }
         }
       },
@@ -1887,6 +1891,99 @@
           },
           "box": {
             "$ref": "#/components/schemas/Box"
+          }
+        }
+      },
+      "PosesOutput": {
+        "type": "object",
+        "description": "`Poses` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "poses"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Poses": {
+        "type": "object",
+        "required": [
+          "poses"
+        ],
+        "properties": {
+          "poses": {
+            "type": "array",
+            "description": "The people, in the order of `boxes`.",
+            "items": {
+              "$ref": "#/components/schemas/Pose"
+            }
+          }
+        }
+      },
+      "Pose": {
+        "type": "object",
+        "description": "A person in an image.",
+        "required": [
+          "keypoints"
+        ],
+        "properties": {
+          "keypoints": {
+            "type": "array",
+            "description": "The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.",
+            "items": {
+              "$ref": "#/components/schemas/Keypoint"
+            }
+          }
+        }
+      },
+      "Keypoint": {
+        "type": "object",
+        "description": "A point of a body.",
+        "required": [
+          "x",
+          "y",
+          "score"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "In pixels from the left edge of the image, which it can lie outside of."
+          },
+          "y": {
+            "type": "number",
+            "description": "In pixels from the top edge of the image, which it can lie outside of."
+          },
+          "score": {
+            "type": "number",
+            "description": "How sure the model is of the point. At 0 or below, `x` and `y` have no meaning."
           }
         }
       },

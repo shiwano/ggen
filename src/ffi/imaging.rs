@@ -150,7 +150,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 17] = [
+const TASKS: [(&str, &CStr); 18] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -168,10 +168,11 @@ const TASKS: [(&str, &CStr); 17] = [
     ("video.geometry", c"video.estimate"),
     ("video.embed", c"video.embed"),
     ("image.colorize", c"image.colorize"),
+    ("image.pose", c"image.pose"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 24] = [
+const ARCHITECTURES: [(&str, &[&str]); 26] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -215,6 +216,8 @@ const ARCHITECTURES: [(&str, &[&str]); 24] = [
     ),
     ("videoprism", &["videoprism-lvt-base"]),
     ("ddcolor", &["ddcolor-tiny"]),
+    ("rtmw", &["rtmw-l-384"]),
+    ("dwpose", &["dwpose-l-384"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -449,6 +452,18 @@ impl ImagingSession {
             check(
                 unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
                 Some(&format!("params.{key}")),
+            )?;
+        }
+        if operation == "image.pose" {
+            let parts = [("drawBody", 1), ("drawHands", 2), ("drawFace", 4)]
+                .into_iter()
+                .filter(|(key, _)| params[*key] == true)
+                .fold(0, |parts, (_, bit)| parts | bit);
+            check(
+                unsafe {
+                    imaging_request_set_int(request.0.as_ptr(), c"pose_parts".as_ptr(), parts)
+                },
+                None,
             )?;
         }
         if let Some(text) = inputs["prompt"].as_str() {
@@ -1245,7 +1260,7 @@ fn range(maps: &[&[f32]]) -> (f32, f32) {
         })
 }
 
-/// Points and a box that select what to segment.
+/// Points and boxes that select the subjects.
 fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
     for (i, point) in params["points"]
         .as_array()
@@ -1263,24 +1278,27 @@ fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
             Some(&format!("params.points[{i}]")),
         )?;
     }
-    if let Some(region) = params["box"].as_object() {
-        let coordinate = |key: &str| {
+    let edges = |region: &Value| {
+        let edge = |key: &str| {
             region[key]
                 .as_i64()
                 .and_then(|n| i32::try_from(n).ok())
                 .ok_or_else(|| Error::internal("invalid box"))
         };
+        Ok::<_, Error>((edge("x0")?, edge("y0")?, edge("x1")?, edge("y1")?))
+    };
+    if params["box"].is_object() {
+        let (x0, y0, x1, y1) = edges(&params["box"])?;
         check(
-            unsafe {
-                imaging_request_set_box(
-                    request.0.as_ptr(),
-                    coordinate("x0")?,
-                    coordinate("y0")?,
-                    coordinate("x1")?,
-                    coordinate("y1")?,
-                )
-            },
+            unsafe { imaging_request_set_box(request.0.as_ptr(), x0, y0, x1, y1) },
             Some("params.box"),
+        )?;
+    }
+    for (i, region) in params["boxes"].as_array().into_iter().flatten().enumerate() {
+        let (x0, y0, x1, y1) = edges(region)?;
+        check(
+            unsafe { imaging_request_add_pose_box(request.0.as_ptr(), x0, y0, x1, y1) },
+            Some(&format!("params.boxes[{i}]")),
         )?;
     }
     Ok(())
@@ -1580,13 +1598,17 @@ fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Erro
                 {
                     return Err(Error::internal(format!("{key}: invalid map")));
                 }
-                out.raster(
-                    &key,
-                    map.width as u32,
-                    map.height as u32,
-                    map.channels as u32,
-                    values,
-                )?
+                if key == "poses" {
+                    out.poses(&key, &poses(values))?
+                } else {
+                    out.raster(
+                        &key,
+                        map.width as u32,
+                        map.height as u32,
+                        map.channels as u32,
+                        values,
+                    )?
+                }
             }
             imaging_format_IMAGING_F32_MATRIX => {
                 let mut matrix = imaging_matrix {
@@ -1646,6 +1668,23 @@ fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Erro
         files.push(file);
     }
     Ok(files)
+}
+
+const POSE_KEYPOINTS: usize = 133;
+
+/// The people of a map of the x, y and score of each keypoint.
+fn poses(values: &[f32]) -> Value {
+    let people: Vec<_> = values
+        .chunks(POSE_KEYPOINTS * 3)
+        .map(|person| {
+            let keypoints: Vec<_> = person
+                .chunks(3)
+                .map(|k| json!({"x": k[0], "y": k[1], "score": k[2]}))
+                .collect();
+            json!({"keypoints": keypoints})
+        })
+        .collect();
+    json!({"poses": people})
 }
 
 /// # Safety

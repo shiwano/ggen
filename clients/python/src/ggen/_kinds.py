@@ -14,6 +14,7 @@ from ._outputs import (
     Image,
     Images,
     Intrinsics,
+    Poses,
     Raster,
     Result,
     Shots,
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "ddcolor/image.colorize", "depth_anything3/image.geometry", "dinov2/image.embed", "fgt/video.inpaint", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "video_depth_anything:metric/video.geometry", "videoprism/text.embed", "videoprism/video.embed", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "ddcolor/image.colorize", "depth_anything3/image.geometry", "dinov2/image.embed", "dwpose/image.pose", "fgt/video.inpaint", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "rtmw/image.pose", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "video_depth_anything:metric/video.geometry", "videoprism/text.embed", "videoprism/video.embed", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -128,6 +129,10 @@ class TracksFormats(TypedDict, total=False):
     tracks: Literal["json"]
 
 
+class PosesFormats(TypedDict, total=False):
+    poses: Literal["json"]
+
+
 class TranscriptFormats(TypedDict, total=False):
     transcript: Literal["json"]
 
@@ -183,6 +188,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "ddcolor/image.colorize": ("images",),
     "depth_anything3/image.geometry": ("images",),
     "dinov2/image.embed": ("images",),
+    "dwpose/image.pose": ("images",),
     "fgt/video.inpaint": ("masks", "videos",),
     "fibo2/image.edit": ("images",),
     "fibo2/image.generate": (),
@@ -222,6 +228,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "rf_detr/image.detect": ("images",),
     "rf_detr/video.track": ("videos",),
     "rife/video.interpolate": ("videos",),
+    "rtmw/image.pose": ("images",),
     "sam/image.segment": ("images",),
     "sam2_1/image.segment": ("images",),
     "sam2_1/video.segment": ("videos",),
@@ -703,6 +710,47 @@ class Dinov2ImageEmbedResult(Result):
     @property
     def embedding(self) -> Embedding:
         return cast(Embedding, self["embedding"])
+
+
+class DwposeImagePoseInputs(TypedDict):
+    """The inputs of "dwpose/image.pose"."""
+
+    images: list[Media]
+
+
+class DwposeImagePoseParams(TypedDict, total=False):
+    """The params of "dwpose/image.pose"; an absent key takes the default."""
+
+    boxes: list[Box]
+    drawBody: bool
+    drawFace: bool
+    drawHands: bool
+    scoreThreshold: float
+
+
+class DwposeImagePoseComponents(TypedDict, total=False):
+    """The components of "dwpose/image.pose"; an absent key takes the default."""
+
+    model: Component
+
+
+class DwposeImagePoseModel(TypedDict):
+    """The kind "dwpose/image.pose", with the components that replace its defaults."""
+
+    kind: Literal["dwpose/image.pose"]
+    components: NotRequired[DwposeImagePoseComponents]
+
+
+class DwposeImagePoseResult(Result):
+    """The result of "dwpose/image.pose"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+    @property
+    def poses(self) -> Poses:
+        return cast(Poses, self["poses"])
 
 
 class FgtVideoInpaintInputs(TypedDict):
@@ -2613,6 +2661,47 @@ class RifeVideoInterpolateAudioResult(Result):
         return cast(Audio | None, self.get("audio"))
 
 
+class RtmwImagePoseInputs(TypedDict):
+    """The inputs of "rtmw/image.pose"."""
+
+    images: list[Media]
+
+
+class RtmwImagePoseParams(TypedDict, total=False):
+    """The params of "rtmw/image.pose"; an absent key takes the default."""
+
+    boxes: list[Box]
+    drawBody: bool
+    drawFace: bool
+    drawHands: bool
+    scoreThreshold: float
+
+
+class RtmwImagePoseComponents(TypedDict, total=False):
+    """The components of "rtmw/image.pose"; an absent key takes the default."""
+
+    model: Component
+
+
+class RtmwImagePoseModel(TypedDict):
+    """The kind "rtmw/image.pose", with the components that replace its defaults."""
+
+    kind: Literal["rtmw/image.pose"]
+    components: NotRequired[RtmwImagePoseComponents]
+
+
+class RtmwImagePoseResult(Result):
+    """The result of "rtmw/image.pose"."""
+
+    @property
+    def image(self) -> Image:
+        return cast(Image, self["image"])
+
+    @property
+    def poses(self) -> Poses:
+        return cast(Poses, self["poses"])
+
+
 class SamImageSegmentInputs(TypedDict):
     """The inputs of "sam/image.segment"."""
 
@@ -3618,7 +3707,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DdcolorImageColorizeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | FgtVideoInpaintModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VideoDepthAnythingMetricVideoGeometryModel | VideoprismTextEmbedModel | VideoprismVideoEmbedModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DdcolorImageColorizeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | DwposeImagePoseModel | FgtVideoInpaintModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | RtmwImagePoseModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VideoDepthAnythingMetricVideoGeometryModel | VideoprismTextEmbedModel | VideoprismVideoEmbedModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -3634,6 +3723,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "ddcolor/image.colorize": (DdcolorImageColorizeResult, ()),
     "depth_anything3/image.geometry": (DepthAnything3ImageGeometryResult, ()),
     "dinov2/image.embed": (Dinov2ImageEmbedResult, ()),
+    "dwpose/image.pose": (DwposeImagePoseResult, ()),
     "fgt/video.inpaint": (FgtVideoInpaintResult, (("frames", FgtVideoInpaintVideoFramesResult), ("images", FgtVideoInpaintFramesResult), ("image", FgtVideoInpaintFrameResult), ("audio", FgtVideoInpaintAudioResult),)),
     "fibo2/image.edit": (Fibo2ImageEditResult, ()),
     "fibo2/image.generate": (Fibo2ImageGenerateResult, ()),
@@ -3673,6 +3763,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "rf_detr/image.detect": (RfDetrImageDetectResult, ()),
     "rf_detr/video.track": (RfDetrVideoTrackResult, ()),
     "rife/video.interpolate": (RifeVideoInterpolateResult, (("frames", RifeVideoInterpolateVideoFramesResult), ("images", RifeVideoInterpolateFramesResult), ("image", RifeVideoInterpolateFrameResult), ("audio", RifeVideoInterpolateAudioResult),)),
+    "rtmw/image.pose": (RtmwImagePoseResult, ()),
     "sam/image.segment": (SamImageSegmentResult, ()),
     "sam2_1/image.segment": (Sam21ImageSegmentResult, ()),
     "sam2_1/video.segment": (Sam21VideoSegmentResult, (("frames", Sam21VideoSegmentVideoFramesResult), ("images", Sam21VideoSegmentFramesResult), ("image", Sam21VideoSegmentFrameResult),)),
@@ -3736,6 +3827,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["dinov2/image.embed"], *, inputs: Dinov2ImageEmbedInputs, params: Dinov2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Dinov2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Dinov2ImageEmbedResult: ...
+
+    @overload
+    def run(self, kind: Literal["dwpose/image.pose"], *, inputs: DwposeImagePoseInputs, params: DwposeImagePoseParams | None = None, formats: PosesFormats | None = None, components: DwposeImagePoseComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DwposeImagePoseResult: ...
 
     @overload
     def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAndFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintVideoFramesResult: ...
@@ -3990,6 +4084,9 @@ class SyncKinds:
     def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateVideoFramesResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
 
     @overload
+    def run(self, kind: Literal["rtmw/image.pose"], *, inputs: RtmwImagePoseInputs, params: RtmwImagePoseParams | None = None, formats: PosesFormats | None = None, components: RtmwImagePoseComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RtmwImagePoseResult: ...
+
+    @overload
     def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
 
     @overload
@@ -4169,6 +4266,9 @@ class SyncKinds:
 
     @overload
     def submit(self, kind: Literal["dinov2/image.embed"], *, inputs: Dinov2ImageEmbedInputs, params: Dinov2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Dinov2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Dinov2ImageEmbedResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["dwpose/image.pose"], *, inputs: DwposeImagePoseInputs, params: DwposeImagePoseParams | None = None, formats: PosesFormats | None = None, components: DwposeImagePoseComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[DwposeImagePoseResult]: ...
 
     @overload
     def submit(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAndFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[FgtVideoInpaintVideoFramesResult]: ...
@@ -4423,6 +4523,9 @@ class SyncKinds:
     def submit(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RifeVideoInterpolateResult | RifeVideoInterpolateVideoFramesResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult]: ...
 
     @overload
+    def submit(self, kind: Literal["rtmw/image.pose"], *, inputs: RtmwImagePoseInputs, params: RtmwImagePoseParams | None = None, formats: PosesFormats | None = None, components: RtmwImagePoseComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[RtmwImagePoseResult]: ...
+
+    @overload
     def submit(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[SamImageSegmentResult]: ...
 
     @overload
@@ -4601,6 +4704,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["dinov2/image.embed"], *, components: Dinov2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["dwpose/image.pose"], *, components: DwposeImagePoseComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["fgt/video.inpaint"], *, components: FgtVideoInpaintComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -4718,6 +4824,9 @@ class SyncKinds:
     def fetch(self, kind: Literal["rife/video.interpolate"], *, components: RifeVideoInterpolateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["rtmw/image.pose"], *, components: RtmwImagePoseComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -4827,6 +4936,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["dinov2/image.embed"], *, components: Dinov2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["dwpose/image.pose"], *, components: DwposeImagePoseComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["fgt/video.inpaint"], *, components: FgtVideoInpaintComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -4944,6 +5056,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["rife/video.interpolate"], *, components: RifeVideoInterpolateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["rtmw/image.pose"], *, components: RtmwImagePoseComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -5098,6 +5213,11 @@ __all__ = [
     "Dinov2ImageEmbedModel",
     "Dinov2ImageEmbedParams",
     "Dinov2ImageEmbedResult",
+    "DwposeImagePoseComponents",
+    "DwposeImagePoseInputs",
+    "DwposeImagePoseModel",
+    "DwposeImagePoseParams",
+    "DwposeImagePoseResult",
     "EmbeddingFormats",
     "ErrorCode",
     "FgtVideoInpaintAudioResult",
@@ -5271,6 +5391,7 @@ __all__ = [
     "NafnetImageEnhanceResult",
     "PathRef",
     "Point",
+    "PosesFormats",
     "Qwen3AsrAudioTranscribeComponents",
     "Qwen3AsrAudioTranscribeInputs",
     "Qwen3AsrAudioTranscribeModel",
@@ -5340,6 +5461,11 @@ __all__ = [
     "RifeVideoInterpolateParams",
     "RifeVideoInterpolateResult",
     "RifeVideoInterpolateVideoFramesResult",
+    "RtmwImagePoseComponents",
+    "RtmwImagePoseInputs",
+    "RtmwImagePoseModel",
+    "RtmwImagePoseParams",
+    "RtmwImagePoseResult",
     "Sam21ImageSegmentComponents",
     "Sam21ImageSegmentInputs",
     "Sam21ImageSegmentModel",
@@ -5526,6 +5652,9 @@ class AsyncKinds:
 
     @overload
     async def run(self, kind: Literal["dinov2/image.embed"], *, inputs: Dinov2ImageEmbedInputs, params: Dinov2ImageEmbedParams | None = None, formats: EmbeddingFormats | None = None, components: Dinov2ImageEmbedComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Dinov2ImageEmbedResult: ...
+
+    @overload
+    async def run(self, kind: Literal["dwpose/image.pose"], *, inputs: DwposeImagePoseInputs, params: DwposeImagePoseParams | None = None, formats: PosesFormats | None = None, components: DwposeImagePoseComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> DwposeImagePoseResult: ...
 
     @overload
     async def run(self, kind: Literal["fgt/video.inpaint"], *, inputs: FgtVideoInpaintInputs, params: FgtVideoInpaintParams | None = None, formats: VideoAndFramesFormats, components: FgtVideoInpaintComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> FgtVideoInpaintVideoFramesResult: ...
@@ -5780,6 +5909,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["rife/video.interpolate"], *, inputs: RifeVideoInterpolateInputs, params: RifeVideoInterpolateParams | None = None, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: RifeVideoInterpolateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RifeVideoInterpolateResult | RifeVideoInterpolateVideoFramesResult | RifeVideoInterpolateFramesResult | RifeVideoInterpolateFrameResult | RifeVideoInterpolateAudioResult: ...
 
     @overload
+    async def run(self, kind: Literal["rtmw/image.pose"], *, inputs: RtmwImagePoseInputs, params: RtmwImagePoseParams | None = None, formats: PosesFormats | None = None, components: RtmwImagePoseComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> RtmwImagePoseResult: ...
+
+    @overload
     async def run(self, kind: Literal["sam/image.segment"], *, inputs: SamImageSegmentInputs, params: SamImageSegmentParams | None = None, formats: ImageFormats | None = None, components: SamImageSegmentComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> SamImageSegmentResult: ...
 
     @overload
@@ -5959,6 +6091,9 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["dinov2/image.embed"], *, components: Dinov2ImageEmbedComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    async def fetch(self, kind: Literal["dwpose/image.pose"], *, components: DwposeImagePoseComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     async def fetch(self, kind: Literal["fgt/video.inpaint"], *, components: FgtVideoInpaintComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
@@ -6074,6 +6209,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["rife/video.interpolate"], *, components: RifeVideoInterpolateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["rtmw/image.pose"], *, components: RtmwImagePoseComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["sam/image.segment"], *, components: SamImageSegmentComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

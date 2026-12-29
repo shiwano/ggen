@@ -202,6 +202,30 @@ struct Tracks {
   bool operator==(const Tracks&) const = default;
 };
 
+// A point of a body, in pixels from the top left of the image. At a `score` of 0 or below, `x` and `y`
+// have no meaning.
+struct Keypoint {
+  double x = 0;
+  double y = 0;
+  double score = 0;
+
+  bool operator==(const Keypoint&) const = default;
+};
+
+// A person in an image: the 133 keypoints of COCO-WholeBody in its order.
+struct Pose {
+  std::vector<Keypoint> keypoints;
+
+  bool operator==(const Pose&) const = default;
+};
+
+// The contents of a `poses` output: the people, in the order of the boxes given.
+struct Poses {
+  std::vector<Pose> poses;
+
+  bool operator==(const Poses&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -228,16 +252,22 @@ void to_json(json& j, const ObjectTrack& track);
 void from_json(const json& j, ObjectTrack& track);
 void to_json(json& j, const Tracks& tracks);
 void from_json(const json& j, Tracks& tracks);
+void to_json(json& j, const Keypoint& keypoint);
+void from_json(const json& j, Keypoint& keypoint);
+void to_json(json& j, const Pose& pose);
+void from_json(const json& j, Pose& pose);
+void to_json(json& j, const Poses& poses);
+void from_json(const json& j, Poses& poses);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots` and `tracks` are files, removed after `output_ttl` or at `close` unless saved;
-// `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a
-// header, `channels` per pixel, row by row from the top left; for video, frame after frame.
+// `embedding`, `detections`, `shots`, `tracks` and `poses` are files, removed after `output_ttl` or at `close` unless
+// saved; `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a header, `channels`
+// per pixel, row by row from the top left; for video, frame after frame.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections`, `shots` or `tracks`.
+  // `embedding`, `detections`, `shots`, `tracks` or `poses`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -279,6 +309,8 @@ class Output {
   Shots read_shots() const;
   // Parses the file of a `tracks`.
   Tracks read_tracks() const;
+  // Parses the file of a `poses`.
+  Poses read_poses() const;
 
  private:
   friend class detail::Session;

@@ -1,0 +1,63 @@
+{
+  "family": "dwpose",
+  "operation": "image.pose",
+  "homepage": "https://huggingface.co/yzd-v/DWPose",
+  "description": "Finds the body, feet, face and hand keypoints of people in an image, and draws them as an OpenPose control image, with the model that ControlNet preprocessors use. It does not look for people: `rf_detr` gives the boxes of several.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/dwpose-gguf/dwpose-l-384-f32.gguf",
+        "url": "https://huggingface.co/shiwano/dwpose-gguf/resolve/main/dwpose-l-384-f32.gguf",
+        "sha256": "7fc139f43ce5ee1541a898d44668124009d1f2147c9238941238e9194e060d5c"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "boxes": {
+      "type": "box[]",
+      "required": false,
+      "minItems": 1,
+      "maxItems": 300,
+      "description": "The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person."
+    },
+    "scoreThreshold": {
+      "type": "number",
+      "default": 0.3,
+      "min": 0,
+      "max": 1,
+      "description": "Only keypoints with a higher score are drawn. `poses` has all."
+    },
+    "drawBody": {
+      "type": "boolean",
+      "default": true
+    },
+    "drawHands": {
+      "type": "boolean",
+      "default": true
+    },
+    "drawFace": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "outputs": {
+    "image": {
+      "type": "image"
+    },
+    "poses": {
+      "type": "poses"
+    }
+  }
+}

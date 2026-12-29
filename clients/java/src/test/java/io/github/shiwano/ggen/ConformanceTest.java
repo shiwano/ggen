@@ -217,6 +217,11 @@ class ConformanceTest {
       Conformance.contains(
           "tracks", new ObjectMapper().valueToTree(tracks.read()), expect.get("tracks"));
     }
+    if (expect.has("poses")) {
+      GGenPoses poses = assertInstanceOf(GGenPoses.class, r.get("poses"), "poses: type");
+      Conformance.contains(
+          "poses", new ObjectMapper().valueToTree(poses.read()), expect.get("poses"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

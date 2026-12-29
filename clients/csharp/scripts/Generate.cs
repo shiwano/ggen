@@ -33,6 +33,7 @@ static class Generator
         ["detections"] = "GGenDetections",
         ["shots"] = "GGenShots",
         ["tracks"] = "GGenTracks",
+        ["poses"] = "GGenPoses",
     };
 
     /// <summary>The formats type of an operation whose formats have this one key.</summary>
@@ -47,6 +48,7 @@ static class Generator
         ["detections"] = "GGenDetectionsFormats",
         ["shots"] = "GGenShotsFormats",
         ["tracks"] = "GGenTracksFormats",
+        ["poses"] = "GGenPosesFormats",
     };
 
     /// <summary>
@@ -78,6 +80,9 @@ static class Generator
         ("Tracks", "GGenTracksContent", false, "The contents of a <see cref=\"GGenTracks\"/>."),
         ("ObjectTrack", "GGenObjectTrack", false, "An object followed through a video."),
         ("TrackedBox", "GGenTrackedBox", false, "Where an object is in a frame of a video."),
+        ("Poses", "GGenPosesContent", false, "The contents of a <see cref=\"GGenPoses\"/>."),
+        ("Pose", "GGenPose", false, "A person in an image."),
+        ("Keypoint", "GGenKeypoint", false, "A point of a body."),
         ("Point", "GGenPoint", true, "A pixel of an image."),
         ("Box", "GGenBox", true, "A region of an image."),
     ];

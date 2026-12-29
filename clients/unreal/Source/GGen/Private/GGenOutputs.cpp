@@ -431,6 +431,50 @@ FGGenTracks UGGenOutputs::ToTracks(const FGGenOutput& Tracks, FGGenError& Error)
 	}
 }
 
+FGGenPoses UGGenOutputs::ToPoses(const FGGenOutput& Poses, FGGenError& Error)
+{
+	FGGenPoses Result;
+	if (Poses.Type != TEXT("poses"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Poses.Name + TEXT(" is not a poses output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Poses, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Poses Source = ggen::json::parse(In).get<ggen::Poses>();
+		for (const ggen::Pose& Person : Source.poses)
+		{
+			FGGenPose Pose;
+			for (const ggen::Keypoint& Point : Person.keypoints)
+			{
+				FGGenKeypoint Keypoint;
+				Keypoint.X = Point.x;
+				Keypoint.Y = Point.y;
+				Keypoint.Score = Point.score;
+				Pose.Keypoints.Add(Keypoint);
+			}
+			Result.Poses.Add(MoveTemp(Pose));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenPoses();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

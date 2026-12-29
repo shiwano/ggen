@@ -113,6 +113,7 @@ final class Conformance {
       case GGenDetections o -> view.put("type", "detections");
       case GGenShots o -> view.put("type", "shots");
       case GGenTracks o -> view.put("type", "tracks");
+      case GGenPoses o -> view.put("type", "poses");
       case GGenImages o ->
           view.put("type", "images")
               .put("count", o.count())

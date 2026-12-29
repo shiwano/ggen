@@ -65,7 +65,9 @@ var componentTypes = map[string]string{
 	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent",
 	"Detections": "DetectionsContent", "Detection": "Detection",
 	"Shots": "ShotsContent", "Shot": "Shot",
-	"Tracks": "TracksContent", "ObjectTrack": "ObjectTrack", "TrackedBox": "TrackedBox", "Point": "Point", "Box": "Box",
+	"Tracks": "TracksContent", "ObjectTrack": "ObjectTrack", "TrackedBox": "TrackedBox",
+	"Poses": "PosesContent", "Pose": "Pose", "Keypoint": "Keypoint",
+	"Point": "Point", "Box": "Box",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
@@ -100,6 +102,11 @@ var docs = map[string]string{
 	"TracksContent.tracks":         "Tracks are the objects, by ID.",
 	"ObjectTrack":                  "ObjectTrack is an object followed through a video: the name of its class and its boxes, by frame.",
 	"TrackedBox":                   "TrackedBox is where an object is in a frame of a video, with a score from 0 to 1.",
+	"PosesContent":                 "PosesContent is the contents of a Poses.",
+	"PosesContent.poses":           "Poses are the people, in the order of the boxes given.",
+	"Pose":                         "Pose is a person in an image.",
+	"Pose.keypoints":               "Keypoints are the 133 of COCO-WholeBody in its order.",
+	"Keypoint":                     "Keypoint is a point of a body, in pixels from the top left of the image. At a score of 0 or below, X and Y have no meaning.",
 	"Point":                        "Point is a pixel in an image.",
 	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
@@ -110,6 +117,7 @@ var docs = map[string]string{
 
 var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
 	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections", "shots": "*Shots", "tracks": "*Tracks",
+	"poses": "*Poses",
 }
 
 func main() {
@@ -392,6 +400,8 @@ func formatsType(kind string, s *schema) string {
 		return "ShotsFormats"
 	case slices.Equal(keys, []string{"tracks"}):
 		return "TracksFormats"
+	case slices.Equal(keys, []string{"poses"}):
+		return "PosesFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

@@ -541,6 +541,7 @@ final class GGen
             'detections' => new Detections($output, $this->moves),
             'shots' => new Shots($output, $this->moves),
             'tracks' => new Tracks($output, $this->moves),
+            'poses' => new Poses($output, $this->moves),
             default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
         };
     }

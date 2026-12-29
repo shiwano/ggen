@@ -51,6 +51,8 @@ final class Usage
         foreach ($followed->tracks as $track) {
             echo $track->id, $track->label, $track->boxes[0]->frame, $track->boxes[0]->box['x0'];
         }
+        $people = $ggen->run('rtmw/image.pose', inputs: ['images' => ['room.png']], params: ['boxes' => [['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8]]]);
+        echo $people['image']->width, $people['poses']->read()->poses[0]->keypoints[0]->score;
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

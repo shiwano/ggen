@@ -377,6 +377,47 @@ class Tracks(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class Keypoint:
+    """A point of a body, in pixels from the top left of the image. At a `score` of 0 or below, it has no meaning."""
+
+    x: float
+    y: float
+    score: float
+
+
+@dataclass(frozen=True)
+class Pose:
+    """A person in an image: the 133 keypoints of COCO-WholeBody in its order."""
+
+    keypoints: list[Keypoint]
+
+
+@dataclass(frozen=True)
+class PosesContent:
+    """The people, in the order of the boxes given."""
+
+    poses: list[Pose]
+
+
+class Poses(Output):
+    """Poses as JSON; `parse` reads them."""
+
+    def parse(self) -> PosesContent:
+        """The poses in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return PosesContent(
+            poses=[
+                Pose(keypoints=[Keypoint(x=k["x"], y=k["y"], score=k["score"]) for k in p["keypoints"]])
+                for p in data["poses"]
+            ]
+        )
+
+    async def parse_async(self) -> PosesContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -450,6 +491,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "detections": Detections,
     "shots": Shots,
     "tracks": Tracks,
+    "poses": Poses,
 }
 
 

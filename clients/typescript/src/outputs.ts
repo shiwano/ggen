@@ -241,6 +241,22 @@ export class GGenTracks extends GGenFile {
   }
 }
 
+export type GGenKeypoint = S["Keypoint"];
+
+export type GGenPose = S["Pose"];
+
+export type GGenPosesContent = S["Poses"];
+
+export class GGenPoses extends GGenFile {
+  constructor(output: S["SessionPosesOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenPosesContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenPosesContent;
+  }
+}
+
 export class GGenImages {
   readonly name: string;
   readonly mediaType: string;
@@ -286,7 +302,8 @@ export type GGenOutput =
   | GGenEmbedding
   | GGenDetections
   | GGenShots
-  | GGenTracks;
+  | GGenTracks
+  | GGenPoses;
 
 export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
   switch (output.type) {
@@ -314,5 +331,7 @@ export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput 
       return new GGenShots(output, moves);
     case "tracks":
       return new GGenTracks(output, moves);
+    case "poses":
+      return new GGenPoses(output, moves);
   }
 }

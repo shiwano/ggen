@@ -88,6 +88,13 @@ type IntrinsicsContent struct {
 	Matrix [][]float64 `json:"matrix"`
 }
 
+// Keypoint is a point of a body, in pixels from the top left of the image. At a score of 0 or below, X and Y have no meaning.
+type Keypoint struct {
+	Score float64 `json:"score"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+}
+
 // LoadedSession is the model configuration a session holds.
 type LoadedSession struct {
 	ConfigID string `json:"configId"`
@@ -122,6 +129,18 @@ type Point struct {
 	Foreground *bool `json:"foreground,omitempty"`
 	X          int   `json:"x"`
 	Y          int   `json:"y"`
+}
+
+// Pose is a person in an image.
+type Pose struct {
+	// Keypoints are the 133 of COCO-WholeBody in its order.
+	Keypoints []Keypoint `json:"keypoints"`
+}
+
+// PosesContent is the contents of a Poses.
+type PosesContent struct {
+	// Poses are the people, in the order of the boxes given.
+	Poses []Pose `json:"poses"`
 }
 
 // Shot is the frames [Start, End) of a video.
@@ -206,6 +225,7 @@ var mediaInputs = map[string][]string{
 	"ddcolor/image.colorize":                     {"images"},
 	"depth_anything3/image.geometry":             {"images"},
 	"dinov2/image.embed":                         {"images"},
+	"dwpose/image.pose":                          {"images"},
 	"fgt/video.inpaint":                          {"masks", "videos"},
 	"fibo2/image.edit":                           {"images"},
 	"fibo2/image.generate":                       {},
@@ -245,6 +265,7 @@ var mediaInputs = map[string][]string{
 	"rf_detr/image.detect":                       {"images"},
 	"rf_detr/video.track":                        {"videos"},
 	"rife/video.interpolate":                     {"videos"},
+	"rtmw/image.pose":                            {"images"},
 	"sam/image.segment":                          {"images"},
 	"sam2_1/image.segment":                       {"images"},
 	"sam2_1/video.segment":                       {"videos"},
@@ -829,6 +850,55 @@ func (Dinov2ImageEmbed) newResult(r *Result) (*Dinov2ImageEmbedResult, error) {
 		return nil, err
 	}
 	result.Embedding, _ = r.Outputs["embedding"].(*Embedding)
+	return result, nil
+}
+
+// DwposeImagePose is a request of "dwpose/image.pose".
+type DwposeImagePose struct {
+	Inputs     DwposeImagePoseInputs     `json:"inputs"`
+	Params     DwposeImagePoseParams     `json:"params"`
+	Formats    PosesFormats              `json:"formats,omitzero"`
+	Components DwposeImagePoseComponents `json:"components,omitzero"`
+}
+
+// DwposeImagePoseInputs are the inputs of "dwpose/image.pose".
+type DwposeImagePoseInputs struct {
+	Images []Media `json:"images"`
+}
+
+// DwposeImagePoseParams are the params of "dwpose/image.pose"; nil takes the default.
+type DwposeImagePoseParams struct {
+	Boxes          []Box    `json:"boxes,omitempty"`
+	DrawBody       *bool    `json:"drawBody,omitempty"`
+	DrawFace       *bool    `json:"drawFace,omitempty"`
+	DrawHands      *bool    `json:"drawHands,omitempty"`
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// DwposeImagePoseComponents are the components of "dwpose/image.pose"; nil takes the default.
+type DwposeImagePoseComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// DwposeImagePoseResult is the result of "dwpose/image.pose".
+type DwposeImagePoseResult struct {
+	Image *Image
+	Poses *Poses
+	// Request is the request as run, with defaults and the seed filled in.
+	Request DwposeImagePose
+}
+
+func (DwposeImagePose) kind() string { return "dwpose/image.pose" }
+
+func (r DwposeImagePose) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (DwposeImagePose) newResult(r *Result) (*DwposeImagePoseResult, error) {
+	result := &DwposeImagePoseResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Poses, _ = r.Outputs["poses"].(*Poses)
 	return result, nil
 }
 
@@ -2919,6 +2989,55 @@ func (RifeVideoInterpolate) newResult(r *Result) (*RifeVideoInterpolateResult, e
 	result.Frames, _ = r.Outputs["frames"].(*Images)
 	result.Image, _ = r.Outputs["image"].(*Image)
 	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// RtmwImagePose is a request of "rtmw/image.pose".
+type RtmwImagePose struct {
+	Inputs     RtmwImagePoseInputs     `json:"inputs"`
+	Params     RtmwImagePoseParams     `json:"params"`
+	Formats    PosesFormats            `json:"formats,omitzero"`
+	Components RtmwImagePoseComponents `json:"components,omitzero"`
+}
+
+// RtmwImagePoseInputs are the inputs of "rtmw/image.pose".
+type RtmwImagePoseInputs struct {
+	Images []Media `json:"images"`
+}
+
+// RtmwImagePoseParams are the params of "rtmw/image.pose"; nil takes the default.
+type RtmwImagePoseParams struct {
+	Boxes          []Box    `json:"boxes,omitempty"`
+	DrawBody       *bool    `json:"drawBody,omitempty"`
+	DrawFace       *bool    `json:"drawFace,omitempty"`
+	DrawHands      *bool    `json:"drawHands,omitempty"`
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// RtmwImagePoseComponents are the components of "rtmw/image.pose"; nil takes the default.
+type RtmwImagePoseComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// RtmwImagePoseResult is the result of "rtmw/image.pose".
+type RtmwImagePoseResult struct {
+	Image *Image
+	Poses *Poses
+	// Request is the request as run, with defaults and the seed filled in.
+	Request RtmwImagePose
+}
+
+func (RtmwImagePose) kind() string { return "rtmw/image.pose" }
+
+func (r RtmwImagePose) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (RtmwImagePose) newResult(r *Result) (*RtmwImagePoseResult, error) {
+	result := &RtmwImagePoseResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
+	result.Poses, _ = r.Outputs["poses"].(*Poses)
 	return result, nil
 }
 

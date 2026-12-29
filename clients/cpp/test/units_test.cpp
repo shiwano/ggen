@@ -151,6 +151,15 @@ TEST("only a tracks output reads as tracks") {
   CHECK(std::string(error.what()).find("not tracks") != std::string::npos);
 }
 
+TEST("only a poses output reads as poses") {
+  auto source = json::parse(R"({"poses": [{"keypoints": [{"x": 1.5, "y": 2.5, "score": 0.75}]}]})");
+  CHECK_EQ(json(source.get<ggen::Poses>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_poses());
+  CHECK(std::string(error.what()).find("not poses") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

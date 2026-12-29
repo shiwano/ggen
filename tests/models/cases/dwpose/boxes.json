@@ -1,0 +1,27 @@
+{
+  "kind": "dwpose/image.pose",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:95e92c594b5dd24cbb06582543c330d47de662953c50841bf7f6241f69fbec7a"
+      }
+    ]
+  },
+  "params": {
+    "boxes": [
+      {
+        "x0": 0,
+        "y0": 0,
+        "x1": 640,
+        "y1": 768
+      },
+      {
+        "x0": 640,
+        "y0": 0,
+        "x1": 1280,
+        "y1": 768
+      }
+    ],
+    "drawFace": false
+  }
+}

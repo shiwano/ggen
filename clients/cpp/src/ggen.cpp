@@ -92,6 +92,12 @@ Tracks Output::read_tracks() const {
   return json::parse(in).get<Tracks>();
 }
 
+Poses Output::read_poses() const {
+  if (type != "poses") throw std::logic_error(name + " is not poses");
+  auto in = open();
+  return json::parse(in).get<Poses>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -198,6 +204,24 @@ void from_json(const json& j, Tracks& tracks) {
   tracks.fps = j.at("fps").get<double>();
   tracks.tracks = j.at("tracks").get<std::vector<ObjectTrack>>();
 }
+
+void to_json(json& j, const Keypoint& keypoint) {
+  j = json{{"x", keypoint.x}, {"y", keypoint.y}, {"score", keypoint.score}};
+}
+
+void from_json(const json& j, Keypoint& keypoint) {
+  keypoint.x = j.at("x").get<double>();
+  keypoint.y = j.at("y").get<double>();
+  keypoint.score = j.at("score").get<double>();
+}
+
+void to_json(json& j, const Pose& pose) { j = json{{"keypoints", pose.keypoints}}; }
+
+void from_json(const json& j, Pose& pose) { pose.keypoints = j.at("keypoints").get<std::vector<Keypoint>>(); }
+
+void to_json(json& j, const Poses& poses) { j = json{{"poses", poses.poses}}; }
+
+void from_json(const json& j, Poses& poses) { poses.poses = j.at("poses").get<std::vector<Pose>>(); }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}

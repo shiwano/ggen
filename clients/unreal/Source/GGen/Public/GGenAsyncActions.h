@@ -28,6 +28,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenDetectionsPin, const FGGenDete
                                              Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenShotsPin, const FGGenShots&, Shots, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTracksPin, const FGGenTracks&, Tracks, const FGGenOutput&, Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenPosesPin, const FGGenPoses&, Poses, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -302,6 +303,26 @@ public:
 	          Category = "GGen")
 	static UGGenRunTracksAction* RunTracks(UGGenSession* Session, const FString& Kind, const FString& Inputs,
 	                                       const FString& Params, const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenRunPosesAction : public UGGenRunAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenPosesPin OnSucceeded;
+
+	/** Runs a job and reads its poses output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Poses"),
+	          Category = "GGen")
+	static UGGenRunPosesAction* RunPoses(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                     const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

@@ -26,6 +26,7 @@ const classes = {
   detections: "GGenDetections",
   shots: "GGenShots",
   tracks: "GGenTracks",
+  poses: "GGenPoses",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -68,6 +69,7 @@ await writeFile(
     "  GGenImage,",
     "  GGenImages,",
     "  GGenIntrinsics,",
+    "  GGenPoses,",
     "  GGenRaster,",
     "  GGenShots,",
     "  GGenTracks,",
