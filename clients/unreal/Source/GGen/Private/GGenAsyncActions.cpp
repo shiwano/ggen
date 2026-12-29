@@ -388,6 +388,29 @@ void UGGenRunPosesAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunFacesAction* UGGenRunFacesAction::RunFaces(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+                                                   const FString& Params, const FString& Formats)
+{
+	UGGenRunFacesAction* Action = NewObject<UGGenRunFacesAction>();
+	Action->Type = TEXT("faces");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunFacesAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenFaces Faces = UGGenOutputs::ToFaces(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Faces, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

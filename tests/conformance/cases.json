@@ -896,6 +896,63 @@
       "name": "poses"
     },
     {
+      "kind": "yunet/image.detect_face",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {
+        "scoreThreshold": 0.7
+      },
+      "expect": {
+        "outputs": {
+          "faces": {
+            "type": "faces",
+            "mediaType": "application/json"
+          }
+        },
+        "faces": {
+          "faces": [
+            {
+              "box": {
+                "x0": 0,
+                "y0": 0,
+                "x1": 24,
+                "y1": 32
+              },
+              "landmarks": [
+                {
+                  "x": 6,
+                  "y": 8
+                },
+                {
+                  "x": 18,
+                  "y": 8
+                },
+                {
+                  "x": 12,
+                  "y": 16
+                },
+                {
+                  "x": 6,
+                  "y": 24
+                },
+                {
+                  "x": 18,
+                  "y": 24
+                }
+              ],
+              "score": 0.75
+            }
+          ]
+        }
+      },
+      "name": "faces"
+    },
+    {
       "name": "cuts",
       "kind": "rife/video.interpolate",
       "inputs": {

@@ -206,6 +206,18 @@
     ]
   },
   {
+    "name": "YuNet",
+    "files": [
+      "engines/imaging.cpp/licenses/YuNet.txt"
+    ]
+  },
+  {
+    "name": "OpenCV",
+    "files": [
+      "engines/imaging.cpp/licenses/OpenCV.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"

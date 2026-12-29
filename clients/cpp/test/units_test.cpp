@@ -160,6 +160,16 @@ TEST("only a poses output reads as poses") {
   CHECK(std::string(error.what()).find("not poses") != std::string::npos);
 }
 
+TEST("only a faces output reads as faces") {
+  auto source = json::parse(
+      R"({"faces": [{"box": {"x0": 4, "y0": 2, "x1": 20, "y1": 30}, "landmarks": [{"x": 8.5, "y": 10}, {"x": 15.5, "y": 10}, {"x": 12, "y": 16}, {"x": 9, "y": 22}, {"x": 15, "y": 22}], "score": 0.75}]})");
+  CHECK_EQ(json(source.get<ggen::Faces>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_faces());
+  CHECK(std::string(error.what()).find("not faces") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

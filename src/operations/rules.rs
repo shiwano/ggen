@@ -53,7 +53,7 @@ fn needs_transcript(inputs: &Value) -> bool {
         .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 26] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 27] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -80,6 +80,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 26] = [
     "ddcolor",
     "rtmw",
     "dwpose",
+    "yunet",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -94,6 +95,8 @@ const REALESRGAN_MAX_OUTPUT_EDGE: u32 = 16384;
 const REAL_CUGAN_MAX_EDGE: u32 = 4096;
 /// The engine rejects this many padded pixels on CUDA and ROCm.
 const NAFNET_PIXEL_LIMIT: u64 = 33_554_432;
+/// Cells of 4 × 4 pixels that the engine can hold.
+const YUNET_CELL_LIMIT: u64 = i32::MAX as u64 / 64;
 const RIFE_PIXEL_LIMIT: u64 = 1 << 24;
 
 /// Checks the uploaded images of an imaging.cpp family against each other and the params.
@@ -161,6 +164,16 @@ pub(crate) fn check_images(
                 "must have fewer than {NAFNET_PIXEL_LIMIT} pixels with each edge rounded up to a multiple of 16"
             ),
         ));
+    }
+    if family == "yunet" {
+        let cells = |edge: u32| u64::from(edge).next_multiple_of(32) / 4 + 2;
+        if cells(width) * cells(height) > YUNET_CELL_LIMIT {
+            return Err(error(
+                Code::InputInvalid,
+                "inputs.images[0]",
+                &format!("the {width}x{height} image exceeds the engine's tensor limit"),
+            ));
+        }
     }
     check_subject(params, (width, height))
 }
@@ -1149,6 +1162,18 @@ fn nafnet_input_has_fewer_than_33554432_padded_pixels() {
     };
     assert!(check(4096, 8176).is_ok());
     let error = check(4096, 8177).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
+}
+
+#[test]
+fn yunet_input_fits_the_tensors_of_the_engine() {
+    let check = |width, height| {
+        let sizes = [("inputs.images[0]".to_owned(), (width, height))];
+        check_images("yunet", &serde_json::json!({}), &sizes)
+    };
+    assert!(check(16384, 32736).is_err());
+    assert!(check(16384, 16384).is_ok());
+    let error = check(16384, 16384 + 1).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
 }
 

@@ -11,6 +11,7 @@ from ._outputs import (
     Box,
     Detections,
     Embedding,
+    Faces,
     Image,
     Images,
     Intrinsics,
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "ddcolor/image.colorize", "depth_anything3/image.geometry", "dinov2/image.embed", "dwpose/image.pose", "fgt/video.inpaint", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "rtmw/image.pose", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "video_depth_anything:metric/video.geometry", "videoprism/text.embed", "videoprism/video.embed", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "ddcolor/image.colorize", "depth_anything3/image.geometry", "dinov2/image.embed", "dwpose/image.pose", "fgt/video.inpaint", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "rtmw/image.pose", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "video_depth_anything:metric/video.geometry", "videoprism/text.embed", "videoprism/video.embed", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "yunet/image.detect_face", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -131,6 +132,10 @@ class TracksFormats(TypedDict, total=False):
 
 class PosesFormats(TypedDict, total=False):
     poses: Literal["json"]
+
+
+class FacesFormats(TypedDict, total=False):
+    faces: Literal["json"]
 
 
 class TranscriptFormats(TypedDict, total=False):
@@ -249,6 +254,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "voice_isolator/audio.enhance": ("audios",),
     "voxcpm2/audio.speech": ("references",),
     "yue2/audio.generate": (),
+    "yunet/image.detect_face": ("images",),
     "z_image/image.generate": (),
     "zonos2/audio.speech": ("references",),
     "zonos3/audio.speech": ("references",),
@@ -3568,6 +3574,39 @@ class Yue2AudioGenerateResult(Result):
         return cast(Audio, self["audio"])
 
 
+class YunetImageDetectFaceInputs(TypedDict):
+    """The inputs of "yunet/image.detect_face"."""
+
+    images: list[Media]
+
+
+class YunetImageDetectFaceParams(TypedDict, total=False):
+    """The params of "yunet/image.detect_face"; an absent key takes the default."""
+
+    scoreThreshold: float
+
+
+class YunetImageDetectFaceComponents(TypedDict, total=False):
+    """The components of "yunet/image.detect_face"; an absent key takes the default."""
+
+    model: Component
+
+
+class YunetImageDetectFaceModel(TypedDict):
+    """The kind "yunet/image.detect_face", with the components that replace its defaults."""
+
+    kind: Literal["yunet/image.detect_face"]
+    components: NotRequired[YunetImageDetectFaceComponents]
+
+
+class YunetImageDetectFaceResult(Result):
+    """The result of "yunet/image.detect_face"."""
+
+    @property
+    def faces(self) -> Faces:
+        return cast(Faces, self["faces"])
+
+
 class ZImageImageGenerateInputs(TypedDict):
     """The inputs of "z_image/image.generate"."""
 
@@ -3707,7 +3746,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DdcolorImageColorizeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | DwposeImagePoseModel | FgtVideoInpaintModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | RtmwImagePoseModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VideoDepthAnythingMetricVideoGeometryModel | VideoprismTextEmbedModel | VideoprismVideoEmbedModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | DdcolorImageColorizeModel | DepthAnything3ImageGeometryModel | Dinov2ImageEmbedModel | DwposeImagePoseModel | FgtVideoInpaintModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | RtmwImagePoseModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VideoDepthAnythingMetricVideoGeometryModel | VideoprismTextEmbedModel | VideoprismVideoEmbedModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | YunetImageDetectFaceModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -3784,6 +3823,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "voice_isolator/audio.enhance": (VoiceIsolatorAudioEnhanceResult, ()),
     "voxcpm2/audio.speech": (Voxcpm2AudioSpeechResult, ()),
     "yue2/audio.generate": (Yue2AudioGenerateResult, ()),
+    "yunet/image.detect_face": (YunetImageDetectFaceResult, ()),
     "z_image/image.generate": (ZImageImageGenerateResult, ()),
     "zonos2/audio.speech": (Zonos2AudioSpeechResult, ()),
     "zonos3/audio.speech": (Zonos3AudioSpeechResult, ()),
@@ -4214,6 +4254,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["yue2/audio.generate"], *, inputs: Yue2AudioGenerateInputs, params: Yue2AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: Yue2AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Yue2AudioGenerateResult: ...
+
+    @overload
+    def run(self, kind: Literal["yunet/image.detect_face"], *, inputs: YunetImageDetectFaceInputs, params: YunetImageDetectFaceParams | None = None, formats: FacesFormats | None = None, components: YunetImageDetectFaceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> YunetImageDetectFaceResult: ...
 
     @overload
     def run(self, kind: Literal["z_image/image.generate"], *, inputs: ZImageImageGenerateInputs, params: ZImageImageGenerateParams | None = None, formats: ImageFormats | None = None, components: ZImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> ZImageImageGenerateResult: ...
@@ -4655,6 +4698,9 @@ class SyncKinds:
     def submit(self, kind: Literal["yue2/audio.generate"], *, inputs: Yue2AudioGenerateInputs, params: Yue2AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: Yue2AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Yue2AudioGenerateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["yunet/image.detect_face"], *, inputs: YunetImageDetectFaceInputs, params: YunetImageDetectFaceParams | None = None, formats: FacesFormats | None = None, components: YunetImageDetectFaceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[YunetImageDetectFaceResult]: ...
+
+    @overload
     def submit(self, kind: Literal["z_image/image.generate"], *, inputs: ZImageImageGenerateInputs, params: ZImageImageGenerateParams | None = None, formats: ImageFormats | None = None, components: ZImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[ZImageImageGenerateResult]: ...
 
     @overload
@@ -4885,6 +4931,9 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["yue2/audio.generate"], *, components: Yue2AudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["yunet/image.detect_face"], *, components: YunetImageDetectFaceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["z_image/image.generate"], *, components: ZImageImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -5121,6 +5170,9 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["yue2/audio.generate"], *, components: Yue2AudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
+    def submit_fetch(self, kind: Literal["yunet/image.detect_face"], *, components: YunetImageDetectFaceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
     def submit_fetch(self, kind: Literal["z_image/image.generate"], *, components: ZImageImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
@@ -5220,6 +5272,7 @@ __all__ = [
     "DwposeImagePoseResult",
     "EmbeddingFormats",
     "ErrorCode",
+    "FacesFormats",
     "FgtVideoInpaintAudioResult",
     "FgtVideoInpaintComponents",
     "FgtVideoInpaintFrameResult",
@@ -5598,6 +5651,11 @@ __all__ = [
     "Yue2AudioGenerateModel",
     "Yue2AudioGenerateParams",
     "Yue2AudioGenerateResult",
+    "YunetImageDetectFaceComponents",
+    "YunetImageDetectFaceInputs",
+    "YunetImageDetectFaceModel",
+    "YunetImageDetectFaceParams",
+    "YunetImageDetectFaceResult",
     "ZImageImageGenerateComponents",
     "ZImageImageGenerateInputs",
     "ZImageImageGenerateModel",
@@ -6041,6 +6099,9 @@ class AsyncKinds:
     async def run(self, kind: Literal["yue2/audio.generate"], *, inputs: Yue2AudioGenerateInputs, params: Yue2AudioGenerateParams | None = None, formats: AudioFormats | None = None, components: Yue2AudioGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Yue2AudioGenerateResult: ...
 
     @overload
+    async def run(self, kind: Literal["yunet/image.detect_face"], *, inputs: YunetImageDetectFaceInputs, params: YunetImageDetectFaceParams | None = None, formats: FacesFormats | None = None, components: YunetImageDetectFaceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> YunetImageDetectFaceResult: ...
+
+    @overload
     async def run(self, kind: Literal["z_image/image.generate"], *, inputs: ZImageImageGenerateInputs, params: ZImageImageGenerateParams | None = None, formats: ImageFormats | None = None, components: ZImageImageGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> ZImageImageGenerateResult: ...
 
     @overload
@@ -6272,6 +6333,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["yue2/audio.generate"], *, components: Yue2AudioGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["yunet/image.detect_face"], *, components: YunetImageDetectFaceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["z_image/image.generate"], *, components: ZImageImageGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

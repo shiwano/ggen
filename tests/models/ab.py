@@ -407,13 +407,27 @@ def poses(a, b):
     counts = [[len(person["keypoints"]) for person in x] for x in (a, b)]
     if counts[0] != counts[1]:
         return f"{sum(counts[0])} → {sum(counts[1])} keypoints"
-    pairs = [
-        pair for x, y in zip(a, b) for pair in zip(x["keypoints"], y["keypoints"])
-    ]
+    pairs = [pair for x, y in zip(a, b) for pair in zip(x["keypoints"], y["keypoints"])]
     found = [(x, y) for x, y in pairs if min(x["score"], y["score"]) > 0]
     shift = max((abs(x[k] - y[k]) for x, y in found for k in ("x", "y")), default=0)
     score = max((abs(x["score"] - y["score"]) for x, y in pairs), default=0)
-    return f"same people, keypoints shift up to {shift:.3g} px, scores up to {score:.3g}"
+    return (
+        f"same people, keypoints shift up to {shift:.3g} px, scores up to {score:.3g}"
+    )
+
+
+def faces(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8"))["faces"] for path in (a, b))
+    if len(a) != len(b):
+        return f"{len(a)} → {len(b)} faces"
+    pairs = list(zip(a, b))
+    box = max(
+        (abs(x["box"][k] - y["box"][k]) for x, y in pairs for k in x["box"]), default=0
+    )
+    points = [p for x, y in pairs for p in zip(x["landmarks"], y["landmarks"])]
+    shift = max((abs(x[k] - y[k]) for x, y in points for k in x), default=0)
+    score = max((abs(x["score"] - y["score"]) for x, y in pairs), default=0)
+    return f"same count, boxes shift up to {box} px, landmarks up to {shift:.3g} px, scores up to {score:.3g}"
 
 
 def float_difference(a, b):
@@ -474,6 +488,8 @@ def compare(base, head):
             return shots(base[0], head[0])
         if base[0].stem == "tracks":
             return tracks(base[0], head[0])
+        if base[0].stem == "faces":
+            return faces(base[0], head[0])
         if base[0].stem == "poses":
             return poses(base[0], head[0])
         if base[0].stem in ("intrinsics", "embedding"):

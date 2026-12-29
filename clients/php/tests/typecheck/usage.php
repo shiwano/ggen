@@ -53,6 +53,9 @@ final class Usage
         }
         $people = $ggen->run('rtmw/image.pose', inputs: ['images' => ['room.png']], params: ['boxes' => [['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8]]]);
         echo $people['image']->width, $people['poses']->read()->poses[0]->keypoints[0]->score;
+        foreach ($ggen->run('yunet/image.detect_face', inputs: ['images' => ['room.png']])['faces']->read()->faces as $face) {
+            echo $face->box['x0'], $face->landmarks[0]->x, $face->score;
+        }
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

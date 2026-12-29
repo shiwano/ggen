@@ -87,6 +87,7 @@ TYPES = {
     ggen.Shots: "shots",
     ggen.Tracks: "tracks",
     ggen.Poses: "poses",
+    ggen.Faces: "faces",
 }
 
 
@@ -149,6 +150,10 @@ def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[gge
         output = result["poses"]
         assert isinstance(output, ggen.Poses), "poses: type"
         support.contains(dataclasses.asdict(output.parse()), expect["poses"], "poses")
+    if "faces" in expect:
+        output = result["faces"]
+        assert isinstance(output, ggen.Faces), "faces: type"
+        support.contains(dataclasses.asdict(output.parse()), expect["faces"], "faces")
     if "request" in expect:
         support.contains(result.request, expect["request"], "request")
     if "progress" in expect:

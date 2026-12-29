@@ -307,6 +307,10 @@ class GGen
     type yue2_audio_generate_params = { ?abcRepetitionPenalty: (Integer | Float), ?abcTemperature: (Integer | Float), ?abcTopK: Integer, ?abcTopP: (Integer | Float), ?bpm: Integer, ?cfgScale: (Integer | Float), ?lyricsCfgScale: (Integer | Float), ?maxDuration: (Integer | Float), ?mode: "full" | "melody", ?seed: Integer, ?semanticRepetitionPenalty: (Integer | Float), ?semanticTemperature: (Integer | Float), ?semanticTopK: Integer, ?semanticTopP: (Integer | Float), ?steps: Integer }
     type yue2_audio_generate_formats = { ?audio: "wav" | "ogg" }
     type yue2_audio_generate_components = { ?generationConfig: component, ?model: component, ?modelConfig: component, ?tokenizer: component, ?vae: component, ?vaeConfig: component }
+    type yunet_image_detect_face_inputs = { images: Array[media] }
+    type yunet_image_detect_face_params = { ?scoreThreshold: (Integer | Float) }
+    type yunet_image_detect_face_formats = { ?faces: "json" }
+    type yunet_image_detect_face_components = { ?model: component }
     type z_image_image_generate_inputs = { height: Integer, prompt: String, width: Integer }
     type z_image_image_generate_params = { ?cfgScale: (Integer | Float), ?eta: (Integer | Float), ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer }
     type z_image_image_generate_formats = { ?image: "png" }
@@ -393,6 +397,7 @@ class GGen
               | "voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance"
               | "voxcpm2/audio.speech" | :"voxcpm2/audio.speech"
               | "yue2/audio.generate" | :"yue2/audio.generate"
+              | "yunet/image.detect_face" | :"yunet/image.detect_face"
               | "z_image/image.generate" | :"z_image/image.generate"
               | "zonos2/audio.speech" | :"zonos2/audio.speech"
               | "zonos3/audio.speech" | :"zonos3/audio.speech"
@@ -1241,6 +1246,12 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
+    class YunetImageDetectFace < Result
+      def []: (:faces | "faces") -> Faces
+      def fetch: (:faces | "faces") -> Faces
+      def deconstruct_keys: (Array[Symbol]? keys) -> { faces: Faces }
+    end
+
     class ZImageImageGenerate < Result
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
@@ -1403,6 +1414,7 @@ class GGen
         | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::VoiceIsolatorAudioEnhance
         | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Voxcpm2AudioSpeech
         | ("yue2/audio.generate" | :"yue2/audio.generate" kind, inputs: (Kinds::yue2_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::yue2_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::yue2_audio_generate_params | Hash[String, json])?, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Yue2AudioGenerate
+        | ("yunet/image.detect_face" | :"yunet/image.detect_face" kind, inputs: (Kinds::yunet_image_detect_face_inputs | Hash[String, json]), ?formats: (Kinds::yunet_image_detect_face_formats | Hash[String, json])?, ?params: (Kinds::yunet_image_detect_face_params | Hash[String, json])?, ?components: (Kinds::yunet_image_detect_face_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::YunetImageDetectFace
         | ("z_image/image.generate" | :"z_image/image.generate" kind, inputs: (Kinds::z_image_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::z_image_image_generate_formats | Hash[String, json])?, ?params: (Kinds::z_image_image_generate_params | Hash[String, json])?, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::ZImageImageGenerate
         | ("zonos2/audio.speech" | :"zonos2/audio.speech" kind, inputs: (Kinds::zonos2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::zonos2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::zonos2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::zonos2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Zonos2AudioSpeech
         | ("zonos3/audio.speech" | :"zonos3/audio.speech" kind, inputs: (Kinds::zonos3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::zonos3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::zonos3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::zonos3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Zonos3AudioSpeech
@@ -1548,6 +1560,7 @@ class GGen
            | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, inputs: (Kinds::voice_isolator_audio_enhance_inputs | Hash[String, json]), ?formats: (Kinds::voice_isolator_audio_enhance_formats | Hash[String, json])?, ?params: (Kinds::voice_isolator_audio_enhance_params | Hash[String, json])?, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::VoiceIsolatorAudioEnhance]
            | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, inputs: (Kinds::voxcpm2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::voxcpm2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::voxcpm2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Voxcpm2AudioSpeech]
            | ("yue2/audio.generate" | :"yue2/audio.generate" kind, inputs: (Kinds::yue2_audio_generate_inputs | Hash[String, json]), ?formats: (Kinds::yue2_audio_generate_formats | Hash[String, json])?, ?params: (Kinds::yue2_audio_generate_params | Hash[String, json])?, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Yue2AudioGenerate]
+           | ("yunet/image.detect_face" | :"yunet/image.detect_face" kind, inputs: (Kinds::yunet_image_detect_face_inputs | Hash[String, json]), ?formats: (Kinds::yunet_image_detect_face_formats | Hash[String, json])?, ?params: (Kinds::yunet_image_detect_face_params | Hash[String, json])?, ?components: (Kinds::yunet_image_detect_face_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::YunetImageDetectFace]
            | ("z_image/image.generate" | :"z_image/image.generate" kind, inputs: (Kinds::z_image_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::z_image_image_generate_formats | Hash[String, json])?, ?params: (Kinds::z_image_image_generate_params | Hash[String, json])?, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::ZImageImageGenerate]
            | ("zonos2/audio.speech" | :"zonos2/audio.speech" kind, inputs: (Kinds::zonos2_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::zonos2_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::zonos2_audio_speech_params | Hash[String, json])?, ?components: (Kinds::zonos2_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Zonos2AudioSpeech]
            | ("zonos3/audio.speech" | :"zonos3/audio.speech" kind, inputs: (Kinds::zonos3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::zonos3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::zonos3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::zonos3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Zonos3AudioSpeech]
@@ -1625,6 +1638,7 @@ class GGen
           | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("yue2/audio.generate" | :"yue2/audio.generate" kind, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("yunet/image.detect_face" | :"yunet/image.detect_face" kind, ?components: (Kinds::yunet_image_detect_face_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("z_image/image.generate" | :"z_image/image.generate" kind, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("zonos2/audio.speech" | :"zonos2/audio.speech" kind, ?components: (Kinds::zonos2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("zonos3/audio.speech" | :"zonos3/audio.speech" kind, ?components: (Kinds::zonos3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1703,6 +1717,7 @@ class GGen
                  | ("voice_isolator/audio.enhance" | :"voice_isolator/audio.enhance" kind, ?components: (Kinds::voice_isolator_audio_enhance_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("voxcpm2/audio.speech" | :"voxcpm2/audio.speech" kind, ?components: (Kinds::voxcpm2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("yue2/audio.generate" | :"yue2/audio.generate" kind, ?components: (Kinds::yue2_audio_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("yunet/image.detect_face" | :"yunet/image.detect_face" kind, ?components: (Kinds::yunet_image_detect_face_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("z_image/image.generate" | :"z_image/image.generate" kind, ?components: (Kinds::z_image_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("zonos2/audio.speech" | :"zonos2/audio.speech" kind, ?components: (Kinds::zonos2_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("zonos3/audio.speech" | :"zonos3/audio.speech" kind, ?components: (Kinds::zonos3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

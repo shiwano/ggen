@@ -8,12 +8,12 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Raster, RawResult,
-    Shots, Tracks, Transcript, Video, take, take_optional,
+    Audio, Beats, Detections, Embedding, Faces, Image, Images, Intrinsics, Poses, Raster,
+    RawResult, Shots, Tracks, Transcript, Video, take, take_optional,
 };
 use crate::request::{
     AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,
-    ImageFormats, PosesFormats, RasterFormats, Request, ShotsFormats, TracksFormats,
+    FacesFormats, ImageFormats, PosesFormats, RasterFormats, Request, ShotsFormats, TracksFormats,
     TranscriptFormats, VideoFormats, decode_request, encode, is_default, sealed,
 };
 
@@ -323,6 +323,34 @@ pub struct PosesContent {
     pub poses: Vec<Pose>,
 }
 
+/// A point of a face.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Landmark {
+    /// The distance from the left edge of the image in pixels.
+    pub x: f64,
+    /// The distance from the top edge of the image in pixels.
+    pub y: f64,
+}
+
+/// A face found in an image.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Face {
+    /// Where the face is.
+    #[serde(rename = "box")]
+    pub bounding_box: BoundingBox,
+    /// In order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
+    pub landmarks: Vec<Landmark>,
+    /// The score, from 0 to 1.
+    pub score: f64,
+}
+
+/// The contents of a [`Faces`](crate::Faces).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FacesContent {
+    /// The faces found, by descending score.
+    pub faces: Vec<Face>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -388,6 +416,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "vitmatte/image.matte" => &["images", "masks"],
         "voice_isolator/audio.enhance" => &["audios"],
         "voxcpm2/audio.speech" => &["references"],
+        "yunet/image.detect_face" => &["images"],
         "zonos2/audio.speech" => &["references"],
         "zonos3/audio.speech" => &["references"],
         _ => &[],
@@ -5494,6 +5523,64 @@ impl Request for Yue2AudioGenerate {
     fn decode(mut result: RawResult) -> Result<Yue2AudioGenerateResult> {
         Ok(Yue2AudioGenerateResult {
             audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `yunet/image.detect_face`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct YunetImageDetectFace {
+    pub inputs: YunetImageDetectFaceInputs,
+    #[serde(default)]
+    pub params: YunetImageDetectFaceParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: FacesFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: YunetImageDetectFaceComponents,
+}
+
+/// The inputs of `yunet/image.detect_face`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct YunetImageDetectFaceInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `yunet/image.detect_face`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct YunetImageDetectFaceParams {
+    #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
+    pub score_threshold: Option<f64>,
+}
+
+/// The components of `yunet/image.detect_face`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct YunetImageDetectFaceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `yunet/image.detect_face`.
+#[derive(Clone, Debug)]
+pub struct YunetImageDetectFaceResult {
+    pub faces: Faces,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: YunetImageDetectFace,
+}
+
+impl sealed::Sealed for YunetImageDetectFace {}
+
+impl Request for YunetImageDetectFace {
+    type Result = YunetImageDetectFaceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("yunet/image.detect_face", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<YunetImageDetectFaceResult> {
+        Ok(YunetImageDetectFaceResult {
+            faces: take(&mut result.outputs, "faces")?,
             request: decode_request(result.request)?,
         })
     }

@@ -258,6 +258,27 @@ class GGen
     end
   end
 
+  class Faces < Output
+    # A point of a face, in pixels from the top left of the image.
+    Landmark = Data.define(:x, :y)
+    # A face found in an image: `box` is `{ x0:, y0:, x1:, y1: }`, the region [x0, x1) × [y0, y1); `landmarks` are,
+    # in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner; `score` is
+    # from 0 to 1.
+    Face = Data.define(:box, :landmarks, :score)
+    # `faces` are the faces found, by descending score.
+    Content = Data.define(:faces)
+
+    # The faces the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      faces = content[:faces].map do |face|
+        Face.new(box: face[:box], landmarks: face[:landmarks].map { |l| Landmark.new(x: l[:x], y: l[:y]) },
+                 score: face[:score])
+      end
+      Content.new(faces: faces)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -313,7 +334,7 @@ class GGen
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
                      "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks,
-                     "poses" => Poses }.freeze
+                     "poses" => Poses, "faces" => Faces }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

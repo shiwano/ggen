@@ -563,6 +563,53 @@ public sealed partial record GGenKeypoint
     };
 }
 
+/// <summary>The contents of a <see cref="GGenFaces"/>.</summary>
+public sealed partial record GGenFacesContent
+{
+    /// <summary>The faces found, by descending score.</summary>
+    public IReadOnlyList<GGenFace> Faces { get; init; } = [];
+
+    internal static GGenFacesContent Read(JsonElement e) => new()
+    {
+        Faces = Json.List(e, "faces", GGenFace.Read),
+    };
+}
+
+/// <summary>A face found in an image.</summary>
+public sealed partial record GGenFace
+{
+    public GGenBox Box { get; init; } = new();
+
+    /// <summary>The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.</summary>
+    public IReadOnlyList<GGenLandmark> Landmarks { get; init; } = [];
+
+    /// <summary>From 0 to 1.</summary>
+    public double Score { get; init; }
+
+    internal static GGenFace Read(JsonElement e) => new()
+    {
+        Box = Json.Object(e, "box", GGenBox.Read) ?? new(),
+        Landmarks = Json.List(e, "landmarks", GGenLandmark.Read),
+        Score = Json.Double(e, "score"),
+    };
+}
+
+/// <summary>A point of a face.</summary>
+public sealed partial record GGenLandmark
+{
+    /// <summary>In pixels from the left edge of the image, which it can lie outside of.</summary>
+    public double X { get; init; }
+
+    /// <summary>In pixels from the top edge of the image, which it can lie outside of.</summary>
+    public double Y { get; init; }
+
+    internal static GGenLandmark Read(JsonElement e) => new()
+    {
+        X = Json.Double(e, "x"),
+        Y = Json.Double(e, "y"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -686,6 +733,7 @@ internal static class MediaInputs
         "vitmatte/image.matte" => ["images", "masks"],
         "voice_isolator/audio.enhance" => ["audios"],
         "voxcpm2/audio.speech" => ["references"],
+        "yunet/image.detect_face" => ["images"],
         "zonos2/audio.speech" => ["references"],
         "zonos3/audio.speech" => ["references"],
         _ => [],
@@ -12475,6 +12523,129 @@ public sealed class Yue2AudioGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Yue2AudioGenerate Request { get; }
+}
+
+/// <summary>A request of <c>yunet/image.detect_face</c>.</summary>
+public sealed class YunetImageDetectFace : GGenRequest<YunetImageDetectFaceResult>
+{
+    public YunetImageDetectFaceInputs Inputs { get; set; } = new();
+
+    public YunetImageDetectFaceParams Params { get; set; } = new();
+
+    public GGenFacesFormats Formats { get; set; } = new();
+
+    public YunetImageDetectFaceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "yunet/image.detect_face");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static YunetImageDetectFace Read(JsonElement e) => new()
+    {
+        Inputs = YunetImageDetectFaceInputs.Read(Json.Get(e, "inputs")),
+        Params = YunetImageDetectFaceParams.Read(Json.Get(e, "params")),
+        Formats = GGenFacesFormats.Read(Json.Get(e, "formats")),
+        Components = YunetImageDetectFaceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override YunetImageDetectFaceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenFaces>("faces"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>yunet/image.detect_face</c>.</summary>
+public sealed class YunetImageDetectFaceInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static YunetImageDetectFaceInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>yunet/image.detect_face</c>; <c>null</c> takes the default.</summary>
+public sealed class YunetImageDetectFaceParams
+{
+    public double? ScoreThreshold { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (ScoreThreshold != null)
+        {
+            w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static YunetImageDetectFaceParams Read(JsonElement e) => new()
+    {
+        ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+    };
+}
+
+/// <summary>The components of <c>yunet/image.detect_face</c>; <c>null</c> takes the default.</summary>
+public sealed class YunetImageDetectFaceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static YunetImageDetectFaceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>yunet/image.detect_face</c>.</summary>
+public sealed class YunetImageDetectFaceResult
+{
+    internal YunetImageDetectFaceResult(GGenFaces faces, YunetImageDetectFace request)
+    {
+        Faces = faces;
+        Request = request;
+    }
+
+    public GGenFaces Faces { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public YunetImageDetectFace Request { get; }
 }
 
 /// <summary>A request of <c>z_image/image.generate</c>.</summary>

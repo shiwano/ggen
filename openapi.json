@@ -1891,6 +1891,85 @@
         ],
         "type": "object"
       },
+      "Face": {
+        "description": "A face found in an image.",
+        "properties": {
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "landmarks": {
+            "description": "The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.",
+            "items": {
+              "$ref": "#/components/schemas/Landmark"
+            },
+            "type": "array"
+          },
+          "score": {
+            "description": "From 0 to 1.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "box",
+          "landmarks",
+          "score"
+        ],
+        "type": "object"
+      },
+      "Faces": {
+        "properties": {
+          "faces": {
+            "description": "The faces found, by descending score.",
+            "items": {
+              "$ref": "#/components/schemas/Face"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "faces"
+        ],
+        "type": "object"
+      },
+      "FacesOutput": {
+        "description": "`Faces` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "faces"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "FetchModel": {
         "additionalProperties": false,
         "properties": {
@@ -1975,6 +2054,7 @@
               "voice_isolator/audio.enhance",
               "voxcpm2/audio.speech",
               "yue2/audio.generate",
+              "yunet/image.detect_face",
               "z_image/image.generate",
               "zonos2/audio.speech",
               "zonos3/audio.speech"
@@ -4010,6 +4090,7 @@
             "beats": "#/components/schemas/BeatsOutput",
             "detections": "#/components/schemas/DetectionsOutput",
             "embedding": "#/components/schemas/EmbeddingOutput",
+            "faces": "#/components/schemas/FacesOutput",
             "image": "#/components/schemas/ImageOutput",
             "images": "#/components/schemas/ImagesOutput",
             "intrinsics": "#/components/schemas/IntrinsicsOutput",
@@ -4061,6 +4142,9 @@
           },
           {
             "$ref": "#/components/schemas/PosesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/FacesOutput"
           }
         ]
       },
@@ -4141,6 +4225,7 @@
             "voice_isolator/audio.enhance": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest",
             "voxcpm2/audio.speech": "#/components/schemas/Voxcpm2AudioSpeechRequest",
             "yue2/audio.generate": "#/components/schemas/Yue2AudioGenerateRequest",
+            "yunet/image.detect_face": "#/components/schemas/YunetImageDetectFaceRequest",
             "z_image/image.generate": "#/components/schemas/ZImageImageGenerateRequest",
             "zonos2/audio.speech": "#/components/schemas/Zonos2AudioSpeechRequest",
             "zonos3/audio.speech": "#/components/schemas/Zonos3AudioSpeechRequest"
@@ -4267,6 +4352,9 @@
           },
           {
             "$ref": "#/components/schemas/RfDetrImageDetectRequest"
+          },
+          {
+            "$ref": "#/components/schemas/YunetImageDetectFaceRequest"
           },
           {
             "$ref": "#/components/schemas/RfDetrVideoTrackRequest"
@@ -4815,6 +4903,24 @@
             "type": "image"
           }
         }
+      },
+      "Landmark": {
+        "description": "A point of a face.",
+        "properties": {
+          "x": {
+            "description": "In pixels from the left edge of the image, which it can lie outside of.",
+            "type": "number"
+          },
+          "y": {
+            "description": "In pixels from the top edge of the image, which it can lie outside of.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object"
       },
       "LoadedSession": {
         "properties": {
@@ -11495,6 +11601,46 @@
           }
         ]
       },
+      "SessionFacesOutput": {
+        "description": "`Faces` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "faces"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionFailed": {
         "description": "The job failed.",
         "properties": {
@@ -11757,6 +11903,7 @@
             "beats": "#/components/schemas/SessionBeatsOutput",
             "detections": "#/components/schemas/SessionDetectionsOutput",
             "embedding": "#/components/schemas/SessionEmbeddingOutput",
+            "faces": "#/components/schemas/SessionFacesOutput",
             "image": "#/components/schemas/SessionImageOutput",
             "images": "#/components/schemas/SessionImagesOutput",
             "intrinsics": "#/components/schemas/SessionIntrinsicsOutput",
@@ -11781,6 +11928,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionEmbeddingOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionFacesOutput"
           },
           {
             "$ref": "#/components/schemas/SessionImageOutput"
@@ -14192,6 +14342,92 @@
           "audio": {
             "required": true,
             "type": "audio"
+          }
+        }
+      },
+      "YunetImageDetectFaceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/yunet-gguf/yunet-f32.gguf",
+                  "sha256": "aad759f1b17f6d632e8083d0de293db338a93ada49e8defc634a4140a8a9c045",
+                  "url": "https://huggingface.co/shiwano/yunet-gguf/resolve/main/yunet-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "faces": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "yunet/image.detect_face"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "scoreThreshold": {
+                "default": 0.9,
+                "description": "Faces with a lower score are left out. A lower threshold also finds small and partly hidden faces.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "faces": {
+            "required": true,
+            "type": "faces"
           }
         }
       },

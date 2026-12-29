@@ -475,6 +475,54 @@ FGGenPoses UGGenOutputs::ToPoses(const FGGenOutput& Poses, FGGenError& Error)
 	}
 }
 
+FGGenFaces UGGenOutputs::ToFaces(const FGGenOutput& Faces, FGGenError& Error)
+{
+	FGGenFaces Result;
+	if (Faces.Type != TEXT("faces"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Faces.Name + TEXT(" is not a faces output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Faces, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Faces Source = ggen::json::parse(In).get<ggen::Faces>();
+		for (const ggen::Face& From : Source.faces)
+		{
+			FGGenFace Added;
+			Added.Box.X0 = From.box.x0;
+			Added.Box.Y0 = From.box.y0;
+			Added.Box.X1 = From.box.x1;
+			Added.Box.Y1 = From.box.y1;
+			for (const ggen::Landmark& Point : From.landmarks)
+			{
+				FGGenLandmark Landmark;
+				Landmark.X = Point.x;
+				Landmark.Y = Point.y;
+				Added.Landmarks.Add(Landmark);
+			}
+			Added.Score = From.score;
+			Result.Faces.Add(MoveTemp(Added));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenFaces();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

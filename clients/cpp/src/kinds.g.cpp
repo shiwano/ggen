@@ -79,6 +79,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"voice_isolator/audio.enhance", {"audios"}},
     {"voxcpm2/audio.speech", {"references"}},
     {"yue2/audio.generate", {}},
+    {"yunet/image.detect_face", {"images"}},
     {"z_image/image.generate", {}},
     {"zonos2/audio.speech", {"references"}},
     {"zonos3/audio.speech", {"references"}},

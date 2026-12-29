@@ -418,6 +418,51 @@ class Poses(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class Landmark:
+    """A point of a face, in pixels from the top left of the image."""
+
+    x: float
+    y: float
+
+
+@dataclass(frozen=True)
+class Face:
+    """A face found in an image.
+
+    `landmarks` are, in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
+    """
+
+    box: Box
+    landmarks: list[Landmark]
+    score: float
+
+
+@dataclass(frozen=True)
+class FacesContent:
+    """The faces found, by descending score."""
+
+    faces: list[Face]
+
+
+class Faces(Output):
+    """Faces as JSON; `parse` reads them."""
+
+    def parse(self) -> FacesContent:
+        """The faces in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return FacesContent(
+            faces=[
+                Face(box=p["box"], landmarks=[Landmark(x=k["x"], y=k["y"]) for k in p["landmarks"]], score=p["score"])
+                for p in data["faces"]
+            ]
+        )
+
+    async def parse_async(self) -> FacesContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -492,6 +537,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "shots": Shots,
     "tracks": Tracks,
     "poses": Poses,
+    "faces": Faces,
 }
 
 

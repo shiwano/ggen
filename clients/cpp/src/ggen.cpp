@@ -98,6 +98,12 @@ Poses Output::read_poses() const {
   return json::parse(in).get<Poses>();
 }
 
+Faces Output::read_faces() const {
+  if (type != "faces") throw std::logic_error(name + " is not faces");
+  auto in = open();
+  return json::parse(in).get<Faces>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -222,6 +228,27 @@ void from_json(const json& j, Pose& pose) { pose.keypoints = j.at("keypoints").g
 void to_json(json& j, const Poses& poses) { j = json{{"poses", poses.poses}}; }
 
 void from_json(const json& j, Poses& poses) { poses.poses = j.at("poses").get<std::vector<Pose>>(); }
+
+void to_json(json& j, const Landmark& landmark) { j = json{{"x", landmark.x}, {"y", landmark.y}}; }
+
+void from_json(const json& j, Landmark& landmark) {
+  landmark.x = j.at("x").get<double>();
+  landmark.y = j.at("y").get<double>();
+}
+
+void to_json(json& j, const Face& face) {
+  j = json{{"box", face.box}, {"landmarks", face.landmarks}, {"score", face.score}};
+}
+
+void from_json(const json& j, Face& face) {
+  face.box = j.at("box").get<Box>();
+  face.landmarks = j.at("landmarks").get<std::vector<Landmark>>();
+  face.score = j.at("score").get<double>();
+}
+
+void to_json(json& j, const Faces& faces) { j = json{{"faces", faces.faces}}; }
+
+void from_json(const json& j, Faces& faces) { faces.faces = j.at("faces").get<std::vector<Face>>(); }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}

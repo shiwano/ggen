@@ -157,6 +157,12 @@ public enum GGenPosesFormat
     Json,
 }
 
+/// <summary>A faces output format.</summary>
+public enum GGenFacesFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -180,6 +186,8 @@ internal static class Formats
     public static string Name(GGenTracksFormat format) => "json";
 
     public static string Name(GGenPosesFormat format) => "json";
+
+    public static string Name(GGenFacesFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -245,6 +253,12 @@ internal static class Formats
     public static GGenPosesFormat? Poses(string? name) => name switch
     {
         "json" => GGenPosesFormat.Json,
+        _ => null,
+    };
+
+    public static GGenFacesFormat? Faces(string? name) => name switch
+    {
+        "json" => GGenFacesFormat.Json,
         _ => null,
     };
 }
@@ -447,6 +461,26 @@ public sealed record GGenPosesFormats
     }
 
     internal static GGenPosesFormats Read(JsonElement e) => new() { Poses = Formats.Poses(Json.OptString(e, "poses")) };
+}
+
+/// <summary>The output formats of a face detection. <c>null</c> is JSON.</summary>
+public sealed record GGenFacesFormats
+{
+    public GGenFacesFormat? Faces { get; set; }
+
+    internal bool IsDefault => Faces == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Faces is { } faces)
+        {
+            w.WriteString("faces", Formats.Name(faces));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenFacesFormats Read(JsonElement e) => new() { Faces = Formats.Faces(Json.OptString(e, "faces")) };
 }
 
 /// <summary>

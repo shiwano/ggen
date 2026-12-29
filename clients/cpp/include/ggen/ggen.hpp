@@ -226,6 +226,31 @@ struct Poses {
   bool operator==(const Poses&) const = default;
 };
 
+// A point of a face, in pixels from the top left of the image.
+struct Landmark {
+  double x = 0;
+  double y = 0;
+
+  bool operator==(const Landmark&) const = default;
+};
+
+// A face found in an image. `landmarks` are, in order, the subject's right eye, left eye, nose tip, right mouth corner
+// and left mouth corner.
+struct Face {
+  Box box;
+  std::vector<Landmark> landmarks;
+  double score = 0;
+
+  bool operator==(const Face&) const = default;
+};
+
+// The contents of a `faces` output: the faces, by descending score.
+struct Faces {
+  std::vector<Face> faces;
+
+  bool operator==(const Faces&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -258,16 +283,22 @@ void to_json(json& j, const Pose& pose);
 void from_json(const json& j, Pose& pose);
 void to_json(json& j, const Poses& poses);
 void from_json(const json& j, Poses& poses);
+void to_json(json& j, const Landmark& landmark);
+void from_json(const json& j, Landmark& landmark);
+void to_json(json& j, const Face& face);
+void from_json(const json& j, Face& face);
+void to_json(json& j, const Faces& faces);
+void from_json(const json& j, Faces& faces);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots`, `tracks` and `poses` are files, removed after `output_ttl` or at `close` unless
-// saved; `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a header, `channels`
-// per pixel, row by row from the top left; for video, frame after frame.
+// `embedding`, `detections`, `shots`, `tracks`, `poses` and `faces` are files, removed after `output_ttl` or at `close`
+// unless saved; `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a header,
+// `channels` per pixel, row by row from the top left; for video, frame after frame.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections`, `shots`, `tracks` or `poses`.
+  // `embedding`, `detections`, `shots`, `tracks`, `poses` or `faces`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -311,6 +342,8 @@ class Output {
   Tracks read_tracks() const;
   // Parses the file of a `poses`.
   Poses read_poses() const;
+  // Parses the file of a `faces`.
+  Faces read_faces() const;
 
  private:
   friend class detail::Session;

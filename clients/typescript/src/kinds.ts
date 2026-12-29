@@ -5,6 +5,7 @@ import type {
   GGenBeats,
   GGenDetections,
   GGenEmbedding,
+  GGenFaces,
   GGenImage,
   GGenImages,
   GGenIntrinsics,
@@ -469,6 +470,11 @@ export interface GGenKinds {
     outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
+  "yunet/image.detect_face": {
+    request: S["YunetImageDetectFaceRequest"];
+    outputs: { faces: GGenFaces };
+    formatOutputs: {};
+  };
   "z_image/image.generate": {
     request: S["ZImageImageGenerateRequest"];
     outputs: { image: GGenImage };
@@ -566,6 +572,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "voice_isolator/audio.enhance": ["audios"],
   "voxcpm2/audio.speech": ["references"],
   "yue2/audio.generate": [],
+  "yunet/image.detect_face": ["images"],
   "z_image/image.generate": [],
   "zonos2/audio.speech": ["references"],
   "zonos3/audio.speech": ["references"],

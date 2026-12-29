@@ -67,6 +67,7 @@ var componentTypes = map[string]string{
 	"Shots": "ShotsContent", "Shot": "Shot",
 	"Tracks": "TracksContent", "ObjectTrack": "ObjectTrack", "TrackedBox": "TrackedBox",
 	"Poses": "PosesContent", "Pose": "Pose", "Keypoint": "Keypoint",
+	"Faces": "FacesContent", "Face": "Face", "Landmark": "Landmark",
 	"Point": "Point", "Box": "Box",
 }
 
@@ -107,6 +108,12 @@ var docs = map[string]string{
 	"Pose":                         "Pose is a person in an image.",
 	"Pose.keypoints":               "Keypoints are the 133 of COCO-WholeBody in its order.",
 	"Keypoint":                     "Keypoint is a point of a body, in pixels from the top left of the image. At a score of 0 or below, X and Y have no meaning.",
+	"FacesContent":                 "FacesContent is the contents of a Faces.",
+	"FacesContent.faces":           "Faces are the faces found, by descending score.",
+	"Face":                         "Face is a face found in an image.",
+	"Face.landmarks":               "Landmarks are, in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.",
+	"Face.score":                   "Score is from 0 to 1.",
+	"Landmark":                     "Landmark is a point of a face, in pixels from the top left of the image.",
 	"Point":                        "Point is a pixel in an image.",
 	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
@@ -118,6 +125,7 @@ var docs = map[string]string{
 var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
 	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections", "shots": "*Shots", "tracks": "*Tracks",
 	"poses": "*Poses",
+	"faces": "*Faces",
 }
 
 func main() {
@@ -402,6 +410,8 @@ func formatsType(kind string, s *schema) string {
 		return "TracksFormats"
 	case slices.Equal(keys, []string{"poses"}):
 		return "PosesFormats"
+	case slices.Equal(keys, []string{"faces"}):
+		return "FacesFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

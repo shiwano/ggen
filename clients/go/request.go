@@ -205,6 +205,11 @@ type PosesFormats struct {
 	Poses string `json:"poses,omitempty"`
 }
 
+// FacesFormats are the output formats of a face detection. Faces is "json", the default.
+type FacesFormats struct {
+	Faces string `json:"faces,omitempty"`
+}
+
 // VideoFormats are the output formats of a video operation; set at most one of Video, Images,
 // Image, Audio and Raster. Video "webm", the default, gives the video with its audio inside, and
 // Frames gives those 0-based frames beside it, as PNG. Images "png" gives every frame. Image "png"

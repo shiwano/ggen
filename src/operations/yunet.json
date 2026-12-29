@@ -1,0 +1,41 @@
+{
+  "family": "yunet",
+  "operation": "image.detect_face",
+  "homepage": "https://huggingface.co/opencv/face_detection_yunet",
+  "description": "Detects the faces in an image, returning a box, five landmarks and a score for each.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/yunet-gguf/yunet-f32.gguf",
+        "url": "https://huggingface.co/shiwano/yunet-gguf/resolve/main/yunet-f32.gguf",
+        "sha256": "aad759f1b17f6d632e8083d0de293db338a93ada49e8defc634a4140a8a9c045"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://huggingface.co/opencv/face_detection_yunet/blob/main/LICENSE"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    }
+  },
+  "params": {
+    "scoreThreshold": {
+      "type": "number",
+      "default": 0.9,
+      "min": 0,
+      "max": 1,
+      "description": "Faces with a lower score are left out. A lower threshold also finds small and partly hidden faces."
+    }
+  },
+  "outputs": {
+    "faces": {
+      "type": "faces"
+    }
+  }
+}

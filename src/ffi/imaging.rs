@@ -105,6 +105,11 @@ impl Drop for Model {
     }
 }
 
+/// The pixels a request borrows.
+type Buffers = Vec<Vec<u8>>;
+/// A width and a height.
+type Size = (u32, u32);
+
 struct Options(NonNull<imaging_options>);
 impl Options {
     fn set(&self, key: &CStr, value: &str) -> Result<(), Error> {
@@ -150,7 +155,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 18] = [
+const TASKS: [(&str, &CStr); 19] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -169,10 +174,11 @@ const TASKS: [(&str, &CStr); 18] = [
     ("video.embed", c"video.embed"),
     ("image.colorize", c"image.colorize"),
     ("image.pose", c"image.pose"),
+    ("image.detect_face", c"image.detect_face"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 26] = [
+const ARCHITECTURES: [(&str, &[&str]); 27] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -218,6 +224,7 @@ const ARCHITECTURES: [(&str, &[&str]); 26] = [
     ("ddcolor", &["ddcolor-tiny"]),
     ("rtmw", &["rtmw-l-384"]),
     ("dwpose", &["dwpose-l-384"]),
+    ("yunet", &["yunet"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -387,7 +394,7 @@ impl ImagingSession {
         Ok(loaded)
     }
 
-    fn request(&self, body: &Value) -> Result<(Request, Vec<Vec<u8>>), Error> {
+    fn request(&self, body: &Value) -> Result<(Request, Buffers, Size), Error> {
         let inputs = &body["inputs"];
         let params = &body["params"];
         let operation = body["operation"].as_str().unwrap_or("");
@@ -410,7 +417,7 @@ impl ImagingSession {
             )?;
             let request =
                 Request(NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?);
-            return Ok((request, Vec::new()));
+            return Ok((request, Vec::new(), (0, 0)));
         }
         let source = inputs["images"][0]
             .as_str()
@@ -499,7 +506,7 @@ impl ImagingSession {
             )?;
             buffers.push(mask);
         }
-        Ok((request, buffers))
+        Ok((request, buffers, (width, height)))
     }
 
     fn run(
@@ -640,7 +647,8 @@ impl ImagingSession {
                 notify(stage, index as i64 * PROGRESS_STEPS + done, total)
             })?;
             for track in update_tracks(session, &result)? {
-                let Some(region) = tracked_region(track, width, height) else {
+                let Some(region) = inside([track.x0, track.y0, track.x1, track.y1], width, height)
+                else {
                     continue;
                 };
                 let at = match indices.entry(track.track_id) {
@@ -1379,10 +1387,10 @@ fn update_tracks(
 }
 
 /// The part of the box inside the frame, in whole pixels.
-fn tracked_region(track: imaging_track, width: u32, height: u32) -> Option<Value> {
+fn inside([x0, y0, x1, y1]: [f32; 4], width: u32, height: u32) -> Option<Value> {
     let clamp = |edge: f32, limit: u32| (edge.round() as u32).min(limit);
-    let (x0, x1) = (clamp(track.x0, width), clamp(track.x1, width));
-    let (y0, y1) = (clamp(track.y0, height), clamp(track.y1, height));
+    let (x0, x1) = (clamp(x0, width), clamp(x1, width));
+    let (y0, y1) = (clamp(y0, height), clamp(y1, height));
     (x0 < x1 && y0 < y1).then(|| json!({"x0": x0, "y0": y0, "x1": x1, "y1": y1}))
 }
 
@@ -1540,7 +1548,11 @@ fn pixels(
 }
 
 /// `label` names the class of every detection of a model that takes a prompt.
-fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Error> {
+fn artifacts(
+    result: &Output,
+    label: Option<&str>,
+    size: (u32, u32),
+) -> Result<Vec<Artifact>, Error> {
     let result = result.0.as_ptr();
     let mut out = OutputWriter::new()?;
     let mut files = Vec::new();
@@ -1663,11 +1675,39 @@ fn artifacts(result: &Output, label: Option<&str>) -> Result<Vec<Artifact>, Erro
                     .collect::<Result<Vec<_>, Error>>()?;
                 out.detections(&key, &json!({"detections": detections}))?
             }
+            imaging_format_IMAGING_FACES => {
+                let (mut data, mut count) = (ptr::null(), 0);
+                check(
+                    unsafe { imaging_result_get_faces(result, name, &mut data, &mut count) },
+                    None,
+                )?;
+                let found = if count == 0 {
+                    &[]
+                } else if data.is_null() {
+                    return Err(Error::internal(format!("{key}: missing faces")));
+                } else {
+                    unsafe { crate::raw::slice(data, count) }
+                };
+                out.faces(&key, &faces(found, size))?
+            }
             _ => return Err(Error::internal(format!("{key}: unknown output format"))),
         };
         files.push(file);
     }
     Ok(files)
+}
+
+/// The faces with a part inside the image, whose size is `width` × `height`.
+fn faces(found: &[imaging_face], (width, height): (u32, u32)) -> Value {
+    let faces: Vec<_> = found
+        .iter()
+        .filter_map(|face| {
+            let region = inside([face.x0, face.y0, face.x1, face.y1], width, height)?;
+            let landmarks = face.landmarks.map(|[x, y]| json!({"x": x, "y": y}));
+            Some(json!({"box": region, "landmarks": landmarks, "score": face.score}))
+        })
+        .collect();
+    json!({"faces": faces})
 }
 
 const POSE_KEYPOINTS: usize = 133;
@@ -1727,12 +1767,12 @@ impl crate::session::Session for ImagingSession {
         if body["operation"] == "video.embed" {
             let paths = middle_frames(video_frames(body)?, EMBEDDED_FRAMES);
             let result = self.read_video(body, &paths, notify)?;
-            return artifacts(&result, None);
+            return artifacts(&result, None, (0, 0));
         }
-        let (request, _buffers) = self.request(body)?;
+        let (request, _buffers, size) = self.request(body)?;
         let prompt = body["inputs"]["prompt"].as_str();
         let result = self.run(&request, prompt.map(|_| "inputs.prompt"), notify)?;
-        artifacts(&result, prompt)
+        artifacts(&result, prompt, size)
     }
 }
 
@@ -1812,7 +1852,7 @@ fn a_tracked_region_is_the_part_inside_the_frame() {
             y1,
             score: 1.,
         };
-        tracked_region(track, 64, 48)
+        inside([track.x0, track.y0, track.x1, track.y1], 64, 48)
     };
     let expected = json!({"x0": 0, "y0": 2, "x1": 64, "y1": 48});
     assert_eq!(region(-3.2, 1.6, 70.1, 48.4), Some(expected));

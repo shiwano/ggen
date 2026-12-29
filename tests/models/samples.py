@@ -153,8 +153,8 @@ def rounded(value):
 
 def boxes(kind, value, request, target, media):
     """The input with the boxes of `value` drawn on it."""
-    if kind == "detections":
-        drawn = [drawbox(item["box"], i) for i, item in enumerate(value["detections"])]
+    if kind in ("detections", "faces"):
+        drawn = [drawbox(item["box"], i) for i, item in enumerate(value[kind])]
         if drawn:
             image = media[request["inputs"]["images"][0]["upload"]]
             yield still(["-i", image], target / "boxes.webp", ",".join([*drawn, STILL]))

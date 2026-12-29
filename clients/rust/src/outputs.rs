@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use crate::error::{Code, Error, Result};
 use crate::kinds::{
-    BeatsContent, DetectionsContent, EmbeddingContent, IntrinsicsContent, PosesContent,
-    ShotsContent, TracksContent, TranscriptContent,
+    BeatsContent, DetectionsContent, EmbeddingContent, FacesContent, IntrinsicsContent,
+    PosesContent, ShotsContent, TracksContent, TranscriptContent,
 };
 
 /// The outputs of a job by name, and the request as run.
@@ -37,6 +37,7 @@ pub enum Output {
     Shots(Shots),
     Tracks(Tracks),
     Poses(Poses),
+    Faces(Faces),
 }
 
 /// Where [`File::save`] moved each session file, and the file's identity there, so that a
@@ -319,6 +320,20 @@ impl Poses {
     }
 }
 
+/// A [`FacesContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Faces {
+    pub file: File,
+}
+
+impl Faces {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<FacesContent> {
+        serde_json::from_slice(&self.bytes().await?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+}
+
 /// The audio track of a [`Video`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -354,7 +369,7 @@ macro_rules! file_output {
 
 file_output!(
     Image, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding, Detections, Shots,
-    Tracks, Poses
+    Tracks, Poses, Faces
 );
 
 #[derive(Deserialize)]
@@ -447,6 +462,7 @@ impl SessionOutput {
             "shots" => Output::Shots(Shots { file }),
             "tracks" => Output::Tracks(Tracks { file }),
             "poses" => Output::Poses(Poses { file }),
+            "faces" => Output::Faces(Faces { file }),
             "images" => Output::Images(Images {
                 items: self
                     .items
@@ -502,7 +518,7 @@ macro_rules! from_output {
 
 from_output!(
     Image, Images, Audio, Video, Transcript, Beats, Raster, Intrinsics, Embedding, Detections,
-    Shots, Tracks, Poses
+    Shots, Tracks, Poses, Faces
 );
 
 pub(crate) fn take_optional<T: FromOutput>(

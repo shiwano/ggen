@@ -264,6 +264,17 @@ public class ConformanceTests
                 failures.Add("poses: type");
             }
         }
+        if (expect.TryGetProperty("faces", out var wantFaces))
+        {
+            if (result.Outputs.GetValueOrDefault("faces") is GGenFaces faces)
+            {
+                Contains(failures, "faces", View(await faces.ReadAsync()), wantFaces);
+            }
+            else
+            {
+                failures.Add("faces: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -327,6 +338,7 @@ public class ConformanceTests
         GGenShots o => new() { ["type"] = "shots", ["mediaType"] = o.MediaType },
         GGenTracks o => new() { ["type"] = "tracks", ["mediaType"] = o.MediaType },
         GGenPoses o => new() { ["type"] = "poses", ["mediaType"] = o.MediaType },
+        GGenFaces o => new() { ["type"] = "faces", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -399,6 +411,16 @@ public class ConformanceTests
         ["poses"] = new JsonArray([.. content.Poses.Select(a => new JsonObject
         {
             ["keypoints"] = new JsonArray([.. a.Keypoints.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y, ["score"] = b.Score })]),
+        })]),
+    };
+
+    private static JsonObject View(GGenFacesContent content) => new()
+    {
+        ["faces"] = new JsonArray([.. content.Faces.Select(a => new JsonObject
+        {
+            ["box"] = new JsonObject { ["x0"] = a.Box.X0, ["y0"] = a.Box.Y0, ["x1"] = a.Box.X1, ["y1"] = a.Box.Y1 },
+            ["landmarks"] = new JsonArray([.. a.Landmarks.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y })]),
+            ["score"] = a.Score,
         })]),
     };
 

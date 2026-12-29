@@ -407,6 +407,48 @@ struct GGEN_API FGGenPoses
 	TArray<FGGenPose> Poses;
 };
 
+/** A point of a face, in pixels from the top left of the image. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenLandmark
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double X = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Y = 0;
+};
+
+/** A face found in an image. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenFace
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FGGenBox Box;
+
+	/** In order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenLandmark> Landmarks;
+
+	/** From 0 to 1. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Score = 0;
+};
+
+/** The contents of a faces output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenFaces
+{
+	GENERATED_BODY()
+
+	/** By descending score. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenFace> Faces;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -420,7 +462,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks or poses. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses or faces. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

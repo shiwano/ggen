@@ -21,6 +21,7 @@ const FTimespan Timeout = FTimespan::FromMinutes(10);
 
 const TCHAR* ImageKind = TEXT("krea2/image.generate");
 const TCHAR* PosesKind = TEXT("rtmw/image.pose");
+const TCHAR* FacesKind = TEXT("yunet/image.detect_face");
 const TCHAR* ImageInputs = TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320})");
 const TCHAR* VideoKind = TEXT("ltx2/video.generate");
 const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32})");
@@ -578,6 +579,39 @@ void FGGenSpec::Define()
 						                TestEqual(TEXT("Score"), Poses.Poses[1].Keypoints[0].Score, 0.75);
 					                }
 				                });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a faces output's faces",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Run(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FRunResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
+				            ExpectResult(FGGenRequest(FacesKind, Inputs, TEXT(R"({"scoreThreshold": 0.7})")), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenFaces Faces = UGGenOutputs::ToFaces(
+					                             Result.Outputs.FindChecked(TEXT("faces")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         if (TestEqual(TEXT("Faces"), Faces.Faces.Num(), 1) &&
+					                             TestEqual(TEXT("Landmarks"), Faces.Faces[0].Landmarks.Num(), 5))
+					                         {
+						                         TestEqual(TEXT("X"), Faces.Faces[0].Landmarks[1].X, 18.0);
+					                         }
+				                         });
 			            });
 		        });
 

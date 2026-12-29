@@ -95,6 +95,9 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     posed = g.run("rtmw/image.pose", inputs={"images": ["photo.png"]}, params={"boxes": [detection.box]})
     assert_type(posed.image, ggen.Image)
     assert_type(posed.poses.parse().poses[0].keypoints[0], ggen.Keypoint)
+    face = g.run("yunet/image.detect_face", inputs={"images": ["photo.png"]}).faces.parse().faces[0]
+    assert_type(face, ggen.Face)
+    assert_type(face.landmarks[0], ggen.Landmark)
     g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
 
     g.run("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
@@ -137,6 +140,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await followed.tracks.parse_async(), ggen.TracksContent)
     posed = await g.run("rtmw/image.pose", inputs={"images": ["photo.png"]})
     assert_type(await posed.poses.parse_async(), ggen.PosesContent)
+    seen = await g.run("yunet/image.detect_face", inputs={"images": ["photo.png"]})
+    assert_type(await seen.faces.parse_async(), ggen.FacesContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

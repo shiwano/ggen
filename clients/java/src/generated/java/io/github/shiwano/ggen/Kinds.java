@@ -86,6 +86,7 @@ final class Kinds {
           Map.entry("voice_isolator/audio.enhance", List.of("audios")),
           Map.entry("voxcpm2/audio.speech", List.of("references")),
           Map.entry("yue2/audio.generate", List.of()),
+          Map.entry("yunet/image.detect_face", List.of("images")),
           Map.entry("z_image/image.generate", List.of()),
           Map.entry("zonos2/audio.speech", List.of("references")),
           Map.entry("zonos3/audio.speech", List.of("references")));

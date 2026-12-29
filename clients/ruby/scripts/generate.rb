@@ -7,7 +7,7 @@ schemas = JSON.parse(File.read(File.join(root, "openapi.json")))["components"]["
 CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video" => "Video",
             "transcript" => "Transcript", "beats" => "Beats", "raster" => "Raster", "intrinsics" => "Intrinsics",
             "embedding" => "Embedding", "detections" => "Detections", "shots" => "Shots", "tracks" => "Tracks",
-            "poses" => "Poses" }.freeze
+            "poses" => "Poses", "faces" => "Faces" }.freeze
 JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
 STRING_KEYS = "Hash[String, json]"
 REFS = {

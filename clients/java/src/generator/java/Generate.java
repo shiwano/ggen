@@ -41,7 +41,8 @@ public final class Generate {
           Map.entry("detections", "GGenDetections"),
           Map.entry("shots", "GGenShots"),
           Map.entry("tracks", "GGenTracks"),
-          Map.entry("poses", "GGenPoses"));
+          Map.entry("poses", "GGenPoses"),
+          Map.entry("faces", "GGenFaces"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -65,6 +66,9 @@ public final class Generate {
           Map.entry("Poses", "GGenPosesContent"),
           Map.entry("Pose", "GGenPose"),
           Map.entry("Keypoint", "GGenKeypoint"),
+          Map.entry("Faces", "GGenFacesContent"),
+          Map.entry("Face", "GGenFace"),
+          Map.entry("Landmark", "GGenLandmark"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -211,6 +215,26 @@ public final class Generate {
                   doc("x", "the distance from the left edge of the image in pixels"),
                   doc("y", "the distance from the top edge of the image in pixels"),
                   doc("score", "the score; at 0 or below, the point has no meaning"))),
+          Map.entry(
+              "Faces",
+              List.of(
+                  doc("The contents of a {@link GGenFaces}."),
+                  doc("faces", "the faces found, by descending score"))),
+          Map.entry(
+              "Face",
+              List.of(
+                  doc("A face found in an image."),
+                  doc("box", "where the face is"),
+                  doc(
+                      "landmarks",
+                      "in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner"),
+                  doc("score", "the score, from 0 to 1"))),
+          Map.entry(
+              "Landmark",
+              List.of(
+                  doc("A point of a face."),
+                  doc("x", "the distance from the left edge of the image in pixels"),
+                  doc("y", "the distance from the top edge of the image in pixels"))),
           Map.entry(
               "Point",
               List.of(
@@ -748,7 +772,8 @@ public final class Generate {
         || keys.equals(List.of("detections"))
         || keys.equals(List.of("shots"))
         || keys.equals(List.of("tracks"))
-        || keys.equals(List.of("poses"))) {
+        || keys.equals(List.of("poses"))
+        || keys.equals(List.of("faces"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

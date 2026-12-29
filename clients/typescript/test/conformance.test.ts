@@ -10,6 +10,7 @@ import {
   GGenDetections,
   GGenEmbedding,
   GGenError,
+  GGenFaces,
   type GGenFile,
   GGenImage,
   GGenImages,
@@ -48,6 +49,7 @@ interface Case {
     shots?: Record<string, unknown>;
     tracks?: Record<string, unknown>;
     poses?: Record<string, unknown>;
+    faces?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -113,6 +115,7 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenShots) return "shots";
   if (output instanceof GGenTracks) return "tracks";
   if (output instanceof GGenPoses) return "poses";
+  if (output instanceof GGenFaces) return "faces";
   return undefined;
 }
 
@@ -227,6 +230,11 @@ for (const c of cases) {
       const output = result!.poses;
       assert.ok(output instanceof GGenPoses, "poses: type");
       contains(await output.read(), expect.poses, "poses");
+    }
+    if (expect.faces) {
+      const output = result!.faces;
+      assert.ok(output instanceof GGenFaces, "faces: type");
+      contains(await output.read(), expect.faces, "faces");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {

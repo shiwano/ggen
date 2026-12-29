@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 13] = [
+const OUTPUT_TYPES: [(&str, &str); 14] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
@@ -22,11 +22,12 @@ const OUTPUT_TYPES: [(&str, &str); 13] = [
     ("shots", "Shots"),
     ("tracks", "Tracks"),
     ("poses", "Poses"),
+    ("faces", "Faces"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 26] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 29] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -53,9 +54,12 @@ const SCHEMA_TYPES: [(&str, &str, bool); 26] = [
     ("Keypoint", "Keypoint", false),
     ("Pose", "Pose", false),
     ("Poses", "PosesContent", false),
+    ("Landmark", "Landmark", false),
+    ("Face", "Face", false),
+    ("Faces", "FacesContent", false),
 ];
 
-const DOCS: [(&str, &str); 50] = [
+const DOCS: [(&str, &str); 59] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -181,6 +185,24 @@ const DOCS: [(&str, &str); 50] = [
         "Keypoint.score",
         "The score; at 0 or below, the point has no meaning.",
     ),
+    ("Faces", "The contents of a [`Faces`](crate::Faces)."),
+    ("Faces.faces", "The faces found, by descending score."),
+    ("Face", "A face found in an image."),
+    ("Face.box", "Where the face is."),
+    (
+        "Face.landmarks",
+        "In order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.",
+    ),
+    ("Face.score", "The score, from 0 to 1."),
+    ("Landmark", "A point of a face."),
+    (
+        "Landmark.x",
+        "The distance from the left edge of the image in pixels.",
+    ),
+    (
+        "Landmark.y",
+        "The distance from the top edge of the image in pixels.",
+    ),
 ];
 
 const FIELD_TYPES: [(&str, &str); 8] = [
@@ -245,8 +267,8 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
-         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, PosesFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Faces, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
+         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, PosesFormats, FacesFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -343,6 +365,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
             Some(keys) if keys == ["shots"] => Some("ShotsFormats"),
             Some(keys) if keys == ["tracks"] => Some("TracksFormats"),
             Some(keys) if keys == ["poses"] => Some("PosesFormats"),
+            Some(keys) if keys == ["faces"] => Some("FacesFormats"),
             _ => panic!("{kind}: unsupported formats"),
         },
     };

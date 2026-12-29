@@ -55,6 +55,21 @@ type EmbeddingContent struct {
 	Vector []float64 `json:"vector"`
 }
 
+// Face is a face found in an image.
+type Face struct {
+	Box Box `json:"box"`
+	// Landmarks are, in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
+	Landmarks []Landmark `json:"landmarks"`
+	// Score is from 0 to 1.
+	Score float64 `json:"score"`
+}
+
+// FacesContent is the contents of a Faces.
+type FacesContent struct {
+	// Faces are the faces found, by descending score.
+	Faces []Face `json:"faces"`
+}
+
 // GuideMedia is an input file placed at a frame.
 type GuideMedia struct {
 	Frame  int    `json:"frame"`
@@ -93,6 +108,12 @@ type Keypoint struct {
 	Score float64 `json:"score"`
 	X     float64 `json:"x"`
 	Y     float64 `json:"y"`
+}
+
+// Landmark is a point of a face, in pixels from the top left of the image.
+type Landmark struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
 }
 
 // LoadedSession is the model configuration a session holds.
@@ -286,6 +307,7 @@ var mediaInputs = map[string][]string{
 	"voice_isolator/audio.enhance":               {"audios"},
 	"voxcpm2/audio.speech":                       {"references"},
 	"yue2/audio.generate":                        {},
+	"yunet/image.detect_face":                    {"images"},
 	"z_image/image.generate":                     {},
 	"zonos2/audio.speech":                        {"references"},
 	"zonos3/audio.speech":                        {"references"},
@@ -3994,6 +4016,49 @@ func (Yue2AudioGenerate) newResult(r *Result) (*Yue2AudioGenerateResult, error) 
 		return nil, err
 	}
 	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// YunetImageDetectFace is a request of "yunet/image.detect_face".
+type YunetImageDetectFace struct {
+	Inputs     YunetImageDetectFaceInputs     `json:"inputs"`
+	Params     YunetImageDetectFaceParams     `json:"params"`
+	Formats    FacesFormats                   `json:"formats,omitzero"`
+	Components YunetImageDetectFaceComponents `json:"components,omitzero"`
+}
+
+// YunetImageDetectFaceInputs are the inputs of "yunet/image.detect_face".
+type YunetImageDetectFaceInputs struct {
+	Images []Media `json:"images"`
+}
+
+// YunetImageDetectFaceParams are the params of "yunet/image.detect_face"; nil takes the default.
+type YunetImageDetectFaceParams struct {
+	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+}
+
+// YunetImageDetectFaceComponents are the components of "yunet/image.detect_face"; nil takes the default.
+type YunetImageDetectFaceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// YunetImageDetectFaceResult is the result of "yunet/image.detect_face".
+type YunetImageDetectFaceResult struct {
+	Faces *Faces
+	// Request is the request as run, with defaults and the seed filled in.
+	Request YunetImageDetectFace
+}
+
+func (YunetImageDetectFace) kind() string { return "yunet/image.detect_face" }
+
+func (r YunetImageDetectFace) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (YunetImageDetectFace) newResult(r *Result) (*YunetImageDetectFaceResult, error) {
+	result := &YunetImageDetectFaceResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Faces, _ = r.Outputs["faces"].(*Faces)
 	return result, nil
 }
 

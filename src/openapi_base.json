@@ -1168,6 +1168,9 @@
           },
           {
             "$ref": "#/components/schemas/PosesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/FacesOutput"
           }
         ],
         "discriminator": {
@@ -1185,7 +1188,8 @@
             "detections": "#/components/schemas/DetectionsOutput",
             "shots": "#/components/schemas/ShotsOutput",
             "tracks": "#/components/schemas/TracksOutput",
-            "poses": "#/components/schemas/PosesOutput"
+            "poses": "#/components/schemas/PosesOutput",
+            "faces": "#/components/schemas/FacesOutput"
           }
         }
       },
@@ -1984,6 +1988,103 @@
           "score": {
             "type": "number",
             "description": "How sure the model is of the point. At 0 or below, `x` and `y` have no meaning."
+          }
+        }
+      },
+      "FacesOutput": {
+        "type": "object",
+        "description": "`Faces` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "faces"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Faces": {
+        "type": "object",
+        "required": [
+          "faces"
+        ],
+        "properties": {
+          "faces": {
+            "type": "array",
+            "description": "The faces found, by descending score.",
+            "items": {
+              "$ref": "#/components/schemas/Face"
+            }
+          }
+        }
+      },
+      "Face": {
+        "type": "object",
+        "description": "A face found in an image.",
+        "required": [
+          "box",
+          "landmarks",
+          "score"
+        ],
+        "properties": {
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "landmarks": {
+            "type": "array",
+            "description": "The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.",
+            "items": {
+              "$ref": "#/components/schemas/Landmark"
+            }
+          },
+          "score": {
+            "type": "number",
+            "description": "From 0 to 1."
+          }
+        }
+      },
+      "Landmark": {
+        "type": "object",
+        "description": "A point of a face.",
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "In pixels from the left edge of the image, which it can lie outside of."
+          },
+          "y": {
+            "type": "number",
+            "description": "In pixels from the top edge of the image, which it can lie outside of."
           }
         }
       },
