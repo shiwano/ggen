@@ -1467,6 +1467,102 @@
         },
         "type": "object"
       },
+      "Cotracker3VideoTrackPointsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/cotracker3-gguf/cotracker3-offline-f16.gguf",
+                  "sha256": "e07329a82715eb219729554b36470752beb7a965368e970650e97d27e33d342f",
+                  "url": "https://huggingface.co/shiwano/cotracker3-gguf/resolve/main/cotracker3-offline-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "trajectories": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "points": {
+                "description": "Pixels in the first frame.",
+                "items": {
+                  "$ref": "#/components/schemas/Point"
+                },
+                "maxItems": 256,
+                "minItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "foreground"
+                    ]
+                  }
+                },
+                "type": "array"
+              },
+              "videos": {
+                "description": "One shot, of up to 1028 frames with one point and 868 with 256. The memory it takes grows with the square of the frame count.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "points",
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "cotracker3/video.track_points"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "trajectories": {
+            "required": true,
+            "type": "trajectories"
+          }
+        }
+      },
       "DdcolorImageColorizeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2113,6 +2209,7 @@
               "birefnet:matting/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
+              "cotracker3/video.track_points",
               "ddcolor/image.colorize",
               "depth_anything3/image.geometry",
               "dinov2/image.embed",
@@ -4384,6 +4481,7 @@
             "raster": "#/components/schemas/RasterOutput",
             "shots": "#/components/schemas/ShotsOutput",
             "tracks": "#/components/schemas/TracksOutput",
+            "trajectories": "#/components/schemas/TrajectoriesOutput",
             "transcript": "#/components/schemas/TranscriptOutput",
             "video": "#/components/schemas/VideoOutput"
           },
@@ -4437,6 +4535,9 @@
           },
           {
             "$ref": "#/components/schemas/ClassesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/TrajectoriesOutput"
           }
         ]
       },
@@ -4452,6 +4553,7 @@
             "birefnet:matting/image.matte": "#/components/schemas/BirefnetMattingImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
+            "cotracker3/video.track_points": "#/components/schemas/Cotracker3VideoTrackPointsRequest",
             "ddcolor/image.colorize": "#/components/schemas/DdcolorImageColorizeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
             "dinov2/image.embed": "#/components/schemas/Dinov2ImageEmbedRequest",
@@ -4659,6 +4761,9 @@
           },
           {
             "$ref": "#/components/schemas/VideomaeVideoClassifyRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Cotracker3VideoTrackPointsRequest"
           },
           {
             "$ref": "#/components/schemas/RfDetrVideoTrackRequest"
@@ -12297,6 +12402,7 @@
             "raster": "#/components/schemas/SessionRasterOutput",
             "shots": "#/components/schemas/SessionShotsOutput",
             "tracks": "#/components/schemas/SessionTracksOutput",
+            "trajectories": "#/components/schemas/SessionTrajectoriesOutput",
             "transcript": "#/components/schemas/SessionTranscriptOutput",
             "video": "#/components/schemas/SessionVideoOutput"
           },
@@ -12344,6 +12450,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionTracksOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionTrajectoriesOutput"
           },
           {
             "$ref": "#/components/schemas/SessionTranscriptOutput"
@@ -12692,6 +12801,46 @@
           "type": {
             "enum": [
               "tracks"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
+      "SessionTrajectoriesOutput": {
+        "description": "`Trajectories` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "trajectories"
             ],
             "type": "string"
           }
@@ -13281,6 +13430,29 @@
         ],
         "type": "object"
       },
+      "TrackedPoint": {
+        "description": "Where a point is in a frame of a video.",
+        "properties": {
+          "visible": {
+            "description": "Whether the point is in sight. Where it is not, its place is a guess.",
+            "type": "boolean"
+          },
+          "x": {
+            "description": "In pixels from the left edge of the frame, which it can lie outside of.",
+            "type": "number"
+          },
+          "y": {
+            "description": "In pixels from the top edge of the frame, which it can lie outside of.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "visible"
+        ],
+        "type": "object"
+      },
       "Tracks": {
         "properties": {
           "fps": {
@@ -13337,6 +13509,81 @@
           "path",
           "size",
           "sha256"
+        ],
+        "type": "object"
+      },
+      "Trajectories": {
+        "properties": {
+          "fps": {
+            "description": "The frame rate of the video.",
+            "type": "number"
+          },
+          "trajectories": {
+            "description": "One for each of `points`, in its order.",
+            "items": {
+              "$ref": "#/components/schemas/Trajectory"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "fps",
+          "trajectories"
+        ],
+        "type": "object"
+      },
+      "TrajectoriesOutput": {
+        "description": "`Trajectories` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "trajectories"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "Trajectory": {
+        "description": "Where a point goes through a video.",
+        "properties": {
+          "positions": {
+            "description": "One for each frame.",
+            "items": {
+              "$ref": "#/components/schemas/TrackedPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "positions"
         ],
         "type": "object"
       },

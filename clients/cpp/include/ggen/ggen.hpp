@@ -273,6 +273,30 @@ struct Classes {
   bool operator==(const Classes&) const = default;
 };
 
+// Where a point is in a frame of a video, in pixels from the top left. Where it is not `visible`, its place is a guess.
+struct TrackedPoint {
+  double x = 0;
+  double y = 0;
+  bool visible = false;
+
+  bool operator==(const TrackedPoint&) const = default;
+};
+
+// Where a point goes through a video, by frame.
+struct Trajectory {
+  std::vector<TrackedPoint> positions;
+
+  bool operator==(const Trajectory&) const = default;
+};
+
+// The contents of a `trajectories` output: one trajectory for each point given, in its order.
+struct Trajectories {
+  double fps = 0;
+  std::vector<Trajectory> trajectories;
+
+  bool operator==(const Trajectories&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -317,16 +341,23 @@ void to_json(json& j, const ClassScore& score);
 void from_json(const json& j, ClassScore& score);
 void to_json(json& j, const Classes& classes);
 void from_json(const json& j, Classes& classes);
+void to_json(json& j, const TrackedPoint& point);
+void from_json(const json& j, TrackedPoint& point);
+void to_json(json& j, const Trajectory& trajectory);
+void from_json(const json& j, Trajectory& trajectory);
+void to_json(json& j, const Trajectories& trajectories);
+void from_json(const json& j, Trajectories& trajectories);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption` and `classes` are files, removed after
-// `output_ttl` or at `close` unless saved; `images` holds one `image` per frame in `items`. A `raster` holds float32
-// values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame.
+// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes` and `trajectories` are files,
+// removed after `output_ttl` or at `close` unless saved; `images` holds one `image` per frame in `items`. A `raster`
+// holds float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after
+// frame.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption` or `classes`.
+  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes` or `trajectories`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -376,6 +407,8 @@ class Output {
   Caption read_caption() const;
   // Parses the file of a `classes`.
   Classes read_classes() const;
+  // Parses the file of a `trajectories`.
+  Trajectories read_trajectories() const;
 
  private:
   friend class detail::Session;

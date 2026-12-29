@@ -30,6 +30,7 @@ const classes = {
   faces: "GGenFaces",
   caption: "GGenCaption",
   classes: "GGenClasses",
+  trajectories: "GGenTrajectories",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -79,6 +80,7 @@ await writeFile(
     "  GGenRaster,",
     "  GGenShots,",
     "  GGenTracks,",
+    "  GGenTrajectories,",
     "  GGenTranscript,",
     "  GGenVideo,",
     '} from "./outputs.ts";',

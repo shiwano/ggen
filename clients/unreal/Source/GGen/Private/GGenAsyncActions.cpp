@@ -459,6 +459,30 @@ void UGGenRunClassesAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunTrajectoriesAction* UGGenRunTrajectoriesAction::RunTrajectories(UGGenSession* Session, const FString& Kind,
+                                                                        const FString& Inputs, const FString& Params,
+                                                                        const FString& Formats)
+{
+	UGGenRunTrajectoriesAction* Action = NewObject<UGGenRunTrajectoriesAction>();
+	Action->Type = TEXT("trajectories");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunTrajectoriesAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenTrajectories Trajectories = UGGenOutputs::ToTrajectories(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Trajectories, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

@@ -511,6 +511,49 @@ class Classes(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class TrackedPoint:
+    """Where a point is in a frame, in pixels from the top left. Where it is not `visible`, its place is a guess."""
+
+    x: float
+    y: float
+    visible: bool
+
+
+@dataclass(frozen=True)
+class Trajectory:
+    """Where a point goes through a video, by frame."""
+
+    positions: list[TrackedPoint]
+
+
+@dataclass(frozen=True)
+class TrajectoriesContent:
+    """One trajectory for each point given, in its order."""
+
+    fps: float
+    trajectories: list[Trajectory]
+
+
+class Trajectories(Output):
+    """Trajectories as JSON; `parse` reads them."""
+
+    def parse(self) -> TrajectoriesContent:
+        """The trajectories in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return TrajectoriesContent(
+            fps=data["fps"],
+            trajectories=[
+                Trajectory(positions=[TrackedPoint(x=k["x"], y=k["y"], visible=k["visible"]) for k in p["positions"]])
+                for p in data["trajectories"]
+            ],
+        )
+
+    async def parse_async(self) -> TrajectoriesContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -588,6 +631,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "faces": Faces,
     "caption": Caption,
     "classes": Classes,
+    "trajectories": Trajectories,
 }
 
 

@@ -304,6 +304,26 @@ class GGen
     end
   end
 
+  class Trajectories < Output
+    # Where a point is in a frame, in pixels from the top left. Where it is not `visible`, its place is a guess.
+    TrackedPoint = Data.define(:x, :y, :visible)
+    # Where a point goes through a video: `positions` are one for each frame.
+    Trajectory = Data.define(:positions)
+    # `fps` is the frame rate of the video; `trajectories` are one for each point given, in its order.
+    Content = Data.define(:fps, :trajectories)
+
+    # The trajectories the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      trajectories = content[:trajectories].map do |trajectory|
+        Trajectory.new(positions: trajectory[:positions].map do |point|
+          TrackedPoint.new(x: point[:x], y: point[:y], visible: point[:visible])
+        end)
+      end
+      Content.new(fps: content[:fps], trajectories: trajectories)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -359,7 +379,8 @@ class GGen
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
                      "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks,
-                     "poses" => Poses, "faces" => Faces, "caption" => Caption, "classes" => Classes }.freeze
+                     "poses" => Poses, "faces" => Faces, "caption" => Caption, "classes" => Classes,
+                     "trajectories" => Trajectories }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

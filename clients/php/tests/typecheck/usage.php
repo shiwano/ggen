@@ -60,6 +60,8 @@ final class Usage
         foreach ($ggen->run('videomae/video.classify', inputs: ['videos' => ['clip.webm']])['classes']->read()->classes as $class) {
             echo $class->label, $class->score;
         }
+        $moved = $ggen->run('cotracker3/video.track_points', inputs: ['videos' => ['clip.webm'], 'points' => [['x' => 4, 'y' => 8]]])['trajectories']->read();
+        echo $moved->fps, $moved->trajectories[0]->positions[0]->x, $moved->trajectories[0]->positions[0]->visible;
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

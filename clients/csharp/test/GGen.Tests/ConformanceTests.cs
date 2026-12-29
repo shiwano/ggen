@@ -297,6 +297,17 @@ public class ConformanceTests
                 failures.Add("classes: type");
             }
         }
+        if (expect.TryGetProperty("trajectories", out var wantTrajectories))
+        {
+            if (result.Outputs.GetValueOrDefault("trajectories") is GGenTrajectories trajectories)
+            {
+                Contains(failures, "trajectories", View(await trajectories.ReadAsync()), wantTrajectories);
+            }
+            else
+            {
+                failures.Add("trajectories: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -363,6 +374,7 @@ public class ConformanceTests
         GGenFaces o => new() { ["type"] = "faces", ["mediaType"] = o.MediaType },
         GGenCaption o => new() { ["type"] = "caption", ["mediaType"] = o.MediaType },
         GGenClasses o => new() { ["type"] = "classes", ["mediaType"] = o.MediaType },
+        GGenTrajectories o => new() { ["type"] = "trajectories", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -456,6 +468,15 @@ public class ConformanceTests
     private static JsonObject View(GGenClassesContent content) => new()
     {
         ["classes"] = new JsonArray([.. content.Classes.Select(a => new JsonObject { ["label"] = a.Label, ["score"] = a.Score })]),
+    };
+
+    private static JsonObject View(GGenTrajectoriesContent content) => new()
+    {
+        ["fps"] = content.Fps,
+        ["trajectories"] = new JsonArray([.. content.Trajectories.Select(a => new JsonObject
+        {
+            ["positions"] = new JsonArray([.. a.Positions.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y, ["visible"] = b.Visible })]),
+        })]),
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

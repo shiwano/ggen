@@ -299,6 +299,22 @@ export class GGenClasses extends GGenFile {
   }
 }
 
+export type GGenTrackedPoint = S["TrackedPoint"];
+
+export type GGenTrajectory = S["Trajectory"];
+
+export type GGenTrajectoriesContent = S["Trajectories"];
+
+export class GGenTrajectories extends GGenFile {
+  constructor(output: S["SessionTrajectoriesOutput"], moves?: Moves) {
+    super(output, moves);
+  }
+
+  async read(): Promise<GGenTrajectoriesContent> {
+    return JSON.parse(await readFile(this.file, "utf8")) as GGenTrajectoriesContent;
+  }
+}
+
 export class GGenImages {
   readonly name: string;
   readonly mediaType: string;
@@ -348,7 +364,8 @@ export type GGenOutput =
   | GGenPoses
   | GGenFaces
   | GGenCaption
-  | GGenClasses;
+  | GGenClasses
+  | GGenTrajectories;
 
 export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput {
   switch (output.type) {
@@ -384,5 +401,7 @@ export function toOutput(output: S["SessionOutput"], moves?: Moves): GGenOutput 
       return new GGenCaption(output, moves);
     case "classes":
       return new GGenClasses(output, moves);
+    case "trajectories":
+      return new GGenTrajectories(output, moves);
   }
 }

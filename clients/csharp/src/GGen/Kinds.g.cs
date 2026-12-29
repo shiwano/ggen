@@ -650,6 +650,54 @@ public sealed partial record GGenClassScore
     };
 }
 
+/// <summary>The contents of a <see cref="GGenTrajectories"/>.</summary>
+public sealed partial record GGenTrajectoriesContent
+{
+    /// <summary>The frame rate of the video.</summary>
+    public double Fps { get; init; }
+
+    /// <summary>One for each of <c>points</c>, in its order.</summary>
+    public IReadOnlyList<GGenTrajectory> Trajectories { get; init; } = [];
+
+    internal static GGenTrajectoriesContent Read(JsonElement e) => new()
+    {
+        Fps = Json.Double(e, "fps"),
+        Trajectories = Json.List(e, "trajectories", GGenTrajectory.Read),
+    };
+}
+
+/// <summary>Where a point goes through a video.</summary>
+public sealed partial record GGenTrajectory
+{
+    /// <summary>One for each frame.</summary>
+    public IReadOnlyList<GGenTrackedPoint> Positions { get; init; } = [];
+
+    internal static GGenTrajectory Read(JsonElement e) => new()
+    {
+        Positions = Json.List(e, "positions", GGenTrackedPoint.Read),
+    };
+}
+
+/// <summary>Where a point is in a frame of a video.</summary>
+public sealed partial record GGenTrackedPoint
+{
+    /// <summary>Whether the point is in sight. Where it is not, its place is a guess.</summary>
+    public bool Visible { get; init; }
+
+    /// <summary>In pixels from the left edge of the frame, which it can lie outside of.</summary>
+    public double X { get; init; }
+
+    /// <summary>In pixels from the top edge of the frame, which it can lie outside of.</summary>
+    public double Y { get; init; }
+
+    internal static GGenTrackedPoint Read(JsonElement e) => new()
+    {
+        Visible = Json.Bool(e, "visible"),
+        X = Json.Double(e, "x"),
+        Y = Json.Double(e, "y"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -722,6 +770,7 @@ internal static class MediaInputs
         "birefnet:matting/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
+        "cotracker3/video.track_points" => ["videos"],
         "ddcolor/image.colorize" => ["images"],
         "depth_anything3/image.geometry" => ["images"],
         "dinov2/image.embed" => ["images"],
@@ -2138,6 +2187,126 @@ public sealed class CohereAsr2AudioTranscribeResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public CohereAsr2AudioTranscribe Request { get; }
+}
+
+/// <summary>A request of <c>cotracker3/video.track_points</c>.</summary>
+public sealed class Cotracker3VideoTrackPoints : GGenRequest<Cotracker3VideoTrackPointsResult>
+{
+    public Cotracker3VideoTrackPointsInputs Inputs { get; set; } = new();
+
+    public Cotracker3VideoTrackPointsParams Params { get; set; } = new();
+
+    public GGenTrajectoriesFormats Formats { get; set; } = new();
+
+    public Cotracker3VideoTrackPointsComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "cotracker3/video.track_points");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cotracker3VideoTrackPoints Read(JsonElement e) => new()
+    {
+        Inputs = Cotracker3VideoTrackPointsInputs.Read(Json.Get(e, "inputs")),
+        Params = Cotracker3VideoTrackPointsParams.Read(Json.Get(e, "params")),
+        Formats = GGenTrajectoriesFormats.Read(Json.Get(e, "formats")),
+        Components = Cotracker3VideoTrackPointsComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Cotracker3VideoTrackPointsResult Decode(GGenRawResult result) => new(
+        result.Take<GGenTrajectories>("trajectories"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>cotracker3/video.track_points</c>.</summary>
+public sealed class Cotracker3VideoTrackPointsInputs
+{
+    public List<GGenPoint> Points { get; set; } = [];
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "points", Points, (w, x) => x.Write(w));
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static Cotracker3VideoTrackPointsInputs Read(JsonElement e) => new()
+    {
+        Points = Json.List(e, "points", GGenPoint.Read),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>cotracker3/video.track_points</c>; <c>null</c> takes the default.</summary>
+public sealed class Cotracker3VideoTrackPointsParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static Cotracker3VideoTrackPointsParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>cotracker3/video.track_points</c>; <c>null</c> takes the default.</summary>
+public sealed class Cotracker3VideoTrackPointsComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cotracker3VideoTrackPointsComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>cotracker3/video.track_points</c>.</summary>
+public sealed class Cotracker3VideoTrackPointsResult
+{
+    internal Cotracker3VideoTrackPointsResult(GGenTrajectories trajectories, Cotracker3VideoTrackPoints request)
+    {
+        Trajectories = trajectories;
+        Request = request;
+    }
+
+    public GGenTrajectories Trajectories { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Cotracker3VideoTrackPoints Request { get; }
 }
 
 /// <summary>A request of <c>ddcolor/image.colorize</c>.</summary>

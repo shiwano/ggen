@@ -485,6 +485,49 @@ struct GGEN_API FGGenClasses
 	TArray<FGGenClassScore> Classes;
 };
 
+/** Where a point is in a frame of a video, in pixels from the top left. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenTrackedPoint
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double X = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Y = 0;
+
+	/** Whether the point is in sight. Where it is not, its place is a guess. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	bool bVisible = false;
+};
+
+/** Where a point goes through a video. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenTrajectory
+{
+	GENERATED_BODY()
+
+	/** One for each frame. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenTrackedPoint> Positions;
+};
+
+/** The contents of a trajectories output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenTrajectories
+{
+	GENERATED_BODY()
+
+	/** The frame rate of the video. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Fps = 0;
+
+	/** One for each point given, in its order. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenTrajectory> Trajectories;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -498,7 +541,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses, faces, caption or classes. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses, faces, caption, classes or trajectories. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

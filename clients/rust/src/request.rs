@@ -449,6 +449,13 @@ pub enum ClassesFormat {
     Json,
 }
 
+/// A trajectories output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TrajectoriesFormat {
+    Json,
+}
+
 /// The output formats of an audio operation. `None` is WAV.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioFormats {
@@ -538,6 +545,13 @@ pub struct CaptionFormats {
 pub struct ClassesFormats {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub classes: Option<ClassesFormat>,
+}
+
+/// The output formats of a point tracking. `None` is JSON.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrajectoriesFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trajectories: Option<TrajectoriesFormat>,
 }
 
 /// The output of a video operation.

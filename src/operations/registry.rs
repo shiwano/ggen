@@ -52,6 +52,7 @@ static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
         include_str!("git.json"),
         include_str!("git_vatex.json"),
         include_str!("videomae.json"),
+        include_str!("cotracker3.json"),
         include_str!("rf_detr_track.json"),
         include_str!("anyline.json"),
         include_str!("lama.json"),
@@ -321,6 +322,9 @@ pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'stati
     }
     if outputs("classes") {
         choices.push(("classes", &["json"]));
+    }
+    if outputs("trajectories") {
+        choices.push(("trajectories", &["json"]));
     }
     choices
 }
@@ -646,7 +650,9 @@ pub fn validate_with(
                         && points.iter().all(|point| {
                             point["x"].is_u64()
                                 && point["y"].is_u64()
-                                && point.get("foreground").is_none_or(Value::is_boolean)
+                                && point.get("foreground").is_none_or(|foreground| {
+                                    definition["foreground"] != false && foreground.is_boolean()
+                                })
                                 && point.as_object().is_some_and(|point| {
                                     point
                                         .keys()

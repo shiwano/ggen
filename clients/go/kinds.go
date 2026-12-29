@@ -211,12 +211,34 @@ type TrackedBox struct {
 	Score float64 `json:"score"`
 }
 
+// TrackedPoint is where a point is in a frame of a video, in pixels from the top left.
+type TrackedPoint struct {
+	// Visible is whether the point is in sight. Where it is not, its place is a guess.
+	Visible bool    `json:"visible"`
+	X       float64 `json:"x"`
+	Y       float64 `json:"y"`
+}
+
 // TracksContent is the contents of a Tracks.
 type TracksContent struct {
 	// FPS is the frame rate of the video.
 	FPS float64 `json:"fps"`
 	// Tracks are the objects, by ID.
 	Tracks []ObjectTrack `json:"tracks"`
+}
+
+// TrajectoriesContent is the contents of a Trajectories.
+type TrajectoriesContent struct {
+	// FPS is the frame rate of the video.
+	FPS float64 `json:"fps"`
+	// Trajectories are one for each point given, in its order.
+	Trajectories []Trajectory `json:"trajectories"`
+}
+
+// Trajectory is where a point goes through a video.
+type Trajectory struct {
+	// Positions are one for each frame.
+	Positions []TrackedPoint `json:"positions"`
 }
 
 // TranscriptContent is the contents of a Transcript.
@@ -263,6 +285,7 @@ var mediaInputs = map[string][]string{
 	"birefnet:matting/image.matte":               {"images"},
 	"bs_roformer/audio.separate":                 {"audios"},
 	"cohere_asr2/audio.transcribe":               {"audios"},
+	"cotracker3/video.track_points":              {"videos"},
 	"ddcolor/image.colorize":                     {"images"},
 	"depth_anything3/image.geometry":             {"images"},
 	"dinov2/image.embed":                         {"images"},
@@ -762,6 +785,49 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 		return nil, err
 	}
 	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
+	return result, nil
+}
+
+// Cotracker3VideoTrackPoints is a request of "cotracker3/video.track_points".
+type Cotracker3VideoTrackPoints struct {
+	Inputs     Cotracker3VideoTrackPointsInputs     `json:"inputs"`
+	Params     Cotracker3VideoTrackPointsParams     `json:"params"`
+	Formats    TrajectoriesFormats                  `json:"formats,omitzero"`
+	Components Cotracker3VideoTrackPointsComponents `json:"components,omitzero"`
+}
+
+// Cotracker3VideoTrackPointsInputs are the inputs of "cotracker3/video.track_points".
+type Cotracker3VideoTrackPointsInputs struct {
+	Points []Point      `json:"points"`
+	Videos []VideoInput `json:"videos"`
+}
+
+// Cotracker3VideoTrackPointsParams are the params of "cotracker3/video.track_points"; nil takes the default.
+type Cotracker3VideoTrackPointsParams struct {
+}
+
+// Cotracker3VideoTrackPointsComponents are the components of "cotracker3/video.track_points"; nil takes the default.
+type Cotracker3VideoTrackPointsComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Cotracker3VideoTrackPointsResult is the result of "cotracker3/video.track_points".
+type Cotracker3VideoTrackPointsResult struct {
+	Trajectories *Trajectories
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Cotracker3VideoTrackPoints
+}
+
+func (Cotracker3VideoTrackPoints) kind() string { return "cotracker3/video.track_points" }
+
+func (r Cotracker3VideoTrackPoints) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Cotracker3VideoTrackPoints) newResult(r *Result) (*Cotracker3VideoTrackPointsResult, error) {
+	result := &Cotracker3VideoTrackPointsResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Trajectories, _ = r.Outputs["trajectories"].(*Trajectories)
 	return result, nil
 }
 

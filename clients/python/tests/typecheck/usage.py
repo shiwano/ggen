@@ -101,6 +101,9 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(g.run("git/image.caption", inputs={"images": ["photo.png"]}).caption.parse().text, str)
     classified = g.run("videomae/video.classify", inputs={"videos": ["clip.webm"]}).classes.parse()
     assert_type(classified.classes[0], ggen.ClassScore)
+    moved = g.run("cotracker3/video.track_points", inputs={"videos": ["clip.webm"], "points": points})
+    assert_type(moved.trajectories.parse().trajectories[0], ggen.Trajectory)
+    assert_type(moved.trajectories.parse().trajectories[0].positions[0], ggen.TrackedPoint)
     g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
 
     g.run("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
@@ -149,6 +152,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await captioned.caption.parse_async(), ggen.CaptionContent)
     sorted_out = await g.run("videomae/video.classify", inputs={"videos": ["clip.webm"]})
     assert_type(await sorted_out.classes.parse_async(), ggen.ClassesContent)
+    moved = await g.run("cotracker3/video.track_points", inputs={"videos": ["clip.webm"], "points": [{"x": 1, "y": 2}]})
+    assert_type(await moved.trajectories.parse_async(), ggen.TrajectoriesContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

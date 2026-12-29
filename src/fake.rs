@@ -235,6 +235,26 @@ impl Session for FakeSession {
                     artifacts
                         .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
                 }
+                "trajectories" => {
+                    let trajectories: Vec<_> = inputs["points"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|point| {
+                            let x = point["x"].as_u64().unwrap();
+                            let positions: Vec<_> = (0..frames)
+                                .map(|frame| {
+                                    json!({"x": x + frame, "y": point["y"], "visible": frame == 0})
+                                })
+                                .collect();
+                            json!({"positions": positions})
+                        })
+                        .collect();
+                    artifacts.push(out.trajectories(
+                        name,
+                        &json!({"fps": video["fps"], "trajectories": trajectories}),
+                    )?);
+                }
                 "classes" => {
                     let classes = json!([
                         {"label": "stirring", "score": 0.75},

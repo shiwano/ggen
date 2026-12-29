@@ -155,7 +155,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 22] = [
+const TASKS: [(&str, &CStr); 23] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -178,10 +178,11 @@ const TASKS: [(&str, &CStr); 22] = [
     ("image.caption", c"image.caption"),
     ("video.caption", c"video.caption"),
     ("video.classify", c"video.classify"),
+    ("video.track_points", c"video.track_points"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 29] = [
+const ARCHITECTURES: [(&str, &[&str]); 30] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -230,6 +231,7 @@ const ARCHITECTURES: [(&str, &[&str]); 29] = [
     ("yunet", &["yunet"]),
     ("git", &["git-base-coco", "git-base-vatex"]),
     ("videomae", &["videomae-base-kinetics"]),
+    ("cotracker3", &["cotracker3-offline"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -933,7 +935,52 @@ impl ImagingSession {
             .flat_map(|frame| std::iter::repeat_n(frame.as_slice(), repeat))
             .collect();
         let request = frames_request(task, width, height, &slices)?;
+        add_points(&request, "inputs.points", &body["inputs"]["points"])?;
         self.run(&request, Some("inputs.videos[0]"), notify)
+    }
+
+    fn track_points(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let paths = video_frames(body)?;
+        let points = body["inputs"]["points"].as_array().map_or(0, Vec::len);
+        let result = self.read_video(body, paths, 1, notify)?;
+        let mut map = imaging_map {
+            data: ptr::null(),
+            width: 0,
+            height: 0,
+            channels: 0,
+        };
+        check(
+            unsafe {
+                imaging_result_get_map(result.0.as_ptr(), c"point_tracks".as_ptr(), &mut map)
+            },
+            None,
+        )?;
+        let shape = (map.width as usize, map.height as usize, map.channels);
+        if shape != (points, paths.len(), 3) {
+            return Err(Error::internal("unexpected size of the point tracks"));
+        }
+        let values = unsafe { floats(map.data, points * paths.len() * 3) }?;
+        let trajectories: Vec<_> = (0..points)
+            .map(|point| {
+                let positions: Vec<_> = values
+                    .chunks(points * 3)
+                    .map(|frame| {
+                        let at = &frame[point * 3..][..3];
+                        json!({"x": at[0], "y": at[1], "visible": at[2] > 0.5})
+                    })
+                    .collect();
+                json!({"positions": positions})
+            })
+            .collect();
+        let mut out = OutputWriter::new()?;
+        Ok(vec![out.trajectories(
+            "trajectories",
+            &json!({"fps": body["inputs"]["videos"][0]["fps"], "trajectories": trajectories}),
+        )?])
     }
 
     fn classify(
@@ -1320,14 +1367,8 @@ fn range(maps: &[&[f32]]) -> (f32, f32) {
         })
 }
 
-/// Points and boxes that select the subjects.
-fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
-    for (i, point) in params["points"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .enumerate()
-    {
+fn add_points(request: &Request, field: &str, points: &Value) -> Result<(), Error> {
+    for (i, point) in points.as_array().into_iter().flatten().enumerate() {
         let coordinate = |key: &str| point[key].as_i64().and_then(|n| i32::try_from(n).ok());
         let (Some(x), Some(y)) = (coordinate("x"), coordinate("y")) else {
             return Err(Error::internal("invalid point"));
@@ -1335,9 +1376,15 @@ fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
         let foreground = point["foreground"] != false;
         check(
             unsafe { imaging_request_add_point(request.0.as_ptr(), x, y, foreground.into()) },
-            Some(&format!("params.points[{i}]")),
+            Some(&format!("{field}[{i}]")),
         )?;
     }
+    Ok(())
+}
+
+/// Points and boxes that select the subjects.
+fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
+    add_points(request, "params.points", &params["points"])?;
     let edges = |region: &Value| {
         let edge = |key: &str| {
             region[key]
@@ -1850,6 +1897,9 @@ impl crate::session::Session for ImagingSession {
         }
         if body["operation"] == "video.classify" {
             return self.classify(body, notify);
+        }
+        if body["operation"] == "video.track_points" {
+            return self.track_points(body, notify);
         }
         let (request, _buffers, size) = self.request(body)?;
         let prompt = body["inputs"]["prompt"].as_str();

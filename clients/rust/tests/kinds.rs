@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 16] = [
+const OUTPUT_TYPES: [(&str, &str); 17] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
@@ -25,11 +25,12 @@ const OUTPUT_TYPES: [(&str, &str); 16] = [
     ("faces", "Faces"),
     ("caption", "Caption"),
     ("classes", "Classes"),
+    ("trajectories", "Trajectories"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 32] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 35] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -62,9 +63,12 @@ const SCHEMA_TYPES: [(&str, &str, bool); 32] = [
     ("Caption", "CaptionContent", false),
     ("ClassScore", "ClassScore", false),
     ("Classes", "ClassesContent", false),
+    ("TrackedPoint", "TrackedPoint", false),
+    ("Trajectory", "Trajectory", false),
+    ("Trajectories", "TrajectoriesContent", false),
 ];
 
-const DOCS: [(&str, &str); 66] = [
+const DOCS: [(&str, &str); 75] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -221,6 +225,30 @@ const DOCS: [(&str, &str); 66] = [
         "ClassScore.score",
         "The score, from 0 to 1; those of all classes add up to 1.",
     ),
+    (
+        "Trajectories",
+        "The contents of a [`Trajectories`](crate::Trajectories).",
+    ),
+    ("Trajectories.fps", "The frame rate of the video."),
+    (
+        "Trajectories.trajectories",
+        "One for each point given, in its order.",
+    ),
+    ("Trajectory", "Where a point goes through a video."),
+    ("Trajectory.positions", "One for each frame."),
+    ("TrackedPoint", "Where a point is in a frame of a video."),
+    (
+        "TrackedPoint.x",
+        "The distance from the left edge of the frame in pixels.",
+    ),
+    (
+        "TrackedPoint.y",
+        "The distance from the top edge of the frame in pixels.",
+    ),
+    (
+        "TrackedPoint.visible",
+        "Whether the point is in sight; where it is not, its place is a guess.",
+    ),
 ];
 
 const FIELD_TYPES: [(&str, &str); 8] = [
@@ -285,8 +313,8 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Faces, Caption, Classes, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
-         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, PosesFormats, FacesFormats, CaptionFormats, ClassesFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Faces, Caption, Classes, Trajectories, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
+         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, PosesFormats, FacesFormats, CaptionFormats, ClassesFormats, TrajectoriesFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -386,6 +414,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
             Some(keys) if keys == ["faces"] => Some("FacesFormats"),
             Some(keys) if keys == ["caption"] => Some("CaptionFormats"),
             Some(keys) if keys == ["classes"] => Some("ClassesFormats"),
+            Some(keys) if keys == ["trajectories"] => Some("TrajectoriesFormats"),
             _ => panic!("{kind}: unsupported formats"),
         },
     };

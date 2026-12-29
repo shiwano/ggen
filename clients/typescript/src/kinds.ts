@@ -15,6 +15,7 @@ import type {
   GGenRaster,
   GGenShots,
   GGenTracks,
+  GGenTrajectories,
   GGenTranscript,
   GGenVideo,
 } from "./outputs.ts";
@@ -65,6 +66,11 @@ export interface GGenKinds {
   "cohere_asr2/audio.transcribe": {
     request: S["CohereAsr2AudioTranscribeRequest"];
     outputs: { transcript: GGenTranscript };
+    formatOutputs: {};
+  };
+  "cotracker3/video.track_points": {
+    request: S["Cotracker3VideoTrackPointsRequest"];
+    outputs: { trajectories: GGenTrajectories };
     formatOutputs: {};
   };
   "ddcolor/image.colorize": {
@@ -519,6 +525,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "birefnet:matting/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
+  "cotracker3/video.track_points": ["videos"],
   "ddcolor/image.colorize": ["images"],
   "depth_anything3/image.geometry": ["images"],
   "dinov2/image.embed": ["images"],

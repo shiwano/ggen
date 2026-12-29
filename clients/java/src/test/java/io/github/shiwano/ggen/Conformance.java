@@ -117,6 +117,7 @@ final class Conformance {
       case GGenFaces o -> view.put("type", "faces");
       case GGenCaption o -> view.put("type", "caption");
       case GGenClasses o -> view.put("type", "classes");
+      case GGenTrajectories o -> view.put("type", "trajectories");
       case GGenImages o ->
           view.put("type", "images")
               .put("count", o.count())

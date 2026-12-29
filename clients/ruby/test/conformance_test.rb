@@ -39,7 +39,7 @@ class ConformanceTest < Minitest::Test
       GGen::Intrinsics => "intrinsics", GGen::Embedding => "embedding",
       GGen::Detections => "detections", GGen::Shots => "shots", GGen::Tracks => "tracks",
       GGen::Poses => "poses", GGen::Faces => "faces", GGen::Caption => "caption",
-      GGen::Classes => "classes" }
+      GGen::Classes => "classes", GGen::Trajectories => "trajectories" }
       .find { |klass, _| output.instance_of?(klass) }&.last
   end
 
@@ -124,6 +124,11 @@ class ConformanceTest < Minitest::Test
       output = result[:classes]
       assert_instance_of GGen::Classes, output, "classes: type"
       contains(output.read, expect["classes"], "classes")
+    end
+    if expect["trajectories"]
+      output = result[:trajectories]
+      assert_instance_of GGen::Trajectories, output, "trajectories: type"
+      contains(output.read, expect["trajectories"], "trajectories")
     end
     contains(result.request, expect["request"], "request") if expect["request"]
     return unless expect["progress"]

@@ -1184,3 +1184,21 @@ fn pose_takes_up_to_300_boxes() {
         assert_eq!(validate(&request, &[]).unwrap_err().field.unwrap(), field);
     }
 }
+
+#[test]
+fn tracked_points_take_no_foreground() {
+    let mut request: Value =
+        serde_json::from_str(include_str!("requests/cotracker3-video-track_points.json")).unwrap();
+    validate(&request, &[]).unwrap();
+    for points in [
+        json!([{"x": 1, "y": 1, "foreground": true}]),
+        json!([]),
+        json!(vec![json!({"x": 1, "y": 1}); 257]),
+    ] {
+        request["inputs"]["points"] = points;
+        assert_eq!(
+            validate(&request, &[]).unwrap_err().field.unwrap(),
+            "inputs.points"
+        );
+    }
+}

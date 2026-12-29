@@ -1016,6 +1016,77 @@
       "name": "classes"
     },
     {
+      "kind": "cotracker3/video.track_points",
+      "inputs": {
+        "videos": [
+          {
+            "fps": 24,
+            "frames": [
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              }
+            ]
+          }
+        ],
+        "points": [
+          {
+            "x": 4,
+            "y": 8
+          },
+          {
+            "x": 40,
+            "y": 30
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "trajectories": {
+            "type": "trajectories",
+            "mediaType": "application/json"
+          }
+        },
+        "trajectories": {
+          "fps": 24,
+          "trajectories": [
+            {
+              "positions": [
+                {
+                  "x": 4,
+                  "y": 8,
+                  "visible": true
+                },
+                {
+                  "x": 5,
+                  "y": 8,
+                  "visible": false
+                }
+              ]
+            },
+            {
+              "positions": [
+                {
+                  "x": 40,
+                  "y": 30,
+                  "visible": true
+                },
+                {
+                  "x": 41,
+                  "y": 30,
+                  "visible": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "name": "trajectories"
+    },
+    {
       "name": "cuts",
       "kind": "rife/video.interpolate",
       "inputs": {

@@ -809,6 +809,38 @@ export interface components {
              */
             url?: string;
         };
+        Cotracker3VideoTrackPointsRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/shiwano/cotracker3-gguf/cotracker3-offline-f16.gguf",
+                 *       "sha256": "e07329a82715eb219729554b36470752beb7a965368e970650e97d27e33d342f",
+                 *       "url": "https://huggingface.co/shiwano/cotracker3-gguf/resolve/main/cotracker3-offline-f16.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default json
+                 * @enum {string}
+                 */
+                trajectories?: "json";
+            };
+            inputs: {
+                /** @description Pixels in the first frame. */
+                points: components["schemas"]["Point"][];
+                /** @description One shot, of up to 1028 frames with one point and 868 with 256. The memory it takes grows with the square of the frame count. */
+                videos: components["schemas"]["VideoInput"][];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "cotracker3/video.track_points";
+            params: Record<string, unknown>;
+        };
         DdcolorImageColorizeRequest: {
             components?: {
                 /**
@@ -1053,7 +1085,7 @@ export interface components {
                 [key: string]: components["schemas"]["ComponentWithLoras"];
             };
             /** @enum {string} */
-            kind: "ace_step/audio.generate" | "anima/image.generate" | "anyline/image.lineart" | "beat_this/audio.beats" | "ben2/image.matte" | "birefnet/image.matte" | "birefnet:matting/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "ddcolor/image.colorize" | "depth_anything3/image.geometry" | "dinov2/image.embed" | "dwpose/image.pose" | "fgt/video.inpaint" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "git/image.caption" | "git:vatex/video.caption" | "htdemucs/audio.separate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "ltx2:base/video.generate" | "minimax_h3/video.generate" | "minimax_h3:base/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3:ref2va_base/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge2/image.geometry" | "moge3/image.geometry" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "nafnet/image.enhance" | "nafnet:deblur/image.enhance" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image2_1/image.edit" | "qwen_image2_1/image.generate" | "real_cugan/image.upscale" | "realesrgan/image.upscale" | "realesrgan:animevideov3/image.upscale" | "relay_vsr/video.upscale" | "rf_detr/image.detect" | "rf_detr/video.track" | "rife/video.interpolate" | "rtmw/image.pose" | "sam/image.segment" | "sam2_1/image.segment" | "sam2_1/video.segment" | "sam3/image.segment" | "sam3_1/image.segment" | "sam3_1/video.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip2/image.embed" | "siglip2/text.embed" | "stable_audio/audio.generate" | "transnet2/video.shots" | "video_depth_anything/video.geometry" | "video_depth_anything:metric/video.geometry" | "videomae/video.classify" | "videoprism/text.embed" | "videoprism/video.embed" | "vitmatte/image.matte" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "yunet/image.detect_face" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+            kind: "ace_step/audio.generate" | "anima/image.generate" | "anyline/image.lineart" | "beat_this/audio.beats" | "ben2/image.matte" | "birefnet/image.matte" | "birefnet:matting/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "cotracker3/video.track_points" | "ddcolor/image.colorize" | "depth_anything3/image.geometry" | "dinov2/image.embed" | "dwpose/image.pose" | "fgt/video.inpaint" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "git/image.caption" | "git:vatex/video.caption" | "htdemucs/audio.separate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "ltx2:base/video.generate" | "minimax_h3/video.generate" | "minimax_h3:base/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3:ref2va_base/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge2/image.geometry" | "moge3/image.geometry" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "nafnet/image.enhance" | "nafnet:deblur/image.enhance" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image2_1/image.edit" | "qwen_image2_1/image.generate" | "real_cugan/image.upscale" | "realesrgan/image.upscale" | "realesrgan:animevideov3/image.upscale" | "relay_vsr/video.upscale" | "rf_detr/image.detect" | "rf_detr/video.track" | "rife/video.interpolate" | "rtmw/image.pose" | "sam/image.segment" | "sam2_1/image.segment" | "sam2_1/video.segment" | "sam3/image.segment" | "sam3_1/image.segment" | "sam3_1/video.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip2/image.embed" | "siglip2/text.embed" | "stable_audio/audio.generate" | "transnet2/video.shots" | "video_depth_anything/video.geometry" | "video_depth_anything:metric/video.geometry" | "videomae/video.classify" | "videoprism/text.embed" | "videoprism/video.embed" | "vitmatte/image.matte" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "yunet/image.detect_face" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
         };
         /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without running the model. */
         FetchRequest: {
@@ -1872,8 +1904,8 @@ export interface components {
             nextOffset: number;
             records: components["schemas"]["LogRecord"][];
         };
-        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"] | components["schemas"]["RasterOutput"] | components["schemas"]["IntrinsicsOutput"] | components["schemas"]["EmbeddingOutput"] | components["schemas"]["DetectionsOutput"] | components["schemas"]["ShotsOutput"] | components["schemas"]["TracksOutput"] | components["schemas"]["PosesOutput"] | components["schemas"]["FacesOutput"] | components["schemas"]["CaptionOutput"] | components["schemas"]["ClassesOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3BaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaBaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Ltx2BaseVideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["RifeVideoInterpolateRequest"] | components["schemas"]["FgtVideoInpaintRequest"] | components["schemas"]["VideoDepthAnythingVideoGeometryRequest"] | components["schemas"]["VideoDepthAnythingMetricVideoGeometryRequest"] | components["schemas"]["Transnet2VideoShotsRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["Sam21VideoSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["Sam3ImageSegmentRequest"] | components["schemas"]["Sam31ImageSegmentRequest"] | components["schemas"]["Sam31VideoSegmentRequest"] | components["schemas"]["RfDetrImageDetectRequest"] | components["schemas"]["YunetImageDetectFaceRequest"] | components["schemas"]["GitImageCaptionRequest"] | components["schemas"]["GitVatexVideoCaptionRequest"] | components["schemas"]["VideomaeVideoClassifyRequest"] | components["schemas"]["RfDetrVideoTrackRequest"] | components["schemas"]["AnylineImageLineartRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["NafnetImageEnhanceRequest"] | components["schemas"]["NafnetDeblurImageEnhanceRequest"] | components["schemas"]["DdcolorImageColorizeRequest"] | components["schemas"]["RtmwImagePoseRequest"] | components["schemas"]["DwposeImagePoseRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["VideoprismVideoEmbedRequest"] | components["schemas"]["VideoprismTextEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
+        JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"] | components["schemas"]["RasterOutput"] | components["schemas"]["IntrinsicsOutput"] | components["schemas"]["EmbeddingOutput"] | components["schemas"]["DetectionsOutput"] | components["schemas"]["ShotsOutput"] | components["schemas"]["TracksOutput"] | components["schemas"]["PosesOutput"] | components["schemas"]["FacesOutput"] | components["schemas"]["CaptionOutput"] | components["schemas"]["ClassesOutput"] | components["schemas"]["TrajectoriesOutput"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3BaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaBaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Ltx2BaseVideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["RifeVideoInterpolateRequest"] | components["schemas"]["FgtVideoInpaintRequest"] | components["schemas"]["VideoDepthAnythingVideoGeometryRequest"] | components["schemas"]["VideoDepthAnythingMetricVideoGeometryRequest"] | components["schemas"]["Transnet2VideoShotsRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["Sam21VideoSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["Sam3ImageSegmentRequest"] | components["schemas"]["Sam31ImageSegmentRequest"] | components["schemas"]["Sam31VideoSegmentRequest"] | components["schemas"]["RfDetrImageDetectRequest"] | components["schemas"]["YunetImageDetectFaceRequest"] | components["schemas"]["GitImageCaptionRequest"] | components["schemas"]["GitVatexVideoCaptionRequest"] | components["schemas"]["VideomaeVideoClassifyRequest"] | components["schemas"]["Cotracker3VideoTrackPointsRequest"] | components["schemas"]["RfDetrVideoTrackRequest"] | components["schemas"]["AnylineImageLineartRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["NafnetImageEnhanceRequest"] | components["schemas"]["NafnetDeblurImageEnhanceRequest"] | components["schemas"]["DdcolorImageColorizeRequest"] | components["schemas"]["RtmwImagePoseRequest"] | components["schemas"]["DwposeImagePoseRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["VideoprismVideoEmbedRequest"] | components["schemas"]["VideoprismTextEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -4674,7 +4706,7 @@ export interface components {
              */
             type: "log";
         };
-        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionBeatsOutput"] | components["schemas"]["SessionCaptionOutput"] | components["schemas"]["SessionClassesOutput"] | components["schemas"]["SessionDetectionsOutput"] | components["schemas"]["SessionEmbeddingOutput"] | components["schemas"]["SessionFacesOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionIntrinsicsOutput"] | components["schemas"]["SessionPosesOutput"] | components["schemas"]["SessionRasterOutput"] | components["schemas"]["SessionShotsOutput"] | components["schemas"]["SessionTracksOutput"] | components["schemas"]["SessionTranscriptOutput"] | components["schemas"]["SessionVideoOutput"];
+        SessionOutput: components["schemas"]["SessionAudioOutput"] | components["schemas"]["SessionBeatsOutput"] | components["schemas"]["SessionCaptionOutput"] | components["schemas"]["SessionClassesOutput"] | components["schemas"]["SessionDetectionsOutput"] | components["schemas"]["SessionEmbeddingOutput"] | components["schemas"]["SessionFacesOutput"] | components["schemas"]["SessionImageOutput"] | components["schemas"]["SessionImagesOutput"] | components["schemas"]["SessionIntrinsicsOutput"] | components["schemas"]["SessionPosesOutput"] | components["schemas"]["SessionRasterOutput"] | components["schemas"]["SessionShotsOutput"] | components["schemas"]["SessionTracksOutput"] | components["schemas"]["SessionTrajectoriesOutput"] | components["schemas"]["SessionTranscriptOutput"] | components["schemas"]["SessionVideoOutput"];
         /** @description `Poses` as JSON. */
         SessionPosesOutput: {
             /** @description Absolute path of the output file. */
@@ -4815,6 +4847,22 @@ export interface components {
              * @enum {string}
              */
             type: "tracks";
+        };
+        /** @description `Trajectories` as JSON. */
+        SessionTrajectoriesOutput: {
+            /** @description Absolute path of the output file. */
+            file: string;
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trajectories";
         };
         /** @description A `Transcript` as JSON. */
         SessionTranscriptOutput: {
@@ -5037,6 +5085,15 @@ export interface components {
             /** @description From 0 to 1. */
             score: number;
         };
+        /** @description Where a point is in a frame of a video. */
+        TrackedPoint: {
+            /** @description Whether the point is in sight. Where it is not, its place is a guess. */
+            visible: boolean;
+            /** @description In pixels from the left edge of the frame, which it can lie outside of. */
+            x: number;
+            /** @description In pixels from the top edge of the frame, which it can lie outside of. */
+            y: number;
+        };
         Tracks: {
             /** @description The frame rate of the video. */
             fps: number;
@@ -5057,6 +5114,32 @@ export interface components {
              * @enum {string}
              */
             type: "tracks";
+        };
+        Trajectories: {
+            /** @description The frame rate of the video. */
+            fps: number;
+            /** @description One for each of `points`, in its order. */
+            trajectories: components["schemas"]["Trajectory"][];
+        };
+        /** @description `Trajectories` as JSON. */
+        TrajectoriesOutput: {
+            /** @enum {string} */
+            mediaType: "application/json";
+            name: string;
+            path: string;
+            sha256: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trajectories";
+        };
+        /** @description Where a point goes through a video. */
+        Trajectory: {
+            /** @description One for each frame. */
+            positions: components["schemas"]["TrackedPoint"][];
         };
         Transcript: {
             /** @description The language's code, null when no speech was heard or the family did not identify it. */

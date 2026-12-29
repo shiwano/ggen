@@ -163,7 +163,14 @@ fn arg(group: &str, key: &str, definition: &'static Value) -> Arg {
             .value_delimiter(',')
             .value_parser(value_parser!(i64))
             .value_name("INTEGER,..."),
-        "point[]" => arg.action(ArgAction::Append).value_name("X,Y[,FOREGROUND]"),
+        "point[]" => {
+            arg.action(ArgAction::Append)
+                .value_name(if definition["foreground"] == false {
+                    "X,Y"
+                } else {
+                    "X,Y[,FOREGROUND]"
+                })
+        }
         "box" => arg.value_name("X0,Y0,X1,Y1"),
         "box[]" => arg.action(ArgAction::Append).value_name("X0,Y0,X1,Y1"),
         _ => arg.action(ArgAction::Append).value_name("FILE"),

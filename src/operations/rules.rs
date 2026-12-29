@@ -53,7 +53,7 @@ fn needs_transcript(inputs: &Value) -> bool {
         .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 29] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 30] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -83,6 +83,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 29] = [
     "yunet",
     "git",
     "videomae",
+    "cotracker3",
 ];
 
 /// Whether imaging.cpp runs the family.
@@ -180,23 +181,23 @@ pub(crate) fn check_images(
     check_subject(params, (width, height))
 }
 
-/// Checks the points and the boxes that select subjects against the size of the image.
-fn check_subject(params: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
-    for (i, point) in params["points"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .enumerate()
-    {
+fn check_points(field: &str, points: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    for (i, point) in points.as_array().into_iter().flatten().enumerate() {
         let inside = |key: &str, limit: u32| point[key].as_u64().is_some_and(|n| n < limit.into());
         if !(inside("x", width) && inside("y", height)) {
             return Err(error(
                 Code::InputInvalid,
-                &format!("params.points[{i}]"),
+                &format!("{field}[{i}]"),
                 &format!("must lie inside the {width}x{height} image"),
             ));
         }
     }
+    Ok(())
+}
+
+/// Checks the points and the boxes that select subjects against the size of the image.
+fn check_subject(params: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    check_points("params.points", &params["points"], (width, height))?;
     for (field, region) in boxes(params) {
         if !(region["x1"].as_u64().is_some_and(|n| n <= width.into())
             && region["y1"].as_u64().is_some_and(|n| n <= height.into()))
@@ -564,6 +565,9 @@ pub(crate) fn check_output_size(
                 check_video_pixels(request, (width, height), SAM3_1_PIXEL_LIMIT)?;
             }
         }
+        ("cotracker3", _, Some(size)) => {
+            cotracker3(request, size)?;
+        }
         ("fgt", _, Some(size)) => {
             fgt(request, size)?;
         }
@@ -713,6 +717,41 @@ fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<
     check_video_pixels(request, (width, height), VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT)
 }
 
+fn cotracker3(request: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    if width.min(height) < 2 || width.max(height) > IMAGING_MAX_EDGE {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.videos[0]",
+            &format!("must be 2 to {IMAGING_MAX_EDGE} pixels per edge"),
+        ));
+    }
+    let count = |items: &Value| items.as_array().map_or(0, Vec::len) as u64;
+    let limit = cotracker3_frame_limit(count(&request["inputs"]["points"]));
+    if count(&request["inputs"]["videos"][0]["frames"]) > limit {
+        return Err(error(
+            Code::InputInvalid,
+            "inputs.videos[0].frames",
+            &format!("must be at most {limit} with so many points"),
+        ));
+    }
+    check_points(
+        "inputs.points",
+        &request["inputs"]["points"],
+        (width, height),
+    )?;
+    check_video_pixels(request, (width, height), COTRACKER3_PIXEL_LIMIT)
+}
+
+/// The most frames whose attention maps and correlations the engine can index.
+fn cotracker3_frame_limit(points: u64) -> u64 {
+    let limit = i32::MAX as u64;
+    let points = points + COTRACKER3_SUPPORT_POINTS;
+    (limit / (8 * (points + 64)))
+        .isqrt()
+        .min(limit / (49 * 128 * points) - 1)
+        .min(1028)
+}
+
 fn check_video_pixels(
     request: &Value,
     (width, height): (u32, u32),
@@ -739,6 +778,10 @@ fn check_video_pixels(
 const VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT: u64 = (8 << 30) / 7;
 /// The engine holds the RGB8 input and a mask for every frame, 4 bytes a pixel, in 8 GiB.
 const SAM3_1_PIXEL_LIMIT: u64 = (8 << 30) / 4;
+/// The engine holds the RGB8 input, 3 bytes a pixel, in 8 GiB.
+const COTRACKER3_PIXEL_LIMIT: u64 = (8 << 30) / 3;
+/// The engine tracks a grid of 6 × 6 points besides the given ones.
+const COTRACKER3_SUPPORT_POINTS: u64 = 36;
 const WEBM_MAX_EDGE: u32 = 16383;
 const RELAY_VSR_WINDOW_LIMIT: u64 = 1 << 30;
 const RELAY_VSR_VIDEO_LIMIT: u64 = 4 << 30;
@@ -1402,4 +1445,30 @@ fn realesrgan_output_is_at_most_16384_per_edge() {
     assert!(check_output_size("realesrgan", &request, Some((4096, 1)), None).is_ok());
     let error = check_output_size("realesrgan", &request, Some((1, 4097)), None).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
+}
+
+#[test]
+fn cotracker3_takes_fewer_frames_with_more_points() {
+    let field = |frames: usize, points: usize, size| {
+        let request = serde_json::json!({
+            "inputs": {
+                "videos": [{"fps": 24, "frames": vec![0; frames]}],
+                "points": vec![serde_json::json!({"x": 1, "y": 1}); points],
+            },
+        });
+        check_output_size("cotracker3", &request, None, Some(size))
+            .err()
+            .and_then(|e| e.field)
+    };
+    let frames = Some("inputs.videos[0].frames");
+    assert_eq!(field(1028, 1, (64, 64)), None);
+    assert_eq!(field(1029, 1, (64, 64)).as_deref(), frames);
+    assert_eq!(field(868, 256, (64, 64)), None);
+    assert_eq!(field(869, 256, (64, 64)).as_deref(), frames);
+    assert_eq!(field(400, 1, (4096, 4096)).as_deref(), frames);
+    assert_eq!(field(2, 1, (64, 1)).as_deref(), Some("inputs.videos[0]"));
+    assert_eq!(
+        field(2, 1, (16385, 64)).as_deref(),
+        Some("inputs.videos[0]")
+    );
 }

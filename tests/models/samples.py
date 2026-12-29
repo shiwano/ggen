@@ -141,6 +141,11 @@ def drawbox(box, index, enable=""):
     )
 
 
+def around(point, radius=6):
+    x, y = round(point["x"]), round(point["y"])
+    return {"x0": x - radius, "y0": y - radius, "x1": x + radius, "y1": y + radius}
+
+
 def rounded(value):
     if isinstance(value, float):
         return round(value, 4)
@@ -158,6 +163,16 @@ def boxes(kind, value, request, target, media):
         if drawn:
             image = media[request["inputs"]["images"][0]["upload"]]
             yield still(["-i", image], target / "boxes.webp", ",".join([*drawn, STILL]))
+    elif kind == "trajectories":
+        drawn = [
+            drawbox(around(place), i, f":enable='eq(n,{frame})'")
+            for i, trajectory in enumerate(value["trajectories"])
+            for frame, place in enumerate(trajectory["positions"])
+            if place["visible"]
+        ]
+        if drawn:
+            video = media[request["inputs"]["videos"][0]["upload"]]
+            yield animation(video, target / "boxes.webp", drawn)
     elif kind == "tracks":
         drawn = [
             drawbox(box.get("box", box), i, f":enable='eq(n,{box['frame']})'")

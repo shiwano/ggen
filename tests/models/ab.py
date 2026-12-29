@@ -440,6 +440,22 @@ def classes(a, b):
     return f"{top}, scores shift up to {shift:.3g}"
 
 
+def trajectories(a, b):
+    a, b = (
+        [
+            p
+            for t in json.loads(path.read_text(encoding="utf-8"))["trajectories"]
+            for p in t["positions"]
+        ]
+        for path in (a, b)
+    )
+    if len(a) != len(b):
+        return f"{len(a)} → {len(b)} positions"
+    seen = sum(x["visible"] != y["visible"] for x, y in zip(a, b))
+    shift = max(abs(x[k] - y[k]) for x, y in zip(a, b) for k in ("x", "y"))
+    return f"positions shift up to {shift:.3g} px, visibility differs in {seen} of {len(a)}"
+
+
 def float_difference(a, b):
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} values"
@@ -498,6 +514,8 @@ def compare(base, head):
             return shots(base[0], head[0])
         if base[0].stem == "tracks":
             return tracks(base[0], head[0])
+        if base[0].stem == "trajectories":
+            return trajectories(base[0], head[0])
         if base[0].stem == "classes":
             return classes(base[0], head[0])
         if base[0].stem == "caption":

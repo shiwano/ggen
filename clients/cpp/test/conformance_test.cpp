@@ -213,6 +213,11 @@ void run_case(const json& c) {
     CHECK_EQ(output.type, std::string("classes"));
     support::contains(json(output.read_classes()), expect["classes"], "classes");
   }
+  if (expect.contains("trajectories")) {
+    const auto& output = result.at("trajectories");
+    CHECK_EQ(output.type, std::string("trajectories"));
+    support::contains(json(output.read_trajectories()), expect["trajectories"], "trajectories");
+  }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {
     std::lock_guard guard(lock);

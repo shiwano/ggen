@@ -25,6 +25,7 @@ use GGen\Raster;
 use GGen\Result;
 use GGen\Shots;
 use GGen\Tracks;
+use GGen\Trajectories;
 use GGen\Transcript;
 use GGen\Video;
 use PHPUnit\Framework\AssertionFailedError;
@@ -208,6 +209,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Faces => 'faces',
             $output instanceof Caption => 'caption',
             $output instanceof Classes => 'classes',
+            $output instanceof Trajectories => 'trajectories',
             default => 'unknown',
         };
     }
@@ -316,6 +318,11 @@ final class ConformanceTest extends TestCase
             $output = $result['classes'];
             self::assertInstanceOf(Classes::class, $output, 'classes: type');
             $this->contains($output->read(), $expect['classes'], 'classes');
+        }
+        if (isset($expect['trajectories'])) {
+            $output = $result['trajectories'];
+            self::assertInstanceOf(Trajectories::class, $output, 'trajectories: type');
+            $this->contains($output->read(), $expect['trajectories'], 'trajectories');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

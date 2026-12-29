@@ -44,7 +44,8 @@ public final class Generate {
           Map.entry("poses", "GGenPoses"),
           Map.entry("faces", "GGenFaces"),
           Map.entry("caption", "GGenCaption"),
-          Map.entry("classes", "GGenClasses"));
+          Map.entry("classes", "GGenClasses"),
+          Map.entry("trajectories", "GGenTrajectories"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -74,6 +75,9 @@ public final class Generate {
           Map.entry("Caption", "GGenCaptionContent"),
           Map.entry("Classes", "GGenClassesContent"),
           Map.entry("ClassScore", "GGenClassScore"),
+          Map.entry("Trajectories", "GGenTrajectoriesContent"),
+          Map.entry("Trajectory", "GGenTrajectory"),
+          Map.entry("TrackedPoint", "GGenTrackedPoint"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -256,6 +260,26 @@ public final class Generate {
                   doc("How likely a class is."),
                   doc("label", "the name of the class"),
                   doc("score", "the score, from 0 to 1; those of all classes add up to 1"))),
+          Map.entry(
+              "Trajectories",
+              List.of(
+                  doc("The contents of a {@link GGenTrajectories}."),
+                  doc("fps", "the frame rate of the video"),
+                  doc("trajectories", "one for each point given, in its order"))),
+          Map.entry(
+              "Trajectory",
+              List.of(
+                  doc("Where a point goes through a video."),
+                  doc("positions", "one for each frame"))),
+          Map.entry(
+              "TrackedPoint",
+              List.of(
+                  doc("Where a point is in a frame of a video."),
+                  doc("x", "the distance from the left edge of the frame in pixels"),
+                  doc("y", "the distance from the top edge of the frame in pixels"),
+                  doc(
+                      "visible",
+                      "whether the point is in sight; where it is not, its place is a guess"))),
           Map.entry(
               "Point",
               List.of(
@@ -796,7 +820,8 @@ public final class Generate {
         || keys.equals(List.of("poses"))
         || keys.equals(List.of("faces"))
         || keys.equals(List.of("caption"))
-        || keys.equals(List.of("classes"))) {
+        || keys.equals(List.of("classes"))
+        || keys.equals(List.of("trajectories"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

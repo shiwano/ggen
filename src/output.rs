@@ -317,6 +317,9 @@ impl OutputWriter {
     pub fn classes(&mut self, name: &str, classes: &Value) -> Result<Artifact, Error> {
         self.named_json(name, "classes", classes)
     }
+    pub fn trajectories(&mut self, name: &str, trajectories: &Value) -> Result<Artifact, Error> {
+        self.named_json(name, "trajectories", trajectories)
+    }
     fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
         self.named_json(kind, kind, value)
     }
@@ -491,6 +494,7 @@ pub fn apply_formats(
         "faces",
         "caption",
         "classes",
+        "trajectories",
     ]
     .iter()
     .any(|key| formats[key].is_string())

@@ -237,6 +237,14 @@ class ConformanceTest {
       Conformance.contains(
           "classes", new ObjectMapper().valueToTree(classes.read()), expect.get("classes"));
     }
+    if (expect.has("trajectories")) {
+      GGenTrajectories trajectories =
+          assertInstanceOf(GGenTrajectories.class, r.get("trajectories"), "trajectories: type");
+      Conformance.contains(
+          "trajectories",
+          new ObjectMapper().valueToTree(trajectories.read()),
+          expect.get("trajectories"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

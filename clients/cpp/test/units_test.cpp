@@ -188,6 +188,16 @@ TEST("only a classes output reads as classes") {
   CHECK(std::string(error.what()).find("not classes") != std::string::npos);
 }
 
+TEST("only a trajectories output reads as trajectories") {
+  auto source =
+      json::parse(R"({"fps": 24.0, "trajectories": [{"positions": [{"x": 4.5, "y": 8.5, "visible": true}]}]})");
+  CHECK_EQ(json(source.get<ggen::Trajectories>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_trajectories());
+  CHECK(std::string(error.what()).find("not trajectories") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

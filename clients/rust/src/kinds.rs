@@ -9,13 +9,13 @@ use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
     Audio, Beats, Caption, Classes, Detections, Embedding, Faces, Image, Images, Intrinsics, Poses,
-    Raster, RawResult, Shots, Tracks, Transcript, Video, take, take_optional,
+    Raster, RawResult, Shots, Tracks, Trajectories, Transcript, Video, take, take_optional,
 };
 use crate::request::{
     AudioFormats, BeatsFormats, CaptionFormats, ClassesFormats, Component, ComponentWithLoras,
     DetectionsFormats, EmbeddingFormats, FacesFormats, ImageFormats, PosesFormats, RasterFormats,
-    Request, ShotsFormats, TracksFormats, TranscriptFormats, VideoFormats, decode_request, encode,
-    is_default, sealed,
+    Request, ShotsFormats, TracksFormats, TrajectoriesFormats, TranscriptFormats, VideoFormats,
+    decode_request, encode, is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -375,6 +375,33 @@ pub struct ClassesContent {
     pub classes: Vec<ClassScore>,
 }
 
+/// Where a point is in a frame of a video.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct TrackedPoint {
+    /// Whether the point is in sight; where it is not, its place is a guess.
+    pub visible: bool,
+    /// The distance from the left edge of the frame in pixels.
+    pub x: f64,
+    /// The distance from the top edge of the frame in pixels.
+    pub y: f64,
+}
+
+/// Where a point goes through a video.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Trajectory {
+    /// One for each frame.
+    pub positions: Vec<TrackedPoint>,
+}
+
+/// The contents of a [`Trajectories`](crate::Trajectories).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct TrajectoriesContent {
+    /// The frame rate of the video.
+    pub fps: f64,
+    /// One for each point given, in its order.
+    pub trajectories: Vec<Trajectory>,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -385,6 +412,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "birefnet:matting/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
+        "cotracker3/video.track_points" => &["videos"],
         "ddcolor/image.colorize" => &["images"],
         "depth_anything3/image.geometry" => &["images"],
         "dinov2/image.embed" => &["images"],
@@ -1040,6 +1068,63 @@ impl Request for CohereAsr2AudioTranscribe {
     fn decode(mut result: RawResult) -> Result<CohereAsr2AudioTranscribeResult> {
         Ok(CohereAsr2AudioTranscribeResult {
             transcript: take(&mut result.outputs, "transcript")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `cotracker3/video.track_points`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cotracker3VideoTrackPoints {
+    pub inputs: Cotracker3VideoTrackPointsInputs,
+    #[serde(default)]
+    pub params: Cotracker3VideoTrackPointsParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: TrajectoriesFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Cotracker3VideoTrackPointsComponents,
+}
+
+/// The inputs of `cotracker3/video.track_points`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cotracker3VideoTrackPointsInputs {
+    #[serde(default)]
+    pub points: Vec<Point>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `cotracker3/video.track_points`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cotracker3VideoTrackPointsParams {}
+
+/// The components of `cotracker3/video.track_points`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cotracker3VideoTrackPointsComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `cotracker3/video.track_points`.
+#[derive(Clone, Debug)]
+pub struct Cotracker3VideoTrackPointsResult {
+    pub trajectories: Trajectories,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Cotracker3VideoTrackPoints,
+}
+
+impl sealed::Sealed for Cotracker3VideoTrackPoints {}
+
+impl Request for Cotracker3VideoTrackPoints {
+    type Result = Cotracker3VideoTrackPointsResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("cotracker3/video.track_points", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Cotracker3VideoTrackPointsResult> {
+        Ok(Cotracker3VideoTrackPointsResult {
+            trajectories: take(&mut result.outputs, "trajectories")?,
             request: decode_request(result.request)?,
         })
     }

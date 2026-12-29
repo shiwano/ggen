@@ -27,21 +27,22 @@ type conformanceCase struct {
 	ID         *string                       `json:"id"`
 	Cwd        string                        `json:"cwd"`
 	Expect     struct {
-		Outputs    map[string]map[string]any `json:"outputs"`
-		Transcript map[string]any            `json:"transcript"`
-		Beats      map[string]any            `json:"beats"`
-		Intrinsics map[string]any            `json:"intrinsics"`
-		Embedding  map[string]any            `json:"embedding"`
-		Detections map[string]any            `json:"detections"`
-		Shots      map[string]any            `json:"shots"`
-		Tracks     map[string]any            `json:"tracks"`
-		Poses      map[string]any            `json:"poses"`
-		Faces      map[string]any            `json:"faces"`
-		Caption    map[string]any            `json:"caption"`
-		Classes    map[string]any            `json:"classes"`
-		Request    map[string]any            `json:"request"`
-		Progress   map[string]any            `json:"progress"`
-		Error      *struct {
+		Outputs      map[string]map[string]any `json:"outputs"`
+		Transcript   map[string]any            `json:"transcript"`
+		Beats        map[string]any            `json:"beats"`
+		Intrinsics   map[string]any            `json:"intrinsics"`
+		Embedding    map[string]any            `json:"embedding"`
+		Detections   map[string]any            `json:"detections"`
+		Shots        map[string]any            `json:"shots"`
+		Tracks       map[string]any            `json:"tracks"`
+		Poses        map[string]any            `json:"poses"`
+		Faces        map[string]any            `json:"faces"`
+		Caption      map[string]any            `json:"caption"`
+		Classes      map[string]any            `json:"classes"`
+		Trajectories map[string]any            `json:"trajectories"`
+		Request      map[string]any            `json:"request"`
+		Progress     map[string]any            `json:"progress"`
+		Error        *struct {
 			Code    Code    `json:"code"`
 			Field   *string `json:"field"`
 			Message *string `json:"message"`
@@ -308,6 +309,17 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		}
 		contains(t, "classes", normalize(content), normalize(expect.Classes))
 	}
+	if expect.Trajectories != nil {
+		output, ok := result.Outputs["trajectories"].(*Trajectories)
+		if !ok {
+			t.Fatalf("trajectories: got %T", result.Outputs["trajectories"])
+		}
+		content, err := output.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "trajectories", normalize(content), normalize(expect.Trajectories))
+	}
 	if expect.Request != nil {
 		var request any
 		if err := json.Unmarshal(result.Request, &request); err != nil {
@@ -381,6 +393,8 @@ func outputView(o Output) any {
 		view = map[string]any{"type": "caption", "mediaType": o.MediaType}
 	case *Classes:
 		view = map[string]any{"type": "classes", "mediaType": o.MediaType}
+	case *Trajectories:
+		view = map[string]any{"type": "trajectories", "mediaType": o.MediaType}
 	case *Images:
 		view = map[string]any{
 			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
@@ -421,6 +435,8 @@ func outputFiles(o Output) []*File {
 	case *Caption:
 		return []*File{&o.File}
 	case *Classes:
+		return []*File{&o.File}
+	case *Trajectories:
 		return []*File{&o.File}
 	case *Images:
 		files := make([]*File, len(o.Items))

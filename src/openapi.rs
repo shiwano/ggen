@@ -357,7 +357,14 @@ fn field(definition: &Value) -> Value {
                 "description": definition["description"],
             });
         }
-        "point[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Point"}}),
+        "point[]" => {
+            let mut schema =
+                json!({"type": "array", "items": {"$ref": "#/components/schemas/Point"}});
+            if definition["foreground"] == false {
+                schema["not"] = json!({"contains": {"required": ["foreground"]}});
+            }
+            schema
+        }
         "box" => json!({"$ref": "#/components/schemas/Box"}),
         "box[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Box"}}),
         "video[]" => json!({

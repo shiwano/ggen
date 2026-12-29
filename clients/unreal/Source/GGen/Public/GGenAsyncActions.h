@@ -32,6 +32,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenPosesPin, const FGGenPoses&, P
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenFacesPin, const FGGenFaces&, Faces, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenCaptionPin, const FGGenCaption&, Caption, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenClassesPin, const FGGenClasses&, Classes, const FGGenOutput&, Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTrajectoriesPin, const FGGenTrajectories&, Trajectories,
+                                             const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -386,6 +388,28 @@ public:
 	          Category = "GGen")
 	static UGGenRunClassesAction* RunClasses(UGGenSession* Session, const FString& Kind, const FString& Inputs,
 	                                         const FString& Params, const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenRunTrajectoriesAction : public UGGenRunAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenTrajectoriesPin OnSucceeded;
+
+	/** Runs a job and reads its trajectories output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats",
+	                  DisplayName = "GGen Run Trajectories"),
+	          Category = "GGen")
+	static UGGenRunTrajectoriesAction* RunTrajectories(UGGenSession* Session, const FString& Kind,
+	                                                   const FString& Inputs, const FString& Params,
+	                                                   const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

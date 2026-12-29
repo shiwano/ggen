@@ -1177,6 +1177,9 @@
           },
           {
             "$ref": "#/components/schemas/ClassesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/TrajectoriesOutput"
           }
         ],
         "discriminator": {
@@ -1197,7 +1200,8 @@
             "poses": "#/components/schemas/PosesOutput",
             "faces": "#/components/schemas/FacesOutput",
             "caption": "#/components/schemas/CaptionOutput",
-            "classes": "#/components/schemas/ClassesOutput"
+            "classes": "#/components/schemas/ClassesOutput",
+            "trajectories": "#/components/schemas/TrajectoriesOutput"
           }
         }
       },
@@ -2216,6 +2220,104 @@
           "score": {
             "type": "number",
             "description": "From 0 to 1. Those of all classes add up to 1."
+          }
+        }
+      },
+      "TrajectoriesOutput": {
+        "type": "object",
+        "description": "`Trajectories` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "trajectories"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Trajectories": {
+        "type": "object",
+        "required": [
+          "fps",
+          "trajectories"
+        ],
+        "properties": {
+          "fps": {
+            "type": "number",
+            "description": "The frame rate of the video."
+          },
+          "trajectories": {
+            "type": "array",
+            "description": "One for each of `points`, in its order.",
+            "items": {
+              "$ref": "#/components/schemas/Trajectory"
+            }
+          }
+        }
+      },
+      "Trajectory": {
+        "type": "object",
+        "description": "Where a point goes through a video.",
+        "required": [
+          "positions"
+        ],
+        "properties": {
+          "positions": {
+            "type": "array",
+            "description": "One for each frame.",
+            "items": {
+              "$ref": "#/components/schemas/TrackedPoint"
+            }
+          }
+        }
+      },
+      "TrackedPoint": {
+        "type": "object",
+        "description": "Where a point is in a frame of a video.",
+        "required": [
+          "x",
+          "y",
+          "visible"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "In pixels from the left edge of the frame, which it can lie outside of."
+          },
+          "y": {
+            "type": "number",
+            "description": "In pixels from the top edge of the frame, which it can lie outside of."
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether the point is in sight. Where it is not, its place is a guess."
           }
         }
       },

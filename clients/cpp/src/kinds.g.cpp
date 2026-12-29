@@ -15,6 +15,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"birefnet:matting/image.matte", {"images"}},
     {"bs_roformer/audio.separate", {"audios"}},
     {"cohere_asr2/audio.transcribe", {"audios"}},
+    {"cotracker3/video.track_points", {"videos"}},
     {"ddcolor/image.colorize", {"images"}},
     {"depth_anything3/image.geometry", {"images"}},
     {"dinov2/image.embed", {"images"}},

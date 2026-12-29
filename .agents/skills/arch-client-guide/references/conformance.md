@@ -8,24 +8,25 @@ A case either runs (`kind`, `inputs`, and optionally `params`, `formats`) or fet
 
 `expect` holds what must hold; each key is optional:
 
-| key          | the call                                                                                                                                                                            |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `outputs`    | succeeds with exactly these outputs. Each has the listed metadata, and its file (each item's for `images`) has the output's `size` and `sha256`                                     |
-| `transcript` | succeeds with the output `transcript`, whose contents, read through the client, contain these values                                                                                |
-| `beats`      | succeeds with the output `beats`, whose contents, read through the client, contain these values                                                                                     |
-| `intrinsics` | succeeds with the output `intrinsics`, whose contents, read through the client, contain these values                                                                                |
-| `embedding`  | succeeds with the output `embedding`, whose contents, read through the client, contain these values                                                                                 |
-| `detections` | succeeds with the output `detections`, whose contents, read through the client, contain these values                                                                                |
-| `shots`      | succeeds with the output `shots`, whose contents, read through the client, contain these values                                                                                     |
-| `tracks`     | succeeds with the output `tracks`, whose contents, read through the client, contain these values                                                                                    |
-| `poses`      | succeeds with the output `poses`, whose contents, read through the client, contain these values                                                                                     |
-| `faces`      | succeeds with the output `faces`, whose contents, read through the client, contain these values                                                                                     |
-| `caption`    | succeeds with the output `caption`, whose contents, read through the client, contain these values                                                                                   |
-| `classes`    | succeeds with the output `classes`, whose contents, read through the client, contain these values                                                                                   |
-| `request`    | returns a request containing these values                                                                                                                                           |
-| `progress`   | notifies progress with these values at least once                                                                                                                                   |
-| `error`      | fails with the client's error of this `code`, and this `field` and `message` when given. `"log": true` requires a non-empty log, each of whose records was notified as it was added |
-| `cancelled`  | fails the way the client reports a cancellation                                                                                                                                     |
+| key            | the call                                                                                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `outputs`      | succeeds with exactly these outputs. Each has the listed metadata, and its file (each item's for `images`) has the output's `size` and `sha256`                                     |
+| `transcript`   | succeeds with the output `transcript`, whose contents, read through the client, contain these values                                                                                |
+| `beats`        | succeeds with the output `beats`, whose contents, read through the client, contain these values                                                                                     |
+| `intrinsics`   | succeeds with the output `intrinsics`, whose contents, read through the client, contain these values                                                                                |
+| `embedding`    | succeeds with the output `embedding`, whose contents, read through the client, contain these values                                                                                 |
+| `detections`   | succeeds with the output `detections`, whose contents, read through the client, contain these values                                                                                |
+| `shots`        | succeeds with the output `shots`, whose contents, read through the client, contain these values                                                                                     |
+| `tracks`       | succeeds with the output `tracks`, whose contents, read through the client, contain these values                                                                                    |
+| `poses`        | succeeds with the output `poses`, whose contents, read through the client, contain these values                                                                                     |
+| `faces`        | succeeds with the output `faces`, whose contents, read through the client, contain these values                                                                                     |
+| `caption`      | succeeds with the output `caption`, whose contents, read through the client, contain these values                                                                                   |
+| `classes`      | succeeds with the output `classes`, whose contents, read through the client, contain these values                                                                                   |
+| `trajectories` | succeeds with the output `trajectories`, whose contents, read through the client, contain these values                                                                              |
+| `request`      | returns a request containing these values                                                                                                                                           |
+| `progress`     | notifies progress with these values at least once                                                                                                                                   |
+| `error`        | fails with the client's error of this `code`, and this `field` and `message` when given. `"log": true` requires a non-empty log, each of whose records was notified as it was added |
+| `cancelled`    | fails the way the client reports a cancellation                                                                                                                                     |
 
 `{"$type": "integer"}` matches any integer, `{"$type": "number"}` any number, `{"$suffix": [...]}` an array ending with these items. An object matches when it contains the expected keys.
 

@@ -24,6 +24,7 @@ import {
   GGenRaster,
   GGenShots,
   GGenTracks,
+  GGenTrajectories,
   GGenTranscript,
   GGenVideo,
 } from "../src/index.ts";
@@ -54,6 +55,7 @@ interface Case {
     faces?: Record<string, unknown>;
     caption?: Record<string, unknown>;
     classes?: Record<string, unknown>;
+    trajectories?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -122,6 +124,7 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenFaces) return "faces";
   if (output instanceof GGenCaption) return "caption";
   if (output instanceof GGenClasses) return "classes";
+  if (output instanceof GGenTrajectories) return "trajectories";
   return undefined;
 }
 
@@ -251,6 +254,11 @@ for (const c of cases) {
       const output = result!.classes;
       assert.ok(output instanceof GGenClasses, "classes: type");
       contains(await output.read(), expect.classes, "classes");
+    }
+    if (expect.trajectories) {
+      const output = result!.trajectories;
+      assert.ok(output instanceof GGenTrajectories, "trajectories: type");
+      contains(await output.read(), expect.trajectories, "trajectories");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {

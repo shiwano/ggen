@@ -116,6 +116,12 @@ Classes Output::read_classes() const {
   return json::parse(in).get<Classes>();
 }
 
+Trajectories Output::read_trajectories() const {
+  if (type != "trajectories") throw std::logic_error(name + " is not trajectories");
+  auto in = open();
+  return json::parse(in).get<Trajectories>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -276,6 +282,31 @@ void from_json(const json& j, ClassScore& score) {
 void to_json(json& j, const Classes& classes) { j = json{{"classes", classes.classes}}; }
 
 void from_json(const json& j, Classes& classes) { classes.classes = j.at("classes").get<std::vector<ClassScore>>(); }
+
+void to_json(json& j, const TrackedPoint& point) {
+  j = json{{"x", point.x}, {"y", point.y}, {"visible", point.visible}};
+}
+
+void from_json(const json& j, TrackedPoint& point) {
+  point.x = j.at("x").get<double>();
+  point.y = j.at("y").get<double>();
+  point.visible = j.at("visible").get<bool>();
+}
+
+void to_json(json& j, const Trajectory& trajectory) { j = json{{"positions", trajectory.positions}}; }
+
+void from_json(const json& j, Trajectory& trajectory) {
+  trajectory.positions = j.at("positions").get<std::vector<TrackedPoint>>();
+}
+
+void to_json(json& j, const Trajectories& trajectories) {
+  j = json{{"fps", trajectories.fps}, {"trajectories", trajectories.trajectories}};
+}
+
+void from_json(const json& j, Trajectories& trajectories) {
+  trajectories.fps = j.at("fps").get<double>();
+  trajectories.trajectories = j.at("trajectories").get<std::vector<Trajectory>>();
+}
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}

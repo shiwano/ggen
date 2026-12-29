@@ -1,0 +1,42 @@
+{
+  "family": "cotracker3",
+  "operation": "video.track_points",
+  "homepage": "https://huggingface.co/facebook/cotracker3",
+  "description": "Follows points given on the first frame of a video through the rest of it, also while they are hidden. For attaching things to a moving surface and measuring motion; `sam2_1` follows a whole object.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/cotracker3-gguf/cotracker3-offline-f16.gguf",
+        "url": "https://huggingface.co/shiwano/cotracker3-gguf/resolve/main/cotracker3-offline-f16.gguf",
+        "sha256": "e07329a82715eb219729554b36470752beb7a965368e970650e97d27e33d342f"
+      },
+      "license": {
+        "name": "CC-BY-NC-4.0",
+        "url": "https://spdx.org/licenses/CC-BY-NC-4.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "One shot, of up to 1028 frames with one point and 868 with 256. The memory it takes grows with the square of the frame count."
+    },
+    "points": {
+      "type": "point[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 256,
+      "foreground": false,
+      "description": "Pixels in the first frame."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "trajectories": {
+      "type": "trajectories"
+    }
+  }
+}

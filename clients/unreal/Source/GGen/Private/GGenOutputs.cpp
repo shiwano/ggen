@@ -593,6 +593,51 @@ FGGenClasses UGGenOutputs::ToClasses(const FGGenOutput& Classes, FGGenError& Err
 	}
 }
 
+FGGenTrajectories UGGenOutputs::ToTrajectories(const FGGenOutput& Trajectories, FGGenError& Error)
+{
+	FGGenTrajectories Result;
+	if (Trajectories.Type != TEXT("trajectories"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Trajectories.Name + TEXT(" is not a trajectories output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Trajectories, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Trajectories Source = ggen::json::parse(In).get<ggen::Trajectories>();
+		Result.Fps = Source.fps;
+		for (const ggen::Trajectory& From : Source.trajectories)
+		{
+			FGGenTrajectory Added;
+			for (const ggen::TrackedPoint& Point : From.positions)
+			{
+				FGGenTrackedPoint Position;
+				Position.X = Point.x;
+				Position.Y = Point.y;
+				Position.bVisible = Point.visible;
+				Added.Positions.Add(Position);
+			}
+			Result.Trajectories.Add(MoveTemp(Added));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenTrajectories();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

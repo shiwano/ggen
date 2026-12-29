@@ -175,6 +175,12 @@ public enum GGenClassesFormat
     Json,
 }
 
+/// <summary>A trajectories output format.</summary>
+public enum GGenTrajectoriesFormat
+{
+    Json,
+}
+
 internal static class Formats
 {
     public static string Name(GGenAudioFormat format) => format == GGenAudioFormat.Ogg ? "ogg" : "wav";
@@ -204,6 +210,8 @@ internal static class Formats
     public static string Name(GGenCaptionFormat format) => "json";
 
     public static string Name(GGenClassesFormat format) => "json";
+
+    public static string Name(GGenTrajectoriesFormat format) => "json";
 
     public static GGenAudioFormat? Audio(string? name) => name switch
     {
@@ -287,6 +295,12 @@ internal static class Formats
     public static GGenClassesFormat? Classes(string? name) => name switch
     {
         "json" => GGenClassesFormat.Json,
+        _ => null,
+    };
+
+    public static GGenTrajectoriesFormat? Trajectories(string? name) => name switch
+    {
+        "json" => GGenTrajectoriesFormat.Json,
         _ => null,
     };
 }
@@ -549,6 +563,26 @@ public sealed record GGenClassesFormats
     }
 
     internal static GGenClassesFormats Read(JsonElement e) => new() { Classes = Formats.Classes(Json.OptString(e, "classes")) };
+}
+
+/// <summary>The output formats of a point tracking. <c>null</c> is JSON.</summary>
+public sealed record GGenTrajectoriesFormats
+{
+    public GGenTrajectoriesFormat? Trajectories { get; set; }
+
+    internal bool IsDefault => Trajectories == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Trajectories is { } trajectories)
+        {
+            w.WriteString("trajectories", Formats.Name(trajectories));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenTrajectoriesFormats Read(JsonElement e) => new() { Trajectories = Formats.Trajectories(Json.OptString(e, "trajectories")) };
 }
 
 /// <summary>

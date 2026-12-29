@@ -620,6 +620,7 @@ public final class GGen implements AutoCloseable {
       case "faces" -> new GGenFaces(name, mediaType, size, sha256, origin, moves);
       case "caption" -> new GGenCaption(name, mediaType, size, sha256, origin, moves);
       case "classes" -> new GGenClasses(name, mediaType, size, sha256, origin, moves);
+      case "trajectories" -> new GGenTrajectories(name, mediaType, size, sha256, origin, moves);
       case "images" -> {
         List<GGenImage> items = new ArrayList<>();
         JsonNode list = o.get("items");

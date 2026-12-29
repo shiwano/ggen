@@ -24,6 +24,7 @@ const TCHAR* PosesKind = TEXT("rtmw/image.pose");
 const TCHAR* FacesKind = TEXT("yunet/image.detect_face");
 const TCHAR* CaptionKind = TEXT("git/image.caption");
 const TCHAR* ClassesKind = TEXT("videomae/video.classify");
+const TCHAR* TrajectoriesKind = TEXT("cotracker3/video.track_points");
 const TCHAR* ImageInputs = TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320})");
 const TCHAR* VideoKind = TEXT("ltx2/video.generate");
 const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32})");
@@ -676,6 +677,44 @@ void FGGenSpec::Define()
 						                         TestEqual(TEXT("Label"), Classes.Classes[0].Label, TEXT("stirring"));
 					                         }
 				                         });
+			            });
+		        });
+
+		    LatentIt(
+		        "reads a trajectories output's trajectories",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        Session->Run(
+			            FGGenRequest(ImageKind, ImageInputs),
+			            [this, Done](UGGenSession::FRunResult&& Image)
+			            {
+				            if (Image.HasError())
+				            {
+					            AddError(ErrorText(Image.GetError()));
+					            Done.Execute();
+					            return;
+				            }
+				            const FString Path =
+				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
+				            const FString Inputs = FString::Printf(
+				                TEXT(
+				                    R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}], "points": [{"x": 4, "y": 8}, {"x": 40, "y": 30}]})"),
+				                *Path, *Path);
+				            ExpectResult(
+				                FGGenRequest(TrajectoriesKind, Inputs, TEXT("{}")), Done,
+				                [this](const FGGenResult& Result)
+				                {
+					                FGGenError Error;
+					                const FGGenTrajectories Trajectories = UGGenOutputs::ToTrajectories(
+					                    Result.Outputs.FindChecked(TEXT("trajectories")), Error);
+					                TestEqual(TEXT("Code"), Error.Code, FString());
+					                if (TestEqual(TEXT("Trajectories"), Trajectories.Trajectories.Num(), 2) &&
+					                    TestEqual(TEXT("Positions"), Trajectories.Trajectories[1].Positions.Num(), 2))
+					                {
+						                TestEqual(TEXT("X"), Trajectories.Trajectories[1].Positions[1].X, 41.0);
+						                TestFalse(TEXT("Visible"), Trajectories.Trajectories[1].Positions[1].bVisible);
+					                }
+				                });
 			            });
 		        });
 

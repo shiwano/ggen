@@ -1,0 +1,25 @@
+{
+  "kind": "cotracker3/video.track_points",
+  "inputs": {
+    "videos": [
+      {
+        "upload": "sha256:76da613590a6623c9e5b7660f554f63acc04bd2f70da71a258b5af2a32117ce3"
+      }
+    ],
+    "points": [
+      {
+        "x": 578,
+        "y": 378
+      },
+      {
+        "x": 493,
+        "y": 105
+      },
+      {
+        "x": 188,
+        "y": 243
+      }
+    ]
+  },
+  "params": {}
+}

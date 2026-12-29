@@ -78,7 +78,7 @@ class GGen
 
   def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video | Transcript | Beats | Raster
                                                               | Intrinsics | Embedding | Detections | Shots | Tracks
-                                                              | Poses | Faces | Caption | Classes)
+                                                              | Poses | Faces | Caption | Classes | Trajectories)
 
   def self.log_record: (json_object record) -> LogRecord
 
@@ -486,6 +486,31 @@ class GGen
     def read: () -> Content
   end
 
+  class Trajectories < Output
+    class TrackedPoint < Data
+      attr_reader x: Numeric
+      attr_reader y: Numeric
+      attr_reader visible: bool
+
+      def self.new: (x: Numeric, y: Numeric, visible: bool) -> instance
+    end
+
+    class Trajectory < Data
+      attr_reader positions: Array[TrackedPoint]
+
+      def self.new: (positions: Array[TrackedPoint]) -> instance
+    end
+
+    class Content < Data
+      attr_reader fps: Numeric
+      attr_reader trajectories: Array[Trajectory]
+
+      def self.new: (fps: Numeric, trajectories: Array[Trajectory]) -> instance
+    end
+
+    def read: () -> Content
+  end
+
   class Images
     include Enumerable[Image]
 
@@ -505,7 +530,7 @@ class GGen
 
   class Result
     type output = Image | Images | Audio | Video | Transcript | Beats | Raster | Intrinsics | Embedding
-                | Detections | Shots | Tracks | Poses | Faces | Caption | Classes
+                | Detections | Shots | Tracks | Poses | Faces | Caption | Classes | Trajectories
 
     include Enumerable[[Symbol, output]]
 
@@ -535,7 +560,7 @@ class GGen
                           | singleton(Transcript) | singleton(Beats) | singleton(Raster)
                           | singleton(Intrinsics) | singleton(Embedding) | singleton(Detections)
                           | singleton(Shots) | singleton(Tracks) | singleton(Poses) | singleton(Faces)
-                          | singleton(Caption) | singleton(Classes)]
+                          | singleton(Caption) | singleton(Classes) | singleton(Trajectories)]
 
   module Zip
     CHUNK: Integer

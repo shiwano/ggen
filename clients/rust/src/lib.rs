@@ -48,15 +48,15 @@ pub use error::{Code, Error, Result};
 pub use kinds::*;
 pub use outputs::{
     Audio, AudioTrack, Beats, Caption, Classes, Detections, Embedding, Faces, File, Image, Images,
-    Intrinsics, Output, Poses, Raster, RawResult, Shots, Tracks, Transcript, Video,
+    Intrinsics, Output, Poses, Raster, RawResult, Shots, Tracks, Trajectories, Transcript, Video,
 };
 pub use request::{
     AudioFormat, AudioFormats, BeatsFormat, BeatsFormats, CaptionFormat, CaptionFormats,
     ClassesFormat, ClassesFormats, Component, ComponentWithLoras, DetectionsFormat,
     DetectionsFormats, EmbeddingFormat, EmbeddingFormats, FacesFormat, FacesFormats, FetchRequest,
     ImageFormat, ImageFormats, Lora, Model, PosesFormat, PosesFormats, RasterFormat, RasterFormats,
-    Raw, Request, ShotsFormat, ShotsFormats, TracksFormat, TracksFormats, TranscriptFormat,
-    TranscriptFormats, VideoFormats,
+    Raw, Request, ShotsFormat, ShotsFormats, TracksFormat, TracksFormats, TrajectoriesFormat,
+    TrajectoriesFormats, TranscriptFormat, TranscriptFormats, VideoFormats,
 };
 pub use runpod::{Instance, Provision, Runpod};
 pub use server::Server;
