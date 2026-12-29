@@ -135,15 +135,7 @@ pub(crate) fn check_images(
     }
     let params = &request["params"];
     if family == "depth_anything3" {
-        let scale = params["inputSize"].as_f64().unwrap() / f64::from(width.max(height));
-        let short = (f64::from(width.min(height)) * scale).round_ties_even();
-        if short < 7.0 {
-            return Err(error(
-                Code::InputInvalid,
-                "params.inputSize",
-                "must resize the shorter edge to at least 7 pixels",
-            ));
-        }
+        depth_anything3_input(params, (width, height))?;
     }
     if family == "anyline" {
         let scale = params["inputSize"].as_f64().unwrap() / f64::from(width.min(height));
@@ -565,6 +557,17 @@ pub(crate) fn check_output_size(
                 check_video_pixels(request, (width, height), SAM3_1_PIXEL_LIMIT)?;
             }
         }
+        ("depth_anything3", _, Some((width, height))) => {
+            if width.max(height) > IMAGING_MAX_EDGE {
+                return Err(error(
+                    Code::InputInvalid,
+                    "inputs.videos[0]",
+                    &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
+                ));
+            }
+            depth_anything3_input(&request["params"], (width, height))?;
+            check_video_pixels(request, (width, height), DEPTH_ANYTHING3_PIXEL_LIMIT)?;
+        }
         ("cotracker3", _, Some(size)) => {
             cotracker3(request, size)?;
         }
@@ -717,6 +720,19 @@ fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<
     check_video_pixels(request, (width, height), VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT)
 }
 
+fn depth_anything3_input(params: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    let scale = params["inputSize"].as_f64().unwrap() / f64::from(width.max(height));
+    let short = (f64::from(width.min(height)) * scale).round_ties_even();
+    if short < 7.0 {
+        return Err(error(
+            Code::InputInvalid,
+            "params.inputSize",
+            "must resize the shorter edge to at least 7 pixels",
+        ));
+    }
+    Ok(())
+}
+
 fn cotracker3(request: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
     if width.min(height) < 2 || width.max(height) > IMAGING_MAX_EDGE {
         return Err(error(
@@ -778,6 +794,9 @@ fn check_video_pixels(
 const VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT: u64 = (8 << 30) / 7;
 /// The engine holds the RGB8 input and a mask for every frame, 4 bytes a pixel, in 8 GiB.
 const SAM3_1_PIXEL_LIMIT: u64 = (8 << 30) / 4;
+/// The engine holds the RGB8 input and the float32 depth and points of the whole video, 19 bytes a
+/// pixel, in 8 GiB.
+const DEPTH_ANYTHING3_PIXEL_LIMIT: u64 = (8 << 30) / 19;
 /// The engine holds the RGB8 input, 3 bytes a pixel, in 8 GiB.
 const COTRACKER3_PIXEL_LIMIT: u64 = (8 << 30) / 3;
 /// The engine tracks a grid of 6 × 6 points besides the given ones.
@@ -1469,6 +1488,33 @@ fn cotracker3_takes_fewer_frames_with_more_points() {
     assert_eq!(field(2, 1, (64, 1)).as_deref(), Some("inputs.videos[0]"));
     assert_eq!(
         field(2, 1, (16385, 64)).as_deref(),
+        Some("inputs.videos[0]")
+    );
+}
+
+#[test]
+fn depth_anything3_holds_the_video_in_8_gib() {
+    let field = |frames: usize, input_size, size| {
+        let request = serde_json::json!({
+            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}]},
+            "params": {"inputSize": input_size, "window": 4},
+        });
+        check_output_size("depth_anything3", &request, None, Some(size))
+            .err()
+            .and_then(|e| e.field)
+    };
+    assert_eq!(field(218, 504, (1920, 1080)), None);
+    assert_eq!(
+        field(219, 504, (1920, 1080)).as_deref(),
+        Some("inputs.videos[0].frames")
+    );
+    assert_eq!(field(1, 14, (200, 100)), None);
+    assert_eq!(
+        field(1, 14, (400, 100)).as_deref(),
+        Some("params.inputSize")
+    );
+    assert_eq!(
+        field(1, 504, (16385, 9000)).as_deref(),
         Some("inputs.videos[0]")
     );
 }

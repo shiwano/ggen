@@ -54,3 +54,56 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `depth`      | `raster`     | float32 values |
 | `intrinsics` | `intrinsics` | JSON           |
 | `points`     | `raster`     | float32 values |
+
+## depth_anything3:video/video.reconstruct
+
+Reconstructs the space a video moves through: the depth and the 3D points of every frame in one coordinate system, with the camera of each. For moving still scenes into 3D and following the camera. The scale is unknown.
+
+Model: https://huggingface.co/depth-anything/DA3-SMALL
+
+### Sample
+
+[Request](../samples/depth_anything3.video-video-reconstruct/request.json)
+
+Input:
+
+[<img src="../samples/previews/clip.webp" alt="clip.webm" width="320">](../samples/media/clip.webm)
+
+Output:
+
+[cameras.json](../samples/depth_anything3.video-video-reconstruct/cameras.json) <img src="../samples/depth_anything3.video-video-reconstruct/depth.webp" alt="depth.webp" width="320">
+
+### Measurements
+
+| GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
+| ---------- | --------- | -------- | --------- | --------- |
+| 32 GiB     | 1.0 GiB   | 1.0 GiB  | 7.4 s     | 1.6 s     |
+
+The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12-29. The first run reads 0.1 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
+
+### Components
+
+| Name    | LoRAs | Default weights                                                                                                                                | License                                                 |
+| ------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `model` |       | [depth-anything-3-small-video-f32.gguf](https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-small-video-f32.gguf) | [Apache-2.0](https://spdx.org/licenses/Apache-2.0.html) |
+
+### Inputs
+
+| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                       |
+| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `videos` | `video[]` | yes      |         | 1 items     | One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera. |
+
+### Params
+
+| Name        | Type      | Required | Default | Constraints            | Description                                                                                   |
+| ----------- | --------- | -------- | ------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| `inputSize` | `integer` |          | `504`   | 14–504; multiple of 14 | The long side the frames are resized to for the model.                                        |
+| `window`    | `integer` |          | `4`     | 2–4                    | The number of frames estimated together, of which the first is the last of the frames before. |
+
+### Outputs
+
+| Name      | Type      | Format         |
+| --------- | --------- | -------------- |
+| `cameras` | `cameras` | JSON           |
+| `depth`   | `raster`  | float32 values |
+| `points`  | `raster`  | float32 values |

@@ -8,8 +8,9 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Caption, Classes, Detections, Embedding, Faces, Image, Images, Intrinsics, Poses,
-    Raster, RawResult, Shots, Tracks, Trajectories, Transcript, Video, take, take_optional,
+    Audio, Beats, Cameras, Caption, Classes, Detections, Embedding, Faces, Image, Images,
+    Intrinsics, Poses, Raster, RawResult, Shots, Tracks, Trajectories, Transcript, Video, take,
+    take_optional,
 };
 use crate::request::{
     AudioFormats, BeatsFormats, CaptionFormats, ClassesFormats, Component, ComponentWithLoras,
@@ -402,6 +403,24 @@ pub struct TrajectoriesContent {
     pub trajectories: Vec<Trajectory>,
 }
 
+/// The camera that a frame of a video was taken with.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Camera {
+    /// The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.
+    pub extrinsics: [[f64; 4]; 3],
+    /// The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+    pub intrinsics: [[f64; 3]; 3],
+}
+
+/// The contents of a [`Cameras`](crate::Cameras).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct CamerasContent {
+    /// One for each frame.
+    pub cameras: Vec<Camera>,
+    /// The frame rate of the video.
+    pub fps: f64,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -415,6 +434,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "cotracker3/video.track_points" => &["videos"],
         "ddcolor/image.colorize" => &["images"],
         "depth_anything3/image.geometry" => &["images"],
+        "depth_anything3:video/video.reconstruct" => &["videos"],
         "dinov2/image.embed" => &["images"],
         "dwpose/image.pose" => &["images"],
         "fgt/video.inpaint" => &["masks", "videos"],
@@ -1243,6 +1263,70 @@ impl Request for DepthAnything3ImageGeometry {
             confidence: take(&mut result.outputs, "confidence")?,
             depth: take(&mut result.outputs, "depth")?,
             intrinsics: take(&mut result.outputs, "intrinsics")?,
+            points: take(&mut result.outputs, "points")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `depth_anything3:video/video.reconstruct`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3VideoVideoReconstruct {
+    pub inputs: DepthAnything3VideoVideoReconstructInputs,
+    #[serde(default)]
+    pub params: DepthAnything3VideoVideoReconstructParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: RasterFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: DepthAnything3VideoVideoReconstructComponents,
+}
+
+/// The inputs of `depth_anything3:video/video.reconstruct`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3VideoVideoReconstructInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `depth_anything3:video/video.reconstruct`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3VideoVideoReconstructParams {
+    #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
+    pub input_size: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub window: Option<u32>,
+}
+
+/// The components of `depth_anything3:video/video.reconstruct`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DepthAnything3VideoVideoReconstructComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `depth_anything3:video/video.reconstruct`.
+#[derive(Clone, Debug)]
+pub struct DepthAnything3VideoVideoReconstructResult {
+    pub cameras: Cameras,
+    pub depth: Raster,
+    pub points: Raster,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: DepthAnything3VideoVideoReconstruct,
+}
+
+impl sealed::Sealed for DepthAnything3VideoVideoReconstruct {}
+
+impl Request for DepthAnything3VideoVideoReconstruct {
+    type Result = DepthAnything3VideoVideoReconstructResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("depth_anything3:video/video.reconstruct", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<DepthAnything3VideoVideoReconstructResult> {
+        Ok(DepthAnything3VideoVideoReconstructResult {
+            cameras: take(&mut result.outputs, "cameras")?,
+            depth: take(&mut result.outputs, "depth")?,
             points: take(&mut result.outputs, "points")?,
             request: decode_request(result.request)?,
         })

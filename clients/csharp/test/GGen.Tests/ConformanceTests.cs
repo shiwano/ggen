@@ -308,6 +308,17 @@ public class ConformanceTests
                 failures.Add("trajectories: type");
             }
         }
+        if (expect.TryGetProperty("cameras", out var wantCameras))
+        {
+            if (result.Outputs.GetValueOrDefault("cameras") is GGenCameras cameras)
+            {
+                Contains(failures, "cameras", View(await cameras.ReadAsync()), wantCameras);
+            }
+            else
+            {
+                failures.Add("cameras: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -375,6 +386,7 @@ public class ConformanceTests
         GGenCaption o => new() { ["type"] = "caption", ["mediaType"] = o.MediaType },
         GGenClasses o => new() { ["type"] = "classes", ["mediaType"] = o.MediaType },
         GGenTrajectories o => new() { ["type"] = "trajectories", ["mediaType"] = o.MediaType },
+        GGenCameras o => new() { ["type"] = "cameras", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -476,6 +488,16 @@ public class ConformanceTests
         ["trajectories"] = new JsonArray([.. content.Trajectories.Select(a => new JsonObject
         {
             ["positions"] = new JsonArray([.. a.Positions.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y, ["visible"] = b.Visible })]),
+        })]),
+    };
+
+    private static JsonObject View(GGenCamerasContent content) => new()
+    {
+        ["fps"] = content.Fps,
+        ["cameras"] = new JsonArray([.. content.Cameras.Select(a => new JsonObject
+        {
+            ["intrinsics"] = new JsonArray([.. a.Intrinsics.Select(r => new JsonArray([.. r.Select(v => JsonValue.Create(v))]))]),
+            ["extrinsics"] = new JsonArray([.. a.Extrinsics.Select(r => new JsonArray([.. r.Select(v => JsonValue.Create(v))]))]),
         })]),
     };
 

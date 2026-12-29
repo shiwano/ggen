@@ -45,7 +45,8 @@ public final class Generate {
           Map.entry("faces", "GGenFaces"),
           Map.entry("caption", "GGenCaption"),
           Map.entry("classes", "GGenClasses"),
-          Map.entry("trajectories", "GGenTrajectories"));
+          Map.entry("trajectories", "GGenTrajectories"),
+          Map.entry("cameras", "GGenCameras"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -78,6 +79,8 @@ public final class Generate {
           Map.entry("Trajectories", "GGenTrajectoriesContent"),
           Map.entry("Trajectory", "GGenTrajectory"),
           Map.entry("TrackedPoint", "GGenTrackedPoint"),
+          Map.entry("Cameras", "GGenCamerasContent"),
+          Map.entry("Camera", "GGenCamera"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -280,6 +283,22 @@ public final class Generate {
                   doc(
                       "visible",
                       "whether the point is in sight; where it is not, its place is a guess"))),
+          Map.entry(
+              "Cameras",
+              List.of(
+                  doc("The contents of a {@link GGenCameras}."),
+                  doc("fps", "the frame rate of the video"),
+                  doc("cameras", "one for each frame"))),
+          Map.entry(
+              "Camera",
+              List.of(
+                  doc("The camera that a frame of a video was taken with."),
+                  doc(
+                      "intrinsics",
+                      "the 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5)"),
+                  doc(
+                      "extrinsics",
+                      "the 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward"))),
           Map.entry(
               "Point",
               List.of(

@@ -47,8 +47,9 @@ pub use binary::{Backend, Device, DownloadProgress, Platform};
 pub use error::{Code, Error, Result};
 pub use kinds::*;
 pub use outputs::{
-    Audio, AudioTrack, Beats, Caption, Classes, Detections, Embedding, Faces, File, Image, Images,
-    Intrinsics, Output, Poses, Raster, RawResult, Shots, Tracks, Trajectories, Transcript, Video,
+    Audio, AudioTrack, Beats, Cameras, Caption, Classes, Detections, Embedding, Faces, File, Image,
+    Images, Intrinsics, Output, Poses, Raster, RawResult, Shots, Tracks, Trajectories, Transcript,
+    Video,
 };
 pub use request::{
     AudioFormat, AudioFormats, BeatsFormat, BeatsFormats, CaptionFormat, CaptionFormats,

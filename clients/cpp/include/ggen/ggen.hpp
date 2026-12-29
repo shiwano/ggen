@@ -297,6 +297,23 @@ struct Trajectories {
   bool operator==(const Trajectories&) const = default;
 };
 
+// The camera that a frame was taken with: the 3×3 `intrinsics` as in `Intrinsics`, and the 3×4 `extrinsics` [R | t],
+// with which the point p of the world is at R p + t from the camera. Both are row by row.
+struct Camera {
+  std::array<std::array<double, 3>, 3> intrinsics{};
+  std::array<std::array<double, 4>, 3> extrinsics{};
+
+  bool operator==(const Camera&) const = default;
+};
+
+// The contents of a `cameras` output: the camera of each frame of a video.
+struct Cameras {
+  double fps = 0;
+  std::vector<Camera> cameras;
+
+  bool operator==(const Cameras&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -347,17 +364,21 @@ void to_json(json& j, const Trajectory& trajectory);
 void from_json(const json& j, Trajectory& trajectory);
 void to_json(json& j, const Trajectories& trajectories);
 void from_json(const json& j, Trajectories& trajectories);
+void to_json(json& j, const Camera& camera);
+void from_json(const json& j, Camera& camera);
+void to_json(json& j, const Cameras& cameras);
+void from_json(const json& j, Cameras& cameras);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes` and `trajectories` are files,
-// removed after `output_ttl` or at `close` unless saved; `images` holds one `image` per frame in `items`. A `raster`
-// holds float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after
-// frame.
+// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes`, `trajectories` and `cameras`
+// are files, removed after `output_ttl` or at `close` unless saved; `images` holds one `image` per frame in `items`. A
+// `raster` holds float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame
+// after frame.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes` or `trajectories`.
+  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes`, `trajectories` or `cameras`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -409,6 +430,8 @@ class Output {
   Classes read_classes() const;
   // Parses the file of a `trajectories`.
   Trajectories read_trajectories() const;
+  // Parses the file of a `cameras`.
+  Cameras read_cameras() const;
 
  private:
   friend class detail::Session;

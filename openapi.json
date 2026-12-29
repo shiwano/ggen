@@ -1152,6 +1152,103 @@
           }
         }
       },
+      "Camera": {
+        "description": "The camera that a frame of a video was taken with.",
+        "properties": {
+          "extrinsics": {
+            "description": "The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "intrinsics": {
+            "description": "The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "intrinsics",
+          "extrinsics"
+        ],
+        "type": "object"
+      },
+      "Cameras": {
+        "properties": {
+          "cameras": {
+            "description": "One for each frame.",
+            "items": {
+              "$ref": "#/components/schemas/Camera"
+            },
+            "type": "array"
+          },
+          "fps": {
+            "description": "The frame rate of the video.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fps",
+          "cameras"
+        ],
+        "type": "object"
+      },
+      "CamerasOutput": {
+        "description": "`Cameras` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "cameras"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "Caption": {
         "properties": {
           "text": {
@@ -1741,6 +1838,109 @@
           }
         }
       },
+      "DepthAnything3VideoVideoReconstructRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-3-small-video-f32.gguf",
+                  "sha256": "48ecd45909409079c89d260cb6d89287ddc71975a90fd8e5ef32309236e42e41",
+                  "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-small-video-f32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "raster": {
+                "default": "f32",
+                "enum": [
+                  "f32"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "description": "One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "depth_anything3:video/video.reconstruct"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "inputSize": {
+                "default": 504,
+                "description": "The long side the frames are resized to for the model.",
+                "maximum": 504,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
+              },
+              "window": {
+                "default": 4,
+                "description": "The number of frames estimated together, of which the first is the last of the frames before.",
+                "maximum": 4,
+                "minimum": 2,
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "cameras": {
+            "required": true,
+            "type": "cameras"
+          },
+          "depth": {
+            "required": true,
+            "type": "raster"
+          },
+          "points": {
+            "required": true,
+            "type": "raster"
+          }
+        }
+      },
       "Detection": {
         "properties": {
           "box": {
@@ -2212,6 +2412,7 @@
               "cotracker3/video.track_points",
               "ddcolor/image.colorize",
               "depth_anything3/image.geometry",
+              "depth_anything3:video/video.reconstruct",
               "dinov2/image.embed",
               "dwpose/image.pose",
               "fgt/video.inpaint",
@@ -4469,6 +4670,7 @@
           "mapping": {
             "audio": "#/components/schemas/AudioOutput",
             "beats": "#/components/schemas/BeatsOutput",
+            "cameras": "#/components/schemas/CamerasOutput",
             "caption": "#/components/schemas/CaptionOutput",
             "classes": "#/components/schemas/ClassesOutput",
             "detections": "#/components/schemas/DetectionsOutput",
@@ -4538,6 +4740,9 @@
           },
           {
             "$ref": "#/components/schemas/TrajectoriesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/CamerasOutput"
           }
         ]
       },
@@ -4556,6 +4761,7 @@
             "cotracker3/video.track_points": "#/components/schemas/Cotracker3VideoTrackPointsRequest",
             "ddcolor/image.colorize": "#/components/schemas/DdcolorImageColorizeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
+            "depth_anything3:video/video.reconstruct": "#/components/schemas/DepthAnything3VideoVideoReconstructRequest",
             "dinov2/image.embed": "#/components/schemas/Dinov2ImageEmbedRequest",
             "dwpose/image.pose": "#/components/schemas/DwposeImagePoseRequest",
             "fetch": "#/components/schemas/FetchRequest",
@@ -4716,6 +4922,9 @@
           },
           {
             "$ref": "#/components/schemas/DepthAnything3ImageGeometryRequest"
+          },
+          {
+            "$ref": "#/components/schemas/DepthAnything3VideoVideoReconstructRequest"
           },
           {
             "$ref": "#/components/schemas/Ben2ImageMatteRequest"
@@ -11801,6 +12010,46 @@
         ],
         "type": "object"
       },
+      "SessionCamerasOutput": {
+        "description": "`Cameras` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "cameras"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionCancel": {
         "description": "Cancel a job.",
         "properties": {
@@ -12390,6 +12639,7 @@
           "mapping": {
             "audio": "#/components/schemas/SessionAudioOutput",
             "beats": "#/components/schemas/SessionBeatsOutput",
+            "cameras": "#/components/schemas/SessionCamerasOutput",
             "caption": "#/components/schemas/SessionCaptionOutput",
             "classes": "#/components/schemas/SessionClassesOutput",
             "detections": "#/components/schemas/SessionDetectionsOutput",
@@ -12414,6 +12664,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionBeatsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionCamerasOutput"
           },
           {
             "$ref": "#/components/schemas/SessionCaptionOutput"

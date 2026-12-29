@@ -36,6 +36,22 @@ type Box struct {
 	Y1 int `json:"y1"`
 }
 
+// Camera is the camera that a frame of a video was taken with.
+type Camera struct {
+	// Extrinsics is the 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.
+	Extrinsics [][]float64 `json:"extrinsics"`
+	// Intrinsics is the 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+	Intrinsics [][]float64 `json:"intrinsics"`
+}
+
+// CamerasContent is the contents of a Cameras.
+type CamerasContent struct {
+	// Cameras are one for each frame.
+	Cameras []Camera `json:"cameras"`
+	// FPS is the frame rate of the video.
+	FPS float64 `json:"fps"`
+}
+
 // CaptionContent is the contents of a Caption.
 type CaptionContent struct {
 	// Text says what the image or video shows, in English.
@@ -288,6 +304,7 @@ var mediaInputs = map[string][]string{
 	"cotracker3/video.track_points":              {"videos"},
 	"ddcolor/image.colorize":                     {"images"},
 	"depth_anything3/image.geometry":             {"images"},
+	"depth_anything3:video/video.reconstruct":    {"videos"},
 	"dinov2/image.embed":                         {"images"},
 	"dwpose/image.pose":                          {"images"},
 	"fgt/video.inpaint":                          {"masks", "videos"},
@@ -918,6 +935,58 @@ func (DepthAnything3ImageGeometry) newResult(r *Result) (*DepthAnything3ImageGeo
 	result.Confidence, _ = r.Outputs["confidence"].(*Raster)
 	result.Depth, _ = r.Outputs["depth"].(*Raster)
 	result.Intrinsics, _ = r.Outputs["intrinsics"].(*Intrinsics)
+	result.Points, _ = r.Outputs["points"].(*Raster)
+	return result, nil
+}
+
+// DepthAnything3VideoVideoReconstruct is a request of "depth_anything3:video/video.reconstruct".
+type DepthAnything3VideoVideoReconstruct struct {
+	Inputs     DepthAnything3VideoVideoReconstructInputs     `json:"inputs"`
+	Params     DepthAnything3VideoVideoReconstructParams     `json:"params"`
+	Formats    RasterFormats                                 `json:"formats,omitzero"`
+	Components DepthAnything3VideoVideoReconstructComponents `json:"components,omitzero"`
+}
+
+// DepthAnything3VideoVideoReconstructInputs are the inputs of "depth_anything3:video/video.reconstruct".
+type DepthAnything3VideoVideoReconstructInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// DepthAnything3VideoVideoReconstructParams are the params of "depth_anything3:video/video.reconstruct"; nil takes the default.
+type DepthAnything3VideoVideoReconstructParams struct {
+	InputSize *int `json:"inputSize,omitempty"`
+	Window    *int `json:"window,omitempty"`
+}
+
+// DepthAnything3VideoVideoReconstructComponents are the components of "depth_anything3:video/video.reconstruct"; nil takes the default.
+type DepthAnything3VideoVideoReconstructComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// DepthAnything3VideoVideoReconstructResult is the result of "depth_anything3:video/video.reconstruct".
+type DepthAnything3VideoVideoReconstructResult struct {
+	Cameras *Cameras
+	Depth   *Raster
+	Points  *Raster
+	// Request is the request as run, with defaults and the seed filled in.
+	Request DepthAnything3VideoVideoReconstruct
+}
+
+func (DepthAnything3VideoVideoReconstruct) kind() string {
+	return "depth_anything3:video/video.reconstruct"
+}
+
+func (r DepthAnything3VideoVideoReconstruct) encode() (json.RawMessage, error) {
+	return withKind(r.kind(), r)
+}
+
+func (DepthAnything3VideoVideoReconstruct) newResult(r *Result) (*DepthAnything3VideoVideoReconstructResult, error) {
+	result := &DepthAnything3VideoVideoReconstructResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Cameras, _ = r.Outputs["cameras"].(*Cameras)
+	result.Depth, _ = r.Outputs["depth"].(*Raster)
 	result.Points, _ = r.Outputs["points"].(*Raster)
 	return result, nil
 }

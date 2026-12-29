@@ -38,6 +38,7 @@ static class Generator
         ["caption"] = "GGenCaption",
         ["classes"] = "GGenClasses",
         ["trajectories"] = "GGenTrajectories",
+        ["cameras"] = "GGenCameras",
     };
 
     /// <summary>The formats type of an operation whose formats have this one key.</summary>
@@ -100,6 +101,8 @@ static class Generator
         ("Trajectories", "GGenTrajectoriesContent", false, "The contents of a <see cref=\"GGenTrajectories\"/>."),
         ("Trajectory", "GGenTrajectory", false, "Where a point goes through a video."),
         ("TrackedPoint", "GGenTrackedPoint", false, "Where a point is in a frame of a video."),
+        ("Cameras", "GGenCamerasContent", false, "The contents of a <see cref=\"GGenCameras\"/>."),
+        ("Camera", "GGenCamera", false, "The camera that a frame of a video was taken with."),
         ("Point", "GGenPoint", true, "A pixel of an image."),
         ("Box", "GGenBox", true, "A region of an image."),
     ];

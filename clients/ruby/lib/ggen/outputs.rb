@@ -324,6 +324,23 @@ class GGen
     end
   end
 
+  class Cameras < Output
+    # The camera that a frame was taken with: `intrinsics` is the 3×3 camera matrix in pixels, and `extrinsics` the
+    # 3×4 matrix [R | t], with which the point p of the world is at R p + t from the camera. Both are row by row.
+    Camera = Data.define(:intrinsics, :extrinsics)
+    # `fps` is the frame rate of the video; `cameras` are one for each frame.
+    Content = Data.define(:fps, :cameras)
+
+    # The cameras the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      cameras = content[:cameras].map do |camera|
+        Camera.new(intrinsics: camera[:intrinsics], extrinsics: camera[:extrinsics])
+      end
+      Content.new(fps: content[:fps], cameras: cameras)
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -380,7 +397,7 @@ class GGen
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
                      "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks,
                      "poses" => Poses, "faces" => Faces, "caption" => Caption, "classes" => Classes,
-                     "trajectories" => Trajectories }.freeze
+                     "trajectories" => Trajectories, "cameras" => Cameras }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

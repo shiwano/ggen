@@ -83,6 +83,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static FGGenTrajectories ToTrajectories(const FGGenOutput& Trajectories, FGGenError& Error);
 
+	/** The cameras a cameras output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenCameras ToCameras(const FGGenOutput& Cameras, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

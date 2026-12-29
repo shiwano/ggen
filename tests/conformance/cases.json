@@ -1087,6 +1087,141 @@
       "name": "trajectories"
     },
     {
+      "kind": "depth_anything3:video/video.reconstruct",
+      "inputs": {
+        "videos": [
+          {
+            "fps": 24,
+            "frames": [
+              {
+                "$media": "teapot.png"
+              },
+              {
+                "$media": "teapot.png"
+              }
+            ]
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "depth": {
+            "type": "raster",
+            "mediaType": "application/octet-stream",
+            "width": 48,
+            "height": 32,
+            "count": 2,
+            "fps": 24,
+            "channels": 1,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc"
+          },
+          "points": {
+            "type": "raster",
+            "mediaType": "application/octet-stream",
+            "width": 48,
+            "height": 32,
+            "count": 2,
+            "fps": 24,
+            "channels": 3,
+            "dtype": "float32",
+            "byteOrder": "little",
+            "layout": "hwc"
+          },
+          "cameras": {
+            "type": "cameras",
+            "mediaType": "application/json"
+          }
+        },
+        "cameras": {
+          "fps": 24,
+          "cameras": [
+            {
+              "intrinsics": [
+                [
+                  48,
+                  0,
+                  24
+                ],
+                [
+                  0,
+                  48,
+                  16
+                ],
+                [
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "extrinsics": [
+                [
+                  1,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  1,
+                  0
+                ]
+              ]
+            },
+            {
+              "intrinsics": [
+                [
+                  48,
+                  0,
+                  24
+                ],
+                [
+                  0,
+                  48,
+                  16
+                ],
+                [
+                  0,
+                  0,
+                  1
+                ]
+              ],
+              "extrinsics": [
+                [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  1,
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "name": "cameras"
+    },
+    {
       "name": "cuts",
       "kind": "rife/video.interpolate",
       "inputs": {

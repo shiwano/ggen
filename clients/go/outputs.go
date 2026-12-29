@@ -14,14 +14,14 @@ import (
 // Result is the outputs of a job by name, and the request as run.
 type Result struct {
 	// Outputs holds an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics,
-	// *Embedding, *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption, *Classes or *Trajectories by output name.
+	// *Embedding, *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption, *Classes, *Trajectories or *Cameras by output name.
 	Outputs map[string]Output
 	// Request is the request as run, with defaults and the seed filled in.
 	Request json.RawMessage
 }
 
 // Output is an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics, *Embedding,
-// *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption, *Classes or *Trajectories.
+// *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption, *Classes, *Trajectories or *Cameras.
 type Output interface {
 	output()
 }
@@ -428,6 +428,24 @@ func (s *Trajectories) Read() (*TrajectoriesContent, error) {
 	return &content, nil
 }
 
+// Cameras is a JSON file of a CamerasContent.
+type Cameras struct {
+	File
+}
+
+// Read reads and parses the file.
+func (s *Cameras) Read() (*CamerasContent, error) {
+	data, err := s.Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var content CamerasContent
+	if err := json.Unmarshal(data, &content); err != nil {
+		return nil, err
+	}
+	return &content, nil
+}
+
 // AudioTrack is the audio track of a Video.
 type AudioTrack struct {
 	SampleRate int `json:"sampleRate"`
@@ -463,6 +481,7 @@ func (*Faces) output()        {}
 func (*Caption) output()      {}
 func (*Classes) output()      {}
 func (*Trajectories) output() {}
+func (*Cameras) output()      {}
 
 type sessionOutput struct {
 	Name       string      `json:"name"`
@@ -526,6 +545,8 @@ func (o *sessionOutput) toOutput(m *moves) (Output, error) {
 		return &Classes{File: file}, nil
 	case "trajectories":
 		return &Trajectories{File: file}, nil
+	case "cameras":
+		return &Cameras{File: file}, nil
 	case "images":
 		images := &Images{Name: o.Name, MediaType: o.MediaType, Count: o.Count, Width: o.Width, Height: o.Height, FPS: o.FPS}
 		for i, item := range o.Items {

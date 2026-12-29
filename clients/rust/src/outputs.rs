@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use crate::error::{Code, Error, Result};
 use crate::kinds::{
-    BeatsContent, CaptionContent, ClassesContent, DetectionsContent, EmbeddingContent,
-    FacesContent, IntrinsicsContent, PosesContent, ShotsContent, TracksContent,
+    BeatsContent, CamerasContent, CaptionContent, ClassesContent, DetectionsContent,
+    EmbeddingContent, FacesContent, IntrinsicsContent, PosesContent, ShotsContent, TracksContent,
     TrajectoriesContent, TranscriptContent,
 };
 
@@ -42,6 +42,7 @@ pub enum Output {
     Caption(Caption),
     Classes(Classes),
     Trajectories(Trajectories),
+    Cameras(Cameras),
 }
 
 /// Where [`File::save`] moved each session file, and the file's identity there, so that a
@@ -380,6 +381,20 @@ impl Trajectories {
     }
 }
 
+/// A [`CamerasContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Cameras {
+    pub file: File,
+}
+
+impl Cameras {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<CamerasContent> {
+        serde_json::from_slice(&self.bytes().await?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+}
+
 /// The audio track of a [`Video`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -429,7 +444,8 @@ file_output!(
     Faces,
     Caption,
     Classes,
-    Trajectories
+    Trajectories,
+    Cameras
 );
 
 #[derive(Deserialize)]
@@ -526,6 +542,7 @@ impl SessionOutput {
             "caption" => Output::Caption(Caption { file }),
             "classes" => Output::Classes(Classes { file }),
             "trajectories" => Output::Trajectories(Trajectories { file }),
+            "cameras" => Output::Cameras(Cameras { file }),
             "images" => Output::Images(Images {
                 items: self
                     .items
@@ -596,7 +613,8 @@ from_output!(
     Faces,
     Caption,
     Classes,
-    Trajectories
+    Trajectories,
+    Cameras
 );
 
 pub(crate) fn take_optional<T: FromOutput>(

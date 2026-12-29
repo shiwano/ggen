@@ -155,7 +155,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 23] = [
+const TASKS: [(&str, &CStr); 24] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -179,6 +179,7 @@ const TASKS: [(&str, &CStr); 23] = [
     ("video.caption", c"video.caption"),
     ("video.classify", c"video.classify"),
     ("video.track_points", c"video.track_points"),
+    ("video.reconstruct", c"video.reconstruct"),
 ];
 
 /// The GGUF architectures of each family.
@@ -187,7 +188,11 @@ const ARCHITECTURES: [(&str, &[&str]); 30] = [
     ("moge3", &["moge-3-vitl"]),
     (
         "depth_anything3",
-        &["depth-anything-3-small", "depth-anything-3-base"],
+        &[
+            "depth-anything-3-small",
+            "depth-anything-3-base",
+            "depth-anything-3-small-video",
+        ],
     ),
     ("ben2", &["ben2-base"]),
     (
@@ -885,7 +890,7 @@ impl ImagingSession {
         let formats = &body["formats"];
         let mut out = OutputWriter::new()?;
         if formats["raster"].is_string() {
-            let size = (width, height);
+            let size = (width, height, 1);
             let maps = depth.iter().copied();
             return Ok(vec![out.raster_frames(
                 "depth",
@@ -916,6 +921,57 @@ impl ImagingSession {
             )?);
         }
         Ok(files)
+    }
+
+    fn reconstruct(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let video = &body["inputs"]["videos"][0];
+        let paths = video_frames(body)?;
+        let (width, height, frames) =
+            read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
+        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+        let task = task("video.reconstruct", body["variant"].as_str())?;
+        let request = frames_request(task, width, height, &slices)?;
+        for (key, name) in [("inputSize", c"input_size"), ("window", c"window")] {
+            let value = body["params"][key]
+                .as_i64()
+                .and_then(|n| i32::try_from(n).ok())
+                .ok_or_else(|| Error::internal(format!("missing {key}")))?;
+            check(
+                unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
+                Some(&format!("params.{key}")),
+            )?;
+        }
+        let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
+        drop(request);
+        drop(frames);
+        let pixels = width as usize * height as usize;
+        let named =
+            |output: &str, frame: usize| CString::new(format!("{output}_{frame}")).expect("no NUL");
+        let maps = |output: &str, channels: usize| {
+            (0..paths.len())
+                .map(|i| map_values(&result, named(output, i).as_ptr(), pixels * channels))
+                .collect::<Result<Vec<_>, Error>>()
+        };
+        let (depth, points) = (maps("depth", 1)?, maps("points", 3)?);
+        let cameras = (0..paths.len())
+            .map(|i| {
+                Ok(json!({
+                    "intrinsics": matrix_rows(&result, &named("intrinsics", i))?,
+                    "extrinsics": matrix_rows(&result, &named("extrinsics", i))?,
+                }))
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
+        let fps = &video["fps"];
+        let mut out = OutputWriter::new()?;
+        Ok(vec![
+            out.raster_frames("depth", (width, height, 1), fps, depth.into_iter())?,
+            out.raster_frames("points", (width, height, 3), fps, points.into_iter())?,
+            out.cameras("cameras", &json!({"fps": fps, "cameras": cameras}))?,
+        ])
     }
 
     /// Runs a task that reads the whole of a video, each frame of `paths` standing for `repeat`
@@ -1337,25 +1393,44 @@ fn mask_regions(mask: &[u8], width: usize, count: usize) -> Result<Vec<Value>, E
 fn depth_maps(result: &Output, pixels: usize) -> Result<Vec<&[f32]>, Error> {
     (0..unsafe { imaging_result_count(result.0.as_ptr()) })
         .map(|i| {
-            let mut map = imaging_map {
-                data: ptr::null(),
-                width: 0,
-                height: 0,
-                channels: 0,
-            };
-            check(
-                unsafe {
-                    let name = imaging_result_name(result.0.as_ptr(), i);
-                    imaging_result_get_map(result.0.as_ptr(), name, &mut map)
-                },
-                None,
-            )?;
-            if map.width as usize * map.height as usize * map.channels as usize != pixels {
-                return Err(Error::internal("unexpected depth map size"));
-            }
-            unsafe { floats(map.data, pixels) }
+            let name = unsafe { imaging_result_name(result.0.as_ptr(), i) };
+            map_values(result, name, pixels)
         })
         .collect()
+}
+
+/// The `count` values of the map `name`.
+fn map_values(result: &Output, name: *const c_char, count: usize) -> Result<&[f32], Error> {
+    let mut map = imaging_map {
+        data: ptr::null(),
+        width: 0,
+        height: 0,
+        channels: 0,
+    };
+    check(
+        unsafe { imaging_result_get_map(result.0.as_ptr(), name, &mut map) },
+        None,
+    )?;
+    if map.width as usize * map.height as usize * map.channels as usize != count {
+        return Err(Error::internal("unexpected map size"));
+    }
+    unsafe { floats(map.data, count) }
+}
+
+/// The matrix `name`, row by row.
+fn matrix_rows<'a>(result: &'a Output, name: &CStr) -> Result<Vec<&'a [f32]>, Error> {
+    let mut matrix = imaging_matrix {
+        data: ptr::null(),
+        rows: 0,
+        cols: 0,
+    };
+    check(
+        unsafe { imaging_result_get_matrix(result.0.as_ptr(), name.as_ptr(), &mut matrix) },
+        None,
+    )?;
+    let (rows, cols) = (matrix.rows as usize, matrix.cols as usize);
+    let values = unsafe { floats(matrix.data, rows * cols) }?;
+    Ok(values.chunks(cols.max(1)).collect())
 }
 
 /// The smallest and the largest value of all maps.
@@ -1881,6 +1956,9 @@ impl crate::session::Session for ImagingSession {
         }
         if body["operation"] == "video.geometry" {
             return self.geometry(body, notify);
+        }
+        if body["operation"] == "video.reconstruct" {
+            return self.reconstruct(body, notify);
         }
         if body["operation"] == "video.shots" {
             return self.shots(body, notify);

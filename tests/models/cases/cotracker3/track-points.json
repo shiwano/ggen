@@ -3,43 +3,17 @@
   "inputs": {
     "videos": [
       {
-        "fps": 24,
-        "frames": [
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          },
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          },
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          },
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          },
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          },
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          },
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          },
-          {
-            "upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"
-          }
-        ]
+        "upload": "sha256:3e6c1510469c6f3f94abbcff5be101e1cd2a79b3b0c6dfa585fbe6b536655719"
       }
     ],
     "points": [
       {
-        "x": 100,
-        "y": 96
+        "x": 289,
+        "y": 189
       },
       {
-        "x": 200,
-        "y": 60
+        "x": 246,
+        "y": 52
       }
     ]
   },

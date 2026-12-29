@@ -554,6 +554,42 @@ class Trajectories(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class Camera:
+    """The camera that a frame was taken with.
+
+    `intrinsics` is the 3x3 camera matrix in pixels, and `extrinsics` the 3x4 matrix [R | t], with which the point p of
+    the world is at R p + t from the camera. Both are row by row.
+    """
+
+    intrinsics: list[list[float]]
+    extrinsics: list[list[float]]
+
+
+@dataclass(frozen=True)
+class CamerasContent:
+    """The camera of each frame of a video."""
+
+    fps: float
+    cameras: list[Camera]
+
+
+class Cameras(Output):
+    """Cameras as JSON; `parse` reads them."""
+
+    def parse(self) -> CamerasContent:
+        """The cameras in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return CamerasContent(
+            fps=data["fps"],
+            cameras=[Camera(intrinsics=p["intrinsics"], extrinsics=p["extrinsics"]) for p in data["cameras"]],
+        )
+
+    async def parse_async(self) -> CamerasContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -632,6 +668,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "caption": Caption,
     "classes": Classes,
     "trajectories": Trajectories,
+    "cameras": Cameras,
 }
 
 

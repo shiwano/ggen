@@ -362,6 +362,18 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
             other => failures.push(format!("trajectories: want trajectories, got {other:?}")),
         }
     }
+    if expect["cameras"].is_object() {
+        match result.outputs.get("cameras") {
+            Some(Output::Cameras(o)) => match o.read().await {
+                Ok(content) => {
+                    let view = json!({"fps": content.fps, "cameras": content.cameras.iter().map(|a| json!({"intrinsics": a.intrinsics, "extrinsics": a.extrinsics})).collect::<Vec<_>>()});
+                    contains(&mut failures, "cameras", &view, &expect["cameras"]);
+                }
+                Err(e) => failures.push(format!("cameras: {e}")),
+            },
+            other => failures.push(format!("cameras: want cameras, got {other:?}")),
+        }
+    }
     if expect["request"].is_object() {
         contains(
             &mut failures,
@@ -413,6 +425,7 @@ fn files(output: &Output) -> Vec<&ggen_rs::File> {
         Output::Caption(o) => vec![&o.file],
         Output::Classes(o) => vec![&o.file],
         Output::Trajectories(o) => vec![&o.file],
+        Output::Cameras(o) => vec![&o.file],
         Output::Images(o) => o.items.iter().map(|i| &i.file).collect(),
     }
 }

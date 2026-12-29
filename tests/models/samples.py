@@ -130,7 +130,12 @@ def raster(path, output, target):
     )
     size = f"{output['width']}x{output['height']}"
     origin = ["-f", "rawvideo", "-pix_fmt", pixel_format, "-s", size, "-i", "-"]
-    return still(origin, target, data=pixels)
+    if "count" not in output:
+        return still(origin, target, data=pixels)
+    with tempfile.TemporaryDirectory() as temporary:
+        frames = Path(temporary) / "frames.mkv"
+        ffmpeg("-r", output["fps"], *origin, "-c:v", "ffv1", frames, data=pixels)
+        return animation(frames, target)
 
 
 def drawbox(box, index, enable=""):

@@ -698,6 +698,38 @@ public sealed partial record GGenTrackedPoint
     };
 }
 
+/// <summary>The contents of a <see cref="GGenCameras"/>.</summary>
+public sealed partial record GGenCamerasContent
+{
+    /// <summary>One for each frame.</summary>
+    public IReadOnlyList<GGenCamera> Cameras { get; init; } = [];
+
+    /// <summary>The frame rate of the video.</summary>
+    public double Fps { get; init; }
+
+    internal static GGenCamerasContent Read(JsonElement e) => new()
+    {
+        Cameras = Json.List(e, "cameras", GGenCamera.Read),
+        Fps = Json.Double(e, "fps"),
+    };
+}
+
+/// <summary>The camera that a frame of a video was taken with.</summary>
+public sealed partial record GGenCamera
+{
+    /// <summary>The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.</summary>
+    public IReadOnlyList<IReadOnlyList<double>> Extrinsics { get; init; } = [];
+
+    /// <summary>The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).</summary>
+    public IReadOnlyList<IReadOnlyList<double>> Intrinsics { get; init; } = [];
+
+    internal static GGenCamera Read(JsonElement e) => new()
+    {
+        Extrinsics = Json.List(e, "extrinsics", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+        Intrinsics = Json.List(e, "intrinsics", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -773,6 +805,7 @@ internal static class MediaInputs
         "cotracker3/video.track_points" => ["videos"],
         "ddcolor/image.colorize" => ["images"],
         "depth_anything3/image.geometry" => ["images"],
+        "depth_anything3:video/video.reconstruct" => ["videos"],
         "dinov2/image.embed" => ["images"],
         "dwpose/image.pose" => ["images"],
         "fgt/video.inpaint" => ["masks", "videos"],
@@ -2558,6 +2591,144 @@ public sealed class DepthAnything3ImageGeometryResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public DepthAnything3ImageGeometry Request { get; }
+}
+
+/// <summary>A request of <c>depth_anything3:video/video.reconstruct</c>.</summary>
+public sealed class DepthAnything3VideoVideoReconstruct : GGenRequest<DepthAnything3VideoVideoReconstructResult>
+{
+    public DepthAnything3VideoVideoReconstructInputs Inputs { get; set; } = new();
+
+    public DepthAnything3VideoVideoReconstructParams Params { get; set; } = new();
+
+    public GGenRasterFormats Formats { get; set; } = new();
+
+    public DepthAnything3VideoVideoReconstructComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "depth_anything3:video/video.reconstruct");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3VideoVideoReconstruct Read(JsonElement e) => new()
+    {
+        Inputs = DepthAnything3VideoVideoReconstructInputs.Read(Json.Get(e, "inputs")),
+        Params = DepthAnything3VideoVideoReconstructParams.Read(Json.Get(e, "params")),
+        Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
+        Components = DepthAnything3VideoVideoReconstructComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override DepthAnything3VideoVideoReconstructResult Decode(GGenRawResult result) => new(
+        result.Take<GGenCameras>("cameras"),
+        result.Take<GGenRaster>("depth"),
+        result.Take<GGenRaster>("points"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>depth_anything3:video/video.reconstruct</c>.</summary>
+public sealed class DepthAnything3VideoVideoReconstructInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3VideoVideoReconstructInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>depth_anything3:video/video.reconstruct</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything3VideoVideoReconstructParams
+{
+    public int? InputSize { get; set; }
+
+    public int? Window { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (InputSize != null)
+        {
+            w.WriteNumber("inputSize", InputSize.Value);
+        }
+        if (Window != null)
+        {
+            w.WriteNumber("window", Window.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3VideoVideoReconstructParams Read(JsonElement e) => new()
+    {
+        InputSize = Json.OptInt(e, "inputSize"),
+        Window = Json.OptInt(e, "window"),
+    };
+}
+
+/// <summary>The components of <c>depth_anything3:video/video.reconstruct</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything3VideoVideoReconstructComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DepthAnything3VideoVideoReconstructComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>depth_anything3:video/video.reconstruct</c>.</summary>
+public sealed class DepthAnything3VideoVideoReconstructResult
+{
+    internal DepthAnything3VideoVideoReconstructResult(GGenCameras cameras, GGenRaster depth, GGenRaster points, DepthAnything3VideoVideoReconstruct request)
+    {
+        Cameras = cameras;
+        Depth = depth;
+        Points = points;
+        Request = request;
+    }
+
+    public GGenCameras Cameras { get; }
+
+    public GGenRaster Depth { get; }
+
+    public GGenRaster Points { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public DepthAnything3VideoVideoReconstruct Request { get; }
 }
 
 /// <summary>A request of <c>dinov2/image.embed</c>.</summary>

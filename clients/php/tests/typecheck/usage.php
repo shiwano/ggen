@@ -62,6 +62,8 @@ final class Usage
         }
         $moved = $ggen->run('cotracker3/video.track_points', inputs: ['videos' => ['clip.webm'], 'points' => [['x' => 4, 'y' => 8]]])['trajectories']->read();
         echo $moved->fps, $moved->trajectories[0]->positions[0]->x, $moved->trajectories[0]->positions[0]->visible;
+        $scene = $ggen->run('depth_anything3:video/video.reconstruct', inputs: ['videos' => ['clip.webm']]);
+        echo $scene['points']->count, $scene['cameras']->read()->cameras[0]->extrinsics[0][3] ?? 0.0;
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
             'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],

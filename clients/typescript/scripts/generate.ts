@@ -31,6 +31,7 @@ const classes = {
   caption: "GGenCaption",
   classes: "GGenClasses",
   trajectories: "GGenTrajectories",
+  cameras: "GGenCameras",
 } as const;
 
 const fields = (outputs: Outputs) =>
@@ -68,6 +69,7 @@ await writeFile(
     "import type {",
     "  GGenAudio,",
     "  GGenBeats,",
+    "  GGenCameras,",
     "  GGenCaption,",
     "  GGenClasses,",
     "  GGenDetections,",

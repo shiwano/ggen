@@ -528,6 +528,36 @@ struct GGEN_API FGGenTrajectories
 	TArray<FGGenTrajectory> Trajectories;
 };
 
+/** The camera that a frame of a video was taken with. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenCamera
+{
+	GENERATED_BODY()
+
+	/** The 9 values of the 3×3 camera matrix in pixels, row by row. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<double> Intrinsics;
+
+	/** The 12 values of the 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<double> Extrinsics;
+};
+
+/** The contents of a cameras output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenCameras
+{
+	GENERATED_BODY()
+
+	/** The frame rate of the video. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	double Fps = 0;
+
+	/** One for each frame. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	TArray<FGGenCamera> Cameras;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -541,7 +571,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses, faces, caption, classes or trajectories. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses, faces, caption, classes, trajectories or cameras. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

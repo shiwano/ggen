@@ -198,6 +198,16 @@ TEST("only a trajectories output reads as trajectories") {
   CHECK(std::string(error.what()).find("not trajectories") != std::string::npos);
 }
 
+TEST("only a cameras output reads as cameras") {
+  auto source = json::parse(
+      R"({"fps": 24.0, "cameras": [{"intrinsics": [[48.5, 0.0, 24.0], [0.0, 48.5, 16.0], [0.0, 0.0, 1.0]], "extrinsics": [[1.0, 0.0, 0.0, 0.5], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]]}]})");
+  CHECK_EQ(json(source.get<ggen::Cameras>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_cameras());
+  CHECK(std::string(error.what()).find("not cameras") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 17] = [
+const OUTPUT_TYPES: [(&str, &str); 18] = [
     ("image", "Image"),
     ("images", "Images"),
     ("audio", "Audio"),
@@ -26,11 +26,12 @@ const OUTPUT_TYPES: [(&str, &str); 17] = [
     ("caption", "Caption"),
     ("classes", "Classes"),
     ("trajectories", "Trajectories"),
+    ("cameras", "Cameras"),
 ];
 
 /// The schemas generated as types besides the job requests: the schema, its type, and whether a
 /// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 35] = [
+const SCHEMA_TYPES: [(&str, &str, bool); 37] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -66,9 +67,11 @@ const SCHEMA_TYPES: [(&str, &str, bool); 35] = [
     ("TrackedPoint", "TrackedPoint", false),
     ("Trajectory", "Trajectory", false),
     ("Trajectories", "TrajectoriesContent", false),
+    ("Camera", "Camera", false),
+    ("Cameras", "CamerasContent", false),
 ];
 
-const DOCS: [(&str, &str); 75] = [
+const DOCS: [(&str, &str); 81] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -249,9 +252,24 @@ const DOCS: [(&str, &str); 75] = [
         "TrackedPoint.visible",
         "Whether the point is in sight; where it is not, its place is a guess.",
     ),
+    ("Cameras", "The contents of a [`Cameras`](crate::Cameras)."),
+    ("Cameras.fps", "The frame rate of the video."),
+    ("Cameras.cameras", "One for each frame."),
+    (
+        "Camera",
+        "The camera that a frame of a video was taken with.",
+    ),
+    (
+        "Camera.intrinsics",
+        "The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).",
+    ),
+    (
+        "Camera.extrinsics",
+        "The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.",
+    ),
 ];
 
-const FIELD_TYPES: [(&str, &str); 8] = [
+const FIELD_TYPES: [(&str, &str); 10] = [
     ("Health.backend", "Backend"),
     ("Health.device", "u32"),
     ("HealthDevice.index", "u32"),
@@ -260,6 +278,8 @@ const FIELD_TYPES: [(&str, &str); 8] = [
     ("MediaRef.path", "PathBuf"),
     ("GuideMedia.path", "PathBuf"),
     ("Intrinsics.matrix", "[[f64; 3]; 3]"),
+    ("Camera.intrinsics", "[[f64; 3]; 3]"),
+    ("Camera.extrinsics", "[[f64; 4]; 3]"),
 ];
 
 /// The variants of a `oneOf` generated as an enum, by schema and branch.
@@ -313,7 +333,7 @@ fn generate(schemas: &Value) -> String {
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Faces, Caption, Classes, Trajectories, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
+         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Faces, Caption, Classes, Trajectories, Cameras, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
          use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, PosesFormats, FacesFormats, CaptionFormats, ClassesFormats, TrajectoriesFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 

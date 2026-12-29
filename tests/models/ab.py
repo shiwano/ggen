@@ -486,6 +486,17 @@ def numbers(a, b):
     return float_difference(*(flatten(next(iter(v.values()))) for v in values))
 
 
+def cameras(a, b):
+    a, b = (json.loads(path.read_text(encoding="utf-8"))["cameras"] for path in (a, b))
+    return ", ".join(
+        f"{key} "
+        + float_difference(
+            *([v for c in x for row in c[key] for v in row] for x in (a, b))
+        )
+        for key in ("intrinsics", "extrinsics")
+    )
+
+
 def compare(base, head):
     if len(base) != len(head):
         return f"{len(base)} → {len(head)} items"
@@ -514,6 +525,8 @@ def compare(base, head):
             return shots(base[0], head[0])
         if base[0].stem == "tracks":
             return tracks(base[0], head[0])
+        if base[0].stem == "cameras":
+            return cameras(base[0], head[0])
         if base[0].stem == "trajectories":
             return trajectories(base[0], head[0])
         if base[0].stem == "classes":

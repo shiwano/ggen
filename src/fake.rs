@@ -183,7 +183,7 @@ impl Session for FakeSession {
                         let frames = vec![&values[..]; frames as usize];
                         artifacts.push(out.raster_frames(
                             name,
-                            (width, height),
+                            (width, height, channels),
                             &video["fps"],
                             frames.into_iter(),
                         )?);
@@ -234,6 +234,24 @@ impl Session for FakeSession {
                     }
                     artifacts
                         .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
+                }
+                "cameras" => {
+                    let (w, h) = (f64::from(width), f64::from(height));
+                    let cameras: Vec<_> = (0..frames)
+                        .map(|frame| {
+                            json!({
+                                "intrinsics": [[w, 0.0, w / 2.0], [0.0, w, h / 2.0], [0.0, 0.0, 1.0]],
+                                "extrinsics": [
+                                    [1.0, 0.0, 0.0, frame as f64],
+                                    [0.0, 1.0, 0.0, 0.0],
+                                    [0.0, 0.0, 1.0, 0.0],
+                                ],
+                            })
+                        })
+                        .collect();
+                    artifacts.push(
+                        out.cameras(name, &json!({"fps": video["fps"], "cameras": cameras}))?,
+                    );
                 }
                 "trajectories" => {
                     let trajectories: Vec<_> = inputs["points"]

@@ -18,6 +18,7 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"cotracker3/video.track_points", {"videos"}},
     {"ddcolor/image.colorize", {"images"}},
     {"depth_anything3/image.geometry", {"images"}},
+    {"depth_anything3:video/video.reconstruct", {"videos"}},
     {"dinov2/image.embed", {"images"}},
     {"dwpose/image.pose", {"images"}},
     {"fgt/video.inpaint", {"masks", "videos"}},

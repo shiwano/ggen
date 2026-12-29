@@ -245,6 +245,11 @@ class ConformanceTest {
           new ObjectMapper().valueToTree(trajectories.read()),
           expect.get("trajectories"));
     }
+    if (expect.has("cameras")) {
+      GGenCameras cameras = assertInstanceOf(GGenCameras.class, r.get("cameras"), "cameras: type");
+      Conformance.contains(
+          "cameras", new ObjectMapper().valueToTree(cameras.read()), expect.get("cameras"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

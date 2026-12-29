@@ -122,6 +122,12 @@ Trajectories Output::read_trajectories() const {
   return json::parse(in).get<Trajectories>();
 }
 
+Cameras Output::read_cameras() const {
+  if (type != "cameras") throw std::logic_error(name + " is not cameras");
+  auto in = open();
+  return json::parse(in).get<Cameras>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -306,6 +312,22 @@ void to_json(json& j, const Trajectories& trajectories) {
 void from_json(const json& j, Trajectories& trajectories) {
   trajectories.fps = j.at("fps").get<double>();
   trajectories.trajectories = j.at("trajectories").get<std::vector<Trajectory>>();
+}
+
+void to_json(json& j, const Camera& camera) {
+  j = json{{"intrinsics", camera.intrinsics}, {"extrinsics", camera.extrinsics}};
+}
+
+void from_json(const json& j, Camera& camera) {
+  camera.intrinsics = j.at("intrinsics").get<std::array<std::array<double, 3>, 3>>();
+  camera.extrinsics = j.at("extrinsics").get<std::array<std::array<double, 4>, 3>>();
+}
+
+void to_json(json& j, const Cameras& cameras) { j = json{{"fps", cameras.fps}, {"cameras", cameras.cameras}}; }
+
+void from_json(const json& j, Cameras& cameras) {
+  cameras.fps = j.at("fps").get<double>();
+  cameras.cameras = j.at("cameras").get<std::vector<Camera>>();
 }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)

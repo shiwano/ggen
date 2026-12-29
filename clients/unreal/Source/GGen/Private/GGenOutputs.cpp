@@ -638,6 +638,57 @@ FGGenTrajectories UGGenOutputs::ToTrajectories(const FGGenOutput& Trajectories, 
 	}
 }
 
+FGGenCameras UGGenOutputs::ToCameras(const FGGenOutput& Cameras, FGGenError& Error)
+{
+	FGGenCameras Result;
+	if (Cameras.Type != TEXT("cameras"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Cameras.Name + TEXT(" is not a cameras output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Cameras, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Cameras Source = ggen::json::parse(In).get<ggen::Cameras>();
+		Result.Fps = Source.fps;
+		for (const ggen::Camera& From : Source.cameras)
+		{
+			FGGenCamera Added;
+			for (const auto& Row : From.intrinsics)
+			{
+				for (const double Value : Row)
+				{
+					Added.Intrinsics.Add(Value);
+				}
+			}
+			for (const auto& Row : From.extrinsics)
+			{
+				for (const double Value : Row)
+				{
+					Added.Extrinsics.Add(Value);
+				}
+			}
+			Result.Cameras.Add(MoveTemp(Added));
+		}
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenCameras();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

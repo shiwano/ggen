@@ -483,6 +483,30 @@ void UGGenRunTrajectoriesAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunCamerasAction* UGGenRunCamerasAction::RunCameras(UGGenSession* Session, const FString& Kind,
+                                                         const FString& Inputs, const FString& Params,
+                                                         const FString& Formats)
+{
+	UGGenRunCamerasAction* Action = NewObject<UGGenRunCamerasAction>();
+	Action->Type = TEXT("cameras");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunCamerasAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenCameras Cameras = UGGenOutputs::ToCameras(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Cameras, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

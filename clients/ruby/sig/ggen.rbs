@@ -78,7 +78,8 @@ class GGen
 
   def self.to_output: (json_object output, Moves moves) -> (Image | Images | Audio | Video | Transcript | Beats | Raster
                                                               | Intrinsics | Embedding | Detections | Shots | Tracks
-                                                              | Poses | Faces | Caption | Classes | Trajectories)
+                                                              | Poses | Faces | Caption | Classes | Trajectories
+                                                              | Cameras)
 
   def self.log_record: (json_object record) -> LogRecord
 
@@ -511,6 +512,24 @@ class GGen
     def read: () -> Content
   end
 
+  class Cameras < Output
+    class Camera < Data
+      attr_reader intrinsics: Array[Array[Numeric]]
+      attr_reader extrinsics: Array[Array[Numeric]]
+
+      def self.new: (intrinsics: Array[Array[Numeric]], extrinsics: Array[Array[Numeric]]) -> instance
+    end
+
+    class Content < Data
+      attr_reader fps: Numeric
+      attr_reader cameras: Array[Camera]
+
+      def self.new: (fps: Numeric, cameras: Array[Camera]) -> instance
+    end
+
+    def read: () -> Content
+  end
+
   class Images
     include Enumerable[Image]
 
@@ -530,7 +549,7 @@ class GGen
 
   class Result
     type output = Image | Images | Audio | Video | Transcript | Beats | Raster | Intrinsics | Embedding
-                | Detections | Shots | Tracks | Poses | Faces | Caption | Classes | Trajectories
+                | Detections | Shots | Tracks | Poses | Faces | Caption | Classes | Trajectories | Cameras
 
     include Enumerable[[Symbol, output]]
 
@@ -560,7 +579,8 @@ class GGen
                           | singleton(Transcript) | singleton(Beats) | singleton(Raster)
                           | singleton(Intrinsics) | singleton(Embedding) | singleton(Detections)
                           | singleton(Shots) | singleton(Tracks) | singleton(Poses) | singleton(Faces)
-                          | singleton(Caption) | singleton(Classes) | singleton(Trajectories)]
+                          | singleton(Caption) | singleton(Classes) | singleton(Trajectories)
+                          | singleton(Cameras)]
 
   module Zip
     CHUNK: Integer

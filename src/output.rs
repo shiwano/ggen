@@ -239,7 +239,7 @@ impl OutputWriter {
     pub fn raster_frames<'a>(
         &mut self,
         name: &str,
-        (width, height): (u32, u32),
+        (width, height, channels): (u32, u32, u32),
         fps: &Value,
         frames: impl ExactSizeIterator<Item = &'a [f32]>,
     ) -> Result<Artifact, Error> {
@@ -248,7 +248,7 @@ impl OutputWriter {
             "height": height,
             "count": frames.len(),
             "fps": fps,
-            "channels": 1,
+            "channels": channels,
             "dtype": "float32",
             "byteOrder": "little",
             "layout": "hwc",
@@ -319,6 +319,9 @@ impl OutputWriter {
     }
     pub fn trajectories(&mut self, name: &str, trajectories: &Value) -> Result<Artifact, Error> {
         self.named_json(name, "trajectories", trajectories)
+    }
+    pub fn cameras(&mut self, name: &str, cameras: &Value) -> Result<Artifact, Error> {
+        self.named_json(name, "cameras", cameras)
     }
     fn json(&mut self, kind: &'static str, value: &Value) -> Result<Artifact, Error> {
         self.named_json(kind, kind, value)
@@ -481,7 +484,10 @@ pub fn apply_formats(
         return Ok(once(image).chain(tracks).collect());
     }
     if formats["raster"].is_string() && request["inputs"]["videos"].is_array() {
-        return Ok(files.into_iter().filter(|f| f.kind == "raster").collect());
+        return Ok(files
+            .into_iter()
+            .filter(|f| matches!(f.kind, "raster" | "cameras"))
+            .collect());
     }
     if [
         "transcript",
@@ -495,6 +501,7 @@ pub fn apply_formats(
         "caption",
         "classes",
         "trajectories",
+        "cameras",
     ]
     .iter()
     .any(|key| formats[key].is_string())

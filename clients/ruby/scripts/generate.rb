@@ -8,7 +8,7 @@ CLASSES = { "image" => "Image", "images" => "Images", "audio" => "Audio", "video
             "transcript" => "Transcript", "beats" => "Beats", "raster" => "Raster", "intrinsics" => "Intrinsics",
             "embedding" => "Embedding", "detections" => "Detections", "shots" => "Shots", "tracks" => "Tracks",
             "poses" => "Poses", "faces" => "Faces", "caption" => "Caption", "classes" => "Classes",
-            "trajectories" => "Trajectories" }.freeze
+            "trajectories" => "Trajectories", "cameras" => "Cameras" }.freeze
 JOB_OPTIONS = "?id: String?, ?on_log: log_block?"
 STRING_KEYS = "Hash[String, json]"
 REFS = {

@@ -71,6 +71,7 @@ var componentTypes = map[string]string{
 	"Caption": "CaptionContent",
 	"Classes": "ClassesContent", "ClassScore": "ClassScore",
 	"Trajectories": "TrajectoriesContent", "Trajectory": "Trajectory", "TrackedPoint": "TrackedPoint",
+	"Cameras": "CamerasContent", "Camera": "Camera",
 	"Point": "Point", "Box": "Box",
 }
 
@@ -131,6 +132,12 @@ var docs = map[string]string{
 	"Trajectory.positions":             "Positions are one for each frame.",
 	"TrackedPoint":                     "TrackedPoint is where a point is in a frame of a video, in pixels from the top left.",
 	"TrackedPoint.visible":             "Visible is whether the point is in sight. Where it is not, its place is a guess.",
+	"CamerasContent":                   "CamerasContent is the contents of a Cameras.",
+	"CamerasContent.fps":               "FPS is the frame rate of the video.",
+	"CamerasContent.cameras":           "Cameras are one for each frame.",
+	"Camera":                           "Camera is the camera that a frame of a video was taken with.",
+	"Camera.intrinsics":                "Intrinsics is the 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).",
+	"Camera.extrinsics":                "Extrinsics is the 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.",
 	"Point":                            "Point is a pixel in an image.",
 	"Point.foreground":                 "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                              "Box is the region [X0, X1) × [Y0, Y1) in an image.",
@@ -146,6 +153,7 @@ var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "aud
 	"caption":      "*Caption",
 	"classes":      "*Classes",
 	"trajectories": "*Trajectories",
+	"cameras":      "*Cameras",
 }
 
 func main() {

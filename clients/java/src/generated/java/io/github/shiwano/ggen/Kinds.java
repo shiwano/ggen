@@ -21,6 +21,7 @@ final class Kinds {
           Map.entry("cotracker3/video.track_points", List.of("videos")),
           Map.entry("ddcolor/image.colorize", List.of("images")),
           Map.entry("depth_anything3/image.geometry", List.of("images")),
+          Map.entry("depth_anything3:video/video.reconstruct", List.of("videos")),
           Map.entry("dinov2/image.embed", List.of("images")),
           Map.entry("dwpose/image.pose", List.of("images")),
           Map.entry("fgt/video.inpaint", List.of("masks", "videos")),

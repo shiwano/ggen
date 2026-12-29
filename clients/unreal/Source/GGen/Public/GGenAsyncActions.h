@@ -34,6 +34,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenCaptionPin, const FGGenCaption
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenClassesPin, const FGGenClasses&, Classes, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTrajectoriesPin, const FGGenTrajectories&, Trajectories,
                                              const FGGenOutput&, Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenCamerasPin, const FGGenCameras&, Cameras, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -410,6 +411,26 @@ public:
 	static UGGenRunTrajectoriesAction* RunTrajectories(UGGenSession* Session, const FString& Kind,
 	                                                   const FString& Inputs, const FString& Params,
 	                                                   const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenRunCamerasAction : public UGGenRunAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenCamerasPin OnSucceeded;
+
+	/** Runs a job and reads its cameras output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Cameras"),
+	          Category = "GGen")
+	static UGGenRunCamerasAction* RunCameras(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                         const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

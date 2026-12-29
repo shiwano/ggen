@@ -16,6 +16,7 @@ class GGen
     "cotracker3/video.track_points" => ["videos"].freeze,
     "ddcolor/image.colorize" => ["images"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
+    "depth_anything3:video/video.reconstruct" => ["videos"].freeze,
     "dinov2/image.embed" => ["images"].freeze,
     "dwpose/image.pose" => ["images"].freeze,
     "fgt/video.inpaint" => ["masks","videos"].freeze,
@@ -101,6 +102,7 @@ class GGen
     class Cotracker3VideoTrackPoints < Result; end
     class DdcolorImageColorize < Result; end
     class DepthAnything3ImageGeometry < Result; end
+    class DepthAnything3VideoVideoReconstruct < Result; end
     class Dinov2ImageEmbed < Result; end
     class DwposeImagePose < Result; end
     class FgtVideoInpaint < Result; end
@@ -241,6 +243,7 @@ class GGen
     "cotracker3/video.track_points" => { default: Kinds::Cotracker3VideoTrackPoints }.freeze,
     "ddcolor/image.colorize" => { default: Kinds::DdcolorImageColorize }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
+    "depth_anything3:video/video.reconstruct" => { default: Kinds::DepthAnything3VideoVideoReconstruct }.freeze,
     "dinov2/image.embed" => { default: Kinds::Dinov2ImageEmbed }.freeze,
     "dwpose/image.pose" => { default: Kinds::DwposeImagePose }.freeze,
     "fgt/video.inpaint" => { default: Kinds::FgtVideoInpaint, videoframes: Kinds::FgtVideoInpaintVideoFrames, frames: Kinds::FgtVideoInpaintFrames, frame: Kinds::FgtVideoInpaintFrame, audio: Kinds::FgtVideoInpaintAudio }.freeze,

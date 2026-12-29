@@ -29,6 +29,7 @@ OUTPUT_CLASSES = {
     "caption": "Caption",
     "classes": "Classes",
     "trajectories": "Trajectories",
+    "cameras": "Cameras",
 }
 RESERVED = {"get", "items", "keys", "values", "request"}
 JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
@@ -340,6 +341,7 @@ from ._outputs import (
     Audio,
     Beats,
     Box,
+    Cameras,
     Caption,
     Classes,
     Detections,

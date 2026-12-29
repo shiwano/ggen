@@ -63,6 +63,10 @@ class GGen
     type depth_anything3_image_geometry_params = { ?inputSize: Integer }
     type depth_anything3_image_geometry_formats = { ?raster: "f32" }
     type depth_anything3_image_geometry_components = { ?model: component }
+    type depth_anything3_video_video_reconstruct_inputs = { videos: Array[video_input] }
+    type depth_anything3_video_video_reconstruct_params = { ?inputSize: Integer, ?window: Integer }
+    type depth_anything3_video_video_reconstruct_formats = { ?raster: "f32" }
+    type depth_anything3_video_video_reconstruct_components = { ?model: component }
     type dinov2_image_embed_inputs = { images: Array[media] }
     type dinov2_image_embed_params = { }
     type dinov2_image_embed_formats = { ?embedding: "json" }
@@ -352,6 +356,7 @@ class GGen
               | "cotracker3/video.track_points" | :"cotracker3/video.track_points"
               | "ddcolor/image.colorize" | :"ddcolor/image.colorize"
               | "depth_anything3/image.geometry" | :"depth_anything3/image.geometry"
+              | "depth_anything3:video/video.reconstruct" | :"depth_anything3:video/video.reconstruct"
               | "dinov2/image.embed" | :"dinov2/image.embed"
               | "dwpose/image.pose" | :"dwpose/image.pose"
               | "fgt/video.inpaint" | :"fgt/video.inpaint"
@@ -506,6 +511,16 @@ class GGen
                | (:intrinsics | "intrinsics") -> Intrinsics
                | (:points | "points") -> Raster
       def deconstruct_keys: (Array[Symbol]? keys) -> { confidence: Raster, depth: Raster, intrinsics: Intrinsics, points: Raster }
+    end
+
+    class DepthAnything3VideoVideoReconstruct < Result
+      def []: (:cameras | "cameras") -> Cameras
+            | (:depth | "depth") -> Raster
+            | (:points | "points") -> Raster
+      def fetch: (:cameras | "cameras") -> Cameras
+               | (:depth | "depth") -> Raster
+               | (:points | "points") -> Raster
+      def deconstruct_keys: (Array[Symbol]? keys) -> { cameras: Cameras, depth: Raster, points: Raster }
     end
 
     class Dinov2ImageEmbed < Result
@@ -1329,6 +1344,7 @@ class GGen
         | ("cotracker3/video.track_points" | :"cotracker3/video.track_points" kind, inputs: (Kinds::cotracker3_video_track_points_inputs | Hash[String, json]), ?formats: (Kinds::cotracker3_video_track_points_formats | Hash[String, json])?, ?params: (Kinds::cotracker3_video_track_points_params | Hash[String, json])?, ?components: (Kinds::cotracker3_video_track_points_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Cotracker3VideoTrackPoints
         | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, inputs: (Kinds::ddcolor_image_colorize_inputs | Hash[String, json]), ?formats: (Kinds::ddcolor_image_colorize_formats | Hash[String, json])?, ?params: (Kinds::ddcolor_image_colorize_params | Hash[String, json])?, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DdcolorImageColorize
         | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything3ImageGeometry
+        | ("depth_anything3:video/video.reconstruct" | :"depth_anything3:video/video.reconstruct" kind, inputs: (Kinds::depth_anything3_video_video_reconstruct_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_video_video_reconstruct_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_video_video_reconstruct_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_video_video_reconstruct_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything3VideoVideoReconstruct
         | ("dinov2/image.embed" | :"dinov2/image.embed" kind, inputs: (Kinds::dinov2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::dinov2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::dinov2_image_embed_params | Hash[String, json])?, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Dinov2ImageEmbed
         | ("dwpose/image.pose" | :"dwpose/image.pose" kind, inputs: (Kinds::dwpose_image_pose_inputs | Hash[String, json]), ?formats: (Kinds::dwpose_image_pose_formats | Hash[String, json])?, ?params: (Kinds::dwpose_image_pose_params | Hash[String, json])?, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DwposeImagePose
         | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FgtVideoInpaint
@@ -1479,6 +1495,7 @@ class GGen
            | ("cotracker3/video.track_points" | :"cotracker3/video.track_points" kind, inputs: (Kinds::cotracker3_video_track_points_inputs | Hash[String, json]), ?formats: (Kinds::cotracker3_video_track_points_formats | Hash[String, json])?, ?params: (Kinds::cotracker3_video_track_points_params | Hash[String, json])?, ?components: (Kinds::cotracker3_video_track_points_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Cotracker3VideoTrackPoints]
            | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, inputs: (Kinds::ddcolor_image_colorize_inputs | Hash[String, json]), ?formats: (Kinds::ddcolor_image_colorize_formats | Hash[String, json])?, ?params: (Kinds::ddcolor_image_colorize_params | Hash[String, json])?, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DdcolorImageColorize]
            | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_image_geometry_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything3ImageGeometry]
+           | ("depth_anything3:video/video.reconstruct" | :"depth_anything3:video/video.reconstruct" kind, inputs: (Kinds::depth_anything3_video_video_reconstruct_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_video_video_reconstruct_formats | Hash[String, json])?, ?params: (Kinds::depth_anything3_video_video_reconstruct_params | Hash[String, json])?, ?components: (Kinds::depth_anything3_video_video_reconstruct_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything3VideoVideoReconstruct]
            | ("dinov2/image.embed" | :"dinov2/image.embed" kind, inputs: (Kinds::dinov2_image_embed_inputs | Hash[String, json]), ?formats: (Kinds::dinov2_image_embed_formats | Hash[String, json])?, ?params: (Kinds::dinov2_image_embed_params | Hash[String, json])?, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Dinov2ImageEmbed]
            | ("dwpose/image.pose" | :"dwpose/image.pose" kind, inputs: (Kinds::dwpose_image_pose_inputs | Hash[String, json]), ?formats: (Kinds::dwpose_image_pose_formats | Hash[String, json])?, ?params: (Kinds::dwpose_image_pose_params | Hash[String, json])?, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DwposeImagePose]
            | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, inputs: (Kinds::fgt_video_inpaint_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?params: (Kinds::fgt_video_inpaint_params | Hash[String, json])?, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FgtVideoInpaint]
@@ -1629,6 +1646,7 @@ class GGen
           | ("cotracker3/video.track_points" | :"cotracker3/video.track_points" kind, ?components: (Kinds::cotracker3_video_track_points_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("depth_anything3:video/video.reconstruct" | :"depth_anything3:video/video.reconstruct" kind, ?components: (Kinds::depth_anything3_video_video_reconstruct_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("dinov2/image.embed" | :"dinov2/image.embed" kind, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("dwpose/image.pose" | :"dwpose/image.pose" kind, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1712,6 +1730,7 @@ class GGen
                  | ("cotracker3/video.track_points" | :"cotracker3/video.track_points" kind, ?components: (Kinds::cotracker3_video_track_points_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("depth_anything3:video/video.reconstruct" | :"depth_anything3:video/video.reconstruct" kind, ?components: (Kinds::depth_anything3_video_video_reconstruct_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("dinov2/image.embed" | :"dinov2/image.embed" kind, ?components: (Kinds::dinov2_image_embed_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("dwpose/image.pose" | :"dwpose/image.pose" kind, ?components: (Kinds::dwpose_image_pose_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("fgt/video.inpaint" | :"fgt/video.inpaint" kind, ?components: (Kinds::fgt_video_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

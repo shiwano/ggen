@@ -6,6 +6,7 @@ namespace GGen\Tests;
 
 use GGen\Audio;
 use GGen\Beats;
+use GGen\Cameras;
 use GGen\Cancellation;
 use GGen\Caption;
 use GGen\Classes;
@@ -210,6 +211,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Caption => 'caption',
             $output instanceof Classes => 'classes',
             $output instanceof Trajectories => 'trajectories',
+            $output instanceof Cameras => 'cameras',
             default => 'unknown',
         };
     }
@@ -323,6 +325,11 @@ final class ConformanceTest extends TestCase
             $output = $result['trajectories'];
             self::assertInstanceOf(Trajectories::class, $output, 'trajectories: type');
             $this->contains($output->read(), $expect['trajectories'], 'trajectories');
+        }
+        if (isset($expect['cameras'])) {
+            $output = $result['cameras'];
+            self::assertInstanceOf(Cameras::class, $output, 'cameras: type');
+            $this->contains($output->read(), $expect['cameras'], 'cameras');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

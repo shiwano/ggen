@@ -52,6 +52,8 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   moved[:trajectories].read.trajectories.each do |trajectory|
     puts trajectory.positions.count(&:visible)
   end
+  scene = ggen.run("depth_anything3:video/video.reconstruct", inputs: { videos: ["clip.webm"] })
+  puts scene[:points].count, scene[:cameras].read.cameras.first&.extrinsics&.dig(0, 3)
   ggen.run("sam/image.segment", inputs: photo, params: { points: [{ x: 4, y: 2, foreground: false }],
                                                          box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
 

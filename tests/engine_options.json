@@ -328,9 +328,6 @@
     "Set by ggen": [
       "indexed_masks"
     ],
-    "Needs a model that no family is": [
-      "window"
-    ],
     "Not exposed yet": [
       "grounding_batch"
     ]

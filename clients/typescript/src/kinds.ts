@@ -3,6 +3,7 @@ import type { components } from "./openapi.ts";
 import type {
   GGenAudio,
   GGenBeats,
+  GGenCameras,
   GGenCaption,
   GGenClasses,
   GGenDetections,
@@ -86,6 +87,11 @@ export interface GGenKinds {
       intrinsics: GGenIntrinsics;
       points: GGenRaster;
     };
+    formatOutputs: {};
+  };
+  "depth_anything3:video/video.reconstruct": {
+    request: S["DepthAnything3VideoVideoReconstructRequest"];
+    outputs: { cameras: GGenCameras; depth: GGenRaster; points: GGenRaster };
     formatOutputs: {};
   };
   "dinov2/image.embed": {
@@ -528,6 +534,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "cotracker3/video.track_points": ["videos"],
   "ddcolor/image.colorize": ["images"],
   "depth_anything3/image.geometry": ["images"],
+  "depth_anything3:video/video.reconstruct": ["videos"],
   "dinov2/image.embed": ["images"],
   "dwpose/image.pose": ["images"],
   "fgt/video.inpaint": ["masks", "videos"],

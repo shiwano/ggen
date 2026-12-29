@@ -23,6 +23,7 @@ A case either runs (`kind`, `inputs`, and optionally `params`, `formats`) or fet
 | `caption`      | succeeds with the output `caption`, whose contents, read through the client, contain these values                                                                                   |
 | `classes`      | succeeds with the output `classes`, whose contents, read through the client, contain these values                                                                                   |
 | `trajectories` | succeeds with the output `trajectories`, whose contents, read through the client, contain these values                                                                              |
+| `cameras`      | succeeds with the output `cameras`, whose contents, read through the client, contain these values                                                                                   |
 | `request`      | returns a request containing these values                                                                                                                                           |
 | `progress`     | notifies progress with these values at least once                                                                                                                                   |
 | `error`        | fails with the client's error of this `code`, and this `field` and `message` when given. `"log": true` requires a non-empty log, each of whose records was notified as it was added |

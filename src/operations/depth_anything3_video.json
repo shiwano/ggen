@@ -1,0 +1,57 @@
+{
+  "family": "depth_anything3",
+  "variant": "video",
+  "operation": "video.reconstruct",
+  "homepage": "https://huggingface.co/depth-anything/DA3-SMALL",
+  "description": "Reconstructs the space a video moves through: the depth and the 3D points of every frame in one coordinate system, with the camera of each. For moving still scenes into 3D and following the camera. The scale is unknown.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/depth-anything-gguf/depth-anything-3-small-video-f32.gguf",
+        "url": "https://huggingface.co/shiwano/depth-anything-gguf/resolve/main/depth-anything-3-small-video-f32.gguf",
+        "sha256": "48ecd45909409079c89d260cb6d89287ddc71975a90fd8e5ef32309236e42e41"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera."
+    }
+  },
+  "params": {
+    "inputSize": {
+      "type": "integer",
+      "default": 504,
+      "min": 14,
+      "max": 504,
+      "multipleOf": 14,
+      "description": "The long side the frames are resized to for the model."
+    },
+    "window": {
+      "type": "integer",
+      "default": 4,
+      "min": 2,
+      "max": 4,
+      "description": "The number of frames estimated together, of which the first is the last of the frames before."
+    }
+  },
+  "outputs": {
+    "depth": {
+      "type": "raster"
+    },
+    "points": {
+      "type": "raster"
+    },
+    "cameras": {
+      "type": "cameras"
+    }
+  }
+}

@@ -7,6 +7,7 @@ import {
   GGen,
   GGenAudio,
   GGenBeats,
+  GGenCameras,
   GGenCaption,
   GGenClasses,
   GGenDetections,
@@ -56,6 +57,7 @@ interface Case {
     caption?: Record<string, unknown>;
     classes?: Record<string, unknown>;
     trajectories?: Record<string, unknown>;
+    cameras?: Record<string, unknown>;
     request?: unknown;
     progress?: Record<string, unknown>;
     error?: { code: string; field?: string; message?: string; log?: boolean };
@@ -125,6 +127,7 @@ function typeOf(output: unknown): string | undefined {
   if (output instanceof GGenCaption) return "caption";
   if (output instanceof GGenClasses) return "classes";
   if (output instanceof GGenTrajectories) return "trajectories";
+  if (output instanceof GGenCameras) return "cameras";
   return undefined;
 }
 
@@ -259,6 +262,11 @@ for (const c of cases) {
       const output = result!.trajectories;
       assert.ok(output instanceof GGenTrajectories, "trajectories: type");
       contains(await output.read(), expect.trajectories, "trajectories");
+    }
+    if (expect.cameras) {
+      const output = result!.cameras;
+      assert.ok(output instanceof GGenCameras, "cameras: type");
+      contains(await output.read(), expect.cameras, "cameras");
     }
     if (expect.request) contains(result!.request, expect.request, "request");
     if (expect.progress) {
