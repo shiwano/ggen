@@ -1,5 +1,5 @@
 {
-  "kind": "cotracker3/video.track_points",
+  "kind": "cotracker3/video.track",
   "inputs": {
     "videos": [
       {

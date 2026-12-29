@@ -1016,7 +1016,7 @@
       "name": "classes"
     },
     {
-      "kind": "cotracker3/video.track_points",
+      "kind": "cotracker3/video.track",
       "inputs": {
         "videos": [
           {
@@ -1087,7 +1087,7 @@
       "name": "trajectories"
     },
     {
-      "kind": "depth_anything3:video/video.reconstruct",
+      "kind": "depth_anything3:video/video.geometry",
       "inputs": {
         "videos": [
           {

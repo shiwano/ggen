@@ -155,7 +155,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 23] = [
+const TASKS: [(&str, &CStr); 21] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -177,8 +177,6 @@ const TASKS: [(&str, &CStr); 23] = [
     ("image.caption", c"image.caption"),
     ("video.caption", c"video.caption"),
     ("video.classify", c"video.classify"),
-    ("video.track_points", c"video.track_points"),
-    ("video.reconstruct", c"video.reconstruct"),
 ];
 
 /// The GGUF architectures of each family.
@@ -343,10 +341,12 @@ fn rf_detr_label(class: i32) -> Result<&'static str, Error> {
 
 fn request_task(request: &Value) -> Result<&'static CStr, Error> {
     let operation = request["operation"].as_str().unwrap_or("");
-    if request["family"] == "yunet" && operation == "image.detect" {
-        return Ok(c"image.detect_face");
+    match (request["family"].as_str(), operation) {
+        (Some("yunet"), "image.detect") => Ok(c"image.detect_face"),
+        (Some("cotracker3"), "video.track") => Ok(c"video.track_points"),
+        (Some("depth_anything3"), "video.geometry") => Ok(c"video.reconstruct"),
+        _ => task(operation, request["variant"].as_str()),
     }
-    task(operation, request["variant"].as_str())
 }
 
 fn task(operation: &str, variant: Option<&str>) -> Result<&'static CStr, Error> {
@@ -940,8 +940,7 @@ impl ImagingSession {
         let (width, height, frames) =
             read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
         let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
-        let task = task("video.reconstruct", body["variant"].as_str())?;
-        let request = frames_request(task, width, height, &slices)?;
+        let request = frames_request(request_task(body)?, width, height, &slices)?;
         for (key, name) in [("inputSize", c"input_size"), ("window", c"window")] {
             let value = body["params"][key]
                 .as_i64()
@@ -990,7 +989,7 @@ impl ImagingSession {
         repeat: usize,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Output, Error> {
-        let task = task(body["operation"].as_str().unwrap_or(""), None)?;
+        let task = request_task(body)?;
         let (width, height, frames) =
             read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
         let slices: Vec<_> = frames
@@ -1953,7 +1952,11 @@ impl crate::session::Session for ImagingSession {
             return self.inpaint(body, notify);
         }
         if body["operation"] == "video.track" {
-            return self.track(body, notify);
+            return if body["family"] == "cotracker3" {
+                self.track_points(body, notify)
+            } else {
+                self.track(body, notify)
+            };
         }
         if body["operation"] == "video.segment" {
             return match body["inputs"]["prompt"].as_str() {
@@ -1962,10 +1965,11 @@ impl crate::session::Session for ImagingSession {
             };
         }
         if body["operation"] == "video.geometry" {
-            return self.geometry(body, notify);
-        }
-        if body["operation"] == "video.reconstruct" {
-            return self.reconstruct(body, notify);
+            return if body["family"] == "depth_anything3" {
+                self.reconstruct(body, notify)
+            } else {
+                self.geometry(body, notify)
+            };
         }
         if body["operation"] == "video.shots" {
             return self.shots(body, notify);
@@ -1982,9 +1986,6 @@ impl crate::session::Session for ImagingSession {
         }
         if body["operation"] == "video.classify" {
             return self.classify(body, notify);
-        }
-        if body["operation"] == "video.track_points" {
-            return self.track_points(body, notify);
         }
         let (request, _buffers, size) = self.request(body)?;
         let prompt = body["inputs"]["prompt"].as_str();

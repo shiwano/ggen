@@ -1564,7 +1564,7 @@
         },
         "type": "object"
       },
-      "Cotracker3VideoTrackPointsRequest": {
+      "Cotracker3VideoTrackRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -1633,7 +1633,7 @@
           },
           "kind": {
             "enum": [
-              "cotracker3/video.track_points"
+              "cotracker3/video.track"
             ],
             "type": "string"
           },
@@ -1838,7 +1838,7 @@
           }
         }
       },
-      "DepthAnything3VideoVideoReconstructRequest": {
+      "DepthAnything3VideoVideoGeometryRequest": {
         "additionalProperties": false,
         "properties": {
           "components": {
@@ -1890,7 +1890,7 @@
           },
           "kind": {
             "enum": [
-              "depth_anything3:video/video.reconstruct"
+              "depth_anything3:video/video.geometry"
             ],
             "type": "string"
           },
@@ -2409,10 +2409,10 @@
               "birefnet:matting/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
-              "cotracker3/video.track_points",
+              "cotracker3/video.track",
               "ddcolor/image.colorize",
               "depth_anything3/image.geometry",
-              "depth_anything3:video/video.reconstruct",
+              "depth_anything3:video/video.geometry",
               "dinov2/image.embed",
               "dwpose/image.pose",
               "fgt/video.inpaint",
@@ -4758,10 +4758,10 @@
             "birefnet:matting/image.matte": "#/components/schemas/BirefnetMattingImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
-            "cotracker3/video.track_points": "#/components/schemas/Cotracker3VideoTrackPointsRequest",
+            "cotracker3/video.track": "#/components/schemas/Cotracker3VideoTrackRequest",
             "ddcolor/image.colorize": "#/components/schemas/DdcolorImageColorizeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
-            "depth_anything3:video/video.reconstruct": "#/components/schemas/DepthAnything3VideoVideoReconstructRequest",
+            "depth_anything3:video/video.geometry": "#/components/schemas/DepthAnything3VideoVideoGeometryRequest",
             "dinov2/image.embed": "#/components/schemas/Dinov2ImageEmbedRequest",
             "dwpose/image.pose": "#/components/schemas/DwposeImagePoseRequest",
             "fetch": "#/components/schemas/FetchRequest",
@@ -4924,7 +4924,7 @@
             "$ref": "#/components/schemas/DepthAnything3ImageGeometryRequest"
           },
           {
-            "$ref": "#/components/schemas/DepthAnything3VideoVideoReconstructRequest"
+            "$ref": "#/components/schemas/DepthAnything3VideoVideoGeometryRequest"
           },
           {
             "$ref": "#/components/schemas/Ben2ImageMatteRequest"
@@ -4972,7 +4972,7 @@
             "$ref": "#/components/schemas/VideomaeVideoClassifyRequest"
           },
           {
-            "$ref": "#/components/schemas/Cotracker3VideoTrackPointsRequest"
+            "$ref": "#/components/schemas/Cotracker3VideoTrackRequest"
           },
           {
             "$ref": "#/components/schemas/RfDetrVideoTrackRequest"

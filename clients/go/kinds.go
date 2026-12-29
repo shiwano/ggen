@@ -301,10 +301,10 @@ var mediaInputs = map[string][]string{
 	"birefnet:matting/image.matte":               {"images"},
 	"bs_roformer/audio.separate":                 {"audios"},
 	"cohere_asr2/audio.transcribe":               {"audios"},
-	"cotracker3/video.track_points":              {"videos"},
+	"cotracker3/video.track":                     {"videos"},
 	"ddcolor/image.colorize":                     {"images"},
 	"depth_anything3/image.geometry":             {"images"},
-	"depth_anything3:video/video.reconstruct":    {"videos"},
+	"depth_anything3:video/video.geometry":       {"videos"},
 	"dinov2/image.embed":                         {"images"},
 	"dwpose/image.pose":                          {"images"},
 	"fgt/video.inpaint":                          {"masks", "videos"},
@@ -805,42 +805,42 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 	return result, nil
 }
 
-// Cotracker3VideoTrackPoints is a request of "cotracker3/video.track_points".
-type Cotracker3VideoTrackPoints struct {
-	Inputs     Cotracker3VideoTrackPointsInputs     `json:"inputs"`
-	Params     Cotracker3VideoTrackPointsParams     `json:"params"`
-	Formats    TrajectoriesFormats                  `json:"formats,omitzero"`
-	Components Cotracker3VideoTrackPointsComponents `json:"components,omitzero"`
+// Cotracker3VideoTrack is a request of "cotracker3/video.track".
+type Cotracker3VideoTrack struct {
+	Inputs     Cotracker3VideoTrackInputs     `json:"inputs"`
+	Params     Cotracker3VideoTrackParams     `json:"params"`
+	Formats    TrajectoriesFormats            `json:"formats,omitzero"`
+	Components Cotracker3VideoTrackComponents `json:"components,omitzero"`
 }
 
-// Cotracker3VideoTrackPointsInputs are the inputs of "cotracker3/video.track_points".
-type Cotracker3VideoTrackPointsInputs struct {
+// Cotracker3VideoTrackInputs are the inputs of "cotracker3/video.track".
+type Cotracker3VideoTrackInputs struct {
 	Points []Point      `json:"points"`
 	Videos []VideoInput `json:"videos"`
 }
 
-// Cotracker3VideoTrackPointsParams are the params of "cotracker3/video.track_points"; nil takes the default.
-type Cotracker3VideoTrackPointsParams struct {
+// Cotracker3VideoTrackParams are the params of "cotracker3/video.track"; nil takes the default.
+type Cotracker3VideoTrackParams struct {
 }
 
-// Cotracker3VideoTrackPointsComponents are the components of "cotracker3/video.track_points"; nil takes the default.
-type Cotracker3VideoTrackPointsComponents struct {
+// Cotracker3VideoTrackComponents are the components of "cotracker3/video.track"; nil takes the default.
+type Cotracker3VideoTrackComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// Cotracker3VideoTrackPointsResult is the result of "cotracker3/video.track_points".
-type Cotracker3VideoTrackPointsResult struct {
+// Cotracker3VideoTrackResult is the result of "cotracker3/video.track".
+type Cotracker3VideoTrackResult struct {
 	Trajectories *Trajectories
 	// Request is the request as run, with defaults and the seed filled in.
-	Request Cotracker3VideoTrackPoints
+	Request Cotracker3VideoTrack
 }
 
-func (Cotracker3VideoTrackPoints) kind() string { return "cotracker3/video.track_points" }
+func (Cotracker3VideoTrack) kind() string { return "cotracker3/video.track" }
 
-func (r Cotracker3VideoTrackPoints) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+func (r Cotracker3VideoTrack) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
 
-func (Cotracker3VideoTrackPoints) newResult(r *Result) (*Cotracker3VideoTrackPointsResult, error) {
-	result := &Cotracker3VideoTrackPointsResult{}
+func (Cotracker3VideoTrack) newResult(r *Result) (*Cotracker3VideoTrackResult, error) {
+	result := &Cotracker3VideoTrackResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}
@@ -939,49 +939,47 @@ func (DepthAnything3ImageGeometry) newResult(r *Result) (*DepthAnything3ImageGeo
 	return result, nil
 }
 
-// DepthAnything3VideoVideoReconstruct is a request of "depth_anything3:video/video.reconstruct".
-type DepthAnything3VideoVideoReconstruct struct {
-	Inputs     DepthAnything3VideoVideoReconstructInputs     `json:"inputs"`
-	Params     DepthAnything3VideoVideoReconstructParams     `json:"params"`
-	Formats    RasterFormats                                 `json:"formats,omitzero"`
-	Components DepthAnything3VideoVideoReconstructComponents `json:"components,omitzero"`
+// DepthAnything3VideoVideoGeometry is a request of "depth_anything3:video/video.geometry".
+type DepthAnything3VideoVideoGeometry struct {
+	Inputs     DepthAnything3VideoVideoGeometryInputs     `json:"inputs"`
+	Params     DepthAnything3VideoVideoGeometryParams     `json:"params"`
+	Formats    RasterFormats                              `json:"formats,omitzero"`
+	Components DepthAnything3VideoVideoGeometryComponents `json:"components,omitzero"`
 }
 
-// DepthAnything3VideoVideoReconstructInputs are the inputs of "depth_anything3:video/video.reconstruct".
-type DepthAnything3VideoVideoReconstructInputs struct {
+// DepthAnything3VideoVideoGeometryInputs are the inputs of "depth_anything3:video/video.geometry".
+type DepthAnything3VideoVideoGeometryInputs struct {
 	Videos []VideoInput `json:"videos"`
 }
 
-// DepthAnything3VideoVideoReconstructParams are the params of "depth_anything3:video/video.reconstruct"; nil takes the default.
-type DepthAnything3VideoVideoReconstructParams struct {
+// DepthAnything3VideoVideoGeometryParams are the params of "depth_anything3:video/video.geometry"; nil takes the default.
+type DepthAnything3VideoVideoGeometryParams struct {
 	InputSize *int `json:"inputSize,omitempty"`
 	Window    *int `json:"window,omitempty"`
 }
 
-// DepthAnything3VideoVideoReconstructComponents are the components of "depth_anything3:video/video.reconstruct"; nil takes the default.
-type DepthAnything3VideoVideoReconstructComponents struct {
+// DepthAnything3VideoVideoGeometryComponents are the components of "depth_anything3:video/video.geometry"; nil takes the default.
+type DepthAnything3VideoVideoGeometryComponents struct {
 	Model *Component `json:"model,omitempty"`
 }
 
-// DepthAnything3VideoVideoReconstructResult is the result of "depth_anything3:video/video.reconstruct".
-type DepthAnything3VideoVideoReconstructResult struct {
+// DepthAnything3VideoVideoGeometryResult is the result of "depth_anything3:video/video.geometry".
+type DepthAnything3VideoVideoGeometryResult struct {
 	Cameras *Cameras
 	Depth   *Raster
 	Points  *Raster
 	// Request is the request as run, with defaults and the seed filled in.
-	Request DepthAnything3VideoVideoReconstruct
+	Request DepthAnything3VideoVideoGeometry
 }
 
-func (DepthAnything3VideoVideoReconstruct) kind() string {
-	return "depth_anything3:video/video.reconstruct"
-}
+func (DepthAnything3VideoVideoGeometry) kind() string { return "depth_anything3:video/video.geometry" }
 
-func (r DepthAnything3VideoVideoReconstruct) encode() (json.RawMessage, error) {
+func (r DepthAnything3VideoVideoGeometry) encode() (json.RawMessage, error) {
 	return withKind(r.kind(), r)
 }
 
-func (DepthAnything3VideoVideoReconstruct) newResult(r *Result) (*DepthAnything3VideoVideoReconstructResult, error) {
-	result := &DepthAnything3VideoVideoReconstructResult{}
+func (DepthAnything3VideoVideoGeometry) newResult(r *Result) (*DepthAnything3VideoVideoGeometryResult, error) {
+	result := &DepthAnything3VideoVideoGeometryResult{}
 	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
 		return nil, err
 	}

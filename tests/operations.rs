@@ -1188,7 +1188,7 @@ fn pose_takes_up_to_300_boxes() {
 #[test]
 fn tracked_points_take_no_foreground() {
     let mut request: Value =
-        serde_json::from_str(include_str!("requests/cotracker3-video-track_points.json")).unwrap();
+        serde_json::from_str(include_str!("requests/cotracker3-video-track.json")).unwrap();
     validate(&request, &[]).unwrap();
     for points in [
         json!([{"x": 1, "y": 1, "foreground": true}]),

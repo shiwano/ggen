@@ -1,7 +1,7 @@
 {
   "family": "depth_anything3",
   "variant": "video",
-  "operation": "video.reconstruct",
+  "operation": "video.geometry",
   "homepage": "https://huggingface.co/depth-anything/DA3-SMALL",
   "description": "Reconstructs the space a video moves through: the depth and the 3D points of every frame in one coordinate system, with the camera of each. For moving still scenes into 3D and following the camera. The scale is unknown.",
   "components": {

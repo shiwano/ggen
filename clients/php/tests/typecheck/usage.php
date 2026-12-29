@@ -60,9 +60,9 @@ final class Usage
         foreach ($ggen->run('videomae/video.classify', inputs: ['videos' => ['clip.webm']])['classes']->read()->classes as $class) {
             echo $class->label, $class->score;
         }
-        $moved = $ggen->run('cotracker3/video.track_points', inputs: ['videos' => ['clip.webm'], 'points' => [['x' => 4, 'y' => 8]]])['trajectories']->read();
+        $moved = $ggen->run('cotracker3/video.track', inputs: ['videos' => ['clip.webm'], 'points' => [['x' => 4, 'y' => 8]]])['trajectories']->read();
         echo $moved->fps, $moved->trajectories[0]->positions[0]->x, $moved->trajectories[0]->positions[0]->visible;
-        $scene = $ggen->run('depth_anything3:video/video.reconstruct', inputs: ['videos' => ['clip.webm']]);
+        $scene = $ggen->run('depth_anything3:video/video.geometry', inputs: ['videos' => ['clip.webm']]);
         echo $scene['points']->count, $scene['cameras']->read()->cameras[0]->extrinsics[0][3] ?? 0.0;
         $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
             'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],

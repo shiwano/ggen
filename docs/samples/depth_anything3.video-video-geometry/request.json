@@ -1,5 +1,5 @@
 {
-  "kind": "depth_anything3:video/video.reconstruct",
+  "kind": "depth_anything3:video/video.geometry",
   "inputs": {
     "videos": [
       {

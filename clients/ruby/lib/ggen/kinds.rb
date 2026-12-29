@@ -13,10 +13,10 @@ class GGen
     "birefnet:matting/image.matte" => ["images"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
-    "cotracker3/video.track_points" => ["videos"].freeze,
+    "cotracker3/video.track" => ["videos"].freeze,
     "ddcolor/image.colorize" => ["images"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
-    "depth_anything3:video/video.reconstruct" => ["videos"].freeze,
+    "depth_anything3:video/video.geometry" => ["videos"].freeze,
     "dinov2/image.embed" => ["images"].freeze,
     "dwpose/image.pose" => ["images"].freeze,
     "fgt/video.inpaint" => ["masks","videos"].freeze,
@@ -99,10 +99,10 @@ class GGen
     class BirefnetMattingImageMatte < Result; end
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
-    class Cotracker3VideoTrackPoints < Result; end
+    class Cotracker3VideoTrack < Result; end
     class DdcolorImageColorize < Result; end
     class DepthAnything3ImageGeometry < Result; end
-    class DepthAnything3VideoVideoReconstruct < Result; end
+    class DepthAnything3VideoVideoGeometry < Result; end
     class Dinov2ImageEmbed < Result; end
     class DwposeImagePose < Result; end
     class FgtVideoInpaint < Result; end
@@ -240,10 +240,10 @@ class GGen
     "birefnet:matting/image.matte" => { default: Kinds::BirefnetMattingImageMatte }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
-    "cotracker3/video.track_points" => { default: Kinds::Cotracker3VideoTrackPoints }.freeze,
+    "cotracker3/video.track" => { default: Kinds::Cotracker3VideoTrack }.freeze,
     "ddcolor/image.colorize" => { default: Kinds::DdcolorImageColorize }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
-    "depth_anything3:video/video.reconstruct" => { default: Kinds::DepthAnything3VideoVideoReconstruct }.freeze,
+    "depth_anything3:video/video.geometry" => { default: Kinds::DepthAnything3VideoVideoGeometry }.freeze,
     "dinov2/image.embed" => { default: Kinds::Dinov2ImageEmbed }.freeze,
     "dwpose/image.pose" => { default: Kinds::DwposeImagePose }.freeze,
     "fgt/video.inpaint" => { default: Kinds::FgtVideoInpaint, videoframes: Kinds::FgtVideoInpaintVideoFrames, frames: Kinds::FgtVideoInpaintFrames, frame: Kinds::FgtVideoInpaintFrame, audio: Kinds::FgtVideoInpaintAudio }.freeze,

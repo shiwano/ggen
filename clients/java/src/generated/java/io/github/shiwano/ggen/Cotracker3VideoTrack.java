@@ -4,15 +4,14 @@ package io.github.shiwano.ggen;
 
 import java.util.List;
 
-/** A request of {@code cotracker3/video.track_points}. */
-public final class Cotracker3VideoTrackPoints
-    extends GGenRequest<Cotracker3VideoTrackPoints.Result> {
+/** A request of {@code cotracker3/video.track}. */
+public final class Cotracker3VideoTrack extends GGenRequest<Cotracker3VideoTrack.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public Cotracker3VideoTrackPoints() {}
+  public Cotracker3VideoTrack() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -20,7 +19,7 @@ public final class Cotracker3VideoTrackPoints
   }
 
   /** Sets the inputs. */
-  public Cotracker3VideoTrackPoints inputs(Inputs inputs) {
+  public Cotracker3VideoTrack inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -31,7 +30,7 @@ public final class Cotracker3VideoTrackPoints
   }
 
   /** Sets the params. */
-  public Cotracker3VideoTrackPoints params(Params params) {
+  public Cotracker3VideoTrack params(Params params) {
     this.params = params;
     return this;
   }
@@ -42,24 +41,24 @@ public final class Cotracker3VideoTrackPoints
   }
 
   /** Sets the components that replace the defaults. */
-  public Cotracker3VideoTrackPoints components(Components components) {
+  public Cotracker3VideoTrack components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("cotracker3/video.track_points", Json.MAPPER.valueToTree(this));
+    return withKind("cotracker3/video.track", Json.MAPPER.valueToTree(this));
   }
 
   @Override
   Result decode(GGenResult result) {
     return new Result(
         result.take(GGenTrajectories.class, "trajectories"),
-        Json.convert(result.request(), Cotracker3VideoTrackPoints.class));
+        Json.convert(result.request(), Cotracker3VideoTrack.class));
   }
 
-  /** The inputs of {@code cotracker3/video.track_points}. */
+  /** The inputs of {@code cotracker3/video.track}. */
   public static final class Inputs {
     private List<GGenPoint> points;
     private List<GGenVideoInput> videos;
@@ -102,14 +101,14 @@ public final class Cotracker3VideoTrackPoints
     }
   }
 
-  /** The params of {@code cotracker3/video.track_points}; null takes the default. */
+  /** The params of {@code cotracker3/video.track}; null takes the default. */
   public static final class Params {
 
     /** No values. */
     public Params() {}
   }
 
-  /** The components of {@code cotracker3/video.track_points}; null takes the default. */
+  /** The components of {@code cotracker3/video.track}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -128,12 +127,12 @@ public final class Cotracker3VideoTrackPoints
     }
   }
 
-  /** The result of {@code cotracker3/video.track_points}. */
+  /** The result of {@code cotracker3/video.track}. */
   public static final class Result {
     private final GGenTrajectories trajectories;
-    private final Cotracker3VideoTrackPoints request;
+    private final Cotracker3VideoTrack request;
 
-    Result(GGenTrajectories trajectories, Cotracker3VideoTrackPoints request) {
+    Result(GGenTrajectories trajectories, Cotracker3VideoTrack request) {
       this.trajectories = trajectories;
       this.request = request;
     }
@@ -144,7 +143,7 @@ public final class Cotracker3VideoTrackPoints
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public Cotracker3VideoTrackPoints request() {
+    public Cotracker3VideoTrack request() {
       return request;
     }
   }

@@ -1,8 +1,8 @@
 {
   "family": "cotracker3",
-  "operation": "video.track_points",
+  "operation": "video.track",
   "homepage": "https://huggingface.co/facebook/cotracker3",
-  "description": "Follows points given on the first frame of a video through the rest of it, also while they are hidden. For attaching things to a moving surface and measuring motion; `sam2_1` follows a whole object.",
+  "description": "Follows points given on the first frame of a video through the rest of it, also while they are hidden. For attaching things to a moving surface and measuring motion; `rf_detr` follows the common objects it finds, and `sam2_1` one object you select.",
   "components": {
     "model": {
       "default": {

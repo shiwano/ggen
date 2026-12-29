@@ -802,10 +802,10 @@ internal static class MediaInputs
         "birefnet:matting/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
-        "cotracker3/video.track_points" => ["videos"],
+        "cotracker3/video.track" => ["videos"],
         "ddcolor/image.colorize" => ["images"],
         "depth_anything3/image.geometry" => ["images"],
-        "depth_anything3:video/video.reconstruct" => ["videos"],
+        "depth_anything3:video/video.geometry" => ["videos"],
         "dinov2/image.embed" => ["images"],
         "dwpose/image.pose" => ["images"],
         "fgt/video.inpaint" => ["masks", "videos"],
@@ -2222,21 +2222,21 @@ public sealed class CohereAsr2AudioTranscribeResult
     public CohereAsr2AudioTranscribe Request { get; }
 }
 
-/// <summary>A request of <c>cotracker3/video.track_points</c>.</summary>
-public sealed class Cotracker3VideoTrackPoints : GGenRequest<Cotracker3VideoTrackPointsResult>
+/// <summary>A request of <c>cotracker3/video.track</c>.</summary>
+public sealed class Cotracker3VideoTrack : GGenRequest<Cotracker3VideoTrackResult>
 {
-    public Cotracker3VideoTrackPointsInputs Inputs { get; set; } = new();
+    public Cotracker3VideoTrackInputs Inputs { get; set; } = new();
 
-    public Cotracker3VideoTrackPointsParams Params { get; set; } = new();
+    public Cotracker3VideoTrackParams Params { get; set; } = new();
 
     public GGenTrajectoriesFormats Formats { get; set; } = new();
 
-    public Cotracker3VideoTrackPointsComponents Components { get; set; } = new();
+    public Cotracker3VideoTrackComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "cotracker3/video.track_points");
+        w.WriteString("kind", "cotracker3/video.track");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -2254,21 +2254,21 @@ public sealed class Cotracker3VideoTrackPoints : GGenRequest<Cotracker3VideoTrac
         w.WriteEndObject();
     }
 
-    internal static Cotracker3VideoTrackPoints Read(JsonElement e) => new()
+    internal static Cotracker3VideoTrack Read(JsonElement e) => new()
     {
-        Inputs = Cotracker3VideoTrackPointsInputs.Read(Json.Get(e, "inputs")),
-        Params = Cotracker3VideoTrackPointsParams.Read(Json.Get(e, "params")),
+        Inputs = Cotracker3VideoTrackInputs.Read(Json.Get(e, "inputs")),
+        Params = Cotracker3VideoTrackParams.Read(Json.Get(e, "params")),
         Formats = GGenTrajectoriesFormats.Read(Json.Get(e, "formats")),
-        Components = Cotracker3VideoTrackPointsComponents.Read(Json.Get(e, "components")),
+        Components = Cotracker3VideoTrackComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override Cotracker3VideoTrackPointsResult Decode(GGenRawResult result) => new(
+    internal override Cotracker3VideoTrackResult Decode(GGenRawResult result) => new(
         result.Take<GGenTrajectories>("trajectories"),
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>cotracker3/video.track_points</c>.</summary>
-public sealed class Cotracker3VideoTrackPointsInputs
+/// <summary>The inputs of <c>cotracker3/video.track</c>.</summary>
+public sealed class Cotracker3VideoTrackInputs
 {
     public List<GGenPoint> Points { get; set; } = [];
 
@@ -2282,15 +2282,15 @@ public sealed class Cotracker3VideoTrackPointsInputs
         w.WriteEndObject();
     }
 
-    internal static Cotracker3VideoTrackPointsInputs Read(JsonElement e) => new()
+    internal static Cotracker3VideoTrackInputs Read(JsonElement e) => new()
     {
         Points = Json.List(e, "points", GGenPoint.Read),
         Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
-/// <summary>The params of <c>cotracker3/video.track_points</c>; <c>null</c> takes the default.</summary>
-public sealed class Cotracker3VideoTrackPointsParams
+/// <summary>The params of <c>cotracker3/video.track</c>; <c>null</c> takes the default.</summary>
+public sealed class Cotracker3VideoTrackParams
 {
     internal void Write(Utf8JsonWriter w)
     {
@@ -2298,13 +2298,13 @@ public sealed class Cotracker3VideoTrackPointsParams
         w.WriteEndObject();
     }
 
-    internal static Cotracker3VideoTrackPointsParams Read(JsonElement e) => new()
+    internal static Cotracker3VideoTrackParams Read(JsonElement e) => new()
     {
     };
 }
 
-/// <summary>The components of <c>cotracker3/video.track_points</c>; <c>null</c> takes the default.</summary>
-public sealed class Cotracker3VideoTrackPointsComponents
+/// <summary>The components of <c>cotracker3/video.track</c>; <c>null</c> takes the default.</summary>
+public sealed class Cotracker3VideoTrackComponents
 {
     public GGenComponent? Model { get; set; }
 
@@ -2321,16 +2321,16 @@ public sealed class Cotracker3VideoTrackPointsComponents
         w.WriteEndObject();
     }
 
-    internal static Cotracker3VideoTrackPointsComponents Read(JsonElement e) => new()
+    internal static Cotracker3VideoTrackComponents Read(JsonElement e) => new()
     {
         Model = Json.Object(e, "model", GGenComponent.Read),
     };
 }
 
-/// <summary>The result of <c>cotracker3/video.track_points</c>.</summary>
-public sealed class Cotracker3VideoTrackPointsResult
+/// <summary>The result of <c>cotracker3/video.track</c>.</summary>
+public sealed class Cotracker3VideoTrackResult
 {
-    internal Cotracker3VideoTrackPointsResult(GGenTrajectories trajectories, Cotracker3VideoTrackPoints request)
+    internal Cotracker3VideoTrackResult(GGenTrajectories trajectories, Cotracker3VideoTrack request)
     {
         Trajectories = trajectories;
         Request = request;
@@ -2339,7 +2339,7 @@ public sealed class Cotracker3VideoTrackPointsResult
     public GGenTrajectories Trajectories { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public Cotracker3VideoTrackPoints Request { get; }
+    public Cotracker3VideoTrack Request { get; }
 }
 
 /// <summary>A request of <c>ddcolor/image.colorize</c>.</summary>
@@ -2593,21 +2593,21 @@ public sealed class DepthAnything3ImageGeometryResult
     public DepthAnything3ImageGeometry Request { get; }
 }
 
-/// <summary>A request of <c>depth_anything3:video/video.reconstruct</c>.</summary>
-public sealed class DepthAnything3VideoVideoReconstruct : GGenRequest<DepthAnything3VideoVideoReconstructResult>
+/// <summary>A request of <c>depth_anything3:video/video.geometry</c>.</summary>
+public sealed class DepthAnything3VideoVideoGeometry : GGenRequest<DepthAnything3VideoVideoGeometryResult>
 {
-    public DepthAnything3VideoVideoReconstructInputs Inputs { get; set; } = new();
+    public DepthAnything3VideoVideoGeometryInputs Inputs { get; set; } = new();
 
-    public DepthAnything3VideoVideoReconstructParams Params { get; set; } = new();
+    public DepthAnything3VideoVideoGeometryParams Params { get; set; } = new();
 
     public GGenRasterFormats Formats { get; set; } = new();
 
-    public DepthAnything3VideoVideoReconstructComponents Components { get; set; } = new();
+    public DepthAnything3VideoVideoGeometryComponents Components { get; set; } = new();
 
     internal override void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteString("kind", "depth_anything3:video/video.reconstruct");
+        w.WriteString("kind", "depth_anything3:video/video.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
         w.WritePropertyName("params");
@@ -2625,23 +2625,23 @@ public sealed class DepthAnything3VideoVideoReconstruct : GGenRequest<DepthAnyth
         w.WriteEndObject();
     }
 
-    internal static DepthAnything3VideoVideoReconstruct Read(JsonElement e) => new()
+    internal static DepthAnything3VideoVideoGeometry Read(JsonElement e) => new()
     {
-        Inputs = DepthAnything3VideoVideoReconstructInputs.Read(Json.Get(e, "inputs")),
-        Params = DepthAnything3VideoVideoReconstructParams.Read(Json.Get(e, "params")),
+        Inputs = DepthAnything3VideoVideoGeometryInputs.Read(Json.Get(e, "inputs")),
+        Params = DepthAnything3VideoVideoGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
-        Components = DepthAnything3VideoVideoReconstructComponents.Read(Json.Get(e, "components")),
+        Components = DepthAnything3VideoVideoGeometryComponents.Read(Json.Get(e, "components")),
     };
 
-    internal override DepthAnything3VideoVideoReconstructResult Decode(GGenRawResult result) => new(
+    internal override DepthAnything3VideoVideoGeometryResult Decode(GGenRawResult result) => new(
         result.Take<GGenCameras>("cameras"),
         result.Take<GGenRaster>("depth"),
         result.Take<GGenRaster>("points"),
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>depth_anything3:video/video.reconstruct</c>.</summary>
-public sealed class DepthAnything3VideoVideoReconstructInputs
+/// <summary>The inputs of <c>depth_anything3:video/video.geometry</c>.</summary>
+public sealed class DepthAnything3VideoVideoGeometryInputs
 {
     public List<GGenVideoInput> Videos { get; set; } = [];
 
@@ -2652,14 +2652,14 @@ public sealed class DepthAnything3VideoVideoReconstructInputs
         w.WriteEndObject();
     }
 
-    internal static DepthAnything3VideoVideoReconstructInputs Read(JsonElement e) => new()
+    internal static DepthAnything3VideoVideoGeometryInputs Read(JsonElement e) => new()
     {
         Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
-/// <summary>The params of <c>depth_anything3:video/video.reconstruct</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnything3VideoVideoReconstructParams
+/// <summary>The params of <c>depth_anything3:video/video.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything3VideoVideoGeometryParams
 {
     public int? InputSize { get; set; }
 
@@ -2679,15 +2679,15 @@ public sealed class DepthAnything3VideoVideoReconstructParams
         w.WriteEndObject();
     }
 
-    internal static DepthAnything3VideoVideoReconstructParams Read(JsonElement e) => new()
+    internal static DepthAnything3VideoVideoGeometryParams Read(JsonElement e) => new()
     {
         InputSize = Json.OptInt(e, "inputSize"),
         Window = Json.OptInt(e, "window"),
     };
 }
 
-/// <summary>The components of <c>depth_anything3:video/video.reconstruct</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnything3VideoVideoReconstructComponents
+/// <summary>The components of <c>depth_anything3:video/video.geometry</c>; <c>null</c> takes the default.</summary>
+public sealed class DepthAnything3VideoVideoGeometryComponents
 {
     public GGenComponent? Model { get; set; }
 
@@ -2704,16 +2704,16 @@ public sealed class DepthAnything3VideoVideoReconstructComponents
         w.WriteEndObject();
     }
 
-    internal static DepthAnything3VideoVideoReconstructComponents Read(JsonElement e) => new()
+    internal static DepthAnything3VideoVideoGeometryComponents Read(JsonElement e) => new()
     {
         Model = Json.Object(e, "model", GGenComponent.Read),
     };
 }
 
-/// <summary>The result of <c>depth_anything3:video/video.reconstruct</c>.</summary>
-public sealed class DepthAnything3VideoVideoReconstructResult
+/// <summary>The result of <c>depth_anything3:video/video.geometry</c>.</summary>
+public sealed class DepthAnything3VideoVideoGeometryResult
 {
-    internal DepthAnything3VideoVideoReconstructResult(GGenCameras cameras, GGenRaster depth, GGenRaster points, DepthAnything3VideoVideoReconstruct request)
+    internal DepthAnything3VideoVideoGeometryResult(GGenCameras cameras, GGenRaster depth, GGenRaster points, DepthAnything3VideoVideoGeometry request)
     {
         Cameras = cameras;
         Depth = depth;
@@ -2728,7 +2728,7 @@ public sealed class DepthAnything3VideoVideoReconstructResult
     public GGenRaster Points { get; }
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
-    public DepthAnything3VideoVideoReconstruct Request { get; }
+    public DepthAnything3VideoVideoGeometry Request { get; }
 }
 
 /// <summary>A request of <c>dinov2/image.embed</c>.</summary>

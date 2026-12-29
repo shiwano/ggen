@@ -431,10 +431,10 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "birefnet:matting/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
-        "cotracker3/video.track_points" => &["videos"],
+        "cotracker3/video.track" => &["videos"],
         "ddcolor/image.colorize" => &["images"],
         "depth_anything3/image.geometry" => &["images"],
-        "depth_anything3:video/video.reconstruct" => &["videos"],
+        "depth_anything3:video/video.geometry" => &["videos"],
         "dinov2/image.embed" => &["images"],
         "dwpose/image.pose" => &["images"],
         "fgt/video.inpaint" => &["masks", "videos"],
@@ -1093,57 +1093,57 @@ impl Request for CohereAsr2AudioTranscribe {
     }
 }
 
-/// A request of `cotracker3/video.track_points`.
+/// A request of `cotracker3/video.track`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Cotracker3VideoTrackPoints {
-    pub inputs: Cotracker3VideoTrackPointsInputs,
+pub struct Cotracker3VideoTrack {
+    pub inputs: Cotracker3VideoTrackInputs,
     #[serde(default)]
-    pub params: Cotracker3VideoTrackPointsParams,
+    pub params: Cotracker3VideoTrackParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: TrajectoriesFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: Cotracker3VideoTrackPointsComponents,
+    pub components: Cotracker3VideoTrackComponents,
 }
 
-/// The inputs of `cotracker3/video.track_points`.
+/// The inputs of `cotracker3/video.track`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Cotracker3VideoTrackPointsInputs {
+pub struct Cotracker3VideoTrackInputs {
     #[serde(default)]
     pub points: Vec<Point>,
     #[serde(default)]
     pub videos: Vec<VideoInput>,
 }
 
-/// The params of `cotracker3/video.track_points`; `None` takes the default.
+/// The params of `cotracker3/video.track`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Cotracker3VideoTrackPointsParams {}
+pub struct Cotracker3VideoTrackParams {}
 
-/// The components of `cotracker3/video.track_points`; `None` takes the default.
+/// The components of `cotracker3/video.track`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Cotracker3VideoTrackPointsComponents {
+pub struct Cotracker3VideoTrackComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `cotracker3/video.track_points`.
+/// The result of `cotracker3/video.track`.
 #[derive(Clone, Debug)]
-pub struct Cotracker3VideoTrackPointsResult {
+pub struct Cotracker3VideoTrackResult {
     pub trajectories: Trajectories,
     /// The request as run, with defaults and the seed filled in.
-    pub request: Cotracker3VideoTrackPoints,
+    pub request: Cotracker3VideoTrack,
 }
 
-impl sealed::Sealed for Cotracker3VideoTrackPoints {}
+impl sealed::Sealed for Cotracker3VideoTrack {}
 
-impl Request for Cotracker3VideoTrackPoints {
-    type Result = Cotracker3VideoTrackPointsResult;
+impl Request for Cotracker3VideoTrack {
+    type Result = Cotracker3VideoTrackResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("cotracker3/video.track_points", self)
+        encode("cotracker3/video.track", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<Cotracker3VideoTrackPointsResult> {
-        Ok(Cotracker3VideoTrackPointsResult {
+    fn decode(mut result: RawResult) -> Result<Cotracker3VideoTrackResult> {
+        Ok(Cotracker3VideoTrackResult {
             trajectories: take(&mut result.outputs, "trajectories")?,
             request: decode_request(result.request)?,
         })
@@ -1269,62 +1269,62 @@ impl Request for DepthAnything3ImageGeometry {
     }
 }
 
-/// A request of `depth_anything3:video/video.reconstruct`.
+/// A request of `depth_anything3:video/video.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything3VideoVideoReconstruct {
-    pub inputs: DepthAnything3VideoVideoReconstructInputs,
+pub struct DepthAnything3VideoVideoGeometry {
+    pub inputs: DepthAnything3VideoVideoGeometryInputs,
     #[serde(default)]
-    pub params: DepthAnything3VideoVideoReconstructParams,
+    pub params: DepthAnything3VideoVideoGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub components: DepthAnything3VideoVideoReconstructComponents,
+    pub components: DepthAnything3VideoVideoGeometryComponents,
 }
 
-/// The inputs of `depth_anything3:video/video.reconstruct`.
+/// The inputs of `depth_anything3:video/video.geometry`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything3VideoVideoReconstructInputs {
+pub struct DepthAnything3VideoVideoGeometryInputs {
     #[serde(default)]
     pub videos: Vec<VideoInput>,
 }
 
-/// The params of `depth_anything3:video/video.reconstruct`; `None` takes the default.
+/// The params of `depth_anything3:video/video.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything3VideoVideoReconstructParams {
+pub struct DepthAnything3VideoVideoGeometryParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<u32>,
 }
 
-/// The components of `depth_anything3:video/video.reconstruct`; `None` takes the default.
+/// The components of `depth_anything3:video/video.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything3VideoVideoReconstructComponents {
+pub struct DepthAnything3VideoVideoGeometryComponents {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<Component>,
 }
 
-/// The result of `depth_anything3:video/video.reconstruct`.
+/// The result of `depth_anything3:video/video.geometry`.
 #[derive(Clone, Debug)]
-pub struct DepthAnything3VideoVideoReconstructResult {
+pub struct DepthAnything3VideoVideoGeometryResult {
     pub cameras: Cameras,
     pub depth: Raster,
     pub points: Raster,
     /// The request as run, with defaults and the seed filled in.
-    pub request: DepthAnything3VideoVideoReconstruct,
+    pub request: DepthAnything3VideoVideoGeometry,
 }
 
-impl sealed::Sealed for DepthAnything3VideoVideoReconstruct {}
+impl sealed::Sealed for DepthAnything3VideoVideoGeometry {}
 
-impl Request for DepthAnything3VideoVideoReconstruct {
-    type Result = DepthAnything3VideoVideoReconstructResult;
+impl Request for DepthAnything3VideoVideoGeometry {
+    type Result = DepthAnything3VideoVideoGeometryResult;
 
     fn encode(&self) -> Result<Value> {
-        encode("depth_anything3:video/video.reconstruct", self)
+        encode("depth_anything3:video/video.geometry", self)
     }
 
-    fn decode(mut result: RawResult) -> Result<DepthAnything3VideoVideoReconstructResult> {
-        Ok(DepthAnything3VideoVideoReconstructResult {
+    fn decode(mut result: RawResult) -> Result<DepthAnything3VideoVideoGeometryResult> {
+        Ok(DepthAnything3VideoVideoGeometryResult {
             cameras: take(&mut result.outputs, "cameras")?,
             depth: take(&mut result.outputs, "depth")?,
             points: take(&mut result.outputs, "points")?,

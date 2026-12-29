@@ -2,15 +2,15 @@
 
 # cotracker3
 
-## cotracker3/video.track_points
+## cotracker3/video.track
 
-Follows points given on the first frame of a video through the rest of it, also while they are hidden. For attaching things to a moving surface and measuring motion; `sam2_1` follows a whole object.
+Follows points given on the first frame of a video through the rest of it, also while they are hidden. For attaching things to a moving surface and measuring motion; `rf_detr` follows the common objects it finds, and `sam2_1` one object you select.
 
 Model: https://huggingface.co/facebook/cotracker3
 
 ### Sample
 
-[Request](../samples/cotracker3-video-track_points/request.json)
+[Request](../samples/cotracker3-video-track/request.json)
 
 Input:
 
@@ -18,17 +18,17 @@ Input:
 
 Output:
 
-[trajectories.json](../samples/cotracker3-video-track_points/trajectories.json)
+[trajectories.json](../samples/cotracker3-video-track/trajectories.json)
 
 Boxes drawn on the input:
 
-<img src="../samples/cotracker3-video-track_points/boxes.webp" alt="boxes.webp" width="320">
+<img src="../samples/cotracker3-video-track/boxes.webp" alt="boxes.webp" width="320">
 
 ### Measurements
 
 | GPU memory | Peak VRAM | Peak RAM | First run | Next runs |
 | ---------- | --------- | -------- | --------- | --------- |
-| 32 GiB     | 1.1 GiB   | 1.1 GiB  | 6.7 s     | 0.9 s     |
+| 32 GiB     | 1.1 GiB   | 1.1 GiB  | 6.8 s     | 0.9 s     |
 
 The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12-29. The first run reads 0.0 GiB of weights from disk. The peak VRAM also fits 16 GiB, which was not run.
 

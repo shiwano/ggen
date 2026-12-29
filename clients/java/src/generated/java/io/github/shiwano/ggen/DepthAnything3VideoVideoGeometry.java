@@ -4,15 +4,15 @@ package io.github.shiwano.ggen;
 
 import java.util.List;
 
-/** A request of {@code depth_anything3:video/video.reconstruct}. */
-public final class DepthAnything3VideoVideoReconstruct
-    extends GGenRequest<DepthAnything3VideoVideoReconstruct.Result> {
+/** A request of {@code depth_anything3:video/video.geometry}. */
+public final class DepthAnything3VideoVideoGeometry
+    extends GGenRequest<DepthAnything3VideoVideoGeometry.Result> {
   private Inputs inputs = new Inputs();
   private Params params = new Params();
   private Components components;
 
   /** An empty request. */
-  public DepthAnything3VideoVideoReconstruct() {}
+  public DepthAnything3VideoVideoGeometry() {}
 
   /** The inputs. */
   public Inputs inputs() {
@@ -20,7 +20,7 @@ public final class DepthAnything3VideoVideoReconstruct
   }
 
   /** Sets the inputs. */
-  public DepthAnything3VideoVideoReconstruct inputs(Inputs inputs) {
+  public DepthAnything3VideoVideoGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
     return this;
   }
@@ -31,7 +31,7 @@ public final class DepthAnything3VideoVideoReconstruct
   }
 
   /** Sets the params. */
-  public DepthAnything3VideoVideoReconstruct params(Params params) {
+  public DepthAnything3VideoVideoGeometry params(Params params) {
     this.params = params;
     return this;
   }
@@ -42,14 +42,14 @@ public final class DepthAnything3VideoVideoReconstruct
   }
 
   /** Sets the components that replace the defaults. */
-  public DepthAnything3VideoVideoReconstruct components(Components components) {
+  public DepthAnything3VideoVideoGeometry components(Components components) {
     this.components = components;
     return this;
   }
 
   @Override
   com.fasterxml.jackson.databind.node.ObjectNode encode() {
-    return withKind("depth_anything3:video/video.reconstruct", Json.MAPPER.valueToTree(this));
+    return withKind("depth_anything3:video/video.geometry", Json.MAPPER.valueToTree(this));
   }
 
   @Override
@@ -58,10 +58,10 @@ public final class DepthAnything3VideoVideoReconstruct
         result.take(GGenCameras.class, "cameras"),
         result.take(GGenRaster.class, "depth"),
         result.take(GGenRaster.class, "points"),
-        Json.convert(result.request(), DepthAnything3VideoVideoReconstruct.class));
+        Json.convert(result.request(), DepthAnything3VideoVideoGeometry.class));
   }
 
-  /** The inputs of {@code depth_anything3:video/video.reconstruct}. */
+  /** The inputs of {@code depth_anything3:video/video.geometry}. */
   public static final class Inputs {
     private List<GGenVideoInput> videos;
 
@@ -86,7 +86,7 @@ public final class DepthAnything3VideoVideoReconstruct
     }
   }
 
-  /** The params of {@code depth_anything3:video/video.reconstruct}; null takes the default. */
+  /** The params of {@code depth_anything3:video/video.geometry}; null takes the default. */
   public static final class Params {
     private Integer inputSize;
     private Integer window;
@@ -117,7 +117,7 @@ public final class DepthAnything3VideoVideoReconstruct
     }
   }
 
-  /** The components of {@code depth_anything3:video/video.reconstruct}; null takes the default. */
+  /** The components of {@code depth_anything3:video/video.geometry}; null takes the default. */
   public static final class Components {
     private GGenComponent model;
 
@@ -136,18 +136,18 @@ public final class DepthAnything3VideoVideoReconstruct
     }
   }
 
-  /** The result of {@code depth_anything3:video/video.reconstruct}. */
+  /** The result of {@code depth_anything3:video/video.geometry}. */
   public static final class Result {
     private final GGenCameras cameras;
     private final GGenRaster depth;
     private final GGenRaster points;
-    private final DepthAnything3VideoVideoReconstruct request;
+    private final DepthAnything3VideoVideoGeometry request;
 
     Result(
         GGenCameras cameras,
         GGenRaster depth,
         GGenRaster points,
-        DepthAnything3VideoVideoReconstruct request) {
+        DepthAnything3VideoVideoGeometry request) {
       this.cameras = cameras;
       this.depth = depth;
       this.points = points;
@@ -170,7 +170,7 @@ public final class DepthAnything3VideoVideoReconstruct
     }
 
     /** The request as run, with defaults and the seed filled in. */
-    public DepthAnything3VideoVideoReconstruct request() {
+    public DepthAnything3VideoVideoGeometry request() {
       return request;
     }
   }

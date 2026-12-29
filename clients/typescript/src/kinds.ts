@@ -69,8 +69,8 @@ export interface GGenKinds {
     outputs: { transcript: GGenTranscript };
     formatOutputs: {};
   };
-  "cotracker3/video.track_points": {
-    request: S["Cotracker3VideoTrackPointsRequest"];
+  "cotracker3/video.track": {
+    request: S["Cotracker3VideoTrackRequest"];
     outputs: { trajectories: GGenTrajectories };
     formatOutputs: {};
   };
@@ -89,8 +89,8 @@ export interface GGenKinds {
     };
     formatOutputs: {};
   };
-  "depth_anything3:video/video.reconstruct": {
-    request: S["DepthAnything3VideoVideoReconstructRequest"];
+  "depth_anything3:video/video.geometry": {
+    request: S["DepthAnything3VideoVideoGeometryRequest"];
     outputs: { cameras: GGenCameras; depth: GGenRaster; points: GGenRaster };
     formatOutputs: {};
   };
@@ -531,10 +531,10 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "birefnet:matting/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
-  "cotracker3/video.track_points": ["videos"],
+  "cotracker3/video.track": ["videos"],
   "ddcolor/image.colorize": ["images"],
   "depth_anything3/image.geometry": ["images"],
-  "depth_anything3:video/video.reconstruct": ["videos"],
+  "depth_anything3:video/video.geometry": ["videos"],
   "dinov2/image.embed": ["images"],
   "dwpose/image.pose": ["images"],
   "fgt/video.inpaint": ["masks", "videos"],
