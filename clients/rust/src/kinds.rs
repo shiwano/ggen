@@ -8,13 +8,14 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Detections, Embedding, Faces, Image, Images, Intrinsics, Poses, Raster,
+    Audio, Beats, Caption, Detections, Embedding, Faces, Image, Images, Intrinsics, Poses, Raster,
     RawResult, Shots, Tracks, Transcript, Video, take, take_optional,
 };
 use crate::request::{
-    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,
-    FacesFormats, ImageFormats, PosesFormats, RasterFormats, Request, ShotsFormats, TracksFormats,
-    TranscriptFormats, VideoFormats, decode_request, encode, is_default, sealed,
+    AudioFormats, BeatsFormats, CaptionFormats, Component, ComponentWithLoras, DetectionsFormats,
+    EmbeddingFormats, FacesFormats, ImageFormats, PosesFormats, RasterFormats, Request,
+    ShotsFormats, TracksFormats, TranscriptFormats, VideoFormats, decode_request, encode,
+    is_default, sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -351,6 +352,13 @@ pub struct FacesContent {
     pub faces: Vec<Face>,
 }
 
+/// The contents of a [`Caption`](crate::Caption).
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct CaptionContent {
+    /// What the image or video shows, in English.
+    pub text: String,
+}
+
 /// The input keys of `kind` that hold files.
 pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     match kind {
@@ -369,6 +377,8 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "fibo2/image.edit" => &["images"],
         "fish_drama3/audio.speech" => &["previousTakes", "references"],
         "flux3/image.edit" => &["images"],
+        "git/image.caption" => &["images"],
+        "git:vatex/video.caption" => &["videos"],
         "htdemucs/audio.separate" => &["audios"],
         "irodori_tts/audio.speech" => &["references"],
         "kandinsky_imagesr/image.upscale" => &["images"],
@@ -1714,6 +1724,116 @@ impl Request for Flux3ImageGenerate {
     fn decode(mut result: RawResult) -> Result<Flux3ImageGenerateResult> {
         Ok(Flux3ImageGenerateResult {
             image: take(&mut result.outputs, "image")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `git/image.caption`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitImageCaption {
+    pub inputs: GitImageCaptionInputs,
+    #[serde(default)]
+    pub params: GitImageCaptionParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: CaptionFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: GitImageCaptionComponents,
+}
+
+/// The inputs of `git/image.caption`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitImageCaptionInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `git/image.caption`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitImageCaptionParams {}
+
+/// The components of `git/image.caption`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitImageCaptionComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `git/image.caption`.
+#[derive(Clone, Debug)]
+pub struct GitImageCaptionResult {
+    pub caption: Caption,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: GitImageCaption,
+}
+
+impl sealed::Sealed for GitImageCaption {}
+
+impl Request for GitImageCaption {
+    type Result = GitImageCaptionResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("git/image.caption", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<GitImageCaptionResult> {
+        Ok(GitImageCaptionResult {
+            caption: take(&mut result.outputs, "caption")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `git:vatex/video.caption`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitVatexVideoCaption {
+    pub inputs: GitVatexVideoCaptionInputs,
+    #[serde(default)]
+    pub params: GitVatexVideoCaptionParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: CaptionFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: GitVatexVideoCaptionComponents,
+}
+
+/// The inputs of `git:vatex/video.caption`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitVatexVideoCaptionInputs {
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
+}
+
+/// The params of `git:vatex/video.caption`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitVatexVideoCaptionParams {}
+
+/// The components of `git:vatex/video.caption`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GitVatexVideoCaptionComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `git:vatex/video.caption`.
+#[derive(Clone, Debug)]
+pub struct GitVatexVideoCaptionResult {
+    pub caption: Caption,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: GitVatexVideoCaption,
+}
+
+impl sealed::Sealed for GitVatexVideoCaption {}
+
+impl Request for GitVatexVideoCaption {
+    type Result = GitVatexVideoCaptionResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("git:vatex/video.caption", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<GitVatexVideoCaptionResult> {
+        Ok(GitVatexVideoCaptionResult {
+            caption: take(&mut result.outputs, "caption")?,
             request: decode_request(result.request)?,
         })
     }

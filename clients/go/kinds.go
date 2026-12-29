@@ -36,6 +36,12 @@ type Box struct {
 	Y1 int `json:"y1"`
 }
 
+// CaptionContent is the contents of a Caption.
+type CaptionContent struct {
+	// Text says what the image or video shows, in English.
+	Text string `json:"text"`
+}
+
 // Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.
 type Detection struct {
 	Box   Box     `json:"box"`
@@ -253,6 +259,8 @@ var mediaInputs = map[string][]string{
 	"fish_drama3/audio.speech":                   {"previousTakes", "references"},
 	"flux3/image.edit":                           {"images"},
 	"flux3/image.generate":                       {},
+	"git/image.caption":                          {"images"},
+	"git:vatex/video.caption":                    {"videos"},
 	"htdemucs/audio.separate":                    {"audios"},
 	"ideogram4/image.generate":                   {},
 	"irodori_tts/audio.speech":                   {"references"},
@@ -1244,6 +1252,90 @@ func (Flux3ImageGenerate) newResult(r *Result) (*Flux3ImageGenerateResult, error
 		return nil, err
 	}
 	result.Image, _ = r.Outputs["image"].(*Image)
+	return result, nil
+}
+
+// GitImageCaption is a request of "git/image.caption".
+type GitImageCaption struct {
+	Inputs     GitImageCaptionInputs     `json:"inputs"`
+	Params     GitImageCaptionParams     `json:"params"`
+	Formats    CaptionFormats            `json:"formats,omitzero"`
+	Components GitImageCaptionComponents `json:"components,omitzero"`
+}
+
+// GitImageCaptionInputs are the inputs of "git/image.caption".
+type GitImageCaptionInputs struct {
+	Images []Media `json:"images"`
+}
+
+// GitImageCaptionParams are the params of "git/image.caption"; nil takes the default.
+type GitImageCaptionParams struct {
+}
+
+// GitImageCaptionComponents are the components of "git/image.caption"; nil takes the default.
+type GitImageCaptionComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// GitImageCaptionResult is the result of "git/image.caption".
+type GitImageCaptionResult struct {
+	Caption *Caption
+	// Request is the request as run, with defaults and the seed filled in.
+	Request GitImageCaption
+}
+
+func (GitImageCaption) kind() string { return "git/image.caption" }
+
+func (r GitImageCaption) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (GitImageCaption) newResult(r *Result) (*GitImageCaptionResult, error) {
+	result := &GitImageCaptionResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Caption, _ = r.Outputs["caption"].(*Caption)
+	return result, nil
+}
+
+// GitVatexVideoCaption is a request of "git:vatex/video.caption".
+type GitVatexVideoCaption struct {
+	Inputs     GitVatexVideoCaptionInputs     `json:"inputs"`
+	Params     GitVatexVideoCaptionParams     `json:"params"`
+	Formats    CaptionFormats                 `json:"formats,omitzero"`
+	Components GitVatexVideoCaptionComponents `json:"components,omitzero"`
+}
+
+// GitVatexVideoCaptionInputs are the inputs of "git:vatex/video.caption".
+type GitVatexVideoCaptionInputs struct {
+	Videos []VideoInput `json:"videos"`
+}
+
+// GitVatexVideoCaptionParams are the params of "git:vatex/video.caption"; nil takes the default.
+type GitVatexVideoCaptionParams struct {
+}
+
+// GitVatexVideoCaptionComponents are the components of "git:vatex/video.caption"; nil takes the default.
+type GitVatexVideoCaptionComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// GitVatexVideoCaptionResult is the result of "git:vatex/video.caption".
+type GitVatexVideoCaptionResult struct {
+	Caption *Caption
+	// Request is the request as run, with defaults and the seed filled in.
+	Request GitVatexVideoCaption
+}
+
+func (GitVatexVideoCaption) kind() string { return "git:vatex/video.caption" }
+
+func (r GitVatexVideoCaption) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (GitVatexVideoCaption) newResult(r *Result) (*GitVatexVideoCaptionResult, error) {
+	result := &GitVatexVideoCaptionResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Caption, _ = r.Outputs["caption"].(*Caption)
 	return result, nil
 }
 

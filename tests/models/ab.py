@@ -488,6 +488,8 @@ def compare(base, head):
             return shots(base[0], head[0])
         if base[0].stem == "tracks":
             return tracks(base[0], head[0])
+        if base[0].stem == "caption":
+            return "text differs"
         if base[0].stem == "faces":
             return faces(base[0], head[0])
         if base[0].stem == "poses":

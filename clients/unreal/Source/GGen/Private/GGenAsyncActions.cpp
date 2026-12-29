@@ -411,6 +411,30 @@ void UGGenRunFacesAction::Succeed(const FGGenOutput& Output)
 	}
 }
 
+UGGenRunCaptionAction* UGGenRunCaptionAction::RunCaption(UGGenSession* Session, const FString& Kind,
+                                                         const FString& Inputs, const FString& Params,
+                                                         const FString& Formats)
+{
+	UGGenRunCaptionAction* Action = NewObject<UGGenRunCaptionAction>();
+	Action->Type = TEXT("caption");
+	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	return Action;
+}
+
+void UGGenRunCaptionAction::Succeed(const FGGenOutput& Output)
+{
+	FGGenError Error;
+	const FGGenCaption Caption = UGGenOutputs::ToCaption(Output, Error);
+	if (Error.Code.IsEmpty())
+	{
+		OnSucceeded.Broadcast(Caption, Output);
+	}
+	else
+	{
+		Fail(Error);
+	}
+}
+
 UGGenBundleAction* UGGenBundleAction::Bundle(const FGGenBundleOptions& Options)
 {
 	UGGenBundleAction* Action = NewObject<UGGenBundleAction>();

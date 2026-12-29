@@ -91,6 +91,14 @@ class GGen
     type flux3_image_generate_params = { ?cfgScale: (Integer | Float), ?eta: (Integer | Float), ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer }
     type flux3_image_generate_formats = { ?image: "png" }
     type flux3_image_generate_components = { ?diffusionModel: component_with_loras, ?llm: component, ?vae: component }
+    type git_image_caption_inputs = { images: Array[media] }
+    type git_image_caption_params = { }
+    type git_image_caption_formats = { ?caption: "json" }
+    type git_image_caption_components = { ?model: component }
+    type git_vatex_video_caption_inputs = { videos: Array[video_input] }
+    type git_vatex_video_caption_params = { }
+    type git_vatex_video_caption_formats = { ?caption: "json" }
+    type git_vatex_video_caption_components = { ?model: component }
     type htdemucs_audio_separate_inputs = { audios: Array[media] }
     type htdemucs_audio_separate_params = { }
     type htdemucs_audio_separate_formats = { ?audio: "wav" | "ogg" }
@@ -343,6 +351,8 @@ class GGen
               | "fish_drama3/audio.speech" | :"fish_drama3/audio.speech"
               | "flux3/image.edit" | :"flux3/image.edit"
               | "flux3/image.generate" | :"flux3/image.generate"
+              | "git/image.caption" | :"git/image.caption"
+              | "git:vatex/video.caption" | :"git:vatex/video.caption"
               | "htdemucs/audio.separate" | :"htdemucs/audio.separate"
               | "ideogram4/image.generate" | :"ideogram4/image.generate"
               | "irodori_tts/audio.speech" | :"irodori_tts/audio.speech"
@@ -556,6 +566,18 @@ class GGen
       def []: (:image | "image") -> Image
       def fetch: (:image | "image") -> Image
       def deconstruct_keys: (Array[Symbol]? keys) -> { image: Image }
+    end
+
+    class GitImageCaption < Result
+      def []: (:caption | "caption") -> Caption
+      def fetch: (:caption | "caption") -> Caption
+      def deconstruct_keys: (Array[Symbol]? keys) -> { caption: Caption }
+    end
+
+    class GitVatexVideoCaption < Result
+      def []: (:caption | "caption") -> Caption
+      def fetch: (:caption | "caption") -> Caption
+      def deconstruct_keys: (Array[Symbol]? keys) -> { caption: Caption }
     end
 
     class HtdemucsAudioSeparate < Result
@@ -1297,6 +1319,8 @@ class GGen
         | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::FishDrama3AudioSpeech
         | ("flux3/image.edit" | :"flux3/image.edit" kind, inputs: (Kinds::flux3_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_edit_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_edit_params | Hash[String, json])?, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Flux3ImageEdit
         | ("flux3/image.generate" | :"flux3/image.generate" kind, inputs: (Kinds::flux3_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_generate_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_generate_params | Hash[String, json])?, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Flux3ImageGenerate
+        | ("git/image.caption" | :"git/image.caption" kind, inputs: (Kinds::git_image_caption_inputs | Hash[String, json]), ?formats: (Kinds::git_image_caption_formats | Hash[String, json])?, ?params: (Kinds::git_image_caption_params | Hash[String, json])?, ?components: (Kinds::git_image_caption_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::GitImageCaption
+        | ("git:vatex/video.caption" | :"git:vatex/video.caption" kind, inputs: (Kinds::git_vatex_video_caption_inputs | Hash[String, json]), ?formats: (Kinds::git_vatex_video_caption_formats | Hash[String, json])?, ?params: (Kinds::git_vatex_video_caption_params | Hash[String, json])?, ?components: (Kinds::git_vatex_video_caption_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::GitVatexVideoCaption
         | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, inputs: (Kinds::htdemucs_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::htdemucs_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::htdemucs_audio_separate_params | Hash[String, json])?, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::HtdemucsAudioSeparate
         | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, inputs: (Kinds::ideogram4_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::ideogram4_image_generate_formats | Hash[String, json])?, ?params: (Kinds::ideogram4_image_generate_params | Hash[String, json])?, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ideogram4ImageGenerate
         | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, inputs: (Kinds::irodori_tts_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::irodori_tts_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::irodori_tts_audio_speech_params | Hash[String, json])?, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::IrodoriTtsAudioSpeech
@@ -1443,6 +1467,8 @@ class GGen
            | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, inputs: (Kinds::fish_drama3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::fish_drama3_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::fish_drama3_audio_speech_params | Hash[String, json])?, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::FishDrama3AudioSpeech]
            | ("flux3/image.edit" | :"flux3/image.edit" kind, inputs: (Kinds::flux3_image_edit_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_edit_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_edit_params | Hash[String, json])?, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Flux3ImageEdit]
            | ("flux3/image.generate" | :"flux3/image.generate" kind, inputs: (Kinds::flux3_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::flux3_image_generate_formats | Hash[String, json])?, ?params: (Kinds::flux3_image_generate_params | Hash[String, json])?, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Flux3ImageGenerate]
+           | ("git/image.caption" | :"git/image.caption" kind, inputs: (Kinds::git_image_caption_inputs | Hash[String, json]), ?formats: (Kinds::git_image_caption_formats | Hash[String, json])?, ?params: (Kinds::git_image_caption_params | Hash[String, json])?, ?components: (Kinds::git_image_caption_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::GitImageCaption]
+           | ("git:vatex/video.caption" | :"git:vatex/video.caption" kind, inputs: (Kinds::git_vatex_video_caption_inputs | Hash[String, json]), ?formats: (Kinds::git_vatex_video_caption_formats | Hash[String, json])?, ?params: (Kinds::git_vatex_video_caption_params | Hash[String, json])?, ?components: (Kinds::git_vatex_video_caption_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::GitVatexVideoCaption]
            | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, inputs: (Kinds::htdemucs_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::htdemucs_audio_separate_formats | Hash[String, json])?, ?params: (Kinds::htdemucs_audio_separate_params | Hash[String, json])?, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::HtdemucsAudioSeparate]
            | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, inputs: (Kinds::ideogram4_image_generate_inputs | Hash[String, json]), ?formats: (Kinds::ideogram4_image_generate_formats | Hash[String, json])?, ?params: (Kinds::ideogram4_image_generate_params | Hash[String, json])?, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ideogram4ImageGenerate]
            | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, inputs: (Kinds::irodori_tts_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::irodori_tts_audio_speech_formats | Hash[String, json])?, ?params: (Kinds::irodori_tts_audio_speech_params | Hash[String, json])?, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::IrodoriTtsAudioSpeech]
@@ -1584,6 +1610,8 @@ class GGen
           | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("flux3/image.edit" | :"flux3/image.edit" kind, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("flux3/image.generate" | :"flux3/image.generate" kind, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("git/image.caption" | :"git/image.caption" kind, ?components: (Kinds::git_image_caption_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("git:vatex/video.caption" | :"git:vatex/video.caption" kind, ?components: (Kinds::git_vatex_video_caption_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1663,6 +1691,8 @@ class GGen
                  | ("fish_drama3/audio.speech" | :"fish_drama3/audio.speech" kind, ?components: (Kinds::fish_drama3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("flux3/image.edit" | :"flux3/image.edit" kind, ?components: (Kinds::flux3_image_edit_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("flux3/image.generate" | :"flux3/image.generate" kind, ?components: (Kinds::flux3_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("git/image.caption" | :"git/image.caption" kind, ?components: (Kinds::git_image_caption_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("git:vatex/video.caption" | :"git:vatex/video.caption" kind, ?components: (Kinds::git_vatex_video_caption_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("htdemucs/audio.separate" | :"htdemucs/audio.separate" kind, ?components: (Kinds::htdemucs_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ideogram4/image.generate" | :"ideogram4/image.generate" kind, ?components: (Kinds::ideogram4_image_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("irodori_tts/audio.speech" | :"irodori_tts/audio.speech" kind, ?components: (Kinds::irodori_tts_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

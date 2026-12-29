@@ -275,6 +275,17 @@ public class ConformanceTests
                 failures.Add("faces: type");
             }
         }
+        if (expect.TryGetProperty("caption", out var wantCaption))
+        {
+            if (result.Outputs.GetValueOrDefault("caption") is GGenCaption caption)
+            {
+                Contains(failures, "caption", View(await caption.ReadAsync()), wantCaption);
+            }
+            else
+            {
+                failures.Add("caption: type");
+            }
+        }
         if (expect.TryGetProperty("request", out var request))
         {
             Contains(failures, "request", result.Request, request);
@@ -339,6 +350,7 @@ public class ConformanceTests
         GGenTracks o => new() { ["type"] = "tracks", ["mediaType"] = o.MediaType },
         GGenPoses o => new() { ["type"] = "poses", ["mediaType"] = o.MediaType },
         GGenFaces o => new() { ["type"] = "faces", ["mediaType"] = o.MediaType },
+        GGenCaption o => new() { ["type"] = "caption", ["mediaType"] = o.MediaType },
         GGenImages o => new()
         {
             ["type"] = "images",
@@ -422,6 +434,11 @@ public class ConformanceTests
             ["landmarks"] = new JsonArray([.. a.Landmarks.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y })]),
             ["score"] = a.Score,
         })]),
+    };
+
+    private static JsonObject View(GGenCaptionContent content) => new()
+    {
+        ["text"] = content.Text,
     };
 
     private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch

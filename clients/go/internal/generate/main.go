@@ -68,7 +68,8 @@ var componentTypes = map[string]string{
 	"Tracks": "TracksContent", "ObjectTrack": "ObjectTrack", "TrackedBox": "TrackedBox",
 	"Poses": "PosesContent", "Pose": "Pose", "Keypoint": "Keypoint",
 	"Faces": "FacesContent", "Face": "Face", "Landmark": "Landmark",
-	"Point": "Point", "Box": "Box",
+	"Caption": "CaptionContent",
+	"Point":   "Point", "Box": "Box",
 }
 
 // docs documents the component types, by Go name, and their fields, by Go name and JSON key.
@@ -114,6 +115,8 @@ var docs = map[string]string{
 	"Face.landmarks":               "Landmarks are, in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.",
 	"Face.score":                   "Score is from 0 to 1.",
 	"Landmark":                     "Landmark is a point of a face, in pixels from the top left of the image.",
+	"CaptionContent":               "CaptionContent is the contents of a Caption.",
+	"CaptionContent.text":          "Text says what the image or video shows, in English.",
 	"Point":                        "Point is a pixel in an image.",
 	"Point.foreground":             "Foreground is whether the pixel belongs to the subject; nil is true.",
 	"Box":                          "Box is the region [X0, X1) × [Y0, Y1) in an image.",
@@ -124,8 +127,9 @@ var docs = map[string]string{
 
 var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
 	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections", "shots": "*Shots", "tracks": "*Tracks",
-	"poses": "*Poses",
-	"faces": "*Faces",
+	"poses":   "*Poses",
+	"faces":   "*Faces",
+	"caption": "*Caption",
 }
 
 func main() {
@@ -412,6 +416,8 @@ func formatsType(kind string, s *schema) string {
 		return "PosesFormats"
 	case slices.Equal(keys, []string{"faces"}):
 		return "FacesFormats"
+	case slices.Equal(keys, []string{"caption"}):
+		return "CaptionFormats"
 	}
 	log.Fatalf("%s: unsupported formats", kind)
 	return ""

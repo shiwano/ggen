@@ -218,6 +218,12 @@
     ]
   },
   {
+    "name": "GIT",
+    "files": [
+      "engines/imaging.cpp/licenses/GIT.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"

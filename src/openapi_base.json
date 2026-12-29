@@ -1171,6 +1171,9 @@
           },
           {
             "$ref": "#/components/schemas/FacesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/CaptionOutput"
           }
         ],
         "discriminator": {
@@ -1189,7 +1192,8 @@
             "shots": "#/components/schemas/ShotsOutput",
             "tracks": "#/components/schemas/TracksOutput",
             "poses": "#/components/schemas/PosesOutput",
-            "faces": "#/components/schemas/FacesOutput"
+            "faces": "#/components/schemas/FacesOutput",
+            "caption": "#/components/schemas/CaptionOutput"
           }
         }
       },
@@ -2085,6 +2089,57 @@
           "y": {
             "type": "number",
             "description": "In pixels from the top edge of the image, which it can lie outside of."
+          }
+        }
+      },
+      "CaptionOutput": {
+        "type": "object",
+        "description": "`Caption` as JSON.",
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "caption"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "Caption": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "What the image or video shows, in English."
           }
         }
       },

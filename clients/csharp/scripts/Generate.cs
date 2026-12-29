@@ -35,6 +35,7 @@ static class Generator
         ["tracks"] = "GGenTracks",
         ["poses"] = "GGenPoses",
         ["faces"] = "GGenFaces",
+        ["caption"] = "GGenCaption",
     };
 
     /// <summary>The formats type of an operation whose formats have this one key.</summary>
@@ -51,6 +52,7 @@ static class Generator
         ["tracks"] = "GGenTracksFormats",
         ["poses"] = "GGenPosesFormats",
         ["faces"] = "GGenFacesFormats",
+        ["caption"] = "GGenCaptionFormats",
     };
 
     /// <summary>
@@ -88,6 +90,7 @@ static class Generator
         ("Faces", "GGenFacesContent", false, "The contents of a <see cref=\"GGenFaces\"/>."),
         ("Face", "GGenFace", false, "A face found in an image."),
         ("Landmark", "GGenLandmark", false, "A point of a face."),
+        ("Caption", "GGenCaptionContent", false, "The contents of a <see cref=\"GGenCaption\"/>."),
         ("Point", "GGenPoint", true, "A pixel of an image."),
         ("Box", "GGenBox", true, "A region of an image."),
     ];

@@ -104,6 +104,12 @@ Faces Output::read_faces() const {
   return json::parse(in).get<Faces>();
 }
 
+Caption Output::read_caption() const {
+  if (type != "caption") throw std::logic_error(name + " is not caption");
+  auto in = open();
+  return json::parse(in).get<Caption>();
+}
+
 void to_json(json& j, const TranscriptSpan& span) {
   j = json{{"text", span.text}, {"start", span.start}, {"end", span.end}, {"speaker", nullptr}};
   if (span.speaker) j["speaker"] = *span.speaker;
@@ -249,6 +255,10 @@ void from_json(const json& j, Face& face) {
 void to_json(json& j, const Faces& faces) { j = json{{"faces", faces.faces}}; }
 
 void from_json(const json& j, Faces& faces) { faces.faces = j.at("faces").get<std::vector<Face>>(); }
+
+void to_json(json& j, const Caption& caption) { j = json{{"text", caption.text}}; }
+
+void from_json(const json& j, Caption& caption) { caption.text = j.at("text").get<std::string>(); }
 
 Result::Result(std::map<std::string, Output, std::less<>> outputs, json request)
     : outputs_(std::move(outputs)), request_(std::move(request)) {}

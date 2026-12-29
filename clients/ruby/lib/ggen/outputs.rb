@@ -279,6 +279,17 @@ class GGen
     end
   end
 
+  class Caption < Output
+    # `text` says what the image or video shows, in English.
+    Content = Data.define(:text)
+
+    # The caption the file holds.
+    def read
+      content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
+      Content.new(text: content[:text])
+    end
+  end
+
   # Frames, each an `Image` in `items`.
   class Images
     include Enumerable
@@ -334,7 +345,7 @@ class GGen
   OUTPUT_CLASSES = { "image" => Image, "images" => Images, "audio" => Audio, "video" => Video,
                      "transcript" => Transcript, "beats" => Beats, "raster" => Raster, "intrinsics" => Intrinsics,
                      "embedding" => Embedding, "detections" => Detections, "shots" => Shots, "tracks" => Tracks,
-                     "poses" => Poses, "faces" => Faces }.freeze
+                     "poses" => Poses, "faces" => Faces, "caption" => Caption }.freeze
   private_constant :OUTPUT_CLASSES
 
   # @api private

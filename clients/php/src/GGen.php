@@ -543,6 +543,7 @@ final class GGen
             'tracks' => new Tracks($output, $this->moves),
             'poses' => new Poses($output, $this->moves),
             'faces' => new Faces($output, $this->moves),
+            'caption' => new Caption($output, $this->moves),
             default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
         };
     }

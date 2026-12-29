@@ -1,0 +1,34 @@
+{
+  "family": "git",
+  "operation": "image.caption",
+  "homepage": "https://huggingface.co/microsoft/git-base-coco",
+  "description": "Describes an image in one short English sentence. For sorting and searching images; `git:vatex` describes videos.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/git-gguf/git-base-coco-f16.gguf",
+        "url": "https://huggingface.co/shiwano/git-gguf/resolve/main/git-base-coco-f16.gguf",
+        "sha256": "def8fb84013a7421ca93fc409eddfc1d2c8cc32f37bd4ad251509249349ec5d6"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "Its center square is read, resized to 224x224."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "caption": {
+      "type": "caption"
+    }
+  }
+}

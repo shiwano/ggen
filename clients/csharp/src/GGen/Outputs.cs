@@ -34,7 +34,7 @@ public sealed class GGenRawResult
         TakeOptional<T>(name) ?? throw new GGenException(GGenErrorCode.Internal, $"the result lacks output {name}");
 }
 
-/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/>, <see cref="GGenTranscript"/>, <see cref="GGenBeats"/>, <see cref="GGenRaster"/>, <see cref="GGenIntrinsics"/>, <see cref="GGenEmbedding"/>, <see cref="GGenDetections"/>, <see cref="GGenShots"/>, <see cref="GGenTracks"/>, <see cref="GGenPoses"/> or <see cref="GGenFaces"/>.</summary>
+/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/>, <see cref="GGenTranscript"/>, <see cref="GGenBeats"/>, <see cref="GGenRaster"/>, <see cref="GGenIntrinsics"/>, <see cref="GGenEmbedding"/>, <see cref="GGenDetections"/>, <see cref="GGenShots"/>, <see cref="GGenTracks"/>, <see cref="GGenPoses"/>, <see cref="GGenFaces"/> or <see cref="GGenCaption"/>.</summary>
 public abstract class GGenOutput
 {
     private protected GGenOutput(string name, string mediaType)
@@ -84,6 +84,7 @@ public abstract class GGenOutput
             "tracks" => new GGenTracks(File()),
             "poses" => new GGenPoses(File()),
             "faces" => new GGenFaces(File()),
+            "caption" => new GGenCaption(File()),
             _ => throw new GGenException(GGenErrorCode.Internal, $"output {name} of unknown type \"{type}\""),
         };
     }
@@ -391,6 +392,23 @@ public sealed class GGenFaces : GGenFile
         using var stream = OpenRead();
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         return GGenFacesContent.Read(doc.RootElement);
+    }
+}
+
+/// <summary>A <see cref="GGenCaptionContent"/> as a JSON file.</summary>
+public sealed class GGenCaption : GGenFile
+{
+    internal GGenCaption(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public async Task<GGenCaptionContent> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        using var stream = OpenRead();
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return GGenCaptionContent.Read(doc.RootElement);
     }
 }
 

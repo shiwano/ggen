@@ -953,6 +953,29 @@
       "name": "faces"
     },
     {
+      "kind": "git/image.caption",
+      "inputs": {
+        "images": [
+          {
+            "$media": "teapot.png"
+          }
+        ]
+      },
+      "params": {},
+      "expect": {
+        "outputs": {
+          "caption": {
+            "type": "caption",
+            "mediaType": "application/json"
+          }
+        },
+        "caption": {
+          "text": "a cup and a spoon"
+        }
+      },
+      "name": "caption"
+    },
+    {
       "name": "cuts",
       "kind": "rife/video.interpolate",
       "inputs": {

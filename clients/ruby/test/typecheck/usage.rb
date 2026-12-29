@@ -44,6 +44,7 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   ggen.run("yunet/image.detect_face", inputs: photo)[:faces].read.faces.each do |face|
     puts face.box[:x0], face.landmarks.first&.x, face.score
   end
+  puts ggen.run("git/image.caption", inputs: photo)[:caption].read.text
   ggen.run("sam/image.segment", inputs: photo, params: { points: [{ x: 4, y: 2, foreground: false }],
                                                          box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
 

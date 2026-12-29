@@ -7,6 +7,7 @@ namespace GGen\Tests;
 use GGen\Audio;
 use GGen\Beats;
 use GGen\Cancellation;
+use GGen\Caption;
 use GGen\Detections;
 use GGen\Embedding;
 use GGen\Faces;
@@ -204,6 +205,7 @@ final class ConformanceTest extends TestCase
             $output instanceof Tracks => 'tracks',
             $output instanceof Poses => 'poses',
             $output instanceof Faces => 'faces',
+            $output instanceof Caption => 'caption',
             default => 'unknown',
         };
     }
@@ -302,6 +304,11 @@ final class ConformanceTest extends TestCase
             $output = $result['faces'];
             self::assertInstanceOf(Faces::class, $output, 'faces: type');
             $this->contains($output->read(), $expect['faces'], 'faces');
+        }
+        if (isset($expect['caption'])) {
+            $output = $result['caption'];
+            self::assertInstanceOf(Caption::class, $output, 'caption: type');
+            $this->contains($output->read(), $expect['caption'], 'caption');
         }
         if (isset($expect['request'])) {
             $this->contains($result->request, $expect['request'], 'request');

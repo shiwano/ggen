@@ -35,6 +35,8 @@ export {
   GGenAudio,
   GGenBeats,
   type GGenBeatsContent,
+  GGenCaption,
+  type GGenCaptionContent,
   type GGenDetection,
   GGenDetections,
   type GGenDetectionsContent,

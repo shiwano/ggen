@@ -170,6 +170,15 @@ TEST("only a faces output reads as faces") {
   CHECK(std::string(error.what()).find("not faces") != std::string::npos);
 }
 
+TEST("only a caption output reads as caption") {
+  auto source = json::parse(R"({"text": "a cup and a spoon"})");
+  CHECK_EQ(json(source.get<ggen::Caption>()), source);
+  ggen::Output image;
+  image.type = "image";
+  CHECK_THROWS(std::logic_error, error, image.read_caption());
+  CHECK(std::string(error.what()).find("not caption") != std::string::npos);
+}
+
 TEST("inflate decodes stored, fixed and dynamic blocks") {
   std::string text(70000, '\0');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>(i * 7 % 251);

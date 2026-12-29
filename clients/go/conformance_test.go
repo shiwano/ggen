@@ -37,6 +37,7 @@ type conformanceCase struct {
 		Tracks     map[string]any            `json:"tracks"`
 		Poses      map[string]any            `json:"poses"`
 		Faces      map[string]any            `json:"faces"`
+		Caption    map[string]any            `json:"caption"`
 		Request    map[string]any            `json:"request"`
 		Progress   map[string]any            `json:"progress"`
 		Error      *struct {
@@ -284,6 +285,17 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		}
 		contains(t, "faces", normalize(content), normalize(expect.Faces))
 	}
+	if expect.Caption != nil {
+		output, ok := result.Outputs["caption"].(*Caption)
+		if !ok {
+			t.Fatalf("caption: got %T", result.Outputs["caption"])
+		}
+		content, err := output.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains(t, "caption", normalize(content), normalize(expect.Caption))
+	}
 	if expect.Request != nil {
 		var request any
 		if err := json.Unmarshal(result.Request, &request); err != nil {
@@ -353,6 +365,8 @@ func outputView(o Output) any {
 		view = map[string]any{"type": "poses", "mediaType": o.MediaType}
 	case *Faces:
 		view = map[string]any{"type": "faces", "mediaType": o.MediaType}
+	case *Caption:
+		view = map[string]any{"type": "caption", "mediaType": o.MediaType}
 	case *Images:
 		view = map[string]any{
 			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
@@ -389,6 +403,8 @@ func outputFiles(o Output) []*File {
 	case *Poses:
 		return []*File{&o.File}
 	case *Faces:
+		return []*File{&o.File}
+	case *Caption:
 		return []*File{&o.File}
 	case *Images:
 		files := make([]*File, len(o.Items))

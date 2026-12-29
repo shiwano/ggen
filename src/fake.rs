@@ -235,6 +235,9 @@ impl Session for FakeSession {
                     artifacts
                         .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
                 }
+                "caption" => {
+                    artifacts.push(out.caption(name, &json!({"text": "a cup and a spoon"}))?);
+                }
                 "faces" => {
                     let faces: Vec<_> = found
                         .iter()

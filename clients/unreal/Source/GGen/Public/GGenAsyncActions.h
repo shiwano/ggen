@@ -30,6 +30,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenShotsPin, const FGGenShots&, S
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenTracksPin, const FGGenTracks&, Tracks, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenPosesPin, const FGGenPoses&, Poses, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenFacesPin, const FGGenFaces&, Faces, const FGGenOutput&, Output);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenCaptionPin, const FGGenCaption&, Caption, const FGGenOutput&, Output);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGGenBundledPin);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGGenBundleProgressPin, const FString&, Kind, const FGGenProgress&,
                                              Progress);
@@ -344,6 +345,26 @@ public:
 	          Category = "GGen")
 	static UGGenRunFacesAction* RunFaces(UGGenSession* Session, const FString& Kind, const FString& Inputs,
 	                                     const FString& Params, const FString& Formats);
+
+protected:
+	virtual void Succeed(const FGGenOutput& Output) override;
+};
+
+UCLASS()
+class GGEN_API UGGenRunCaptionAction : public UGGenRunAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable)
+	FGGenCaptionPin OnSucceeded;
+
+	/** Runs a job and reads its caption output. */
+	UFUNCTION(BlueprintCallable,
+	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Caption"),
+	          Category = "GGen")
+	static UGGenRunCaptionAction* RunCaption(UGGenSession* Session, const FString& Kind, const FString& Inputs,
+	                                         const FString& Params, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

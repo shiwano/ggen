@@ -98,6 +98,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     face = g.run("yunet/image.detect_face", inputs={"images": ["photo.png"]}).faces.parse().faces[0]
     assert_type(face, ggen.Face)
     assert_type(face.landmarks[0], ggen.Landmark)
+    assert_type(g.run("git/image.caption", inputs={"images": ["photo.png"]}).caption.parse().text, str)
     g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
 
     g.run("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
@@ -142,6 +143,8 @@ async def asynchronous(g: ggen.AsyncGGen) -> None:
     assert_type(await posed.poses.parse_async(), ggen.PosesContent)
     seen = await g.run("yunet/image.detect_face", inputs={"images": ["photo.png"]})
     assert_type(await seen.faces.parse_async(), ggen.FacesContent)
+    captioned = await g.run("git:vatex/video.caption", inputs={"videos": ["clip.webm"]})
+    assert_type(await captioned.caption.parse_async(), ggen.CaptionContent)
     async with ggen.open_async() as opened:
         assert_type(opened, ggen.AsyncGGen)
     assert_type(await ggen.open_async(), ggen.AsyncGGen)

@@ -3,6 +3,7 @@ import type { components } from "./openapi.ts";
 import type {
   GGenAudio,
   GGenBeats,
+  GGenCaption,
   GGenDetections,
   GGenEmbedding,
   GGenFaces,
@@ -123,6 +124,16 @@ export interface GGenKinds {
   "flux3/image.generate": {
     request: S["Flux3ImageGenerateRequest"];
     outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
+  "git/image.caption": {
+    request: S["GitImageCaptionRequest"];
+    outputs: { caption: GGenCaption };
+    formatOutputs: {};
+  };
+  "git:vatex/video.caption": {
+    request: S["GitVatexVideoCaptionRequest"];
+    outputs: { caption: GGenCaption };
     formatOutputs: {};
   };
   "htdemucs/audio.separate": {
@@ -512,6 +523,8 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "fish_drama3/audio.speech": ["previousTakes", "references"],
   "flux3/image.edit": ["images"],
   "flux3/image.generate": [],
+  "git/image.caption": ["images"],
+  "git:vatex/video.caption": ["videos"],
   "htdemucs/audio.separate": ["audios"],
   "ideogram4/image.generate": [],
   "irodori_tts/audio.speech": ["references"],

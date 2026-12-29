@@ -251,6 +251,13 @@ struct Faces {
   bool operator==(const Faces&) const = default;
 };
 
+// The contents of a `caption` output: what the image or video shows, in English.
+struct Caption {
+  std::string text;
+
+  bool operator==(const Caption&) const = default;
+};
+
 void to_json(json& j, const TranscriptSpan& span);
 void from_json(const json& j, TranscriptSpan& span);
 void to_json(json& j, const Transcript& transcript);
@@ -289,16 +296,18 @@ void to_json(json& j, const Face& face);
 void from_json(const json& j, Face& face);
 void to_json(json& j, const Faces& faces);
 void from_json(const json& j, Faces& faces);
+void to_json(json& j, const Caption& caption);
+void from_json(const json& j, Caption& caption);
 
 // An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots`, `tracks`, `poses` and `faces` are files, removed after `output_ttl` or at `close`
-// unless saved; `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a header,
-// `channels` per pixel, row by row from the top left; for video, frame after frame.
+// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces` and `caption` are files, removed after `output_ttl` or
+// at `close` unless saved; `images` holds one `image` per frame in `items`. A `raster` holds float32 values without a
+// header, `channels` per pixel, row by row from the top left; for video, frame after frame.
 class Output {
  public:
   std::string name;
   // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections`, `shots`, `tracks`, `poses` or `faces`.
+  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces` or `caption`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
@@ -344,6 +353,8 @@ class Output {
   Poses read_poses() const;
   // Parses the file of a `faces`.
   Faces read_faces() const;
+  // Parses the file of a `caption`.
+  Caption read_caption() const;
 
  private:
   friend class detail::Session;

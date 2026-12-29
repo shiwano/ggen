@@ -523,6 +523,38 @@ FGGenFaces UGGenOutputs::ToFaces(const FGGenOutput& Faces, FGGenError& Error)
 	}
 }
 
+FGGenCaption UGGenOutputs::ToCaption(const FGGenOutput& Caption, FGGenError& Error)
+{
+	FGGenCaption Result;
+	if (Caption.Type != TEXT("caption"))
+	{
+		Error = NewError(TEXT("INPUT_INVALID"), Caption.Name + TEXT(" is not a caption output"));
+		return Result;
+	}
+	FString Path;
+	if (!CurrentPath(Caption, -1, Path, Error))
+	{
+		return Result;
+	}
+	try
+	{
+		std::ifstream In(ToPath(Path), std::ios::binary);
+		if (!In)
+		{
+			Error = NewError(TEXT("INTERNAL"), Path + TEXT(": cannot read the file"));
+			return Result;
+		}
+		const ggen::Caption Source = ggen::json::parse(In).get<ggen::Caption>();
+		Result.Text = FromUtf8(Source.text);
+		return Result;
+	}
+	catch (...)
+	{
+		Error = CurrentError();
+		return FGGenCaption();
+	}
+}
+
 bool UGGenOutputs::Save(FGGenOutput& Output, const FString& Path, FGGenError& Error)
 {
 	if (!Output.Handle || Output.Type == TEXT("images"))

@@ -28,6 +28,8 @@ final class Kinds {
           Map.entry("fish_drama3/audio.speech", List.of("previousTakes", "references")),
           Map.entry("flux3/image.edit", List.of("images")),
           Map.entry("flux3/image.generate", List.of()),
+          Map.entry("git/image.caption", List.of("images")),
+          Map.entry("git:vatex/video.caption", List.of("videos")),
           Map.entry("htdemucs/audio.separate", List.of("audios")),
           Map.entry("ideogram4/image.generate", List.of()),
           Map.entry("irodori_tts/audio.speech", List.of("references")),

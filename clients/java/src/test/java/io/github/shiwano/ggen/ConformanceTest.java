@@ -227,6 +227,11 @@ class ConformanceTest {
       Conformance.contains(
           "faces", new ObjectMapper().valueToTree(faces.read()), expect.get("faces"));
     }
+    if (expect.has("caption")) {
+      GGenCaption caption = assertInstanceOf(GGenCaption.class, r.get("caption"), "caption: type");
+      Conformance.contains(
+          "caption", new ObjectMapper().valueToTree(caption.read()), expect.get("caption"));
+    }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));
     }

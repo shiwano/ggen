@@ -25,6 +25,8 @@ const std::map<std::string, std::vector<std::string>, std::less<>> MEDIA_INPUTS{
     {"fish_drama3/audio.speech", {"previousTakes", "references"}},
     {"flux3/image.edit", {"images"}},
     {"flux3/image.generate", {}},
+    {"git/image.caption", {"images"}},
+    {"git:vatex/video.caption", {"videos"}},
     {"htdemucs/audio.separate", {"audios"}},
     {"ideogram4/image.generate", {}},
     {"irodori_tts/audio.speech", {"references"}},

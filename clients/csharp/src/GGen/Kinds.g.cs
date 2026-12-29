@@ -610,6 +610,18 @@ public sealed partial record GGenLandmark
     };
 }
 
+/// <summary>The contents of a <see cref="GGenCaption"/>.</summary>
+public sealed partial record GGenCaptionContent
+{
+    /// <summary>What the image or video shows, in English.</summary>
+    public string Text { get; init; } = "";
+
+    internal static GGenCaptionContent Read(JsonElement e) => new()
+    {
+        Text = Json.String(e, "text"),
+    };
+}
+
 /// <summary>A pixel of an image.</summary>
 public sealed partial record GGenPoint
 {
@@ -690,6 +702,8 @@ internal static class MediaInputs
         "fibo2/image.edit" => ["images"],
         "fish_drama3/audio.speech" => ["previousTakes", "references"],
         "flux3/image.edit" => ["images"],
+        "git/image.caption" => ["images"],
+        "git:vatex/video.caption" => ["videos"],
         "htdemucs/audio.separate" => ["audios"],
         "irodori_tts/audio.speech" => ["references"],
         "kandinsky_imagesr/image.upscale" => ["images"],
@@ -3733,6 +3747,238 @@ public sealed class Flux3ImageGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Flux3ImageGenerate Request { get; }
+}
+
+/// <summary>A request of <c>git/image.caption</c>.</summary>
+public sealed class GitImageCaption : GGenRequest<GitImageCaptionResult>
+{
+    public GitImageCaptionInputs Inputs { get; set; } = new();
+
+    public GitImageCaptionParams Params { get; set; } = new();
+
+    public GGenCaptionFormats Formats { get; set; } = new();
+
+    public GitImageCaptionComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "git/image.caption");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GitImageCaption Read(JsonElement e) => new()
+    {
+        Inputs = GitImageCaptionInputs.Read(Json.Get(e, "inputs")),
+        Params = GitImageCaptionParams.Read(Json.Get(e, "params")),
+        Formats = GGenCaptionFormats.Read(Json.Get(e, "formats")),
+        Components = GitImageCaptionComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override GitImageCaptionResult Decode(GGenRawResult result) => new(
+        result.Take<GGenCaption>("caption"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>git/image.caption</c>.</summary>
+public sealed class GitImageCaptionInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static GitImageCaptionInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>git/image.caption</c>; <c>null</c> takes the default.</summary>
+public sealed class GitImageCaptionParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static GitImageCaptionParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>git/image.caption</c>; <c>null</c> takes the default.</summary>
+public sealed class GitImageCaptionComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GitImageCaptionComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>git/image.caption</c>.</summary>
+public sealed class GitImageCaptionResult
+{
+    internal GitImageCaptionResult(GGenCaption caption, GitImageCaption request)
+    {
+        Caption = caption;
+        Request = request;
+    }
+
+    public GGenCaption Caption { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public GitImageCaption Request { get; }
+}
+
+/// <summary>A request of <c>git:vatex/video.caption</c>.</summary>
+public sealed class GitVatexVideoCaption : GGenRequest<GitVatexVideoCaptionResult>
+{
+    public GitVatexVideoCaptionInputs Inputs { get; set; } = new();
+
+    public GitVatexVideoCaptionParams Params { get; set; } = new();
+
+    public GGenCaptionFormats Formats { get; set; } = new();
+
+    public GitVatexVideoCaptionComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "git:vatex/video.caption");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GitVatexVideoCaption Read(JsonElement e) => new()
+    {
+        Inputs = GitVatexVideoCaptionInputs.Read(Json.Get(e, "inputs")),
+        Params = GitVatexVideoCaptionParams.Read(Json.Get(e, "params")),
+        Formats = GGenCaptionFormats.Read(Json.Get(e, "formats")),
+        Components = GitVatexVideoCaptionComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override GitVatexVideoCaptionResult Decode(GGenRawResult result) => new(
+        result.Take<GGenCaption>("caption"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>git:vatex/video.caption</c>.</summary>
+public sealed class GitVatexVideoCaptionInputs
+{
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static GitVatexVideoCaptionInputs Read(JsonElement e) => new()
+    {
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+    };
+}
+
+/// <summary>The params of <c>git:vatex/video.caption</c>; <c>null</c> takes the default.</summary>
+public sealed class GitVatexVideoCaptionParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static GitVatexVideoCaptionParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>git:vatex/video.caption</c>; <c>null</c> takes the default.</summary>
+public sealed class GitVatexVideoCaptionComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GitVatexVideoCaptionComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>git:vatex/video.caption</c>.</summary>
+public sealed class GitVatexVideoCaptionResult
+{
+    internal GitVatexVideoCaptionResult(GGenCaption caption, GitVatexVideoCaption request)
+    {
+        Caption = caption;
+        Request = request;
+    }
+
+    public GGenCaption Caption { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public GitVatexVideoCaption Request { get; }
 }
 
 /// <summary>A request of <c>htdemucs/audio.separate</c>.</summary>

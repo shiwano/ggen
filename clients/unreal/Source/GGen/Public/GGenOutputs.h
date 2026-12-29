@@ -71,6 +71,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static FGGenFaces ToFaces(const FGGenOutput& Faces, FGGenError& Error);
 
+	/** The caption a caption output holds, or empty with Error set. */
+	UFUNCTION(BlueprintCallable, Category = "GGen")
+	static FGGenCaption ToCaption(const FGGenOutput& Caption, FGGenError& Error);
+
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False
 	 * with Error set on a failure.

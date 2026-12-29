@@ -1152,6 +1152,57 @@
           }
         }
       },
+      "Caption": {
+        "properties": {
+          "text": {
+            "description": "What the image or video shows, in English.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "CaptionOutput": {
+        "description": "`Caption` as JSON.",
+        "properties": {
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "caption"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "path",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
       "CohereAsr2AudioTranscribeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2000,6 +2051,8 @@
               "fish_drama3/audio.speech",
               "flux3/image.edit",
               "flux3/image.generate",
+              "git/image.caption",
+              "git:vatex/video.caption",
               "htdemucs/audio.separate",
               "ideogram4/image.generate",
               "irodori_tts/audio.speech",
@@ -3195,6 +3248,164 @@
           }
         }
       },
+      "GitImageCaptionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/git-gguf/git-base-coco-f16.gguf",
+                  "sha256": "def8fb84013a7421ca93fc409eddfc1d2c8cc32f37bd4ad251509249349ec5d6",
+                  "url": "https://huggingface.co/shiwano/git-gguf/resolve/main/git-base-coco-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "caption": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "Its center square is read, resized to 224x224.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "git/image.caption"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "caption": {
+            "required": true,
+            "type": "caption"
+          }
+        }
+      },
+      "GitVatexVideoCaptionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/git-gguf/git-base-vatex-f16.gguf",
+                  "sha256": "2810bdcd2c9d3126b611c0ec2bd27f651e3e1ae674a191d34e51a88b733806df",
+                  "url": "https://huggingface.co/shiwano/git-gguf/resolve/main/git-base-vatex-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "caption": {
+                "default": "json",
+                "enum": [
+                  "json"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "videos": {
+                "description": "6 frames are read, one from the middle of each sixth of the video, and of each the center square, resized to 224x224.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "videos"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "git:vatex/video.caption"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "videos"
+        ],
+        "x-outputs": {
+          "caption": {
+            "required": true,
+            "type": "caption"
+          }
+        }
+      },
       "GuideMedia": {
         "oneOf": [
           {
@@ -4088,6 +4299,7 @@
           "mapping": {
             "audio": "#/components/schemas/AudioOutput",
             "beats": "#/components/schemas/BeatsOutput",
+            "caption": "#/components/schemas/CaptionOutput",
             "detections": "#/components/schemas/DetectionsOutput",
             "embedding": "#/components/schemas/EmbeddingOutput",
             "faces": "#/components/schemas/FacesOutput",
@@ -4145,6 +4357,9 @@
           },
           {
             "$ref": "#/components/schemas/FacesOutput"
+          },
+          {
+            "$ref": "#/components/schemas/CaptionOutput"
           }
         ]
       },
@@ -4171,6 +4386,8 @@
             "fish_drama3/audio.speech": "#/components/schemas/FishDrama3AudioSpeechRequest",
             "flux3/image.edit": "#/components/schemas/Flux3ImageEditRequest",
             "flux3/image.generate": "#/components/schemas/Flux3ImageGenerateRequest",
+            "git/image.caption": "#/components/schemas/GitImageCaptionRequest",
+            "git:vatex/video.caption": "#/components/schemas/GitVatexVideoCaptionRequest",
             "htdemucs/audio.separate": "#/components/schemas/HtdemucsAudioSeparateRequest",
             "ideogram4/image.generate": "#/components/schemas/Ideogram4ImageGenerateRequest",
             "irodori_tts/audio.speech": "#/components/schemas/IrodoriTtsAudioSpeechRequest",
@@ -4355,6 +4572,12 @@
           },
           {
             "$ref": "#/components/schemas/YunetImageDetectFaceRequest"
+          },
+          {
+            "$ref": "#/components/schemas/GitImageCaptionRequest"
+          },
+          {
+            "$ref": "#/components/schemas/GitVatexVideoCaptionRequest"
           },
           {
             "$ref": "#/components/schemas/RfDetrVideoTrackRequest"
@@ -11432,6 +11655,46 @@
         ],
         "type": "object"
       },
+      "SessionCaptionOutput": {
+        "description": "`Caption` as JSON.",
+        "properties": {
+          "file": {
+            "description": "Absolute path of the output file.",
+            "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "application/json"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "caption"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "mediaType",
+          "size",
+          "sha256",
+          "file"
+        ],
+        "type": "object"
+      },
       "SessionCommand": {
         "discriminator": {
           "mapping": {
@@ -11901,6 +12164,7 @@
           "mapping": {
             "audio": "#/components/schemas/SessionAudioOutput",
             "beats": "#/components/schemas/SessionBeatsOutput",
+            "caption": "#/components/schemas/SessionCaptionOutput",
             "detections": "#/components/schemas/SessionDetectionsOutput",
             "embedding": "#/components/schemas/SessionEmbeddingOutput",
             "faces": "#/components/schemas/SessionFacesOutput",
@@ -11922,6 +12186,9 @@
           },
           {
             "$ref": "#/components/schemas/SessionBeatsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/SessionCaptionOutput"
           },
           {
             "$ref": "#/components/schemas/SessionDetectionsOutput"

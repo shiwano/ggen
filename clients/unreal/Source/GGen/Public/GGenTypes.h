@@ -449,6 +449,17 @@ struct GGEN_API FGGenFaces
 	TArray<FGGenFace> Faces;
 };
 
+/** The contents of a caption output. */
+USTRUCT(BlueprintType)
+struct GGEN_API FGGenCaption
+{
+	GENERATED_BODY()
+
+	/** What the image or video shows, in English. */
+	UPROPERTY(BlueprintReadOnly, Category = "GGen")
+	FString Text;
+};
+
 /**
  * An output of a job. Path is its file, removed when the session closes unless
  * saved. Images holds the frames of an images output. Fields an output lacks
@@ -462,7 +473,7 @@ struct GGEN_API FGGenOutput
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Name;
 
-	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses or faces. */
+	/** image, images, audio, video, transcript, beats, raster, intrinsics, embedding, detections, shots, tracks, poses, faces or caption. */
 	UPROPERTY(BlueprintReadOnly, Category = "GGen")
 	FString Type;
 

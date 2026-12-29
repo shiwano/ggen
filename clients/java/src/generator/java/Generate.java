@@ -42,7 +42,8 @@ public final class Generate {
           Map.entry("shots", "GGenShots"),
           Map.entry("tracks", "GGenTracks"),
           Map.entry("poses", "GGenPoses"),
-          Map.entry("faces", "GGenFaces"));
+          Map.entry("faces", "GGenFaces"),
+          Map.entry("caption", "GGenCaption"));
 
   /** The Java record of each schema in components.schemas that is generated as one. */
   private static final Map<String, String> RECORDS =
@@ -69,6 +70,7 @@ public final class Generate {
           Map.entry("Faces", "GGenFacesContent"),
           Map.entry("Face", "GGenFace"),
           Map.entry("Landmark", "GGenLandmark"),
+          Map.entry("Caption", "GGenCaptionContent"),
           Map.entry("Point", "GGenPoint"),
           Map.entry("Box", "GGenBox"),
           Map.entry("Transcript", "GGenTranscriptContent"),
@@ -235,6 +237,11 @@ public final class Generate {
                   doc("A point of a face."),
                   doc("x", "the distance from the left edge of the image in pixels"),
                   doc("y", "the distance from the top edge of the image in pixels"))),
+          Map.entry(
+              "Caption",
+              List.of(
+                  doc("The contents of a {@link GGenCaption}."),
+                  doc("text", "what the image or video shows, in English"))),
           Map.entry(
               "Point",
               List.of(
@@ -773,7 +780,8 @@ public final class Generate {
         || keys.equals(List.of("shots"))
         || keys.equals(List.of("tracks"))
         || keys.equals(List.of("poses"))
-        || keys.equals(List.of("faces"))) {
+        || keys.equals(List.of("faces"))
+        || keys.equals(List.of("caption"))) {
       return null;
     }
     throw new IllegalStateException(kind + ": unsupported formats");

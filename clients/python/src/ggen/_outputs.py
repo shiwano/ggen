@@ -463,6 +463,26 @@ class Faces(Output):
         return await asyncio.to_thread(self.parse)
 
 
+@dataclass(frozen=True)
+class CaptionContent:
+    """What the image or video shows, in English."""
+
+    text: str
+
+
+class Caption(Output):
+    """Caption as JSON; `parse` reads them."""
+
+    def parse(self) -> CaptionContent:
+        """The caption in the file."""
+        with open(self.file, encoding="utf-8") as f:
+            data = json.load(f)
+        return CaptionContent(text=data["text"])
+
+    async def parse_async(self) -> CaptionContent:
+        return await asyncio.to_thread(self.parse)
+
+
 class Images:
     """Frames, each an `Image` in `items`."""
 
@@ -538,6 +558,7 @@ _CLASSES: dict[str, type[Output] | type[Images]] = {
     "tracks": Tracks,
     "poses": Poses,
     "faces": Faces,
+    "caption": Caption,
 }
 
 

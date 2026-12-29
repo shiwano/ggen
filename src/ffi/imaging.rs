@@ -155,7 +155,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 19] = [
+const TASKS: [(&str, &CStr); 21] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -175,10 +175,12 @@ const TASKS: [(&str, &CStr); 19] = [
     ("image.colorize", c"image.colorize"),
     ("image.pose", c"image.pose"),
     ("image.detect_face", c"image.detect_face"),
+    ("image.caption", c"image.caption"),
+    ("video.caption", c"video.caption"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 27] = [
+const ARCHITECTURES: [(&str, &[&str]); 28] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -225,6 +227,7 @@ const ARCHITECTURES: [(&str, &[&str]); 27] = [
     ("rtmw", &["rtmw-l-384"]),
     ("dwpose", &["dwpose-l-384"]),
     ("yunet", &["yunet"]),
+    ("git", &["git-base-coco", "git-base-vatex"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
@@ -1414,6 +1417,9 @@ fn video_frames(body: &Value) -> Result<&[Value], Error> {
 /// The frames VideoPrism reads.
 const EMBEDDED_FRAMES: usize = 16;
 
+/// The frames GIT reads.
+const CAPTIONED_FRAMES: usize = 6;
+
 const SHOTS_WIDTH: u32 = 48;
 const SHOTS_HEIGHT: u32 = 27;
 
@@ -1690,6 +1696,21 @@ fn artifacts(
                 };
                 out.faces(&key, &faces(found, size))?
             }
+            imaging_format_IMAGING_UTF8 => {
+                let (mut data, mut size) = (ptr::null(), 0);
+                check(
+                    unsafe { imaging_result_get_text(result, name, &mut data, &mut size) },
+                    None,
+                )?;
+                let text = if size == 0 {
+                    &[]
+                } else if data.is_null() {
+                    return Err(Error::internal(format!("{key}: missing text")));
+                } else {
+                    unsafe { crate::raw::slice(data.cast::<u8>(), size) }
+                };
+                out.caption(&key, &json!({"text": String::from_utf8_lossy(text)}))?
+            }
             _ => return Err(Error::internal(format!("{key}: unknown output format"))),
         };
         files.push(file);
@@ -1766,6 +1787,11 @@ impl crate::session::Session for ImagingSession {
         }
         if body["operation"] == "video.embed" {
             let paths = middle_frames(video_frames(body)?, EMBEDDED_FRAMES);
+            let result = self.read_video(body, &paths, notify)?;
+            return artifacts(&result, None, (0, 0));
+        }
+        if body["operation"] == "video.caption" {
+            let paths = middle_frames(video_frames(body)?, CAPTIONED_FRAMES);
             let result = self.read_video(body, &paths, notify)?;
             return artifacts(&result, None, (0, 0));
         }

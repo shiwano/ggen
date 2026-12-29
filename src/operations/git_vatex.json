@@ -1,0 +1,35 @@
+{
+  "family": "git",
+  "variant": "vatex",
+  "operation": "video.caption",
+  "homepage": "https://huggingface.co/microsoft/git-base-vatex",
+  "description": "Describes a video in one short English sentence. A video of several shots is best split with `video.shots` first.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/git-gguf/git-base-vatex-f16.gguf",
+        "url": "https://huggingface.co/shiwano/git-gguf/resolve/main/git-base-vatex-f16.gguf",
+        "sha256": "2810bdcd2c9d3126b611c0ec2bd27f651e3e1ae674a191d34e51a88b733806df"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
+      }
+    }
+  },
+  "inputs": {
+    "videos": {
+      "type": "video[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "6 frames are read, one from the middle of each sixth of the video, and of each the center square, resized to 224x224."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "caption": {
+      "type": "caption"
+    }
+  }
+}
