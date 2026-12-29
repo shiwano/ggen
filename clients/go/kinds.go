@@ -203,6 +203,7 @@ var mediaInputs = map[string][]string{
 	"birefnet:matting/image.matte":               {"images"},
 	"bs_roformer/audio.separate":                 {"audios"},
 	"cohere_asr2/audio.transcribe":               {"audios"},
+	"ddcolor/image.colorize":                     {"images"},
 	"depth_anything3/image.geometry":             {"images"},
 	"dinov2/image.embed":                         {"images"},
 	"fgt/video.inpaint":                          {"masks", "videos"},
@@ -695,6 +696,48 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 		return nil, err
 	}
 	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
+	return result, nil
+}
+
+// DdcolorImageColorize is a request of "ddcolor/image.colorize".
+type DdcolorImageColorize struct {
+	Inputs     DdcolorImageColorizeInputs     `json:"inputs"`
+	Params     DdcolorImageColorizeParams     `json:"params"`
+	Formats    ImageFormats                   `json:"formats,omitzero"`
+	Components DdcolorImageColorizeComponents `json:"components,omitzero"`
+}
+
+// DdcolorImageColorizeInputs are the inputs of "ddcolor/image.colorize".
+type DdcolorImageColorizeInputs struct {
+	Images []Media `json:"images"`
+}
+
+// DdcolorImageColorizeParams are the params of "ddcolor/image.colorize"; nil takes the default.
+type DdcolorImageColorizeParams struct {
+}
+
+// DdcolorImageColorizeComponents are the components of "ddcolor/image.colorize"; nil takes the default.
+type DdcolorImageColorizeComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// DdcolorImageColorizeResult is the result of "ddcolor/image.colorize".
+type DdcolorImageColorizeResult struct {
+	Image *Image
+	// Request is the request as run, with defaults and the seed filled in.
+	Request DdcolorImageColorize
+}
+
+func (DdcolorImageColorize) kind() string { return "ddcolor/image.colorize" }
+
+func (r DdcolorImageColorize) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (DdcolorImageColorize) newResult(r *Result) (*DdcolorImageColorizeResult, error) {
+	result := &DdcolorImageColorizeResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Image, _ = r.Outputs["image"].(*Image)
 	return result, nil
 }
 

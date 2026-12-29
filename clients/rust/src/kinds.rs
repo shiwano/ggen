@@ -308,6 +308,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "birefnet:matting/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
         "cohere_asr2/audio.transcribe" => &["audios"],
+        "ddcolor/image.colorize" => &["images"],
         "depth_anything3/image.geometry" => &["images"],
         "dinov2/image.embed" => &["images"],
         "fgt/video.inpaint" => &["masks", "videos"],
@@ -956,6 +957,61 @@ impl Request for CohereAsr2AudioTranscribe {
     fn decode(mut result: RawResult) -> Result<CohereAsr2AudioTranscribeResult> {
         Ok(CohereAsr2AudioTranscribeResult {
             transcript: take(&mut result.outputs, "transcript")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `ddcolor/image.colorize`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DdcolorImageColorize {
+    pub inputs: DdcolorImageColorizeInputs,
+    #[serde(default)]
+    pub params: DdcolorImageColorizeParams,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: ImageFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: DdcolorImageColorizeComponents,
+}
+
+/// The inputs of `ddcolor/image.colorize`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DdcolorImageColorizeInputs {
+    #[serde(default)]
+    pub images: Vec<Media>,
+}
+
+/// The params of `ddcolor/image.colorize`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DdcolorImageColorizeParams {}
+
+/// The components of `ddcolor/image.colorize`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DdcolorImageColorizeComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `ddcolor/image.colorize`.
+#[derive(Clone, Debug)]
+pub struct DdcolorImageColorizeResult {
+    pub image: Image,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: DdcolorImageColorize,
+}
+
+impl sealed::Sealed for DdcolorImageColorize {}
+
+impl Request for DdcolorImageColorize {
+    type Result = DdcolorImageColorizeResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("ddcolor/image.colorize", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<DdcolorImageColorizeResult> {
+        Ok(DdcolorImageColorizeResult {
+            image: take(&mut result.outputs, "image")?,
             request: decode_request(result.request)?,
         })
     }

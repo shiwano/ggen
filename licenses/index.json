@@ -188,6 +188,12 @@
     ]
   },
   {
+    "name": "DDColor",
+    "files": [
+      "engines/imaging.cpp/licenses/DDColor.txt"
+    ]
+  },
+  {
     "name": "YaRN",
     "files": [
       "licenses/yarn/LICENSE"

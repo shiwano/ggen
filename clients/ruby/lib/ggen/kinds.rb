@@ -13,6 +13,7 @@ class GGen
     "birefnet:matting/image.matte" => ["images"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
+    "ddcolor/image.colorize" => ["images"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
     "dinov2/image.embed" => ["images"].freeze,
     "fgt/video.inpaint" => ["masks","videos"].freeze,
@@ -90,6 +91,7 @@ class GGen
     class BirefnetMattingImageMatte < Result; end
     class BsRoformerAudioSeparate < Result; end
     class CohereAsr2AudioTranscribe < Result; end
+    class DdcolorImageColorize < Result; end
     class DepthAnything3ImageGeometry < Result; end
     class Dinov2ImageEmbed < Result; end
     class FgtVideoInpaint < Result; end
@@ -222,6 +224,7 @@ class GGen
     "birefnet:matting/image.matte" => { default: Kinds::BirefnetMattingImageMatte }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
+    "ddcolor/image.colorize" => { default: Kinds::DdcolorImageColorize }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
     "dinov2/image.embed" => { default: Kinds::Dinov2ImageEmbed }.freeze,
     "fgt/video.inpaint" => { default: Kinds::FgtVideoInpaint, videoframes: Kinds::FgtVideoInpaintVideoFrames, frames: Kinds::FgtVideoInpaintFrames, frame: Kinds::FgtVideoInpaintFrame, audio: Kinds::FgtVideoInpaintAudio }.freeze,

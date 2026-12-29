@@ -53,7 +53,7 @@ fn needs_transcript(inputs: &Value) -> bool {
         .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 23] = [
+pub(crate) const IMAGING_FAMILIES: [&str; 24] = [
     "moge2",
     "moge3",
     "depth_anything3",
@@ -77,6 +77,7 @@ pub(crate) const IMAGING_FAMILIES: [&str; 23] = [
     "transnet2",
     "video_depth_anything",
     "videoprism",
+    "ddcolor",
 ];
 
 /// Whether imaging.cpp runs the family.

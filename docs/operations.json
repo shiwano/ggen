@@ -528,6 +528,60 @@
       ]
     }
   },
+  "ddcolor/image.colorize": {
+    "measurement": {
+      "request": "129def7807fefdd8f86313037a931a6651c5a66ec3fdc15b9e84017340b58446",
+      "weights": "083135a14b42e7778a665043386602aed0bae8b208f85f3b9059be549742d04f",
+      "date": "2026-12-29",
+      "ggen": "0.12.0",
+      "commit": "d0df6fab5",
+      "backend": "cuda",
+      "device": "NVIDIA GeForce RTX 5090",
+      "weightBytes": 110418368,
+      "outputs": [
+        {
+          "name": "image",
+          "type": "image",
+          "width": 1024,
+          "height": 768,
+          "size": 1261405
+        }
+      ],
+      "memory": [
+        {
+          "gib": 32,
+          "peakVramBytes": 1412657152,
+          "peakRamBytes": 898494464,
+          "firstSeconds": 8.788,
+          "loadSeconds": 0.199,
+          "nextSeconds": 0.306,
+          "nextRuns": [
+            0.314,
+            0.305,
+            0.306
+          ],
+          "peakAnonymousRamBytes": 767721472,
+          "nextJoules": 12.3
+        },
+        {
+          "gib": 24,
+          "fits": true
+        },
+        {
+          "gib": 16,
+          "fits": true
+        }
+      ],
+      "driver": "616.92"
+    },
+    "sample": {
+      "request": "129def7807fefdd8f86313037a931a6651c5a66ec3fdc15b9e84017340b58446",
+      "weights": "083135a14b42e7778a665043386602aed0bae8b208f85f3b9059be549742d04f",
+      "files": [
+        "image.webp"
+      ]
+    }
+  },
   "depth_anything3/image.geometry": {
     "measurement": {
       "request": "9784a65e57f4ece6cff90975abc6346fd51bdbf18519195f8aefb7ffae5f3bc2",

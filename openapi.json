@@ -1344,6 +1344,85 @@
         },
         "type": "object"
       },
+      "DdcolorImageColorizeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/shiwano/ddcolor-gguf/ddcolor-tiny-f16.gguf",
+                  "sha256": "b62d22c2187b0dcf861442887bdfab3be3f4ddd83760495eb06dc2c07ad62136",
+                  "url": "https://huggingface.co/shiwano/ddcolor-gguf/resolve/main/ddcolor-tiny-f16.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "image": {
+                "default": "png",
+                "enum": [
+                  "png"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "The colors of a color image are ignored.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "images"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "ddcolor/image.colorize"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs",
+          "params"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "images"
+        ],
+        "x-outputs": {
+          "image": {
+            "required": true,
+            "type": "image"
+          }
+        }
+      },
       "DepthAnything3ImageGeometryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1721,6 +1800,7 @@
               "birefnet:matting/image.matte",
               "bs_roformer/audio.separate",
               "cohere_asr2/audio.transcribe",
+              "ddcolor/image.colorize",
               "depth_anything3/image.geometry",
               "dinov2/image.embed",
               "fgt/video.inpaint",
@@ -3879,6 +3959,7 @@
             "birefnet:matting/image.matte": "#/components/schemas/BirefnetMattingImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
+            "ddcolor/image.colorize": "#/components/schemas/DdcolorImageColorizeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
             "dinov2/image.embed": "#/components/schemas/Dinov2ImageEmbedRequest",
             "fetch": "#/components/schemas/FetchRequest",
@@ -4091,6 +4172,9 @@
           },
           {
             "$ref": "#/components/schemas/NafnetDeblurImageEnhanceRequest"
+          },
+          {
+            "$ref": "#/components/schemas/DdcolorImageColorizeRequest"
           },
           {
             "$ref": "#/components/schemas/Siglip2ImageEmbedRequest"

@@ -1,0 +1,34 @@
+{
+  "family": "ddcolor",
+  "operation": "image.colorize",
+  "homepage": "https://huggingface.co/piddnad/ddcolor_paper_tiny",
+  "description": "Colors a black-and-white photo at its own size. The colors are plausible ones, not the original.",
+  "components": {
+    "model": {
+      "default": {
+        "file": "huggingface.co/shiwano/ddcolor-gguf/ddcolor-tiny-f16.gguf",
+        "url": "https://huggingface.co/shiwano/ddcolor-gguf/resolve/main/ddcolor-tiny-f16.gguf",
+        "sha256": "b62d22c2187b0dcf861442887bdfab3be3f4ddd83760495eb06dc2c07ad62136"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "images": {
+      "type": "image[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The colors of a color image are ignored."
+    }
+  },
+  "params": {},
+  "outputs": {
+    "image": {
+      "type": "image"
+    }
+  }
+}

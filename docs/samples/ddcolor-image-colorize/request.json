@@ -1,0 +1,11 @@
+{
+  "kind": "ddcolor/image.colorize",
+  "inputs": {
+    "images": [
+      {
+        "upload": "sha256:d7b58db3c4f7e28cd8ab1a6f1c1be7361fbe0c1dcc73c877c27c6fd369904606"
+      }
+    ]
+  },
+  "params": {}
+}

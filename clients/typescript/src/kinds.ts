@@ -63,6 +63,11 @@ export interface GGenKinds {
     outputs: { transcript: GGenTranscript };
     formatOutputs: {};
   };
+  "ddcolor/image.colorize": {
+    request: S["DdcolorImageColorizeRequest"];
+    outputs: { image: GGenImage };
+    formatOutputs: {};
+  };
   "depth_anything3/image.geometry": {
     request: S["DepthAnything3ImageGeometryRequest"];
     outputs: {
@@ -480,6 +485,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "birefnet:matting/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
   "cohere_asr2/audio.transcribe": ["audios"],
+  "ddcolor/image.colorize": ["images"],
   "depth_anything3/image.geometry": ["images"],
   "dinov2/image.embed": ["images"],
   "fgt/video.inpaint": ["masks", "videos"],

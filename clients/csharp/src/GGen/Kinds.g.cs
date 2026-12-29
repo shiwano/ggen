@@ -591,6 +591,7 @@ internal static class MediaInputs
         "birefnet:matting/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
         "cohere_asr2/audio.transcribe" => ["audios"],
+        "ddcolor/image.colorize" => ["images"],
         "depth_anything3/image.geometry" => ["images"],
         "dinov2/image.embed" => ["images"],
         "fgt/video.inpaint" => ["masks", "videos"],
@@ -2000,6 +2001,122 @@ public sealed class CohereAsr2AudioTranscribeResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public CohereAsr2AudioTranscribe Request { get; }
+}
+
+/// <summary>A request of <c>ddcolor/image.colorize</c>.</summary>
+public sealed class DdcolorImageColorize : GGenRequest<DdcolorImageColorizeResult>
+{
+    public DdcolorImageColorizeInputs Inputs { get; set; } = new();
+
+    public DdcolorImageColorizeParams Params { get; set; } = new();
+
+    public GGenImageFormats Formats { get; set; } = new();
+
+    public DdcolorImageColorizeComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "ddcolor/image.colorize");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        w.WritePropertyName("params");
+        Params.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DdcolorImageColorize Read(JsonElement e) => new()
+    {
+        Inputs = DdcolorImageColorizeInputs.Read(Json.Get(e, "inputs")),
+        Params = DdcolorImageColorizeParams.Read(Json.Get(e, "params")),
+        Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
+        Components = DdcolorImageColorizeComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override DdcolorImageColorizeResult Decode(GGenRawResult result) => new(
+        result.Take<GGenImage>("image"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>ddcolor/image.colorize</c>.</summary>
+public sealed class DdcolorImageColorizeInputs
+{
+    public List<GGenMedia> Images { get; set; } = [];
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteEndObject();
+    }
+
+    internal static DdcolorImageColorizeInputs Read(JsonElement e) => new()
+    {
+        Images = Json.List(e, "images", GGenMedia.Read),
+    };
+}
+
+/// <summary>The params of <c>ddcolor/image.colorize</c>; <c>null</c> takes the default.</summary>
+public sealed class DdcolorImageColorizeParams
+{
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteEndObject();
+    }
+
+    internal static DdcolorImageColorizeParams Read(JsonElement e) => new()
+    {
+    };
+}
+
+/// <summary>The components of <c>ddcolor/image.colorize</c>; <c>null</c> takes the default.</summary>
+public sealed class DdcolorImageColorizeComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static DdcolorImageColorizeComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>ddcolor/image.colorize</c>.</summary>
+public sealed class DdcolorImageColorizeResult
+{
+    internal DdcolorImageColorizeResult(GGenImage image, DdcolorImageColorize request)
+    {
+        Image = image;
+        Request = request;
+    }
+
+    public GGenImage Image { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public DdcolorImageColorize Request { get; }
 }
 
 /// <summary>A request of <c>depth_anything3/image.geometry</c>.</summary>

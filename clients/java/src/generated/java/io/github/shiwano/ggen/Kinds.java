@@ -18,6 +18,7 @@ final class Kinds {
           Map.entry("birefnet:matting/image.matte", List.of("images")),
           Map.entry("bs_roformer/audio.separate", List.of("audios")),
           Map.entry("cohere_asr2/audio.transcribe", List.of("audios")),
+          Map.entry("ddcolor/image.colorize", List.of("images")),
           Map.entry("depth_anything3/image.geometry", List.of("images")),
           Map.entry("dinov2/image.embed", List.of("images")),
           Map.entry("fgt/video.inpaint", List.of("masks", "videos")),

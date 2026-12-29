@@ -150,7 +150,7 @@ impl Drop for ImagingSession {
     }
 }
 
-const TASKS: [(&str, &CStr); 16] = [
+const TASKS: [(&str, &CStr); 17] = [
     ("image.geometry", c"image.estimate"),
     ("image.matte", c"image.matte"),
     ("image.segment", c"image.segment"),
@@ -167,10 +167,11 @@ const TASKS: [(&str, &CStr); 16] = [
     ("video.segment", c"video.segment"),
     ("video.geometry", c"video.estimate"),
     ("video.embed", c"video.embed"),
+    ("image.colorize", c"image.colorize"),
 ];
 
 /// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 23] = [
+const ARCHITECTURES: [(&str, &[&str]); 24] = [
     ("moge2", &["moge-2-vitl-normal"]),
     ("moge3", &["moge-3-vitl"]),
     (
@@ -213,6 +214,7 @@ const ARCHITECTURES: [(&str, &[&str]); 23] = [
         ],
     ),
     ("videoprism", &["videoprism-lvt-base"]),
+    ("ddcolor", &["ddcolor-tiny"]),
 ];
 
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
