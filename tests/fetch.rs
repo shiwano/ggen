@@ -186,6 +186,7 @@ fn fetch_reports_its_fraction_resumes_and_names_gated_repositories() {
     assert_eq!(job["logCount"], count);
     let part = dir.path().join("weights/model.ggen-part");
     assert_eq!(std::fs::read(&part).unwrap(), &MODEL[..4]);
+    assert!(!dir.path().join("weights/model.ggen-lock").exists());
 
     jobs.submit("gated", body.clone()).unwrap();
     let (job, _) = finish(&jobs, "gated");

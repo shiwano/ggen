@@ -225,10 +225,79 @@ pub fn partial_path(path: &Path) -> PathBuf {
     name.into()
 }
 
-pub fn lock_path(path: &Path) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(".ggen-lock");
-    name.into()
+/// Held while a file is downloaded; its lock file is removed when dropped.
+pub struct DownloadLock {
+    path: PathBuf,
+    _file: File,
+}
+
+impl DownloadLock {
+    /// Locks the download of `path`, calling `wait` between tries while another process holds it.
+    pub fn acquire(
+        path: &Path,
+        mut wait: impl FnMut() -> Result<(), Error>,
+    ) -> Result<Self, Error> {
+        let mut name = path.as_os_str().to_owned();
+        name.push(".ggen-lock");
+        let path = PathBuf::from(name);
+        loop {
+            let file = std::fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(&path)?;
+            loop {
+                match file.try_lock() {
+                    Ok(()) => break,
+                    Err(std::fs::TryLockError::WouldBlock) => wait()?,
+                    Err(std::fs::TryLockError::Error(error)) => return Err(error.into()),
+                }
+            }
+            // The previous holder removed the file it had locked, and another
+            // process may have locked a new one since.
+            if is_at(&file, &path)? {
+                return Ok(Self { path, _file: file });
+            }
+            drop(file);
+            wait()?;
+        }
+    }
+}
+
+impl Drop for DownloadLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+fn is_at(file: &File, path: &Path) -> io::Result<bool> {
+    match std::fs::OpenOptions::new().write(true).open(path) {
+        Ok(current) => Ok(file_id(file)? == file_id(&current)?),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        // Windows denies opening a removed file that a process still has open.
+        Err(error) if cfg!(windows) && error.kind() == io::ErrorKind::PermissionDenied => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+#[cfg(unix)]
+fn file_id(file: &File) -> io::Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = file.metadata()?;
+    Ok((metadata.dev(), metadata.ino()))
+}
+#[cfg(windows)]
+fn file_id(file: &File) -> io::Result<(u64, u64)> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
+    };
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+    Ok((info.dwVolumeSerialNumber.into(), index))
 }
 
 fn partial_record_path(part: &Path) -> PathBuf {
@@ -387,4 +456,31 @@ mod tests {
             Error::cancelled()
         );
     }
+}
+
+#[test]
+fn a_waiting_download_does_not_take_a_removed_lock_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("model");
+    let first = DownloadLock::acquire(&path, || unreachable!()).unwrap();
+    let lock_file = first.path.clone();
+    let mut first = Some(first);
+    let mut replaced = None;
+    let mut waits = 0;
+    let second = DownloadLock::acquire(&path, || {
+        waits += 1;
+        if first.take().is_some() {
+            let file = File::create_new(&lock_file).unwrap();
+            file.lock().unwrap();
+            replaced = Some(file);
+        } else {
+            replaced = None;
+        }
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(waits, 2);
+    assert!(lock_file.exists());
+    drop(second);
+    assert!(!lock_file.exists());
 }

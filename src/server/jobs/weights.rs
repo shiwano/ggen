@@ -52,22 +52,11 @@ impl Jobs {
         let path = crate::models::model_path(root, file)?;
         let parent = path.parent().unwrap_or(Path::new("."));
         std::fs::create_dir_all(parent)?;
-        let lock_path = crate::models::lock_path(&path);
-        let lock = std::fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(&lock_path)?;
-        loop {
-            match lock.try_lock() {
-                Ok(()) => break,
-                Err(std::fs::TryLockError::WouldBlock) => {
-                    self.report(meter, Transfer::Wait)?;
-                    std::thread::sleep(Duration::from_millis(200));
-                }
-                Err(std::fs::TryLockError::Error(error)) => return Err(error.into()),
-            }
-        }
+        let lock = crate::models::DownloadLock::acquire(&path, || {
+            self.report(meter, Transfer::Wait)?;
+            std::thread::sleep(Duration::from_millis(200));
+            Ok(())
+        })?;
         if path.is_file() {
             drop(lock);
             return self.resolve(meter, name, component, download);
@@ -126,7 +115,6 @@ impl Jobs {
         if let Some(expected) = component["sha256"].as_str() {
             let _ = crate::models::write_record(&path, expected);
         }
-        let _ = std::fs::remove_file(&lock_path);
         drop(lock);
         info(format!("Downloaded {name} ({size} bytes)\n"));
         Ok(Some(path))
