@@ -28,12 +28,19 @@ use std::{
     task::{Context as TaskContext, Poll},
     time::{Duration, Instant},
 };
-use tokio::sync::mpsc;
+use tokio::{
+    io::{AsyncRead, AsyncWrite, ReadBuf},
+    net::TcpStream,
+    sync::mpsc,
+    time::Sleep,
+};
 
 #[cfg(test)]
 mod tests;
 
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a client may leave a response unread before it is disconnected.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(300);
 const CHUNK: usize = 64 * 1024;
 
 type Body = BoxBody<Bytes, io::Error>;
@@ -686,6 +693,82 @@ async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Bod
     }
 }
 
+/// A connection whose writes fail once none has progressed for `timeout`.
+struct Connection {
+    stream: TcpStream,
+    timeout: Duration,
+    stalled: Option<Pin<Box<Sleep>>>,
+}
+
+impl Connection {
+    fn new(stream: TcpStream, timeout: Duration) -> Self {
+        Self {
+            stream,
+            timeout,
+            stalled: None,
+        }
+    }
+
+    fn check(
+        &mut self,
+        cx: &mut TaskContext<'_>,
+        written: Poll<io::Result<usize>>,
+    ) -> Poll<io::Result<usize>> {
+        if written.is_ready() {
+            self.stalled = None;
+            return written;
+        }
+        let timeout = self.timeout;
+        self.stalled
+            .get_or_insert_with(|| Box::pin(tokio::time::sleep(timeout)))
+            .as_mut()
+            .poll(cx)
+            .map(|()| Err(io::ErrorKind::TimedOut.into()))
+    }
+}
+
+impl AsyncRead for Connection {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        buffer: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.stream).poll_read(cx, buffer)
+    }
+}
+
+impl AsyncWrite for Connection {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        bytes: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        let written = Pin::new(&mut self.stream).poll_write(cx, bytes);
+        self.check(cx, written)
+    }
+
+    fn poll_write_vectored(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        slices: &[io::IoSlice<'_>],
+    ) -> Poll<io::Result<usize>> {
+        let written = Pin::new(&mut self.stream).poll_write_vectored(cx, slices);
+        self.check(cx, written)
+    }
+
+    fn is_write_vectored(&self) -> bool {
+        self.stream.is_write_vectored()
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.stream).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.stream).poll_shutdown(cx)
+    }
+}
+
 pub async fn serve(listener: tokio::net::TcpListener, context: Arc<Context>) {
     loop {
         let stream = match listener.accept().await {
@@ -706,7 +789,10 @@ pub async fn serve(listener: tokio::net::TcpListener, context: Arc<Context>) {
                 .timer(TokioTimer::new())
                 .header_read_timeout(READ_TIMEOUT)
                 .half_close(true)
-                .serve_connection(TokioIo::new(stream), service)
+                .serve_connection(
+                    TokioIo::new(Connection::new(stream, WRITE_TIMEOUT)),
+                    service,
+                )
                 .await;
         });
     }
