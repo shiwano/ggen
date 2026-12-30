@@ -489,7 +489,7 @@ test("the caller's GGEN_API_KEY is not passed on", async () => {
 test("an empty API key starts no server", async () => {
   await assert.rejects(
     GGen.serve({ binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake", apiKey: "" }),
-    GGenError,
+    { code: "INPUT_INVALID", field: "apiKey" },
   );
 });
 

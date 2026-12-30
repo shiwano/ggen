@@ -194,6 +194,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
             var place = mode switch { "local" => "with url or runpod", "url" => "without url", _ => "without runpod" };
             throw new GGenException(GGenErrorCode.InputInvalid, $"{string.Join(", ", misplaced)}: only {place}", misplaced[0]);
         }
+        CheckApiKey(options.ApiKey);
         if (options.Runpod != null)
         {
             Runpod.Check(options.Runpod);
@@ -239,6 +240,7 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     /// </summary>
     public static async Task<GGenServer> ServeAsync(GGenServeOptions options, CancellationToken cancellationToken = default)
     {
+        CheckApiKey(options.ApiKey);
         var resolved = await Resolver.Resolve(options.Binary(), options.Backend, cancellationToken).ConfigureAwait(false);
         var env = new Dictionary<string, string>();
         var args = LocalArgs(options, resolved.Backend, env);
@@ -255,6 +257,14 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
             env["GGEN_API_KEY"] = options.ApiKey;
         }
         return await GGenServer.Start(resolved.Path, resolved.Backend, args, env, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void CheckApiKey(string? apiKey)
+    {
+        if (apiKey is "")
+        {
+            throw new GGenException(GGenErrorCode.InputInvalid, "apiKey: empty", "apiKey");
+        }
     }
 
     private static List<string> LocalArgs(GGenLocalOptions options, GGenBackend backend, Dictionary<string, string> env)

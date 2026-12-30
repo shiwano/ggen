@@ -537,7 +537,8 @@ public class GGenTests
     public async Task AnEmptyApiKeyStartsNoServer()
     {
         using var dirs = new Dirs();
-        await Assert.ThrowsAsync<GGenException>(() => GGenSession.ServeAsync(new GGenServeOptions { BinaryDir = dirs.BinaryDir(), ModelDirs = { dirs.NewDir() }, Backend = GGenBackend.Cpu, Engine = "fake", ApiKey = "" }, Token));
+        var refused = await Assert.ThrowsAsync<GGenException>(() => GGenSession.ServeAsync(new GGenServeOptions { BinaryDir = dirs.BinaryDir(), ModelDirs = { dirs.NewDir() }, Backend = GGenBackend.Cpu, Engine = "fake", ApiKey = "" }, Token));
+        Assert.Equal((GGenErrorCode.InputInvalid, "apiKey"), (refused.Code, refused.Field));
     }
 
     [Fact]

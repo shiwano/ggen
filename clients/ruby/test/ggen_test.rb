@@ -483,7 +483,8 @@ class GGenTest < Minitest::Test
   end
 
   def test_an_empty_api_key_starts_no_server
-    assert_raises(GGen::Error) { GGen.serve(**options, api_key: "") }
+    error = assert_raises(GGen::Error) { GGen.serve(**options, api_key: "") }
+    assert_equal(%w[INPUT_INVALID api_key], [error.code, error.field])
   end
 
   def test_a_server_that_fails_to_start_reports_its_error

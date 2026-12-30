@@ -91,9 +91,9 @@ public sealed class GGenRawRequest : GGenRequest<GGenRawResult>
                 foreach (var (key, field) in media)
                 {
                     w.WritePropertyName(key);
-                    if (key == "path" && field is JsonValue p && p.TryGetValue<string>(out var path) && path.Length > 0)
+                    if (key == "path" && field is JsonValue p && p.TryGetValue<string>(out var path))
                     {
-                        w.WriteStringValue(System.IO.Path.GetFullPath(path));
+                        w.WriteStringValue(Os.FullPath(path));
                     }
                     else if ((key == "frames" || key == "audio") && field != null)
                     {

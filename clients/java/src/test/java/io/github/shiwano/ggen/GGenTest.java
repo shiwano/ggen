@@ -699,16 +699,19 @@ class GGenTest {
   @Test
   void anEmptyApiKeyStartsNoServer() throws Exception {
     Path bin = Support.testBinaryDir(temp.resolve("bin"));
-    assertThrows(
-        GGenException.class,
-        () ->
-            GGen.serve(
-                new GGenServeOptions()
-                    .binaryDir(bin)
-                    .modelDir(Files.createDirectories(temp.resolve("models")))
-                    .backend(GGenBackend.CPU)
-                    .engine("fake")
-                    .apiKey("")));
+    GGenException refused =
+        assertThrows(
+            GGenException.class,
+            () ->
+                GGen.serve(
+                    new GGenServeOptions()
+                        .binaryDir(bin)
+                        .modelDir(Files.createDirectories(temp.resolve("models")))
+                        .backend(GGenBackend.CPU)
+                        .engine("fake")
+                        .apiKey("")));
+    assertEquals(GGenErrorCode.INPUT_INVALID, refused.code());
+    assertEquals("apiKey", refused.field());
   }
 
   @Test

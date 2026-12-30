@@ -289,6 +289,18 @@
         {
           "connect": {
             "name": "keyed",
+            "ggenApiKey": ""
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID",
+              "message": "^api_?[kK]ey: empty$"
+            }
+          }
+        },
+        {
+          "connect": {
+            "name": "keyed",
             "ggenApiKey": "ggen_conformance"
           }
         },
@@ -473,6 +485,18 @@
           "expect": {
             "error": {
               "code": "INPUT_INVALID"
+            }
+          }
+        },
+        {
+          "open": {
+            "gpu": "A",
+            "ggenApiKey": ""
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID",
+              "message": "^api_?[kK]ey: empty$"
             }
           }
         },

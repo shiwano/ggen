@@ -93,6 +93,7 @@ class GGen
         where = { local: "with url or runpod", url: "without url", runpod: "without runpod" }.fetch(mode)
         raise Error.new("INPUT_INVALID", "#{misplaced.join(', ')}: only #{where}", field: misplaced[0].to_s)
       end
+      check_api_key(api_key)
       check_runpod(runpod) unless runpod.nil?
 
       resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries,
@@ -128,6 +129,7 @@ class GGen
     # - `api_key`: the bearer token every request must carry.
     def serve(model_dir: nil, binary_dir: nil, prune_binaries: true, backend: nil, device: nil, download: true,
               engine: nil, hf_token: nil, civitai_token: nil, host: nil, port: nil, api_key: nil, on_download: nil)
+      check_api_key(api_key)
       resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries, backend: backend,
                                 download: download, on_download: on_download)
       args, env = local_arguments(resolved.backend, download: download, model_dir: model_dir, device: device,
@@ -243,6 +245,10 @@ class GGen
       return [args, env] if api_key.nil?
 
       [args, env.merge("GGEN_API_KEY" => api_key.to_s)]
+    end
+
+    def check_api_key(api_key)
+      raise Error.new("INPUT_INVALID", "api_key: empty", field: "api_key") if api_key == ""
     end
 
     def check_name(name, field)
@@ -406,7 +412,7 @@ class GGen
 
   def media_ref(value)
     case value
-    when String then { path: File.absolute_path(value) }
+    when String then { path: value.empty? ? value : File.absolute_path(value) }
     when Array then value.map { |v| media_ref(v) }
     when Hash then media_hash(value)
     else

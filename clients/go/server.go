@@ -36,6 +36,9 @@ func Serve(ctx context.Context, opts ...Option) (*Server, error) {
 	if opened := o.marked("url", "runpod", "onProvision", "outputTtl"); len(opened) > 0 {
 		return nil, &Error{Code: CodeInputInvalid, Message: strings.Join(opened, ", ") + ": only with Open", Field: opened[0]}
 	}
+	if err := o.checkAPIKey(); err != nil {
+		return nil, err
+	}
 	res, err := resolveBinary(ctx, o.binary(), o.backend)
 	if err != nil {
 		return nil, err

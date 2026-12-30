@@ -28,6 +28,9 @@ internal static class Os
 {
     public static readonly bool IsWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
+    /// <summary><paramref name="path"/> made absolute; an empty one stays, for the session to refuse with its field.</summary>
+    public static string FullPath(string path) => path.Length == 0 ? path : Path.GetFullPath(path);
+
     public static string? Platform()
     {
         var arch = RuntimeInformation.ProcessArchitecture switch

@@ -85,6 +85,7 @@ public final class GGen implements AutoCloseable {
       throw GGenException.invalid(
           misplaced.get(0), String.join(", ", misplaced) + ": only " + where);
     }
+    checkApiKey(options.apiKey);
     if (options.runpod != null) {
       checkRunpod(options.runpod);
     }
@@ -145,6 +146,12 @@ public final class GGen implements AutoCloseable {
   private static void checkName(String name, String field) {
     if (name == null || !NAME.matcher(name).matches()) {
       throw GGenException.invalid(field, field + ": expected 1 to 32 of a-z, 0-9 and -");
+    }
+  }
+
+  private static void checkApiKey(String apiKey) {
+    if (apiKey != null && apiKey.isEmpty()) {
+      throw GGenException.invalid("apiKey", "apiKey: empty");
     }
   }
 
@@ -249,6 +256,7 @@ public final class GGen implements AutoCloseable {
    * @throws InterruptedException if the thread is interrupted
    */
   public static GGenServer serve(GGenServeOptions options) throws InterruptedException {
+    checkApiKey(options.apiKey);
     Resolver.Resolved resolved = Resolver.resolve(options.binary(), options.backend);
     List<String> args = new ArrayList<>();
     Map<String, String> env = new HashMap<>(options.env);

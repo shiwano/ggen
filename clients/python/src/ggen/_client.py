@@ -82,6 +82,11 @@ def _check_name(name: object, field: str) -> None:
         raise GGenError("INPUT_INVALID", f"{field}: expected 1 to 32 of a-z, 0-9 and -", field=field)
 
 
+def _check_api_key(api_key: str | None) -> None:
+    if api_key == "":
+        raise GGenError("INPUT_INVALID", "api_key: empty", field="api_key")
+
+
 def _check_runpod(runpod: Runpod) -> None:
     gpus = [runpod.gpu] if isinstance(runpod.gpu, str) else list(runpod.gpu)
     if not gpus or any(not isinstance(gpu, str) or not gpu for gpu in gpus):
@@ -131,6 +136,7 @@ class _Options:
         misplaced = [k for k in _MISPLACED[mode] if given[k] is not None]
         if misplaced:
             raise GGenError("INPUT_INVALID", f"{', '.join(misplaced)}: only {_WHERE[mode]}", field=misplaced[0])
+        _check_api_key(api_key)
         if runpod is not None:
             _check_runpod(runpod)
         self.binary_dir = os.fspath(binary_dir) if binary_dir is not None else None
@@ -235,7 +241,8 @@ class _Options:
 
 def _media_ref(value: Any) -> Any:
     if isinstance(value, str | os.PathLike):
-        return {"path": os.path.abspath(os.fspath(value))}
+        path = os.fspath(value)
+        return {"path": os.path.abspath(path) if path else path}
     if isinstance(value, list | tuple):
         return [_media_ref(v) for v in value]
     if isinstance(value, Mapping):
@@ -768,6 +775,7 @@ def serve(
 
 class _ServeOptions:
     def __init__(self, options: _Options, host: str | None, port: int | None, api_key: str | None) -> None:
+        _check_api_key(api_key)
         self.options = options
         self.host = host
         self.port = port

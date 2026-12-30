@@ -432,6 +432,10 @@ void api_key_env(const std::optional<std::string>& api_key, detail::Env& env) {
   env.emplace_back("GGEN_API_KEY", *api_key);
 }
 
+void check_api_key(const std::optional<std::string>& api_key) {
+  if (api_key && api_key->empty()) throw GGenError("INPUT_INVALID", "api_key: empty", "api_key");
+}
+
 void check_name(const std::string& name, const std::string& field) {
   bool valid = !name.empty() && name.size() <= 32 && std::all_of(name.begin(), name.end(), [](char c) {
     return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
@@ -548,6 +552,7 @@ GGen GGen::open(Options options) {
     for (const auto& name : misplaced) names += (names.empty() ? "" : ", ") + name;
     throw GGenError("INPUT_INVALID", names + ": only " + where, misplaced[0]);
   }
+  check_api_key(options.api_key);
   if (runpod) check_runpod(*options.runpod);
 
   auto resolved = resolve_binary(options, runpod || relay ? detail::relay_backend() : options.backend);
@@ -570,6 +575,7 @@ GGen GGen::open(Options options) {
 }
 
 GGenServer GGen::serve(ServeOptions options) {
+  check_api_key(options.api_key);
   auto resolved = resolve_binary(options, options.backend);
   detail::Env env;
   auto args = local_args(options, resolved.backend, env);

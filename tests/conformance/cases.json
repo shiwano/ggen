@@ -1681,6 +1681,24 @@
       }
     },
     {
+      "name": "an empty media path is rejected",
+      "kind": "ltx2/video.generate",
+      "inputs": {
+        "prompt": "Steam rises from the spout.",
+        "images": [
+          ""
+        ],
+        "width": 64,
+        "height": 64
+      },
+      "expect": {
+        "error": {
+          "code": "INPUT_INVALID",
+          "field": "inputs.images[0]"
+        }
+      }
+    },
+    {
       "name": "an unregistered kind is rejected",
       "kind": "nope/image.generate",
       "inputs": {

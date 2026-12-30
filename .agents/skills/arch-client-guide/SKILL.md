@@ -42,7 +42,7 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 | `apiKey`        |                      | the `GGEN_API_KEY` environment variable              |
 | `outputTtl`     | the binary's, 3600   | `--output-ttl`                                       |
 
-`<bin>` is `$GGEN_BINARY_DIR`, else `$XDG_CACHE_HOME/ggen/bin`, else `~/.cache/ggen/bin`. `<version>` is the server version the package pins (`SERVER_VERSION` in TypeScript's `src/version.ts`). The options of a local session with `url`, and `apiKey` without `url` or `runpod`, are refused as `INPUT_INVALID`. The child of `open` or `serve` has `GGEN_API_KEY` only from `apiKey`, never from the caller's environment.
+`<bin>` is `$GGEN_BINARY_DIR`, else `$XDG_CACHE_HOME/ggen/bin`, else `~/.cache/ggen/bin`. `<version>` is the server version the package pins (`SERVER_VERSION` in TypeScript's `src/version.ts`). The options of a local session with `url`, and `apiKey` without `url` or `runpod`, are refused as `INPUT_INVALID`, as is an empty `apiKey`, also by `serve`. The child of `open` or `serve` has `GGEN_API_KEY` only from `apiKey`, never from the caller's environment.
 
 `close` closes the child's stdin and waits for it to exit; running jobs are cancelled and unsaved outputs removed.
 
@@ -72,7 +72,7 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 
 ## Jobs
 
-- `run(kind, {inputs, formats, components})` and `fetch(kind, {components, verify})` submit a job and return when it ends; several may run at once. The job ID, when absent or empty, is a random UUID. `fetch` sends `{"kind": "fetch", "model": {"kind", "components"}}`, with `"verify": true` when `verify` is set. A file input is a path, sent as `{"path": ...}`; a relative path is made absolute against the caller's current directory at the call.
+- `run(kind, {inputs, formats, components})` and `fetch(kind, {components, verify})` submit a job and return when it ends; several may run at once. The job ID, when absent or empty, is a random UUID. `fetch` sends `{"kind": "fetch", "model": {"kind", "components"}}`, with `"verify": true` when `verify` is set. A file input is a path, sent as `{"path": ...}`; a relative path is made absolute against the caller's current directory at the call, an empty one is sent as it is.
 - `bundle({models, platform, backends, binaryDir, modelDir, hfToken, civitaiToken, verify})`, static, runs `ggen bundle --binary-dir --platform --backend --manifest <base>/v<version>/manifest.json` when `binaryDir` is given, then fetches each of `models`, a kind or `{kind, components}`, with `verify` in a session; both with the CPU binary, Metal's on macOS arm64. `binaryDir` and `backends` without the other are refused as `INPUT_INVALID`; a failed `ggen bundle` is `BINARY_UNAVAILABLE` with its last stderr line, without `Error: `, as the message, or with the exit status when stderr is empty. Progress names the kind.
 - Progress is each `status` event: `status`, `queuePosition`, `fraction`. Each log record is reported as it is added.
 - The result maps output names to outputs, with `request`, the request as run, which holds the filled-in `inputs.seed`. An output has `file`, a temporary file valid until `outputTtl` seconds after its job ends or `close`, its bytes, a stream, `save(path)`, and the metadata of its schema; `images` has `items`.

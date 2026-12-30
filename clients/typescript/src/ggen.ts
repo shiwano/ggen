@@ -291,6 +291,7 @@ export class GGen implements AsyncDisposable {
         field: misplaced[0],
       });
     }
+    checkApiKey(options.apiKey);
     if (options.runpod !== undefined) checkRunpod(options.runpod);
     const binary = {
       binaryDir: options.binaryDir,
@@ -307,6 +308,7 @@ export class GGen implements AsyncDisposable {
     if ((options as GGenOptions).url !== undefined) {
       throw new GGenError("INPUT_INVALID", "url: only with GGen.open", { field: "url" });
     }
+    checkApiKey(options.apiKey);
     const binary = {
       binaryDir: options.binaryDir,
       pruneBinaries: options.pruneBinaries,
@@ -544,6 +546,10 @@ function localArgs(
   return args;
 }
 
+function checkApiKey(apiKey: string | undefined): void {
+  if (apiKey === "") throw new GGenError("INPUT_INVALID", "apiKey: empty", { field: "apiKey" });
+}
+
 function checkName(name: unknown, field: string): void {
   if (typeof name !== "string" || !/^[a-z0-9-]{1,32}$/.test(name)) {
     throw new GGenError("INPUT_INVALID", `${field}: expected 1 to 32 of a-z, 0-9 and -`, {
@@ -615,7 +621,7 @@ function toMediaRefs(kind: string, inputs: Record<string, unknown>): Record<stri
 }
 
 function toMediaRef(value: unknown): unknown {
-  if (typeof value === "string") return { path: resolve(value) };
+  if (typeof value === "string") return { path: value && resolve(value) };
   if (Array.isArray(value)) return value.map(toMediaRef);
   if (value !== null && typeof value === "object") {
     const ref = { ...(value as Record<string, unknown>) };

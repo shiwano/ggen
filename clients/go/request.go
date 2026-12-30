@@ -50,11 +50,11 @@ func (Raw) newResult(r *Result) (*Result, error) { return r, nil }
 func mediaRef(value any) any {
 	switch v := value.(type) {
 	case string:
-		return Media{Path: v}
+		return map[string]string{"path": v}
 	case []string:
-		refs := make([]Media, len(v))
+		refs := make([]any, len(v))
 		for i, path := range v {
-			refs[i] = Media{Path: path}
+			refs[i] = mediaRef(path)
 		}
 		return refs
 	case []any:

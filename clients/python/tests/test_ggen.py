@@ -479,8 +479,9 @@ def test_the_callers_api_key_is_not_passed_on(dirs: dict[str, str], monkeypatch:
 
 
 def test_an_empty_api_key_starts_no_server(dirs: dict[str, str]) -> None:
-    with pytest.raises(ggen.GGenError):
+    with pytest.raises(ggen.GGenError) as raised:
         ggen.serve(binary_dir=dirs["bin"], model_dir=dirs["models"], backend="cpu", engine="fake", api_key="")
+    assert (raised.value.code, raised.value.field) == ("INPUT_INVALID", "api_key")
 
 
 def test_a_server_that_fails_to_start_reports_its_error(dirs: dict[str, str]) -> None:

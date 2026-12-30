@@ -66,6 +66,8 @@ class GGen
   def self.api_key_arguments: (Array[String] args, Hash[String, String] env, String? api_key)
                               -> [Array[String], Hash[String, String]]
 
+  def self.check_api_key: (String? api_key) -> void
+
   def self.check_name: (untyped name, String field) -> void
 
   def self.check_runpod: (untyped runpod) -> void

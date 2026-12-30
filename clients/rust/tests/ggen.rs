@@ -668,7 +668,11 @@ async fn serve_starts_a_server_that_url_relays_to_and_close_ends_it() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_empty_api_key_starts_no_server() {
     let mut dirs = Dirs::default();
-    assert!(dirs.fake().api_key("").serve().await.is_err());
+    let refused = dirs.fake().api_key("").serve().await.err().unwrap();
+    assert_eq!(
+        (refused.code, refused.field.as_deref()),
+        (Code::InputInvalid, Some("apiKey"))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

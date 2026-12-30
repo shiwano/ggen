@@ -677,8 +677,9 @@ func TestTheCallersAPIKeyIsNotPassedOn(t *testing.T) {
 }
 
 func TestAnEmptyAPIKeyStartsNoServer(t *testing.T) {
-	if _, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"), WithAPIKey("")); err == nil {
-		t.Fatal("a server started with an empty API key")
+	_, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"), WithAPIKey(""))
+	if e := asError(t, err); e.Code != CodeInputInvalid || e.Field != "apiKey" {
+		t.Fatalf("code %s, field %s", e.Code, e.Field)
 	}
 }
 

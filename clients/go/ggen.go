@@ -216,6 +216,9 @@ func Open(ctx context.Context, opts ...Option) (*GGen, error) {
 			Field:   misplaced[0],
 		}
 	}
+	if err := o.checkAPIKey(); err != nil {
+		return nil, err
+	}
 	if mode == "runpod" {
 		if err := checkRunpod(o.runpod); err != nil {
 			return nil, err
@@ -394,6 +397,13 @@ func instancesCommand(ctx context.Context, args []string, opts []Option) ([]Inst
 		return nil, errorf(CodeProcessExited, "ggen instances: %v", err)
 	}
 	return instances, nil
+}
+
+func (o *options) checkAPIKey() error {
+	if o.apiKey != nil && *o.apiKey == "" {
+		return &Error{Code: CodeInputInvalid, Message: "apiKey: empty", Field: "apiKey"}
+	}
+	return nil
 }
 
 // localArgs are the arguments and environment of a local session or server on backend.

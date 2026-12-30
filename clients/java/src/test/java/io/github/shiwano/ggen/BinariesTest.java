@@ -554,18 +554,26 @@ class BinariesTest {
   }
 
   @Test
-  void aSavedManifestWithAUrlWithoutAHostIsUnreadable() throws Exception {
+  void anArchiveUrlThatCannotBeRequestedIsBinaryUnavailable() throws Exception {
+    String platform = Binaries.platform();
     for (String url : List.of("https://", "https:///x", "http://a b/")) {
       Files.writeString(
           temp.resolve("manifest.json"),
           "{\"version\":\""
               + GGenVersion.SERVER
-              + "\",\"archives\":{\"x\":{\"url\":\""
+              + "\",\"archives\":{\""
+              + platform
+              + "-cpu\":{\"url\":\""
               + url
               + "\",\"sha256\":\""
               + "0".repeat(64)
               + "\",\"size\":1}}}");
-      assertNull(Binaries.savedManifest(temp, GGenVersion.SERVER), url);
+      Binaries.Manifest manifest = Binaries.savedManifest(temp, GGenVersion.SERVER);
+      GGenException e =
+          assertThrows(
+              GGenException.class,
+              () -> Binaries.install(manifest, temp, platform, GGenBackend.CPU, null));
+      assertEquals(GGenErrorCode.BINARY_UNAVAILABLE, e.code(), url);
     }
   }
 

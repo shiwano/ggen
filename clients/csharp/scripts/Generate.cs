@@ -674,7 +674,7 @@ static class Generator
         var value = field.Type == "string" || !nullable ? name : $"{name}.Value";
         if (key == "path" && field.Type == "string")
         {
-            value = $"System.IO.Path.GetFullPath({value})";
+            value = $"Os.FullPath({value})";
         }
         return new(key, name, nullable ? $"{field.Type}?" : field.Type, nullable,
             $"Json.{(nullable ? "Opt" : "")}{field.Reader}(e, \"{key}\")",

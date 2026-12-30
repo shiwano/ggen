@@ -297,6 +297,7 @@ impl Builder {
             )
             .with_field(*first));
         }
+        self.check_api_key()?;
         if let Some(runpod) = &self.runpod {
             runpod.check()?;
         }
@@ -339,6 +340,13 @@ impl Builder {
         })
     }
 
+    fn check_api_key(&self) -> Result<()> {
+        if self.api_key.as_deref() == Some("") {
+            return Err(Error::new(Code::InputInvalid, "apiKey: empty").with_field("apiKey"));
+        }
+        Ok(())
+    }
+
     fn is_set(&self, option: &str) -> bool {
         match option {
             "modelDir" => !self.model_dirs.is_empty(),
@@ -369,6 +377,7 @@ impl Builder {
                     .with_field(field),
             );
         }
+        self.check_api_key()?;
         let resolved = resolve_binary(self.binary(), self.backend).await?;
         let mut env = Vec::new();
         let mut args = self.local_args(resolved.backend, &mut env);

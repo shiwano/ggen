@@ -171,7 +171,7 @@ public sealed partial record GGenMedia
         w.WriteStartObject();
         if (Path != null)
         {
-            w.WriteString("path", System.IO.Path.GetFullPath(Path));
+            w.WriteString("path", Os.FullPath(Path));
         }
         if (Upload != null)
         {
@@ -204,7 +204,7 @@ public sealed partial record GGenGuideMedia
         w.WriteNumber("frame", Frame);
         if (Path != null)
         {
-            w.WriteString("path", System.IO.Path.GetFullPath(Path));
+            w.WriteString("path", Os.FullPath(Path));
         }
         if (Upload != null)
         {

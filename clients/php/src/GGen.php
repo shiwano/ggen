@@ -567,7 +567,7 @@ final class GGen
     private static function mediaRef(mixed $value): mixed
     {
         if (\is_string($value)) {
-            return ['path' => Paths::absolute($value)];
+            return ['path' => $value === '' ? '' : Paths::absolute($value)];
         }
         if ($value instanceof \SplFileInfo) {
             return ['path' => Paths::absolute($value->getPathname())];

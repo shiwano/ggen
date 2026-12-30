@@ -658,7 +658,8 @@ TEST("an empty API key starts no server", "server") {
   options.engine = "fake";
   options.api_key = "";
   CHECK_THROWS(ggen::GGenError, refused, ggen::GGen::serve(options));
-  CHECK_EQ(refused.code(), std::string("PROCESS_EXITED"));
+  CHECK_EQ(refused.code(), std::string("INPUT_INVALID"));
+  CHECK_EQ(refused.field().value_or(""), std::string("api_key"));
 }
 
 TEST("a server that fails to start reports its error", "server") {
