@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GGen\Internal;
 
+use GGen\Device;
 use GGen\DownloadProgress;
 use GGen\GGenException;
 use GGen\Version;
@@ -14,6 +15,11 @@ use GGen\Version;
  * @internal
  *
  * @phpstan-import-type Manifest from Binary
+ * @phpstan-import-type Entry from Binary
+ *
+ * @phpstan-type Lister array{string, callable(): list<Device>}
+ * @phpstan-type Failure array{string, \Throwable}
+ * @phpstan-type Source array{manifest: Manifest|null, consulted: bool, unreachable: string}
  */
 final class Resolver
 {
@@ -42,6 +48,34 @@ final class Resolver
     public function resolve(?string $backend): array
     {
         return Binary::ioUnavailable($this->binaryDir, fn(): array => $this->choose($backend));
+    }
+
+    /**
+     * The devices that the first binary in `binaryDir` that runs lists, the fallback's first, else what
+     * `downloadedListers` give.
+     *
+     * @return list<Device>
+     */
+    public function devices(): array
+    {
+        return Binary::ioUnavailable($this->binaryDir, function (): array {
+            $fallback = Binary::relayBackend();
+            $installed = $this->installed([$fallback, ...array_diff(Binary::BACKENDS, [$fallback])]);
+            $failures = [];
+            $found = self::firstDevices(array_map(fn(string $b): array => $this->resolvedLister($b, false), $installed), $failures)
+                ?? self::firstDevices($this->downloadedListers($fallback, $installed), $failures);
+            if ($found !== null) {
+                return $found[1];
+            }
+            if ($failures === []) {
+                throw new GGenException('BINARY_UNAVAILABLE', "no ggen binary for {$this->platform} in {$this->binaryDir} and download is false");
+            }
+            $last = $failures[\count($failures) - 1][1];
+            if (\count($failures) === 1) {
+                throw $last;
+            }
+            throw new GGenException($last instanceof GGenException ? $last->errorCode : 'BINARY_UNAVAILABLE', self::describe($failures));
+        });
     }
 
     /** @return array{path: string, backend: string} */
@@ -121,101 +155,203 @@ final class Resolver
         return $path;
     }
 
-    /** @return list<string> */
-    private function installed(): array
+    /**
+     * Those of `backends` whose executable is in `binaryDir`.
+     *
+     * @param list<string> $backends
+     *
+     * @return list<string>
+     */
+    private function installed(array $backends): array
     {
-        $names = is_dir($this->binaryDir) ? (scandir($this->binaryDir) ?: []) : [];
-        $backends = [];
-        foreach ($names as $name) {
-            if (!str_starts_with($name, "{$this->platform}-")) {
-                continue;
-            }
-            $backend = substr($name, \strlen($this->platform) + 1);
-            if (\in_array($backend, Binary::BACKENDS, true) && is_file(Binary::executable($this->binaryDir, $backend))) {
-                $backends[] = $backend;
-            }
-        }
-
-        return $backends;
+        return array_values(array_filter($backends, fn(string $b): bool => is_file(Binary::executable($this->binaryDir, $b))));
     }
 
-    /** @return array{backend: string, missing: bool} */
+    /**
+     * The first backend of `AUTO_ORDER` with a binary whose devices are here, and whether the devices
+     * report a better one that only the release's manifest may have; `remote` asks the release first.
+     *
+     * @return array{backend: string, missing: bool}
+     */
     private function detect(bool $remote): array
     {
         if ($this->platform === 'darwin-arm64') {
             return ['backend' => 'metal', 'missing' => false];
         }
-        $installed = $this->installed();
-        $source = null;
-        $unreachable = '';
-        $consulted = false;
-        if ($this->download) {
-            $local = $this->known();
-            if (!$remote && $local !== null) {
-                $source = $local;
-            } elseif ($remote || array_intersect(Binary::AUTO_ORDER, $installed) === []) {
-                $consulted = true;
-                try {
-                    $source = $this->merged();
-                } catch (\Throwable $e) {
-                    $unreachable = " ({$e->getMessage()})";
-                }
-            }
+        $installed = $this->installed(Binary::AUTO_ORDER);
+        $source = $this->source($remote, $installed);
+        $candidates = $this->candidates($source, $installed);
+        $settled = $source['consulted'] || !$this->download;
+        if ($settled && $candidates === ['cpu']) {
+            return ['backend' => 'cpu', 'missing' => false];
         }
-        $archives = $source['archives'] ?? [];
+        $failures = [];
+        $found = self::firstDevices($this->listers($candidates, $installed, $source['manifest']), $failures);
+        if ($found !== null) {
+            [$name, $devices] = $found;
+            $available = array_map(static fn(Device $d): string => $d->backend, $devices);
+            $reported = array_values(array_intersect(Binary::AUTO_ORDER, $available));
+            $usable = array_values(array_intersect($candidates, $available));
+            if ($usable !== []) {
+                return ['backend' => $usable[0], 'missing' => !$settled && $reported[0] !== $usable[0]];
+            }
+            $failures[] = [$name, new \RuntimeException('none of ' . implode(', ', $candidates) . ' has a device')];
+        }
+        throw new GGenException('BINARY_UNAVAILABLE', "no ggen backend for {$this->platform} runs here (" . self::describe($failures) . ')');
+    }
+
+    /**
+     * The manifest `auto` chooses with, whether the release was asked for it, and why it is missing then.
+     *
+     * @param list<string> $installed
+     *
+     * @return Source
+     */
+    private function source(bool $remote, array $installed): array
+    {
+        $source = ['manifest' => null, 'consulted' => false, 'unreachable' => ''];
+        if (!$this->download) {
+            return $source;
+        }
+        $saved = $this->known();
+        if (!$remote && ($saved !== null || $installed !== [])) {
+            return ['manifest' => $saved] + $source;
+        }
+        try {
+            return ['manifest' => $this->merged(), 'consulted' => true] + $source;
+        } catch (\Throwable $e) {
+            return ['consulted' => true, 'unreachable' => " ({$e->getMessage()})"] + $source;
+        }
+    }
+
+    /**
+     * The backends that are installed or have an archive, in the order of `AUTO_ORDER`.
+     *
+     * @param Source       $source
+     * @param list<string> $installed
+     *
+     * @return non-empty-list<string>
+     */
+    private function candidates(array $source, array $installed): array
+    {
+        $archives = $source['manifest']['archives'] ?? [];
         $candidates = array_values(array_filter(
             Binary::AUTO_ORDER,
             fn(string $b): bool => \in_array($b, $installed, true) || isset($archives["{$this->platform}-{$b}"]),
         ));
         if ($candidates === []) {
             $where = $this->download ? "{$this->binaryDir} or the manifest of {$this->version}" : $this->binaryDir;
-            throw new GGenException('BINARY_UNAVAILABLE', "no ggen binary for {$this->platform} in {$where}{$unreachable}");
+            throw new GGenException('BINARY_UNAVAILABLE', "no ggen binary for {$this->platform} in {$where}{$source['unreachable']}");
         }
-        if (($consulted || !$this->download) && $candidates === ['cpu']) {
-            return ['backend' => 'cpu', 'missing' => false];
+
+        return $candidates;
+    }
+
+    /**
+     * The candidates' binaries, cpu's first, then the installed ones; `ggen-probe` stands in for those
+     * not installed.
+     *
+     * @param list<string>  $candidates
+     * @param list<string>  $installed
+     * @param Manifest|null $manifest
+     *
+     * @return list<Lister>
+     */
+    private function listers(array $candidates, array $installed, ?array $manifest): array
+    {
+        $present = array_intersect($candidates, $installed);
+        $order = array_values(array_unique([...array_intersect($candidates, ['cpu']), ...$present, ...$candidates]));
+        $lister = fn(string $b): array => [$b, fn(): array => Binary::devices($this->ensureBackend($b))];
+        $probe = $manifest['probes'][$this->platform] ?? null;
+        if ($probe === null) {
+            return array_map($lister, $order);
         }
-        $order = [
-            ...array_filter($candidates, static fn(string $b): bool => $b === 'cpu'),
-            ...array_filter($candidates, static fn(string $b): bool => $b !== 'cpu' && \in_array($b, $installed, true)),
-            ...array_filter($candidates, static fn(string $b): bool => $b !== 'cpu' && !\in_array($b, $installed, true)),
-        ];
-        $probe = $source['probes'][$this->platform] ?? null;
-        /** @var list<array{string, callable(): list<\GGen\Device>}> $listers */
-        $listers = array_map(
-            fn(string $b): array => [$b, fn(): array => Binary::devices($this->ensureBackend($b))],
-            array_values(array_filter($order, static fn(string $b): bool => $probe === null || \in_array($b, $installed, true))),
-        );
-        if ($probe !== null && array_diff($order, $installed) !== []) {
-            $listers[] = ['ggen-probe', fn(): array => Binary::probeDevices(Binary::ensureProbe($this->binaryDir, $probe))];
+        $listers = array_map($lister, array_values(array_intersect($order, $installed)));
+
+        return \count($listers) < \count($order) ? [...$listers, $this->probeLister($probe)] : $listers;
+    }
+
+    /**
+     * What lists the devices when no installed binary does.
+     *
+     * @param list<string> $installed
+     *
+     * @return list<Lister>
+     */
+    private function downloadedListers(string $fallback, array $installed): array
+    {
+        $probe = $this->listingManifest()['probes'][$this->platform] ?? null;
+        if ($probe !== null) {
+            $usable = $this->download || is_file(Binary::probePath($this->binaryDir, $probe));
+
+            return $usable ? [$this->probeLister($probe)] : [];
         }
-        $failures = [];
+
+        return $this->download && !\in_array($fallback, $installed, true) ? [$this->resolvedLister($fallback, true)] : [];
+    }
+
+    /** @return Manifest|null */
+    private function listingManifest(): ?array
+    {
+        try {
+            $saved = $this->known();
+        } catch (\Throwable) {
+            $saved = null;
+        }
+        if ($saved !== null || !$this->download) {
+            return $saved;
+        }
+        try {
+            return Binary::releaseManifest($this->binaryDir, $this->version, $this->releases);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** @return Lister */
+    private function resolvedLister(string $backend, bool $download): array
+    {
+        return [$backend, fn(): array => Binary::devices((new self($this->root, $download, $this->onDownload, $this->releases, $this->pruneBinaries, $this->idleTimeout))->resolve($backend)['path'])];
+    }
+
+    /**
+     * @param Entry $probe
+     *
+     * @return Lister
+     */
+    private function probeLister(array $probe): array
+    {
+        return ['ggen-probe', fn(): array => Binary::probeDevices(Binary::ensureProbe($this->binaryDir, $probe))];
+    }
+
+    /**
+     * The name and the devices of the first of `listers` that runs; `failures` gets those before it.
+     *
+     * @param list<Lister>  $listers
+     * @param list<Failure> $failures
+     *
+     * @param-out list<Failure> $failures
+     *
+     * @return array{string, list<Device>}|null
+     */
+    private static function firstDevices(array $listers, array &$failures): ?array
+    {
         foreach ($listers as [$name, $list]) {
             try {
-                $available = array_map(static fn(\GGen\Device $d): string => $d->backend, $list());
+                return [$name, $list()];
             } catch (HandlerFailure $e) {
                 throw $e;
             } catch (\Throwable $e) {
-                $failures[] = "{$name}: {$e->getMessage()}";
-                continue;
+                $failures[] = [$name, $e];
             }
-            $usable = array_values(array_filter($candidates, static fn(string $b): bool => \in_array($b, $available, true)));
-            if ($usable !== []) {
-                $index = array_search($usable[0], Binary::AUTO_ORDER, true);
-                $better = \array_slice(Binary::AUTO_ORDER, 0, $index === false ? 0 : $index);
-                $missing = false;
-                if ($this->download && !$consulted) {
-                    foreach ($better as $b) {
-                        if (\in_array($b, $available, true) && !\in_array($b, $installed, true) && !isset($archives["{$this->platform}-{$b}"])) {
-                            $missing = true;
-                        }
-                    }
-                }
-
-                return ['backend' => $usable[0], 'missing' => $missing];
-            }
-            $failures[] = "{$name}: none of " . implode(', ', $candidates) . ' has a device';
-            break;
         }
-        throw new GGenException('BINARY_UNAVAILABLE', "no ggen backend for {$this->platform} runs here (" . implode('; ', $failures) . ')');
+
+        return null;
+    }
+
+    /** @param list<Failure> $failures */
+    private static function describe(array $failures): string
+    {
+        return implode('; ', array_map(static fn(array $f): string => "{$f[0]}: {$f[1]->getMessage()}", $failures));
     }
 }

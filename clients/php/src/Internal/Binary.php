@@ -149,10 +149,7 @@ final class Binary
         ?string $releases = null,
         bool $pruneBinaries = true,
     ): array {
-        $root = $binaryDir ?? self::defaultBinaryDir();
-        $binaryDir = Paths::join($root, Version::SERVER);
-
-        return HandlerFailure::unwrap(fn(): array => self::ioUnavailable($binaryDir, fn(): array => self::findDevices($root, $binaryDir, $download, $onDownload, $releases ?? self::RELEASES, $pruneBinaries)));
+        return HandlerFailure::unwrap(fn(): array => (new Resolver($binaryDir, $download, $onDownload, $releases, $pruneBinaries))->devices());
     }
 
     /**
@@ -173,78 +170,6 @@ final class Binary
         } catch (\RuntimeException $e) {
             throw new GGenException('BINARY_UNAVAILABLE', "{$binaryDir}: {$e->getMessage()}", previous: $e);
         }
-    }
-
-    /**
-     * @param (callable(DownloadProgress): void)|null $onDownload
-     *
-     * @return list<Device>
-     */
-    private static function findDevices(string $root, string $binaryDir, bool $download, ?callable $onDownload, string $releases, bool $pruneBinaries): array
-    {
-        $version = Version::SERVER;
-        $fallback = self::relayBackend();
-        $installed = array_values(array_filter(
-            [$fallback, ...array_diff(self::BACKENDS, [$fallback])],
-            static fn(string $b): bool => is_file(self::executable($binaryDir, $b)),
-        ));
-        /** @var list<\Throwable> $errors */
-        $errors = [];
-        foreach ($installed as $backend) {
-            try {
-                $resolved = self::resolve($root, $backend, false, null, $releases);
-
-                return self::devices($resolved['path']);
-            } catch (\Throwable $e) {
-                $errors[] = $e;
-            }
-        }
-        $tried = $installed;
-        try {
-            $source = self::savedManifest($binaryDir, $version);
-        } catch (\Throwable) {
-            $source = null;
-        }
-        if ($source === null && $download) {
-            try {
-                $source = self::releaseManifest($binaryDir, $version, $releases);
-            } catch (\Throwable) {
-                $source = null;
-            }
-        }
-        $probe = $source['probes'][self::platform()] ?? null;
-        if ($probe !== null && ($download || is_file(self::probePath($binaryDir, $probe)))) {
-            $tried[] = 'ggen-probe';
-            try {
-                return self::probeDevices(self::ensureProbe($binaryDir, $probe));
-            } catch (\Throwable $e) {
-                $errors[] = $e;
-            }
-        }
-        if ($probe === null && $download && !\in_array($fallback, $installed, true)) {
-            $tried[] = $fallback;
-            try {
-                $resolved = (new Resolver($root, true, $onDownload, $releases, $pruneBinaries))->resolve($fallback);
-
-                return self::devices($resolved['path']);
-            } catch (HandlerFailure $e) {
-                throw $e;
-            } catch (\Throwable $e) {
-                $errors[] = $e;
-            }
-        }
-        if (\count($errors) === 1) {
-            throw $errors[0];
-        }
-        if ($errors === []) {
-            throw new GGenException('BINARY_UNAVAILABLE', 'no ggen binary for ' . self::platform() . " in {$binaryDir} and download is false");
-        }
-        $parts = [];
-        foreach ($tried as $i => $name) {
-            $parts[] = "{$name}: {$errors[$i]->getMessage()}";
-        }
-        $last = $errors[\count($errors) - 1];
-        throw new GGenException($last instanceof GGenException ? $last->errorCode : 'BINARY_UNAVAILABLE', implode('; ', $parts));
     }
 
     /** @return Manifest */
@@ -466,7 +391,7 @@ final class Binary
         $devices = [];
         foreach ($parsed['devices'] as $device) {
             if (!\is_array($device)) {
-                continue;
+                throw new \RuntimeException('the device list holds something else than devices');
             }
             $devices[] = new Device(
                 Json::string($device, 'backend'),
