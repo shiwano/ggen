@@ -21,6 +21,18 @@ const STDERR_TAIL: usize = 16 * 1024;
 /// The default `--max-job-bytes` of `ggen session`.
 const MAX_LINE_BYTES: usize = 16 << 20;
 
+const KINDS: [&str; 9] = [
+    "provision",
+    "ready",
+    "health",
+    "status",
+    "log",
+    "succeeded",
+    "failed",
+    "cancelled",
+    "error",
+];
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Event {
@@ -433,7 +445,8 @@ async fn read(mut r: Reader, stdout: ChildStdout) {
                 let Ok(value) = serde_json::from_slice::<Value>(&line) else {
                     continue;
                 };
-                if !value.is_object() {
+                let kind = value.get("type").and_then(Value::as_str);
+                if !value.is_object() || kind.is_some_and(|kind| !KINDS.contains(&kind)) {
                     continue;
                 }
                 let failure = Error::new(Code::Internal, format!("an unreadable event: {e}"));

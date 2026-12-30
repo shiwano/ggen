@@ -412,7 +412,11 @@ export class GGen implements AsyncDisposable {
     if (options.formats !== undefined) request.formats = options.formats;
     const done = await this.#run(request, options);
     const result: Record<string, GGenOutput | unknown> = { request: done.request };
-    for (const output of done.outputs) result[output.name] = toOutput(output, this.#moves);
+    try {
+      for (const output of done.outputs) result[output.name] = toOutput(output, this.#moves);
+    } catch (cause) {
+      throw new GGenError("INTERNAL", `an unreadable event: ${String(cause)}`, { cause });
+    }
     return result as GGenResult<K, F>;
   }
 

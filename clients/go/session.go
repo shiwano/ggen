@@ -264,14 +264,22 @@ func (s *session) read(stdout io.Reader) {
 	}
 }
 
-// parseEvent returns nil for a line that is not a JSON object. The event has only its type and ID when
+// parseEvent returns nil for a line that is not a JSON object, or is of an unknown type. The event has only its type and ID when
 // the rest cannot be read, with the error of what waits for it.
 func parseEvent(line []byte) (*event, error) {
 	var head struct {
 		Type string `json:"type"`
 		ID   string `json:"id"`
 	}
-	if !bytes.HasPrefix(bytes.TrimSpace(line), []byte("{")) || json.Unmarshal(line, &head) != nil {
+	if !bytes.HasPrefix(bytes.TrimSpace(line), []byte("{")) || !json.Valid(line) {
+		return nil, nil
+	}
+	if err := json.Unmarshal(line, &head); err != nil {
+		return &event{Type: head.Type, ID: head.ID}, errorf(CodeInternal, "an unreadable event: %v", err)
+	}
+	switch head.Type {
+	case "provision", "ready", "health", "status", "log", "succeeded", "failed", "cancelled", "error":
+	default:
 		return nil, nil
 	}
 	e := &event{}

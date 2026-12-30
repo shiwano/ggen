@@ -150,7 +150,8 @@
             [],
             {
               "type": "unknown",
-              "id": "job"
+              "id": "job",
+              "status": 42
             },
             {
               "type": "failed",
