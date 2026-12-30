@@ -1,9 +1,13 @@
+import contextlib
+import io
 import tarfile
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
+from scripts import image
 from scripts.image import layer
 
 
@@ -46,6 +50,44 @@ class LayerTest(unittest.TestCase):
         self.assertEqual(members["opt/ggen/bin/ggen"].mode, 0o755)
         self.assertEqual(members["opt/ggen/lib/libstable-diffusion.so"].mode, 0o644)
         self.assertTrue(all(m.mtime == 0 and m.uid == 0 and m.gid == 0 for m in members.values()))
+
+
+class FindArchiveTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.enterContext(contextlib.chdir(temp.name))
+        self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+        self.head = "a" * 40
+        self.enterContext(mock.patch.object(image, "git", lambda *_: self.head))
+        self.fetched = []
+
+        def fetch(archive, head, backend, arch):
+            self.fetched.append(head)
+            archive.write_text(head)
+
+        self.fetch = self.enterContext(mock.patch.object(image, "fetch", side_effect=fetch))
+
+    def test_a_download_is_reused_only_for_its_commit(self):
+        first = image.find_archive("cpu", "amd64")
+        self.assertEqual(image.find_archive("cpu", "amd64"), first)
+        self.assertEqual(self.fetched, ["a" * 40])
+        self.head = "b" * 40
+        self.assertEqual(image.find_archive("cpu", "amd64").read_text(), self.head)
+        self.assertEqual(self.fetched, ["a" * 40, "b" * 40])
+
+    def test_a_placed_archive_is_used(self):
+        placed = image.archive_path("cpu", "amd64")
+        placed.parent.mkdir()
+        placed.write_text("placed")
+        self.assertEqual(image.find_archive("cpu", "amd64"), placed)
+        self.assertEqual(self.fetched, [])
+
+    def test_a_failed_download_leaves_no_archive(self):
+        self.fetch.side_effect = SystemExit("sha256 mismatch")
+        with self.assertRaises(SystemExit):
+            image.find_archive("cpu", "amd64")
+        self.assertEqual(list(image.FETCHED.iterdir()), [])
 
 
 if __name__ == "__main__":

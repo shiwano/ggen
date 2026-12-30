@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import platform
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -20,6 +21,7 @@ BASE = {
     "arm64": "index.docker.io/library/ubuntu@sha256:0441d7a15b4d567b3e581c598cea45bd2f38cb2834c3b706550c8bebf075064f",
 }
 PLATFORM = {"amd64": "linux-x86_64", "arm64": "linux-arm64"}
+FETCHED = Path("dist/fetched")
 RUNNER = {"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
 REPOSITORY = "ghcr.io/shiwano/ggen"
 PREFIX = "opt/ggen"
@@ -63,10 +65,25 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
-def fetch(backend, arch):
-    archive = archive_path(backend, arch)
-    tag = f"v{version()}"
+def find_archive(backend, arch):
+    placed = archive_path(backend, arch)
+    if placed.exists():
+        print(f"using {placed}, whichever commit it was built from", file=sys.stderr)
+        return placed
     head = git("rev-parse", "HEAD")
+    fetched = FETCHED / head / placed.name
+    if not fetched.exists():
+        FETCHED.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=FETCHED) as temp:
+            archive = Path(temp) / placed.name
+            fetch(archive, head, backend, arch)
+            fetched.parent.mkdir(exist_ok=True)
+            archive.replace(fetched)
+    return fetched
+
+
+def fetch(archive, head, backend, arch):
+    tag = f"v{version()}"
     tagged = subprocess.run(
         ["git", "rev-parse", "-q", "--verify", f"{tag}^{{commit}}"],
         capture_output=True,
@@ -110,7 +127,7 @@ def fetch(backend, arch):
         )
         if not runs:
             raise SystemExit(
-                f"{archive} is missing and no successful workflow_dispatch run of "
+                f"{archive_path(backend, arch)} is missing and no successful workflow_dispatch run of "
                 f"release.yml is on {head}: run one, or put the archive in dist/"
             )
         subprocess.run(
@@ -129,8 +146,7 @@ def fetch(backend, arch):
     expected = archive.with_suffix(".zip.sha256").read_text().split()[0]
     with archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
-            archive.unlink()
-            raise SystemExit(f"{archive}: sha256 mismatch")
+            raise SystemExit(f"{archive.name}: sha256 mismatch")
 
 
 def tar_info(name, mode, size=0, directory=False):
@@ -176,11 +192,10 @@ def layer(archive, licenses, license_file, out):
 def build(backend, arch):
     ref = image_ref(backend, arch)
     out = image_path(backend, arch)
-    if not archive_path(backend, arch).exists():
-        fetch(backend, arch)
+    archive = find_archive(backend, arch)
     with tempfile.TemporaryDirectory() as temp:
         layer_tar = Path(temp) / "layer.tar"
-        layer(archive_path(backend, arch), Path("licenses"), Path("LICENSE"), layer_tar)
+        layer(archive, Path("licenses"), Path("LICENSE"), layer_tar)
         env = {"PATH": PATH, "GGEN_MODEL_DIR": "/models", **BACKEND_ENV[backend]}
         command = [
             "crane",
@@ -295,6 +310,7 @@ def check(container, backend, arch):
 
 
 def clean(container):
+    shutil.rmtree(FETCHED, ignore_errors=True)
     for backend in BACKEND_ENV:
         for arch in BASE:
             image_path(backend, arch).unlink(missing_ok=True)
