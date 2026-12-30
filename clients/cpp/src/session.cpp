@@ -1,6 +1,7 @@
 #include "session.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "util.hpp"
 
@@ -240,6 +241,9 @@ std::shared_ptr<JobState> Session::submit(const std::string& id, const json& req
                                           std::function<Result(const json&)> convert, std::stop_token stop) {
   json message{{"type", "submit"}, {"id", id}, {"request", request}};
   std::function<int(const json&)> depth = [&](const json& value) {
+    if (value.is_number_float() && !std::isfinite(value.get<double>())) {
+      throw GGenError("INPUT_INVALID", "the request holds a number that is not finite");
+    }
     if (!value.is_structured()) return 0;
     int deepest = 0;
     for (const auto& child : value) deepest = std::max(deepest, depth(child));

@@ -243,6 +243,15 @@ TEST("a job ID that is not UTF-8 is refused before sending", "server") {
   CHECK_EQ(error.field().value_or(""), std::string("id"));
 }
 
+TEST("a number that is not finite is refused before sending", "server") {
+  support::Fake fake;
+  auto g = ggen::GGen::open(fake.options());
+  auto options = image_options(1);
+  options.inputs["seed"] = std::nan("");
+  auto error = error_of([&] { g.submit("krea2/image.generate", options); });
+  CHECK_EQ(error.code(), std::string("INPUT_INVALID"));
+}
+
 TEST("a progress callback that throws fails only its own job", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
