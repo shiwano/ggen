@@ -25,6 +25,12 @@ A client generates its types from `openapi.json` and its kinds from these keys o
 | `x-format-outputs` | for a `video.*` operation, the outputs under each other `formats`: `VideoFrames` with `frames`, `Frames` with `images`, `Frame` with `image`, `Audio` with `audio`, `Raster` with `raster` |
 | `x-media-inputs`   | the input keys that hold files                                                                                                                                                             |
 
+A client also generates its output types. The discriminator of `SessionOutput` maps each output `type` to its schema `Session<Name>Output`:
+
+- with `file` and the media type `application/json`, a file whose contents are the schema `<Name>`, read through the client's one generic read; the schemas `<Name>` refers to are types too
+- with `file` and another media type, a file with the schema's other properties as metadata
+- with `items`, `images`
+
 ## `open`
 
 | option          | default              | `ggen session`                                       |
