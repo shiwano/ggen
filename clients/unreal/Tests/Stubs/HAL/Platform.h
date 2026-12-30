@@ -4,6 +4,7 @@
 
 #define PLATFORM_WINDOWS 0
 #define PLATFORM_LINUX 1
+#define PLATFORM_MAC 0
 #define WITH_EDITOR 1
 #define TEXT(x) u##x
 #define THIRD_PARTY_INCLUDES_START                                                                                     \

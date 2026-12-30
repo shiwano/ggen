@@ -85,7 +85,7 @@ The operations, progress and cancellation, and where the files go are in the [gg
 
 ## Development
 
-`python3 Scripts/vendor.py` copies the C++ client into `Source/ThirdParty/ggen`, which git ignores; the plugin builds after it. `Tests/` compiles the plugin's sources against stubs of the Unreal Engine API they use:
+`python3 Scripts/vendor.py` copies the C++ client into `Source/ThirdParty/ggen`, which git ignores; the plugin builds after it. `Tests/` compiles the plugin's sources and automation tests against stubs of the Unreal Engine API they use:
 
 ```sh
 python3 Scripts/vendor.py

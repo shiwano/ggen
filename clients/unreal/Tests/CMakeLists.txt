@@ -1,14 +1,19 @@
-# Compiles the plugin's sources against Stubs/, the parts of the Unreal Engine API they use.
+# Compiles the plugin's sources and automation tests against Stubs/, the parts of the Unreal Engine API they use.
 cmake_minimum_required(VERSION 3.21)
 project(ggen_unreal_compile LANGUAGES CXX)
 
 set(PLUGIN ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(CLIENT ${PLUGIN}/Source/ThirdParty/ggen)
+set(TESTS ${CMAKE_CURRENT_SOURCE_DIR}/Host/Source/GGenTests)
 if(NOT EXISTS ${CLIENT}/src)
   message(FATAL_ERROR "Source/ThirdParty/ggen is missing: run Scripts/vendor.py")
 endif()
 
-file(GLOB HEADERS CONFIGURE_DEPENDS ${PLUGIN}/Source/GGen/Public/*.h ${PLUGIN}/Source/GGen/Private/*.h)
+file(GLOB HEADERS CONFIGURE_DEPENDS
+  ${PLUGIN}/Source/GGen/Public/*.h
+  ${PLUGIN}/Source/GGen/Private/*.h
+  ${TESTS}/Private/*.h
+)
 foreach(header IN LISTS HEADERS)
   get_filename_component(name ${header} NAME_WE)
   file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/${name}.generated.h "")
@@ -26,4 +31,17 @@ target_include_directories(ggen_unreal PRIVATE
   ${CLIENT}/include
   ${CLIENT}/third_party
 )
-target_compile_options(ggen_unreal PRIVATE -Wall -Wextra -Wshadow -Werror -Wno-unused-parameter)
+
+file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS ${TESTS}/Private/*.cpp)
+add_library(ggen_unreal_tests OBJECT ${TEST_SOURCES})
+target_compile_features(ggen_unreal_tests PRIVATE cxx_std_20)
+target_include_directories(ggen_unreal_tests SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Stubs)
+target_include_directories(ggen_unreal_tests PRIVATE
+  ${CMAKE_CURRENT_BINARY_DIR}/generated
+  ${PLUGIN}/Source/GGen/Public
+  ${TESTS}/Private
+)
+
+foreach(target ggen_unreal ggen_unreal_tests)
+  target_compile_options(${target} PRIVATE -Wall -Wextra -Wshadow -Werror -Wno-unused-parameter)
+endforeach()

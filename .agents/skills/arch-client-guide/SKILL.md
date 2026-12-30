@@ -92,7 +92,7 @@ The release of `<version>` holds `manifest.json`, which maps `<platform>-<backen
 
 - The C++ client as an Unreal Engine plugin.
 - `Scripts/vendor.py` copies the C++ client into `Source/ThirdParty/ggen`, which git ignores and the release zip holds.
-- `Tests/` compiles `Source/GGen` against stubs of the Unreal Engine API it uses; CI runs only this.
+- `Tests/` compiles `Source/GGen` and the automation tests of `Tests/Host` against stubs of the Unreal Engine API they use; CI runs only this.
 - With an installed engine, `Scripts/build.py --engine <dir> --out <dir>` builds and links the plugin, and `Scripts/test.py` with the same arguments runs the automation tests of `Tests/Host` in the editor against the fake engine.
 
 ## Adding a client

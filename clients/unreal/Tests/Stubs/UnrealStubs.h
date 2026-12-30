@@ -1,4 +1,4 @@
-// The parts of the Unreal Engine API the plugin uses, enough to compile it without the engine.
+// The parts of the Unreal Engine API the plugin and its tests use, enough to compile them without the engine.
 #pragma once
 
 #include <cstdint>
@@ -40,16 +40,19 @@
 #define DECLARE_DYNAMIC_MULTICAST_DELEGATE(Name)                                                                       \
 	struct Name                                                                                                        \
 	{                                                                                                                  \
+		template <typename U> void AddDynamic(U*, void (U::*)()) {}                                                    \
 		void Broadcast() const {}                                                                                      \
 	};
 #define DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(Name, T1, N1)                                                      \
 	struct Name                                                                                                        \
 	{                                                                                                                  \
+		template <typename U> void AddDynamic(U*, void (U::*)(T1)) {}                                                  \
 		void Broadcast(T1) const {}                                                                                    \
 	};
 #define DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(Name, T1, N1, T2, N2)                                             \
 	struct Name                                                                                                        \
 	{                                                                                                                  \
+		template <typename U> void AddDynamic(U*, void (U::*)(T1, T2)) {}                                              \
 		void Broadcast(T1, T2) const {}                                                                                \
 	};
 
@@ -67,10 +70,14 @@ class FString
 public:
 	FString() = default;
 	FString(const TCHAR* Text) : Value(Text) {}
+	FString(const ANSICHAR* Text) : Value(Text, Text + std::strlen(Text)) {}
 	FString(int32 Count, const TCHAR* Text) : Value(Text, static_cast<std::size_t>(Count)) {}
 	const TCHAR* operator*() const { return Value.c_str(); }
 	bool IsEmpty() const { return Value.empty(); }
 	FString TrimStartAndEnd() const { return *this; }
+	FString Replace(const TCHAR*, const TCHAR*) const { return *this; }
+	bool Contains(const TCHAR*) const { return false; }
+	template <typename... T> static FString Printf(const TCHAR* Format, T...) { return Format; }
 	bool operator==(const FString& Other) const { return Value == Other.Value; }
 	bool operator<(const FString& Other) const { return Value < Other.Value; }
 	friend FString operator+(const FString& A, const FString& B)
@@ -118,6 +125,7 @@ template <typename K, typename V> class TMap
 {
 public:
 	void Add(K Key, V Value) { Items.push_back({std::move(Key), std::move(Value)}); }
+	const V& FindChecked(const K&) const { return Items.front().Value; }
 	auto begin() const { return Items.begin(); }
 	auto end() const { return Items.end(); }
 
@@ -311,6 +319,28 @@ private:
 	T* Ptr = nullptr;
 };
 
+template <typename T> class TStrongObjectPtr
+{
+public:
+	void Reset(T* InPtr = nullptr) { Ptr = InPtr; }
+	T* Get() const { return Ptr; }
+	T* operator->() const { return Ptr; }
+	explicit operator bool() const { return Ptr != nullptr; }
+
+private:
+	T* Ptr = nullptr;
+};
+
+enum EObjectFlags
+{
+	RF_NoFlags
+};
+#define GARBAGE_COLLECTION_KEEPFLAGS RF_NoFlags
+
+inline void CollectGarbage(EObjectFlags)
+{
+}
+
 template <typename V, typename E> class TValueOrError
 {
 public:
@@ -425,6 +455,7 @@ public:
 	}
 	bool DirectoryExists(const TCHAR*) { return false; }
 	bool FileExists(const TCHAR*) { return false; }
+	bool Delete(const TCHAR*) { return false; }
 };
 
 class FPaths
@@ -433,6 +464,7 @@ public:
 	static FString ProjectDir() { return FString(); }
 	static FString ConvertRelativePathToFull(const FString& Path) { return Path; }
 	static FString ProjectIntermediateDir() { return FString(); }
+	static bool IsSamePath(const FString&, const FString&) { return false; }
 	template <typename... T> static FString Combine(const FString& A, const T&... Rest)
 	{
 		FString Path = A;
@@ -455,6 +487,10 @@ public:
 	virtual void StartupModule() {}
 	virtual bool SupportsDynamicReloading() { return true; }
 	virtual void ShutdownModule() {}
+};
+
+class FDefaultModuleImpl : public IModuleInterface
+{
 };
 
 class FDelegateHandle
@@ -495,6 +531,9 @@ public:
 
 class UTexture2D : public UObject
 {
+public:
+	int32 GetSizeX() const { return 0; }
+	int32 GetSizeY() const { return 0; }
 };
 
 struct FSoundGeneratorInitParams
@@ -544,6 +583,11 @@ class UFileMediaSource : public UObject
 {
 public:
 	void SetFilePath(const FString&) {}
+	const FString& GetFullPath() const { return FullPath; }
+	virtual bool Validate() const { return false; }
+
+private:
+	FString FullPath;
 };
 
 class FImageUtils
@@ -602,3 +646,72 @@ struct FPlatformProcess
 {
 	static void Sleep(float) {}
 };
+
+struct FPlatformMisc
+{
+	static FString GetEnvironmentVariable(const TCHAR*) { return FString(); }
+};
+
+struct FTimespan
+{
+	static FTimespan FromMinutes(double) { return {}; }
+};
+
+enum class EAutomationTestFlags : uint32
+{
+	EditorContext = 1,
+	ProductFilter = 2
+};
+constexpr EAutomationTestFlags operator|(EAutomationTestFlags A, EAutomationTestFlags B)
+{
+	return static_cast<EAutomationTestFlags>(static_cast<uint32>(A) | static_cast<uint32>(B));
+}
+
+namespace EAutomationExpectedErrorFlags
+{
+enum MatchType
+{
+	Contains
+};
+}
+
+struct FDoneDelegate
+{
+	void Execute() const {}
+};
+
+class FAutomationSpecBase
+{
+public:
+	virtual ~FAutomationSpecBase() = default;
+	virtual void Define() = 0;
+
+	void AddError(const FString&) {}
+	void AddExpectedError(FString, EAutomationExpectedErrorFlags::MatchType, int32) {}
+	bool TestTrue(const TCHAR*, bool) { return false; }
+	bool TestFalse(const TCHAR*, bool) { return false; }
+	bool TestNull(const TCHAR*, const void*) { return false; }
+	template <typename T> bool TestNotNull(const TCHAR*, const T*) { return false; }
+	bool TestEqual(const TCHAR*, int32, int32) { return false; }
+	bool TestEqual(const TCHAR*, int64, int64) { return false; }
+	bool TestEqual(const TCHAR*, float, float, float = 0) { return false; }
+	bool TestEqual(const TCHAR*, double, double, double = 0) { return false; }
+	bool TestEqual(const TCHAR*, const FString&, const FString&) { return false; }
+
+protected:
+	void Describe(const FString&, TFunction<void()>) {}
+	void BeforeEach(TFunction<void()>) {}
+	void AfterEach(TFunction<void()>) {}
+	void LatentBeforeEach(const FTimespan&, TFunction<void(const FDoneDelegate&)>) {}
+	void LatentIt(const FString&, TFunction<void(const FDoneDelegate&)>) {}
+	void LatentIt(const FString&, const FTimespan&, TFunction<void(const FDoneDelegate&)>) {}
+};
+
+#define BEGIN_DEFINE_SPEC(Class, PrettyName, Flags)                                                                    \
+	class Class : public FAutomationSpecBase                                                                           \
+	{                                                                                                                  \
+		static constexpr EAutomationTestFlags TestFlags = Flags;                                                       \
+		void Define() override;
+#define END_DEFINE_SPEC(Class)                                                                                         \
+	}                                                                                                                  \
+	;
