@@ -12,6 +12,7 @@ use GGen\Image;
 use GGen\Images;
 use GGen\Internal\Binary;
 use GGen\Internal\Paths;
+use GGen\Internal\StderrFile;
 use GGen\Progress;
 use GGen\Version;
 use PHPUnit\Framework\TestCase;
@@ -569,6 +570,31 @@ final class GGenTest extends TestCase
         } finally {
             Support::remove($dir);
         }
+    }
+
+    public function testTheStderrFileIsBoundedAndKeepsItsTail(): void
+    {
+        $file = StderrFile::create('ggen');
+        $path = stream_get_meta_data($file->descriptor())['uri'] ?? '';
+        try {
+            $script = 'foreach (range(0, 2) as $i) { fgets(STDIN); fwrite(STDERR, str_repeat((string) $i, 1 << $argv[1]) . "end{$i}\n"); echo "\n"; }';
+            $process = proc_open([\PHP_BINARY, '-r', $script, '--', '20'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $file->descriptor()], $pipes);
+            self::assertIsResource($process);
+            foreach (range(0, 2) as $i) {
+                fwrite($pipes[0], "\n");
+                fgets($pipes[1]);
+                self::assertStringEndsWith("{$i}end{$i}\n", $file->tail());
+                $file->trim();
+                clearstatcache();
+                self::assertSame(0, filesize($path));
+                self::assertSame(16 * 1024, \strlen($file->tail()));
+                self::assertStringEndsWith("{$i}end{$i}\n", $file->tail());
+            }
+            proc_close($process);
+        } finally {
+            $file->remove();
+        }
+        self::assertFileDoesNotExist($path);
     }
 
     public function testAServerThatExitsOnItsOwnFailsWait(): void

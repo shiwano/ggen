@@ -29,7 +29,7 @@ final class Session
     private $stdout;
     /** @var resource|null */
     private $stderrPipe;
-    private ?string $stderrFile = null;
+    private ?StderrFile $stderrFile = null;
     /** Why `stream_select` stopped working; stdout is then read blocking. */
     private ?string $selectError = null;
     private string $stderr = '';
@@ -88,12 +88,8 @@ final class Session
     {
         if (Paths::windows()) {
             // stream_select does not take the pipes of a process on Windows.
-            $file = tempnam(sys_get_temp_dir(), 'ggen-stderr-');
-            if ($file === false) {
-                throw new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot create a temporary file'));
-            }
-            $this->stderrFile = $file;
-            $stderr = ['file', $file, 'w'];
+            $this->stderrFile = StderrFile::create($binary);
+            $stderr = $this->stderrFile->descriptor();
         } else {
             $stderr = ['pipe', 'w'];
         }
@@ -106,8 +102,9 @@ final class Session
             ['bypass_shell' => true, 'blocking_pipes' => true],
         );
         if (!\is_resource($process)) {
+            $error = new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot start the process'));
             $this->removeStderrFile();
-            throw new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot start the process'));
+            throw $error;
         }
         $this->process = $process;
         $this->pid = proc_get_status($process)['pid'];
@@ -134,16 +131,7 @@ final class Session
     /** The end of the process's stderr. */
     public function stderr(): string
     {
-        if ($this->stderrFile === null) {
-            return $this->stderr;
-        }
-        $size = @filesize($this->stderrFile);
-        if ($size === false) {
-            return $this->stderr;
-        }
-        $tail = @file_get_contents($this->stderrFile, false, null, max(0, $size - self::STDERR_TAIL));
-
-        return $tail === false ? $this->stderr : $tail;
+        return $this->stderrFile?->tail() ?? $this->stderr;
     }
 
     /** @param array<mixed> $request */
@@ -329,6 +317,7 @@ final class Session
             return;
         }
         if ($this->stderrFile !== null || $this->selectError !== null) {
+            $this->stderrFile?->trim();
             $this->readStdout();
         } else {
             $read = $this->stderrPipe === null ? [$this->stdout] : [$this->stdout, $this->stderrPipe];
@@ -619,9 +608,7 @@ final class Session
 
     private function removeStderrFile(): void
     {
-        if ($this->stderrFile !== null) {
-            @unlink($this->stderrFile);
-            $this->stderrFile = null;
-        }
+        $this->stderrFile?->remove();
+        $this->stderrFile = null;
     }
 }

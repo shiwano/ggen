@@ -6,12 +6,11 @@ namespace GGen;
 
 use GGen\Internal\Json;
 use GGen\Internal\Paths;
+use GGen\Internal\StderrFile;
 
 /** One `ggen serve` process. It lives until `close`, or until the object is destroyed. */
 final class GGenServer
 {
-    private const STDERR_TAIL = 16 * 1024;
-
     /** The URL to pass to `GGen::open`: the loopback address when it listens on every address. */
     public readonly string $url;
     /** @var resource|null */
@@ -30,7 +29,7 @@ final class GGenServer
         private $process,
         $stdin,
         private readonly int $pid,
-        private readonly string $stderrFile,
+        private readonly StderrFile $stderrFile,
         public readonly string $backend,
         /** The address it listens on. */
         public readonly string $host,
@@ -56,21 +55,19 @@ final class GGenServer
      */
     public static function start(string $binary, string $backend, array $args, array $env): self
     {
-        $stderrFile = tempnam(sys_get_temp_dir(), 'ggen-stderr-');
-        if ($stderrFile === false) {
-            throw new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot create a temporary file'));
-        }
+        $stderrFile = StderrFile::create($binary);
         $process = @proc_open(
             [$binary, 'serve', ...$args, '--exit-on-stdin-eof'],
-            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $stderrFile, 'w']],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $stderrFile->descriptor()],
             $pipes,
             null,
             [...array_filter(getenv(), static fn(string $name): bool => strtoupper($name) !== 'GGEN_API_KEY', ARRAY_FILTER_USE_KEY), ...$env],
             ['bypass_shell' => true, 'blocking_pipes' => true],
         );
         if (!\is_resource($process)) {
-            @unlink($stderrFile);
-            throw new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot start the process'));
+            $error = new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot start the process'));
+            $stderrFile->remove();
+            throw $error;
         }
         $pid = proc_get_status($process)['pid'];
         $line = fgets($pipes[1]);
@@ -135,31 +132,21 @@ final class GGenServer
         }
         $status = proc_get_status($this->process);
         while ($status['running']) {
+            $this->stderrFile->trim();
             usleep(10_000);
             $status = proc_get_status($this->process);
         }
         $this->exited = true;
         $this->closeStdin();
         @proc_close($this->process);
-        $this->stderr = $this->readStderr();
-        @unlink($this->stderrFile);
+        $this->stderr = $this->stderrFile->tail();
+        $this->stderrFile->remove();
         if (!$status['signaled'] && $status['exitcode'] === 0) {
             return null;
         }
         $how = $status['signaled'] ? "signal {$status['termsig']}" : (string) $status['exitcode'];
 
         return $this->exitError = new GGenException('PROCESS_EXITED', "{$this->binary} exited with {$how}", stderr: $this->stderr);
-    }
-
-    private function readStderr(): string
-    {
-        $size = @filesize($this->stderrFile);
-        if ($size === false) {
-            return '';
-        }
-        $tail = @file_get_contents($this->stderrFile, false, null, max(0, $size - self::STDERR_TAIL));
-
-        return $tail === false ? '' : $tail;
     }
 
     private function closeStdin(): void
