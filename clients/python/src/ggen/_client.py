@@ -138,6 +138,7 @@ class _Options:
         self.backend = backend if mode == "local" else binary.relay_backend()
         self.download = download is not False
         self.on_download = on_download
+        self.deliver: Callable[[Callable[[], object]], object] = lambda call: call()
         self._model_dir = model_dir
         self._device = device
         self._engine = engine
@@ -209,9 +210,11 @@ class _Options:
         return args, env
 
     def resolve(self, stop: threading.Event | None = None) -> tuple[binary.Resolved, list[str], dict[str, str]]:
+        deliver, callback = self.deliver, self.on_download
+
         def on_download(progress: DownloadProgress) -> None:
-            if self.on_download is not None:
-                self.on_download(progress)
+            if callback is not None:
+                deliver(functools.partial(callback, progress))
 
         resolved = binary.resolve(
             binary_dir=self.binary_dir,
@@ -832,9 +835,7 @@ async def _start_on_thread(
     loop, and what `start` gives after the caller gave up on it is ended with `end`."""
     loop = asyncio.get_running_loop()
     stop = threading.Event()
-    on_download = options.on_download
-    if on_download is not None:
-        options.on_download = lambda p: _call_on_loop(loop, stop, lambda: on_download(p))
+    options.deliver = lambda call: _call_on_loop(loop, stop, call)
     started: asyncio.Future[R] = loop.create_future()
 
     def run() -> None:
@@ -845,7 +846,7 @@ async def _start_on_thread(
 
             def reject() -> None:
                 if not started.done():
-                    started.set_exception(error)
+                    started.set_exception(_settable(error))
                     if stop.is_set():
                         started.exception()
 

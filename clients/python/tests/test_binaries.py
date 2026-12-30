@@ -444,6 +444,33 @@ def test_what_on_download_raises_reaches_the_async_caller(
         support.remove(directory)
 
 
+@pytest.mark.skipif(sys.platform == "win32" or PLATFORM == "darwin-arm64", reason="shell script binaries")
+def test_an_opening_is_awaited_again_after_on_download_raised(
+    release: Release, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = json.dumps(manifest(release, {"archives": {"cpu": "cpu"}})).encode()
+    release.manifest = {"status": 200, "body": body}
+    monkeypatch.setattr(_resolver, "RELEASES", release.base)
+
+    def on_download(progress: ggen.DownloadProgress) -> None:
+        raise StopIteration
+
+    directory = support.temp("download")
+
+    async def run() -> None:
+        opening = ggen.open_async(binary_dir=directory, backend="cpu", on_download=on_download)
+        for _ in range(2):
+            with pytest.raises(RuntimeError) as raised:
+                await asyncio.wait_for(_opened(opening), 10)
+            assert isinstance(raised.value.__cause__, StopIteration)
+
+    try:
+        asyncio.run(run())
+    finally:
+        release.manifest = {"status": 404}
+        support.remove(directory)
+
+
 async def _opened(opening: Awaitable[ggen.AsyncGGen]) -> None:
     await (await opening).close()
 
