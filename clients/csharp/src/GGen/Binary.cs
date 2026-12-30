@@ -716,6 +716,7 @@ internal static class Binary
             {
                 timeout.CancelAfter(ReadTimeout);
                 var n = await body.ReadAsync(buffer, 0, buffer.Length, timeout.Token).ConfigureAwait(false);
+                timeout.CancelAfter(Timeout.InfiniteTimeSpan);
                 if (n == 0)
                 {
                     return;
