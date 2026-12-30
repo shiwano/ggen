@@ -32,6 +32,10 @@ namespace UnityEngine
     public class Texture2D : Object
     {
         public Texture2D(int width, int height, TextureFormat textureFormat, bool mipChain, bool linear) { }
+
+        public int width => 0;
+
+        public int height => 0;
     }
 
     public static class ImageConversion
@@ -41,6 +45,11 @@ namespace UnityEngine
 
     public class AudioClip : Object
     {
+        public int channels => 0;
+
+        public int frequency => 0;
+
+        public float length => 0;
     }
 
     public enum AudioType

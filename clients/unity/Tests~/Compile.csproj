@@ -8,9 +8,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="NUnitStubs.cs" />
     <Compile Include="UnityStubs.cs" />
     <Compile Include="../Runtime/*.cs" />
     <Compile Include="../Editor/*.cs" />
+    <Compile Include="Host/Assets/Tests/*.cs" />
     <Reference Include="../Plugins/*.dll" />
   </ItemGroup>
 </Project>

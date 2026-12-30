@@ -494,7 +494,7 @@ jobs:
         with:
           global-json-file: clients/csharp/global.json
       - run: python3 'Scripts~/plugins.py'
-      - name: Runtime and Editor compile against the Unity API stubs
+      - name: Runtime, Editor and tests compile against the Unity API stubs
         run: dotnet build 'Tests~'
       - name: Every asset has a .meta
         run: |
