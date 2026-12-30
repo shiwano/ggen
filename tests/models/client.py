@@ -138,6 +138,16 @@ def listening(proc, old=False):
     return Client(json.loads(line)["port"], proc.pid, old)
 
 
+def stop(proc):
+    proc.stdin.close()
+    try:
+        return proc.wait(timeout=180)
+    except BaseException:
+        proc.kill()
+        proc.wait()
+        raise
+
+
 @contextlib.contextmanager
 def server(binary, backend, model_dirs, check=False):
     proc = subprocess.Popen(
@@ -148,15 +158,11 @@ def server(binary, backend, model_dirs, check=False):
     assert proc.stdin is not None
     try:
         yield listening(proc, legacy(binary))
-    finally:
-        proc.stdin.close()
-        try:
-            status = proc.wait(timeout=180)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-            raise
-    if check and status != 0:
+    except BaseException:
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            stop(proc)
+        raise
+    if stop(proc) != 0 and check:
         raise RuntimeError("server exited unsuccessfully")
 
 
