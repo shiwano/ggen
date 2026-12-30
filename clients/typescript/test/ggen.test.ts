@@ -551,6 +551,7 @@ test("a server that exits on its own rejects exited", async () => {
   process.kill(server.pid!, "SIGKILL");
   const error = await rejection(server.exited);
   assert.equal((error as GGenError).code, "PROCESS_EXITED");
+  await server.close();
 });
 
 function alive(pid: number): boolean {

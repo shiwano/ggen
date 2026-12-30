@@ -94,11 +94,11 @@ export class GGenServer implements AsyncDisposable {
     return this.#child.pid;
   }
 
-  /** Cancels unfinished jobs and ends the process. */
+  /** Cancels unfinished jobs and ends the process; a process that already failed is not an error. */
   async close(): Promise<void> {
     this.#closing = true;
     this.#child.stdin.end();
-    await this.exited;
+    await this.exited.catch(() => {});
   }
 
   [Symbol.asyncDispose](): Promise<void> {
