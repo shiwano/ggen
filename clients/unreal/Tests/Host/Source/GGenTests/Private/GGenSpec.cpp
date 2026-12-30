@@ -27,6 +27,8 @@ const TCHAR* ClassesKind = TEXT("videomae/video.classify");
 const TCHAR* TrajectoriesKind = TEXT("cotracker3/video.track");
 const TCHAR* CamerasKind = TEXT("depth_anything3:video/video.geometry");
 const TCHAR* ImageInputs = TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320})");
+const TCHAR* LongImageInputs =
+    TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320, "steps": 1000})");
 const TCHAR* VideoKind = TEXT("ltx2/video.generate");
 const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32, "length": 9, "fps": 24})");
 const TCHAR* AudioKind = TEXT("stable_audio/audio.generate");
@@ -305,8 +307,9 @@ void FGGenSpec::Define()
 				            }
 				            const FString Path =
 				                Audio.GetValue().Outputs.FindChecked(TEXT("audio")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"audios": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(TranscriptKind, Inputs, TEXT(R"({"language": "ja"})")), Done,
+				            const FString Inputs =
+				                FString::Printf(TEXT(R"({"audios": ["%s"], "language": "ja"})"), *Path);
+				            ExpectResult(FGGenRequest(TranscriptKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -343,7 +346,7 @@ void FGGenSpec::Define()
 				            const FString Path =
 				                Audio.GetValue().Outputs.FindChecked(TEXT("audio")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(TEXT(R"({"audios": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(BeatsKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(BeatsKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -379,7 +382,7 @@ void FGGenSpec::Define()
 				            const FString Path =
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(EstimateKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(EstimateKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         const FGGenOutput& Normal = Result.Outputs.FindChecked(TEXT("normal"));
@@ -420,7 +423,7 @@ void FGGenSpec::Define()
 				            const FString Path =
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(EmbeddingKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(EmbeddingKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -452,7 +455,7 @@ void FGGenSpec::Define()
 				            const FString Path =
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(DetectionsKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(DetectionsKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -489,7 +492,7 @@ void FGGenSpec::Define()
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(
 				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(ShotsKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(ShotsKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -524,7 +527,7 @@ void FGGenSpec::Define()
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(
 				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(TracksKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(TracksKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -562,25 +565,23 @@ void FGGenSpec::Define()
 				            }
 				            const FString Path =
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(
-				                FGGenRequest(
-				                    PosesKind, Inputs,
-				                    TEXT(
-				                        R"({"boxes": [{"x0": 0, "y0": 0, "x1": 24, "y1": 32}, {"x0": 24, "y0": 0, "x1": 48, "y1": 32}]})")),
-				                Done,
-				                [this](const FGGenResult& Result)
-				                {
-					                FGGenError Error;
-					                const FGGenPoses Poses =
-					                    UGGenOutputs::ToPoses(Result.Outputs.FindChecked(TEXT("poses")), Error);
-					                TestEqual(TEXT("Code"), Error.Code, FString());
-					                if (TestEqual(TEXT("Poses"), Poses.Poses.Num(), 2) &&
-					                    TestEqual(TEXT("Keypoints"), Poses.Poses[1].Keypoints.Num(), 2))
-					                {
-						                TestEqual(TEXT("Score"), Poses.Poses[1].Keypoints[0].Score, 0.75);
-					                }
-				                });
+				            const FString Inputs = FString::Printf(
+				                TEXT(
+				                    R"({"images": ["%s"], "boxes": [{"x0": 0, "y0": 0, "x1": 24, "y1": 32}, {"x0": 24, "y0": 0, "x1": 48, "y1": 32}]})"),
+				                *Path);
+				            ExpectResult(FGGenRequest(PosesKind, Inputs), Done,
+				                         [this](const FGGenResult& Result)
+				                         {
+					                         FGGenError Error;
+					                         const FGGenPoses Poses = UGGenOutputs::ToPoses(
+					                             Result.Outputs.FindChecked(TEXT("poses")), Error);
+					                         TestEqual(TEXT("Code"), Error.Code, FString());
+					                         if (TestEqual(TEXT("Poses"), Poses.Poses.Num(), 2) &&
+					                             TestEqual(TEXT("Keypoints"), Poses.Poses[1].Keypoints.Num(), 2))
+					                         {
+						                         TestEqual(TEXT("Score"), Poses.Poses[1].Keypoints[0].Score, 0.75);
+					                         }
+				                         });
 			            });
 		        });
 
@@ -600,8 +601,9 @@ void FGGenSpec::Define()
 				            }
 				            const FString Path =
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(FacesKind, Inputs, TEXT(R"({"scoreThreshold": 0.7})")), Done,
+				            const FString Inputs =
+				                FString::Printf(TEXT(R"({"images": ["%s"], "scoreThreshold": 0.7})"), *Path);
+				            ExpectResult(FGGenRequest(FacesKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -634,7 +636,7 @@ void FGGenSpec::Define()
 				            const FString Path =
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(CaptionKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(CaptionKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -664,7 +666,7 @@ void FGGenSpec::Define()
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(
 				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(ClassesKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(ClassesKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -700,7 +702,7 @@ void FGGenSpec::Define()
 				                    R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}], "points": [{"x": 4, "y": 8}, {"x": 40, "y": 30}]})"),
 				                *Path, *Path);
 				            ExpectResult(
-				                FGGenRequest(TrajectoriesKind, Inputs, TEXT("{}")), Done,
+				                FGGenRequest(TrajectoriesKind, Inputs), Done,
 				                [this](const FGGenResult& Result)
 				                {
 					                FGGenError Error;
@@ -735,7 +737,7 @@ void FGGenSpec::Define()
 				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
 				            const FString Inputs = FString::Printf(
 				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(CamerasKind, Inputs, TEXT("{}")), Done,
+				            ExpectResult(FGGenRequest(CamerasKind, Inputs), Done,
 				                         [this](const FGGenResult& Result)
 				                         {
 					                         FGGenError Error;
@@ -797,7 +799,7 @@ void FGGenSpec::Define()
 		             [this](const FDoneDelegate& Done)
 		             {
 			             FGGenCancellation Cancellation =
-			                 Session->Run(FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
+			                 Session->Run(FGGenRequest(ImageKind, LongImageInputs),
 			                              [this, Done](UGGenSession::FRunResult&& Result)
 			                              {
 				                              TestTrue(TEXT("failed"), Result.HasError());
@@ -856,7 +858,7 @@ void FGGenSpec::Define()
 		    LatentIt("cancels a running job when the session is garbage collected",
 		             [this](const FDoneDelegate& Done)
 		             {
-			             Session->Run(FGGenRequest(ImageKind, ImageInputs, TEXT(R"({"steps": 1000})")),
+			             Session->Run(FGGenRequest(ImageKind, LongImageInputs),
 			                          [this, Done](UGGenSession::FRunResult&& Result)
 			                          {
 				                          TestTrue(TEXT("failed"), Result.HasError());
@@ -889,7 +891,7 @@ void FGGenSpec::Define()
 				             Done.Execute();
 			             };
 			             UGGenRunImageAction* Action =
-			                 UGGenRunImageAction::RunImage(Session.Get(), ImageKind, ImageInputs, FString(), FString());
+			                 UGGenRunImageAction::RunImage(Session.Get(), ImageKind, ImageInputs, FString());
 			             Action->OnSucceeded.AddDynamic(Listener.Get(), &UGGenTestListener::OnImage);
 			             Action->OnProgress.AddDynamic(Listener.Get(), &UGGenTestListener::OnProgress);
 			             Action->OnFailed.AddDynamic(Listener.Get(), &UGGenTestListener::OnFailed);
@@ -910,7 +912,7 @@ void FGGenSpec::Define()
 				             Done.Execute();
 			             };
 			             UGGenRunImageAction* Action =
-			                 UGGenRunImageAction::RunImage(nullptr, ImageKind, ImageInputs, FString(), FString());
+			                 UGGenRunImageAction::RunImage(nullptr, ImageKind, ImageInputs, FString());
 			             Action->OnSucceeded.AddDynamic(Listener.Get(), &UGGenTestListener::OnImage);
 			             Action->OnFailed.AddDynamic(Listener.Get(), &UGGenTestListener::OnFailed);
 			             Action->Activate();
