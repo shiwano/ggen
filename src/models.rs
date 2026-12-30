@@ -2,9 +2,11 @@ use crate::error::Error;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs::File,
     io::{self, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
+    sync::Mutex,
     time::UNIX_EPOCH,
 };
 
@@ -45,6 +47,9 @@ pub fn find_model(dirs: &[PathBuf], file: &str) -> io::Result<Option<PathBuf>> {
     }
     Ok(None)
 }
+
+/// The stamp and SHA-256 of each file whose record could not be written.
+static UNRECORDED: Mutex<Option<HashMap<PathBuf, (Value, String)>>> = Mutex::new(None);
 
 pub enum Record {
     Missing,
@@ -100,6 +105,18 @@ fn sample(path: &Path, size: u64) -> io::Result<String> {
 }
 
 pub fn read_record(path: &Path) -> io::Result<Record> {
+    let record = read_written_record(path)?;
+    if matches!(record, Record::Current(_)) {
+        return Ok(record);
+    }
+    let unrecorded = UNRECORDED.lock().unwrap();
+    match unrecorded.as_ref().and_then(|files| files.get(path)) {
+        Some((hashed, digest)) if *hashed == stamp(path)? => Ok(Record::Current(digest.clone())),
+        _ => Ok(record),
+    }
+}
+
+fn read_written_record(path: &Path) -> io::Result<Record> {
     let text = match std::fs::read_to_string(record_path(path)) {
         Ok(text) => text,
         Err(e)
@@ -178,7 +195,13 @@ pub fn rehash(
         return Err(Error::internal("changed while verifying"));
     }
     let digest = format!("{:x}", hash.finalize());
-    let _ = write_stamped(path, before, &sample, &digest);
+    if write_stamped(path, before.clone(), &sample, &digest).is_err() {
+        UNRECORDED
+            .lock()
+            .unwrap()
+            .get_or_insert_default()
+            .insert(path.into(), (before, digest.clone()));
+    }
     Ok(digest)
 }
 
@@ -279,6 +302,26 @@ mod tests {
         read_record(&path).unwrap();
         assert_eq!(rehash(&path, |_, _| Ok(())).unwrap(), digest);
         assert_eq!(mode(&record), mode(&path));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_digest_that_cannot_be_recorded_is_remembered_until_the_file_changes() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("weights");
+        std::fs::write(&path, b"abc").unwrap();
+        let writable = |mode| {
+            std::fs::set_permissions(dir.path(), PermissionsExt::from_mode(mode)).unwrap();
+        };
+        writable(0o555);
+        let digest = rehash(&path, |_, _| Ok(())).unwrap();
+        let record = read_record(&path);
+        std::fs::write(&path, b"abcd").unwrap();
+        let changed = read_record(&path);
+        writable(0o755);
+        assert!(matches!(record.unwrap(), Record::Current(d) if d == digest));
+        assert!(!matches!(changed.unwrap(), Record::Current(_)));
     }
 
     #[test]
