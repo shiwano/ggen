@@ -216,6 +216,12 @@ fn at(error: Error, field: &str) -> Error {
 }
 
 impl<B: Backend> Shared<B> {
+    fn add_watcher(&self, watcher: JoinHandle<()>) {
+        let mut watchers = self.watchers.lock().unwrap();
+        watchers.retain(|watcher| !watcher.is_finished());
+        watchers.push(watcher);
+    }
+
     fn emit(&self, message: Value) {
         (self.output)(&message);
     }
@@ -535,8 +541,7 @@ impl<B: Backend> Shared<B> {
                 entry.expires = None;
                 drop(entries);
                 let (shared, id) = (self.clone(), id.to_owned());
-                let watcher = std::thread::spawn(move || shared.finish(&id, &info));
-                self.watchers.lock().unwrap().push(watcher);
+                self.add_watcher(std::thread::spawn(move || shared.finish(&id, &info)));
             } else {
                 entry.submitting += 1;
                 let body = entry.body.clone();
@@ -612,8 +617,7 @@ impl<B: Backend> Shared<B> {
         self.report(id, &info, &mut reported);
         let shared = self.clone();
         let id = id.to_owned();
-        let watcher = std::thread::spawn(move || shared.watch(id, info, reported));
-        self.watchers.lock().unwrap().push(watcher);
+        self.add_watcher(std::thread::spawn(move || shared.watch(id, info, reported)));
     }
 
     fn cancel(&self, id: &str) {
