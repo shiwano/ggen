@@ -119,7 +119,7 @@ impl Backend for Relay {
         Ok(health)
     }
     fn upload(&self, id: &str, media_type: &str, file: &Upload) -> Result<(), Error> {
-        if file.closing() {
+        if file.stopped() {
             return Err(Error::cancelled());
         }
         let path = format!("uploads/{id}");
@@ -133,7 +133,7 @@ impl Backend for Relay {
             .header("Content-Type", media_type)
             .header("Content-Length", length);
         let sent = self.checked(request.send(SendBody::from_reader(&mut body)));
-        if sent.is_err() && file.closing() {
+        if sent.is_err() && file.stopped() {
             return Err(Error::cancelled());
         }
         sent.map(|_| ())
