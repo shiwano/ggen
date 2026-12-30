@@ -689,15 +689,13 @@ fn decode_within<R: Read + Seek>(
         if offset as f64 > count as f64 * 1e9 / fps {
             return Err(Error::invalid("WebM audio starts after the video ends"));
         }
-        let silence = (offset.max(0) as f64 * f64::from(decoded.sample_rate) / 1e9) as usize
-            * usize::from(decoded.channels);
-        if decoded.samples.len() + silence > max_samples {
-            return Err(Error::invalid("decoded audio exceeds the 4 GiB limit"));
-        }
         let shift = (offset.unsigned_abs() as f64 * f64::from(decoded.sample_rate) / 1e9).round()
             as usize
             * channels;
         if offset > 0 {
+            if decoded.samples.len() + shift > max_samples {
+                return Err(Error::invalid("decoded audio exceeds the 4 GiB limit"));
+            }
             decoded.samples.splice(0..0, std::iter::repeat_n(0., shift));
         } else {
             decoded.samples.drain(..shift.min(decoded.samples.len()));
