@@ -7,6 +7,6 @@ import java.util.List;
 /**
  * Where a point goes through a video.
  *
- * @param positions one for each frame
+ * @param positions One for each frame.
  */
 public record GGenTrajectory(List<GGenTrackedPoint> positions) {}

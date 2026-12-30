@@ -5,8 +5,9 @@ package io.github.shiwano.ggen;
 /**
  * A point of a body.
  *
- * @param x the distance from the left edge of the image in pixels
- * @param y the distance from the top edge of the image in pixels
- * @param score the score; at 0 or below, the point has no meaning
+ * @param x In pixels from the left edge of the image, which it can lie outside of.
+ * @param y In pixels from the top edge of the image, which it can lie outside of.
+ * @param score How sure the model is of the point. At 0 or below, {@code x} and {@code y} have no
+ *     meaning.
  */
 public record GGenKeypoint(double x, double y, double score) {}

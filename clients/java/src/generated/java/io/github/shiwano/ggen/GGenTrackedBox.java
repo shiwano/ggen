@@ -5,8 +5,8 @@ package io.github.shiwano.ggen;
 /**
  * Where an object is in a frame of a video.
  *
- * @param frame the 0-based frame
- * @param score the score, from 0 to 1
- * @param box the region of the object
+ * @param frame 0-based.
+ * @param score From 0 to 1.
+ * @param box the {@code box}
  */
 public record GGenTrackedBox(int frame, double score, GGenBox box) {}

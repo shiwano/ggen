@@ -16,78 +16,17 @@ import java.util.stream.Stream;
 /** Writes the generated sources of the client from openapi.json. */
 public final class Generate {
   private static final String PACKAGE = "io.github.shiwano.ggen";
-  private static final String HEADER =
+  static final String HEADER =
       "// Generated from openapi.json by `./gradlew generate`. Do not edit.\n\npackage "
           + PACKAGE
           + ";\n\n";
-  private static final Map<String, String> FORMAT_CONDITIONS =
-      Map.of(
-          "VideoFrames", "{@link GGenVideoFormats#frames}",
-          "Frames", "{@link GGenVideoFormats#images}",
-          "Frame", "{@link GGenVideoFormats#image}",
-          "Audio", "{@link GGenVideoFormats#audio}",
-          "Raster", "{@link GGenVideoFormats#raster}");
-  private static final Map<String, String> OUTPUT_TYPES =
-      Map.ofEntries(
-          Map.entry("image", "GGenImage"),
-          Map.entry("images", "GGenImages"),
-          Map.entry("audio", "GGenAudio"),
-          Map.entry("video", "GGenVideo"),
-          Map.entry("transcript", "GGenTranscript"),
-          Map.entry("beats", "GGenBeats"),
-          Map.entry("raster", "GGenRaster"),
-          Map.entry("intrinsics", "GGenIntrinsics"),
-          Map.entry("embedding", "GGenEmbedding"),
-          Map.entry("detections", "GGenDetections"),
-          Map.entry("shots", "GGenShots"),
-          Map.entry("tracks", "GGenTracks"),
-          Map.entry("poses", "GGenPoses"),
-          Map.entry("faces", "GGenFaces"),
-          Map.entry("caption", "GGenCaption"),
-          Map.entry("classes", "GGenClasses"),
-          Map.entry("trajectories", "GGenTrajectories"),
-          Map.entry("cameras", "GGenCameras"));
 
-  /** The Java record of each schema in components.schemas that is generated as one. */
-  private static final Map<String, String> RECORDS =
-      Map.ofEntries(
-          Map.entry("Health", "GGenHealth"),
-          Map.entry("HealthDevice", "GGenHealthDevice"),
-          Map.entry("LoadedSession", "GGenLoadedSession"),
-          Map.entry("LogRecord", "GGenLogRecord"),
-          Map.entry("MediaRef", "GGenMedia"),
-          Map.entry("GuideMedia", "GGenGuideMedia"),
-          Map.entry("Beats", "GGenBeatsContent"),
-          Map.entry("Intrinsics", "GGenIntrinsicsContent"),
-          Map.entry("Embedding", "GGenEmbeddingContent"),
-          Map.entry("Detections", "GGenDetectionsContent"),
-          Map.entry("Detection", "GGenDetection"),
-          Map.entry("Shots", "GGenShotsContent"),
-          Map.entry("Shot", "GGenShot"),
-          Map.entry("Tracks", "GGenTracksContent"),
-          Map.entry("ObjectTrack", "GGenObjectTrack"),
-          Map.entry("TrackedBox", "GGenTrackedBox"),
-          Map.entry("Poses", "GGenPosesContent"),
-          Map.entry("Pose", "GGenPose"),
-          Map.entry("Keypoint", "GGenKeypoint"),
-          Map.entry("Faces", "GGenFacesContent"),
-          Map.entry("Face", "GGenFace"),
-          Map.entry("Landmark", "GGenLandmark"),
-          Map.entry("Caption", "GGenCaptionContent"),
-          Map.entry("Classes", "GGenClassesContent"),
-          Map.entry("ClassScore", "GGenClassScore"),
-          Map.entry("Trajectories", "GGenTrajectoriesContent"),
-          Map.entry("Trajectory", "GGenTrajectory"),
-          Map.entry("TrackedPoint", "GGenTrackedPoint"),
-          Map.entry("Cameras", "GGenCamerasContent"),
-          Map.entry("Camera", "GGenCamera"),
-          Map.entry("Point", "GGenPoint"),
-          Map.entry("Box", "GGenBox"),
-          Map.entry("Transcript", "GGenTranscriptContent"),
-          Map.entry("TranscriptSpan", "GGenTranscriptSpan"),
-          Map.entry("VideoInput", "GGenVideoInput"),
-          Map.entry("Take", "GGenTake"),
-          Map.entry("VoiceReference", "GGenVoiceReference"));
+  /** The Java record of each schema that is generated as one. */
+  private static final Map<String, String> RECORDS = new TreeMap<>();
+
+  /** The formats of an operation with one output, by its type. */
+  private static final Map<String, String> FORMATS =
+      Map.of("audio", "GGenAudioFormats", "image", "GGenImageFormats");
 
   /** The Java enum of a string enum, by its values. */
   private static final Map<Set<String>, String> ENUMS =
@@ -96,7 +35,7 @@ public final class Generate {
   /**
    * The Javadoc of each record: its description, then each component in order with its description.
    */
-  private static final Map<String, List<String[]>> DOCS =
+  static final Map<String, List<String[]>> DOCS =
       Map.ofEntries(
           Map.entry(
               "Health",
@@ -145,161 +84,6 @@ public final class Generate {
                   doc("upload", "the uploaded content, {@code sha256:<hex>}"),
                   doc("frame", "the 0-based frame"))),
           Map.entry(
-              "Beats",
-              List.of(
-                  doc("The contents of a {@link GGenBeats}."),
-                  doc("beats", "each beat's time in seconds from the start of the audio, in order"),
-                  doc("downbeats", "the beats that start a bar, in order"))),
-          Map.entry(
-              "Intrinsics",
-              List.of(
-                  doc("The contents of a {@link GGenIntrinsics}."),
-                  doc(
-                      "matrix",
-                      "the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered"
-                          + " at (0.5, 0.5)"))),
-          Map.entry(
-              "Embedding",
-              List.of(
-                  doc("The contents of a {@link GGenEmbedding}."),
-                  doc(
-                      "vector",
-                      "the vector of unit length: the dot product of two vectors is their cosine"
-                          + " similarity"))),
-          Map.entry(
-              "Detections",
-              List.of(
-                  doc("The contents of a {@link GGenDetections}."),
-                  doc("detections", "the objects found, by descending score"))),
-          Map.entry(
-              "Detection",
-              List.of(
-                  doc("An object found in an image."),
-                  doc("box", "the region of the object"),
-                  doc("label", "the name of the object's class"),
-                  doc("score", "the score, from 0 to 1"))),
-          Map.entry(
-              "Shots",
-              List.of(
-                  doc("The contents of a {@link GGenShots}."),
-                  doc("fps", "the frame rate of the video"),
-                  doc("shots", "the shots, in order"))),
-          Map.entry(
-              "Shot",
-              List.of(
-                  doc("The frames from {@code start} up to but not including {@code end}."),
-                  doc("start", "the first frame"),
-                  doc("end", "the frame after the last"))),
-          Map.entry(
-              "Tracks",
-              List.of(
-                  doc("The contents of a {@link GGenTracks}."),
-                  doc("fps", "the frame rate of the video"),
-                  doc("tracks", "the objects, by ID"))),
-          Map.entry(
-              "ObjectTrack",
-              List.of(
-                  doc("An object followed through a video."),
-                  doc("id", "the number of the object, from 1"),
-                  doc("label", "the name of the object's class"),
-                  doc("boxes", "where the object is, by frame"))),
-          Map.entry(
-              "TrackedBox",
-              List.of(
-                  doc("Where an object is in a frame of a video."),
-                  doc("frame", "the 0-based frame"),
-                  doc("score", "the score, from 0 to 1"),
-                  doc("box", "the region of the object"))),
-          Map.entry(
-              "Poses",
-              List.of(
-                  doc("The contents of a {@link GGenPoses}."),
-                  doc("poses", "the people, in the order of the boxes given"))),
-          Map.entry(
-              "Pose",
-              List.of(
-                  doc("A person in an image."),
-                  doc("keypoints", "the 133 keypoints of COCO-WholeBody in its order"))),
-          Map.entry(
-              "Keypoint",
-              List.of(
-                  doc("A point of a body."),
-                  doc("x", "the distance from the left edge of the image in pixels"),
-                  doc("y", "the distance from the top edge of the image in pixels"),
-                  doc("score", "the score; at 0 or below, the point has no meaning"))),
-          Map.entry(
-              "Faces",
-              List.of(
-                  doc("The contents of a {@link GGenFaces}."),
-                  doc("faces", "the faces found, by descending score"))),
-          Map.entry(
-              "Face",
-              List.of(
-                  doc("A face found in an image."),
-                  doc("box", "where the face is"),
-                  doc(
-                      "landmarks",
-                      "in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner"),
-                  doc("score", "the score, from 0 to 1"))),
-          Map.entry(
-              "Landmark",
-              List.of(
-                  doc("A point of a face."),
-                  doc("x", "the distance from the left edge of the image in pixels"),
-                  doc("y", "the distance from the top edge of the image in pixels"))),
-          Map.entry(
-              "Caption",
-              List.of(
-                  doc("The contents of a {@link GGenCaption}."),
-                  doc("text", "what the image or video shows, in English"))),
-          Map.entry(
-              "Classes",
-              List.of(
-                  doc("The contents of a {@link GGenClasses}."),
-                  doc("classes", "every class of the model, by descending score"))),
-          Map.entry(
-              "ClassScore",
-              List.of(
-                  doc("How likely a class is."),
-                  doc("label", "the name of the class"),
-                  doc("score", "the score, from 0 to 1; those of all classes add up to 1"))),
-          Map.entry(
-              "Trajectories",
-              List.of(
-                  doc("The contents of a {@link GGenTrajectories}."),
-                  doc("fps", "the frame rate of the video"),
-                  doc("trajectories", "one for each point given, in its order"))),
-          Map.entry(
-              "Trajectory",
-              List.of(
-                  doc("Where a point goes through a video."),
-                  doc("positions", "one for each frame"))),
-          Map.entry(
-              "TrackedPoint",
-              List.of(
-                  doc("Where a point is in a frame of a video."),
-                  doc("x", "the distance from the left edge of the frame in pixels"),
-                  doc("y", "the distance from the top edge of the frame in pixels"),
-                  doc(
-                      "visible",
-                      "whether the point is in sight; where it is not, its place is a guess"))),
-          Map.entry(
-              "Cameras",
-              List.of(
-                  doc("The contents of a {@link GGenCameras}."),
-                  doc("fps", "the frame rate of the video"),
-                  doc("cameras", "one for each frame"))),
-          Map.entry(
-              "Camera",
-              List.of(
-                  doc("The camera that a frame of a video was taken with."),
-                  doc(
-                      "intrinsics",
-                      "the 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5)"),
-                  doc(
-                      "extrinsics",
-                      "the 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward"))),
-          Map.entry(
               "Point",
               List.of(
                   doc("A pixel in an image."),
@@ -314,26 +98,6 @@ public final class Generate {
                   doc("y0", "the top edge"),
                   doc("x1", "the right edge, exclusive"),
                   doc("y1", "the bottom edge, exclusive"))),
-          Map.entry(
-              "Transcript",
-              List.of(
-                  doc("The contents of a {@link GGenTranscript}."),
-                  doc("text", "the text"),
-                  doc("language", "the language's code, or null when no speech was heard"),
-                  doc(
-                      "spans",
-                      "the parts in order, each a word, a character, a tokenizer piece or a speaker's"
-                          + " turn by the family and the language"))),
-          Map.entry(
-              "TranscriptSpan",
-              List.of(
-                  doc("A part of a {@link GGenTranscriptContent}."),
-                  doc("text", "the text"),
-                  doc("start", "the start in seconds from the start of the audio"),
-                  doc("end", "the end in seconds from the start of the audio"),
-                  doc(
-                      "speaker",
-                      "the speaker's label, or null when the family does not tell speakers apart"))),
           Map.entry(
               "VideoInput",
               List.of(
@@ -371,10 +135,18 @@ public final class Generate {
       }
     }
 
+    Outputs outputs = new Outputs(schemas);
+    RECORDS.putAll(outputs.records);
+    DOCS.keySet().forEach(name -> RECORDS.put(name, "GGen" + name));
+    RECORDS.put("MediaRef", "GGenMedia");
+
     Map<String, String> files = new TreeMap<>();
+    outputs.write(files);
     files.put("GGenErrorCode.java", errorCodes(schemas.get("ErrorCode")));
-    for (var r : RECORDS.entrySet()) {
-      files.put(r.getValue() + ".java", record(schemas, r.getKey(), r.getValue()));
+    for (var r : DOCS.entrySet()) {
+      String name = r.getKey();
+      String type = RECORDS.get(name);
+      files.put(type + ".java", record(schemas, name, schemas.get(name), type, r.getValue()));
     }
 
     Map<String, String> kinds = new TreeMap<>();
@@ -407,7 +179,8 @@ public final class Generate {
 
     for (var kind : kinds.entrySet()) {
       String name = kind.getValue().substring(0, kind.getValue().length() - "Request".length());
-      files.put(name + ".java", kind(kind.getKey(), name, schemas.get(kind.getValue())));
+      files.put(
+          name + ".java", kind(kind.getKey(), name, schemas.get(kind.getValue()), outputs.classes));
     }
     for (var file : files.entrySet()) {
       Files.writeString(out.resolve(file.getKey()), file.getValue());
@@ -449,11 +222,11 @@ public final class Generate {
    * A record of an object schema. The components of a oneOf's branches are merged into it, and
    * those that are required only in a branch are nullable.
    */
-  private static String record(JsonNode schemas, String name, String type) {
+  static String record(
+      JsonNode schemas, String name, JsonNode schema, String type, List<String[]> docs) {
     Map<String, JsonNode> props = new LinkedHashMap<>();
     Set<String> required = new HashSet<>();
-    collect(schemas, schemas.get(name), props, required, false);
-    List<String[]> docs = DOCS.get(name);
+    collect(schemas, schema, props, required, false);
     Set<String> documented = new TreeSet<>();
     docs.subList(1, docs.size()).forEach(d -> documented.add(d[0]));
     if (!documented.equals(new TreeSet<>(props.keySet()))) {
@@ -499,7 +272,7 @@ public final class Generate {
   }
 
   /** The Java type of a component, primitive when it is required and not nullable. */
-  private static String javaType(JsonNode schemas, String path, JsonNode s, boolean primitive) {
+  static String javaType(JsonNode schemas, String path, JsonNode s, boolean primitive) {
     if (s.has("$ref")) {
       String ref = refName(s.get("$ref").asText());
       String record = RECORDS.get(ref);
@@ -553,30 +326,29 @@ public final class Generate {
     }
   }
 
-  private static String kind(String kind, String name, JsonNode s) {
+  private static String kind(
+      String kind, String name, JsonNode s, Map<String, String> outputTypes) {
     JsonNode props = s.get("properties");
-    String formats = props.has("formats") ? formatsType(kind, props.get("formats")) : null;
+    String formats =
+        props.has("formats") ? formatsType(kind, props.get("formats"), outputTypes) : null;
 
     Map<String, String> outputs = new TreeMap<>();
     Map<String, List<String>> conditions = new TreeMap<>();
     s.path("x-outputs")
         .properties()
         .forEach(o -> {
-          outputs.put(o.getKey(), OUTPUT_TYPES.get(o.getValue().get("type").asText()));
+          outputs.put(o.getKey(), outputTypes.get(o.getValue().get("type").asText()));
           conditions
               .computeIfAbsent(o.getKey(), k -> new ArrayList<>())
               .add("{@link GGenVideoFormats#video}, the default");
         });
     boolean byFormat = s.has("x-format-outputs");
     for (JsonNode f : s.path("x-format-outputs")) {
-      String condition = FORMAT_CONDITIONS.get(f.get("name").asText());
-      if (condition == null) {
-        throw new IllegalStateException(kind + ": unsupported x-format-outputs " + f.get("name"));
-      }
+      String condition = "{@link GGenVideoFormats#" + f.get("key").asText() + "}";
       f.get("outputs")
           .properties()
           .forEach(o -> {
-            String type = OUTPUT_TYPES.get(o.getValue().get("type").asText());
+            String type = outputTypes.get(o.getValue().get("type").asText());
             String known = outputs.putIfAbsent(o.getKey(), type);
             if (known != null && !known.equals(type)) {
               throw new IllegalStateException(kind + ": output " + o.getKey() + " has two types");
@@ -815,40 +587,24 @@ public final class Generate {
     throw new IllegalStateException(path + ": unsupported schema");
   }
 
-  private static String formatsType(String kind, JsonNode s) {
+  /** The type of the formats, or null when the only output has one format. */
+  private static String formatsType(String kind, JsonNode s, Map<String, String> outputTypes) {
     if (s.path("oneOf").size() >= 3) {
       return "GGenVideoFormats";
     }
     List<String> keys = new ArrayList<>();
     s.path("properties").properties().forEach(e -> keys.add(e.getKey()));
-    if (keys.equals(List.of("audio"))) {
-      return "GGenAudioFormats";
+    if (keys.size() != 1 || !outputTypes.containsKey(keys.get(0))) {
+      throw new IllegalStateException(kind + ": unsupported formats");
     }
-    if (keys.equals(List.of("image"))) {
-      return "GGenImageFormats";
-    }
-    if (keys.equals(List.of("transcript"))
-        || keys.equals(List.of("beats"))
-        || keys.equals(List.of("raster"))
-        || keys.equals(List.of("embedding"))
-        || keys.equals(List.of("detections"))
-        || keys.equals(List.of("shots"))
-        || keys.equals(List.of("tracks"))
-        || keys.equals(List.of("poses"))
-        || keys.equals(List.of("faces"))
-        || keys.equals(List.of("caption"))
-        || keys.equals(List.of("classes"))
-        || keys.equals(List.of("trajectories"))) {
-      return null;
-    }
-    throw new IllegalStateException(kind + ": unsupported formats");
+    return FORMATS.get(keys.get(0));
   }
 
-  private static String refName(String ref) {
+  static String refName(String ref) {
     return ref.substring(ref.lastIndexOf('/') + 1);
   }
 
-  private static String quote(String s) {
+  static String quote(String s) {
     return '"' + s.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
   }
 }

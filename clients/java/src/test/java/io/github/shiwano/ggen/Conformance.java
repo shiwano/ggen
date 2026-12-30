@@ -7,12 +7,16 @@ import static org.junit.jupiter.api.Assertions.fail;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 /** Matching of the expectations of the conformance cases. */
@@ -84,49 +88,21 @@ final class Conformance {
   }
 
   static ObjectNode view(GGenOutput output) {
-    ObjectNode view = Json.MAPPER.createObjectNode().put("mediaType", output.mediaType());
-    switch (output) {
-      case GGenImage o ->
-          view.put("type", "image").put("width", o.width()).put("height", o.height());
-      case GGenAudio o ->
-          view.put("type", "audio").put("sampleRate", o.sampleRate()).put("channels", o.channels());
-      case GGenVideo o -> {
-        view.put("type", "video")
-            .put("width", o.width())
-            .put("height", o.height())
-            .put("fps", o.fps())
-            .put("count", o.count());
-        view.set("audio", Json.MAPPER.valueToTree(o.audio()));
+    Class<?> type = output.getClass();
+    ObjectNode view =
+        Json.MAPPER
+            .createObjectNode()
+            .put("mediaType", output.mediaType())
+            .put("type", type.getSimpleName().substring("GGen".length()).toLowerCase(Locale.ROOT));
+    for (Method accessor : type.getDeclaredMethods()) {
+      if (Modifier.isPublic(accessor.getModifiers())
+          && !Set.of("read", "items").contains(accessor.getName())) {
+        try {
+          view.set(accessor.getName(), Json.MAPPER.valueToTree(accessor.invoke(output)));
+        } catch (ReflectiveOperationException e) {
+          throw new IllegalStateException(e);
+        }
       }
-      case GGenTranscript o -> view.put("type", "transcript");
-      case GGenBeats o -> view.put("type", "beats");
-      case GGenRaster o ->
-          view.put("type", "raster")
-              .put("width", o.width())
-              .put("height", o.height())
-              .put("channels", o.channels())
-              .put("dtype", o.dtype())
-              .put("byteOrder", o.byteOrder())
-              .put("layout", o.layout())
-              .put("count", o.count())
-              .put("fps", o.fps());
-      case GGenIntrinsics o -> view.put("type", "intrinsics");
-      case GGenEmbedding o -> view.put("type", "embedding");
-      case GGenDetections o -> view.put("type", "detections");
-      case GGenShots o -> view.put("type", "shots");
-      case GGenTracks o -> view.put("type", "tracks");
-      case GGenPoses o -> view.put("type", "poses");
-      case GGenFaces o -> view.put("type", "faces");
-      case GGenCaption o -> view.put("type", "caption");
-      case GGenClasses o -> view.put("type", "classes");
-      case GGenTrajectories o -> view.put("type", "trajectories");
-      case GGenCameras o -> view.put("type", "cameras");
-      case GGenImages o ->
-          view.put("type", "images")
-              .put("count", o.count())
-              .put("width", o.width())
-              .put("height", o.height())
-              .put("fps", o.fps());
     }
     return view;
   }

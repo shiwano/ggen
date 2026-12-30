@@ -1,7 +1,7 @@
 package io.github.shiwano.ggen;
 
 /** An output of a job: a {@link GGenFile} or {@link GGenImages}. */
-public abstract sealed class GGenOutput permits GGenFile, GGenImages {
+public abstract sealed class GGenOutput permits OutputFile, GGenImages {
   private final String name;
   private final String mediaType;
 

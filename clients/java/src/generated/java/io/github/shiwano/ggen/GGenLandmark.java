@@ -5,7 +5,7 @@ package io.github.shiwano.ggen;
 /**
  * A point of a face.
  *
- * @param x the distance from the left edge of the image in pixels
- * @param y the distance from the top edge of the image in pixels
+ * @param x In pixels from the left edge of the image, which it can lie outside of.
+ * @param y In pixels from the top edge of the image, which it can lie outside of.
  */
 public record GGenLandmark(double x, double y) {}

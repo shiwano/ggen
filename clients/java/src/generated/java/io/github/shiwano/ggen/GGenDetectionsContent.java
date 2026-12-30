@@ -7,6 +7,6 @@ import java.util.List;
 /**
  * The contents of a {@link GGenDetections}.
  *
- * @param detections the objects found, by descending score
+ * @param detections The objects found, by descending score.
  */
 public record GGenDetectionsContent(List<GGenDetection> detections) {}

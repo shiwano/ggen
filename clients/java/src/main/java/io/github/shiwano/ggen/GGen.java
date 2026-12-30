@@ -566,102 +566,15 @@ public final class GGen implements AutoCloseable {
   private GGenOutput output(JsonNode o) {
     String name = Json.text(o, "name");
     String type = Json.text(o, "type");
-    String mediaType = Json.text(o, "mediaType");
-    long size = o.path("size").asLong();
-    String sha256 = Json.text(o, "sha256");
-    String file = Json.text(o, "file");
-    Path origin = file == null ? null : Path.of(file);
-    int width = o.path("width").asInt();
-    int height = o.path("height").asInt();
     if (type == null) {
       throw new GGenException(GGenErrorCode.INTERNAL, "output " + name + " has no type");
     }
-    return switch (type) {
-      case "image" -> new GGenImage(name, mediaType, size, sha256, origin, moves, width, height);
-      case "audio" ->
-          new GGenAudio(
-              name,
-              mediaType,
-              size,
-              sha256,
-              origin,
-              moves,
-              o.path("sampleRate").asInt(),
-              o.path("channels").asInt());
-      case "video" -> {
-        JsonNode audio = o.get("audio");
-        yield new GGenVideo(
-            name,
-            mediaType,
-            size,
-            sha256,
-            origin,
-            moves,
-            width,
-            height,
-            o.path("fps").asDouble(),
-            o.path("count").asInt(),
-            audio != null && audio.isObject() ? Json.convert(audio, GGenAudioTrack.class) : null);
-      }
-      case "transcript" -> new GGenTranscript(name, mediaType, size, sha256, origin, moves);
-      case "beats" -> new GGenBeats(name, mediaType, size, sha256, origin, moves);
-      case "raster" ->
-          new GGenRaster(
-              name,
-              mediaType,
-              size,
-              sha256,
-              origin,
-              moves,
-              width,
-              height,
-              o.path("channels").asInt(),
-              Json.text(o, "dtype"),
-              Json.text(o, "byteOrder"),
-              Json.text(o, "layout"),
-              o.hasNonNull("count") ? o.get("count").asInt() : null,
-              o.hasNonNull("fps") ? o.get("fps").asDouble() : null);
-      case "intrinsics" -> new GGenIntrinsics(name, mediaType, size, sha256, origin, moves);
-      case "embedding" -> new GGenEmbedding(name, mediaType, size, sha256, origin, moves);
-      case "detections" -> new GGenDetections(name, mediaType, size, sha256, origin, moves);
-      case "shots" -> new GGenShots(name, mediaType, size, sha256, origin, moves);
-      case "tracks" -> new GGenTracks(name, mediaType, size, sha256, origin, moves);
-      case "poses" -> new GGenPoses(name, mediaType, size, sha256, origin, moves);
-      case "faces" -> new GGenFaces(name, mediaType, size, sha256, origin, moves);
-      case "caption" -> new GGenCaption(name, mediaType, size, sha256, origin, moves);
-      case "classes" -> new GGenClasses(name, mediaType, size, sha256, origin, moves);
-      case "trajectories" -> new GGenTrajectories(name, mediaType, size, sha256, origin, moves);
-      case "cameras" -> new GGenCameras(name, mediaType, size, sha256, origin, moves);
-      case "images" -> {
-        List<GGenImage> items = new ArrayList<>();
-        JsonNode list = o.get("items");
-        if (list != null && list.isArray()) {
-          for (JsonNode item : list) {
-            items.add(
-                new GGenImage(
-                    name + "/" + items.size(),
-                    mediaType,
-                    item.path("size").asLong(),
-                    Json.text(item, "sha256"),
-                    Path.of(item.path("file").asText()),
-                    moves,
-                    width,
-                    height));
-          }
-        }
-        yield new GGenImages(
-            name,
-            mediaType,
-            o.path("count").asInt(),
-            width,
-            height,
-            o.path("fps").asDouble(),
-            items);
-      }
-      default ->
-          throw new GGenException(
-              GGenErrorCode.INTERNAL, "output " + name + " of unknown type " + type);
-    };
+    GGenOutput output = Outputs.decode(type, o, moves);
+    if (output == null) {
+      throw new GGenException(
+          GGenErrorCode.INTERNAL, "output " + name + " of unknown type " + type);
+    }
+    return output;
   }
 
   /** Whether {@code s} has no unpaired surrogate, so it encodes as UTF-8. */

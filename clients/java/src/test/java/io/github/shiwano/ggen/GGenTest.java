@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.ServerSocket;
@@ -384,6 +385,16 @@ class GGenTest {
                           List.of(Map.of("audio", Support.MEDIA.resolve("voice.wav"))))));
       assertEquals(1, ((GGenAudio) res.get("audio")).channels());
       assertEquals("qwen3_tts/audio.speech", res.request().get("kind").asText());
+    }
+  }
+
+  @Test
+  void anImageWithoutAFileIsRefused() throws Exception {
+    for (String item : List.of("null", "{\"size\": 1}")) {
+      JsonNode images = Json.MAPPER.readTree("{\"name\": \"frames\", \"items\": [" + item + "]}");
+      GGenException e =
+          assertThrows(GGenException.class, () -> Outputs.decode("images", images, new Moves()));
+      assertEquals(GGenErrorCode.INTERNAL, e.code());
     }
   }
 

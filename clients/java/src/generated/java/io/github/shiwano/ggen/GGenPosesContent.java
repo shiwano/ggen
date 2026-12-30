@@ -7,6 +7,6 @@ import java.util.List;
 /**
  * The contents of a {@link GGenPoses}.
  *
- * @param poses the people, in the order of the boxes given
+ * @param poses The people, in the order of {@code boxes}.
  */
 public record GGenPosesContent(List<GGenPose> poses) {}

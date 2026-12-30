@@ -3,11 +3,11 @@
 package io.github.shiwano.ggen;
 
 /**
- * A part of a {@link GGenTranscriptContent}.
+ * A {@code TranscriptSpan}.
  *
- * @param text the text
- * @param start the start in seconds from the start of the audio
- * @param end the end in seconds from the start of the audio
- * @param speaker the speaker's label, or null when the family does not tell speakers apart
+ * @param text the {@code text}
+ * @param start Seconds from the start of the audio.
+ * @param end Seconds from the start of the audio.
+ * @param speaker The speaker's label, null when the family does not tell speakers apart.
  */
 public record GGenTranscriptSpan(String text, double start, double end, String speaker) {}

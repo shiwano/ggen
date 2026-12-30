@@ -7,6 +7,6 @@ import java.util.List;
 /**
  * The contents of a {@link GGenClasses}.
  *
- * @param classes every class of the model, by descending score
+ * @param classes Every class of the model, by descending score.
  */
 public record GGenClassesContent(List<GGenClassScore> classes) {}

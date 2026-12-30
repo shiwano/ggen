@@ -1,5 +1,6 @@
 package io.github.shiwano.ggen;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -9,39 +10,25 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 
-/**
- * An output file. It is removed after {@link GGenOptions#outputTtl} or at {@link GGen#close} unless
- * saved.
- */
-public abstract sealed class GGenFile extends GGenOutput
-    permits GGenImage,
-        GGenAudio,
-        GGenVideo,
-        GGenTranscript,
-        GGenBeats,
-        GGenRaster,
-        GGenIntrinsics,
-        GGenEmbedding,
-        GGenDetections,
-        GGenShots,
-        GGenTracks,
-        GGenPoses,
-        GGenFaces,
-        GGenCaption,
-        GGenClasses,
-        GGenTrajectories,
-        GGenCameras {
+/** The file of a {@link GGenFile}. */
+abstract sealed class OutputFile extends GGenOutput permits GGenFile {
   private final long size;
   private final String sha256;
   private final Path origin;
   private final Moves moves;
 
-  GGenFile(String name, String mediaType, long size, String sha256, Path origin, Moves moves) {
-    super(name, mediaType);
-    this.size = size;
-    this.sha256 = sha256;
-    this.origin = origin;
+  OutputFile(JsonNode o, Moves moves) {
+    super(Json.text(o, "name"), Json.text(o, "mediaType"));
+    this.size = o.path("size").asLong();
+    this.sha256 = Json.text(o, "sha256");
+    String file = Json.text(o, "file");
+    this.origin = file == null ? null : Path.of(file);
     this.moves = moves;
+  }
+
+  /** The contents of a file of JSON. */
+  final <T> T read(Class<T> type) throws IOException {
+    return Json.MAPPER.readValue(path().toFile(), type);
   }
 
   /** The size in bytes. */

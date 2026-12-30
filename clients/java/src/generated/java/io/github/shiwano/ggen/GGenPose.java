@@ -7,6 +7,7 @@ import java.util.List;
 /**
  * A person in an image.
  *
- * @param keypoints the 133 keypoints of COCO-WholeBody in its order
+ * @param keypoints The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose
+ *     down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.
  */
 public record GGenPose(List<GGenKeypoint> keypoints) {}

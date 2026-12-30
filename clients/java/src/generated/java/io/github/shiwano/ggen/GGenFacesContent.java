@@ -7,6 +7,6 @@ import java.util.List;
 /**
  * The contents of a {@link GGenFaces}.
  *
- * @param faces the faces found, by descending score
+ * @param faces The faces found, by descending score.
  */
 public record GGenFacesContent(List<GGenFace> faces) {}

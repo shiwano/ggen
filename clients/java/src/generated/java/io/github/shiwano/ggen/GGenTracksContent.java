@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * The contents of a {@link GGenTracks}.
  *
- * @param fps the frame rate of the video
- * @param tracks the objects, by ID
+ * @param fps The frame rate of the video.
+ * @param tracks The objects, by {@code id}.
  */
 public record GGenTracksContent(double fps, List<GGenObjectTrack> tracks) {}

@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * The contents of a {@link GGenBeats}.
  *
- * @param beats each beat's time in seconds from the start of the audio, in order
- * @param downbeats the beats that start a bar, in order
+ * @param beats Each beat's time in seconds from the start of the audio, in order.
+ * @param downbeats The beats that start a bar, in order.
  */
 public record GGenBeatsContent(List<Double> beats, List<Double> downbeats) {}

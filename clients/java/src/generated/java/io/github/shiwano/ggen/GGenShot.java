@@ -3,9 +3,9 @@
 package io.github.shiwano.ggen;
 
 /**
- * The frames from {@code start} up to but not including {@code end}.
+ * The frames [start, end) of a video.
  *
- * @param start the first frame
- * @param end the frame after the last
+ * @param start the {@code start}
+ * @param end the {@code end}
  */
 public record GGenShot(int start, int end) {}
