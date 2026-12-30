@@ -150,7 +150,12 @@ def server(binary, backend, model_dirs, check=False):
         yield listening(proc, legacy(binary))
     finally:
         proc.stdin.close()
-        status = proc.wait(timeout=180)
+        try:
+            status = proc.wait(timeout=180)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
     if check and status != 0:
         raise RuntimeError("server exited unsuccessfully")
 

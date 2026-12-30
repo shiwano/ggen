@@ -1,6 +1,7 @@
 import argparse
 import array
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -31,6 +32,15 @@ CROSS_ENGINES = {
     "cross-engine/moge3-krea2": ("moge3/geometry", "krea2/generate"),
     "cross-engine/stable_audio-moge3": ("stable_audio/generate", "moge3/geometry"),
 }
+FAILURES = (
+    RuntimeError,
+    OSError,
+    ValueError,
+    SystemExit,
+    AssertionError,
+    http.client.HTTPException,
+    subprocess.TimeoutExpired,
+)
 EXTENSIONS = {media: suffix for suffix, media in MEDIA_TYPES.items()}
 
 
@@ -135,10 +145,10 @@ def seconds(job, start, end):
 
 
 def submit(client, request, media, out):
-    for upload in sorted(set(uploads(request["inputs"]))):
-        client.upload(media[upload])
     timeline = []
     try:
+        for upload in sorted(set(uploads(request["inputs"]))):
+            client.upload(media[upload])
         job = client.wait(client.submit("ab", request), timeline=timeline)
     except urllib.error.HTTPError as error:
         return {"error": json.loads(error.read())["error"]}
@@ -162,11 +172,15 @@ def submit(client, request, media, out):
 
 
 def execute(binary, args, request, media, out):
-    with (
-        server(binary, args.backend, args.model_dir) as client,
-        memory(client.pid, args.backend) as peak,
-    ):
-        result = submit(client, request, media, out)
+    try:
+        with (
+            server(binary, args.backend, args.model_dir) as client,
+            memory(client.pid, args.backend) as peak,
+        ):
+            result = submit(client, request, media, out)
+    except FAILURES as error:
+        message = " ".join(f"{type(error).__name__}: {error}".split())
+        return {"error": {"message": message}}
     result["peak"] = peak.get(
         "deviceUsedBytes" if args.backend == "cuda" else "rssBytes"
     )
@@ -624,13 +638,7 @@ def cross_engine(name, args, binaries, media, identity):
                 files,
                 out / "runs.json",
             )
-        except (
-            RuntimeError,
-            OSError,
-            SystemExit,
-            AssertionError,
-            subprocess.TimeoutExpired,
-        ) as error:
+        except FAILURES as error:
             (out / "failure.log").write_text(str(error))
             rows.append(
                 f"| {label} | failed | [log]({name}/{label}/failure.log) | — | — | — |"
