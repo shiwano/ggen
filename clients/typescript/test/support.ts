@@ -8,27 +8,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { platform } from "../src/binary.ts";
-import {
-  GGenAudio,
-  GGenBeats,
-  GGenCameras,
-  GGenCaption,
-  GGenClasses,
-  GGenDetections,
-  GGenEmbedding,
-  GGenFaces,
-  type GGenFile,
-  GGenImage,
-  GGenImages,
-  GGenIntrinsics,
-  GGenPoses,
-  GGenRaster,
-  GGenShots,
-  GGenTracks,
-  GGenTrajectories,
-  GGenTranscript,
-  GGenVideo,
-} from "../src/index.ts";
+import { type GGenFile, GGenImages } from "../src/index.ts";
+import { outputClasses } from "../src/kinds.ts";
 import { SERVER_VERSION } from "../src/version.ts";
 
 export const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -106,25 +87,9 @@ export function contains(actual: unknown, expected: unknown, path: string): void
 }
 
 function typeOf(output: unknown): string | undefined {
-  if (output instanceof GGenImages) return "images";
-  if (output instanceof GGenImage) return "image";
-  if (output instanceof GGenAudio) return "audio";
-  if (output instanceof GGenVideo) return "video";
-  if (output instanceof GGenTranscript) return "transcript";
-  if (output instanceof GGenBeats) return "beats";
-  if (output instanceof GGenRaster) return "raster";
-  if (output instanceof GGenIntrinsics) return "intrinsics";
-  if (output instanceof GGenEmbedding) return "embedding";
-  if (output instanceof GGenDetections) return "detections";
-  if (output instanceof GGenShots) return "shots";
-  if (output instanceof GGenTracks) return "tracks";
-  if (output instanceof GGenPoses) return "poses";
-  if (output instanceof GGenFaces) return "faces";
-  if (output instanceof GGenCaption) return "caption";
-  if (output instanceof GGenClasses) return "classes";
-  if (output instanceof GGenTrajectories) return "trajectories";
-  if (output instanceof GGenCameras) return "cameras";
-  return undefined;
+  return Object.entries(outputClasses).find(
+    ([, type]) => (output as object | undefined)?.constructor === type,
+  )?.[0];
 }
 
 async function checkFile(file: GGenFile): Promise<void> {

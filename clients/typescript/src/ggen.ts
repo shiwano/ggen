@@ -13,10 +13,11 @@ import {
   withBinary,
 } from "./binary.ts";
 import { GGenError, type GGenLogRecord } from "./errors.ts";
-import { type GGenKinds, mediaInputs } from "./kinds.ts";
+import { type GGenKinds, mediaInputs, outputClasses } from "./kinds.ts";
 import type { Health } from "./client.ts";
 import type { components } from "./openapi.ts";
-import { type GGenOutput, type Moves, toOutput } from "./outputs.ts";
+import type { Moves } from "./file.ts";
+import type { GGenOutput } from "./outputs.ts";
 import { GGenServer } from "./server.ts";
 import { Session } from "./session.ts";
 
@@ -610,6 +611,10 @@ function relayBackend(): GGenBackend {
 
 function outputArgs({ outputTtl }: GGenOptions): string[] {
   return outputTtl === undefined ? [] : [`--output-ttl=${outputTtl}`];
+}
+
+function toOutput(output: S["SessionOutput"], moves: Moves): GGenOutput {
+  return new outputClasses[output.type](output as never, moves);
 }
 
 function toMediaRefs(kind: string, inputs: Record<string, unknown>): Record<string, unknown> {

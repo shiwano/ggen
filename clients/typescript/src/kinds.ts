@@ -1,6 +1,6 @@
 // Generated from openapi.json by scripts/generate.ts.
 import type { components } from "./openapi.ts";
-import type {
+import {
   GGenAudio,
   GGenBeats,
   GGenCameras,
@@ -610,4 +610,25 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "z_image/image.generate": [],
   "zonos2/audio.speech": ["references"],
   "zonos3/audio.speech": ["references"],
+};
+
+export const outputClasses = {
+  audio: GGenAudio,
+  beats: GGenBeats,
+  cameras: GGenCameras,
+  caption: GGenCaption,
+  classes: GGenClasses,
+  detections: GGenDetections,
+  embedding: GGenEmbedding,
+  faces: GGenFaces,
+  image: GGenImage,
+  images: GGenImages,
+  intrinsics: GGenIntrinsics,
+  poses: GGenPoses,
+  raster: GGenRaster,
+  shots: GGenShots,
+  tracks: GGenTracks,
+  trajectories: GGenTrajectories,
+  transcript: GGenTranscript,
+  video: GGenVideo,
 };

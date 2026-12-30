@@ -259,7 +259,7 @@ jobs:
       - if: matrix.node == 22
         run: |
           npm run generate
-          git diff --exit-code src/openapi.ts src/kinds.ts
+          git diff --exit-code src/openapi.ts src/kinds.ts src/outputs.ts
           npm run typecheck
           npm run lint
           npm run format:check
