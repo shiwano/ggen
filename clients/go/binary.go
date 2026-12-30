@@ -359,6 +359,9 @@ func parseDevices(text []byte) ([]Device, error) {
 	if listed.Devices == nil {
 		return nil, errors.New("no devices in the output")
 	}
+	if slices.ContainsFunc(listed.Devices, func(d Device) bool { return d.Backend == "" }) {
+		return nil, errors.New("an entry of the output is not a device")
+	}
 	return listed.Devices, nil
 }
 

@@ -167,53 +167,107 @@ func (r *resolver) ensure(ctx context.Context, backend string) (string, error) {
 }
 
 func (r *resolver) installed() []string {
-	names, _ := os.ReadDir(r.dir)
-	var found []string
-	for _, name := range names {
-		backend, ok := strings.CutPrefix(name.Name(), r.platform+"-")
-		if ok && slices.Contains(backends, backend) && exists(executable(r.dir, r.platform, backend)) {
-			found = append(found, backend)
-		}
-	}
-	return found
+	return slices.DeleteFunc(slices.Clone(backends), func(b string) bool {
+		return !exists(executable(r.dir, r.platform, b))
+	})
 }
 
+// lister lists the devices with the executable that path makes ready.
 type lister struct {
 	name string
-	list func() ([]Device, error)
+	path func() (string, error)
+	list func(context.Context, string) ([]Device, error)
 }
 
-// detect returns the backend auto chooses, and whether a better one may be missing from the saved manifest.
-func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error) {
-	if r.platform == "darwin-arm64" {
-		return "metal", false, nil
-	}
-	installed := r.installed()
-	var source *manifest
-	unreachable := ""
-	consulted := false
-	if r.download {
-		local, err := r.known()
-		if err != nil {
-			return "", false, err
+func (r *resolver) backendLister(ctx context.Context, backend string) lister {
+	return lister{backend, func() (string, error) { return r.ensure(ctx, backend) }, devices}
+}
+
+// resolvedLister resolves backend for itself, with options o.
+func resolvedLister(ctx context.Context, o binaryOptions, backend string) lister {
+	return lister{backend, func() (string, error) {
+		res, err := resolveBinary(ctx, o, backend)
+		return res.path, err
+	}, devices}
+}
+
+func (r *resolver) probeLister(ctx context.Context, probe entry) lister {
+	return lister{"ggen-probe", func() (string, error) { return ensureProbe(ctx, r.dir, r.platform, probe) }, probeDevices}
+}
+
+type listerFailure struct {
+	name string
+	err  error
+}
+
+// firstDevices returns the name of the first lister that works, "" for none, with its devices, and
+// adds those that fail before it to failures.
+func firstDevices(ctx context.Context, listers []lister, failures *[]listerFailure) (string, []Device) {
+	for _, l := range listers {
+		path, err := l.path()
+		var listed []Device
+		if err == nil {
+			listed, err = l.list(ctx, path)
 		}
-		if !remote && local != nil {
-			source = local
-		} else if remote || !slices.ContainsFunc(autoOrder, func(b string) bool { return slices.Contains(installed, b) }) {
-			consulted = true
-			if source, err = r.mergedManifest(ctx); err != nil {
-				unreachable = fmt.Sprintf(" (%s)", messageOf(err))
-			}
+		if err == nil {
+			return l.name, listed
+		}
+		*failures = append(*failures, listerFailure{l.name, err})
+		if ctx.Err() != nil {
+			break
 		}
 	}
-	archives := map[string]entry{}
-	if source != nil {
-		archives = source.Archives
+	return "", nil
+}
+
+func describe(failures []listerFailure) string {
+	parts := make([]string, len(failures))
+	for i, f := range failures {
+		parts[i] = f.name + ": " + messageOf(f.err)
 	}
-	inArchives := func(b string) bool { _, ok := archives[r.platform+"-"+b]; return ok }
+	return strings.Join(parts, "; ")
+}
+
+func lists(listed []Device, backend string) bool {
+	return slices.ContainsFunc(listed, func(d Device) bool { return d.Backend == backend })
+}
+
+// source is the manifest that detect goes by.
+type source struct {
+	*manifest
+	// consulted is whether the release was asked for it.
+	consulted bool
+	// unreachable is why the release did not give it.
+	unreachable string
+}
+
+func (r *resolver) source(ctx context.Context, installed []string, remote bool) (source, error) {
+	s := source{manifest: &manifest{}}
+	if !r.download {
+		return s, nil
+	}
+	local, err := r.known()
+	if err != nil {
+		return s, err
+	}
+	if !remote && local != nil {
+		s.manifest = local
+	} else if remote || !slices.ContainsFunc(autoOrder, func(b string) bool { return slices.Contains(installed, b) }) {
+		s.consulted = true
+		if merged, err := r.mergedManifest(ctx); err != nil {
+			s.unreachable = fmt.Sprintf(" (%s)", messageOf(err))
+		} else {
+			s.manifest = merged
+		}
+	}
+	return s, nil
+}
+
+// candidates are the backends auto can choose, the best first: those installed or in the manifest.
+func (r *resolver) candidates(installed []string, s source) ([]string, error) {
 	var candidates []string
 	for _, b := range autoOrder {
-		if slices.Contains(installed, b) || inArchives(b) {
+		if slices.Contains(installed, b) || r.archived(s, b) {
 			candidates = append(candidates, b)
 		}
 	}
@@ -222,83 +276,80 @@ func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error
 		if r.download {
 			where += " or the manifest of " + r.version
 		}
-		return "", false, errorf(CodeBinaryUnavailable, "no ggen binary for %s in %s%s", r.platform, where, unreachable)
+		return nil, errorf(CodeBinaryUnavailable, "no ggen binary for %s in %s%s", r.platform, where, s.unreachable)
 	}
-	if (consulted || !r.download) && slices.Equal(candidates, []string{"cpu"}) {
+	return candidates, nil
+}
+
+func (r *resolver) archived(s source, backend string) bool {
+	_, ok := s.Archives[r.platform+"-"+backend]
+	return ok
+}
+
+// listers are cpu's, those of the other installed backends, then the probe in place of the backends to
+// download, or theirs when there is no probe.
+func (r *resolver) listers(ctx context.Context, candidates, installed []string, s source) []lister {
+	rank := func(b string) int {
+		switch {
+		case b == "cpu":
+			return 0
+		case slices.Contains(installed, b):
+			return 1
+		}
+		return 2
+	}
+	order := slices.Clone(candidates)
+	slices.SortStableFunc(order, func(a, b string) int { return rank(a) - rank(b) })
+	probe, hasProbe := s.Probes[r.platform]
+	listers := make([]lister, 0, len(order)+1)
+	absent := false
+	for _, b := range order {
+		if slices.Contains(installed, b) || !hasProbe {
+			listers = append(listers, r.backendLister(ctx, b))
+		} else {
+			absent = true
+		}
+	}
+	if absent {
+		listers = append(listers, r.probeLister(ctx, probe))
+	}
+	return listers
+}
+
+// detect returns the backend auto chooses, and whether a better one may be missing from the saved manifest.
+func (r *resolver) detect(ctx context.Context, remote bool) (string, bool, error) {
+	if r.platform == "darwin-arm64" {
+		return "metal", false, nil
+	}
+	installed := r.installed()
+	source, err := r.source(ctx, installed, remote)
+	if err != nil {
+		return "", false, err
+	}
+	candidates, err := r.candidates(installed, source)
+	if err != nil {
+		return "", false, err
+	}
+	if (source.consulted || !r.download) && slices.Equal(candidates, []string{"cpu"}) {
 		return "cpu", false, nil
 	}
-
-	var order []string
-	for _, b := range candidates {
-		if b == "cpu" {
-			order = append(order, b)
-		}
+	var failures []listerFailure
+	name, listed := firstDevices(ctx, r.listers(ctx, candidates, installed, source), &failures)
+	if name == "" && ctx.Err() != nil {
+		return "", false, ctx.Err()
 	}
-	for _, b := range candidates {
-		if b != "cpu" && slices.Contains(installed, b) {
-			order = append(order, b)
-		}
+	if i := slices.IndexFunc(candidates, func(b string) bool { return lists(listed, b) }); i >= 0 {
+		chosen := candidates[i]
+		better := autoOrder[:slices.Index(autoOrder, chosen)]
+		missing := r.download && !source.consulted && slices.ContainsFunc(better, func(b string) bool {
+			return lists(listed, b) && !slices.Contains(candidates, b)
+		})
+		return chosen, missing, nil
 	}
-	for _, b := range candidates {
-		if b != "cpu" && !slices.Contains(installed, b) {
-			order = append(order, b)
-		}
+	if name != "" {
+		failures = append(failures, listerFailure{name, fmt.Errorf("none of %s has a device", strings.Join(candidates, ", "))})
 	}
-	listers := make([]lister, 0, len(order)+1)
-	var probe entry
-	hasProbe := false
-	if source != nil {
-		probe, hasProbe = source.Probes[r.platform]
-	}
-	for _, b := range order {
-		if hasProbe && !slices.Contains(installed, b) {
-			continue
-		}
-		listers = append(listers, lister{b, func() ([]Device, error) {
-			path, err := r.ensure(ctx, b)
-			if err != nil {
-				return nil, err
-			}
-			return devices(ctx, path)
-		}})
-	}
-	if hasProbe && slices.ContainsFunc(order, func(b string) bool { return !slices.Contains(installed, b) }) {
-		listers = append(listers, lister{"ggen-probe", func() ([]Device, error) {
-			path, err := ensureProbe(ctx, r.dir, r.platform, probe)
-			if err != nil {
-				return nil, err
-			}
-			return probeDevices(ctx, path)
-		}})
-	}
-	var failures []string
-	for _, l := range listers {
-		listed, err := l.list()
-		if err != nil {
-			if ctx.Err() != nil {
-				return "", false, ctx.Err()
-			}
-			failures = append(failures, l.name+": "+messageOf(err))
-			continue
-		}
-		var usable []string
-		for _, b := range candidates {
-			if slices.ContainsFunc(listed, func(d Device) bool { return d.Backend == b }) {
-				usable = append(usable, b)
-			}
-		}
-		if len(usable) > 0 {
-			better := autoOrder[:slices.Index(autoOrder, usable[0])]
-			missing := r.download && !consulted && slices.ContainsFunc(better, func(b string) bool {
-				return slices.ContainsFunc(listed, func(d Device) bool { return d.Backend == b }) &&
-					!slices.Contains(installed, b) && !inArchives(b)
-			})
-			return usable[0], missing, nil
-		}
-		failures = append(failures, fmt.Sprintf("%s: none of %s has a device", l.name, strings.Join(candidates, ", ")))
-		break
-	}
-	return "", false, errorf(CodeBinaryUnavailable, "no ggen backend for %s runs here (%s)", r.platform, strings.Join(failures, "; "))
+	return "", false, errorf(CodeBinaryUnavailable, "no ggen backend for %s runs here (%s)", r.platform, describe(failures))
 }
 
 // listDevices runs `ggen devices` with the first binary in binaryDir that runs, the fallback's first,
@@ -315,24 +366,38 @@ func listDevices(ctx context.Context, o binaryOptions) ([]Device, error) {
 
 func (r *resolver) findDevices(ctx context.Context) ([]Device, error) {
 	fallback := relayBackend(r.platform)
-	var installed []string
-	for _, b := range append([]string{fallback}, slices.DeleteFunc(slices.Clone(backends), func(b string) bool { return b == fallback })...) {
-		if exists(executable(r.dir, r.platform, b)) {
-			installed = append(installed, b)
-		}
+	installed := r.installed()
+	if i := slices.Index(installed, fallback); i > 0 {
+		installed = slices.Insert(slices.Delete(installed, i, i+1), 0, fallback)
 	}
-	var errs []error
-	tried := slices.Clone(installed)
-	for _, b := range installed {
-		res, err := resolveBinary(ctx, binaryOptions{binaryDir: r.binaryDir, releases: r.releases}, b)
-		if err == nil {
-			var listed []Device
-			if listed, err = devices(ctx, res.path); err == nil {
-				return listed, nil
-			}
-		}
-		errs = append(errs, err)
+	listers := make([]lister, len(installed))
+	for i, b := range installed {
+		listers[i] = resolvedLister(ctx, binaryOptions{binaryDir: r.binaryDir, releases: r.releases}, b)
 	}
+	var failures []listerFailure
+	name, listed := firstDevices(ctx, listers, &failures)
+	if name == "" {
+		name, listed = firstDevices(ctx, r.downloadedListers(ctx, slices.Contains(installed, fallback)), &failures)
+	}
+	switch {
+	case name != "":
+		return listed, nil
+	case ctx.Err() != nil:
+		return nil, ctx.Err()
+	case len(failures) == 0:
+		return nil, errorf(CodeBinaryUnavailable, "no ggen binary for %s in %s and download is false", r.platform, r.dir)
+	case len(failures) == 1:
+		return nil, failures[0].err
+	}
+	code := CodeBinaryUnavailable
+	if e, ok := failures[len(failures)-1].err.(*Error); ok {
+		code = e.Code
+	}
+	return nil, &Error{Code: code, Message: describe(failures)}
+}
+
+// downloadedListers are the probe's, or the fallback's where the manifest has no probe.
+func (r *resolver) downloadedListers(ctx context.Context, hasFallback bool) []lister {
 	source, err := savedManifest(r.dir, r.version)
 	if err != nil {
 		source = nil
@@ -340,51 +405,18 @@ func (r *resolver) findDevices(ctx context.Context) ([]Device, error) {
 	if source == nil && r.download {
 		source, _ = releaseManifest(ctx, r.dir, r.version, r.releases)
 	}
-	hasProbe := false
 	if source != nil {
-		probe, ok := source.Probes[r.platform]
-		hasProbe = ok
-		if ok && (r.download || exists(probePath(r.dir, r.platform, probe))) {
-			tried = append(tried, "ggen-probe")
-			path, err := ensureProbe(ctx, r.dir, r.platform, probe)
-			if err == nil {
-				var listed []Device
-				if listed, err = probeDevices(ctx, path); err == nil {
-					return listed, nil
-				}
+		if probe, ok := source.Probes[r.platform]; ok {
+			if r.download || exists(probePath(r.dir, r.platform, probe)) {
+				return []lister{r.probeLister(ctx, probe)}
 			}
-			errs = append(errs, err)
+			return nil
 		}
 	}
-	if !hasProbe && r.download && !slices.Contains(installed, fallback) {
-		tried = append(tried, fallback)
-		res, err := resolveBinary(ctx, r.binaryOptions, fallback)
-		if err == nil {
-			var listed []Device
-			if listed, err = devices(ctx, res.path); err == nil {
-				return listed, nil
-			}
-		}
-		errs = append(errs, err)
+	if r.download && !hasFallback {
+		return []lister{resolvedLister(ctx, r.binaryOptions, relayBackend(r.platform))}
 	}
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
-	}
-	switch len(errs) {
-	case 0:
-		return nil, errorf(CodeBinaryUnavailable, "no ggen binary for %s in %s and download is false", r.platform, r.dir)
-	case 1:
-		return nil, errs[0]
-	}
-	parts := make([]string, len(errs))
-	for i, err := range errs {
-		parts[i] = tried[i] + ": " + messageOf(err)
-	}
-	code := CodeBinaryUnavailable
-	if e, ok := errs[len(errs)-1].(*Error); ok {
-		code = e.Code
-	}
-	return nil, &Error{Code: code, Message: strings.Join(parts, "; ")}
+	return nil
 }
 
 // messageOf is the message of an *Error, else the error's text.
