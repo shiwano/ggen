@@ -167,8 +167,7 @@ impl Job {
         Default::default()
     }
     fn fail(&mut self, error: Error) -> super::media::Retained {
-        self.log.write(Some(Level::Error), &error.message);
-        self.log.end();
+        self.log.fail(&error.message);
         self.error = Some(error);
         self.change(Status::Failed)
     }

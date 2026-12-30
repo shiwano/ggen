@@ -20,9 +20,14 @@ impl Level {
     }
 }
 
+/// The size at which a log stops growing, counting each record's own size.
+const MAX_BYTES: usize = 4 << 20;
+
 /// The records of one job, one per line.
 #[derive(Default)]
 pub struct JobLog {
+    bytes: usize,
+    truncated: bool,
     records: Vec<(Level, String)>,
     partial: String,
     level: Option<Level>,
@@ -36,10 +41,21 @@ impl JobLog {
             self.end();
             self.level = Some(level);
         }
-        self.partial.push_str(text);
-        while let Some(end) = self.partial.find('\n') {
-            let line: String = self.partial.drain(..=end).collect();
-            self.push(&line);
+        for line in text.split_inclusive('\n') {
+            if self.truncated {
+                break;
+            }
+            if self.bytes + self.partial.len() + line.len() > MAX_BYTES {
+                self.partial = String::new();
+                self.truncated = true;
+                self.level = Some(Level::Warn);
+                self.push("The log is truncated here.");
+                break;
+            }
+            self.partial.push_str(line);
+            if line.ends_with('\n') {
+                self.end();
+            }
         }
         self.records.len() > before
     }
@@ -52,10 +68,18 @@ impl JobLog {
         self.records.len() > before
     }
 
+    /// Ends the log with `message`, whatever its size.
+    pub fn fail(&mut self, message: &str) {
+        self.end();
+        self.level = Some(Level::Error);
+        message.lines().for_each(|line| self.push(line));
+    }
+
     fn push(&mut self, line: &str) {
         let message = line.trim_end_matches(['\n', '\r']);
         if !message.trim().is_empty() {
             let level = self.level.unwrap_or(Level::Info);
+            self.bytes += message.len() + size_of::<(Level, String)>();
             self.records.push((level, message.into()));
         }
     }
@@ -75,6 +99,34 @@ impl JobLog {
             .map(|(level, message)| json!({"level": level.as_str(), "message": message}))
             .collect()
     }
+}
+
+#[test]
+fn a_full_log_takes_only_the_failure() {
+    let mut log = JobLog::default();
+    let line = "x".repeat(MAX_BYTES / 4) + "\n";
+    for _ in 0..3 {
+        assert!(log.write(Some(Level::Info), &line));
+    }
+    assert!(!log.write(Some(Level::Info), "in progress"));
+    assert!(log.write(None, &line));
+    assert!(!log.write(Some(Level::Info), "dropped\n"));
+    assert!(!log.end());
+    log.fail("broken");
+    assert_eq!(
+        log.records(3),
+        [
+            json!({"level": "warn", "message": "The log is truncated here."}),
+            json!({"level": "error", "message": "broken"}),
+        ]
+    );
+
+    let mut log = JobLog::default();
+    let endless = "x".repeat(MAX_BYTES / 2);
+    assert!(!log.write(Some(Level::Info), &endless));
+    assert!(!log.write(None, &endless));
+    assert!(log.write(None, "x"));
+    assert!(log.partial.is_empty());
 }
 
 pub type Sink<'a> = dyn Fn(Option<Level>, &str) + Sync + 'a;
