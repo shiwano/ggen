@@ -6,6 +6,7 @@ import contextlib
 import functools
 import json
 import os
+import queue
 import re
 import threading
 import uuid
@@ -830,10 +831,10 @@ async def _start_on_thread(
     """Runs `start` on its own thread, which the loop does not wait for at exit; `on_download` runs on the
     loop, and what `start` gives after the caller gave up on it is ended with `end`."""
     loop = asyncio.get_running_loop()
+    stop = threading.Event()
     on_download = options.on_download
     if on_download is not None:
-        options.on_download = lambda p: loop.call_soon_threadsafe(on_download, p)
-    stop = threading.Event()
+        options.on_download = lambda p: _call_on_loop(loop, stop, lambda: on_download(p))
     started: asyncio.Future[R] = loop.create_future()
 
     def run() -> None:
@@ -871,6 +872,38 @@ async def _start_on_thread(
         if started.done() and not started.cancelled() and started.exception() is None:
             threading.Thread(target=end, args=(started.result(),), daemon=True).start()
         raise
+
+
+def _call_on_loop(loop: asyncio.AbstractEventLoop, stop: threading.Event, callback: Callable[[], object]) -> None:
+    """Runs `callback` on the loop and waits for it, raising what it raises; raises `Stopped` once `stop` is set
+    or the loop is closed."""
+    called: queue.SimpleQueue[BaseException | None] = queue.SimpleQueue()
+
+    def call() -> None:
+        if stop.is_set():
+            return
+        try:
+            callback()
+        except BaseException as e:
+            called.put(e)
+        else:
+            called.put(None)
+
+    try:
+        loop.call_soon_threadsafe(call)
+    except RuntimeError:
+        raise binary.Stopped from None
+    while True:
+        try:
+            error = called.get(timeout=0.1)
+        except queue.Empty:
+            binary.check_stop(stop)
+            if loop.is_closed():
+                raise binary.Stopped from None
+            continue
+        if error is not None:
+            raise error
+        return
 
 
 def _end(session: Session) -> None:

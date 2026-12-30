@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import http.server
 import io
@@ -12,14 +13,14 @@ import threading
 import time
 import tomllib
 import zipfile
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
 import pytest
 
 import ggen
-from ggen import _binary, _client
+from ggen import _binary, _client, _resolver
 from tests import support
 
 with open(os.path.join(support.ROOT, "tests/conformance/binaries.json"), encoding="utf-8") as f:
@@ -410,6 +411,38 @@ def test_a_bundle_that_fails_without_stderr_is_binary_unavailable() -> None:
         assert raised.value.stderr == ""
     finally:
         support.remove(runner, out)
+
+
+@pytest.mark.skipif(sys.platform == "win32" or PLATFORM == "darwin-arm64", reason="shell script binaries")
+@pytest.mark.parametrize("backend", ["cpu", "auto"])
+def test_what_on_download_raises_reaches_the_async_caller(
+    release: Release, monkeypatch: pytest.MonkeyPatch, backend: str
+) -> None:
+    body = json.dumps(manifest(release, {"archives": {"cpu": "cpu", "cuda": "cuda-cpu"}})).encode()
+    release.manifest = {"status": 200, "body": body}
+    release.requests.clear()
+    monkeypatch.setattr(_resolver, "RELEASES", release.base)
+    thrown = LookupError("stop")
+    threads: list[threading.Thread] = []
+
+    def on_download(progress: ggen.DownloadProgress) -> None:
+        threads.append(threading.current_thread())
+        raise thrown
+
+    directory = support.temp("download")
+    try:
+        with pytest.raises(LookupError) as raised:
+            asyncio.run(_opened(ggen.open_async(binary_dir=directory, backend=backend, on_download=on_download)))
+        assert raised.value is thrown
+        assert threads == [threading.current_thread()]
+        assert release.requests == [f"/v{VERSION}/manifest.json", "/archives/cpu.zip"]
+    finally:
+        release.manifest = {"status": 404}
+        support.remove(directory)
+
+
+async def _opened(opening: Awaitable[ggen.AsyncGGen]) -> None:
+    await (await opening).close()
 
 
 @pytest.mark.skipif(sys.platform == "win32" or PLATFORM == "darwin-arm64", reason="shell script binaries")
