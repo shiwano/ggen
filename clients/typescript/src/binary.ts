@@ -224,7 +224,7 @@ async function exists(path: string): Promise<boolean> {
 export async function resolveBinary(
   options: BinaryOptions = {},
 ): Promise<{ path: string; backend: GGenBackend }> {
-  return withBinary(options, async (binary) => binary);
+  return atEdge(options, () => locate(options));
 }
 
 /**
@@ -232,7 +232,11 @@ export async function resolveBinary(
  * else by `ggen-probe`, else, when the manifest has none for the platform,
  * by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
  */
-export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
+export function listDevices(options: BinaryOptions = {}): Promise<GGenDevice[]> {
+  return atEdge(options, () => findDevices(options));
+}
+
+async function findDevices(options: BinaryOptions): Promise<GGenDevice[]> {
   const version = SERVER_VERSION;
   const binaryDir = join(options.binaryDir ?? defaultBinaryDir(), version);
   const fallback: GGenBackend = platform() === "darwin-arm64" ? "metal" : "cpu";
@@ -243,9 +247,7 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
   const errors: unknown[] = [];
   for (const backend of installed) {
     try {
-      return await withBinary({ ...options, backend, download: false }, ({ path }) =>
-        devices(path),
-      );
+      return await devices((await locate({ ...options, backend, download: false })).path);
     } catch (error) {
       errors.push(error);
     }
@@ -271,9 +273,9 @@ export async function listDevices(options: BinaryOptions = {}): Promise<GGenDevi
   if (!probe && download && !installed.includes(fallback)) {
     tried.push(fallback);
     try {
-      return await resolveWith({ ...options, backend: fallback }, ({ path }) => devices(path));
+      return await devices((await locate({ ...options, backend: fallback })).path);
     } catch (error) {
-      if (error instanceof HandlerFailure) throw error.thrown;
+      if (error instanceof HandlerFailure) throw error;
       errors.push(error);
     }
   }
@@ -300,10 +302,19 @@ export async function withBinary<T>(
   options: BinaryOptions,
   start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
 ): Promise<T> {
+  return start(await resolveBinary(options));
+}
+
+/** Runs `call`, giving what `onDownload` threw as it is and any other failure as a `GGenError`. */
+async function atEdge<T>(options: BinaryOptions, call: () => Promise<T>): Promise<T> {
   try {
-    return await resolveWith(options, start);
+    return await call();
   } catch (error) {
-    throw error instanceof HandlerFailure ? error.thrown : error;
+    if (error instanceof HandlerFailure) throw error.thrown;
+    if (error instanceof GGenError) throw error;
+    const binaryDir = join(options.binaryDir ?? defaultBinaryDir(), SERVER_VERSION);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new GGenError("BINARY_UNAVAILABLE", `${binaryDir}: ${message}`, { cause: error });
   }
 }
 
@@ -315,10 +326,7 @@ class HandlerFailure {
   }
 }
 
-async function resolveWith<T>(
-  options: BinaryOptions,
-  start: (binary: { path: string; backend: GGenBackend }) => Promise<T>,
-): Promise<T> {
+async function locate(options: BinaryOptions): Promise<{ path: string; backend: GGenBackend }> {
   if (
     options.backend !== undefined &&
     options.backend !== "auto" &&
@@ -394,7 +402,7 @@ async function resolveWith<T>(
     }
     backend = chosen.backend;
   }
-  return start({ path: await ensure(backend), backend });
+  return { path: await ensure(backend), backend };
 }
 
 async function detect(

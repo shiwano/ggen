@@ -1276,6 +1276,54 @@
       ]
     },
     {
+      "name": "a binaryDir that cannot be written is BINARY_UNAVAILABLE",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "write": {
+            "{version}": "not a directory"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE"
+            }
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "the default binaryDir is under the cache directory",
       "steps": [
         {
