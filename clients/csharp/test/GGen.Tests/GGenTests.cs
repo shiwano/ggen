@@ -464,6 +464,16 @@ public class GGenTests
     }
 
     [Fact]
+    public async Task HasExitedOnceTheProcessEnds()
+    {
+        using var dirs = new Dirs();
+        var ggen = await GGenSession.OpenAsync(new GGenOptions { BinaryDir = dirs.BinaryDir(), ModelDirs = { dirs.NewDir() }, Backend = GGenBackend.Cpu, Engine = "fake" }, Token);
+        Assert.False(ggen.HasExited);
+        await ggen.CloseAsync();
+        Assert.True(ggen.HasExited);
+    }
+
+    [Fact]
     public async Task ABinaryDirThatIsAFileIsBinaryUnavailable()
     {
         using var dirs = new Dirs();

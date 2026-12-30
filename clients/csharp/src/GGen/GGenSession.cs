@@ -163,6 +163,8 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     /// <summary>The process ID of <c>ggen session</c>.</summary>
     public int ProcessId => _session.ProcessId;
 
+    internal bool HasExited => _session.HasExited;
+
     /// <summary>Opens a session with the default options.</summary>
     public static Task<GGenSession> OpenAsync(CancellationToken cancellationToken = default) =>
         OpenAsync(new GGenOptions(), cancellationToken);

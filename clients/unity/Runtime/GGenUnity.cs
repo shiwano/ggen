@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -70,7 +69,7 @@ namespace GGen
             {
                 if (!ending.IsCancellationRequested)
                 {
-                    Sessions.RemoveAll(s => Exited(s.Session));
+                    Sessions.RemoveAll(s => s.Session.HasExited);
                     Sessions.Add((session, playing));
                     return session;
                 }
@@ -113,19 +112,6 @@ namespace GGen
                 copy.Download = false;
             }
             return copy;
-        }
-
-        private static bool Exited(GGenSession session)
-        {
-            try
-            {
-                using var process = Process.GetProcessById(session.ProcessId);
-                return process.HasExited;
-            }
-            catch (Exception e) when (e is ArgumentException or InvalidOperationException)
-            {
-                return true;
-            }
         }
 
         private static void CloseAll(bool playingOnly)

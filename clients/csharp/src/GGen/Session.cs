@@ -65,6 +65,8 @@ internal sealed class Session
 
     public int ProcessId { get; }
 
+    public bool HasExited => _done.Task.IsCompleted;
+
     /// <summary>Starts a session; with <paramref name="endOnCancel"/>, a cancelled start ends the input and waits for the exit instead of killing the process.</summary>
     public static async Task<Session> Start(string binary, IEnumerable<string> args, IDictionary<string, string> env, IProgress<GGenProvision>? provision, bool endOnCancel, CancellationToken ct)
     {

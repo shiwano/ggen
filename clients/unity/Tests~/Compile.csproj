@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>GGen.Unity</AssemblyName>
     <LangVersion>9.0</LangVersion>
     <DefineConstants>UNITY_EDITOR;UNITY_6000_5_OR_NEWER</DefineConstants>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
