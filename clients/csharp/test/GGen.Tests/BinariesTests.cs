@@ -173,13 +173,13 @@ public class BinariesTests
         if (binary.TryGetProperty("session", out var session))
         {
             lines.Add("[ \"$1\" = session ] || exit 2");
-            lines.AddRange(session.GetProperty("start").EnumerateArray().Select(l => $"printf '%s\\n' {ShellQuote(JsonNode.Parse(l.GetRawText())!.ToJsonString())}"));
+            lines.AddRange(session.GetProperty("start").EnumerateArray().Select(l => $"printf '%s\\n' {ShellQuote(JsonNode.Parse(l.GetRawText())?.ToJsonString() ?? "null")}"));
             if (session.TryGetProperty("reply", out var reply))
             {
                 foreach (var answer in reply.EnumerateArray())
                 {
                     lines.Add("read -r line");
-                    lines.AddRange(answer.EnumerateArray().Select(l => $"printf '%s\\n' {ShellQuote(JsonNode.Parse(l.GetRawText())!.ToJsonString())}"));
+                    lines.AddRange(answer.EnumerateArray().Select(l => $"printf '%s\\n' {ShellQuote(JsonNode.Parse(l.GetRawText())?.ToJsonString() ?? "null")}"));
                 }
             }
         }

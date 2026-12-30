@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import IO, Any
 
 from ._binary import Stopped, check_stop
-from ._errors import GGenError, LogRecord, log_record
+from ._errors import GGenError, LogRecord, log_record, unreadable
 
 STDERR_TAIL = 16 * 1024
 MAX_LINE_BYTES = 16 << 20
@@ -103,6 +103,8 @@ class JobState:
     def handle(self, message: Mapping[str, Any]) -> None:
         kind = message.get("type")
         if kind == "status":
+            if not isinstance(message["status"], str):
+                raise TypeError("status is not a string")
             self.notify_progress(
                 Progress(
                     status=message["status"],
@@ -413,16 +415,22 @@ class Session:
                     continue
                 if not isinstance(message, dict):
                     continue
-                if ready:
-                    self._receive(message)
-                elif message.get("type") == "ready":
-                    ready = True
-                    self.backend = (message.get("health") or {}).get("backend")
-                    self._started.put(None)
-                elif message.get("type") == "provision":
-                    self._provision(message)
-                elif message.get("type") == "error":
-                    self._started.put(GGenError.from_detail(message.get("error"), stderr=self.stderr))
+                try:
+                    if ready:
+                        self._receive(message)
+                    elif message.get("type") == "ready":
+                        self.backend = (message.get("health") or {}).get("backend")
+                        ready = True
+                        self._started.put(None)
+                    elif message.get("type") == "provision":
+                        self._provision(message)
+                    elif message.get("type") == "error":
+                        self._started.put(GGenError.from_detail(message.get("error"), stderr=self.stderr))
+                except Exception as e:
+                    if ready:
+                        self._refuse(message, unreadable(e))
+                    else:
+                        self.fail_start(unreadable(e))
         except (OSError, ValueError):
             pass
         finally:
@@ -457,14 +465,19 @@ class Session:
 
     def _receive(self, message: dict[str, Any]) -> None:
         job_id = message.get("id")
-        if not job_id:
+        if not job_id or not isinstance(job_id, str):
             return
         kind = message.get("type")
         if kind in ("health", "error"):
             with self._lock:
-                answer = self._queries.pop(job_id, None)
+                answer = self._queries.get(job_id)
             if answer is not None:
-                answer(message["health"] if kind == "health" else GGenError.from_detail(message.get("error")))
+                result = message["health"] if kind == "health" else GGenError.from_detail(message.get("error"))
+                if kind == "health" and not isinstance(result, Mapping):
+                    raise TypeError("health is not an object")
+                with self._lock:
+                    self._queries.pop(job_id, None)
+                answer(result)
                 return
         with self._lock:
             job = self._pending.get(job_id)
@@ -476,6 +489,7 @@ class Session:
             return
         if kind not in ("succeeded", "failed", "cancelled", "error"):
             return
+        log = [log_record(r) for r in message.get("log", [])] if kind == "failed" else None
         with self._lock:
             self._pending.pop(job_id, None)
         if job.failure is not None:
@@ -483,11 +497,25 @@ class Session:
         elif kind == "succeeded":
             job.succeed(message)
         elif kind == "failed":
-            job.reject(GGenError.from_detail(message.get("error"), log=[log_record(r) for r in message.get("log", [])]))
+            job.reject(GGenError.from_detail(message.get("error"), log=log))
         elif kind == "cancelled":
             job.reject(Cancelled())
         else:
             job.reject(GGenError.from_detail(message.get("error")))
+
+    def _refuse(self, message: Mapping[str, Any], error: GGenError) -> None:
+        """Fails what waits for an event that cannot be read; a job that has not ended is cancelled."""
+        job_id = message["id"]
+        terminal = message.get("type") in ("succeeded", "failed", "cancelled", "error")
+        with self._lock:
+            answer = self._queries.pop(job_id, None)
+            job = self._pending.pop(job_id, None) if terminal else self._pending.get(job_id)
+        if answer is not None:
+            answer(error)
+        elif job is not None and terminal:
+            job.reject(job.failure or error)
+        elif job is not None and job.failure is None:
+            job.fail_by(error)
 
 
 __all__ = ["Cancelled", "JobState", "Progress", "Provision", "ProvisionHandler", "Session", "Stopped"]

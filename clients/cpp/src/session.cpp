@@ -27,6 +27,10 @@ std::exception_ptr failure_of(const json& detail, std::vector<LogRecord> log = {
   return std::make_exception_ptr(error_of(detail, std::move(log), std::move(process_stderr)));
 }
 
+GGenError unreadable(const json::exception& thrown) {
+  return GGenError("INTERNAL", std::string("an unreadable event: ") + thrown.what());
+}
+
 LogRecord log_record(const json& record) {
   return LogRecord{record.value("level", std::string()), record.value("message", std::string())};
 }
@@ -128,6 +132,9 @@ void JobState::succeed(const json& message) {
   std::optional<Result> result;
   try {
     result = convert(message);
+  } catch (const json::exception& e) {
+    reject(std::make_exception_ptr(unreadable(e)));
+    return;
   } catch (...) {
     reject(std::current_exception());
     return;
@@ -395,7 +402,7 @@ void Session::handle(const std::string& line) {
 }
 
 void Session::refuse(const json& message, const json::exception& thrown) {
-  auto error = std::make_exception_ptr(GGenError("INTERNAL", std::string("an unreadable event: ") + thrown.what()));
+  auto error = std::make_exception_ptr(unreadable(thrown));
   if (!started_set_) {
     started_set_ = true;
     started_.set_exception(error);
@@ -528,13 +535,9 @@ void Session::receive(const json& message) {
   if (event) {
     std::function<void()> callback;
     if (type == "status") {
-      if (job->on_progress) {
-        callback = [&job, progress = Progress{message.value("status", std::string()),
-                                              optional_of<std::int64_t>(message, "queuePosition"),
-                                              optional_of<double>(message, "fraction")}] {
-          job->on_progress(progress);
-        };
-      }
+      Progress progress{message.value("status", std::string()), optional_of<std::int64_t>(message, "queuePosition"),
+                        optional_of<double>(message, "fraction")};
+      if (job->on_progress) callback = [&job, progress = std::move(progress)] { job->on_progress(progress); };
     } else if (job->on_log) {
       callback = [&job, record = log_record(message.value("record", json::object()))] { job->on_log(record); };
     }

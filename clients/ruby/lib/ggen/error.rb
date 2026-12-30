@@ -22,5 +22,9 @@ class GGen
 
       new(detail[:code], detail[:message], field: detail[:field], log: log, stderr: stderr)
     end
+
+    # The failure of what waits for an event whose reading raised `thrown`.
+    # @api private
+    def self.unreadable(thrown) = new("INTERNAL", "an unreadable event: #{thrown.message}")
   end
 end

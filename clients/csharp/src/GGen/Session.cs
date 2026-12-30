@@ -264,6 +264,14 @@ internal sealed class Session
             {
                 return;
             }
+            if (type == "status" && Json.OptString(e, "status") == null)
+            {
+                throw new InvalidOperationException("status without status");
+            }
+            if (type == "succeeded" && Json.TryGet(e, "outputs", out var outputs) && outputs.ValueKind != JsonValueKind.Array)
+            {
+                throw new InvalidOperationException("outputs is not an array");
+            }
             JobEvent message;
             switch (type)
             {
@@ -283,6 +291,44 @@ internal sealed class Session
             if (message.IsEnd)
             {
                 _pending.Remove(id);
+            }
+        }
+    }
+
+    /// <summary>Fails what waits for an event that cannot be read; a job that has not ended is cancelled.</summary>
+    private void Refuse(JsonElement e, GGenException failure)
+    {
+        string id;
+        string type;
+        try
+        {
+            id = Json.String(e, "id");
+            type = Json.String(e, "type");
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+        lock (_gate)
+        {
+            if (_queries.TryGetValue(id, out var query))
+            {
+                _queries.Remove(id);
+                query.TrySetException(failure);
+                return;
+            }
+            if (!_pending.TryGetValue(id, out var pending))
+            {
+                return;
+            }
+            pending.Events.Add(new JobEvent("error", default, failure));
+            if (type is "succeeded" or "failed" or "cancelled" or "error")
+            {
+                _pending.Remove(id);
+            }
+            else
+            {
+                Cancel(id, pending.Serial);
             }
         }
     }
@@ -349,12 +395,33 @@ internal sealed class Session
                 {
                     continue;
                 }
-                var type = Json.String(e, "type");
+                string type;
+                try
+                {
+                    type = Json.String(e, "type");
+                    if (ready)
+                    {
+                        Receive(type, e);
+                    }
+                }
+                catch (InvalidOperationException error)
+                {
+                    var unreadable = new GGenException(GGenErrorCode.Internal, $"an unreadable event: {error.Message}");
+                    if (ready)
+                    {
+                        Refuse(e, unreadable);
+                    }
+                    else
+                    {
+                        _ready.TrySetException(unreadable);
+                    }
+                    continue;
+                }
                 if (ready)
                 {
-                    Receive(type, e);
+                    continue;
                 }
-                else if (type == "ready")
+                if (type == "ready")
                 {
                     ready = true;
                     var backend = Json.TryGet(e, "health", out var health) ? GGenHealth.Read(health).Backend : GGenBackend.Cpu;

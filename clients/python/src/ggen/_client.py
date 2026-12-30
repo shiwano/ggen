@@ -17,7 +17,7 @@ from typing import Any, Generic, TypeVar, cast
 
 from . import _binary as binary
 from ._binary import Device, DownloadProgress, Platform
-from ._errors import GGenError, LogRecord
+from ._errors import GGenError, LogRecord, unreadable
 from ._kinds import MEDIA_INPUTS, RESULTS, AsyncKinds, Kind, Model, SyncKinds
 from ._outputs import Moves, Result, to_output
 from ._server import AsyncServer, Server
@@ -350,7 +350,7 @@ class Job(JobState, Generic[R_co]):
         try:
             value = self._convert(message)
         except Exception as e:
-            self.reject(e)
+            self.reject(unreadable(e))
             return
         self._settle(value, None)
 
@@ -543,7 +543,7 @@ class _AsyncJob(JobState):
             try:
                 self.future.set_result(self._convert(message))
             except Exception as e:
-                self.future.set_exception(_settable(e))
+                self.future.set_exception(unreadable(e))
 
         self._call_soon(settle)
 

@@ -79,12 +79,8 @@ export class Session {
     let settle: { resolve(s: Session): void; reject(e: unknown): void };
     const ready = new Promise<Session>((resolve, reject) => (settle = { resolve, reject }));
     lines.on("line", (line) => {
-      let message: SessionEvent;
-      try {
-        message = JSON.parse(line) as SessionEvent;
-      } catch {
-        return;
-      }
+      const message = parse(line);
+      if (!message) return;
       if (session) return session.#receive(message);
       if (message.type === "provision") {
         try {
@@ -94,6 +90,12 @@ export class Session {
           child.stdin.end();
         }
       } else if (message.type === "ready") {
+        const reason = unreadable(message);
+        if (reason) {
+          settle.reject(new GGenError("INTERNAL", reason));
+          child.stdin.end();
+          return;
+        }
         session = new Session(child, message.health, exited, () => stderr);
         settle.resolve(session);
       } else if (message.type === "error") {
@@ -189,10 +191,12 @@ export class Session {
 
   #receive(message: SessionEvent): void {
     if (!("id" in message) || message.id === undefined) return;
+    const reason = unreadable(message);
     const query = this.#queries.get(message.id);
     if (query && (message.type === "health" || message.type === "error")) {
       this.#queries.delete(message.id);
       this.#release();
+      if (reason) return query.reject(new GGenError("INTERNAL", reason));
       if (message.type === "health") return query.resolve(message.health);
       return query.reject(fromDetail(message.error));
     }
@@ -204,6 +208,15 @@ export class Session {
       }
       this.#settle(message.id);
       return job.reject(job.failure.error);
+    }
+    if (reason) {
+      const error = new GGenError("INTERNAL", reason);
+      if (message.type === "status" || message.type === "log") {
+        job.failure = { error };
+        return this.#write({ type: "cancel", id: message.id });
+      }
+      this.#settle(message.id);
+      return job.reject(error);
     }
     switch (message.type) {
       case "status":
@@ -290,6 +303,40 @@ export class Session {
 
   get stderr(): string {
     return this.#stderr();
+  }
+}
+
+function isObject(value: unknown): boolean {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The event of a line, unless it is not a JSON object. */
+function parse(line: string): SessionEvent | undefined {
+  try {
+    const message: unknown = JSON.parse(line);
+    return isObject(message) ? (message as SessionEvent) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Why `message` cannot be read, if it lacks what its type holds. */
+function unreadable(message: SessionEvent): string | undefined {
+  const lacks = (key: string) => `an unreadable event: ${message.type} without ${key}`;
+  switch (message.type) {
+    case "ready":
+    case "health":
+      return isObject(message.health) ? undefined : lacks("health");
+    case "status":
+      return typeof message.status === "string" ? undefined : lacks("status");
+    case "log":
+      return isObject(message.record) ? undefined : lacks("a record");
+    case "succeeded":
+      return Array.isArray(message.outputs) && message.outputs.every(isObject)
+        ? undefined
+        : lacks("outputs");
+    default:
+      return undefined;
   }
 }
 

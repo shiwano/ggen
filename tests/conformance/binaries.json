@@ -122,6 +122,129 @@
           }
         ]
       }
+    },
+    "session-not-events": {
+      "session": {
+        "start": [
+          null,
+          42,
+          "text",
+          [],
+          {
+            "type": "ready",
+            "health": {
+              "backend": "cpu",
+              "device": 0,
+              "devices": [],
+              "loaded": null,
+              "status": "ready",
+              "version": "0.0.0"
+            }
+          }
+        ],
+        "reply": [
+          [
+            null,
+            42,
+            "text",
+            [],
+            {
+              "type": "unknown",
+              "id": "job"
+            },
+            {
+              "type": "failed",
+              "id": "job",
+              "log": [],
+              "error": {
+                "code": "MODEL_UNAVAILABLE",
+                "message": "the next job"
+              }
+            }
+          ]
+        ]
+      }
+    },
+    "session-unreadable-end": {
+      "session": {
+        "start": [
+          {
+            "type": "ready",
+            "health": {
+              "backend": "cpu",
+              "device": 0,
+              "devices": [],
+              "loaded": null,
+              "status": "ready",
+              "version": "0.0.0"
+            }
+          }
+        ],
+        "reply": [
+          [
+            {
+              "type": "succeeded",
+              "id": "job",
+              "outputs": 42,
+              "request": {}
+            }
+          ],
+          [
+            {
+              "type": "failed",
+              "id": "job",
+              "log": [],
+              "error": {
+                "code": "MODEL_UNAVAILABLE",
+                "message": "the next job"
+              }
+            }
+          ]
+        ]
+      }
+    },
+    "session-unreadable-status": {
+      "session": {
+        "start": [
+          {
+            "type": "ready",
+            "health": {
+              "backend": "cpu",
+              "device": 0,
+              "devices": [],
+              "loaded": null,
+              "status": "ready",
+              "version": "0.0.0"
+            }
+          }
+        ],
+        "reply": [
+          [
+            {
+              "type": "status",
+              "id": "job",
+              "status": 42
+            }
+          ],
+          [
+            {
+              "type": "cancelled",
+              "id": "job"
+            }
+          ],
+          [
+            {
+              "type": "failed",
+              "id": "next",
+              "log": [],
+              "error": {
+                "code": "MODEL_UNAVAILABLE",
+                "message": "the next job"
+              }
+            }
+          ]
+        ]
+      }
     }
   },
   "archives": {
@@ -171,6 +294,15 @@
     },
     "session-start-error": {
       "bin/ggen": "session-start-error"
+    },
+    "session-not-events": {
+      "bin/ggen": "session-not-events"
+    },
+    "session-unreadable-end": {
+      "bin/ggen": "session-unreadable-end"
+    },
+    "session-unreadable-status": {
+      "bin/ggen": "session-unreadable-status"
     }
   },
   "cases": [
@@ -1753,6 +1885,141 @@
             "error": {
               "code": "INTERNAL",
               "message": "^an error event without an error$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a line that is not an event, or one of an unknown type, is ignored",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "session-not-events"
+            }
+          }
+        },
+        {
+          "open": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "MODEL_UNAVAILABLE",
+              "message": "^the next job$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an unreadable last event of a job fails it with INTERNAL",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "session-unreadable-end"
+            }
+          }
+        },
+        {
+          "open": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "INTERNAL",
+              "message": "^an unreadable event: "
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "MODEL_UNAVAILABLE",
+              "message": "^the next job$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an unreadable status event cancels its job and fails it with INTERNAL",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "session-unreadable-status"
+            }
+          }
+        },
+        {
+          "open": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "INTERNAL",
+              "message": "^an unreadable event: "
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain."
+            },
+            "id": "next"
+          },
+          "expect": {
+            "error": {
+              "code": "MODEL_UNAVAILABLE",
+              "message": "^the next job$"
             }
           }
         }

@@ -2,6 +2,7 @@ package ggen
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -230,11 +231,15 @@ func (s *session) read(stdout io.Reader) {
 	for {
 		line, err := r.ReadBytes('\n')
 		if len(line) > 0 {
-			var e event
-			if json.Unmarshal(line, &e) == nil {
+			e, err := parseEvent(line)
+			if err != nil && !ready {
+				s.started(err)
+			} else if err != nil {
+				s.refuse(e, err)
+			} else if e != nil {
 				switch {
 				case ready:
-					s.receive(&e)
+					s.receive(e)
 				case e.Type == "provision":
 					select {
 					case s.provisions <- Provision{Name: e.Name, Status: e.Status, ElapsedMs: e.ElapsedMs}:
@@ -256,6 +261,45 @@ func (s *session) read(stdout io.Reader) {
 		if err != nil {
 			return
 		}
+	}
+}
+
+// parseEvent returns nil for a line that is not a JSON object. The event has only its type and ID when
+// the rest cannot be read, with the error of what waits for it.
+func parseEvent(line []byte) (*event, error) {
+	var head struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+	}
+	if !bytes.HasPrefix(bytes.TrimSpace(line), []byte("{")) || json.Unmarshal(line, &head) != nil {
+		return nil, nil
+	}
+	e := &event{}
+	if err := json.Unmarshal(line, e); err != nil {
+		return &event{Type: head.Type, ID: head.ID}, errorf(CodeInternal, "an unreadable event: %v", err)
+	}
+	return e, nil
+}
+
+// refuse fails what waits for an event that cannot be read; a job that has not ended is cancelled.
+func (s *session) refuse(e *event, failure error) {
+	s.mu.Lock()
+	q, ok := s.queries[e.ID]
+	delete(s.queries, e.ID)
+	j := s.pending[e.ID]
+	s.mu.Unlock()
+	switch {
+	case ok:
+		q <- answer{err: failure}
+	case j == nil:
+	default:
+		switch e.Type {
+		case "succeeded", "failed", "cancelled", "error":
+			s.settle(e.ID)
+		default:
+			s.cancel(j)
+		}
+		j.finish(jobEnd{err: failure})
 	}
 }
 
@@ -298,7 +342,9 @@ func (s *session) receive(e *event) {
 		delete(s.queries, e.ID)
 		s.mu.Unlock()
 		if ok {
-			if e.Type == "health" {
+			if e.Type == "health" && e.Health == nil {
+				q <- answer{err: errorf(CodeInternal, "an unreadable event: health without health")}
+			} else if e.Type == "health" {
 				q <- answer{health: e.Health}
 			} else {
 				q <- answer{err: e.Error.err()}

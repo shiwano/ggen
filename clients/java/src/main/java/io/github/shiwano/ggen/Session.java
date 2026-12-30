@@ -232,11 +232,13 @@ final class Session {
    * Fails what waits for {@code e}. A job's ID stays taken until its terminal event arrives, unless
    * {@code e} is a terminal one.
    */
-  private void refuse(JsonNode e, String type, GGenException failure) {
+  private void refuse(JsonNode e, String type, GGenException reason) {
     String id = Json.text(e, "id");
     if (id == null) {
       return;
     }
+    GGenException failure =
+        new GGenException(GGenErrorCode.INTERNAL, "an unreadable event: " + reason.getMessage());
     boolean terminal =
         "succeeded".equals(type)
             || "failed".equals(type)
@@ -361,8 +363,17 @@ final class Session {
       return;
     }
     switch (type) {
-      case "status", "log" -> job.notify(e);
+      case "status" -> {
+        if (Json.text(e, "status") == null) {
+          throw new GGenException(GGenErrorCode.INTERNAL, "a status event without status");
+        }
+        job.notify(e);
+      }
+      case "log" -> job.notify(e);
       case "succeeded" -> {
+        if (e.hasNonNull("outputs") && !e.get("outputs").isArray()) {
+          throw new GGenException(GGenErrorCode.INTERNAL, "outputs is not an array");
+        }
         settle(id);
         job.finish(new End(e, null, false));
       }

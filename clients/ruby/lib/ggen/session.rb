@@ -350,6 +350,9 @@ class GGen
       end
       case type
       when "status", "log"
+        raise TypeError, "status is not a String" if type == "status" && !message[:status].is_a?(String)
+        raise TypeError, "record is not a Hash" if type == "log" && !message[:record].is_a?(Hash)
+
         notify(job) { job.handle(message) }
       when "succeeded"
         settle(id)
@@ -369,7 +372,7 @@ class GGen
 
     # Fails what waits for an event that cannot be read; a job that has not ended is cancelled.
     def refuse(message, thrown)
-      error = Error.new("INTERNAL", "an unreadable event: #{thrown.message}")
+      error = Error.unreadable(thrown)
       id = message[:id]
       terminal = %w[succeeded failed cancelled error].include?(message[:type])
       answer = @lock.synchronize { @queries.delete(id) }

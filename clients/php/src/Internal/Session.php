@@ -487,6 +487,22 @@ final class Session
         if ($job === null) {
             return;
         }
+        $unreadable = match ($type) {
+            'status' => \is_string($message['status'] ?? null) ? null : 'status without status',
+            'succeeded' => \is_array($message['outputs'] ?? []) ? null : 'succeeded without outputs',
+            default => null,
+        };
+        if ($unreadable !== null) {
+            $failure = new GGenException('INTERNAL', "an unreadable event: {$unreadable}");
+            if ($type === 'succeeded') {
+                unset($this->jobs[$id]);
+                $job->reject($failure);
+            } else {
+                $job->failure ??= $failure;
+            }
+
+            return;
+        }
         switch ($type) {
             case 'status':
             case 'log':

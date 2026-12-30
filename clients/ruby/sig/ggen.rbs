@@ -190,6 +190,8 @@ class GGen
                      ?stderr: String?) -> void
 
     def self.from_detail: (untyped detail, ?log: Array[LogRecord]?, ?stderr: String?) -> Error
+
+    def self.unreadable: (StandardError thrown) -> Error
   end
 
   class Job[T]

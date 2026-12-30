@@ -713,8 +713,8 @@ Job GGen::submit_request(json request, std::string id, std::function<void(const 
     auto session = weak.lock();
     if (!session) throw GGenError("PROCESS_EXITED", "the session is gone");
     std::map<std::string, Output, std::less<>> outputs;
-    if (message.contains("outputs") && message["outputs"].is_array()) {
-      for (const auto& output : message["outputs"]) {
+    if (message.contains("outputs") && !message["outputs"].is_null()) {
+      for (const auto& output : message["outputs"].get_ref<const json::array_t&>()) {
         auto converted = session->to_output(output);
         auto name = converted.name;
         outputs.emplace(std::move(name), std::move(converted));

@@ -60,7 +60,7 @@ class GGen
       value = @convert.call(message)
       settle { @value = value }
     rescue StandardError => e
-      reject(e)
+      reject(Error.unreadable(e))
     end
 
     # @api private

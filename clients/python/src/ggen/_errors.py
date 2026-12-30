@@ -42,5 +42,10 @@ class GGenError(Exception):
         )
 
 
+def unreadable(error: Exception) -> GGenError:
+    """The failure of what waits for an event whose reading raised `error`."""
+    return GGenError("INTERNAL", f"an unreadable event: {type(error).__name__}: {error}")
+
+
 def log_record(record: Mapping[str, Any]) -> LogRecord:
     return LogRecord(level=record["level"], message=record["message"])
