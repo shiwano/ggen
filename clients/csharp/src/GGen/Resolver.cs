@@ -73,6 +73,9 @@ internal sealed class Resolver
         }
     }
 
+    /// <summary>Whether <paramref name="e"/> ends the call instead of failing one try.</summary>
+    private bool Ends(Exception e) => e is HandlerFailure || (e is OperationCanceledException && _ct.IsCancellationRequested);
+
     private GGenException AsError(Exception e) => Binary.AsError(e, _binaryDir);
 
     private BinaryOptions Options(bool download) => new(_root, _pruneBinaries, download, download ? _onDownload : null, _releases, _idleTimeout);
@@ -126,7 +129,7 @@ internal sealed class Resolver
             {
                 found = await Detect(remote: false).ConfigureAwait(false);
             }
-            catch (Exception e) when (_download && e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
+            catch (Exception e) when (_download && !Ends(e))
             {
                 found = await Detect(remote: true).ConfigureAwait(false);
             }
@@ -202,6 +205,34 @@ internal sealed class Resolver
         return found;
     }
 
+    /// <summary>A program that lists the devices.</summary>
+    private sealed record Lister(string Name, Func<Task<List<GGenDevice>>> List);
+
+    private sealed record ListerFailure(string Name, Exception Error)
+    {
+        public override string ToString() => $"{Name}: {Error.Message}";
+    }
+
+    /// <summary>The manifest auto chooses with, whether the release's was asked for, and why it is missing.</summary>
+    private sealed record Source(Manifest Manifest, bool Consulted, string Unreachable = "");
+
+    /// <summary>The devices of the first of <paramref name="listers"/> that runs, with its name; <paramref name="failures"/> gets those before it.</summary>
+    private async Task<(string Name, List<GGenDevice> Devices)?> FirstDevices(IEnumerable<Lister> listers, List<ListerFailure> failures)
+    {
+        foreach (var (name, list) in listers)
+        {
+            try
+            {
+                return (name, await list().ConfigureAwait(false));
+            }
+            catch (Exception e) when (!Ends(e))
+            {
+                failures.Add(new(name, e));
+            }
+        }
+        return null;
+    }
+
     /// <summary>The backend auto chooses, and whether a better one may be missing from the saved manifest.</summary>
     private async Task<(GGenBackend, bool)> Detect(bool remote)
     {
@@ -210,88 +241,96 @@ internal sealed class Resolver
             return (GGenBackend.Metal, false);
         }
         var installed = Installed();
-        Manifest? source = null;
-        var unreachable = "";
-        var consulted = false;
-        if (_download)
-        {
-            var local = Known();
-            if (!remote && local != null)
-            {
-                source = local;
-            }
-            else if (remote || !Backends.AutoOrder.Any(installed.Contains))
-            {
-                consulted = true;
-                try
-                {
-                    source = await MergedManifest().ConfigureAwait(false);
-                }
-                catch (Exception e) when (e is not OperationCanceledException || !_ct.IsCancellationRequested)
-                {
-                    unreachable = $" ({e.Message})";
-                }
-            }
-        }
-        source ??= new Manifest();
-        bool InArchives(GGenBackend b) => source.Archives.ContainsKey(Key(b));
-        var candidates = Backends.AutoOrder.Where(b => installed.Contains(b) || InArchives(b)).ToList();
-        if (candidates.Count == 0)
-        {
-            var place = _binaryDir;
-            if (_download)
-            {
-                place += $" or the manifest of {_version}";
-            }
-            throw Binary.Unavailable($"no ggen binary for {_platform} in {place}{unreachable}");
-        }
-        if ((consulted || !_download) && candidates is [GGenBackend.Cpu])
+        var source = await FindSource(remote, installed).ConfigureAwait(false);
+        var candidates = Candidates(source, installed);
+        var settled = source.Consulted || !_download;
+        if (settled && candidates is [GGenBackend.Cpu])
         {
             return (GGenBackend.Cpu, false);
         }
-
-        var order = candidates.Where(b => b == GGenBackend.Cpu)
-            .Concat(candidates.Where(b => b != GGenBackend.Cpu && installed.Contains(b)))
-            .Concat(candidates.Where(b => b != GGenBackend.Cpu && !installed.Contains(b)))
-            .ToList();
-        var hasProbe = source.Probes.TryGetValue(_platform, out var probe);
-        var listers = order.Where(b => !hasProbe || installed.Contains(b))
-            .Select(b => (Backend: (GGenBackend?)b, Probe: (Entry?)null))
-            .ToList();
-        if (hasProbe && order.Any(b => !installed.Contains(b)))
+        var failures = new List<ListerFailure>();
+        if (await FirstDevices(Listers(candidates, installed, source.Manifest), failures).ConfigureAwait(false) is var (name, devices))
         {
-            listers.Add((null, probe));
-        }
-
-        var failures = new List<string>();
-        foreach (var (backend, probeEntry) in listers)
-        {
-            var name = backend is { } b ? Backends.Name(b) : "ggen-probe";
-            List<GGenDevice> listed;
-            try
+            bool Lists(GGenBackend b) => devices.Any(d => d.Backend == b);
+            if (candidates.Any(Lists))
             {
-                listed = backend is { } lister
-                    ? await Binary.Devices(await Ensure(lister).ConfigureAwait(false), _ct).ConfigureAwait(false)
-                    : await Binary.ProbeDevices(await Binary.EnsureProbe(_binaryDir, _platform, probeEntry!, _idleTimeout, _ct).ConfigureAwait(false), _ct).ConfigureAwait(false);
+                var chosen = candidates.First(Lists);
+                return (chosen, !settled && Backends.AutoOrder.TakeWhile(b => b != chosen).Any(Lists));
             }
-            catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
-            {
-                failures.Add($"{name}: {e.Message}");
-                continue;
-            }
-            bool Lists(GGenBackend b) => listed.Any(d => d.Backend == b);
-            var first = candidates.Cast<GGenBackend?>().FirstOrDefault(b => Lists(b!.Value));
-            if (first is { } chosen)
-            {
-                var better = Backends.AutoOrder.TakeWhile(b => b != chosen);
-                var missing = _download && !consulted && better.Any(b => Lists(b) && !installed.Contains(b) && !InArchives(b));
-                return (chosen, missing);
-            }
-            failures.Add($"{name}: none of {string.Join(", ", candidates.Select(Backends.Name))} has a device");
-            break;
+            failures.Add(new(name, new ResolveFailure($"none of {string.Join(", ", candidates.Select(Backends.Name))} has a device")));
         }
         throw Binary.Unavailable($"no ggen backend for {_platform} runs here ({string.Join("; ", failures)})");
     }
+
+    private async Task<Source> FindSource(bool remote, List<GGenBackend> installed)
+    {
+        if (!_download)
+        {
+            return new(new Manifest(), false);
+        }
+        var saved = Known();
+        if (!remote && (saved != null || Backends.AutoOrder.Any(installed.Contains)))
+        {
+            return new(saved ?? new Manifest(), false);
+        }
+        try
+        {
+            return new(await MergedManifest().ConfigureAwait(false), true);
+        }
+        catch (Exception e) when (!Ends(e))
+        {
+            return new(new Manifest(), true, $" ({e.Message})");
+        }
+    }
+
+    /// <summary>The backends that are installed or have an archive, best first.</summary>
+    private List<GGenBackend> Candidates(Source source, List<GGenBackend> installed)
+    {
+        var candidates = Backends.AutoOrder.Where(b => installed.Contains(b) || source.Manifest.Archives.ContainsKey(Key(b))).ToList();
+        if (candidates.Count > 0)
+        {
+            return candidates;
+        }
+        var place = _download ? $"{_binaryDir} or the manifest of {_version}" : _binaryDir;
+        throw Binary.Unavailable($"no ggen binary for {_platform} in {place}{source.Unreachable}");
+    }
+
+    /// <summary>The candidates' binaries, cpu's first, then the installed ones; <c>ggen-probe</c> stands in for those not installed.</summary>
+    private List<Lister> Listers(List<GGenBackend> candidates, List<GGenBackend> installed, Manifest manifest)
+    {
+        var order = candidates.OrderBy(b => b == GGenBackend.Cpu ? 0 : installed.Contains(b) ? 1 : 2).ToList();
+        var probe = manifest.Probes.TryGetValue(_platform, out var entry) ? entry : null;
+        var listers = order.Where(b => probe == null || installed.Contains(b))
+            .Select(b => new Lister(Backends.Name(b), async () => await Binary.Devices(await Ensure(b).ConfigureAwait(false), _ct).ConfigureAwait(false)))
+            .ToList();
+        if (probe != null && listers.Count < order.Count)
+        {
+            listers.Add(ProbeLister(probe));
+        }
+        return listers;
+    }
+
+    private Lister ProbeLister(Entry probe) => new("ggen-probe", async () =>
+    {
+        var path = await Binary.EnsureProbe(_binaryDir, _platform, probe, _idleTimeout, _ct).ConfigureAwait(false);
+        return await Binary.ProbeDevices(path, _ct).ConfigureAwait(false);
+    });
+
+    /// <summary>The binary of <paramref name="backend"/>, resolved on its own.</summary>
+    private Lister ResolvedLister(GGenBackend backend, bool download) => new(Backends.Name(backend), async () =>
+    {
+        var resolver = new Resolver(Options(download), _ct);
+        Resolved resolved;
+        try
+        {
+            resolved = await resolver.Choose(backend).ConfigureAwait(false);
+        }
+        catch (Exception e) when (!Ends(e))
+        {
+            throw resolver.AsError(e);
+        }
+        return await Binary.Devices(resolved.Path, _ct).ConfigureAwait(false);
+    });
 
     /// <summary>
     /// Runs <c>ggen devices</c> with the first binary in binaryDir that runs, the fallback's first,
@@ -301,89 +340,53 @@ internal sealed class Resolver
     private async Task<List<GGenDevice>> FindDevices()
     {
         var fallback = Backends.Relay(_platform);
-        var installed = new[] { fallback }.Concat(Backends.All.Where(b => b != fallback))
+        var installed = Backends.All.OrderBy(b => b != fallback)
             .Where(b => File.Exists(Binary.Executable(_binaryDir, _platform, b)))
             .ToList();
-        var tried = installed.Select(Backends.Name).ToList();
-        var errors = new List<Exception>();
-        foreach (var backend in installed)
+        var failures = new List<ListerFailure>();
+        var found = await FirstDevices(installed.Select(b => ResolvedLister(b, false)), failures).ConfigureAwait(false)
+            ?? await FirstDevices(await DownloadedListers(fallback, installed).ConfigureAwait(false), failures).ConfigureAwait(false);
+        if (found is var (_, devices))
         {
-            try
-            {
-                var resolved = await Resolve(Options(false), backend, _ct).ConfigureAwait(false);
-                return await Binary.Devices(resolved.Path, _ct).ConfigureAwait(false);
-            }
-            catch (Exception e) when (e is not OperationCanceledException || !_ct.IsCancellationRequested)
-            {
-                errors.Add(e);
-            }
+            return devices;
         }
-        Manifest? source;
-        try
-        {
-            source = Binary.SavedManifest(_binaryDir, _version);
-        }
-        catch (GGenException)
-        {
-            source = null;
-        }
-        if (source == null && _download)
-        {
-            try
-            {
-                source = await Binary.ReleaseManifest(_binaryDir, _version, _releases, _ct).ConfigureAwait(false);
-            }
-            catch (Exception e) when (e is not OperationCanceledException || !_ct.IsCancellationRequested)
-            {
-            }
-        }
-        var hasProbe = source != null && source.Probes.ContainsKey(_platform);
-        if (source != null && source.Probes.TryGetValue(_platform, out var probe)
-            && (_download || File.Exists(Binary.ProbePath(_binaryDir, _platform, probe))))
-        {
-            tried.Add("ggen-probe");
-            try
-            {
-                var path = await Binary.EnsureProbe(_binaryDir, _platform, probe, _idleTimeout, _ct).ConfigureAwait(false);
-                return await Binary.ProbeDevices(path, _ct).ConfigureAwait(false);
-            }
-            catch (Exception e) when (e is not OperationCanceledException || !_ct.IsCancellationRequested)
-            {
-                errors.Add(e);
-            }
-        }
-        if (!hasProbe && _download && !installed.Contains(fallback))
-        {
-            tried.Add(Backends.Name(fallback));
-            try
-            {
-                var r = new Resolver(Options(true), _ct);
-                Resolved resolved;
-                try
-                {
-                    resolved = await r.Choose(fallback).ConfigureAwait(false);
-                }
-                catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
-                {
-                    throw r.AsError(e);
-                }
-                return await Binary.Devices(resolved.Path, _ct).ConfigureAwait(false);
-            }
-            catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
-            {
-                errors.Add(e);
-            }
-        }
-        switch (errors.Count)
+        switch (failures.Count)
         {
             case 0:
                 throw Binary.Unavailable($"no ggen binary for {_platform} in {_binaryDir} and download is false");
             case 1:
-                throw errors[0];
+                throw failures[0].Error;
             default:
-                var code = errors[^1] is GGenException last ? last.Code : GGenErrorCode.BinaryUnavailable;
-                var parts = tried.Zip(errors, (name, e) => $"{name}: {e.Message}");
-                throw new GGenException(code, string.Join("; ", parts));
+                var code = failures[^1].Error is GGenException last ? last.Code : GGenErrorCode.BinaryUnavailable;
+                throw new GGenException(code, string.Join("; ", failures));
         }
+    }
+
+    /// <summary>What lists the devices when no installed binary does.</summary>
+    private async Task<List<Lister>> DownloadedListers(GGenBackend fallback, List<GGenBackend> installed)
+    {
+        Manifest? manifest = null;
+        try
+        {
+            manifest = Known();
+        }
+        catch (GGenException)
+        {
+        }
+        if (manifest == null && _download)
+        {
+            try
+            {
+                manifest = await Binary.ReleaseManifest(_binaryDir, _version, _releases, _ct).ConfigureAwait(false);
+            }
+            catch (Exception e) when (!Ends(e))
+            {
+            }
+        }
+        if (manifest != null && manifest.Probes.TryGetValue(_platform, out var probe))
+        {
+            return _download || File.Exists(Binary.ProbePath(_binaryDir, _platform, probe)) ? [ProbeLister(probe)] : [];
+        }
+        return _download && !installed.Contains(fallback) ? [ResolvedLister(fallback, true)] : [];
     }
 }
