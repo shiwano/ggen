@@ -291,7 +291,6 @@ export interface components {
                  */
                 cfgScale?: number;
                 /**
-                 * Format: int64
                  * @description Whole seconds.
                  * @default 30
                  */

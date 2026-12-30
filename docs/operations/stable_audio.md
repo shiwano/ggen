@@ -38,7 +38,7 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | ---------------- | --------- | -------- | ------------ | ----------------------- | --------------------------------- |
 | `apgScale`       | `number`  |          | `1`          | 0–100                   | Has no effect at a cfgScale of 1. |
 | `cfgScale`       | `number`  |          | `1`          |                         |                                   |
-| `duration`       | `number`  |          | `150`        | ≥ 0.01                  |                                   |
+| `duration`       | `number`  |          | `150`        | 0.01–380                |                                   |
 | `negativePrompt` | `string`  |          | `""`         |                         | Must not contain `\|`.            |
 | `prompt`         | `string`  | yes      |              | not blank               | Must not contain `\|`.            |
 | `sampler`        | `string`  |          | `"pingpong"` | `"pingpong"`, `"euler"` |                                   |

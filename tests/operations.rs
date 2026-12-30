@@ -180,7 +180,14 @@ fn ace_step_seed_fits_engine_uint32() {
 fn ace_step_duration_is_whole_seconds() {
     let mut body: Value =
         serde_json::from_str(include_str!("requests/ace_step-audio-generate.json")).unwrap();
-    for (duration, valid) in [(1.0, true), (1.5, false), (0.99, false), (0.5, false)] {
+    for (duration, valid) in [
+        (1.0, true),
+        (600.0, true),
+        (601.0, false),
+        (1.5, false),
+        (0.99, false),
+        (0.5, false),
+    ] {
         body["inputs"]["duration"] = json!(duration);
         assert_eq!(
             validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
@@ -311,13 +318,19 @@ fn a_voice_takes_text_only_where_the_model_uses_it() {
 
 #[test]
 fn blank_required_text_is_rejected() {
-    let mut request: Value =
-        serde_json::from_str(include_str!("requests/minimax_music3-audio-generate.json")).unwrap();
-    request["inputs"]["lyrics"] = json!(" \n");
-    assert_eq!(
-        validate(&request, &[]).unwrap_err().field.unwrap(),
-        "inputs.lyrics"
-    );
+    for (kind, key) in [
+        ("minimax_music3/audio.generate", "lyrics"),
+        ("zonos2/audio.speech", "prompt"),
+        ("fish_drama3/audio.speech", "prompt"),
+    ] {
+        let mut request = sample(&json!(kind));
+        request["inputs"][key] = json!(" \n");
+        assert_eq!(
+            validate(&request, &[]).err().and_then(|e| e.field),
+            Some(format!("inputs.{key}")),
+            "{kind}"
+        );
+    }
 }
 
 #[test]

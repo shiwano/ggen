@@ -60,7 +60,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
   public static final class Inputs {
     private Integer bpm;
     private Double cfgScale;
-    private Long duration;
+    private Integer duration;
     private String keyscale;
     private String language;
     private Double lmCfgScale;
@@ -104,12 +104,12 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     }
 
     /** The value of {@code duration}, or null. */
-    public Long duration() {
+    public Integer duration() {
       return duration;
     }
 
     /** Sets {@code duration}. */
-    public Inputs duration(long duration) {
+    public Inputs duration(int duration) {
       this.duration = duration;
       return this;
     }

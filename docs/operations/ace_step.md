@@ -39,7 +39,7 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | --------------------- | --------- | -------- | ----------- | ------------------- | -------------------------------------------------------------------------- |
 | `bpm`                 | `integer` |          | `95`        | 1–600               |                                                                            |
 | `cfgScale`            | `number`  |          | `1`         |                     | Turbo weights, such as the default, ignore it.                             |
-| `duration`            | `integer` |          | `30`        | ≥ 1                 | Whole seconds.                                                             |
+| `duration`            | `integer` |          | `30`        | 1–600               | Whole seconds.                                                             |
 | `keyscale`            | `string`  |          | `"E minor"` |                     |                                                                            |
 | `language`            | `string`  |          | `"en"`      |                     |                                                                            |
 | `lmCfgScale`          | `number`  |          | `2`         | 0–100               |                                                                            |

@@ -58,6 +58,7 @@
       "type": "integer",
       "default": 30,
       "min": 1,
+      "max": 600,
       "description": "Whole seconds."
     },
     "bpm": {

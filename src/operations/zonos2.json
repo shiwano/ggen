@@ -44,7 +44,8 @@
   "inputs": {
     "prompt": {
       "type": "string",
-      "required": true
+      "required": true,
+      "nonBlank": true
     },
     "references": {
       "description": "The voice, without `text`.",
@@ -73,7 +74,8 @@
     "repetitionPenalty": {
       "type": "number",
       "default": 1.2,
-      "min": 1
+      "min": 1,
+      "max": 100
     },
     "repetitionWindow": {
       "description": "Frames of history that repetitionPenalty looks at. 0 disables the penalty.",

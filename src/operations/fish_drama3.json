@@ -39,7 +39,8 @@
     "prompt": {
       "description": "`<|speaker:i|>` switches to the voice of `references[i]`; text before any tag is speaker 0.",
       "type": "string",
-      "required": true
+      "required": true,
+      "nonBlank": true
     },
     "references": {
       "description": "Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.",

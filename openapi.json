@@ -161,7 +161,7 @@
               "duration": {
                 "default": 30,
                 "description": "Whole seconds.",
-                "format": "int64",
+                "maximum": 600,
                 "minimum": 1,
                 "type": "integer"
               },
@@ -4417,6 +4417,7 @@
               },
               "prompt": {
                 "description": "`<|speaker:i|>` switches to the voice of `references[i]`; text before any tag is speaker 0.",
+                "pattern": "\\S",
                 "type": "string"
               },
               "references": {
@@ -14424,6 +14425,7 @@
               },
               "duration": {
                 "default": 150,
+                "maximum": 380,
                 "minimum": 0.01,
                 "type": "number"
               },
@@ -16401,6 +16403,7 @@
                 "type": "number"
               },
               "prompt": {
+                "pattern": "\\S",
                 "type": "string"
               },
               "references": {
@@ -16428,6 +16431,7 @@
               },
               "repetitionPenalty": {
                 "default": 1.2,
+                "maximum": 100,
                 "minimum": 1,
                 "type": "number"
               },

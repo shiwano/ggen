@@ -516,7 +516,7 @@ pub struct AceStepAudioGenerateInputs {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub duration: Option<u64>,
+    pub duration: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keyscale: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

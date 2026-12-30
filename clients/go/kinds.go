@@ -387,7 +387,7 @@ type AceStepAudioGenerate struct {
 type AceStepAudioGenerateInputs struct {
 	BPM                 *int     `json:"bpm,omitempty"`
 	CFGScale            *float64 `json:"cfgScale,omitempty"`
-	Duration            *int64   `json:"duration,omitempty"`
+	Duration            *int     `json:"duration,omitempty"`
 	Keyscale            *string  `json:"keyscale,omitempty"`
 	Language            *string  `json:"language,omitempty"`
 	LmCFGScale          *float64 `json:"lmCfgScale,omitempty"`

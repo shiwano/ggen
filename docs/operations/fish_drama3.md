@@ -44,7 +44,7 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | ------------------- | ------------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `maxFrames`         | `integer`     |          | `0`     | 0–8192       | Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt. |
 | `previousTakes`     | `take[]`      |          | `[]`    |              | Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.                               |
-| `prompt`            | `string`      | yes      |         |              | `<\|speaker:i\|>` switches to the voice of `references[i]`; text before any tag is speaker 0.                     |
+| `prompt`            | `string`      | yes      |         | not blank    | `<\|speaker:i\|>` switches to the voice of `references[i]`; text before any tag is speaker 0.                     |
 | `references`        | `reference[]` |          | `[]`    | ≤ 16 items   | Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.                         |
 | `seed`              | `integer`     |          |         | 0–4294967295 |                                                                                                                   |
 | `shortenLongPauses` | `boolean`     |          | `true`  |              |                                                                                                                   |

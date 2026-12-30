@@ -912,7 +912,7 @@ public sealed class AceStepAudioGenerateInputs
 
     public double? CfgScale { get; set; }
 
-    public long? Duration { get; set; }
+    public int? Duration { get; set; }
 
     public string? Keyscale { get; set; }
 
@@ -1029,7 +1029,7 @@ public sealed class AceStepAudioGenerateInputs
     {
         Bpm = Json.OptInt(e, "bpm"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
-        Duration = Json.OptLong(e, "duration"),
+        Duration = Json.OptInt(e, "duration"),
         Keyscale = Json.OptString(e, "keyscale"),
         Language = Json.OptString(e, "language"),
         LmCfgScale = Json.OptDouble(e, "lmCfgScale"),
