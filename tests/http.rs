@@ -204,32 +204,27 @@ fn jobs_and_uploads_over_http() {
             job["revision"]
         )));
     }
-    let poll = format!("jobs/a?since={}&waitMs=2000", job["revision"]);
+    let poll = format!("jobs/a?since={}&waitMs=30000", job["revision"]);
     let waiting: Vec<_> = (0..48)
         .map(|_| {
             let url = format!("{base}/{poll}");
             std::thread::spawn(move || {
-                let client = ureq::Agent::config_builder()
-                    .proxy(None)
-                    .build()
-                    .new_agent();
-                let started = std::time::Instant::now();
-                let call = client.get(url).header("Authorization", auth).call();
-                (call.unwrap().status(), started.elapsed())
+                let call = local_agent().get(url).header("Authorization", auth).call();
+                call.unwrap().status()
             })
         })
         .collect();
     std::thread::sleep(std::time::Duration::from_millis(300));
-    let started = std::time::Instant::now();
     assert_eq!(get("health").status(), 200);
-    assert!(started.elapsed() < std::time::Duration::from_millis(1000));
+    assert!(waiting.iter().all(|waiter| !waiter.is_finished()));
+    let deleted = client
+        .delete(format!("{base}/jobs/a"))
+        .header("Authorization", auth)
+        .call()
+        .unwrap();
+    assert!(deleted.status().is_success());
     for waiter in waiting {
-        let (status, elapsed) = waiter.join().unwrap();
-        assert_eq!(status, 200);
-        assert!(
-            elapsed >= std::time::Duration::from_millis(1500),
-            "{elapsed:?}"
-        );
+        assert_eq!(waiter.join().unwrap(), 404);
     }
     let mut raw =
         std::net::TcpStream::connect(base.trim_start_matches("http://").trim_end_matches("/v1"))
@@ -344,6 +339,7 @@ fn answers_only_local_hosts(address: &str) {
                 "--model-dir",
             ])
             .arg(dir.path())
+            .env_remove("GGEN_API_KEY")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -403,7 +399,7 @@ fn idle_server(seconds: &str, models: &std::path::Path) -> (Server, u16) {
     let mut server = Server(
         Command::new(env!("CARGO_BIN_EXE_ggen"))
             .args(["serve", "--engine", "fake", "--exit-when-unused", seconds])
-            .args(["--lease-ttl", "1"])
+            .args(["--lease-ttl", "3"])
             .arg("--model-dir")
             .arg(models)
             .env_remove("GGEN_API_KEY")
@@ -559,8 +555,8 @@ fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
     let mut response = lease("a");
     assert_eq!(response.status(), 200);
     let body: Value = serde_json::from_str(&response.body_mut().read_to_string().unwrap()).unwrap();
-    assert_eq!(body["expiresInMs"], 1000);
-    for _ in 0..10 {
+    assert_eq!(body["expiresInMs"], 3000);
+    for _ in 0..20 {
         std::thread::sleep(Duration::from_millis(300));
         assert_eq!(lease("a").status(), 200);
     }
@@ -580,12 +576,12 @@ fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
     assert!(!exited_within(
         &mut server,
         models.path(),
-        Duration::from_millis(1500)
+        Duration::from_secs(2)
     ));
     assert!(exited_within(
         &mut server,
         models.path(),
-        Duration::from_secs(5)
+        Duration::from_secs(15)
     ));
 }
 

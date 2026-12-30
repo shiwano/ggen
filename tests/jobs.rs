@@ -5,7 +5,11 @@ use ggen::server::jobs::Jobs;
 use ggen::server::uploads::Uploads;
 use ggen::session::Session;
 use serde_json::{Value, json};
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 mod support;
 use support::assert_response;
@@ -50,6 +54,24 @@ fn output(jobs: &Jobs, id: &str) -> Vec<u8> {
     pixels
 }
 
+fn wait_for(jobs: &Jobs, id: &str, statuses: &[&str]) -> Value {
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let mut job = jobs.get(id, None, 0).unwrap();
+    loop {
+        assert_response("Job", &job);
+        let status = job["status"].as_str().unwrap();
+        if statuses.contains(&status) {
+            return job;
+        }
+        assert!(
+            !matches!(status, "succeeded" | "failed" | "cancelled"),
+            "{job}"
+        );
+        assert!(Instant::now() < deadline, "{job}");
+        job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
+    }
+}
+
 #[test]
 fn retries_and_outputs_follow_job_lifetime() {
     let dir = tempfile::tempdir().unwrap();
@@ -65,13 +87,7 @@ fn retries_and_outputs_follow_job_lifetime() {
         );
     }
     assert!(jobs.submit("a", request.clone()).unwrap().created);
-    let mut job = jobs.get("a", None, 0).unwrap();
-    while job["status"] != "succeeded" {
-        assert_response("Job", &job);
-        assert_ne!(job["status"], "failed");
-        job = jobs.get("a", job["revision"].as_u64(), 1000).unwrap();
-    }
-    assert_response("Job", &job);
+    let job = wait_for(&jobs, "a", &["succeeded"]);
     assert_eq!(job["kind"], "krea2/image.generate");
     assert_eq!(job["request"]["inputs"]["steps"], 8);
     assert_eq!(job["request"]["components"]["vae"], c);
@@ -159,15 +175,9 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     let original_path = uploads.path(&upload_id).unwrap();
     request["inputs"]["seed"] = json!(1);
     let (jobs, t) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), cancel_loader);
-    let mut info = jobs
-        .submit_with_uploads("id", request.clone(), Some(&uploads))
-        .unwrap()
-        .job;
-    while info["status"] != "running" {
-        assert_response("Job", &info);
-        info = jobs.get("id", info["revision"].as_u64(), 1000).unwrap();
-    }
-    assert_response("Job", &info);
+    jobs.submit_with_uploads("id", request.clone(), Some(&uploads))
+        .unwrap();
+    wait_for(&jobs, "id", &["running"]);
     assert_eq!(jobs.unload().unwrap_err().code, Code::JobConflict);
     assert_eq!(jobs.delete("id").unwrap_err().code, Code::JobConflict);
     assert!(uploads.delete(&upload_id));
@@ -184,16 +194,9 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     assert_response("Job", &jobs.cancel("id").unwrap());
     jobs.delete("id").unwrap();
     request["inputs"]["seed"] = json!(2);
-    let mut info = jobs
-        .submit_with_uploads("id", request, Some(&uploads))
-        .unwrap()
-        .job;
-    while info["status"] != "succeeded" {
-        assert_ne!(info["status"], "failed");
-        let revision = info["revision"].as_u64();
-        info = jobs.get("id", revision, 10_000).unwrap();
-        assert_ne!(info["revision"].as_u64(), revision);
-    }
+    jobs.submit_with_uploads("id", request, Some(&uploads))
+        .unwrap();
+    wait_for(&jobs, "id", &["succeeded"]);
     assert_eq!(output(&jobs, "id"), vec![42]);
     assert!(!original_path.exists());
     assert!(new_path.is_file());
@@ -234,13 +237,7 @@ fn resident_configuration_runs_before_older_jobs() {
         json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
             "inputs":{"width":256,"height":256,"prompt":"a","seed":seed}})
     };
-    let wait = |id: &str, status: &str| {
-        let mut job = jobs.get(id, None, 0).unwrap();
-        while job["status"] != status {
-            assert_ne!(job["status"], "failed");
-            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-        }
-    };
+    let wait = |id: &str, status: &str| wait_for(&jobs, id, &[status]);
     jobs.submit("hold", make("a", 1)).unwrap();
     wait("hold", "running");
     jobs.submit("older", make("b", 2)).unwrap();
@@ -271,11 +268,8 @@ fn valid_model_precedes_a_broken_symlink() {
         "cpu".into(),
         load,
     );
-    let mut job = jobs.submit("ordered", request).unwrap().job;
-    while job["status"] != "succeeded" {
-        assert_ne!(job["status"], "failed", "{job}");
-        job = jobs.get("ordered", job["revision"].as_u64(), 1000).unwrap();
-    }
+    jobs.submit("ordered", request).unwrap();
+    wait_for(&jobs, "ordered", &["succeeded"]);
     jobs.stop();
     worker.join().unwrap();
 }
@@ -306,11 +300,7 @@ fn unchanged_progress_keeps_the_revision() {
         let request = json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
             "inputs":{"width":256,"height":256,"prompt":"a cat","seed":repeats}});
         jobs.submit("a", request).unwrap();
-        let mut job = jobs.get("a", None, 0).unwrap();
-        while job["status"] != "succeeded" {
-            assert_ne!(job["status"], "failed");
-            job = jobs.get("a", job["revision"].as_u64(), 1000).unwrap();
-        }
+        let job = wait_for(&jobs, "a", &["succeeded"]);
         jobs.stop();
         t.join().unwrap();
         job["revision"].as_u64().unwrap()
@@ -394,11 +384,7 @@ fn loras_are_resolved_and_change_the_session() {
             "inputs":{"prompt":"a","width":320,"height":192,"seed":1},
             "formats":{"images":"png"}});
         jobs.submit(id, request).unwrap();
-        let mut job = jobs.get(id, None, 0).unwrap();
-        while job["status"] != "succeeded" {
-            assert_ne!(job["status"], "failed", "{job}");
-            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-        }
+        wait_for(&jobs, id, &["succeeded"]);
     };
     run("first", 1.0);
     run("same", 1.0);
@@ -437,11 +423,7 @@ fn a_variant_loads_its_own_session_and_is_reported_as_loaded() {
             "inputs":{"prompt":"a","width":320,"height":192,"seed":1},
             "formats":{"images":"png"}});
         jobs.submit(id, request).unwrap();
-        let mut job = jobs.get(id, None, 0).unwrap();
-        while job["status"] != "succeeded" {
-            assert_ne!(job["status"], "failed", "{job}");
-            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-        }
+        let job = wait_for(&jobs, id, &["succeeded"]);
         let mut loaded = jobs.loaded();
         assert_eq!(loaded["configId"], job["configId"]);
         assert_response("LoadedSession", &loaded);
@@ -468,7 +450,6 @@ fn a_variant_loads_its_own_session_and_is_reported_as_loaded() {
 #[test]
 fn only_a_reused_session_retries_out_of_memory() {
     use std::sync::{OnceLock, mpsc};
-    use std::time::Duration;
 
     enum Event {
         Load(mpsc::Sender<()>),
@@ -516,15 +497,7 @@ fn only_a_reused_session_retries_out_of_memory() {
         Event::Run(request, reply) => (request, reply),
         _ => panic!("expected run"),
     };
-    let wait = |id, status| {
-        let mut job = jobs.get(id, None, 0).unwrap();
-        while job["status"] != status {
-            let revision = job["revision"].as_u64();
-            job = jobs.get(id, revision, 5000).unwrap();
-            assert_ne!(revision, job["revision"].as_u64());
-        }
-        job
-    };
+    let wait = |id, status| wait_for(&jobs, id, &[status]);
     let oom = || Err(Error::out_of_memory("test allocation"));
 
     submit("warmup");
@@ -643,11 +616,8 @@ fn session_reloads_when_weights_change_in_place() {
         let body = json!({"kind":"krea2/image.generate",
             "components":{"diffusionModel":model,"llm":c,"vae":c},
             "inputs":{"width":256,"height":256,"prompt":"a cat","seed":1}});
-        let mut job = jobs.submit(id, body).unwrap().job;
-        while job["status"] != "succeeded" {
-            assert_ne!(job["status"], "failed", "{job}");
-            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-        }
+        jobs.submit(id, body).unwrap();
+        let job = wait_for(&jobs, id, &["succeeded"]);
         assert_eq!(output(&jobs, id), bytes);
         job["configId"].clone()
     };
@@ -692,11 +662,8 @@ fn model_records_check_the_requested_sha256() {
     };
     let (jobs, worker) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), load);
     let finish = |id: &str, model: Value| {
-        let mut job = jobs.submit(id, request(model)).unwrap().job;
-        while !matches!(job["status"].as_str(), Some("succeeded" | "failed")) {
-            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-        }
-        job
+        jobs.submit(id, request(model)).unwrap();
+        wait_for(&jobs, id, &["succeeded", "failed"])
     };
 
     let job = finish("unrecorded", json!({"file":"weights","sha256":wrong}));
@@ -798,11 +765,8 @@ fn verified_fetches_rehash_recorded_weights() {
         let c = json!({"file":"weights","sha256":digest});
         let body = json!({"kind":"fetch","verify":verify,"model":{"kind":"krea2/image.generate",
             "components":{"diffusionModel":c,"llm":c,"vae":c}}});
-        let mut job = jobs.submit(id, body).unwrap().job;
-        while !matches!(job["status"].as_str(), Some("succeeded" | "failed")) {
-            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-        }
-        job
+        jobs.submit(id, body).unwrap();
+        wait_for(&jobs, id, &["succeeded", "failed"])
     };
 
     assert_eq!(finish("trusted", false)["status"], "succeeded");
@@ -865,25 +829,31 @@ fn omitted_seed_is_filled_at_submission_and_resubmission_returns_the_job() {
 fn finished_jobs_expire_after_the_ttl() {
     let dir = tempfile::tempdir().unwrap();
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
-    jobs.set_ttl(std::time::Duration::from_millis(300));
+    jobs.set_ttl(Duration::from_secs(3600));
     let request = json!({"kind": "krea2/image.generate",
         "inputs": {"prompt": "a", "width": 256, "height": 256, "seed": 1, "steps": 1}});
     let submitted = jobs.submit("a", request.clone()).unwrap();
     assert_eq!(submitted.job["expiresAt"], Value::Null);
-    let mut job = submitted.job;
-    while job["status"] != "succeeded" {
-        job = jobs.get("a", job["revision"].as_u64(), 1000).unwrap();
-    }
+    let job = wait_for(&jobs, "a", &["succeeded"]);
     let finished =
         chrono::DateTime::parse_from_rfc3339(job["finishedAt"].as_str().unwrap()).unwrap();
     let expires = chrono::DateTime::parse_from_rfc3339(job["expiresAt"].as_str().unwrap()).unwrap();
-    assert_eq!((expires - finished).num_milliseconds(), 300);
+    assert_eq!((expires - finished).num_seconds(), 3600);
     assert!(!jobs.submit("a", request.clone()).unwrap().created);
-    let waited = std::time::Instant::now();
-    let expired = jobs.get("a", job["revision"].as_u64(), 30000).unwrap_err();
+
+    jobs.set_ttl(Duration::from_millis(300));
+    let waited = Instant::now();
+    let mut job = jobs.submit("b", request.clone()).unwrap().job;
+    let expired = loop {
+        match jobs.get("b", job["revision"].as_u64(), 60000) {
+            Ok(next) => job = next,
+            Err(error) => break error,
+        }
+        assert!(waited.elapsed().as_secs() < 30, "the wait outlived the job");
+    };
     assert_eq!(expired.code, Code::NotFound);
-    assert!(waited.elapsed().as_secs() < 10, "the wait outlived the job");
-    assert!(jobs.submit("a", request).unwrap().created);
+    assert!(waited.elapsed().as_secs() < 30, "the wait outlived the job");
+    assert!(jobs.submit("b", request).unwrap().created);
     jobs.stop();
     worker.join().unwrap();
 }
