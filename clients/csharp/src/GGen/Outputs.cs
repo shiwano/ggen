@@ -34,7 +34,7 @@ public sealed class GGenRawResult
         TakeOptional<T>(name) ?? throw new GGenException(GGenErrorCode.Internal, $"the result lacks output {name}");
 }
 
-/// <summary>An output of a job: <see cref="GGenImage"/>, <see cref="GGenImages"/>, <see cref="GGenAudio"/>, <see cref="GGenVideo"/>, <see cref="GGenTranscript"/>, <see cref="GGenBeats"/>, <see cref="GGenRaster"/>, <see cref="GGenIntrinsics"/>, <see cref="GGenEmbedding"/>, <see cref="GGenDetections"/>, <see cref="GGenShots"/>, <see cref="GGenTracks"/>, <see cref="GGenPoses"/>, <see cref="GGenFaces"/>, <see cref="GGenCaption"/>, <see cref="GGenClasses"/>, <see cref="GGenTrajectories"/> or <see cref="GGenCameras"/>.</summary>
+/// <summary>An output of a job: a <see cref="GGenFile"/> or <see cref="GGenImages"/>.</summary>
 public abstract class GGenOutput
 {
     private protected GGenOutput(string name, string mediaType)
@@ -49,59 +49,9 @@ public abstract class GGenOutput
 
     internal static GGenOutput Read(JsonElement e, Moves moves)
     {
-        var name = Json.String(e, "name");
-        var mediaType = Json.String(e, "mediaType");
         var type = Json.String(e, "type");
-        GGenFile.Source File() => new(name, mediaType, Json.Long(e, "size"), Json.String(e, "sha256"), Json.String(e, "file"), moves);
-        return type switch
-        {
-            "image" => new GGenImage(File(), Json.Int(e, "width"), Json.Int(e, "height")),
-            "audio" => new GGenAudio(File(), Json.Int(e, "sampleRate"), Json.Int(e, "channels")),
-            "video" => new GGenVideo(
-                File(),
-                Json.Int(e, "width"),
-                Json.Int(e, "height"),
-                Json.Double(e, "fps"),
-                Json.Int(e, "count"),
-                Json.Object(e, "audio", a => new GGenAudioTrack(Json.Int(a, "sampleRate"), Json.Int(a, "channels")))),
-            "images" => ReadImages(e, name, mediaType, moves),
-            "transcript" => new GGenTranscript(File()),
-            "beats" => new GGenBeats(File()),
-            "raster" => new GGenRaster(
-                File(),
-                Json.Int(e, "width"),
-                Json.Int(e, "height"),
-                Json.Int(e, "channels"),
-                Json.String(e, "dtype"),
-                Json.String(e, "byteOrder"),
-                Json.String(e, "layout"),
-                Json.OptInt(e, "count"),
-                Json.OptDouble(e, "fps")),
-            "intrinsics" => new GGenIntrinsics(File()),
-            "embedding" => new GGenEmbedding(File()),
-            "detections" => new GGenDetections(File()),
-            "shots" => new GGenShots(File()),
-            "tracks" => new GGenTracks(File()),
-            "poses" => new GGenPoses(File()),
-            "faces" => new GGenFaces(File()),
-            "caption" => new GGenCaption(File()),
-            "classes" => new GGenClasses(File()),
-            "trajectories" => new GGenTrajectories(File()),
-            "cameras" => new GGenCameras(File()),
-            _ => throw new GGenException(GGenErrorCode.Internal, $"output {name} of unknown type \"{type}\""),
-        };
-    }
-
-    private static GGenImages ReadImages(JsonElement e, string name, string mediaType, Moves moves)
-    {
-        var width = Json.Int(e, "width");
-        var height = Json.Int(e, "height");
-        var index = 0;
-        var items = Json.List(e, "items", item => new GGenImage(
-            new GGenFile.Source($"{name}/{index++}", mediaType, Json.Long(item, "size"), Json.String(item, "sha256"), Json.String(item, "file"), moves),
-            width,
-            height));
-        return new GGenImages(name, mediaType, Json.Int(e, "count"), width, height, Json.OptDouble(e, "fps"), items);
+        return OutputTypes.Read(type, e, moves)
+            ?? throw new GGenException(GGenErrorCode.Internal, $"output {Json.String(e, "name")} of unknown type \"{type}\"");
     }
 }
 
@@ -146,349 +96,57 @@ public abstract class GGenFile : GGenOutput
         return Task.Run(() => _moves.Save(_origin, Name, target), cancellationToken);
     }
 
-    internal sealed record Source(string Name, string MediaType, long Size, string Sha256, string Origin, Moves Moves);
-}
-
-/// <summary>A PNG image.</summary>
-public sealed class GGenImage : GGenFile
-{
-    internal GGenImage(Source source, int width, int height)
-        : base(source)
-    {
-        Width = width;
-        Height = height;
-    }
-
-    public int Width { get; }
-
-    public int Height { get; }
-}
-
-/// <summary>A WAV or Ogg Vorbis file.</summary>
-public sealed class GGenAudio : GGenFile
-{
-    internal GGenAudio(Source source, int sampleRate, int channels)
-        : base(source)
-    {
-        SampleRate = sampleRate;
-        Channels = channels;
-    }
-
-    public int SampleRate { get; }
-
-    public int Channels { get; }
-}
-
-/// <summary>The audio track of a <see cref="GGenVideo"/>.</summary>
-public sealed record GGenAudioTrack(int SampleRate, int Channels);
-
-/// <summary>A WebM file of <see cref="Count"/> frames.</summary>
-public sealed class GGenVideo : GGenFile
-{
-    internal GGenVideo(Source source, int width, int height, double fps, int count, GGenAudioTrack? audio)
-        : base(source)
-    {
-        Width = width;
-        Height = height;
-        Fps = fps;
-        Count = count;
-        Audio = audio;
-    }
-
-    public int Width { get; }
-
-    public int Height { get; }
-
-    public double Fps { get; }
-
-    public int Count { get; }
-
-    /// <summary>The audio track, if any.</summary>
-    public GGenAudioTrack? Audio { get; }
-}
-
-/// <summary>A <see cref="GGenTranscriptContent"/> as a JSON file.</summary>
-public sealed class GGenTranscript : GGenFile
-{
-    internal GGenTranscript(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenTranscriptContent> ReadAsync(CancellationToken cancellationToken = default)
+    private protected async Task<T> ReadJsonAsync<T>(Func<JsonElement, T> read, CancellationToken cancellationToken)
     {
         using var stream = OpenRead();
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenTranscriptContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenBeatsContent"/> as a JSON file.</summary>
-public sealed class GGenBeats : GGenFile
-{
-    internal GGenBeats(Source source)
-        : base(source)
-    {
+        return read(doc.RootElement);
     }
 
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenBeatsContent> ReadAsync(CancellationToken cancellationToken = default)
+    internal sealed record Source(string Name, string MediaType, long Size, string Sha256, string Origin, Moves Moves)
     {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenBeatsContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>Float32 values without a header, <see cref="Channels"/> per pixel, row by row from the top left; for video, frame after frame.</summary>
-public sealed class GGenRaster : GGenFile
-{
-    internal GGenRaster(Source source, int width, int height, int channels, string dtype, string byteOrder, string layout, int? count, double? fps)
-        : base(source)
-    {
-        Width = width;
-        Height = height;
-        Channels = channels;
-        Dtype = dtype;
-        ByteOrder = byteOrder;
-        Layout = layout;
-        Count = count;
-        Fps = fps;
-    }
-
-    public int Width { get; }
-
-    public int Height { get; }
-
-    public int Channels { get; }
-
-    /// <summary><c>float32</c>.</summary>
-    public string Dtype { get; }
-
-    /// <summary><c>little</c>.</summary>
-    public string ByteOrder { get; }
-
-    /// <summary><c>hwc</c>.</summary>
-    public string Layout { get; }
-
-    /// <summary>The number of frames, for video.</summary>
-    public int? Count { get; }
-
-    /// <summary>The frame rate, for video.</summary>
-    public double? Fps { get; }
-}
-
-/// <summary>A <see cref="GGenIntrinsicsContent"/> as a JSON file.</summary>
-public sealed class GGenIntrinsics : GGenFile
-{
-    internal GGenIntrinsics(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenIntrinsicsContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenIntrinsicsContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenEmbeddingContent"/> as a JSON file.</summary>
-public sealed class GGenEmbedding : GGenFile
-{
-    internal GGenEmbedding(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenEmbeddingContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenEmbeddingContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenDetectionsContent"/> as a JSON file.</summary>
-public sealed class GGenDetections : GGenFile
-{
-    internal GGenDetections(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenDetectionsContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenDetectionsContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenShotsContent"/> as a JSON file.</summary>
-public sealed class GGenShots : GGenFile
-{
-    internal GGenShots(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenShotsContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenShotsContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenTracksContent"/> as a JSON file.</summary>
-public sealed class GGenTracks : GGenFile
-{
-    internal GGenTracks(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenTracksContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenTracksContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenPosesContent"/> as a JSON file.</summary>
-public sealed class GGenPoses : GGenFile
-{
-    internal GGenPoses(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenPosesContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenPosesContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenFacesContent"/> as a JSON file.</summary>
-public sealed class GGenFaces : GGenFile
-{
-    internal GGenFaces(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenFacesContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenFacesContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenCaptionContent"/> as a JSON file.</summary>
-public sealed class GGenCaption : GGenFile
-{
-    internal GGenCaption(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenCaptionContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenCaptionContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenClassesContent"/> as a JSON file.</summary>
-public sealed class GGenClasses : GGenFile
-{
-    internal GGenClasses(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenClassesContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenClassesContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenTrajectoriesContent"/> as a JSON file.</summary>
-public sealed class GGenTrajectories : GGenFile
-{
-    internal GGenTrajectories(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenTrajectoriesContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenTrajectoriesContent.Read(doc.RootElement);
-    }
-}
-
-/// <summary>A <see cref="GGenCamerasContent"/> as a JSON file.</summary>
-public sealed class GGenCameras : GGenFile
-{
-    internal GGenCameras(Source source)
-        : base(source)
-    {
-    }
-
-    /// <summary>Reads and parses the file.</summary>
-    public async Task<GGenCamerasContent> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        using var stream = OpenRead();
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return GGenCamerasContent.Read(doc.RootElement);
+        public static Source Read(JsonElement e, Moves moves) =>
+            new(Json.String(e, "name"), Json.String(e, "mediaType"), Json.Long(e, "size"), Json.String(e, "sha256"), Json.String(e, "file"), moves);
     }
 }
 
 /// <summary>A sequence of images, such as the frames of a video.</summary>
 public sealed class GGenImages : GGenOutput
 {
-    internal GGenImages(string name, string mediaType, int count, int width, int height, double? fps, IReadOnlyList<GGenImage> items)
+    private GGenImages(string name, string mediaType)
         : base(name, mediaType)
     {
-        Count = count;
-        Width = width;
-        Height = height;
-        Fps = fps;
-        Items = items;
     }
 
-    public int Count { get; }
+    internal static new GGenImages Read(JsonElement e, Moves moves)
+    {
+        var name = Json.String(e, "name");
+        var mediaType = Json.String(e, "mediaType");
+        var width = Json.Int(e, "width");
+        var height = Json.Int(e, "height");
+        var index = 0;
+        return new(name, mediaType)
+        {
+            Count = Json.Int(e, "count"),
+            Width = width,
+            Height = height,
+            Fps = Json.OptDouble(e, "fps"),
+            Items = Json.List(e, "items", item => item.ValueKind == JsonValueKind.Object
+                ? new GGenImage(GGenFile.Source.Read(item, moves) with { Name = $"{name}/{index++}", MediaType = mediaType }) { Width = width, Height = height }
+                : throw new GGenException(GGenErrorCode.Internal, $"an unreadable event: an item of output {name} is not an object")),
+        };
+    }
 
-    public int Width { get; }
+    public int Count { get; private init; }
 
-    public int Height { get; }
+    public int Width { get; private init; }
+
+    public int Height { get; private init; }
 
     /// <summary>Set for the frames of a video.</summary>
-    public double? Fps { get; }
+    public double? Fps { get; private init; }
 
-    public IReadOnlyList<GGenImage> Items { get; }
+    public IReadOnlyList<GGenImage> Items { get; private init; } = [];
 }
 
 /// <summary>

@@ -19,50 +19,16 @@ File.WriteAllText(output, Generator.Generate(schemas).Replace("\r\n", "\n"));
 
 static class Generator
 {
-    static readonly Dictionary<string, string> OutputTypes = new()
+    /// <summary>The names that do not follow from <c>openapi.json</c>.</summary>
+    static readonly Dictionary<string, string> Names = new()
     {
-        ["image"] = "GGenImage",
-        ["images"] = "GGenImages",
-        ["audio"] = "GGenAudio",
-        ["video"] = "GGenVideo",
-        ["transcript"] = "GGenTranscript",
-        ["beats"] = "GGenBeats",
-        ["raster"] = "GGenRaster",
-        ["intrinsics"] = "GGenIntrinsics",
-        ["embedding"] = "GGenEmbedding",
-        ["detections"] = "GGenDetections",
-        ["shots"] = "GGenShots",
-        ["tracks"] = "GGenTracks",
-        ["poses"] = "GGenPoses",
-        ["faces"] = "GGenFaces",
-        ["caption"] = "GGenCaption",
-        ["classes"] = "GGenClasses",
-        ["trajectories"] = "GGenTrajectories",
-        ["cameras"] = "GGenCameras",
-    };
-
-    /// <summary>The formats type of an operation whose formats have this one key.</summary>
-    static readonly Dictionary<string, string> FormatsTypes = new()
-    {
-        ["audio"] = "GGenAudioFormats",
-        ["image"] = "GGenImageFormats",
-        ["transcript"] = "GGenTranscriptFormats",
-        ["beats"] = "GGenBeatsFormats",
-        ["raster"] = "GGenRasterFormats",
-        ["embedding"] = "GGenEmbeddingFormats",
-        ["detections"] = "GGenDetectionsFormats",
-        ["shots"] = "GGenShotsFormats",
-        ["tracks"] = "GGenTracksFormats",
-        ["poses"] = "GGenPosesFormats",
-        ["faces"] = "GGenFacesFormats",
-        ["caption"] = "GGenCaptionFormats",
-        ["classes"] = "GGenClassesFormats",
-        ["trajectories"] = "GGenTrajectoriesFormats",
+        ["SessionVideoOutput.audio"] = "GGenAudioTrack",
+        ["formats.images"] = "GGenImageFormat",
     };
 
     /// <summary>
-    /// The schemas generated as types, each a partial record whose constructors and conversions are
-    /// hand-written. An input type is mutable and written to requests.
+    /// The schemas generated as types beside those of the outputs' contents, each a partial record whose
+    /// constructors and conversions are hand-written. An input type is mutable and written to requests.
     /// </summary>
     static readonly (string Schema, string Type, bool Input, string? Doc)[] SchemaTypes =
     [
@@ -77,32 +43,6 @@ static class Generator
             "A WebM file (<see cref=\"File\"/>), or <see cref=\"Frames\"/> with their frame rate and an optional audio track."),
         ("Take", "GGenTake", true, "An earlier take: its text and its audio."),
         ("VoiceReference", "GGenVoiceReference", true, "A voice sample: its audio and what it says."),
-        ("Transcript", "GGenTranscriptContent", false, "The contents of a <see cref=\"GGenTranscript\"/>."),
-        ("TranscriptSpan", "GGenTranscriptSpan", false, "A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn."),
-        ("Beats", "GGenBeatsContent", false, "The contents of a <see cref=\"GGenBeats\"/>."),
-        ("Intrinsics", "GGenIntrinsicsContent", false, "The contents of a <see cref=\"GGenIntrinsics\"/>."),
-        ("Embedding", "GGenEmbeddingContent", false, "The contents of a <see cref=\"GGenEmbedding\"/>."),
-        ("Detections", "GGenDetectionsContent", false, "The contents of a <see cref=\"GGenDetections\"/>."),
-        ("Detection", "GGenDetection", false, "An object found in an image."),
-        ("Shots", "GGenShotsContent", false, "The contents of a <see cref=\"GGenShots\"/>."),
-        ("Shot", "GGenShot", false, "The frames from <see cref=\"Start\"/> up to but not including <see cref=\"End\"/>."),
-        ("Tracks", "GGenTracksContent", false, "The contents of a <see cref=\"GGenTracks\"/>."),
-        ("ObjectTrack", "GGenObjectTrack", false, "An object followed through a video."),
-        ("TrackedBox", "GGenTrackedBox", false, "Where an object is in a frame of a video."),
-        ("Poses", "GGenPosesContent", false, "The contents of a <see cref=\"GGenPoses\"/>."),
-        ("Pose", "GGenPose", false, "A person in an image."),
-        ("Keypoint", "GGenKeypoint", false, "A point of a body."),
-        ("Faces", "GGenFacesContent", false, "The contents of a <see cref=\"GGenFaces\"/>."),
-        ("Face", "GGenFace", false, "A face found in an image."),
-        ("Landmark", "GGenLandmark", false, "A point of a face."),
-        ("Caption", "GGenCaptionContent", false, "The contents of a <see cref=\"GGenCaption\"/>."),
-        ("Classes", "GGenClassesContent", false, "The contents of a <see cref=\"GGenClasses\"/>."),
-        ("ClassScore", "GGenClassScore", false, "How likely a class is."),
-        ("Trajectories", "GGenTrajectoriesContent", false, "The contents of a <see cref=\"GGenTrajectories\"/>."),
-        ("Trajectory", "GGenTrajectory", false, "Where a point goes through a video."),
-        ("TrackedPoint", "GGenTrackedPoint", false, "Where a point is in a frame of a video."),
-        ("Cameras", "GGenCamerasContent", false, "The contents of a <see cref=\"GGenCameras\"/>."),
-        ("Camera", "GGenCamera", false, "The camera that a frame of a video was taken with."),
         ("Point", "GGenPoint", true, "A pixel of an image."),
         ("Box", "GGenBox", true, "A region of an image."),
     ];
@@ -110,8 +50,10 @@ static class Generator
     /// <summary>The property that holds a <c>oneOf</c> branch that is a <c>$ref</c>, by the schema it refers to.</summary>
     static readonly Dictionary<string, string> RefBranchNames = new() { ["MediaRef"] = "File" };
 
-    static readonly Dictionary<string, string> PropertyDocs = new()
+    static readonly Dictionary<string, string> Docs = new()
     {
+        ["Detection"] = "An object found in an image.",
+        ["TranscriptSpan"] = "A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn.",
         ["LoadedSession.variant"] = "Null for the family's default variant.",
         ["MediaRef.path"] = "A file, made absolute against the current directory when the request is written.",
         ["GuideMedia.path"] = "A file, made absolute against the current directory when the request is written.",
@@ -143,8 +85,43 @@ static class Generator
         "SERVER_STOPPING",
     ];
 
+    /// <summary>An output type: its <c>type</c>, the schema of its event, its class and the schema of its contents, null when they are not JSON.</summary>
+    record OutputType(string Type, string Schema, string Class, string? Content);
+
+    static List<OutputType> Outputs = [];
+
+    static Dictionary<string, string> Types = [];
+
+    static IEnumerable<OutputType> ReadOutputTypes(JsonElement schemas) =>
+        schemas.GetProperty("SessionOutput").GetProperty("discriminator").GetProperty("mapping").EnumerateObject().Select(p =>
+        {
+            var schema = RefName(p.Value.GetString()!);
+            var name = schema["Session".Length..^"Output".Length];
+            var mediaTypes = MediaTypes(schemas.GetProperty(schema));
+            return new OutputType(p.Name, schema, $"GGen{name}", mediaTypes.Contains("application/json") ? name : null);
+        });
+
+    static List<string> MediaTypes(JsonElement output) =>
+        output.GetProperty("properties").GetProperty("mediaType").GetProperty("enum").EnumerateArray().Select(v => v.GetString()!).ToList();
+
+    /// <summary>The schemas that <paramref name="schema"/> refers to, at any depth.</summary>
+    static IEnumerable<string> Held(string schema, JsonElement schemas) =>
+        Regex.Matches(schemas.GetProperty(schema).GetRawText(), "\"#/components/schemas/([^\"]+)\"")
+            .Select(m => m.Groups[1].Value)
+            .SelectMany(name => Held(name, schemas).Prepend(name));
+
     public static string Generate(JsonElement schemas)
     {
+        Outputs = [.. ReadOutputTypes(schemas)];
+        Types = SchemaTypes.ToDictionary(t => t.Schema, t => t.Type);
+        var contents = new List<(string Schema, string Type, string? Doc)>();
+        foreach (var output in Outputs.Where(o => o.Content != null))
+        {
+            contents.Add((output.Content!, $"{output.Class}Content", $"The contents of a <see cref=\"{output.Class}\"/>."));
+            contents.AddRange(Held(output.Content!, schemas).Select(name => (name, $"GGen{name}", (string?)null)));
+        }
+        contents = [.. contents.Where(c => Types.TryAdd(c.Schema, c.Type))];
+
         var b = new StringBuilder();
         b.Append("""
             // <auto-generated>
@@ -195,12 +172,18 @@ static class Generator
         {
             WriteSchemaType(b, schema, type, input, doc, schemas);
         }
+        foreach (var (schema, type, doc) in contents)
+        {
+            WriteSchemaType(b, schema, type, false, doc, schemas);
+        }
+        WriteOutputs(b, schemas);
 
         var kinds = schemas.GetProperty("JobRequest").GetProperty("discriminator").GetProperty("mapping").EnumerateObject()
             .Where(p => p.Name != "fetch")
             .Select(p => (Kind: p.Name, Schema: RefName(p.Value.GetString()!)))
             .OrderBy(k => k.Kind, StringComparer.Ordinal)
             .ToList();
+        WriteFormats(b, kinds.Select(k => schemas.GetProperty(k.Schema).GetProperty("properties")).Where(p => p.TryGetProperty("formats", out _)).Select(p => p.GetProperty("formats")));
 
         b.Append("\ninternal static class MediaInputs\n{\n    /// <summary>The input keys of <paramref name=\"kind\"/> that hold files.</summary>\n    public static string[] Of(string kind) => kind switch\n    {\n");
         foreach (var (kind, schema) in kinds)
@@ -220,27 +203,189 @@ static class Generator
         return b.ToString();
     }
 
+    static readonly string[] FileKeys = ["name", "type", "mediaType", "size", "sha256", "file"];
+
+    static void WriteOutputs(StringBuilder b, JsonElement schemas)
+    {
+        var reads = new StringBuilder();
+        foreach (var (type, schema, name, content) in Outputs)
+        {
+            var s = schemas.GetProperty(schema);
+            if (s.GetProperty("properties").TryGetProperty("items", out _))
+            {
+                reads.Append($"        \"{type}\" => {name}.Read(e, moves),\n");
+                continue;
+            }
+            var required = Required(s);
+            var properties = s.GetProperty("properties").EnumerateObject().Where(p => !FileKeys.Contains(p.Name))
+                .Select(p => p.Value.TryGetProperty("properties", out _)
+                    ? ReadNested(b, schema, name, p, required.Contains(p.Name), schemas)
+                    : ReadProperty(schema, p.Name, p.Value, required.Contains(p.Name), false, schemas) with { Doc = Doc(p.Value) ?? Constant(p.Value) })
+                .ToList();
+            var summary = content != null ? $"A <see cref=\"{name}Content\"/> as a JSON file."
+                : Doc(s) ?? $"A file of {string.Join(" or ", MediaTypes(s).Select(m => $"<c>{m}</c>"))}.";
+            b.Append($"\n/// <summary>{summary}</summary>\npublic sealed class {name} : GGenFile\n{{\n    internal {name}(Source source)\n        : base(source)\n    {{\n    }}\n");
+            foreach (var x in properties)
+            {
+                var init = x.Nullable ? "" : x.Type == "string" ? " = \"\";" : "";
+                b.Append(x.Doc != null ? $"\n    /// <summary>{x.Doc}</summary>\n" : "\n");
+                b.Append($"    public {x.Type} {x.Name} {{ get; internal init; }}{init}\n");
+            }
+            if (content != null)
+            {
+                b.Append($"\n    /// <summary>Reads and parses the file.</summary>\n    public Task<{name}Content> ReadAsync(CancellationToken cancellationToken = default) =>\n        ReadJsonAsync({name}Content.Read, cancellationToken);\n");
+            }
+            b.Append("}\n");
+            reads.Append($"        \"{type}\" => new {name}(GGenFile.Source.Read(e, moves))");
+            reads.Append(properties.Count == 0 ? ",\n" : $"\n        {{\n{string.Concat(properties.Select(x => $"            {x.Name} = {x.Read},\n"))}        }},\n");
+        }
+        b.Append($"\ninternal static class OutputTypes\n{{\n    /// <summary>Null for a type this package does not know.</summary>\n    public static GGenOutput? Read(string type, JsonElement e, Moves moves) => type switch\n    {{\n{reads}        _ => null,\n    }};\n}}\n");
+    }
+
+    static string? Constant(JsonElement s) =>
+        s.TryGetProperty("enum", out var values) && values.GetArrayLength() == 1 ? $"<c>{values[0].GetString()}</c>." : null;
+
+    /// <summary>A property that holds an object of its own, whose record is written to <paramref name="b"/>.</summary>
+    static Property ReadNested(StringBuilder b, string schema, string owner, JsonProperty p, bool required, JsonElement schemas)
+    {
+        var key = p.Name;
+        var name = Pascal(key, '_');
+        var type = Names.GetValueOrDefault($"{schema}.{key}") ?? $"{owner}{name}";
+        var held = Required(p.Value);
+        var fields = p.Value.GetProperty("required").EnumerateArray().Select(r => r.GetString()!)
+            .Concat(p.Value.GetProperty("properties").EnumerateObject().Select(q => q.Name).Where(q => !held.Contains(q)))
+            .Select(k => ReadProperty($"{schema}.{key}", k, p.Value.GetProperty("properties").GetProperty(k), held.Contains(k), false, schemas))
+            .ToList();
+        b.Append($"\n/// <summary>The <see cref=\"{owner}.{name}\"/> of a <see cref=\"{owner}\"/>.</summary>\npublic sealed record {type}({string.Join(", ", fields.Select(x => $"{x.Type} {x.Name}"))});\n");
+        var create = $"new {type}({string.Join(", ", fields.Select(x => x.Read))})";
+        var read = $"Json.Object(e, \"{key}\", e => {create})";
+        return required
+            ? new(key, name, type, false, $"{read}!", "", Doc(p.Value))
+            : new(key, name, $"{type}?", true, read, "", Doc(p.Value) ?? "Null for one without it.");
+    }
+
+    /// <summary>The formats of an operation with one output have its key; those of a video operation choose one.</summary>
+    static string FormatsType(JsonElement formats) =>
+        formats.TryGetProperty("oneOf", out _) ? "GGenVideoFormats"
+        : formats.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList() is [var single] ? $"GGen{Pascal(single, '_')}Formats"
+        : throw new InvalidOperationException("unsupported formats");
+
+    static void WriteFormats(StringBuilder b, IEnumerable<JsonElement> all)
+    {
+        var formats = new SortedDictionary<string, SortedDictionary<string, JsonElement>>(StringComparer.Ordinal);
+        foreach (var f in all)
+        {
+            var type = FormatsType(f);
+            if (!formats.TryGetValue(type, out var keys))
+            {
+                formats[type] = keys = new(StringComparer.Ordinal);
+            }
+            foreach (var p in (f.TryGetProperty("oneOf", out var oneOf) ? oneOf.EnumerateArray() : Enumerable.Repeat(f, 1)).SelectMany(x => x.GetProperty("properties").EnumerateObject()))
+            {
+                keys[p.Name] = p.Value;
+            }
+        }
+
+        string EnumType(string key) => Names.GetValueOrDefault($"formats.{key}") ?? $"GGen{Pascal(key, '_')}Format";
+        var enums = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var (key, s) in formats.Values.SelectMany(k => k))
+        {
+            if (!s.TryGetProperty("enum", out var values))
+            {
+                continue;
+            }
+            var names = values.EnumerateArray().Select(v => v.GetString()!).ToList();
+            if (enums.TryGetValue(EnumType(key), out var known) && !known.SequenceEqual(names))
+            {
+                throw new InvalidOperationException($"formats.{key}: two sets of values");
+            }
+            enums[EnumType(key)] = names;
+        }
+        foreach (var (type, values) in enums)
+        {
+            b.Append($"\n/// <summary>{string.Join(" or ", values.Select(v => $"<c>{v}</c>"))}.</summary>\npublic enum {type}\n{{\n{string.Concat(values.Select(v => $"    {Pascal(v, '_')},\n"))}}}\n");
+        }
+        b.Append("\ninternal static class Formats\n{\n");
+        b.Append(string.Join("\n", enums.Select(x => $$"""
+                public static string Name({{x.Key}} format) => format switch
+                {
+            {{string.Concat(x.Value.Skip(1).Select(v => $"        {x.Key}.{Pascal(v, '_')} => \"{v}\",\n"))}}        _ => "{{x.Value[0]}}",
+                };
+
+                public static {{x.Key}}? {{x.Key["GGen".Length..]}}(string? name) => name switch
+                {
+            {{string.Concat(x.Value.Select(v => $"        \"{v}\" => {x.Key}.{Pascal(v, '_')},\n"))}}        _ => null,
+                };
+
+            """)));
+        b.Append("}\n");
+
+        foreach (var (type, keys) in formats)
+        {
+            var single = keys.Count == 1;
+            var summary = single
+                ? $"The output format of <c>{keys.Keys.First()}</c>; <c>null</c> is <c>{keys.Values.First().GetProperty("default").GetString()}</c>."
+                : "The output formats of a video operation: the key of at most one output; none is a WebM <c>video</c>.";
+            b.Append($"\n/// <summary>{summary}</summary>\npublic sealed record {type}\n{{\n");
+            var writes = new StringBuilder();
+            var reads = new StringBuilder();
+            foreach (var (key, s) in keys)
+            {
+                var name = Pascal(key, '_');
+                var local = Camel(key);
+                string clr, write, read;
+                if (s.TryGetProperty("enum", out _))
+                {
+                    clr = EnumType(key);
+                    write = $"w.WriteString(\"{key}\", Formats.Name({local}));";
+                    read = $"Formats.{clr["GGen".Length..]}(Json.OptString(e, \"{key}\"))";
+                }
+                else if (Field($"formats.{key}", s) is { Item: { } item } list)
+                {
+                    clr = $"List<{item}>";
+                    write = $"Json.List(w, \"{key}\", {local}, (w, x) => {list.ItemWrite});";
+                    read = $"Json.OptList(e, \"{key}\", {list.ItemRead})";
+                }
+                else
+                {
+                    var field = Field($"formats.{key}", s);
+                    clr = field.Type;
+                    write = $"w.{field.Writer}(\"{key}\", {local});";
+                    read = $"Json.Opt{field.Reader}(e, \"{key}\")";
+                }
+                if (!single && (Doc(s) ?? $"Chooses the output of <c>{key}</c>.") is { } doc)
+                {
+                    b.Append($"    /// <summary>{doc}</summary>\n");
+                }
+                b.Append($"    public {clr}? {name} {{ get; set; }}\n\n");
+                writes.Append($"        if ({name} is {{ }} {local})\n        {{\n            {write}\n        }}\n");
+                reads.Append($"        {name} = {read},\n");
+            }
+            b.Append($$"""
+                    internal bool IsDefault => {{string.Join(" && ", keys.Keys.Select(k => $"{Pascal(k, '_')} == null"))}};
+
+                    internal void Write(Utf8JsonWriter w)
+                    {
+                        w.WriteStartObject();
+                {{writes}}        w.WriteEndObject();
+                    }
+
+                    internal static {{type}} Read(JsonElement e) => new()
+                    {
+                {{reads}}    };
+                }
+
+                """);
+        }
+    }
+
     static void WriteKind(StringBuilder b, string kind, string name, JsonElement s)
     {
         var props = s.GetProperty("properties");
         string? formats = null;
         if (props.TryGetProperty("formats", out var f))
         {
-            if (f.TryGetProperty("oneOf", out var oneOf)
-                && string.Join(" ", oneOf.EnumerateArray().Select(v => string.Join(",", Sorted(v.GetProperty("properties")).Select(p => p.Name))))
-                    is "frames,video images frame,image audio" or "frames,video images frame,image raster" or "frames,video images frame,image")
-            {
-                formats = "GGenVideoFormats";
-            }
-            else if (f.TryGetProperty("properties", out var fp) && fp.EnumerateObject().Select(p => p.Name).ToList() is [var single]
-                && FormatsTypes.TryGetValue(single, out var singleFormats))
-            {
-                formats = singleFormats;
-            }
-            else
-            {
-                throw new InvalidOperationException($"{kind}: unsupported formats");
-            }
+            formats = FormatsType(f);
         }
 
         var variants = s.TryGetProperty("x-format-outputs", out var fo) ? fo.EnumerateArray().ToList() : [];
@@ -252,9 +397,8 @@ static class Generator
         var defaults = s.GetProperty("x-outputs");
         foreach (var o in variants.Select(v => v.GetProperty("outputs")).Prepend(defaults).SelectMany(v => v.EnumerateObject()))
         {
-            var type = OutputTypes.TryGetValue(o.Value.GetProperty("type").GetString()!, out var t)
-                ? t
-                : throw new InvalidOperationException($"{kind}: output {o.Name} of unknown type");
+            var type = Outputs.Find(t => t.Type == o.Value.GetProperty("type").GetString())?.Class
+                ?? throw new InvalidOperationException($"{kind}: output {o.Name} of unknown type");
             if (outputs.TryGetValue(o.Name, out var known))
             {
                 if (known.Type != type)
@@ -492,11 +636,13 @@ static class Generator
                 {
                     return new("", "", "", item);
                 }
-                if (Field(path, items) is { Type: "int" })
+                return Field(path, items) switch
                 {
-                    return new("", "", "", "int", ItemWrite: "w.WriteNumberValue(x)", ItemRead: "x => x.GetInt32()");
-                }
-                throw new InvalidOperationException($"{path}: unsupported schema");
+                    { Type: "int" } => new("", "", "", "int", ItemWrite: "w.WriteNumberValue(x)", ItemRead: "x => x.GetInt32()"),
+                    { Type: "double" } => new("", "", "", "double", ItemWrite: "w.WriteNumberValue(x)", ItemRead: "x => x.GetDouble()"),
+                    { Type: "string" } => new("", "", "", "string", ItemWrite: "w.WriteStringValue(x)", ItemRead: "x => x.GetString() ?? \"\""),
+                    _ => throw new InvalidOperationException($"{path}: unsupported schema"),
+                };
             default:
                 throw new InvalidOperationException($"{path}: unsupported schema");
         }
@@ -505,7 +651,7 @@ static class Generator
     static IEnumerable<string?> NonNullTypes(JsonElement types) =>
         types.EnumerateArray().Select(x => x.GetString()).Where(x => x != "null");
 
-    static string? TypeOf(string schema) => SchemaTypes.FirstOrDefault(t => t.Schema == schema).Type;
+    static string? TypeOf(string schema) => Types.GetValueOrDefault(schema);
 
     /// <summary>A property of a generated schema type: <see cref="Read"/> reads it from <c>e</c>, <see cref="Write"/> writes it to <c>w</c>.</summary>
     record Property(string Key, string Name, string Type, bool Nullable, string Read, string Write, string? Doc);
@@ -548,8 +694,12 @@ static class Generator
         }
         properties = [.. properties.OrderBy(x => x.Key, StringComparer.Ordinal)];
 
-        var summary = doc ?? Doc(s) ?? throw new InvalidOperationException($"{schema}: no doc");
-        b.Append($"\n/// <summary>{summary}</summary>\npublic sealed partial record {type}\n{{\n");
+        b.Append('\n');
+        if ((doc ?? Docs.GetValueOrDefault(schema) ?? Doc(s)) is { } summary)
+        {
+            b.Append($"/// <summary>{summary}</summary>\n");
+        }
+        b.Append($"public sealed partial record {type}\n{{\n");
         var accessor = input ? "set" : "init";
         foreach (var x in inline is null ? properties : [inline, .. properties])
         {
@@ -603,7 +753,7 @@ static class Generator
     {
         var path = $"{schema}.{key}";
         var name = Pascal(key, '_');
-        var doc = PropertyDocs.TryGetValue(path, out var d) ? d : Doc(s);
+        var doc = Docs.TryGetValue(path, out var d) ? d : Doc(s);
         var nullable = !required;
         while (true)
         {
@@ -649,13 +799,6 @@ static class Generator
         {
             nullable = true;
         }
-        if (s.TryGetProperty("items", out var numbers) && numbers.TryGetProperty("type", out var nt) && nt.GetString() == "number")
-        {
-            var list = input ? "List<double>" : "IReadOnlyList<double>";
-            return new(key, name, nullable ? $"{list}?" : list, nullable,
-                $"Json.{(nullable ? "OptList" : "List")}(e, \"{key}\", x => x.GetDouble())",
-                $"Json.List(w, \"{key}\", {name}, (w, x) => w.WriteNumberValue(x));", doc);
-        }
         if (!input && s.TryGetProperty("items", out var rows) && rows.TryGetProperty("items", out var cells)
             && cells.TryGetProperty("type", out var ct) && ct.GetString() == "number")
         {
@@ -668,8 +811,8 @@ static class Generator
         {
             var list = input ? $"List<{field.Item}>" : $"IReadOnlyList<{field.Item}>";
             return new(key, name, nullable ? $"{list}?" : list, nullable,
-                $"Json.{(nullable ? "OptList" : "List")}(e, \"{key}\", {field.Item}.Read)",
-                $"Json.List(w, \"{key}\", {name}, (w, x) => x.Write(w));", doc);
+                $"Json.{(nullable ? "OptList" : "List")}(e, \"{key}\", {field.ItemRead ?? $"{field.Item}.Read"})",
+                $"Json.List(w, \"{key}\", {name}, (w, x) => {field.ItemWrite ?? "x.Write(w)"});", doc);
         }
         var value = field.Type == "string" || !nullable ? name : $"{name}.Value";
         if (key == "path" && field.Type == "string")

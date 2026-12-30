@@ -623,4 +623,21 @@ public class GGenTests
         }
         Assert.Equal(json, Encoding.UTF8.GetString(sent.ToArray()));
     }
+
+    [Fact]
+    public void AnImageThatIsNotAnObjectIsInternal()
+    {
+        using var output = JsonDocument.Parse("""{"name":"frames","type":"images","items":[null]}""");
+        var error = Assert.Throws<GGenException>(() => GGenOutput.Read(output.RootElement, new Moves()));
+        Assert.Equal(GGenErrorCode.Internal, error.Code);
+    }
+
+    [Fact]
+    public async Task AnEmptyApiKeyNamesItsField()
+    {
+        var opened = await Support.Code(GGenSession.OpenAsync(new GGenOptions { ApiKey = "" }, Token), GGenErrorCode.InputInvalid);
+        Assert.Equal("apiKey", opened.Field);
+        var served = await Support.Code(GGenSession.ServeAsync(new GGenServeOptions { ApiKey = "" }, Token), GGenErrorCode.InputInvalid);
+        Assert.Equal("apiKey", served.Field);
+    }
 }

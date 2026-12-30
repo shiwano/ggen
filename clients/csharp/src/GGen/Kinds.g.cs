@@ -322,45 +322,63 @@ public sealed partial record GGenVoiceReference
     };
 }
 
-/// <summary>The contents of a <see cref="GGenTranscript"/>.</summary>
-public sealed partial record GGenTranscriptContent
+/// <summary>A pixel of an image.</summary>
+public sealed partial record GGenPoint
 {
-    /// <summary>The language's code, null when no speech was heard or the family did not identify it.</summary>
-    public string? Language { get; init; }
+    /// <summary>Whether the pixel belongs to the subject.</summary>
+    public bool? Foreground { get; set; }
 
-    /// <summary>The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.</summary>
-    public IReadOnlyList<GGenTranscriptSpan> Spans { get; init; } = [];
+    public int X { get; set; }
 
-    public string Text { get; init; } = "";
+    public int Y { get; set; }
 
-    internal static GGenTranscriptContent Read(JsonElement e) => new()
+    internal void Write(Utf8JsonWriter w)
     {
-        Language = Json.OptString(e, "language"),
-        Spans = Json.List(e, "spans", GGenTranscriptSpan.Read),
-        Text = Json.String(e, "text"),
+        w.WriteStartObject();
+        if (Foreground != null)
+        {
+            w.WriteBoolean("foreground", Foreground.Value);
+        }
+        w.WriteNumber("x", X);
+        w.WriteNumber("y", Y);
+        w.WriteEndObject();
+    }
+
+    internal static GGenPoint Read(JsonElement e) => new()
+    {
+        Foreground = Json.OptBool(e, "foreground"),
+        X = Json.Int(e, "x"),
+        Y = Json.Int(e, "y"),
     };
 }
 
-/// <summary>A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn.</summary>
-public sealed partial record GGenTranscriptSpan
+/// <summary>A region of an image.</summary>
+public sealed partial record GGenBox
 {
-    /// <summary>Seconds from the start of the audio.</summary>
-    public double End { get; init; }
+    public int X0 { get; set; }
 
-    /// <summary>The speaker's label, null when the family does not tell speakers apart.</summary>
-    public string? Speaker { get; init; }
+    public int X1 { get; set; }
 
-    /// <summary>Seconds from the start of the audio.</summary>
-    public double Start { get; init; }
+    public int Y0 { get; set; }
 
-    public string Text { get; init; } = "";
+    public int Y1 { get; set; }
 
-    internal static GGenTranscriptSpan Read(JsonElement e) => new()
+    internal void Write(Utf8JsonWriter w)
     {
-        End = Json.Double(e, "end"),
-        Speaker = Json.OptString(e, "speaker"),
-        Start = Json.Double(e, "start"),
-        Text = Json.String(e, "text"),
+        w.WriteStartObject();
+        w.WriteNumber("x0", X0);
+        w.WriteNumber("x1", X1);
+        w.WriteNumber("y0", Y0);
+        w.WriteNumber("y1", Y1);
+        w.WriteEndObject();
+    }
+
+    internal static GGenBox Read(JsonElement e) => new()
+    {
+        X0 = Json.Int(e, "x0"),
+        X1 = Json.Int(e, "x1"),
+        Y0 = Json.Int(e, "y0"),
+        Y1 = Json.Int(e, "y1"),
     };
 }
 
@@ -380,27 +398,75 @@ public sealed partial record GGenBeatsContent
     };
 }
 
-/// <summary>The contents of a <see cref="GGenIntrinsics"/>.</summary>
-public sealed partial record GGenIntrinsicsContent
+/// <summary>The contents of a <see cref="GGenCameras"/>.</summary>
+public sealed partial record GGenCamerasContent
 {
-    /// <summary>The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).</summary>
-    public IReadOnlyList<IReadOnlyList<double>> Matrix { get; init; } = [];
+    /// <summary>One for each frame.</summary>
+    public IReadOnlyList<GGenCamera> Cameras { get; init; } = [];
 
-    internal static GGenIntrinsicsContent Read(JsonElement e) => new()
+    /// <summary>The frame rate of the video.</summary>
+    public double Fps { get; init; }
+
+    internal static GGenCamerasContent Read(JsonElement e) => new()
     {
-        Matrix = Json.List(e, "matrix", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+        Cameras = Json.List(e, "cameras", GGenCamera.Read),
+        Fps = Json.Double(e, "fps"),
     };
 }
 
-/// <summary>The contents of a <see cref="GGenEmbedding"/>.</summary>
-public sealed partial record GGenEmbeddingContent
+/// <summary>The camera that a frame of a video was taken with.</summary>
+public sealed partial record GGenCamera
 {
-    /// <summary>Unit length: the dot product of two vectors is their cosine similarity.</summary>
-    public IReadOnlyList<double> Vector { get; init; } = [];
+    /// <summary>The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.</summary>
+    public IReadOnlyList<IReadOnlyList<double>> Extrinsics { get; init; } = [];
 
-    internal static GGenEmbeddingContent Read(JsonElement e) => new()
+    /// <summary>The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).</summary>
+    public IReadOnlyList<IReadOnlyList<double>> Intrinsics { get; init; } = [];
+
+    internal static GGenCamera Read(JsonElement e) => new()
     {
-        Vector = Json.List(e, "vector", x => x.GetDouble()),
+        Extrinsics = Json.List(e, "extrinsics", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+        Intrinsics = Json.List(e, "intrinsics", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+    };
+}
+
+/// <summary>The contents of a <see cref="GGenCaption"/>.</summary>
+public sealed partial record GGenCaptionContent
+{
+    /// <summary>What the image or video shows, in English.</summary>
+    public string Text { get; init; } = "";
+
+    internal static GGenCaptionContent Read(JsonElement e) => new()
+    {
+        Text = Json.String(e, "text"),
+    };
+}
+
+/// <summary>The contents of a <see cref="GGenClasses"/>.</summary>
+public sealed partial record GGenClassesContent
+{
+    /// <summary>Every class of the model, by descending score.</summary>
+    public IReadOnlyList<GGenClassScore> Classes { get; init; } = [];
+
+    internal static GGenClassesContent Read(JsonElement e) => new()
+    {
+        Classes = Json.List(e, "classes", GGenClassScore.Read),
+    };
+}
+
+/// <summary>How likely a class is.</summary>
+public sealed partial record GGenClassScore
+{
+    /// <summary>The name of the class.</summary>
+    public string Label { get; init; } = "";
+
+    /// <summary>From 0 to 1. Those of all classes add up to 1.</summary>
+    public double Score { get; init; }
+
+    internal static GGenClassScore Read(JsonElement e) => new()
+    {
+        Label = Json.String(e, "label"),
+        Score = Json.Double(e, "score"),
     };
 }
 
@@ -435,6 +501,121 @@ public sealed partial record GGenDetection
     };
 }
 
+/// <summary>The contents of a <see cref="GGenEmbedding"/>.</summary>
+public sealed partial record GGenEmbeddingContent
+{
+    /// <summary>Unit length: the dot product of two vectors is their cosine similarity.</summary>
+    public IReadOnlyList<double> Vector { get; init; } = [];
+
+    internal static GGenEmbeddingContent Read(JsonElement e) => new()
+    {
+        Vector = Json.List(e, "vector", x => x.GetDouble()),
+    };
+}
+
+/// <summary>The contents of a <see cref="GGenFaces"/>.</summary>
+public sealed partial record GGenFacesContent
+{
+    /// <summary>The faces found, by descending score.</summary>
+    public IReadOnlyList<GGenFace> Faces { get; init; } = [];
+
+    internal static GGenFacesContent Read(JsonElement e) => new()
+    {
+        Faces = Json.List(e, "faces", GGenFace.Read),
+    };
+}
+
+/// <summary>A face found in an image.</summary>
+public sealed partial record GGenFace
+{
+    public GGenBox Box { get; init; } = new();
+
+    /// <summary>The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.</summary>
+    public IReadOnlyList<GGenLandmark> Landmarks { get; init; } = [];
+
+    /// <summary>From 0 to 1.</summary>
+    public double Score { get; init; }
+
+    internal static GGenFace Read(JsonElement e) => new()
+    {
+        Box = Json.Object(e, "box", GGenBox.Read) ?? new(),
+        Landmarks = Json.List(e, "landmarks", GGenLandmark.Read),
+        Score = Json.Double(e, "score"),
+    };
+}
+
+/// <summary>A point of a face.</summary>
+public sealed partial record GGenLandmark
+{
+    /// <summary>In pixels from the left edge of the image, which it can lie outside of.</summary>
+    public double X { get; init; }
+
+    /// <summary>In pixels from the top edge of the image, which it can lie outside of.</summary>
+    public double Y { get; init; }
+
+    internal static GGenLandmark Read(JsonElement e) => new()
+    {
+        X = Json.Double(e, "x"),
+        Y = Json.Double(e, "y"),
+    };
+}
+
+/// <summary>The contents of a <see cref="GGenIntrinsics"/>.</summary>
+public sealed partial record GGenIntrinsicsContent
+{
+    /// <summary>The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).</summary>
+    public IReadOnlyList<IReadOnlyList<double>> Matrix { get; init; } = [];
+
+    internal static GGenIntrinsicsContent Read(JsonElement e) => new()
+    {
+        Matrix = Json.List(e, "matrix", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+    };
+}
+
+/// <summary>The contents of a <see cref="GGenPoses"/>.</summary>
+public sealed partial record GGenPosesContent
+{
+    /// <summary>The people, in the order of <c>boxes</c>.</summary>
+    public IReadOnlyList<GGenPose> Poses { get; init; } = [];
+
+    internal static GGenPosesContent Read(JsonElement e) => new()
+    {
+        Poses = Json.List(e, "poses", GGenPose.Read),
+    };
+}
+
+/// <summary>A person in an image.</summary>
+public sealed partial record GGenPose
+{
+    /// <summary>The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.</summary>
+    public IReadOnlyList<GGenKeypoint> Keypoints { get; init; } = [];
+
+    internal static GGenPose Read(JsonElement e) => new()
+    {
+        Keypoints = Json.List(e, "keypoints", GGenKeypoint.Read),
+    };
+}
+
+/// <summary>A point of a body.</summary>
+public sealed partial record GGenKeypoint
+{
+    /// <summary>How sure the model is of the point. At 0 or below, <c>x</c> and <c>y</c> have no meaning.</summary>
+    public double Score { get; init; }
+
+    /// <summary>In pixels from the left edge of the image, which it can lie outside of.</summary>
+    public double X { get; init; }
+
+    /// <summary>In pixels from the top edge of the image, which it can lie outside of.</summary>
+    public double Y { get; init; }
+
+    internal static GGenKeypoint Read(JsonElement e) => new()
+    {
+        Score = Json.Double(e, "score"),
+        X = Json.Double(e, "x"),
+        Y = Json.Double(e, "y"),
+    };
+}
+
 /// <summary>The contents of a <see cref="GGenShots"/>.</summary>
 public sealed partial record GGenShotsContent
 {
@@ -451,7 +632,7 @@ public sealed partial record GGenShotsContent
     };
 }
 
-/// <summary>The frames from <see cref="Start"/> up to but not including <see cref="End"/>.</summary>
+/// <summary>The frames [start, end) of a video.</summary>
 public sealed partial record GGenShot
 {
     public int End { get; init; }
@@ -519,137 +700,6 @@ public sealed partial record GGenTrackedBox
     };
 }
 
-/// <summary>The contents of a <see cref="GGenPoses"/>.</summary>
-public sealed partial record GGenPosesContent
-{
-    /// <summary>The people, in the order of <c>boxes</c>.</summary>
-    public IReadOnlyList<GGenPose> Poses { get; init; } = [];
-
-    internal static GGenPosesContent Read(JsonElement e) => new()
-    {
-        Poses = Json.List(e, "poses", GGenPose.Read),
-    };
-}
-
-/// <summary>A person in an image.</summary>
-public sealed partial record GGenPose
-{
-    /// <summary>The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.</summary>
-    public IReadOnlyList<GGenKeypoint> Keypoints { get; init; } = [];
-
-    internal static GGenPose Read(JsonElement e) => new()
-    {
-        Keypoints = Json.List(e, "keypoints", GGenKeypoint.Read),
-    };
-}
-
-/// <summary>A point of a body.</summary>
-public sealed partial record GGenKeypoint
-{
-    /// <summary>How sure the model is of the point. At 0 or below, <c>x</c> and <c>y</c> have no meaning.</summary>
-    public double Score { get; init; }
-
-    /// <summary>In pixels from the left edge of the image, which it can lie outside of.</summary>
-    public double X { get; init; }
-
-    /// <summary>In pixels from the top edge of the image, which it can lie outside of.</summary>
-    public double Y { get; init; }
-
-    internal static GGenKeypoint Read(JsonElement e) => new()
-    {
-        Score = Json.Double(e, "score"),
-        X = Json.Double(e, "x"),
-        Y = Json.Double(e, "y"),
-    };
-}
-
-/// <summary>The contents of a <see cref="GGenFaces"/>.</summary>
-public sealed partial record GGenFacesContent
-{
-    /// <summary>The faces found, by descending score.</summary>
-    public IReadOnlyList<GGenFace> Faces { get; init; } = [];
-
-    internal static GGenFacesContent Read(JsonElement e) => new()
-    {
-        Faces = Json.List(e, "faces", GGenFace.Read),
-    };
-}
-
-/// <summary>A face found in an image.</summary>
-public sealed partial record GGenFace
-{
-    public GGenBox Box { get; init; } = new();
-
-    /// <summary>The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.</summary>
-    public IReadOnlyList<GGenLandmark> Landmarks { get; init; } = [];
-
-    /// <summary>From 0 to 1.</summary>
-    public double Score { get; init; }
-
-    internal static GGenFace Read(JsonElement e) => new()
-    {
-        Box = Json.Object(e, "box", GGenBox.Read) ?? new(),
-        Landmarks = Json.List(e, "landmarks", GGenLandmark.Read),
-        Score = Json.Double(e, "score"),
-    };
-}
-
-/// <summary>A point of a face.</summary>
-public sealed partial record GGenLandmark
-{
-    /// <summary>In pixels from the left edge of the image, which it can lie outside of.</summary>
-    public double X { get; init; }
-
-    /// <summary>In pixels from the top edge of the image, which it can lie outside of.</summary>
-    public double Y { get; init; }
-
-    internal static GGenLandmark Read(JsonElement e) => new()
-    {
-        X = Json.Double(e, "x"),
-        Y = Json.Double(e, "y"),
-    };
-}
-
-/// <summary>The contents of a <see cref="GGenCaption"/>.</summary>
-public sealed partial record GGenCaptionContent
-{
-    /// <summary>What the image or video shows, in English.</summary>
-    public string Text { get; init; } = "";
-
-    internal static GGenCaptionContent Read(JsonElement e) => new()
-    {
-        Text = Json.String(e, "text"),
-    };
-}
-
-/// <summary>The contents of a <see cref="GGenClasses"/>.</summary>
-public sealed partial record GGenClassesContent
-{
-    /// <summary>Every class of the model, by descending score.</summary>
-    public IReadOnlyList<GGenClassScore> Classes { get; init; } = [];
-
-    internal static GGenClassesContent Read(JsonElement e) => new()
-    {
-        Classes = Json.List(e, "classes", GGenClassScore.Read),
-    };
-}
-
-/// <summary>How likely a class is.</summary>
-public sealed partial record GGenClassScore
-{
-    /// <summary>The name of the class.</summary>
-    public string Label { get; init; } = "";
-
-    /// <summary>From 0 to 1. Those of all classes add up to 1.</summary>
-    public double Score { get; init; }
-
-    internal static GGenClassScore Read(JsonElement e) => new()
-    {
-        Label = Json.String(e, "label"),
-        Score = Json.Double(e, "score"),
-    };
-}
-
 /// <summary>The contents of a <see cref="GGenTrajectories"/>.</summary>
 public sealed partial record GGenTrajectoriesContent
 {
@@ -698,95 +748,1001 @@ public sealed partial record GGenTrackedPoint
     };
 }
 
-/// <summary>The contents of a <see cref="GGenCameras"/>.</summary>
-public sealed partial record GGenCamerasContent
+/// <summary>The contents of a <see cref="GGenTranscript"/>.</summary>
+public sealed partial record GGenTranscriptContent
 {
-    /// <summary>One for each frame.</summary>
-    public IReadOnlyList<GGenCamera> Cameras { get; init; } = [];
+    /// <summary>The language's code, null when no speech was heard or the family did not identify it.</summary>
+    public string? Language { get; init; }
 
-    /// <summary>The frame rate of the video.</summary>
-    public double Fps { get; init; }
+    /// <summary>The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.</summary>
+    public IReadOnlyList<GGenTranscriptSpan> Spans { get; init; } = [];
 
-    internal static GGenCamerasContent Read(JsonElement e) => new()
+    public string Text { get; init; } = "";
+
+    internal static GGenTranscriptContent Read(JsonElement e) => new()
     {
-        Cameras = Json.List(e, "cameras", GGenCamera.Read),
-        Fps = Json.Double(e, "fps"),
+        Language = Json.OptString(e, "language"),
+        Spans = Json.List(e, "spans", GGenTranscriptSpan.Read),
+        Text = Json.String(e, "text"),
     };
 }
 
-/// <summary>The camera that a frame of a video was taken with.</summary>
-public sealed partial record GGenCamera
+/// <summary>A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn.</summary>
+public sealed partial record GGenTranscriptSpan
 {
-    /// <summary>The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.</summary>
-    public IReadOnlyList<IReadOnlyList<double>> Extrinsics { get; init; } = [];
+    /// <summary>Seconds from the start of the audio.</summary>
+    public double End { get; init; }
 
-    /// <summary>The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).</summary>
-    public IReadOnlyList<IReadOnlyList<double>> Intrinsics { get; init; } = [];
+    /// <summary>The speaker's label, null when the family does not tell speakers apart.</summary>
+    public string? Speaker { get; init; }
 
-    internal static GGenCamera Read(JsonElement e) => new()
+    /// <summary>Seconds from the start of the audio.</summary>
+    public double Start { get; init; }
+
+    public string Text { get; init; } = "";
+
+    internal static GGenTranscriptSpan Read(JsonElement e) => new()
     {
-        Extrinsics = Json.List(e, "extrinsics", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
-        Intrinsics = Json.List(e, "intrinsics", x => x.EnumerateArray().Select(y => y.GetDouble()).ToList()),
+        End = Json.Double(e, "end"),
+        Speaker = Json.OptString(e, "speaker"),
+        Start = Json.Double(e, "start"),
+        Text = Json.String(e, "text"),
     };
 }
 
-/// <summary>A pixel of an image.</summary>
-public sealed partial record GGenPoint
+/// <summary>A file of <c>audio/wav</c> or <c>audio/ogg</c>.</summary>
+public sealed class GGenAudio : GGenFile
 {
-    /// <summary>Whether the pixel belongs to the subject.</summary>
-    public bool? Foreground { get; set; }
-
-    public int X { get; set; }
-
-    public int Y { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
+    internal GGenAudio(Source source)
+        : base(source)
     {
-        w.WriteStartObject();
-        if (Foreground != null)
+    }
+
+    public int Channels { get; internal init; }
+
+    public int SampleRate { get; internal init; }
+}
+
+/// <summary>A <see cref="GGenBeatsContent"/> as a JSON file.</summary>
+public sealed class GGenBeats : GGenFile
+{
+    internal GGenBeats(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenBeatsContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenBeatsContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenCamerasContent"/> as a JSON file.</summary>
+public sealed class GGenCameras : GGenFile
+{
+    internal GGenCameras(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenCamerasContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenCamerasContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenCaptionContent"/> as a JSON file.</summary>
+public sealed class GGenCaption : GGenFile
+{
+    internal GGenCaption(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenCaptionContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenCaptionContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenClassesContent"/> as a JSON file.</summary>
+public sealed class GGenClasses : GGenFile
+{
+    internal GGenClasses(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenClassesContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenClassesContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenDetectionsContent"/> as a JSON file.</summary>
+public sealed class GGenDetections : GGenFile
+{
+    internal GGenDetections(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenDetectionsContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenDetectionsContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenEmbeddingContent"/> as a JSON file.</summary>
+public sealed class GGenEmbedding : GGenFile
+{
+    internal GGenEmbedding(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenEmbeddingContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenEmbeddingContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenFacesContent"/> as a JSON file.</summary>
+public sealed class GGenFaces : GGenFile
+{
+    internal GGenFaces(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenFacesContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenFacesContent.Read, cancellationToken);
+}
+
+/// <summary>A file of <c>image/png</c>.</summary>
+public sealed class GGenImage : GGenFile
+{
+    internal GGenImage(Source source)
+        : base(source)
+    {
+    }
+
+    public int Height { get; internal init; }
+
+    public int Width { get; internal init; }
+}
+
+/// <summary>A <see cref="GGenIntrinsicsContent"/> as a JSON file.</summary>
+public sealed class GGenIntrinsics : GGenFile
+{
+    internal GGenIntrinsics(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenIntrinsicsContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenIntrinsicsContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenPosesContent"/> as a JSON file.</summary>
+public sealed class GGenPoses : GGenFile
+{
+    internal GGenPoses(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenPosesContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenPosesContent.Read, cancellationToken);
+}
+
+/// <summary>Float32 values without a header, <c>channels</c> per pixel, row by row from the top left; for video, frame after frame.</summary>
+public sealed class GGenRaster : GGenFile
+{
+    internal GGenRaster(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary><c>little</c>.</summary>
+    public string ByteOrder { get; internal init; } = "";
+
+    public int Channels { get; internal init; }
+
+    /// <summary>The number of frames. Present for video.</summary>
+    public int? Count { get; internal init; }
+
+    /// <summary><c>float32</c>.</summary>
+    public string Dtype { get; internal init; } = "";
+
+    /// <summary>Present for video.</summary>
+    public double? Fps { get; internal init; }
+
+    public int Height { get; internal init; }
+
+    /// <summary><c>hwc</c>.</summary>
+    public string Layout { get; internal init; } = "";
+
+    public int Width { get; internal init; }
+}
+
+/// <summary>A <see cref="GGenShotsContent"/> as a JSON file.</summary>
+public sealed class GGenShots : GGenFile
+{
+    internal GGenShots(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenShotsContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenShotsContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenTracksContent"/> as a JSON file.</summary>
+public sealed class GGenTracks : GGenFile
+{
+    internal GGenTracks(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenTracksContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenTracksContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenTrajectoriesContent"/> as a JSON file.</summary>
+public sealed class GGenTrajectories : GGenFile
+{
+    internal GGenTrajectories(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenTrajectoriesContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenTrajectoriesContent.Read, cancellationToken);
+}
+
+/// <summary>A <see cref="GGenTranscriptContent"/> as a JSON file.</summary>
+public sealed class GGenTranscript : GGenFile
+{
+    internal GGenTranscript(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Reads and parses the file.</summary>
+    public Task<GGenTranscriptContent> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadJsonAsync(GGenTranscriptContent.Read, cancellationToken);
+}
+
+/// <summary>The <see cref="GGenVideo.Audio"/> of a <see cref="GGenVideo"/>.</summary>
+public sealed record GGenAudioTrack(int SampleRate, int Channels);
+
+/// <summary>A file of <c>video/webm</c>.</summary>
+public sealed class GGenVideo : GGenFile
+{
+    internal GGenVideo(Source source)
+        : base(source)
+    {
+    }
+
+    /// <summary>Null for one without it.</summary>
+    public GGenAudioTrack? Audio { get; internal init; }
+
+    /// <summary>Number of frames.</summary>
+    public int Count { get; internal init; }
+
+    public double Fps { get; internal init; }
+
+    public int Height { get; internal init; }
+
+    public int Width { get; internal init; }
+}
+
+internal static class OutputTypes
+{
+    /// <summary>Null for a type this package does not know.</summary>
+    public static GGenOutput? Read(string type, JsonElement e, Moves moves) => type switch
+    {
+        "audio" => new GGenAudio(GGenFile.Source.Read(e, moves))
         {
-            w.WriteBoolean("foreground", Foreground.Value);
-        }
-        w.WriteNumber("x", X);
-        w.WriteNumber("y", Y);
-        w.WriteEndObject();
-    }
-
-    internal static GGenPoint Read(JsonElement e) => new()
-    {
-        Foreground = Json.OptBool(e, "foreground"),
-        X = Json.Int(e, "x"),
-        Y = Json.Int(e, "y"),
+            Channels = Json.Int(e, "channels"),
+            SampleRate = Json.Int(e, "sampleRate"),
+        },
+        "beats" => new GGenBeats(GGenFile.Source.Read(e, moves)),
+        "cameras" => new GGenCameras(GGenFile.Source.Read(e, moves)),
+        "caption" => new GGenCaption(GGenFile.Source.Read(e, moves)),
+        "classes" => new GGenClasses(GGenFile.Source.Read(e, moves)),
+        "detections" => new GGenDetections(GGenFile.Source.Read(e, moves)),
+        "embedding" => new GGenEmbedding(GGenFile.Source.Read(e, moves)),
+        "faces" => new GGenFaces(GGenFile.Source.Read(e, moves)),
+        "image" => new GGenImage(GGenFile.Source.Read(e, moves))
+        {
+            Height = Json.Int(e, "height"),
+            Width = Json.Int(e, "width"),
+        },
+        "images" => GGenImages.Read(e, moves),
+        "intrinsics" => new GGenIntrinsics(GGenFile.Source.Read(e, moves)),
+        "poses" => new GGenPoses(GGenFile.Source.Read(e, moves)),
+        "raster" => new GGenRaster(GGenFile.Source.Read(e, moves))
+        {
+            ByteOrder = Json.String(e, "byteOrder"),
+            Channels = Json.Int(e, "channels"),
+            Count = Json.OptInt(e, "count"),
+            Dtype = Json.String(e, "dtype"),
+            Fps = Json.OptDouble(e, "fps"),
+            Height = Json.Int(e, "height"),
+            Layout = Json.String(e, "layout"),
+            Width = Json.Int(e, "width"),
+        },
+        "shots" => new GGenShots(GGenFile.Source.Read(e, moves)),
+        "tracks" => new GGenTracks(GGenFile.Source.Read(e, moves)),
+        "trajectories" => new GGenTrajectories(GGenFile.Source.Read(e, moves)),
+        "transcript" => new GGenTranscript(GGenFile.Source.Read(e, moves)),
+        "video" => new GGenVideo(GGenFile.Source.Read(e, moves))
+        {
+            Audio = Json.Object(e, "audio", e => new GGenAudioTrack(Json.Int(e, "sampleRate"), Json.Int(e, "channels"))),
+            Count = Json.Int(e, "count"),
+            Fps = Json.Double(e, "fps"),
+            Height = Json.Int(e, "height"),
+            Width = Json.Int(e, "width"),
+        },
+        _ => null,
     };
 }
 
-/// <summary>A region of an image.</summary>
-public sealed partial record GGenBox
+/// <summary><c>wav</c> or <c>ogg</c>.</summary>
+public enum GGenAudioFormat
 {
-    public int X0 { get; set; }
+    Wav,
+    Ogg,
+}
 
-    public int X1 { get; set; }
+/// <summary><c>json</c>.</summary>
+public enum GGenBeatsFormat
+{
+    Json,
+}
 
-    public int Y0 { get; set; }
+/// <summary><c>json</c>.</summary>
+public enum GGenCaptionFormat
+{
+    Json,
+}
 
-    public int Y1 { get; set; }
+/// <summary><c>json</c>.</summary>
+public enum GGenClassesFormat
+{
+    Json,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenDetectionsFormat
+{
+    Json,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenEmbeddingFormat
+{
+    Json,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenFacesFormat
+{
+    Json,
+}
+
+/// <summary><c>png</c>.</summary>
+public enum GGenImageFormat
+{
+    Png,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenPosesFormat
+{
+    Json,
+}
+
+/// <summary><c>f32</c>.</summary>
+public enum GGenRasterFormat
+{
+    F32,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenShotsFormat
+{
+    Json,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenTracksFormat
+{
+    Json,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenTrajectoriesFormat
+{
+    Json,
+}
+
+/// <summary><c>json</c>.</summary>
+public enum GGenTranscriptFormat
+{
+    Json,
+}
+
+/// <summary><c>webm</c>.</summary>
+public enum GGenVideoFormat
+{
+    Webm,
+}
+
+internal static class Formats
+{
+    public static string Name(GGenAudioFormat format) => format switch
+    {
+        GGenAudioFormat.Ogg => "ogg",
+        _ => "wav",
+    };
+
+    public static GGenAudioFormat? AudioFormat(string? name) => name switch
+    {
+        "wav" => GGenAudioFormat.Wav,
+        "ogg" => GGenAudioFormat.Ogg,
+        _ => null,
+    };
+
+    public static string Name(GGenBeatsFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenBeatsFormat? BeatsFormat(string? name) => name switch
+    {
+        "json" => GGenBeatsFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenCaptionFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenCaptionFormat? CaptionFormat(string? name) => name switch
+    {
+        "json" => GGenCaptionFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenClassesFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenClassesFormat? ClassesFormat(string? name) => name switch
+    {
+        "json" => GGenClassesFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenDetectionsFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenDetectionsFormat? DetectionsFormat(string? name) => name switch
+    {
+        "json" => GGenDetectionsFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenEmbeddingFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenEmbeddingFormat? EmbeddingFormat(string? name) => name switch
+    {
+        "json" => GGenEmbeddingFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenFacesFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenFacesFormat? FacesFormat(string? name) => name switch
+    {
+        "json" => GGenFacesFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenImageFormat format) => format switch
+    {
+        _ => "png",
+    };
+
+    public static GGenImageFormat? ImageFormat(string? name) => name switch
+    {
+        "png" => GGenImageFormat.Png,
+        _ => null,
+    };
+
+    public static string Name(GGenPosesFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenPosesFormat? PosesFormat(string? name) => name switch
+    {
+        "json" => GGenPosesFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenRasterFormat format) => format switch
+    {
+        _ => "f32",
+    };
+
+    public static GGenRasterFormat? RasterFormat(string? name) => name switch
+    {
+        "f32" => GGenRasterFormat.F32,
+        _ => null,
+    };
+
+    public static string Name(GGenShotsFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenShotsFormat? ShotsFormat(string? name) => name switch
+    {
+        "json" => GGenShotsFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenTracksFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenTracksFormat? TracksFormat(string? name) => name switch
+    {
+        "json" => GGenTracksFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenTrajectoriesFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenTrajectoriesFormat? TrajectoriesFormat(string? name) => name switch
+    {
+        "json" => GGenTrajectoriesFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenTranscriptFormat format) => format switch
+    {
+        _ => "json",
+    };
+
+    public static GGenTranscriptFormat? TranscriptFormat(string? name) => name switch
+    {
+        "json" => GGenTranscriptFormat.Json,
+        _ => null,
+    };
+
+    public static string Name(GGenVideoFormat format) => format switch
+    {
+        _ => "webm",
+    };
+
+    public static GGenVideoFormat? VideoFormat(string? name) => name switch
+    {
+        "webm" => GGenVideoFormat.Webm,
+        _ => null,
+    };
+}
+
+/// <summary>The output format of <c>audio</c>; <c>null</c> is <c>wav</c>.</summary>
+public sealed record GGenAudioFormats
+{
+    public GGenAudioFormat? Audio { get; set; }
+
+    internal bool IsDefault => Audio == null;
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WriteNumber("x0", X0);
-        w.WriteNumber("x1", X1);
-        w.WriteNumber("y0", Y0);
-        w.WriteNumber("y1", Y1);
+        if (Audio is { } audio)
+        {
+            w.WriteString("audio", Formats.Name(audio));
+        }
         w.WriteEndObject();
     }
 
-    internal static GGenBox Read(JsonElement e) => new()
+    internal static GGenAudioFormats Read(JsonElement e) => new()
     {
-        X0 = Json.Int(e, "x0"),
-        X1 = Json.Int(e, "x1"),
-        Y0 = Json.Int(e, "y0"),
-        Y1 = Json.Int(e, "y1"),
+        Audio = Formats.AudioFormat(Json.OptString(e, "audio")),
+    };
+}
+
+/// <summary>The output format of <c>beats</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenBeatsFormats
+{
+    public GGenBeatsFormat? Beats { get; set; }
+
+    internal bool IsDefault => Beats == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Beats is { } beats)
+        {
+            w.WriteString("beats", Formats.Name(beats));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenBeatsFormats Read(JsonElement e) => new()
+    {
+        Beats = Formats.BeatsFormat(Json.OptString(e, "beats")),
+    };
+}
+
+/// <summary>The output format of <c>caption</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenCaptionFormats
+{
+    public GGenCaptionFormat? Caption { get; set; }
+
+    internal bool IsDefault => Caption == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Caption is { } caption)
+        {
+            w.WriteString("caption", Formats.Name(caption));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenCaptionFormats Read(JsonElement e) => new()
+    {
+        Caption = Formats.CaptionFormat(Json.OptString(e, "caption")),
+    };
+}
+
+/// <summary>The output format of <c>classes</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenClassesFormats
+{
+    public GGenClassesFormat? Classes { get; set; }
+
+    internal bool IsDefault => Classes == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Classes is { } classes)
+        {
+            w.WriteString("classes", Formats.Name(classes));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenClassesFormats Read(JsonElement e) => new()
+    {
+        Classes = Formats.ClassesFormat(Json.OptString(e, "classes")),
+    };
+}
+
+/// <summary>The output format of <c>detections</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenDetectionsFormats
+{
+    public GGenDetectionsFormat? Detections { get; set; }
+
+    internal bool IsDefault => Detections == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Detections is { } detections)
+        {
+            w.WriteString("detections", Formats.Name(detections));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenDetectionsFormats Read(JsonElement e) => new()
+    {
+        Detections = Formats.DetectionsFormat(Json.OptString(e, "detections")),
+    };
+}
+
+/// <summary>The output format of <c>embedding</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenEmbeddingFormats
+{
+    public GGenEmbeddingFormat? Embedding { get; set; }
+
+    internal bool IsDefault => Embedding == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Embedding is { } embedding)
+        {
+            w.WriteString("embedding", Formats.Name(embedding));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenEmbeddingFormats Read(JsonElement e) => new()
+    {
+        Embedding = Formats.EmbeddingFormat(Json.OptString(e, "embedding")),
+    };
+}
+
+/// <summary>The output format of <c>faces</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenFacesFormats
+{
+    public GGenFacesFormat? Faces { get; set; }
+
+    internal bool IsDefault => Faces == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Faces is { } faces)
+        {
+            w.WriteString("faces", Formats.Name(faces));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenFacesFormats Read(JsonElement e) => new()
+    {
+        Faces = Formats.FacesFormat(Json.OptString(e, "faces")),
+    };
+}
+
+/// <summary>The output format of <c>image</c>; <c>null</c> is <c>png</c>.</summary>
+public sealed record GGenImageFormats
+{
+    public GGenImageFormat? Image { get; set; }
+
+    internal bool IsDefault => Image == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Image is { } image)
+        {
+            w.WriteString("image", Formats.Name(image));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenImageFormats Read(JsonElement e) => new()
+    {
+        Image = Formats.ImageFormat(Json.OptString(e, "image")),
+    };
+}
+
+/// <summary>The output format of <c>poses</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenPosesFormats
+{
+    public GGenPosesFormat? Poses { get; set; }
+
+    internal bool IsDefault => Poses == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Poses is { } poses)
+        {
+            w.WriteString("poses", Formats.Name(poses));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenPosesFormats Read(JsonElement e) => new()
+    {
+        Poses = Formats.PosesFormat(Json.OptString(e, "poses")),
+    };
+}
+
+/// <summary>The output format of <c>raster</c>; <c>null</c> is <c>f32</c>.</summary>
+public sealed record GGenRasterFormats
+{
+    public GGenRasterFormat? Raster { get; set; }
+
+    internal bool IsDefault => Raster == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Raster is { } raster)
+        {
+            w.WriteString("raster", Formats.Name(raster));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenRasterFormats Read(JsonElement e) => new()
+    {
+        Raster = Formats.RasterFormat(Json.OptString(e, "raster")),
+    };
+}
+
+/// <summary>The output format of <c>shots</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenShotsFormats
+{
+    public GGenShotsFormat? Shots { get; set; }
+
+    internal bool IsDefault => Shots == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Shots is { } shots)
+        {
+            w.WriteString("shots", Formats.Name(shots));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenShotsFormats Read(JsonElement e) => new()
+    {
+        Shots = Formats.ShotsFormat(Json.OptString(e, "shots")),
+    };
+}
+
+/// <summary>The output format of <c>tracks</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenTracksFormats
+{
+    public GGenTracksFormat? Tracks { get; set; }
+
+    internal bool IsDefault => Tracks == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Tracks is { } tracks)
+        {
+            w.WriteString("tracks", Formats.Name(tracks));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenTracksFormats Read(JsonElement e) => new()
+    {
+        Tracks = Formats.TracksFormat(Json.OptString(e, "tracks")),
+    };
+}
+
+/// <summary>The output format of <c>trajectories</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenTrajectoriesFormats
+{
+    public GGenTrajectoriesFormat? Trajectories { get; set; }
+
+    internal bool IsDefault => Trajectories == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Trajectories is { } trajectories)
+        {
+            w.WriteString("trajectories", Formats.Name(trajectories));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenTrajectoriesFormats Read(JsonElement e) => new()
+    {
+        Trajectories = Formats.TrajectoriesFormat(Json.OptString(e, "trajectories")),
+    };
+}
+
+/// <summary>The output format of <c>transcript</c>; <c>null</c> is <c>json</c>.</summary>
+public sealed record GGenTranscriptFormats
+{
+    public GGenTranscriptFormat? Transcript { get; set; }
+
+    internal bool IsDefault => Transcript == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Transcript is { } transcript)
+        {
+            w.WriteString("transcript", Formats.Name(transcript));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenTranscriptFormats Read(JsonElement e) => new()
+    {
+        Transcript = Formats.TranscriptFormat(Json.OptString(e, "transcript")),
+    };
+}
+
+/// <summary>The output formats of a video operation: the key of at most one output; none is a WebM <c>video</c>.</summary>
+public sealed record GGenVideoFormats
+{
+    /// <summary>Chooses the output of <c>audio</c>.</summary>
+    public GGenAudioFormat? Audio { get; set; }
+
+    /// <summary>The 0-based frame to return. A negative one counts from the end: -1 is the last.</summary>
+    public int? Frame { get; set; }
+
+    /// <summary>The 0-based frames to also return, as PNG and in this order. A negative one counts from the end: -1 is the last.</summary>
+    public List<int>? Frames { get; set; }
+
+    /// <summary>Chooses the output of <c>image</c>.</summary>
+    public GGenImageFormat? Image { get; set; }
+
+    /// <summary>Chooses the output of <c>images</c>.</summary>
+    public GGenImageFormat? Images { get; set; }
+
+    /// <summary>Chooses the output of <c>raster</c>.</summary>
+    public GGenRasterFormat? Raster { get; set; }
+
+    /// <summary>Chooses the output of <c>video</c>.</summary>
+    public GGenVideoFormat? Video { get; set; }
+
+    internal bool IsDefault => Audio == null && Frame == null && Frames == null && Image == null && Images == null && Raster == null && Video == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Audio is { } audio)
+        {
+            w.WriteString("audio", Formats.Name(audio));
+        }
+        if (Frame is { } frame)
+        {
+            w.WriteNumber("frame", frame);
+        }
+        if (Frames is { } frames)
+        {
+            Json.List(w, "frames", frames, (w, x) => w.WriteNumberValue(x));
+        }
+        if (Image is { } image)
+        {
+            w.WriteString("image", Formats.Name(image));
+        }
+        if (Images is { } images)
+        {
+            w.WriteString("images", Formats.Name(images));
+        }
+        if (Raster is { } raster)
+        {
+            w.WriteString("raster", Formats.Name(raster));
+        }
+        if (Video is { } video)
+        {
+            w.WriteString("video", Formats.Name(video));
+        }
+        w.WriteEndObject();
+    }
+
+    internal static GGenVideoFormats Read(JsonElement e) => new()
+    {
+        Audio = Formats.AudioFormat(Json.OptString(e, "audio")),
+        Frame = Json.OptInt(e, "frame"),
+        Frames = Json.OptList(e, "frames", x => x.GetInt32()),
+        Image = Formats.ImageFormat(Json.OptString(e, "image")),
+        Images = Formats.ImageFormat(Json.OptString(e, "images")),
+        Raster = Formats.RasterFormat(Json.OptString(e, "raster")),
+        Video = Formats.VideoFormat(Json.OptString(e, "video")),
     };
 }
 

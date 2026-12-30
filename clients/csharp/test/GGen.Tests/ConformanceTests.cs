@@ -199,57 +199,13 @@ public class ConformanceTests
 
     private static JsonElement Json(JsonElement e, string key) => e.TryGetProperty(key, out var v) ? v : default;
 
-    internal static JsonObject View(GGenOutput output) => output switch
+    /// <summary>The properties of <paramref name="output"/>, with its class as <c>type</c>.</summary>
+    internal static JsonObject View(GGenOutput output)
     {
-        GGenImage o => new() { ["type"] = "image", ["mediaType"] = o.MediaType, ["width"] = o.Width, ["height"] = o.Height },
-        GGenAudio o => new() { ["type"] = "audio", ["mediaType"] = o.MediaType, ["sampleRate"] = o.SampleRate, ["channels"] = o.Channels },
-        GGenVideo o => new()
-        {
-            ["type"] = "video",
-            ["mediaType"] = o.MediaType,
-            ["width"] = o.Width,
-            ["height"] = o.Height,
-            ["fps"] = o.Fps,
-            ["count"] = o.Count,
-            ["audio"] = o.Audio == null ? null : new JsonObject { ["sampleRate"] = o.Audio.SampleRate, ["channels"] = o.Audio.Channels },
-        },
-        GGenTranscript o => new() { ["type"] = "transcript", ["mediaType"] = o.MediaType },
-        GGenBeats o => new() { ["type"] = "beats", ["mediaType"] = o.MediaType },
-        GGenRaster o => new()
-        {
-            ["type"] = "raster",
-            ["mediaType"] = o.MediaType,
-            ["width"] = o.Width,
-            ["height"] = o.Height,
-            ["channels"] = o.Channels,
-            ["dtype"] = o.Dtype,
-            ["byteOrder"] = o.ByteOrder,
-            ["layout"] = o.Layout,
-            ["count"] = o.Count,
-            ["fps"] = o.Fps,
-        },
-        GGenIntrinsics o => new() { ["type"] = "intrinsics", ["mediaType"] = o.MediaType },
-        GGenEmbedding o => new() { ["type"] = "embedding", ["mediaType"] = o.MediaType },
-        GGenDetections o => new() { ["type"] = "detections", ["mediaType"] = o.MediaType },
-        GGenShots o => new() { ["type"] = "shots", ["mediaType"] = o.MediaType },
-        GGenTracks o => new() { ["type"] = "tracks", ["mediaType"] = o.MediaType },
-        GGenPoses o => new() { ["type"] = "poses", ["mediaType"] = o.MediaType },
-        GGenFaces o => new() { ["type"] = "faces", ["mediaType"] = o.MediaType },
-        GGenCaption o => new() { ["type"] = "caption", ["mediaType"] = o.MediaType },
-        GGenClasses o => new() { ["type"] = "classes", ["mediaType"] = o.MediaType },
-        GGenTrajectories o => new() { ["type"] = "trajectories", ["mediaType"] = o.MediaType },
-        GGenCameras o => new() { ["type"] = "cameras", ["mediaType"] = o.MediaType },
-        GGenImages o => new()
-        {
-            ["type"] = "images",
-            ["mediaType"] = o.MediaType,
-            ["count"] = o.Count,
-            ["width"] = o.Width,
-            ["height"] = o.Height,
-            ["fps"] = o.Fps,
-        },
-        _ => [],
-    };
+        var view = (JsonObject)JsonSerializer.SerializeToNode(output, output.GetType(), JsonSerializerOptions.Web)!;
+        view["type"] = JsonNamingPolicy.SnakeCaseLower.ConvertName(output.GetType().Name["GGen".Length..]);
+        return view;
+    }
 
     /// <summary>Checks that <paramref name="result"/> holds exactly the outputs <paramref name="expected"/> and that each file is whole.</summary>
     internal static async Task CheckOutputs(List<string> failures, GGenRawResult result, JsonElement expected)
