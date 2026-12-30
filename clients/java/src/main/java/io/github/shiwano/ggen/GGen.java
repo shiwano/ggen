@@ -449,7 +449,9 @@ public final class GGen implements AutoCloseable {
       if (!wellFormed(id)) {
         throw GGenException.invalid("id", "id: not UTF-8");
       }
-      submitted = session.submit(id, GGenRequest.absolutePaths(request.encode()));
+      ObjectNode encoded = request.encode();
+      GGenRequest.checkFinite(encoded);
+      submitted = session.submit(id, GGenRequest.absolutePaths(encoded));
     } catch (GGenException e) {
       job.completeExceptionally(e);
       return job;

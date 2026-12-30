@@ -388,6 +388,26 @@ class GGenTest {
   }
 
   @Test
+  void aNumberThatIsNotFiniteIsRefusedBeforeSending() throws Exception {
+    try (GGen g = Support.openFake(temp)) {
+      var typed = image(1);
+      typed.inputs().cfgScale(Double.POSITIVE_INFINITY);
+      var kind = "krea2/image.generate";
+      List<GGenRequest<?>> requests =
+          List.of(
+              typed,
+              new GGenRawRequest(kind).inputs(Map.of("prompt", Double.NaN)),
+              new GGenRawRequest(kind)
+                  .inputs(Map.of("prompt", "A teapot."))
+                  .components(Map.of("vae", List.of(Float.NEGATIVE_INFINITY))));
+      for (GGenRequest<?> request : requests) {
+        GGenException e = expectCode(GGenErrorCode.INPUT_INVALID, () -> g.run(request));
+        assertTrue(e.getMessage().startsWith("the request is not JSON"), e.getMessage());
+      }
+    }
+  }
+
+  @Test
   void videoInputsEncodeAFileOrFrames() throws Exception {
     List<GGenVideoInput> inputs =
         List.of(

@@ -1,6 +1,7 @@
 package io.github.shiwano.ggen;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.NumericNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -18,6 +19,14 @@ public abstract class GGenRequest<R> {
   abstract ObjectNode encode();
 
   abstract R decode(GGenResult result);
+
+  /** Refuses a NaN or an infinity, which JSON lacks. */
+  static void checkFinite(JsonNode value) {
+    if (value instanceof NumericNode number && number.isNaN()) {
+      throw GGenException.invalid(null, "the request is not JSON: it holds " + value.asText());
+    }
+    value.forEach(GGenRequest::checkFinite);
+  }
 
   /** Makes each {@code path} in the media inputs absolute against the current directory. */
   static ObjectNode absolutePaths(ObjectNode request) {
