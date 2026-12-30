@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import keyword
+import re
 from pathlib import Path
 from typing import Any
 
@@ -11,26 +12,25 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 OUT = HERE.parent / "src/ggen/_kinds.py"
 
-OUTPUT_CLASSES = {
-    "image": "Image",
-    "images": "Images",
-    "audio": "Audio",
-    "video": "Video",
-    "transcript": "Transcript",
-    "beats": "Beats",
-    "raster": "Raster",
-    "intrinsics": "Intrinsics",
-    "embedding": "Embedding",
-    "detections": "Detections",
-    "shots": "Shots",
-    "tracks": "Tracks",
-    "poses": "Poses",
-    "faces": "Faces",
-    "caption": "Caption",
-    "classes": "Classes",
-    "trajectories": "Trajectories",
-    "cameras": "Cameras",
+INPUT_TYPES = {
+    "MediaRef": "Media",
+    **{name: name for name in ("Box", "GuideMedia", "Point", "Take", "VideoInput", "VoiceReference")},
 }
+FILE_KEYS = ("name", "type", "mediaType", "size", "sha256", "file")
+NESTED_NAMES = {"Video.audio": "Track"}
+"""The class of an object inside a file's metadata."""
+VIDEO_FORMATS = {
+    "video": ("VideoFormats", "The video, with its audio."),
+    "frames": (
+        "VideoAndFramesFormats",
+        "The video, with its audio, and its 0-based `frames` as PNG; a negative one counts from the end.",
+    ),
+    "images": ("VideoFramesFormats", "Every frame of the video."),
+    "image": ("VideoFrameFormats", "The 0-based `frame` of the video; a negative one counts from the end."),
+    "audio": ("VideoAudioFormats", "The audio of the video alone."),
+    "raster": ("VideoRasterFormats", "The float32 values of every frame of the video."),
+}
+"""The `formats` of a video by the key that chooses its outputs."""
 RESERVED = {"get", "items", "keys", "values", "request"}
 JOB_OPTIONS = "id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None"
 
@@ -43,9 +43,17 @@ def literal(values: list[Any]) -> str:
     return f"Literal[{', '.join(json.dumps(v) for v in values)}]"
 
 
+def snake(key: str) -> str:
+    return re.sub(r"[A-Z]", lambda m: "_" + m[0].lower(), key)
+
+
+def capital(key: str) -> str:
+    return key[0].upper() + key[1:]
+
+
 def field_type(path: str, schema: dict[str, Any]) -> str:
-    if ref_name(schema.get("$ref", "")) == "Box":
-        return "Box"
+    if "$ref" in schema and ref_name(schema["$ref"]) in INPUT_TYPES:
+        return INPUT_TYPES[ref_name(schema["$ref"])]
     if "enum" in schema:
         return literal(schema["enum"])
     kind = schema.get("type")
@@ -58,24 +66,7 @@ def field_type(path: str, schema: dict[str, Any]) -> str:
     if kind == "boolean":
         return "bool"
     if kind == "array":
-        items = schema["items"]
-        ref = ref_name(items.get("$ref", ""))
-        if ref == "MediaRef":
-            return "list[Media]"
-        if ref == "GuideMedia":
-            return "list[GuideMedia]"
-        if ref == "VideoInput":
-            return "list[VideoInput]"
-        if ref == "Take":
-            return "list[Take]"
-        if ref == "VoiceReference":
-            return "list[VoiceReference]"
-        if ref == "Point":
-            return "list[Point]"
-        if ref == "Box":
-            return "list[Box]"
-        if items.get("type") == "integer":
-            return "list[int]"
+        return f"list[{field_type(path, schema['items'])}]"
     raise SystemExit(f"{path}: unsupported schema {schema}")
 
 
@@ -107,12 +98,96 @@ def components_dict(name: str, kind: str, schema: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def result_class(name: str, kind: str, outputs: dict[str, Any], note: str, base: str = "Result") -> str:
+class OutputTypes:
+    """The classes of the output files and of what they hold."""
+
+    def __init__(self, schemas: dict[str, Any]) -> None:
+        self.schemas = schemas
+        self.source: dict[str, str] = {}
+        mapping: dict[str, str] = schemas["SessionOutput"]["discriminator"]["mapping"]
+        self.classes = {
+            kind: ref_name(ref).removeprefix("Session").removesuffix("Output") for kind, ref in mapping.items()
+        }
+        for kind, name in self.classes.items():
+            if name != "Images":
+                self.add_file(name, schemas[ref_name(mapping[kind])])
+
+    def add_file(self, name: str, schema: dict[str, Any]) -> None:
+        if "file" not in schema["properties"]:
+            raise SystemExit(f"{name}: neither a file nor images")
+        doc = schema.get("description")
+        if schema["properties"]["mediaType"]["enum"] == ["application/json"]:
+            content = self.add_data(f"{name}Content", self.schemas[name])
+            self.source[name] = (
+                f"class {name}(JsonOutput[{content}]):\n"
+                f'    """{doc or f"`{name}` as JSON."} `parse` reads it."""\n\n'
+                f"    _content = {content}\n"
+            )
+            return
+        lines = [f"class {name}(Output):", *([f'    """{doc}"""', ""] if doc else [])]
+        lines += ["    def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:"]
+        lines += ["        super().__init__(output, moves)"]
+        for key, prop, required in ordered(schema):
+            if key in FILE_KEYS:
+                continue
+            path = f"{name}.{key}"
+            typ = self.type_of(path, prop)
+            value = f"output[{json.dumps(key)}]" if required else f"output.get({json.dumps(key)})"
+            if prop.get("type") == "object":
+                absent = "" if required else f" if {value} else None"
+                value = f"from_json({typ}, output[{json.dumps(key)}]){absent}"
+            if "description" in prop:
+                lines.append(f"        #: {prop['description']}")
+            lines.append(f"        self.{snake(key)}: {typ}{'' if required else ' | None'} = {value}")
+        self.source[name] = "\n".join(lines) + "\n"
+
+    def add_data(self, name: str, schema: dict[str, Any]) -> str:
+        """Adds the dataclass `name` of `schema` after those it holds."""
+        doc = schema.get("description")
+        lines = ["@dataclass(frozen=True)", f"class {name}:", *([f'    """{doc}"""', ""] if doc else [])]
+        for key, prop, required in ordered(schema):
+            typ = self.type_of(f"{name}.{key}", prop)
+            if "description" in prop:
+                lines.append(f"    #: {prop['description']}")
+            lines.append(f"    {field_name(name, snake(key))}: {typ}{'' if required else ' | None = None'}")
+        self.source[name] = "\n".join(lines) + "\n"
+        return name
+
+    def type_of(self, path: str, schema: dict[str, Any]) -> str:
+        ref = ref_name(schema.get("$ref", ""))
+        if ref and ref not in INPUT_TYPES:
+            return ref if ref in self.source else self.add_data(ref, self.schemas[ref])
+        kind = schema.get("type")
+        if kind == "array":
+            return f"list[{self.type_of(path, schema['items'])}]"
+        if kind == "object":
+            return self.add_data(NESTED_NAMES.get(path, path.split(".")[0] + capital(path.split(".")[1])), schema)
+        if isinstance(kind, list) and "null" in kind:
+            [value] = [k for k in kind if k != "null"]
+            return self.type_of(path, {**schema, "type": value}) + " | None"
+        return field_type(path, schema)
+
+
+def ordered(schema: dict[str, Any]) -> list[tuple[str, dict[str, Any], bool]]:
+    """Each property and whether it is required, the required ones first, in the order of `required`."""
+    properties: dict[str, Any] = schema["properties"]
+    required: list[str] = schema.get("required", [])
+    return [(key, properties[key], key in required) for key in dict.fromkeys([*required, *properties])]
+
+
+def result_class(
+    name: str,
+    kind: str,
+    outputs: dict[str, Any],
+    note: str,
+    output_classes: dict[str, str],
+    base: str = "Result",
+) -> str:
     lines = [f"class {name}({base}):", f'    """The result of {json.dumps(kind)}{note}."""', ""]
     for key in sorted(outputs):
         if key in RESERVED or keyword.iskeyword(key) or not key.isidentifier():
             raise SystemExit(f"{kind}: output {key} cannot be an attribute")
-        cls = OUTPUT_CLASSES[outputs[key]["type"]]
+        cls = output_classes[outputs[key]["type"]]
         lines.append("    @property")
         if outputs[key]["required"]:
             lines.append(f"    def {key}(self) -> {cls}:")
@@ -124,68 +199,49 @@ def result_class(name: str, kind: str, outputs: dict[str, Any], note: str, base:
     return "\n".join(lines).rstrip() + "\n"
 
 
-FORMAT_TYPES = {
-    "frames": "VideoAndFramesFormats",
-    "images": "VideoFramesFormats",
-    "image": "VideoFrameFormats",
-    "audio": "VideoAudioFormats",
-    "raster": "VideoRasterFormats",
-}
-VARIANT_KEYS = {
-    "frames": ("frames", "video"),
-    "images": ("images",),
-    "image": ("frame", "image"),
-    "audio": ("audio",),
-    "raster": ("raster",),
-}
+class FormatTypes:
+    """The TypedDicts of `formats`, which kinds share."""
 
+    def __init__(self) -> None:
+        self.source: dict[str, str] = {}
 
-def formats_variants(
-    kind: str, schema: dict[str, Any] | None, name: str, variants: list[dict[str, Any]]
-) -> list[tuple[str, str]]:
-    """The `formats` parameter and the result of each overload."""
-    if schema is None:
-        return [("", name + "Result")]
-    if "oneOf" in schema:
-        types = [FORMAT_TYPES[v["key"]] for v in variants]
-        expected = sorted({VARIANT_KEYS[key] for key in (v["key"] for v in variants)})
-        if sorted(tuple(sorted(v.get("properties", {}))) for v in schema["oneOf"]) != expected:
-            raise SystemExit(f"{kind}: unsupported formats")
-        out = [(f"formats: {typ}, ", f"{name}{v['name']}Result") for v, typ in zip(variants, types, strict=True)]
-        default = ("formats: VideoFormats | None = None, ", name + "Result")
-        results = " | ".join([name + "Result"] + [f"{name}{v['name']}Result" for v in variants])
-        either = (f"formats: {' | '.join(['VideoFormats', *types])}, ", results)
-        return [*out, default, either]
-    keys = sorted(schema.get("properties", {}))
-    if keys == ["audio"]:
-        return [("formats: AudioFormats | None = None, ", name + "Result")]
-    if keys == ["image"]:
-        return [("formats: ImageFormats | None = None, ", name + "Result")]
-    if keys == ["transcript"]:
-        return [("formats: TranscriptFormats | None = None, ", name + "Result")]
-    if keys == ["beats"]:
-        return [("formats: BeatsFormats | None = None, ", name + "Result")]
-    if keys == ["raster"]:
-        return [("formats: RasterFormats | None = None, ", name + "Result")]
-    if keys == ["embedding"]:
-        return [("formats: EmbeddingFormats | None = None, ", name + "Result")]
-    if keys == ["detections"]:
-        return [("formats: DetectionsFormats | None = None, ", name + "Result")]
-    if keys == ["shots"]:
-        return [("formats: ShotsFormats | None = None, ", name + "Result")]
-    if keys == ["tracks"]:
-        return [("formats: TracksFormats | None = None, ", name + "Result")]
-    if keys == ["poses"]:
-        return [("formats: PosesFormats | None = None, ", name + "Result")]
-    if keys == ["faces"]:
-        return [("formats: FacesFormats | None = None, ", name + "Result")]
-    if keys == ["caption"]:
-        return [("formats: CaptionFormats | None = None, ", name + "Result")]
-    if keys == ["classes"]:
-        return [("formats: ClassesFormats | None = None, ", name + "Result")]
-    if keys == ["trajectories"]:
-        return [("formats: TrajectoriesFormats | None = None, ", name + "Result")]
-    raise SystemExit(f"{kind}: unsupported formats")
+    def add(self, name: str, doc: str, schema: dict[str, Any], *, total: bool) -> str:
+        lines = [f"class {name}(TypedDict{'' if total else ', total=False'}):"]
+        lines += [f'    """{doc}"""', ""] if doc else []
+        for key, prop, required in ordered(schema):
+            typ = field_type(f"{name}.{key}", prop)
+            lines.append(f"    {field_name(name, key)}: {typ if required or not total else f'NotRequired[{typ}]'}")
+        source = "\n".join(lines) + "\n"
+        if self.source.setdefault(name, source) != source:
+            raise SystemExit(f"{name}: two kinds differ")
+        return name
+
+    def add_video(self, key: str, schema: dict[str, Any], *, total: bool = True) -> str:
+        name, doc = VIDEO_FORMATS.get(key, (f"Video{capital(key)}Formats", ""))
+        return self.add(name, doc, schema, total=total)
+
+    def variants(
+        self, kind: str, schema: dict[str, Any], name: str, variants: list[dict[str, Any]]
+    ) -> list[tuple[str, str]]:
+        """The `formats` parameter and the result of each overload."""
+        if "oneOf" not in schema:
+            [key] = schema["properties"]
+            typ = self.add(f"{capital(key)}Formats", "", schema, total=False)
+            return [(f"formats: {typ} | None = None, ", name + "Result")]
+        keys = [v["key"] for v in variants]
+        main = schema["oneOf"][0]
+        [default] = [key for key in main["properties"] if key not in keys]
+        alone = self.add_video(default, {"properties": {default: main["properties"][default]}}, total=False)
+        types = []
+        for key in keys:
+            [own] = [s for s in schema["oneOf"] if key in s["properties"]]
+            types.append(self.add_video(key, {**own, "required": list(dict.fromkeys([*own.get("required", []), key]))}))
+        results = [f"{name}{v['name']}Result" for v in variants]
+        return [
+            *((f"formats: {typ}, ", result) for typ, result in zip(types, results, strict=True)),
+            (f"formats: {alone} | None = None, ", name + "Result"),
+            (f"formats: {' | '.join([alone, *types])}, ", " | ".join([name + "Result", *results])),
+        ]
 
 
 def model_dict(name: str, kind: str) -> str:
@@ -236,6 +292,9 @@ def main() -> None:
     mapping: dict[str, str] = schemas["JobRequest"]["discriminator"]["mapping"]
     kinds = sorted(k for k in mapping if k != "fetch")
 
+    output_types = OutputTypes(schemas)
+    classes = output_types.classes
+    format_types = FormatTypes()
     media = []
     types = []
     results = []
@@ -271,28 +330,26 @@ def main() -> None:
             methods[method].extend(lines)
         variants = schema.get("x-format-outputs", [])
         note = ", with `formats.video` or no `formats`" if variants else ""
-        types.append(result_class(f"{name}Result", kind, schema["x-outputs"], note))
+        types.append(result_class(f"{name}Result", kind, schema["x-outputs"], note, classes))
         by_format = []
         for variant in variants:
             cls = f"{name}{variant['name']}Result"
             own, base = variant["outputs"], "Result"
             if own.items() >= schema["x-outputs"].items():
                 own, base = {k: v for k, v in own.items() if k not in schema["x-outputs"]}, f"{name}Result"
-            types.append(result_class(cls, kind, own, f", with `formats.{variant['key']}`", base))
+            types.append(result_class(cls, kind, own, f", with `formats.{variant['key']}`", classes, base))
             by_format.append(f"({json.dumps(variant['key'])}, {cls})")
         results.append(f"    {json.dumps(kind)}: ({name}Result, ({''.join(f + ', ' for f in by_format).rstrip(' ')})),")
-        formats = formats_variants(kind, props.get("formats"), name, variants)
+        formats = format_types.variants(kind, props["formats"], name, variants)
         for method, lines in overloads(kind, name, formats).items():
             methods[method].extend(lines)
 
+    formats_source = [format_types.source[name] for name in sorted(format_types.source)]
+    outputs_source = list(output_types.source.values())
     public = [
-        "AudioFormats",
-        "BeatsFormats",
         "Box",
         "Component",
         "ComponentWithLoras",
-        "DetectionsFormats",
-        "EmbeddingFormats",
         "ErrorCode",
         "GuideMedia",
         "Kind",
@@ -301,27 +358,13 @@ def main() -> None:
         "Model",
         "PathRef",
         "Point",
-        "RasterFormats",
-        "VoiceReference",
-        "ShotsFormats",
-        "TracksFormats",
-        "PosesFormats",
-        "FacesFormats",
-        "CaptionFormats",
-        "ClassesFormats",
-        "TrajectoriesFormats",
         "Take",
         "UploadRef",
-        "ImageFormats",
-        "TranscriptFormats",
-        "VideoAndFramesFormats",
-        "VideoAudioFormats",
-        "VideoFormats",
-        "VideoFrameFormats",
-        "VideoFramesFormats",
         "VideoFrames",
-        "VideoRasterFormats",
         "VideoInput",
+        "VoiceReference",
+        *format_types.source,
+        *output_types.source,
     ]
     public += [line.split("(")[0].removeprefix("class ") for line in types]
     exports = "".join(f"    {json.dumps(name)},\n" for name in sorted(public))
@@ -331,30 +374,10 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, cast, overload
 
-from ._outputs import (
-    Audio,
-    Beats,
-    Box,
-    Cameras,
-    Caption,
-    Classes,
-    Detections,
-    Embedding,
-    Faces,
-    Image,
-    Images,
-    Intrinsics,
-    Poses,
-    Raster,
-    Result,
-    Shots,
-    Tracks,
-    Trajectories,
-    Transcript,
-    Video,
-)
+from ._outputs import Images, JsonOutput, Moves, Output, Result, from_json
 
 if TYPE_CHECKING:
     from ._client import Job, LogCallback, ProgressCallback
@@ -410,6 +433,15 @@ class Point(TypedDict):
     foreground: NotRequired[bool]
 
 
+class Box(TypedDict):
+    """The region [x0, x1) x [y0, y1)."""
+
+    x0: int
+    y0: int
+    x1: int
+    y1: int
+
+
 class Lora(TypedDict):
     file: str
     sha256: NotRequired[str]
@@ -430,99 +462,14 @@ class ComponentWithLoras(TypedDict, total=False):
     url: str
 
 
-class AudioFormats(TypedDict, total=False):
-    audio: Literal["wav", "ogg"]
+{(chr(10) * 2).join(formats_source)}
 
+{(chr(10) * 2).join(outputs_source)}
 
-class BeatsFormats(TypedDict, total=False):
-    beats: Literal["json"]
-
-
-class DetectionsFormats(TypedDict, total=False):
-    detections: Literal["json"]
-
-
-class EmbeddingFormats(TypedDict, total=False):
-    embedding: Literal["json"]
-
-
-class ImageFormats(TypedDict, total=False):
-    image: Literal["png"]
-
-
-class RasterFormats(TypedDict, total=False):
-    raster: Literal["f32"]
-
-
-class ShotsFormats(TypedDict, total=False):
-    shots: Literal["json"]
-
-
-class TracksFormats(TypedDict, total=False):
-    tracks: Literal["json"]
-
-
-class PosesFormats(TypedDict, total=False):
-    poses: Literal["json"]
-
-
-class FacesFormats(TypedDict, total=False):
-    faces: Literal["json"]
-
-
-class CaptionFormats(TypedDict, total=False):
-    caption: Literal["json"]
-
-
-class ClassesFormats(TypedDict, total=False):
-    classes: Literal["json"]
-
-
-class TrajectoriesFormats(TypedDict, total=False):
-    trajectories: Literal["json"]
-
-
-class TranscriptFormats(TypedDict, total=False):
-    transcript: Literal["json"]
-
-
-class VideoFormats(TypedDict, total=False):
-    """The video, with its audio."""
-
-    video: Literal["webm"]
-
-
-class VideoAndFramesFormats(TypedDict):
-    """The video, with its audio, and its 0-based `frames` as PNG; a negative one counts from the end."""
-
-    video: NotRequired[Literal["webm"]]
-    frames: list[int]
-
-
-class VideoFramesFormats(TypedDict):
-    """Every frame of the video."""
-
-    images: Literal["png"]
-
-
-class VideoFrameFormats(TypedDict):
-    """The 0-based `frame` of the video; a negative one counts from the end."""
-
-    image: Literal["png"]
-    frame: int
-
-
-class VideoAudioFormats(TypedDict):
-    """The audio of the video alone."""
-
-    audio: Literal["wav", "ogg"]
-
-
-class VideoRasterFormats(TypedDict):
-    """The float32 values of every frame of the video."""
-
-    raster: Literal["f32"]
-
+OUTPUT_CLASSES: dict[str, type[Output] | type[Images]] = {{
+{chr(10).join(f"    {json.dumps(kind)}: {name}," for kind, name in classes.items())}
+}}
+"""The class of each output type."""
 
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {{
 {chr(10).join(media)}

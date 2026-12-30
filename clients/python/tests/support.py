@@ -8,7 +8,7 @@ import tempfile
 from typing import Any
 
 import ggen
-from ggen import SERVER_VERSION, _binary
+from ggen import SERVER_VERSION, _binary, _kinds
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 BINARY = os.environ.get("GGEN_BIN") or os.path.join(ROOT, "target/debug/ggen")
@@ -69,28 +69,6 @@ def contains(actual: Any, expected: Any, path: str) -> None:
     assert actual == expected, path
 
 
-TYPES = {
-    ggen.Images: "images",
-    ggen.Image: "image",
-    ggen.Audio: "audio",
-    ggen.Video: "video",
-    ggen.Transcript: "transcript",
-    ggen.Beats: "beats",
-    ggen.Raster: "raster",
-    ggen.Intrinsics: "intrinsics",
-    ggen.Embedding: "embedding",
-    ggen.Detections: "detections",
-    ggen.Shots: "shots",
-    ggen.Tracks: "tracks",
-    ggen.Poses: "poses",
-    ggen.Faces: "faces",
-    ggen.Caption: "caption",
-    ggen.Classes: "classes",
-    ggen.Trajectories: "trajectories",
-    ggen.Cameras: "cameras",
-}
-
-
 def files(output: Any) -> list[ggen.Output]:
     return list(output.items) if isinstance(output, ggen.Images) else [output]
 
@@ -100,7 +78,7 @@ def check_outputs(result: ggen.Result, expected: dict[str, Any]) -> None:
     assert sorted(result) == sorted(expected)
     for name, metadata in expected.items():
         output = result[name]
-        assert TYPES[type(output)] == metadata["type"], f"{name}: type"
+        assert type(output) is _kinds.OUTPUT_CLASSES[metadata["type"]], f"{name}: type"
         contains(output, {k: v for k, v in metadata.items() if k != "type"}, name)
         for file in files(output):
             with open(file.file, "rb") as f:

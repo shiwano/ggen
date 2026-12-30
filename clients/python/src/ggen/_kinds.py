@@ -3,30 +3,10 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, cast, overload
 
-from ._outputs import (
-    Audio,
-    Beats,
-    Box,
-    Cameras,
-    Caption,
-    Classes,
-    Detections,
-    Embedding,
-    Faces,
-    Image,
-    Images,
-    Intrinsics,
-    Poses,
-    Raster,
-    Result,
-    Shots,
-    Tracks,
-    Trajectories,
-    Transcript,
-    Video,
-)
+from ._outputs import Images, JsonOutput, Moves, Output, Result, from_json
 
 if TYPE_CHECKING:
     from ._client import Job, LogCallback, ProgressCallback
@@ -82,6 +62,15 @@ class Point(TypedDict):
     foreground: NotRequired[bool]
 
 
+class Box(TypedDict):
+    """The region [x0, x1) x [y0, y1)."""
+
+    x0: int
+    y0: int
+    x1: int
+    y1: int
+
+
 class Lora(TypedDict):
     file: str
     sha256: NotRequired[str]
@@ -110,6 +99,14 @@ class BeatsFormats(TypedDict, total=False):
     beats: Literal["json"]
 
 
+class CaptionFormats(TypedDict, total=False):
+    caption: Literal["json"]
+
+
+class ClassesFormats(TypedDict, total=False):
+    classes: Literal["json"]
+
+
 class DetectionsFormats(TypedDict, total=False):
     detections: Literal["json"]
 
@@ -118,8 +115,16 @@ class EmbeddingFormats(TypedDict, total=False):
     embedding: Literal["json"]
 
 
+class FacesFormats(TypedDict, total=False):
+    faces: Literal["json"]
+
+
 class ImageFormats(TypedDict, total=False):
     image: Literal["png"]
+
+
+class PosesFormats(TypedDict, total=False):
+    poses: Literal["json"]
 
 
 class RasterFormats(TypedDict, total=False):
@@ -134,22 +139,6 @@ class TracksFormats(TypedDict, total=False):
     tracks: Literal["json"]
 
 
-class PosesFormats(TypedDict, total=False):
-    poses: Literal["json"]
-
-
-class FacesFormats(TypedDict, total=False):
-    faces: Literal["json"]
-
-
-class CaptionFormats(TypedDict, total=False):
-    caption: Literal["json"]
-
-
-class ClassesFormats(TypedDict, total=False):
-    classes: Literal["json"]
-
-
 class TrajectoriesFormats(TypedDict, total=False):
     trajectories: Literal["json"]
 
@@ -158,23 +147,23 @@ class TranscriptFormats(TypedDict, total=False):
     transcript: Literal["json"]
 
 
+class VideoAndFramesFormats(TypedDict):
+    """The video, with its audio, and its 0-based `frames` as PNG; a negative one counts from the end."""
+
+    frames: list[int]
+    video: NotRequired[Literal["webm"]]
+
+
+class VideoAudioFormats(TypedDict):
+    """The audio of the video alone."""
+
+    audio: Literal["wav", "ogg"]
+
+
 class VideoFormats(TypedDict, total=False):
     """The video, with its audio."""
 
     video: Literal["webm"]
-
-
-class VideoAndFramesFormats(TypedDict):
-    """The video, with its audio, and its 0-based `frames` as PNG; a negative one counts from the end."""
-
-    video: NotRequired[Literal["webm"]]
-    frames: list[int]
-
-
-class VideoFramesFormats(TypedDict):
-    """Every frame of the video."""
-
-    images: Literal["png"]
 
 
 class VideoFrameFormats(TypedDict):
@@ -184,10 +173,10 @@ class VideoFrameFormats(TypedDict):
     frame: int
 
 
-class VideoAudioFormats(TypedDict):
-    """The audio of the video alone."""
+class VideoFramesFormats(TypedDict):
+    """Every frame of the video."""
 
-    audio: Literal["wav", "ogg"]
+    images: Literal["png"]
 
 
 class VideoRasterFormats(TypedDict):
@@ -195,6 +184,376 @@ class VideoRasterFormats(TypedDict):
 
     raster: Literal["f32"]
 
+
+class Audio(Output):
+    def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:
+        super().__init__(output, moves)
+        self.sample_rate: int = output["sampleRate"]
+        self.channels: int = output["channels"]
+
+
+@dataclass(frozen=True)
+class BeatsContent:
+    #: Each beat's time in seconds from the start of the audio, in order.
+    beats: list[float]
+    #: The beats that start a bar, in order.
+    downbeats: list[float]
+
+
+class Beats(JsonOutput[BeatsContent]):
+    """`Beats` as JSON. `parse` reads it."""
+
+    _content = BeatsContent
+
+
+@dataclass(frozen=True)
+class Camera:
+    """The camera that a frame of a video was taken with."""
+
+    #: The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+    intrinsics: list[list[float]]
+    #: The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.
+    extrinsics: list[list[float]]
+
+
+@dataclass(frozen=True)
+class CamerasContent:
+    #: The frame rate of the video.
+    fps: float
+    #: One for each frame.
+    cameras: list[Camera]
+
+
+class Cameras(JsonOutput[CamerasContent]):
+    """`Cameras` as JSON. `parse` reads it."""
+
+    _content = CamerasContent
+
+
+@dataclass(frozen=True)
+class CaptionContent:
+    #: What the image or video shows, in English.
+    text: str
+
+
+class Caption(JsonOutput[CaptionContent]):
+    """`Caption` as JSON. `parse` reads it."""
+
+    _content = CaptionContent
+
+
+@dataclass(frozen=True)
+class ClassScore:
+    """How likely a class is."""
+
+    #: The name of the class.
+    label: str
+    #: From 0 to 1. Those of all classes add up to 1.
+    score: float
+
+
+@dataclass(frozen=True)
+class ClassesContent:
+    #: Every class of the model, by descending score.
+    classes: list[ClassScore]
+
+
+class Classes(JsonOutput[ClassesContent]):
+    """`Classes` as JSON. `parse` reads it."""
+
+    _content = ClassesContent
+
+
+@dataclass(frozen=True)
+class Detection:
+    box: Box
+    #: The name of the object's class, or the prompt that names it.
+    label: str
+    #: From 0 to 1.
+    score: float
+
+
+@dataclass(frozen=True)
+class DetectionsContent:
+    #: The objects found, by descending score.
+    detections: list[Detection]
+
+
+class Detections(JsonOutput[DetectionsContent]):
+    """`Detections` as JSON. `parse` reads it."""
+
+    _content = DetectionsContent
+
+
+@dataclass(frozen=True)
+class EmbeddingContent:
+    #: Unit length: the dot product of two vectors is their cosine similarity.
+    vector: list[float]
+
+
+class Embedding(JsonOutput[EmbeddingContent]):
+    """`Embedding` as JSON. `parse` reads it."""
+
+    _content = EmbeddingContent
+
+
+@dataclass(frozen=True)
+class Landmark:
+    """A point of a face."""
+
+    #: In pixels from the left edge of the image, which it can lie outside of.
+    x: float
+    #: In pixels from the top edge of the image, which it can lie outside of.
+    y: float
+
+
+@dataclass(frozen=True)
+class Face:
+    """A face found in an image."""
+
+    box: Box
+    #: The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
+    landmarks: list[Landmark]
+    #: From 0 to 1.
+    score: float
+
+
+@dataclass(frozen=True)
+class FacesContent:
+    #: The faces found, by descending score.
+    faces: list[Face]
+
+
+class Faces(JsonOutput[FacesContent]):
+    """`Faces` as JSON. `parse` reads it."""
+
+    _content = FacesContent
+
+
+class Image(Output):
+    def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:
+        super().__init__(output, moves)
+        self.width: int = output["width"]
+        self.height: int = output["height"]
+
+
+@dataclass(frozen=True)
+class IntrinsicsContent:
+    #: The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+    matrix: list[list[float]]
+
+
+class Intrinsics(JsonOutput[IntrinsicsContent]):
+    """`Intrinsics` as JSON. `parse` reads it."""
+
+    _content = IntrinsicsContent
+
+
+@dataclass(frozen=True)
+class Keypoint:
+    """A point of a body."""
+
+    #: In pixels from the left edge of the image, which it can lie outside of.
+    x: float
+    #: In pixels from the top edge of the image, which it can lie outside of.
+    y: float
+    #: How sure the model is of the point. At 0 or below, `x` and `y` have no meaning.
+    score: float
+
+
+@dataclass(frozen=True)
+class Pose:
+    """A person in an image."""
+
+    #: The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.
+    keypoints: list[Keypoint]
+
+
+@dataclass(frozen=True)
+class PosesContent:
+    #: The people, in the order of `boxes`.
+    poses: list[Pose]
+
+
+class Poses(JsonOutput[PosesContent]):
+    """`Poses` as JSON. `parse` reads it."""
+
+    _content = PosesContent
+
+
+class Raster(Output):
+    """Float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame."""
+
+    def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:
+        super().__init__(output, moves)
+        self.width: int = output["width"]
+        self.height: int = output["height"]
+        self.channels: int = output["channels"]
+        self.dtype: Literal["float32"] = output["dtype"]
+        self.byte_order: Literal["little"] = output["byteOrder"]
+        self.layout: Literal["hwc"] = output["layout"]
+        #: The number of frames. Present for video.
+        self.count: int | None = output.get("count")
+        #: Present for video.
+        self.fps: float | None = output.get("fps")
+
+
+@dataclass(frozen=True)
+class Shot:
+    """The frames [start, end) of a video."""
+
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class ShotsContent:
+    #: The frame rate of the video.
+    fps: float
+    #: The shots, in order.
+    shots: list[Shot]
+
+
+class Shots(JsonOutput[ShotsContent]):
+    """`Shots` as JSON. `parse` reads it."""
+
+    _content = ShotsContent
+
+
+@dataclass(frozen=True)
+class TrackedBox:
+    """Where an object is in a frame of a video."""
+
+    #: 0-based.
+    frame: int
+    #: From 0 to 1.
+    score: float
+    box: Box
+
+
+@dataclass(frozen=True)
+class ObjectTrack:
+    """An object followed through a video."""
+
+    id: int
+    #: The name of the object's class, or the prompt that names it.
+    label: str
+    #: Where the object is, by frame.
+    boxes: list[TrackedBox]
+
+
+@dataclass(frozen=True)
+class TracksContent:
+    #: The frame rate of the video.
+    fps: float
+    #: The objects, by `id`.
+    tracks: list[ObjectTrack]
+
+
+class Tracks(JsonOutput[TracksContent]):
+    """`Tracks` as JSON. `parse` reads it."""
+
+    _content = TracksContent
+
+
+@dataclass(frozen=True)
+class TrackedPoint:
+    """Where a point is in a frame of a video."""
+
+    #: In pixels from the left edge of the frame, which it can lie outside of.
+    x: float
+    #: In pixels from the top edge of the frame, which it can lie outside of.
+    y: float
+    #: Whether the point is in sight. Where it is not, its place is a guess.
+    visible: bool
+
+
+@dataclass(frozen=True)
+class Trajectory:
+    """Where a point goes through a video."""
+
+    #: One for each frame.
+    positions: list[TrackedPoint]
+
+
+@dataclass(frozen=True)
+class TrajectoriesContent:
+    #: The frame rate of the video.
+    fps: float
+    #: One for each of `points`, in its order.
+    trajectories: list[Trajectory]
+
+
+class Trajectories(JsonOutput[TrajectoriesContent]):
+    """`Trajectories` as JSON. `parse` reads it."""
+
+    _content = TrajectoriesContent
+
+
+@dataclass(frozen=True)
+class TranscriptSpan:
+    text: str
+    #: Seconds from the start of the audio.
+    start: float
+    #: Seconds from the start of the audio.
+    end: float
+    #: The speaker's label, null when the family does not tell speakers apart.
+    speaker: str | None
+
+
+@dataclass(frozen=True)
+class TranscriptContent:
+    text: str
+    #: The language's code, null when no speech was heard or the family did not identify it.
+    language: str | None
+    #: The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.
+    spans: list[TranscriptSpan]
+
+
+class Transcript(JsonOutput[TranscriptContent]):
+    """A `Transcript` as JSON. `parse` reads it."""
+
+    _content = TranscriptContent
+
+
+@dataclass(frozen=True)
+class Track:
+    sample_rate: int
+    channels: int
+
+
+class Video(Output):
+    def __init__(self, output: Mapping[str, Any], moves: Moves) -> None:
+        super().__init__(output, moves)
+        #: Number of frames.
+        self.count: int = output["count"]
+        self.width: int = output["width"]
+        self.height: int = output["height"]
+        self.fps: float = output["fps"]
+        self.audio: Track | None = from_json(Track, output["audio"]) if output.get("audio") else None
+
+
+OUTPUT_CLASSES: dict[str, type[Output] | type[Images]] = {
+    "audio": Audio,
+    "beats": Beats,
+    "cameras": Cameras,
+    "caption": Caption,
+    "classes": Classes,
+    "detections": Detections,
+    "embedding": Embedding,
+    "faces": Faces,
+    "image": Image,
+    "images": Images,
+    "intrinsics": Intrinsics,
+    "poses": Poses,
+    "raster": Raster,
+    "shots": Shots,
+    "tracks": Tracks,
+    "trajectories": Trajectories,
+    "transcript": Transcript,
+    "video": Video,
+}
+"""The class of each output type."""
 
 MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "ace_step/audio.generate": (),
@@ -5058,11 +5417,14 @@ __all__ = [
     "AnylineImageLineartInputs",
     "AnylineImageLineartModel",
     "AnylineImageLineartResult",
+    "Audio",
     "AudioFormats",
     "BeatThisAudioBeatsComponents",
     "BeatThisAudioBeatsInputs",
     "BeatThisAudioBeatsModel",
     "BeatThisAudioBeatsResult",
+    "Beats",
+    "BeatsContent",
     "BeatsFormats",
     "Ben2ImageMatteComponents",
     "Ben2ImageMatteInputs",
@@ -5081,7 +5443,15 @@ __all__ = [
     "BsRoformerAudioSeparateInputs",
     "BsRoformerAudioSeparateModel",
     "BsRoformerAudioSeparateResult",
+    "Camera",
+    "Cameras",
+    "CamerasContent",
+    "Caption",
+    "CaptionContent",
     "CaptionFormats",
+    "ClassScore",
+    "Classes",
+    "ClassesContent",
     "ClassesFormats",
     "CohereAsr2AudioTranscribeComponents",
     "CohereAsr2AudioTranscribeInputs",
@@ -5105,6 +5475,9 @@ __all__ = [
     "DepthAnything3VideoVideoGeometryInputs",
     "DepthAnything3VideoVideoGeometryModel",
     "DepthAnything3VideoVideoGeometryResult",
+    "Detection",
+    "Detections",
+    "DetectionsContent",
     "DetectionsFormats",
     "Dinov2ImageEmbedComponents",
     "Dinov2ImageEmbedInputs",
@@ -5114,8 +5487,13 @@ __all__ = [
     "DwposeImagePoseInputs",
     "DwposeImagePoseModel",
     "DwposeImagePoseResult",
+    "Embedding",
+    "EmbeddingContent",
     "EmbeddingFormats",
     "ErrorCode",
+    "Face",
+    "Faces",
+    "FacesContent",
     "FacesFormats",
     "FgtVideoInpaintAudioResult",
     "FgtVideoInpaintComponents",
@@ -5162,7 +5540,10 @@ __all__ = [
     "Ideogram4ImageGenerateInputs",
     "Ideogram4ImageGenerateModel",
     "Ideogram4ImageGenerateResult",
+    "Image",
     "ImageFormats",
+    "Intrinsics",
+    "IntrinsicsContent",
     "IrodoriTtsAudioSpeechComponents",
     "IrodoriTtsAudioSpeechInputs",
     "IrodoriTtsAudioSpeechModel",
@@ -5171,6 +5552,7 @@ __all__ = [
     "KandinskyImagesrImageUpscaleInputs",
     "KandinskyImagesrImageUpscaleModel",
     "KandinskyImagesrImageUpscaleResult",
+    "Keypoint",
     "Kind",
     "Krea2ImageGenerateComponents",
     "Krea2ImageGenerateInputs",
@@ -5180,6 +5562,7 @@ __all__ = [
     "LamaImageInpaintInputs",
     "LamaImageInpaintModel",
     "LamaImageInpaintResult",
+    "Landmark",
     "Lora",
     "Ltx2BaseVideoGenerateAudioResult",
     "Ltx2BaseVideoGenerateComponents",
@@ -5267,8 +5650,12 @@ __all__ = [
     "NafnetImageEnhanceInputs",
     "NafnetImageEnhanceModel",
     "NafnetImageEnhanceResult",
+    "ObjectTrack",
     "PathRef",
     "Point",
+    "Pose",
+    "Poses",
+    "PosesContent",
     "PosesFormats",
     "Qwen3AsrAudioTranscribeComponents",
     "Qwen3AsrAudioTranscribeInputs",
@@ -5290,6 +5677,7 @@ __all__ = [
     "QwenImage21ImageGenerateInputs",
     "QwenImage21ImageGenerateModel",
     "QwenImage21ImageGenerateResult",
+    "Raster",
     "RasterFormats",
     "RealCuganImageUpscaleComponents",
     "RealCuganImageUpscaleInputs",
@@ -5369,6 +5757,9 @@ __all__ = [
     "Seedvr2VideoUpscaleModel",
     "Seedvr2VideoUpscaleResult",
     "Seedvr2VideoUpscaleVideoFramesResult",
+    "Shot",
+    "Shots",
+    "ShotsContent",
     "ShotsFormats",
     "SidonAudioEnhanceComponents",
     "SidonAudioEnhanceInputs",
@@ -5387,14 +5778,26 @@ __all__ = [
     "StableAudioAudioGenerateModel",
     "StableAudioAudioGenerateResult",
     "Take",
+    "Track",
+    "TrackedBox",
+    "TrackedPoint",
+    "Tracks",
+    "TracksContent",
     "TracksFormats",
+    "Trajectories",
+    "TrajectoriesContent",
     "TrajectoriesFormats",
+    "Trajectory",
+    "Transcript",
+    "TranscriptContent",
     "TranscriptFormats",
+    "TranscriptSpan",
     "Transnet2VideoShotsComponents",
     "Transnet2VideoShotsInputs",
     "Transnet2VideoShotsModel",
     "Transnet2VideoShotsResult",
     "UploadRef",
+    "Video",
     "VideoAndFramesFormats",
     "VideoAudioFormats",
     "VideoDepthAnythingMetricVideoGeometryComponents",

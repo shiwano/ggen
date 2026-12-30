@@ -18,8 +18,8 @@ from typing import Any, Generic, TypeVar, cast
 from . import _binary as binary
 from ._binary import Device, DownloadProgress, Platform
 from ._errors import GGenError, LogRecord, unreadable
-from ._kinds import MEDIA_INPUTS, RESULTS, AsyncKinds, Kind, Model, SyncKinds
-from ._outputs import Moves, Result, to_output
+from ._kinds import MEDIA_INPUTS, OUTPUT_CLASSES, RESULTS, AsyncKinds, Kind, Model, SyncKinds
+from ._outputs import Moves, Result
 from ._server import AsyncServer, Server
 from ._session import Cancelled, JobState, Progress, Provision, ProvisionHandler, Session, child_environ
 
@@ -292,7 +292,7 @@ def _converter(kind: str, moves: Moves) -> Callable[[Mapping[str, Any]], Result]
         formats = request.get("formats") if isinstance(request, dict) else None
         formats = formats if isinstance(formats, dict) else {}
         cls = next((c for key, c in by_format if key in formats), default)
-        outputs = {output["name"]: to_output(output, moves) for output in message["outputs"]}
+        outputs = {output["name"]: OUTPUT_CLASSES[output["type"]](output, moves) for output in message["outputs"]}
         return cls(outputs, request)
 
     return convert
