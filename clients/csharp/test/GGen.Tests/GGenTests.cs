@@ -593,6 +593,7 @@ public class GGenTests
             process.Kill();
         }
         await Support.Code(server.Exited, GGenErrorCode.ProcessExited);
+        await server.CloseAsync();
     }
 
     private static bool Alive(int pid)

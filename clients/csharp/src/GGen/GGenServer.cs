@@ -171,11 +171,11 @@ public sealed class GGenServer : IAsyncDisposable, IDisposable
         _ => host,
     };
 
-    /// <summary>Cancels unfinished jobs and waits for the process to exit.</summary>
-    public Task CloseAsync()
+    /// <summary>Cancels unfinished jobs and waits for the process to exit, however it exits.</summary>
+    public async Task CloseAsync()
     {
         Dispose();
-        return Exited;
+        await Task.WhenAny(Exited).ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync() => await CloseAsync().ConfigureAwait(false);
