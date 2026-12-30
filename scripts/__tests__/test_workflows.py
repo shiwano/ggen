@@ -77,6 +77,17 @@ class WorkflowsTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn("timeout-minutes", job)
 
+    def test_release_attests_only_an_unreleased_tag(self):
+        steps = self.workflows["release.yml"]["jobs"]["publish"]["steps"]
+        ids = [step.get("id") for step in steps]
+        (attest,) = [
+            i
+            for i, step in enumerate(steps)
+            if step.get("uses", "").startswith("actions/attest@")
+        ]
+        self.assertLess(ids.index("released"), attest)
+        self.assertIn("steps.released.outputs.released != 'true'", steps[attest]["if"])
+
     def test_release_pushes_only_after_publish(self):
         jobs = self.workflows["release.yml"]["jobs"]
         pushes = re.compile(r"\bcrane push\b|\bgh workflow run\b|\bgit push\b")

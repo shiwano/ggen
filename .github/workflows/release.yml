@@ -401,18 +401,23 @@ jobs:
           fi
       - name: Manifest
         run: python3 scripts/manifest.py write dist --version "${TAG#v}" --repo "$REPO"
-      - if: github.ref_type == 'tag'
+      - id: released
+        run: |
+          set -euo pipefail
+          published=$(gh api "repos/$REPO/releases" --paginate -q '.[] | select((.draft | not) and .tag_name == env.TAG) | .id')
+          if [ -n "$published" ]; then
+            echo "::notice::$TAG is already released; no draft is created"
+            gh release download "$TAG" --repo "$REPO" --pattern manifest.json --output dist/manifest.json --clobber
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: github.ref_type == 'tag' && steps.released.outputs.released != 'true'
         uses: actions/attest@v4.2.2
         with:
           subject-path: dist/*
       - name: Publish release
+        if: steps.released.outputs.released != 'true'
         run: |
           set -euo pipefail
-          if [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft 2>/dev/null)" = false ]; then
-            echo "::notice::$TAG is already released; no draft is created"
-            gh release download "$TAG" --repo "$REPO" --pattern manifest.json --output dist/manifest.json --clobber
-            exit 0
-          fi
           gh api "repos/$REPO/releases" --paginate -q '.[] | select(.draft and .tag_name == env.TAG) | .id' |
             while read -r id; do gh api -X DELETE "repos/$REPO/releases/$id"; done
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
