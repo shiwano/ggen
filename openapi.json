@@ -2275,106 +2275,1484 @@
         "type": "object"
       },
       "FetchModel": {
-        "additionalProperties": false,
-        "properties": {
-          "components": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ComponentWithLoras"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Krea2ImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "krea2/image.generate"
+                ],
+                "type": "string"
+              }
             },
+            "required": [
+              "kind"
+            ],
             "type": "object"
           },
-          "kind": {
-            "enum": [
-              "ace_step/audio.generate",
-              "anima/image.generate",
-              "anyline/image.lineart",
-              "beat_this/audio.beats",
-              "ben2/image.matte",
-              "birefnet/image.matte",
-              "birefnet:matting/image.matte",
-              "bs_roformer/audio.separate",
-              "cohere_asr2/audio.transcribe",
-              "cotracker3/video.track",
-              "ddcolor/image.colorize",
-              "depth_anything3/image.geometry",
-              "depth_anything3:video/video.geometry",
-              "dinov2/image.embed",
-              "dwpose/image.pose",
-              "fgt/video.inpaint",
-              "fibo2/image.edit",
-              "fibo2/image.generate",
-              "fish_drama3/audio.speech",
-              "flux3/image.edit",
-              "flux3/image.generate",
-              "git/image.caption",
-              "git:vatex/video.caption",
-              "htdemucs/audio.separate",
-              "ideogram4/image.generate",
-              "irodori_tts/audio.speech",
-              "kandinsky_imagesr/image.upscale",
-              "krea2/image.generate",
-              "lama/image.inpaint",
-              "ltx2/video.generate",
-              "ltx2:base/video.generate",
-              "minimax_h3/video.generate",
-              "minimax_h3:base/video.generate",
-              "minimax_h3:ref2va/video.generate",
-              "minimax_h3:ref2va_base/video.generate",
-              "minimax_h3_image/image.edit",
-              "minimax_music3/audio.generate",
-              "moge2/image.geometry",
-              "moge3/image.geometry",
-              "moss_image/image.generate",
-              "moss_soundeffect/audio.generate",
-              "moss_transcribe_diarize/audio.transcribe",
-              "nafnet/image.enhance",
-              "nafnet:deblur/image.enhance",
-              "qwen3_asr/audio.transcribe",
-              "qwen3_tts/audio.speech",
-              "qwen3_tts:voicedesign/audio.speech",
-              "qwen_image2_1/image.edit",
-              "qwen_image2_1/image.generate",
-              "real_cugan/image.upscale",
-              "realesrgan/image.upscale",
-              "realesrgan:animevideov3/image.upscale",
-              "relay_vsr/video.upscale",
-              "rf_detr/image.detect",
-              "rf_detr/video.track",
-              "rife/video.interpolate",
-              "rtmw/image.pose",
-              "sam/image.segment",
-              "sam2_1/image.segment",
-              "sam2_1/video.segment",
-              "sam3/image.segment",
-              "sam3_1/image.segment",
-              "sam3_1/video.segment",
-              "seedvr2/video.upscale",
-              "sidon/audio.enhance",
-              "siglip2/image.embed",
-              "siglip2/text.embed",
-              "stable_audio/audio.generate",
-              "transnet2/video.shots",
-              "video_depth_anything/video.geometry",
-              "video_depth_anything:metric/video.geometry",
-              "videomae/video.classify",
-              "videoprism/text.embed",
-              "videoprism/video.embed",
-              "vitmatte/image.matte",
-              "voice_isolator/audio.enhance",
-              "voxcpm2/audio.speech",
-              "yue2/audio.generate",
-              "yunet/image.detect",
-              "z_image/image.generate",
-              "zonos2/audio.speech",
-              "zonos3/audio.speech"
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MinimaxH3VideoGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "minimax_h3/video.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
             ],
-            "type": "string"
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MinimaxH3BaseVideoGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "minimax_h3:base/video.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MinimaxH3Ref2vaVideoGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "minimax_h3:ref2va/video.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MinimaxH3Ref2vaBaseVideoGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "minimax_h3:ref2va_base/video.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MinimaxH3ImageImageEditRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "minimax_h3_image/image.edit"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/QwenImage21ImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "qwen_image2_1/image.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/QwenImage21ImageEditRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "qwen_image2_1/image.edit"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MossImageImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "moss_image/image.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Flux3ImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "flux3/image.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Flux3ImageEditRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "flux3/image.edit"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/ZImageImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "z_image/image.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Ideogram4ImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "ideogram4/image.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Fibo2ImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "fibo2/image.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Fibo2ImageEditRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "fibo2/image.edit"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/AnimaImageGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "anima/image.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Ltx2VideoGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "ltx2/video.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Ltx2BaseVideoGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "ltx2:base/video.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Seedvr2VideoUpscaleRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "seedvr2/video.upscale"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RelayVsrVideoUpscaleRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "relay_vsr/video.upscale"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RifeVideoInterpolateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "rife/video.interpolate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/FgtVideoInpaintRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "fgt/video.inpaint"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/VideoDepthAnythingVideoGeometryRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "video_depth_anything/video.geometry"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/VideoDepthAnythingMetricVideoGeometryRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "video_depth_anything:metric/video.geometry"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Transnet2VideoShotsRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "transnet2/video.shots"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/KandinskyImagesrImageUpscaleRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "kandinsky_imagesr/image.upscale"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Moge3ImageGeometryRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "moge3/image.geometry"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Moge2ImageGeometryRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "moge2/image.geometry"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/DepthAnything3ImageGeometryRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "depth_anything3/image.geometry"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/DepthAnything3VideoVideoGeometryRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "depth_anything3:video/video.geometry"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Ben2ImageMatteRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "ben2/image.matte"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/BirefnetImageMatteRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "birefnet/image.matte"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/BirefnetMattingImageMatteRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "birefnet:matting/image.matte"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/VitmatteImageMatteRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "vitmatte/image.matte"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Sam21ImageSegmentRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "sam2_1/image.segment"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Sam21VideoSegmentRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "sam2_1/video.segment"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/SamImageSegmentRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "sam/image.segment"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Sam3ImageSegmentRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "sam3/image.segment"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Sam31ImageSegmentRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "sam3_1/image.segment"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Sam31VideoSegmentRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "sam3_1/video.segment"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RfDetrImageDetectRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "rf_detr/image.detect"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/YunetImageDetectRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "yunet/image.detect"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/GitImageCaptionRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "git/image.caption"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/GitVatexVideoCaptionRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "git:vatex/video.caption"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/VideomaeVideoClassifyRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "videomae/video.classify"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Cotracker3VideoTrackRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "cotracker3/video.track"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RfDetrVideoTrackRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "rf_detr/video.track"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/AnylineImageLineartRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "anyline/image.lineart"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/LamaImageInpaintRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "lama/image.inpaint"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RealesrganImageUpscaleRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "realesrgan/image.upscale"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RealesrganAnimevideov3ImageUpscaleRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "realesrgan:animevideov3/image.upscale"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RealCuganImageUpscaleRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "real_cugan/image.upscale"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/NafnetImageEnhanceRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "nafnet/image.enhance"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/NafnetDeblurImageEnhanceRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "nafnet:deblur/image.enhance"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/DdcolorImageColorizeRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "ddcolor/image.colorize"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/RtmwImagePoseRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "rtmw/image.pose"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/DwposeImagePoseRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "dwpose/image.pose"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Siglip2ImageEmbedRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "siglip2/image.embed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Siglip2TextEmbedRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "siglip2/text.embed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Dinov2ImageEmbedRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "dinov2/image.embed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/VideoprismVideoEmbedRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "videoprism/video.embed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/VideoprismTextEmbedRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "videoprism/text.embed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/StableAudioAudioGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "stable_audio/audio.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Zonos2AudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "zonos2/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/FishDrama3AudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "fish_drama3/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Qwen3TtsAudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "qwen3_tts/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Qwen3TtsVoicedesignAudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "qwen3_tts:voicedesign/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Zonos3AudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "zonos3/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Voxcpm2AudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "voxcpm2/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/IrodoriTtsAudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "irodori_tts/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/AceStepAudioGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "ace_step/audio.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Yue2AudioGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "yue2/audio.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MinimaxMusic3AudioGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "minimax_music3/audio.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MossSoundeffectAudioGenerateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "moss_soundeffect/audio.generate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Qwen3AsrAudioTranscribeRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "qwen3_asr/audio.transcribe"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/CohereAsr2AudioTranscribeRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "cohere_asr2/audio.transcribe"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/MossTranscribeDiarizeAudioTranscribeRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "moss_transcribe_diarize/audio.transcribe"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/BsRoformerAudioSeparateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "bs_roformer/audio.separate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/HtdemucsAudioSeparateRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "htdemucs/audio.separate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/VoiceIsolatorAudioEnhanceRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "voice_isolator/audio.enhance"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/SidonAudioEnhanceRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "sidon/audio.enhance"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/BeatThisAudioBeatsRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "beat_this/audio.beats"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "kind"
-        ],
-        "type": "object"
+        ]
       },
       "FetchRequest": {
         "additionalProperties": false,

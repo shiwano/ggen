@@ -1125,11 +1125,333 @@ export interface components {
             type: "faces";
         };
         FetchModel: {
-            components?: {
-                [key: string]: components["schemas"]["ComponentWithLoras"];
-            };
+            components?: components["schemas"]["Krea2ImageGenerateRequest"]["components"];
             /** @enum {string} */
-            kind: "ace_step/audio.generate" | "anima/image.generate" | "anyline/image.lineart" | "beat_this/audio.beats" | "ben2/image.matte" | "birefnet/image.matte" | "birefnet:matting/image.matte" | "bs_roformer/audio.separate" | "cohere_asr2/audio.transcribe" | "cotracker3/video.track" | "ddcolor/image.colorize" | "depth_anything3/image.geometry" | "depth_anything3:video/video.geometry" | "dinov2/image.embed" | "dwpose/image.pose" | "fgt/video.inpaint" | "fibo2/image.edit" | "fibo2/image.generate" | "fish_drama3/audio.speech" | "flux3/image.edit" | "flux3/image.generate" | "git/image.caption" | "git:vatex/video.caption" | "htdemucs/audio.separate" | "ideogram4/image.generate" | "irodori_tts/audio.speech" | "kandinsky_imagesr/image.upscale" | "krea2/image.generate" | "lama/image.inpaint" | "ltx2/video.generate" | "ltx2:base/video.generate" | "minimax_h3/video.generate" | "minimax_h3:base/video.generate" | "minimax_h3:ref2va/video.generate" | "minimax_h3:ref2va_base/video.generate" | "minimax_h3_image/image.edit" | "minimax_music3/audio.generate" | "moge2/image.geometry" | "moge3/image.geometry" | "moss_image/image.generate" | "moss_soundeffect/audio.generate" | "moss_transcribe_diarize/audio.transcribe" | "nafnet/image.enhance" | "nafnet:deblur/image.enhance" | "qwen3_asr/audio.transcribe" | "qwen3_tts/audio.speech" | "qwen3_tts:voicedesign/audio.speech" | "qwen_image2_1/image.edit" | "qwen_image2_1/image.generate" | "real_cugan/image.upscale" | "realesrgan/image.upscale" | "realesrgan:animevideov3/image.upscale" | "relay_vsr/video.upscale" | "rf_detr/image.detect" | "rf_detr/video.track" | "rife/video.interpolate" | "rtmw/image.pose" | "sam/image.segment" | "sam2_1/image.segment" | "sam2_1/video.segment" | "sam3/image.segment" | "sam3_1/image.segment" | "sam3_1/video.segment" | "seedvr2/video.upscale" | "sidon/audio.enhance" | "siglip2/image.embed" | "siglip2/text.embed" | "stable_audio/audio.generate" | "transnet2/video.shots" | "video_depth_anything/video.geometry" | "video_depth_anything:metric/video.geometry" | "videomae/video.classify" | "videoprism/text.embed" | "videoprism/video.embed" | "vitmatte/image.matte" | "voice_isolator/audio.enhance" | "voxcpm2/audio.speech" | "yue2/audio.generate" | "yunet/image.detect" | "z_image/image.generate" | "zonos2/audio.speech" | "zonos3/audio.speech";
+            kind: "krea2/image.generate";
+        } | {
+            components?: components["schemas"]["MinimaxH3VideoGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "minimax_h3/video.generate";
+        } | {
+            components?: components["schemas"]["MinimaxH3BaseVideoGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "minimax_h3:base/video.generate";
+        } | {
+            components?: components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "minimax_h3:ref2va/video.generate";
+        } | {
+            components?: components["schemas"]["MinimaxH3Ref2vaBaseVideoGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "minimax_h3:ref2va_base/video.generate";
+        } | {
+            components?: components["schemas"]["MinimaxH3ImageImageEditRequest"]["components"];
+            /** @enum {string} */
+            kind: "minimax_h3_image/image.edit";
+        } | {
+            components?: components["schemas"]["QwenImage21ImageGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "qwen_image2_1/image.generate";
+        } | {
+            components?: components["schemas"]["QwenImage21ImageEditRequest"]["components"];
+            /** @enum {string} */
+            kind: "qwen_image2_1/image.edit";
+        } | {
+            components?: components["schemas"]["MossImageImageGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "moss_image/image.generate";
+        } | {
+            components?: components["schemas"]["Flux3ImageGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "flux3/image.generate";
+        } | {
+            components?: components["schemas"]["Flux3ImageEditRequest"]["components"];
+            /** @enum {string} */
+            kind: "flux3/image.edit";
+        } | {
+            components?: components["schemas"]["ZImageImageGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "z_image/image.generate";
+        } | {
+            components?: components["schemas"]["Ideogram4ImageGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "ideogram4/image.generate";
+        } | {
+            components?: components["schemas"]["Fibo2ImageGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "fibo2/image.generate";
+        } | {
+            components?: components["schemas"]["Fibo2ImageEditRequest"]["components"];
+            /** @enum {string} */
+            kind: "fibo2/image.edit";
+        } | {
+            components?: components["schemas"]["AnimaImageGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "anima/image.generate";
+        } | {
+            components?: components["schemas"]["Ltx2VideoGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "ltx2/video.generate";
+        } | {
+            components?: components["schemas"]["Ltx2BaseVideoGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "ltx2:base/video.generate";
+        } | {
+            components?: components["schemas"]["Seedvr2VideoUpscaleRequest"]["components"];
+            /** @enum {string} */
+            kind: "seedvr2/video.upscale";
+        } | {
+            components?: components["schemas"]["RelayVsrVideoUpscaleRequest"]["components"];
+            /** @enum {string} */
+            kind: "relay_vsr/video.upscale";
+        } | {
+            components?: components["schemas"]["RifeVideoInterpolateRequest"]["components"];
+            /** @enum {string} */
+            kind: "rife/video.interpolate";
+        } | {
+            components?: components["schemas"]["FgtVideoInpaintRequest"]["components"];
+            /** @enum {string} */
+            kind: "fgt/video.inpaint";
+        } | {
+            components?: components["schemas"]["VideoDepthAnythingVideoGeometryRequest"]["components"];
+            /** @enum {string} */
+            kind: "video_depth_anything/video.geometry";
+        } | {
+            components?: components["schemas"]["VideoDepthAnythingMetricVideoGeometryRequest"]["components"];
+            /** @enum {string} */
+            kind: "video_depth_anything:metric/video.geometry";
+        } | {
+            components?: components["schemas"]["Transnet2VideoShotsRequest"]["components"];
+            /** @enum {string} */
+            kind: "transnet2/video.shots";
+        } | {
+            components?: components["schemas"]["KandinskyImagesrImageUpscaleRequest"]["components"];
+            /** @enum {string} */
+            kind: "kandinsky_imagesr/image.upscale";
+        } | {
+            components?: components["schemas"]["Moge3ImageGeometryRequest"]["components"];
+            /** @enum {string} */
+            kind: "moge3/image.geometry";
+        } | {
+            components?: components["schemas"]["Moge2ImageGeometryRequest"]["components"];
+            /** @enum {string} */
+            kind: "moge2/image.geometry";
+        } | {
+            components?: components["schemas"]["DepthAnything3ImageGeometryRequest"]["components"];
+            /** @enum {string} */
+            kind: "depth_anything3/image.geometry";
+        } | {
+            components?: components["schemas"]["DepthAnything3VideoVideoGeometryRequest"]["components"];
+            /** @enum {string} */
+            kind: "depth_anything3:video/video.geometry";
+        } | {
+            components?: components["schemas"]["Ben2ImageMatteRequest"]["components"];
+            /** @enum {string} */
+            kind: "ben2/image.matte";
+        } | {
+            components?: components["schemas"]["BirefnetImageMatteRequest"]["components"];
+            /** @enum {string} */
+            kind: "birefnet/image.matte";
+        } | {
+            components?: components["schemas"]["BirefnetMattingImageMatteRequest"]["components"];
+            /** @enum {string} */
+            kind: "birefnet:matting/image.matte";
+        } | {
+            components?: components["schemas"]["VitmatteImageMatteRequest"]["components"];
+            /** @enum {string} */
+            kind: "vitmatte/image.matte";
+        } | {
+            components?: components["schemas"]["Sam21ImageSegmentRequest"]["components"];
+            /** @enum {string} */
+            kind: "sam2_1/image.segment";
+        } | {
+            components?: components["schemas"]["Sam21VideoSegmentRequest"]["components"];
+            /** @enum {string} */
+            kind: "sam2_1/video.segment";
+        } | {
+            components?: components["schemas"]["SamImageSegmentRequest"]["components"];
+            /** @enum {string} */
+            kind: "sam/image.segment";
+        } | {
+            components?: components["schemas"]["Sam3ImageSegmentRequest"]["components"];
+            /** @enum {string} */
+            kind: "sam3/image.segment";
+        } | {
+            components?: components["schemas"]["Sam31ImageSegmentRequest"]["components"];
+            /** @enum {string} */
+            kind: "sam3_1/image.segment";
+        } | {
+            components?: components["schemas"]["Sam31VideoSegmentRequest"]["components"];
+            /** @enum {string} */
+            kind: "sam3_1/video.segment";
+        } | {
+            components?: components["schemas"]["RfDetrImageDetectRequest"]["components"];
+            /** @enum {string} */
+            kind: "rf_detr/image.detect";
+        } | {
+            components?: components["schemas"]["YunetImageDetectRequest"]["components"];
+            /** @enum {string} */
+            kind: "yunet/image.detect";
+        } | {
+            components?: components["schemas"]["GitImageCaptionRequest"]["components"];
+            /** @enum {string} */
+            kind: "git/image.caption";
+        } | {
+            components?: components["schemas"]["GitVatexVideoCaptionRequest"]["components"];
+            /** @enum {string} */
+            kind: "git:vatex/video.caption";
+        } | {
+            components?: components["schemas"]["VideomaeVideoClassifyRequest"]["components"];
+            /** @enum {string} */
+            kind: "videomae/video.classify";
+        } | {
+            components?: components["schemas"]["Cotracker3VideoTrackRequest"]["components"];
+            /** @enum {string} */
+            kind: "cotracker3/video.track";
+        } | {
+            components?: components["schemas"]["RfDetrVideoTrackRequest"]["components"];
+            /** @enum {string} */
+            kind: "rf_detr/video.track";
+        } | {
+            components?: components["schemas"]["AnylineImageLineartRequest"]["components"];
+            /** @enum {string} */
+            kind: "anyline/image.lineart";
+        } | {
+            components?: components["schemas"]["LamaImageInpaintRequest"]["components"];
+            /** @enum {string} */
+            kind: "lama/image.inpaint";
+        } | {
+            components?: components["schemas"]["RealesrganImageUpscaleRequest"]["components"];
+            /** @enum {string} */
+            kind: "realesrgan/image.upscale";
+        } | {
+            components?: components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"]["components"];
+            /** @enum {string} */
+            kind: "realesrgan:animevideov3/image.upscale";
+        } | {
+            components?: components["schemas"]["RealCuganImageUpscaleRequest"]["components"];
+            /** @enum {string} */
+            kind: "real_cugan/image.upscale";
+        } | {
+            components?: components["schemas"]["NafnetImageEnhanceRequest"]["components"];
+            /** @enum {string} */
+            kind: "nafnet/image.enhance";
+        } | {
+            components?: components["schemas"]["NafnetDeblurImageEnhanceRequest"]["components"];
+            /** @enum {string} */
+            kind: "nafnet:deblur/image.enhance";
+        } | {
+            components?: components["schemas"]["DdcolorImageColorizeRequest"]["components"];
+            /** @enum {string} */
+            kind: "ddcolor/image.colorize";
+        } | {
+            components?: components["schemas"]["RtmwImagePoseRequest"]["components"];
+            /** @enum {string} */
+            kind: "rtmw/image.pose";
+        } | {
+            components?: components["schemas"]["DwposeImagePoseRequest"]["components"];
+            /** @enum {string} */
+            kind: "dwpose/image.pose";
+        } | {
+            components?: components["schemas"]["Siglip2ImageEmbedRequest"]["components"];
+            /** @enum {string} */
+            kind: "siglip2/image.embed";
+        } | {
+            components?: components["schemas"]["Siglip2TextEmbedRequest"]["components"];
+            /** @enum {string} */
+            kind: "siglip2/text.embed";
+        } | {
+            components?: components["schemas"]["Dinov2ImageEmbedRequest"]["components"];
+            /** @enum {string} */
+            kind: "dinov2/image.embed";
+        } | {
+            components?: components["schemas"]["VideoprismVideoEmbedRequest"]["components"];
+            /** @enum {string} */
+            kind: "videoprism/video.embed";
+        } | {
+            components?: components["schemas"]["VideoprismTextEmbedRequest"]["components"];
+            /** @enum {string} */
+            kind: "videoprism/text.embed";
+        } | {
+            components?: components["schemas"]["StableAudioAudioGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "stable_audio/audio.generate";
+        } | {
+            components?: components["schemas"]["Zonos2AudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "zonos2/audio.speech";
+        } | {
+            components?: components["schemas"]["FishDrama3AudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "fish_drama3/audio.speech";
+        } | {
+            components?: components["schemas"]["Qwen3TtsAudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "qwen3_tts/audio.speech";
+        } | {
+            components?: components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "qwen3_tts:voicedesign/audio.speech";
+        } | {
+            components?: components["schemas"]["Zonos3AudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "zonos3/audio.speech";
+        } | {
+            components?: components["schemas"]["Voxcpm2AudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "voxcpm2/audio.speech";
+        } | {
+            components?: components["schemas"]["IrodoriTtsAudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "irodori_tts/audio.speech";
+        } | {
+            components?: components["schemas"]["AceStepAudioGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "ace_step/audio.generate";
+        } | {
+            components?: components["schemas"]["Yue2AudioGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "yue2/audio.generate";
+        } | {
+            components?: components["schemas"]["MinimaxMusic3AudioGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "minimax_music3/audio.generate";
+        } | {
+            components?: components["schemas"]["MossSoundeffectAudioGenerateRequest"]["components"];
+            /** @enum {string} */
+            kind: "moss_soundeffect/audio.generate";
+        } | {
+            components?: components["schemas"]["Qwen3AsrAudioTranscribeRequest"]["components"];
+            /** @enum {string} */
+            kind: "qwen3_asr/audio.transcribe";
+        } | {
+            components?: components["schemas"]["CohereAsr2AudioTranscribeRequest"]["components"];
+            /** @enum {string} */
+            kind: "cohere_asr2/audio.transcribe";
+        } | {
+            components?: components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"]["components"];
+            /** @enum {string} */
+            kind: "moss_transcribe_diarize/audio.transcribe";
+        } | {
+            components?: components["schemas"]["BsRoformerAudioSeparateRequest"]["components"];
+            /** @enum {string} */
+            kind: "bs_roformer/audio.separate";
+        } | {
+            components?: components["schemas"]["HtdemucsAudioSeparateRequest"]["components"];
+            /** @enum {string} */
+            kind: "htdemucs/audio.separate";
+        } | {
+            components?: components["schemas"]["VoiceIsolatorAudioEnhanceRequest"]["components"];
+            /** @enum {string} */
+            kind: "voice_isolator/audio.enhance";
+        } | {
+            components?: components["schemas"]["SidonAudioEnhanceRequest"]["components"];
+            /** @enum {string} */
+            kind: "sidon/audio.enhance";
+        } | {
+            components?: components["schemas"]["BeatThisAudioBeatsRequest"]["components"];
+            /** @enum {string} */
+            kind: "beat_this/audio.beats";
         };
         /** @description Downloads the components a kind loads, the defaults with any given in `model` in their place, without running the model. */
         FetchRequest: {

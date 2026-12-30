@@ -817,6 +817,23 @@ fn default_loras_apply_until_replaced() {
 }
 
 #[test]
+fn a_fetch_takes_the_components_of_its_kind() {
+    let schema = support::validator("JobRequest", false);
+    let lora = json!({"loras": []});
+    for (components, valid) in [
+        (json!({}), true),
+        (json!({"diffusionModel": lora, "vae": {}}), true),
+        (json!({"vae": lora}), false),
+        (json!({"unknown": {}}), false),
+    ] {
+        let body = json!({"kind": "fetch",
+            "model": {"kind": "krea2/image.generate", "components": components}});
+        assert_eq!(validate(&body, &[]).is_ok(), valid, "{body}");
+        assert_eq!(schema.is_valid(&body), valid, "{body}");
+    }
+}
+
+#[test]
 fn h3_rejects_unusable_references_before_loading() {
     let example: Value = serde_json::from_str(include_str!(
         "requests/minimax_h3.ref2va-video-generate.json"

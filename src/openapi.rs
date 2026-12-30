@@ -7,6 +7,7 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
     let mut document: Value = serde_json::from_str(include_str!("openapi_base.json")).unwrap();
     let schemas = document["components"]["schemas"].as_object_mut().unwrap();
     let mut requests = Vec::new();
+    let mut fetch_models = Vec::new();
     let mut mapping = Map::new();
     for operation in crate::operations::operations()["operations"]
         .as_array()
@@ -19,15 +20,21 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
             reference["$ref"].clone(),
         );
         requests.push(reference);
+        let components = format!("#/components/schemas/{name}/properties/components");
+        fetch_models.push(json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind"],
+            "properties": {
+                "kind": {"type": "string", "enum": [&operation["kind"]]},
+                "components": {"$ref": components},
+            },
+        }));
         schemas.insert(name, request(operation));
     }
     let fetch = json!({"$ref": "#/components/schemas/FetchRequest"});
     mapping.insert(crate::operations::FETCH.into(), fetch["$ref"].clone());
     requests.push(fetch);
-    let kinds: Vec<_> = mapping
-        .keys()
-        .filter(|k| *k != crate::operations::FETCH)
-        .collect();
     schemas.insert(
         "FetchRequest".into(),
         json!({
@@ -46,21 +53,7 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
             },
         }),
     );
-    schemas.insert(
-        "FetchModel".into(),
-        json!({
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["kind"],
-            "properties": {
-                "kind": {"type": "string", "enum": kinds},
-                "components": {
-                    "type": "object",
-                    "additionalProperties": {"$ref": "#/components/schemas/ComponentWithLoras"},
-                },
-            },
-        }),
-    );
+    schemas.insert("FetchModel".into(), json!({"oneOf": fetch_models}));
     schemas.insert(
         "JobRequest".into(),
         json!({
