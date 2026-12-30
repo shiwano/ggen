@@ -178,6 +178,12 @@ fn fetch_reports_its_fraction_resumes_and_names_gated_repositories() {
             .starts_with("krea2: "),
         "{job}"
     );
+    let (records, count) = jobs.log("interrupted", 0).unwrap();
+    assert_eq!(
+        records.last().unwrap(),
+        &json!({"level": "error", "message": job["error"]["message"]})
+    );
+    assert_eq!(job["logCount"], count);
     let part = dir.path().join("weights/model.ggen-part");
     assert_eq!(std::fs::read(&part).unwrap(), &MODEL[..4]);
 

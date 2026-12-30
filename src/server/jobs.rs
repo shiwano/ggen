@@ -167,6 +167,8 @@ impl Job {
         Default::default()
     }
     fn fail(&mut self, error: Error) -> super::media::Retained {
+        self.log.write(Some(Level::Error), &error.message);
+        self.log.end();
         self.error = Some(error);
         self.change(Status::Failed)
     }
@@ -1206,11 +1208,7 @@ impl Jobs {
                     j.artifacts = files;
                     j.change(Status::Succeeded)
                 }
-                Some(Err(error)) => {
-                    j.log.write(Some(Level::Error), &error.message);
-                    j.log.end();
-                    j.fail(error)
-                }
+                Some(Err(error)) => j.fail(error),
             };
         }
         state.active = None;
