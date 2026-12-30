@@ -7,12 +7,13 @@ use std::{
 use tempfile::{NamedTempFile, TempDir};
 
 const PREFIX: &str = "ggen-";
+const STAGING_PREFIX: &str = ".ggen-run-";
 const LOCK: &str = ".ggen.lock";
 
 static ROOT: Mutex<Weak<Root>> = Mutex::new(Weak::new());
 static SWEEP: Once = Once::new();
 
-/// The parent of this process's temporary directories. The lock is held while
+/// A directory of this process. The lock is held while
 /// it exists, so a root whose lock is free was left by a process that is gone.
 /// A root that could not be locked has no lock file and is never swept.
 struct Root {
@@ -21,9 +22,9 @@ struct Root {
 }
 
 impl Root {
-    fn new_in(parent: &Path) -> io::Result<Self> {
+    fn new_in(parent: &Path, prefix: &str) -> io::Result<Self> {
         loop {
-            let dir = tempfile::Builder::new().prefix(PREFIX).tempdir_in(parent)?;
+            let dir = tempfile::Builder::new().prefix(prefix).tempdir_in(parent)?;
             let path = dir.path().join(LOCK);
             let lock = File::create_new(&path)?;
             match lock.try_lock() {
@@ -60,10 +61,10 @@ impl Dir {
             Some(root) => root,
             None => {
                 let parent = std::env::temp_dir();
-                let root = Arc::new(Root::new_in(&parent)?);
+                let root = Arc::new(Root::new_in(&parent, PREFIX)?);
                 *current = Arc::downgrade(&root);
                 SWEEP.call_once(|| {
-                    std::thread::spawn(move || sweep(&parent));
+                    std::thread::spawn(move || sweep(&parent, PREFIX));
                 });
                 root
             }
@@ -79,6 +80,21 @@ impl Dir {
     }
 }
 
+/// Where `ggen run` writes outputs before moving them into the directory it is in. Removed when
+/// dropped or, if the process is killed, by a later one for the same directory.
+pub struct Staging(Root);
+
+impl Staging {
+    pub fn new_in(parent: &Path) -> io::Result<Self> {
+        sweep(parent, STAGING_PREFIX);
+        Root::new_in(parent, STAGING_PREFIX).map(Self)
+    }
+
+    pub fn path(&self) -> &Path {
+        self.0.dir.path()
+    }
+}
+
 /// A temporary file in `dir` with the permissions of a created file, to be persisted there.
 pub(crate) fn shared_file(dir: &Path) -> io::Result<NamedTempFile> {
     let mut builder = tempfile::Builder::new();
@@ -88,12 +104,12 @@ pub(crate) fn shared_file(dir: &Path) -> io::Result<NamedTempFile> {
 }
 
 /// Removes the roots in `parent` that processes now gone left behind.
-fn sweep(parent: &Path) {
+fn sweep(parent: &Path, prefix: &str) {
     for entry in fs::read_dir(parent).into_iter().flatten().flatten() {
         let named = entry
             .file_name()
             .to_str()
-            .is_some_and(|name| name.starts_with(PREFIX));
+            .is_some_and(|name| name.starts_with(prefix));
         if named
             && entry
                 .metadata()
@@ -134,8 +150,8 @@ fn remove_abandoned(root: &Path) -> io::Result<()> {
 #[test]
 fn a_sweep_removes_only_the_roots_of_processes_now_gone() {
     let parent = tempfile::tempdir().unwrap();
-    let live = Root::new_in(parent.path()).unwrap();
-    let abandoned = Root::new_in(parent.path()).unwrap();
+    let live = Root::new_in(parent.path(), PREFIX).unwrap();
+    let abandoned = Root::new_in(parent.path(), PREFIX).unwrap();
     let nested = abandoned.dir.path().join("upload");
     fs::create_dir(&nested).unwrap();
     fs::write(nested.join("0.png"), b"frame").unwrap();
@@ -145,7 +161,7 @@ fn a_sweep_removes_only_the_roots_of_processes_now_gone() {
     let unrelated = parent.path().join("ggen-models");
     fs::create_dir(&unrelated).unwrap();
 
-    sweep(parent.path());
+    sweep(parent.path(), PREFIX);
 
     assert!(!abandoned.exists());
     assert!(live.dir.path().join(LOCK).exists());
@@ -159,4 +175,19 @@ fn a_dir_in_the_root_is_removed_when_dropped() {
     assert!(path.starts_with(dir._root.dir.path()));
     drop(dir);
     assert!(!path.exists());
+}
+
+#[test]
+fn a_run_removes_the_staging_a_killed_one_left() {
+    let parent = tempfile::tempdir().unwrap();
+    let running = Staging::new_in(parent.path()).unwrap();
+    let Staging(Root { _lock, dir }) = Staging::new_in(parent.path()).unwrap();
+    let killed = dir.keep();
+    drop(_lock);
+
+    let next = Staging::new_in(parent.path()).unwrap();
+
+    assert!(!killed.exists());
+    assert!(running.path().exists());
+    assert!(next.path().exists());
 }

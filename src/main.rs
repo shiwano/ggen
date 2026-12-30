@@ -759,9 +759,7 @@ fn run_job(args: RunArgs, matches: &ArgMatches) -> i32 {
     let staging = std::fs::create_dir_all(&dir)
         .and_then(|()| std::path::absolute(&dir))
         .and_then(|dir| {
-            let staging = tempfile::Builder::new()
-                .prefix(".ggen-run-")
-                .tempdir_in(&dir)?;
+            let staging = ggen::temp::Staging::new_in(&dir)?;
             Ok((dir, staging))
         });
     let (dir, staging) = match staging {
