@@ -4,64 +4,18 @@ import contextlib
 import json
 import os
 import queue
-import signal
-import subprocess
 import threading
 import uuid
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import IO, Any
+from typing import Any
 
 from ._binary import Stopped, check_stop
+from ._child import Child
 from ._errors import GGenError, LogRecord, log_record, unreadable
 
-STDERR_TAIL = 16 * 1024
 MAX_LINE_BYTES = 16 << 20
 """The default `--max-job-bytes` of `ggen session`."""
-
-
-def child_environ() -> dict[str, str]:
-    return {k: v for k, v in os.environ.items() if k != "GGEN_API_KEY"}
-
-
-_live: set[Any] = set()
-"""What owns a process's pipes: each `abandon`s them in a forked child."""
-_live_lock = threading.Lock()
-_abandoned: list[Any] = []
-
-
-@contextlib.contextmanager
-def starting(owner: Any) -> Iterator[None]:
-    """Holds off a fork while `owner` starts its process; `owner` is abandoned in a forked child after."""
-    with _live_lock:
-        yield
-        _live.add(owner)
-
-
-def forget(owner: Any) -> None:
-    with _live_lock:
-        _live.discard(owner)
-
-
-def _before_fork() -> None:
-    _live_lock.acquire()
-
-
-def _after_fork_in_parent() -> None:
-    _live_lock.release()
-
-
-def _after_fork_in_child() -> None:
-    global _live_lock
-    sessions = list(_live)
-    _live.clear()
-    _live_lock = threading.Lock()
-    for session in sessions:
-        session.abandon()
-
-
-if hasattr(os, "register_at_fork"):
-    os.register_at_fork(before=_before_fork, after_in_parent=_after_fork_in_parent, after_in_child=_after_fork_in_child)
 
 
 @dataclass(frozen=True)
@@ -159,19 +113,7 @@ def _check_values(value: Any, path: str, depth: int = 1) -> None:
             _check_values(item, f"{path}[{index}]", depth + 1)
 
 
-def exit_error(binary: str, code: int, stderr: str) -> GGenError:
-    """`PROCESS_EXITED` for a process that exited with `code`, a negative signal number on POSIX."""
-    if code < 0:
-        try:
-            how = signal.Signals(-code).name
-        except ValueError:
-            how = f"signal {-code}"
-    else:
-        how = str(code)
-    return GGenError("PROCESS_EXITED", f"{binary} exited with {how}", stderr=stderr)
-
-
-class Session:
+class Session(Child):
     """One `ggen session` process and the JSON lines exchanged with it."""
 
     @classmethod
@@ -200,7 +142,6 @@ class Session:
     def __init__(
         self, binary: str, args: list[str], env: Mapping[str, str], on_provision: ProvisionHandler | None = None
     ) -> None:
-        self.binary = binary
         self._on_provision = on_provision
         self.graceful = False
         self._start_failed = False
@@ -211,31 +152,13 @@ class Session:
         self._queries: dict[str, Callable[[Any], None]] = {}
         self._closing = False
         self._closed = False
-        self._forked = False
         self._exit_error: GGenError | None = None
-        self._owner = os.getpid()
-        self._stderr = ""
         self._started: queue.Queue[BaseException | None] = queue.Queue()
         self._outbox: queue.SimpleQueue[str | JobState | None] = queue.SimpleQueue()
-        try:
-            with starting(self):
-                self._process = subprocess.Popen(
-                    [binary, "session", *args],
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    env={**child_environ(), **env},
-                )
-                self._stdin: IO[bytes] = self._process.stdin  # type: ignore[assignment]
-                self._stdout: IO[bytes] = self._process.stdout  # type: ignore[assignment]
-                self._stderr_io: IO[bytes] = self._process.stderr  # type: ignore[assignment]
-        except OSError as e:
-            raise GGenError("PROCESS_EXITED", f"{binary}: {e}") from e
-        self.pid = self._process.pid
-        self._stderr_reader = threading.Thread(target=self._read_stderr, name="ggen-stderr", daemon=True)
+        super().__init__(binary, ["session", *args], env)
         self._writer = threading.Thread(target=self._write_lines, name="ggen-writer", daemon=True)
         self._reader = threading.Thread(target=self._read_events, name="ggen-reader", daemon=True)
-        for thread in (self._stderr_reader, self._writer, self._reader):
+        for thread in (self._writer, self._reader):
             thread.start()
 
     def started(self, stop: threading.Event | None = None) -> BaseException | None:
@@ -253,11 +176,6 @@ class Session:
         self._start_failed = True
         self._started.put(error)
         self._outbox.put(None)
-
-    @property
-    def stderr(self) -> str:
-        with self._lock:
-            return self._stderr
 
     def submit(self, job: JobState, request: Mapping[str, Any]) -> None:
         if not isinstance(job.id, str):
@@ -323,9 +241,7 @@ class Session:
             self._outbox.put(None)
             for thread in (self._reader, self._writer, self._stderr_reader):
                 thread.join()
-            for io in (self._stdout, self._stderr_io):
-                io.close()
-            forget(self)
+            self._release()
             self._closed = True
 
     @property
@@ -338,10 +254,6 @@ class Session:
         if not self.graceful:
             self.kill()
 
-    def kill(self) -> None:
-        with contextlib.suppress(OSError):
-            self._process.kill()
-
     def on_reader_thread(self) -> bool:
         return threading.current_thread() is self._reader
 
@@ -352,18 +264,6 @@ class Session:
             raise self._forked_error()
         if self.on_reader_thread():
             raise RuntimeError("a progress or log callback cannot wait for a job or the session")
-
-    def abandon(self) -> None:
-        """In a forked child, which has only the calling thread: drops the parent's pipes so that
-        the parent's `close` ends the process."""
-        self._forked = True
-        for io in (self._stdin, self._stdout, self._stderr_io):
-            with contextlib.suppress(OSError, ValueError):
-                os.close(io.fileno())
-        _abandoned.append((self._process, self._stdin, self._stdout, self._stderr_io))
-
-    def _is_forked(self) -> bool:
-        return self._forked or os.getpid() != self._owner
 
     def _forked_error(self) -> GGenError:
         return GGenError(
@@ -377,15 +277,6 @@ class Session:
             raise self._exit_error
         if self._closing:
             raise GGenError("PROCESS_EXITED", "the session is closed")
-
-    def _read_stderr(self) -> None:
-        try:
-            while chunk := self._stderr_io.read1(4096):  # type: ignore[attr-defined]
-                text = chunk.decode("utf-8", "replace")
-                with self._lock:
-                    self._stderr = (self._stderr + text)[-STDERR_TAIL:]
-        except (OSError, ValueError):
-            pass
 
     def _write_lines(self) -> None:
         try:
@@ -425,7 +316,7 @@ class Session:
                     elif message.get("type") == "provision":
                         self._provision(message)
                     elif message.get("type") == "error":
-                        self._started.put(GGenError.from_detail(message.get("error"), stderr=self.stderr))
+                        self._started.put(GGenError.from_detail(message.get("error"), stderr=self._stderr_tail()))
                 except Exception as e:
                     if ready:
                         self._refuse(message, unreadable(e))
@@ -446,9 +337,7 @@ class Session:
             self.fail_start(e)
 
     def _exited(self) -> None:
-        code = self._process.wait()
-        self._stderr_reader.join(1)
-        error = exit_error(self.binary, code, self.stderr)
+        _, error = self._exit()
         with self._lock:
             self._exit_error = error
             jobs = list(self._pending.values())

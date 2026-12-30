@@ -21,7 +21,7 @@ from ._errors import GGenError, LogRecord, unreadable
 from ._kinds import MEDIA_INPUTS, OUTPUT_CLASSES, RESULTS, AsyncKinds, Kind, Model, SyncKinds
 from ._outputs import Moves, Result
 from ._server import AsyncServer, Server
-from ._session import Cancelled, JobState, Progress, Provision, ProvisionHandler, Session, child_environ
+from ._session import Cancelled, JobState, Progress, Provision, ProvisionHandler, Session
 
 R = TypeVar("R")
 R_co = TypeVar("R_co", covariant=True)
@@ -1104,9 +1104,7 @@ def _instances_command(
         download=download,
         on_download=on_download,
     )
-    env = child_environ()
-    if runpod_api_key is not None:
-        env["RUNPOD_API_KEY"] = runpod_api_key
+    env = {} if runpod_api_key is None else {"RUNPOD_API_KEY": runpod_api_key}
     try:
         printed = json.loads(binary.run(resolved.path, ["instances", *args], env))
     except ValueError:

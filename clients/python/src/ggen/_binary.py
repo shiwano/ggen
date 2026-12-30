@@ -22,6 +22,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
 
+from ._child import STDERR_TAIL, child_environ, exit_error
 from ._errors import GGenError
 from ._version import SERVER_VERSION
 
@@ -427,21 +428,22 @@ def place_binaries(
 def run(binary: str, args: list[str], env: Mapping[str, str] | None = None) -> str:
     """Runs `binary` and gives its stdout, or raises the error it printed there."""
     command = " ".join([binary, *args])
+    environ = {**child_environ(), **(env or {})}
     try:
-        completed = subprocess.run([binary, *args], input=b"", capture_output=True, env=env, check=False)
+        completed = subprocess.run([binary, *args], input=b"", capture_output=True, env=environ, check=False)
     except OSError as e:
         raise GGenError("PROCESS_EXITED", f"{command}: {e}") from e
     stdout = completed.stdout.decode("utf-8", "replace")
     if completed.returncode == 0:
         return stdout
-    stderr = completed.stderr.decode("utf-8", "replace")[-8192:]
+    stderr = completed.stderr.decode("utf-8", "replace")[-STDERR_TAIL:]
     try:
         printed = json.loads(stdout)
     except ValueError:
         printed = None
     if isinstance(printed, dict) and isinstance(printed.get("error"), dict):
         raise GGenError.from_detail(printed["error"], stderr=stderr)
-    raise GGenError("PROCESS_EXITED", f"{command} exited with {completed.returncode}", stderr=stderr)
+    raise exit_error(command, completed.returncode, stderr)
 
 
 def devices(binary: str) -> list[Device]:
