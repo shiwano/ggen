@@ -50,10 +50,21 @@ final class StderrFile
         if ($this->size() <= self::LIMIT) {
             return;
         }
-        $this->trimmed = $this->tail();
+        $reader = @fopen($this->path, 'r');
+        if ($reader === false) {
+            return;
+        }
+        fseek($reader, -self::TAIL, SEEK_END);
+        $text = '';
+        // Until nothing is left, as what the process writes before the truncation is lost.
+        while (($chunk = (string) fread($reader, 1 << 16)) !== '') {
+            $text = substr($text . $chunk, -self::TAIL);
+        }
+        $this->trimmed = $text;
         // Windows does not append: the process goes on at the position it shares with this stream.
         fseek($this->stream, 0);
         ftruncate($this->stream, 0);
+        fclose($reader);
     }
 
     /** The end of the process's stderr. */
