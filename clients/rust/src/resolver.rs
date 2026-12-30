@@ -42,9 +42,41 @@ struct Resolver {
     merged: Option<Manifest>,
 }
 
+/// The manifest that `detect` goes by.
+#[derive(Default)]
+struct Source {
+    manifest: Manifest,
+    /// Whether the release was asked for it.
+    consulted: bool,
+    /// Why the release did not give it.
+    unreachable: String,
+}
+
+/// What lists the devices.
 enum Lister {
     Backend(Backend),
+    /// A backend that is resolved for itself, with the given `download`.
+    Resolved(Backend, bool),
     Probe(Entry),
+}
+
+impl Lister {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Backend(b) | Self::Resolved(b, _) => b.as_str(),
+            Self::Probe(_) => "ggen-probe",
+        }
+    }
+}
+
+type Failures = Vec<(&'static str, Fail)>;
+
+fn describe(failures: &Failures) -> String {
+    let parts: Vec<String> = failures
+        .iter()
+        .map(|(name, e)| format!("{name}: {}", e.message()))
+        .collect();
+    parts.join("; ")
 }
 
 impl Resolver {
@@ -181,22 +213,107 @@ impl Resolver {
     }
 
     fn installed(&self) -> Vec<Backend> {
-        let prefix = format!("{}-", self.platform);
-        let mut found = Vec::new();
-        for entry in std::fs::read_dir(&self.binary_dir).into_iter().flatten() {
-            let Ok(entry) = entry else { continue };
-            let name = entry.file_name();
-            let backend = name
-                .to_str()
-                .and_then(|name| name.strip_prefix(&prefix))
-                .and_then(|backend| backend.parse::<Backend>().ok());
-            if let Some(backend) = backend
-                && executable(&self.binary_dir, self.platform, backend).exists()
-            {
-                found.push(backend);
+        Backend::ALL
+            .into_iter()
+            .filter(|b| executable(&self.binary_dir, self.platform, *b).exists())
+            .collect()
+    }
+
+    async fn list(&mut self, lister: &Lister) -> Result<Vec<Device>, Fail> {
+        match lister {
+            Lister::Backend(b) => devices(&self.ensure(*b).await?).await,
+            Lister::Resolved(b, download) => {
+                let resolved = Box::pin(resolve_binary(self.options(*download), Some(*b))).await?;
+                devices(&resolved.path).await
+            }
+            Lister::Probe(entry) => {
+                let (dir, platform, entry) =
+                    (self.binary_dir.clone(), self.platform, entry.clone());
+                let probe =
+                    blocking(move |cancel| ensure_probe(&dir, platform, &entry, cancel)).await?;
+                probe_devices(&probe).await
             }
         }
-        found
+    }
+
+    /// What the first of `listers` that works lists, with its name; those that fail before it are
+    /// added to `failures`.
+    async fn first_devices(
+        &mut self,
+        listers: Vec<Lister>,
+        failures: &mut Failures,
+    ) -> Option<(&'static str, Vec<Device>)> {
+        for lister in listers {
+            match self.list(&lister).await {
+                Ok(listed) => return Some((lister.name(), listed)),
+                Err(e) => failures.push((lister.name(), e)),
+            }
+        }
+        None
+    }
+
+    async fn source(&mut self, installed: &[Backend], remote: bool) -> Result<Source, Fail> {
+        let mut source = Source::default();
+        if !self.download {
+            return Ok(source);
+        }
+        match self.known()? {
+            Some(local) if !remote => source.manifest = local,
+            _ if remote || !AUTO_ORDER.iter().any(|b| installed.contains(b)) => {
+                source.consulted = true;
+                match self.merged_manifest().await {
+                    Ok(merged) => source.manifest = merged,
+                    Err(e) => source.unreachable = format!(" ({})", e.message()),
+                }
+            }
+            _ => {}
+        }
+        Ok(source)
+    }
+
+    /// The backends auto can choose, the best first: those installed or in the manifest.
+    fn candidates(&self, installed: &[Backend], source: &Source) -> Result<Vec<Backend>, Fail> {
+        let platform = self.platform;
+        let archives = &source.manifest.archives;
+        let candidates: Vec<Backend> = AUTO_ORDER
+            .into_iter()
+            .filter(|b| installed.contains(b) || archives.contains_key(&format!("{platform}-{b}")))
+            .collect();
+        if candidates.is_empty() {
+            let mut place = self.binary_dir.display().to_string();
+            if self.download {
+                place += &format!(" or the manifest of {}", self.version);
+            }
+            return Err(unavailable(format!(
+                "no ggen binary for {platform} in {place}{}",
+                source.unreachable
+            )));
+        }
+        Ok(candidates)
+    }
+
+    /// cpu, the other installed backends, then the probe in place of the backends to download, or
+    /// these when there is no probe.
+    fn listers(
+        &self,
+        candidates: &[Backend],
+        installed: &[Backend],
+        source: &Source,
+    ) -> Vec<Lister> {
+        let mut order = candidates.to_vec();
+        order.sort_by_key(|b| (*b != Backend::Cpu, !installed.contains(b)));
+        let probe = source.manifest.probes.get(self.platform);
+        let mut listers: Vec<Lister> = order
+            .iter()
+            .filter(|b| probe.is_none() || installed.contains(b))
+            .map(|b| Lister::Backend(*b))
+            .collect();
+        if let Some(probe) = probe
+            && listers.len() < order.len()
+        {
+            listers.push(Lister::Probe(probe.clone()));
+        }
+        listers
     }
 
     /// The backend auto chooses, and whether a better one may be missing from the saved manifest.
@@ -205,115 +322,32 @@ impl Resolver {
             return Ok((Backend::Metal, false));
         }
         let installed = self.installed();
-        let mut source = None;
-        let mut unreachable = String::new();
-        let mut consulted = false;
-        if self.download {
-            let local = self.known()?;
-            if !remote && local.is_some() {
-                source = local;
-            } else if remote || !AUTO_ORDER.iter().any(|b| installed.contains(b)) {
-                consulted = true;
-                match self.merged_manifest().await {
-                    Ok(merged) => source = Some(merged),
-                    Err(e) => unreachable = format!(" ({})", e.message()),
-                }
-            }
-        }
-        let source = source.unwrap_or_default();
-        let platform = self.platform;
-        let in_archives = |b: Backend| source.archives.contains_key(&format!("{platform}-{b}"));
-        let candidates: Vec<Backend> = AUTO_ORDER
-            .into_iter()
-            .filter(|b| installed.contains(b) || in_archives(*b))
-            .collect();
-        if candidates.is_empty() {
-            let mut place = self.binary_dir.display().to_string();
-            if self.download {
-                place += &format!(" or the manifest of {}", self.version);
-            }
-            return Err(unavailable(format!(
-                "no ggen binary for {platform} in {place}{unreachable}"
-            )));
-        }
-        if (consulted || !self.download) && candidates == [Backend::Cpu] {
+        let source = self.source(&installed, remote).await?;
+        let candidates = self.candidates(&installed, &source)?;
+        if (source.consulted || !self.download) && candidates == [Backend::Cpu] {
             return Ok((Backend::Cpu, false));
         }
-
-        let mut order: Vec<Backend> = candidates
-            .iter()
-            .copied()
-            .filter(|b| *b == Backend::Cpu)
-            .collect();
-        order.extend(
-            candidates
-                .iter()
-                .filter(|b| **b != Backend::Cpu && installed.contains(b)),
-        );
-        order.extend(
-            candidates
-                .iter()
-                .filter(|b| **b != Backend::Cpu && !installed.contains(b)),
-        );
-        let probe = source.probes.get(platform);
-        let mut listers: Vec<Lister> = order
-            .iter()
-            .filter(|b| probe.is_none() || installed.contains(b))
-            .map(|b| Lister::Backend(*b))
-            .collect();
-        if let Some(probe) = probe
-            && order.iter().any(|b| !installed.contains(b))
-        {
-            listers.push(Lister::Probe(probe.clone()));
-        }
-
-        let mut failures = Vec::new();
-        for lister in listers {
-            let (name, listed) = match lister {
-                Lister::Backend(b) => (
-                    b.to_string(),
-                    match self.ensure(b).await {
-                        Ok(path) => devices(&path).await,
-                        Err(e) => Err(e),
-                    },
-                ),
-                Lister::Probe(entry) => {
-                    let dir = self.binary_dir.clone();
-                    let probe =
-                        blocking(move |cancel| ensure_probe(&dir, platform, &entry, cancel)).await;
-                    (
-                        "ggen-probe".to_owned(),
-                        match probe {
-                            Ok(path) => probe_devices(&path).await,
-                            Err(e) => Err(e),
-                        },
-                    )
-                }
-            };
-            let listed = match listed {
-                Ok(listed) => listed,
-                Err(e) => {
-                    failures.push(format!("{name}: {}", e.message()));
-                    continue;
-                }
-            };
+        let mut failures = Failures::new();
+        let listers = self.listers(&candidates, &installed, &source);
+        if let Some((name, listed)) = self.first_devices(listers, &mut failures).await {
             let lists = |b: &Backend| listed.iter().any(|d| d.backend == *b);
-            if let Some(first) = candidates.iter().copied().find(lists) {
-                let better = &AUTO_ORDER[..AUTO_ORDER.iter().position(|b| *b == first).unwrap()];
+            if let Some(chosen) = candidates.iter().copied().find(lists) {
                 let missing = self.download
-                    && !consulted
-                    && better
+                    && !source.consulted
+                    && AUTO_ORDER
                         .iter()
-                        .any(|b| lists(b) && !installed.contains(b) && !in_archives(*b));
-                return Ok((first, missing));
+                        .take_while(|b| **b != chosen)
+                        .any(|b| lists(b) && !candidates.contains(b));
+                return Ok((chosen, missing));
             }
             let names: Vec<&str> = candidates.iter().map(|b| b.as_str()).collect();
-            failures.push(format!("{name}: none of {} has a device", names.join(", ")));
-            break;
+            let none = format!("none of {} has a device", names.join(", "));
+            failures.push((name, unavailable(none)));
         }
         Err(unavailable(format!(
-            "no ggen backend for {platform} runs here ({})",
-            failures.join("; ")
+            "no ggen backend for {} runs here ({})",
+            self.platform,
+            describe(&failures)
         )))
     }
 
@@ -322,22 +356,40 @@ impl Resolver {
     /// downloaded fallback: Metal on macOS arm64, CPU elsewhere.
     async fn find_devices(&mut self) -> Result<Vec<Device>, Fail> {
         let fallback = relay_backend(self.platform);
-        let installed: Vec<Backend> = std::iter::once(fallback)
-            .chain(Backend::ALL.into_iter().filter(|b| *b != fallback))
-            .filter(|b| executable(&self.binary_dir, self.platform, *b).exists())
+        let mut installed = self.installed();
+        installed.sort_by_key(|b| *b != fallback);
+        let mut failures = Failures::new();
+        let listers = installed
+            .iter()
+            .map(|b| Lister::Resolved(*b, false))
             .collect();
-        let mut tried: Vec<String> = installed.iter().map(|b| b.to_string()).collect();
-        let mut errors: Vec<Fail> = Vec::new();
-        for backend in &installed {
-            let listed = match resolve_binary(self.options(false), Some(*backend)).await {
-                Ok(res) => devices(&res.path).await,
-                Err(e) => Err(e.into()),
-            };
-            match listed {
-                Ok(listed) => return Ok(listed),
-                Err(e) => errors.push(e),
+        let mut found = self.first_devices(listers, &mut failures).await;
+        if found.is_none() {
+            let listers = self.downloaded_listers(installed.contains(&fallback)).await;
+            found = self.first_devices(listers, &mut failures).await;
+        }
+        if let Some((_, listed)) = found {
+            return Ok(listed);
+        }
+        match failures.len() {
+            0 => Err(unavailable(format!(
+                "no ggen binary for {} in {} and download is false",
+                self.platform,
+                self.binary_dir.display()
+            ))),
+            1 => Err(failures.remove(0).1),
+            _ => {
+                let code = match failures.last() {
+                    Some((_, Fail::GGen(e))) => e.code,
+                    _ => Code::BinaryUnavailable,
+                };
+                Err(Fail::GGen(Error::new(code, describe(&failures))))
             }
         }
+    }
+
+    /// The probe, or the fallback where the manifest has no probe.
+    async fn downloaded_listers(&self, has_fallback: bool) -> Vec<Lister> {
         let mut source = saved_manifest(&self.binary_dir, self.version).unwrap_or(None);
         if source.is_none() && self.download {
             let (dir, version, releases) =
@@ -346,53 +398,18 @@ impl Resolver {
                 .await
                 .ok();
         }
-        let probe = source.and_then(|s| s.probes.get(self.platform).cloned());
-        let has_probe = probe.is_some();
-        if let Some(probe) = probe
-            && (self.download || probe_path(&self.binary_dir, self.platform, &probe).exists())
-        {
-            tried.push("ggen-probe".into());
-            let (dir, platform) = (self.binary_dir.clone(), self.platform);
-            let listed =
-                match blocking(move |cancel| ensure_probe(&dir, platform, &probe, cancel)).await {
-                    Ok(path) => probe_devices(&path).await,
-                    Err(e) => Err(e),
-                };
-            match listed {
-                Ok(listed) => return Ok(listed),
-                Err(e) => errors.push(e),
+        match source.and_then(|s| s.probes.get(self.platform).cloned()) {
+            Some(probe) => {
+                let ready = probe_path(&self.binary_dir, self.platform, &probe).exists();
+                (self.download || ready)
+                    .then_some(Lister::Probe(probe))
+                    .into_iter()
+                    .collect()
             }
-        }
-        if !has_probe && self.download && !installed.contains(&fallback) {
-            tried.push(fallback.to_string());
-            let listed = match resolve_binary(self.options(true), Some(fallback)).await {
-                Ok(res) => devices(&res.path).await,
-                Err(e) => Err(e.into()),
-            };
-            match listed {
-                Ok(listed) => return Ok(listed),
-                Err(e) => errors.push(e),
+            None if self.download && !has_fallback => {
+                vec![Lister::Resolved(relay_backend(self.platform), true)]
             }
-        }
-        match errors.len() {
-            0 => Err(unavailable(format!(
-                "no ggen binary for {} in {} and download is false",
-                self.platform,
-                self.binary_dir.display()
-            ))),
-            1 => Err(errors.pop().unwrap()),
-            _ => {
-                let code = match errors.last() {
-                    Some(Fail::GGen(e)) => e.code,
-                    _ => Code::BinaryUnavailable,
-                };
-                let parts: Vec<String> = tried
-                    .iter()
-                    .zip(&errors)
-                    .map(|(name, e)| format!("{name}: {}", e.message()))
-                    .collect();
-                Err(Fail::GGen(Error::new(code, parts.join("; "))))
-            }
+            None => vec![],
         }
     }
 }
