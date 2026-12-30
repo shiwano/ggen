@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"go/format"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,7 @@ import (
 
 type schema struct {
 	Ref           string             `json:"$ref"`
+	Description   string             `json:"description"`
 	Default       json.RawMessage    `json:"default"`
 	Type          json.RawMessage    `json:"type"`
 	Format        string             `json:"format"`
@@ -38,123 +40,62 @@ type output struct {
 }
 
 type formatOutputs struct {
-	Name    string            `json:"name"`
+	Key     string            `json:"key"`
 	Outputs map[string]output `json:"outputs"`
 }
 
-// formatConditions documents, by x-format-outputs name, the formats that give those outputs.
-var formatConditions = map[string]string{
-	"VideoFrames": "Formats.Frames",
-	"Frames":      "Formats.Images",
-	"Frame":       "Formats.Image and Formats.Frame",
-	"Audio":       "Formats.Audio",
-	"Raster":      "Formats.Raster",
-}
-
 var initialisms = map[string]string{
-	"asr": "ASR", "bpm": "BPM", "cfg": "CFG", "dac": "DAC", "fps": "FPS", "id": "ID",
+	"asr": "ASR", "bpm": "BPM", "cfg": "CFG", "dac": "DAC", "dtype": "DType", "fps": "FPS", "id": "ID",
 	"llm": "LLM", "rvq": "RVQ", "sha256": "SHA256", "url": "URL", "vae": "VAE",
 }
 
-// componentTypes maps the schemas generated as Go types to their names.
+// componentTypes maps the schemas generated as Go types to their names; addOutputs adds those of
+// the outputs' contents.
 var componentTypes = map[string]string{
 	"Health": "Health", "HealthDevice": "HealthDevice", "LoadedSession": "LoadedSession", "LogRecord": "LogRecord",
 	"MediaRef": "Media", "GuideMedia": "GuideMedia", "VideoInput": "VideoInput",
-	"Take": "Take", "VoiceReference": "VoiceReference",
-	"Transcript": "TranscriptContent", "TranscriptSpan": "TranscriptSpan", "Beats": "BeatsContent",
-	"Intrinsics": "IntrinsicsContent", "Embedding": "EmbeddingContent",
-	"Detections": "DetectionsContent", "Detection": "Detection",
-	"Shots": "ShotsContent", "Shot": "Shot",
-	"Tracks": "TracksContent", "ObjectTrack": "ObjectTrack", "TrackedBox": "TrackedBox",
-	"Poses": "PosesContent", "Pose": "Pose", "Keypoint": "Keypoint",
-	"Faces": "FacesContent", "Face": "Face", "Landmark": "Landmark",
-	"Caption": "CaptionContent",
-	"Classes": "ClassesContent", "ClassScore": "ClassScore",
-	"Trajectories": "TrajectoriesContent", "Trajectory": "Trajectory", "TrackedPoint": "TrackedPoint",
-	"Cameras": "CamerasContent", "Camera": "Camera",
-	"Point": "Point", "Box": "Box",
+	"Take": "Take", "VoiceReference": "VoiceReference", "Point": "Point", "Box": "Box",
 }
 
-// docs documents the component types, by Go name, and their fields, by Go name and JSON key.
+// objectTypes names the types of the objects inside an output's metadata, by Go name and JSON key.
+var objectTypes = map[string]string{"Video.audio": "AudioTrack"}
+
+// docs documents the types, by Go name, and their fields, by Go name and JSON key, in place of the
+// descriptions of the schemas.
 var docs = map[string]string{
-	"Health":                           "Health is the state of the server.",
-	"Health.device":                    "Device is the Index of the device in Devices that runs jobs.",
-	"Health.loaded":                    "Loaded is the loaded model, or nil.",
-	"HealthDevice":                     "HealthDevice is a device of the session's backend. Memory is in bytes.",
-	"LoadedSession":                    "LoadedSession is the model configuration a session holds.",
-	"LoadedSession.variant":            "Variant is empty for the family's default variant.",
-	"LogRecord":                        "LogRecord is one line of a job log.",
-	"Media":                            "Media is an input file: Path in a request. The request of a result has Upload, the uploaded\ncontent the session ran with, in its place.",
-	"GuideMedia":                       "GuideMedia is an input file placed at a frame.",
-	"TranscriptContent":                "TranscriptContent is the contents of a Transcript.",
-	"TranscriptContent.language":       "Language is the language's code, or nil when no speech was heard.",
-	"TranscriptContent.spans":          "Spans are the parts in order: words, characters or tokenizer pieces by family and language.",
-	"TranscriptSpan":                   "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
-	"BeatsContent":                     "BeatsContent is the contents of a Beats.",
-	"IntrinsicsContent":                "IntrinsicsContent is the contents of an Intrinsics.",
-	"IntrinsicsContent.matrix":         "Matrix is the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered at (0.5, 0.5).",
-	"EmbeddingContent":                 "EmbeddingContent is the contents of an Embedding.",
-	"EmbeddingContent.vector":          "Vector has unit length: the dot product of two vectors is their cosine similarity.",
-	"DetectionsContent":                "DetectionsContent is the contents of a Detections.",
-	"DetectionsContent.detections":     "Detections are the objects found, by descending score.",
-	"Detection":                        "Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.",
-	"ShotsContent":                     "ShotsContent is the contents of a Shots.",
-	"ShotsContent.fps":                 "FPS is the frame rate of the video.",
-	"ShotsContent.shots":               "Shots are the shots, in order.",
-	"Shot":                             "Shot is the frames [Start, End) of a video.",
-	"TracksContent":                    "TracksContent is the contents of a Tracks.",
-	"TracksContent.fps":                "FPS is the frame rate of the video.",
-	"TracksContent.tracks":             "Tracks are the objects, by ID.",
-	"ObjectTrack":                      "ObjectTrack is an object followed through a video: the name of its class and its boxes, by frame.",
-	"TrackedBox":                       "TrackedBox is where an object is in a frame of a video, with a score from 0 to 1.",
-	"PosesContent":                     "PosesContent is the contents of a Poses.",
-	"PosesContent.poses":               "Poses are the people, in the order of the boxes given.",
-	"Pose":                             "Pose is a person in an image.",
-	"Pose.keypoints":                   "Keypoints are the 133 of COCO-WholeBody in its order.",
-	"Keypoint":                         "Keypoint is a point of a body, in pixels from the top left of the image. At a score of 0 or below, X and Y have no meaning.",
-	"FacesContent":                     "FacesContent is the contents of a Faces.",
-	"FacesContent.faces":               "Faces are the faces found, by descending score.",
-	"Face":                             "Face is a face found in an image.",
-	"Face.landmarks":                   "Landmarks are, in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.",
-	"Face.score":                       "Score is from 0 to 1.",
-	"Landmark":                         "Landmark is a point of a face, in pixels from the top left of the image.",
-	"CaptionContent":                   "CaptionContent is the contents of a Caption.",
-	"CaptionContent.text":              "Text says what the image or video shows, in English.",
-	"ClassesContent":                   "ClassesContent is the contents of a Classes.",
-	"ClassesContent.classes":           "Classes are every class of the model, by descending score.",
-	"ClassScore":                       "ClassScore is how likely a class is.",
-	"ClassScore.label":                 "Label is the name of the class.",
-	"ClassScore.score":                 "Score is from 0 to 1. Those of all classes add up to 1.",
-	"TrajectoriesContent":              "TrajectoriesContent is the contents of a Trajectories.",
-	"TrajectoriesContent.fps":          "FPS is the frame rate of the video.",
-	"TrajectoriesContent.trajectories": "Trajectories are one for each point given, in its order.",
-	"Trajectory":                       "Trajectory is where a point goes through a video.",
-	"Trajectory.positions":             "Positions are one for each frame.",
-	"TrackedPoint":                     "TrackedPoint is where a point is in a frame of a video, in pixels from the top left.",
-	"TrackedPoint.visible":             "Visible is whether the point is in sight. Where it is not, its place is a guess.",
-	"CamerasContent":                   "CamerasContent is the contents of a Cameras.",
-	"CamerasContent.fps":               "FPS is the frame rate of the video.",
-	"CamerasContent.cameras":           "Cameras are one for each frame.",
-	"Camera":                           "Camera is the camera that a frame of a video was taken with.",
-	"Camera.intrinsics":                "Intrinsics is the 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).",
-	"Camera.extrinsics":                "Extrinsics is the 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.",
-	"Point":                            "Point is a pixel in an image.",
-	"Point.foreground":                 "Foreground is whether the pixel belongs to the subject; nil is true.",
-	"Box":                              "Box is the region [X0, X1) × [Y0, Y1) in an image.",
-	"Take":                             "Take is an earlier take: its Text and its Audio.",
-	"VoiceReference":                   "VoiceReference is a voice sample: its Audio and what it says, Text.",
-	"VideoInput":                       "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
+	"Health":                "Health is the state of the server.",
+	"Health.device":         "Device is the Index of the device in Devices that runs jobs.",
+	"Health.loaded":         "Loaded is the loaded model, or nil.",
+	"HealthDevice":          "HealthDevice is a device of the session's backend. Memory is in bytes.",
+	"LoadedSession":         "LoadedSession is the model configuration a session holds.",
+	"LoadedSession.variant": "Variant is empty for the family's default variant.",
+	"LogRecord":             "LogRecord is one line of a job log.",
+	"Media":                 "Media is an input file: Path in a request. The request of a result has Upload, the uploaded\ncontent the session ran with, in its place.",
+	"GuideMedia":            "GuideMedia is an input file placed at a frame.",
+	"Media.path":            "",
+	"GuideMedia.path":       "",
+	"VideoInput.path":       "",
+	"TranscriptSpan":        "TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.",
+	"Detection":             "Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.",
+	"Point":                 "Point is a pixel in an image.",
+	"Point.foreground":      "Foreground is whether the pixel belongs to the subject; nil is true.",
+	"Box":                   "Box is the region [X0, X1) × [Y0, Y1) in an image.",
+	"Take":                  "Take is an earlier take: its Text and its Audio.",
+	"VoiceReference":        "VoiceReference is a voice sample: its Audio and what it says, Text.",
+	"VideoInput":            "VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload\nlike a Media's.",
+	"Image":                 "Image is a PNG image.",
+	"Audio":                 "Audio is a WAV or Ogg Vorbis file.",
+	"Video":                 "Video is a WebM file of Count frames.",
+	"Video.audio":           "Audio is the audio track, or nil.",
+	"AudioTrack":            "AudioTrack is the audio track of a Video.",
+	"VideoFormats":          "VideoFormats are the output formats of a video operation; set at most one of Video, Images,\nImage, Audio and Raster. Video \"webm\", the default, gives the video with its audio inside, and\nFrames gives those 0-based frames beside it, as PNG. Images \"png\" gives every frame. Image \"png\"\nwith Frame gives only that 0-based frame. A negative frame counts from the end: -1 is the last. Audio, \"wav\" or\n\"ogg\", gives the audio alone, of an operation with audio. Raster \"f32\" gives the float32 values of\nevery frame, of an operation with a raster.",
 }
 
-var outputTypes = map[string]string{"image": "*Image", "images": "*Images", "audio": "*Audio", "video": "*Video", "transcript": "*Transcript", "beats": "*Beats",
-	"raster": "*Raster", "intrinsics": "*Intrinsics", "embedding": "*Embedding", "detections": "*Detections", "shots": "*Shots", "tracks": "*Tracks",
-	"poses":        "*Poses",
-	"faces":        "*Faces",
-	"caption":      "*Caption",
-	"classes":      "*Classes",
-	"trajectories": "*Trajectories",
-	"cameras":      "*Cameras",
-}
+// outputTypes maps the type of an output to its Go type; addOutputs fills it.
+var outputTypes = map[string]string{}
+
+// fileFields are the properties of an output that File holds.
+var fileFields = []string{"name", "type", "mediaType", "size", "sha256", "file"}
 
 func main() {
 	root := filepath.Join("..", "..")
@@ -185,9 +126,11 @@ func main() {
 	}
 	b.WriteString(")\n\n")
 
+	addOutputs(schemas)
 	for _, key := range sortedKeys(componentTypes) {
-		writeComponent(&b, schemas, componentTypes[key], schemas[key])
+		writeComponent(&b, schemas, componentTypes[key], schemas[key], sortedKeys)
 	}
+	writeOutputs(&b, schemas)
 
 	mapping := schemas["JobRequest"].Discriminator.Mapping
 	kinds := make([]string, 0, len(mapping))
@@ -198,7 +141,9 @@ func main() {
 	}
 	slices.Sort(kinds)
 
-	b.WriteString("// The input keys of each kind that hold files.\nvar mediaInputs = map[string][]string{\n")
+	writeFormats(&b, schemas, kinds)
+
+	b.WriteString("\n// The input keys of each kind that hold files.\nvar mediaInputs = map[string][]string{\n")
 	for _, kind := range kinds {
 		s := schemas[refName(mapping[kind])]
 		fmt.Fprintf(&b, "\t%q: {", kind)
@@ -254,10 +199,7 @@ func writeKind(b *bytes.Buffer, kind, name string, s *schema) {
 		conditions[key] = append(conditions[key], "Formats.Video, the default")
 	}
 	for _, f := range s.FormatOutputs {
-		condition, ok := formatConditions[f.Name]
-		if !ok {
-			log.Fatalf("%s: unsupported x-format-outputs %s", kind, f.Name)
-		}
+		condition := formatCondition(props["formats"], f.Key)
 		for key, o := range f.Outputs {
 			if t, ok := outputs[key]; ok && t != outputTypes[o.Type] {
 				log.Fatalf("%s: output %s has more than one type", kind, key)
@@ -338,18 +280,13 @@ func fieldType(path string, s *schema) (string, bool) {
 
 // writeComponent writes a struct with the properties of s and of each branch of its oneOf; a
 // property that is not required by s itself is omitted when empty.
-func writeComponent(b *bytes.Buffer, schemas map[string]*schema, name string, s *schema) {
+func writeComponent(b *bytes.Buffer, schemas map[string]*schema, name string, s *schema, order func(map[string]*schema) []string) {
 	props := map[string]*schema{}
 	mergeProperties(schemas, name, s, props)
-	doc, ok := docs[name]
-	if !ok {
-		log.Fatalf("%s: no doc", name)
-	}
-	fmt.Fprintf(b, "\n// %s\ntype %s struct {\n", strings.ReplaceAll(doc, "\n", "\n// "), name)
-	for _, key := range sortedKeys(props) {
-		if doc, ok := docs[name+"."+key]; ok {
-			fmt.Fprintf(b, "\t// %s\n", doc)
-		}
+	writeDoc(b, "\n", typeDoc(name, s))
+	fmt.Fprintf(b, "type %s struct {\n", name)
+	for _, key := range order(props) {
+		writeDoc(b, "\t", fieldDoc(name+"."+key, props[key]))
 		goType, nullable := componentFieldType(schemas, name+"."+key, props[key])
 		tag := key
 		if !slices.Contains(s.Required, key) {
@@ -411,42 +348,222 @@ func componentFieldType(schemas map[string]*schema, path string, s *schema) (str
 	return goType, false
 }
 
+// addOutputs adds the types of the session's outputs to outputTypes, and those of their contents and
+// of what they refer to to componentTypes.
+func addOutputs(schemas map[string]*schema) {
+	var refer func(s *schema)
+	refer = func(s *schema) {
+		if name := refName(s.Ref); s.Ref != "" && componentTypes[name] == "" {
+			if schemas[name].Properties != nil {
+				componentTypes[name] = name
+			}
+			refer(schemas[name])
+		}
+		for _, p := range s.Properties {
+			refer(p)
+		}
+		for _, branch := range s.OneOf {
+			refer(branch)
+		}
+		if s.Items != nil {
+			refer(s.Items)
+		}
+	}
+	for typ, ref := range schemas["SessionOutput"].Discriminator.Mapping {
+		s := schemas[refName(ref)]
+		name := outputName(ref)
+		outputTypes[typ] = "*" + name
+		if isContent(s) {
+			componentTypes[name] = name + "Content"
+			docs[name+"Content"] = fmt.Sprintf("%sContent is the contents of %s.", name, withArticle(name))
+			s = schemas[name]
+		}
+		refer(s)
+	}
+}
+
+func outputName(ref string) string {
+	return strings.TrimSuffix(strings.TrimPrefix(refName(ref), "Session"), "Output")
+}
+
+func isContent(s *schema) bool {
+	return s.Properties["file"] != nil && len(s.Properties["mediaType"].Enum) == 1 &&
+		string(s.Properties["mediaType"].Enum[0]) == `"application/json"`
+}
+
+// writeOutputs writes the type of each output, but Images, and newOutput, which gives one by type.
+func writeOutputs(b *bytes.Buffer, schemas map[string]*schema) {
+	mapping := schemas["SessionOutput"].Discriminator.Mapping
+	for _, typ := range sortedKeys(mapping) {
+		name, s := outputName(mapping[typ]), schemas[refName(mapping[typ])]
+		switch {
+		case s.Properties["items"] != nil:
+		case isContent(s):
+			fmt.Fprintf(b, "\n// %s is a JSON file of %sContent.\ntype %s struct{ File }\n", name, withArticle(name), name)
+			fmt.Fprintf(b, "\n// Read reads and parses the file.\n")
+			fmt.Fprintf(b, "func (o *%s) Read() (*%sContent, error) { return readContent[%sContent](&o.File) }\n", name, name, name)
+		default:
+			writeMetadata(b, schemas, name, s)
+		}
+		fmt.Fprintf(b, "\nfunc (*%s) output() {}\n", name)
+	}
+	b.WriteString("\n// newOutput returns an empty output of a type, or nil for an unknown one.\n")
+	b.WriteString("func newOutput(typ string) Output {\n\tswitch typ {\n")
+	for _, typ := range sortedKeys(mapping) {
+		fmt.Fprintf(b, "\tcase %q:\n\t\treturn &%s{}\n", typ, outputName(mapping[typ]))
+	}
+	b.WriteString("\t}\n\treturn nil\n}\n\n")
+}
+
+// writeMetadata writes an output with its metadata: an absent object is nil, another absent property
+// the zero value.
+func writeMetadata(b *bytes.Buffer, schemas map[string]*schema, name string, s *schema) {
+	objects := map[string]*schema{}
+	writeDoc(b, "\n", typeDoc(name, s))
+	fmt.Fprintf(b, "type %s struct {\n\tFile\n", name)
+	for _, key := range metadataKeys(s) {
+		if slices.Contains(fileFields, key) {
+			continue
+		}
+		p, path := s.Properties[key], name+"."+key
+		writeDoc(b, "\t", fieldDoc(path, p))
+		var goType string
+		if p.Properties != nil {
+			if goType = objectTypes[path]; goType == "" {
+				goType = name + goName(key, "")
+			}
+			objects[goType] = p
+		} else {
+			goType, _ = componentFieldType(schemas, path, p)
+		}
+		_, component := componentTypes[refName(p.Ref)]
+		if !slices.Contains(s.Required, key) && (p.Properties != nil || component) {
+			goType = "*" + goType
+		}
+		fmt.Fprintf(b, "\t%s %s\n", goName(key, ""), goType)
+	}
+	b.WriteString("}\n")
+	for _, goType := range sortedKeys(objects) {
+		writeComponent(b, schemas, goType, objects[goType], func(map[string]*schema) []string {
+			return metadataKeys(objects[goType])
+		})
+	}
+}
+
+// metadataKeys are the required properties in the schema's order, then the others.
+func metadataKeys(s *schema) []string {
+	optional := slices.DeleteFunc(sortedKeys(s.Properties), func(key string) bool {
+		return slices.Contains(s.Required, key)
+	})
+	return append(slices.Clone(s.Required), optional...)
+}
+
+func typeDoc(name string, s *schema) string {
+	if doc, ok := docs[name]; ok || s.Description == "" {
+		return doc
+	}
+	return name + " is " + strings.ToLower(s.Description[:1]) + s.Description[1:]
+}
+
+func fieldDoc(path string, s *schema) string {
+	if doc, ok := docs[path]; ok {
+		return doc
+	}
+	return s.Description
+}
+
+func writeDoc(b *bytes.Buffer, indent, doc string) {
+	if indent == "\n" {
+		b.WriteString(indent)
+		indent = ""
+	}
+	if doc != "" {
+		fmt.Fprintf(b, "%s// %s\n", indent, strings.ReplaceAll(doc, "\n", "\n// "))
+	}
+}
+
+func withArticle(name string) string {
+	if strings.ContainsRune("AEIOUaeiou", rune(name[0])) {
+		return "an " + name
+	}
+	return "a " + name
+}
+
 func formatsType(kind string, s *schema) string {
-	if len(s.OneOf) >= 3 {
+	if s.OneOf != nil {
 		return "VideoFormats"
 	}
-	switch keys := sortedKeys(s.Properties); {
-	case slices.Equal(keys, []string{"audio"}):
-		return "AudioFormats"
-	case slices.Equal(keys, []string{"image"}):
-		return "ImageFormats"
-	case slices.Equal(keys, []string{"transcript"}):
-		return "TranscriptFormats"
-	case slices.Equal(keys, []string{"beats"}):
-		return "BeatsFormats"
-	case slices.Equal(keys, []string{"raster"}):
-		return "RasterFormats"
-	case slices.Equal(keys, []string{"embedding"}):
-		return "EmbeddingFormats"
-	case slices.Equal(keys, []string{"detections"}):
-		return "DetectionsFormats"
-	case slices.Equal(keys, []string{"shots"}):
-		return "ShotsFormats"
-	case slices.Equal(keys, []string{"tracks"}):
-		return "TracksFormats"
-	case slices.Equal(keys, []string{"poses"}):
-		return "PosesFormats"
-	case slices.Equal(keys, []string{"faces"}):
-		return "FacesFormats"
-	case slices.Equal(keys, []string{"caption"}):
-		return "CaptionFormats"
-	case slices.Equal(keys, []string{"classes"}):
-		return "ClassesFormats"
-	case slices.Equal(keys, []string{"trajectories"}):
-		return "TrajectoriesFormats"
+	if len(s.Properties) != 1 {
+		log.Fatalf("%s: unsupported formats", kind)
 	}
-	log.Fatalf("%s: unsupported formats", kind)
-	return ""
+	return goName(sortedKeys(s.Properties)[0], "") + "Formats"
+}
+
+// formatCondition is the fields of formats to set for the outputs of its key: the key's, and the
+// others its branch requires with it.
+func formatCondition(formats *schema, key string) string {
+	fields := []string{"Formats." + goName(key, "")}
+	for _, branch := range formats.OneOf {
+		if slices.Contains(branch.Required, key) {
+			for _, other := range branch.Required {
+				if other != key {
+					fields = append(fields, "Formats."+goName(other, ""))
+				}
+			}
+		}
+	}
+	return strings.Join(fields, " and ")
+}
+
+// writeFormats writes the types that formatsType names; VideoFormats has the keys of every branch.
+func writeFormats(b *bytes.Buffer, schemas map[string]*schema, kinds []string) {
+	mapping := schemas["JobRequest"].Discriminator.Mapping
+	types := map[string]map[string]*schema{}
+	for _, kind := range kinds {
+		formats := schemas[refName(mapping[kind])].Properties["formats"]
+		if formats == nil {
+			continue
+		}
+		name := formatsType(kind, formats)
+		if types[name] == nil {
+			types[name] = map[string]*schema{}
+		}
+		for _, s := range append([]*schema{formats}, formats.OneOf...) {
+			maps.Copy(types[name], s.Properties)
+		}
+	}
+	for _, name := range sortedKeys(types) {
+		doc := docs[name]
+		if doc == "" {
+			key := sortedKeys(types[name])[0]
+			doc = fmt.Sprintf("%s are the formats of %s output. %s is %s.", name, withArticle(key), goName(key, ""), choices(types[name][key]))
+		}
+		writeDoc(b, "\n", doc)
+		fmt.Fprintf(b, "type %s struct {\n", name)
+		for _, key := range sortedKeys(types[name]) {
+			goType, slice := fieldType(name+"."+key, types[name][key])
+			tag := "omitempty"
+			switch {
+			case slice:
+				tag = "omitzero"
+			case goType != "string":
+				goType = "*" + goType
+			}
+			fmt.Fprintf(b, "\t%s %s `json:\"%s,%s\"`\n", goName(key, ""), goType, key, tag)
+		}
+		b.WriteString("}\n")
+	}
+}
+
+// choices lists the values of s, its default first.
+func choices(s *schema) string {
+	list := []string{string(s.Default) + ", the default"}
+	for _, value := range s.Enum {
+		if string(value) != string(s.Default) {
+			list = append(list, "or "+string(value))
+		}
+	}
+	return strings.Join(list, ", ")
 }
 
 // goName turns camelCase, or words split by sep, into an exported Go name.

@@ -311,7 +311,7 @@ func checkRunpodStep(t *testing.T, i int, s runpodStep, r runpodStepResult, err 
 			if !ok {
 				t.Fatalf("step %d: no output %s", i, name)
 			}
-			contains(t, name, outputView(output), normalize(metadata))
+			checkMetadata(t, name, output, metadata)
 		}
 	}
 	if expect.Instances != nil {

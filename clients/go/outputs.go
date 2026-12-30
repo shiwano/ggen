@@ -7,21 +7,21 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"syscall"
 )
 
 // Result is the outputs of a job by name, and the request as run.
 type Result struct {
-	// Outputs holds an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics,
-	// *Embedding, *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption, *Classes, *Trajectories or *Cameras by output name.
+	// Outputs holds each Output by name.
 	Outputs map[string]Output
 	// Request is the request as run, with defaults and the seed filled in.
 	Request json.RawMessage
 }
 
-// Output is an *Image, *Images, *Audio, *Video, *Transcript, *Beats, *Raster, *Intrinsics, *Embedding,
-// *Detections, *Shots, *Tracks, *Poses, *Faces, *Caption, *Classes, *Trajectories or *Cameras.
+// Output is a pointer to one of the output types: an *Image, *Images, *Audio, *Video or *Raster, or a
+// type with a Read method, such as *Transcript.
 type Output interface {
 	output()
 }
@@ -63,6 +63,8 @@ type File struct {
 	origin    string
 	moves     *moves
 }
+
+func (f *File) file() *File { return f }
 
 // Path returns the absolute path of the file. It fails once another file was saved over it.
 func (f *File) Path() (string, error) {
@@ -173,283 +175,16 @@ func copyFile(source, target string) (_ os.FileInfo, err error) {
 	return info, os.Rename(temp.Name(), target)
 }
 
-// Image is a PNG image.
-type Image struct {
-	File
-	Width  int
-	Height int
-}
-
-// Audio is a WAV or Ogg Vorbis file.
-type Audio struct {
-	File
-	SampleRate int
-	Channels   int
-}
-
-// Video is a WebM file of Count frames.
-type Video struct {
-	File
-	Width  int
-	Height int
-	FPS    float64
-	Count  int
-	// Audio is the audio track, or nil.
-	Audio *AudioTrack
-}
-
-// Transcript is a JSON file of a TranscriptContent.
-type Transcript struct {
-	File
-}
-
-// Read reads and parses the file.
-func (t *Transcript) Read() (*TranscriptContent, error) {
-	data, err := t.Bytes()
+func readContent[T any](f *File) (*T, error) {
+	data, err := f.Bytes()
 	if err != nil {
 		return nil, err
 	}
-	var content TranscriptContent
-	if err := json.Unmarshal(data, &content); err != nil {
+	content := new(T)
+	if err := json.Unmarshal(data, content); err != nil {
 		return nil, err
 	}
-	return &content, nil
-}
-
-// Beats is a JSON file of a BeatsContent.
-type Beats struct {
-	File
-}
-
-// Read reads and parses the file.
-func (b *Beats) Read() (*BeatsContent, error) {
-	data, err := b.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content BeatsContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Raster is float32 values without a header, Channels per pixel, row by row from the top left; for video,
-// frame after frame, with Count and FPS set. DType is "float32", ByteOrder "little" and Layout "hwc".
-type Raster struct {
-	File
-	Width     int
-	Height    int
-	Channels  int
-	DType     string
-	ByteOrder string
-	Layout    string
-	Count     int
-	FPS       float64
-}
-
-// Intrinsics is a JSON file of an IntrinsicsContent.
-type Intrinsics struct {
-	File
-}
-
-// Read reads and parses the file.
-func (i *Intrinsics) Read() (*IntrinsicsContent, error) {
-	data, err := i.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content IntrinsicsContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Embedding is a JSON file of an EmbeddingContent.
-type Embedding struct {
-	File
-}
-
-// Read reads and parses the file.
-func (e *Embedding) Read() (*EmbeddingContent, error) {
-	data, err := e.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content EmbeddingContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Detections is a JSON file of a DetectionsContent.
-type Detections struct {
-	File
-}
-
-// Read reads and parses the file.
-func (d *Detections) Read() (*DetectionsContent, error) {
-	data, err := d.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content DetectionsContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Shots is a JSON file of a ShotsContent.
-type Shots struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Shots) Read() (*ShotsContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content ShotsContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Tracks is a JSON file of a TracksContent.
-type Tracks struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Tracks) Read() (*TracksContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content TracksContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Poses is a JSON file of a PosesContent.
-type Poses struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Poses) Read() (*PosesContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content PosesContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Faces is a JSON file of a FacesContent.
-type Faces struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Faces) Read() (*FacesContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content FacesContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Caption is a JSON file of a CaptionContent.
-type Caption struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Caption) Read() (*CaptionContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content CaptionContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Classes is a JSON file of a ClassesContent.
-type Classes struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Classes) Read() (*ClassesContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content ClassesContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Trajectories is a JSON file of a TrajectoriesContent.
-type Trajectories struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Trajectories) Read() (*TrajectoriesContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content TrajectoriesContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// Cameras is a JSON file of a CamerasContent.
-type Cameras struct {
-	File
-}
-
-// Read reads and parses the file.
-func (s *Cameras) Read() (*CamerasContent, error) {
-	data, err := s.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	var content CamerasContent
-	if err := json.Unmarshal(data, &content); err != nil {
-		return nil, err
-	}
-	return &content, nil
-}
-
-// AudioTrack is the audio track of a Video.
-type AudioTrack struct {
-	SampleRate int `json:"sampleRate"`
-	Channels   int `json:"channels"`
+	return content, nil
 }
 
 // Images is a sequence of images, such as the frames of a video, each an *Image in Items.
@@ -464,100 +199,49 @@ type Images struct {
 	Items []*Image
 }
 
-func (*Image) output()        {}
-func (*Audio) output()        {}
-func (*Video) output()        {}
-func (*Images) output()       {}
-func (*Transcript) output()   {}
-func (*Beats) output()        {}
-func (*Raster) output()       {}
-func (*Intrinsics) output()   {}
-func (*Embedding) output()    {}
-func (*Detections) output()   {}
-func (*Shots) output()        {}
-func (*Tracks) output()       {}
-func (*Poses) output()        {}
-func (*Faces) output()        {}
-func (*Caption) output()      {}
-func (*Classes) output()      {}
-func (*Trajectories) output() {}
-func (*Cameras) output()      {}
-
+// sessionOutput is an output in a succeeded event. decoded is nil for one of an unknown type.
 type sessionOutput struct {
-	Name       string      `json:"name"`
-	Type       string      `json:"type"`
-	MediaType  string      `json:"mediaType"`
-	Size       int64       `json:"size"`
-	SHA256     string      `json:"sha256"`
-	File       string      `json:"file"`
-	Width      int         `json:"width"`
-	Height     int         `json:"height"`
-	SampleRate int         `json:"sampleRate"`
-	Channels   int         `json:"channels"`
-	FPS        float64     `json:"fps"`
-	Count      int         `json:"count"`
-	DType      string      `json:"dtype"`
-	ByteOrder  string      `json:"byteOrder"`
-	Layout     string      `json:"layout"`
-	Audio      *AudioTrack `json:"audio"`
-	Items      []struct {
-		Size   int64  `json:"size"`
-		SHA256 string `json:"sha256"`
-		File   string `json:"file"`
+	Name  string `json:"name"`
+	Type  string `json:"type"`
+	File  string `json:"file"`
+	Items []struct {
+		File string `json:"file"`
 	} `json:"items"`
+	decoded Output
+}
+
+// UnmarshalJSON relies on encoding/json matching the metadata's keys to the fields of the output
+// types regardless of case: tags there would change how a caller's json.Marshal writes them.
+func (o *sessionOutput) UnmarshalJSON(data []byte) error {
+	type plain sessionOutput
+	if err := json.Unmarshal(data, (*plain)(o)); err != nil {
+		return err
+	}
+	if o.decoded = newOutput(o.Type); o.decoded == nil {
+		return nil
+	}
+	if err := json.Unmarshal(data, o.decoded); err != nil {
+		return err
+	}
+	if images, ok := o.decoded.(*Images); ok && slices.Contains(images.Items, nil) {
+		return fmt.Errorf("ggen: output %s has a null item", o.Name)
+	}
+	return nil
 }
 
 func (o *sessionOutput) toOutput(m *moves) (Output, error) {
-	file := File{Name: o.Name, MediaType: o.MediaType, Size: o.Size, SHA256: o.SHA256, origin: o.File, moves: m}
-	switch o.Type {
-	case "image":
-		return &Image{File: file, Width: o.Width, Height: o.Height}, nil
-	case "audio":
-		return &Audio{File: file, SampleRate: o.SampleRate, Channels: o.Channels}, nil
-	case "video":
-		return &Video{File: file, Width: o.Width, Height: o.Height, FPS: o.FPS, Count: o.Count, Audio: o.Audio}, nil
-	case "transcript":
-		return &Transcript{File: file}, nil
-	case "beats":
-		return &Beats{File: file}, nil
-	case "raster":
-		return &Raster{
-			File: file, Width: o.Width, Height: o.Height, Channels: o.Channels, DType: o.DType,
-			ByteOrder: o.ByteOrder, Layout: o.Layout, Count: o.Count, FPS: o.FPS,
-		}, nil
-	case "intrinsics":
-		return &Intrinsics{File: file}, nil
-	case "embedding":
-		return &Embedding{File: file}, nil
-	case "detections":
-		return &Detections{File: file}, nil
-	case "shots":
-		return &Shots{File: file}, nil
-	case "tracks":
-		return &Tracks{File: file}, nil
-	case "poses":
-		return &Poses{File: file}, nil
-	case "faces":
-		return &Faces{File: file}, nil
-	case "caption":
-		return &Caption{File: file}, nil
-	case "classes":
-		return &Classes{File: file}, nil
-	case "trajectories":
-		return &Trajectories{File: file}, nil
-	case "cameras":
-		return &Cameras{File: file}, nil
-	case "images":
-		images := &Images{Name: o.Name, MediaType: o.MediaType, Count: o.Count, Width: o.Width, Height: o.Height, FPS: o.FPS}
-		for i, item := range o.Items {
-			images.Items = append(images.Items, &Image{
-				Name: fmt.Sprintf("%s/%d", o.Name, i), MediaType: o.MediaType, Size: item.Size,
-				SHA256: item.SHA256, origin: item.File, moves: m,
-				Width:  o.Width,
-				Height: o.Height,
-			})
+	switch output := o.decoded.(type) {
+	case *Images:
+		for i, item := range output.Items {
+			item.Name, item.MediaType = fmt.Sprintf("%s/%d", o.Name, i), output.MediaType
+			item.Width, item.Height = output.Width, output.Height
+			item.origin, item.moves = o.Items[i].File, m
 		}
-		return images, nil
+	case interface{ file() *File }:
+		file := output.file()
+		file.origin, file.moves = o.File, m
+	default:
+		return nil, fmt.Errorf("ggen: output %s of unknown type %q", o.Name, o.Type)
 	}
-	return nil, fmt.Errorf("ggen: output %s of unknown type %q", o.Name, o.Type)
+	return o.decoded, nil
 }

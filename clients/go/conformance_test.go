@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -199,7 +200,7 @@ func checkOutputs(t *testing.T, result *Result, expected map[string]map[string]a
 	}
 	for name, metadata := range expected {
 		output := result.Outputs[name]
-		contains(t, name, outputView(output), normalize(metadata))
+		checkMetadata(t, name, output, metadata)
 		for _, f := range outputFiles(output) {
 			checkFile(t, f)
 		}
@@ -235,103 +236,36 @@ func normalize(v any) any {
 	return out
 }
 
-func outputView(o Output) any {
-	var view map[string]any
-	switch o := o.(type) {
-	case *Image:
-		view = map[string]any{"type": "image", "mediaType": o.MediaType, "width": o.Width, "height": o.Height}
-	case *Audio:
-		view = map[string]any{"type": "audio", "mediaType": o.MediaType, "sampleRate": o.SampleRate, "channels": o.Channels}
-	case *Video:
-		view = map[string]any{
-			"type": "video", "mediaType": o.MediaType, "width": o.Width, "height": o.Height,
-			"fps": o.FPS, "count": o.Count, "audio": o.Audio,
-		}
-	case *Transcript:
-		view = map[string]any{"type": "transcript", "mediaType": o.MediaType}
-	case *Beats:
-		view = map[string]any{"type": "beats", "mediaType": o.MediaType}
-	case *Raster:
-		view = map[string]any{
-			"type": "raster", "mediaType": o.MediaType, "width": o.Width, "height": o.Height,
-			"channels": o.Channels, "dtype": o.DType, "byteOrder": o.ByteOrder, "layout": o.Layout,
-			"count": o.Count, "fps": o.FPS,
-		}
-	case *Intrinsics:
-		view = map[string]any{"type": "intrinsics", "mediaType": o.MediaType}
-	case *Embedding:
-		view = map[string]any{"type": "embedding", "mediaType": o.MediaType}
-	case *Detections:
-		view = map[string]any{"type": "detections", "mediaType": o.MediaType}
-	case *Shots:
-		view = map[string]any{"type": "shots", "mediaType": o.MediaType}
-	case *Tracks:
-		view = map[string]any{"type": "tracks", "mediaType": o.MediaType}
-	case *Poses:
-		view = map[string]any{"type": "poses", "mediaType": o.MediaType}
-	case *Faces:
-		view = map[string]any{"type": "faces", "mediaType": o.MediaType}
-	case *Caption:
-		view = map[string]any{"type": "caption", "mediaType": o.MediaType}
-	case *Classes:
-		view = map[string]any{"type": "classes", "mediaType": o.MediaType}
-	case *Trajectories:
-		view = map[string]any{"type": "trajectories", "mediaType": o.MediaType}
-	case *Cameras:
-		view = map[string]any{"type": "cameras", "mediaType": o.MediaType}
-	case *Images:
-		view = map[string]any{
-			"type": "images", "mediaType": o.MediaType, "count": o.Count, "width": o.Width,
-			"height": o.Height, "fps": o.FPS,
-		}
+// checkMetadata compares the fields of output with the keys of expected regardless of case.
+func checkMetadata(t *testing.T, name string, output Output, expected map[string]any) {
+	t.Helper()
+	fields := map[string]any{}
+	for key, value := range normalize(output).(map[string]any) {
+		fields[strings.ToLower(key)] = value
 	}
-	return normalize(view)
+	want := map[string]any{}
+	for key, value := range expected {
+		if key == "type" {
+			if typed := newOutput(value.(string)); reflect.TypeOf(output) != reflect.TypeOf(typed) {
+				t.Errorf("%s: want %T, got %T", name, typed, output)
+			}
+			continue
+		}
+		want[strings.ToLower(key)] = value
+	}
+	contains(t, name, fields, normalize(want))
 }
 
 func outputFiles(o Output) []*File {
-	switch o := o.(type) {
-	case *Image:
-		return []*File{&o.File}
-	case *Audio:
-		return []*File{&o.File}
-	case *Video:
-		return []*File{&o.File}
-	case *Transcript:
-		return []*File{&o.File}
-	case *Beats:
-		return []*File{&o.File}
-	case *Raster:
-		return []*File{&o.File}
-	case *Intrinsics:
-		return []*File{&o.File}
-	case *Embedding:
-		return []*File{&o.File}
-	case *Detections:
-		return []*File{&o.File}
-	case *Shots:
-		return []*File{&o.File}
-	case *Tracks:
-		return []*File{&o.File}
-	case *Poses:
-		return []*File{&o.File}
-	case *Faces:
-		return []*File{&o.File}
-	case *Caption:
-		return []*File{&o.File}
-	case *Classes:
-		return []*File{&o.File}
-	case *Trajectories:
-		return []*File{&o.File}
-	case *Cameras:
-		return []*File{&o.File}
-	case *Images:
-		files := make([]*File, len(o.Items))
-		for i, item := range o.Items {
-			files[i] = &item.File
-		}
-		return files
+	images, ok := o.(*Images)
+	if !ok {
+		return []*File{o.(interface{ file() *File }).file()}
 	}
-	return nil
+	files := make([]*File, len(images.Items))
+	for i, item := range images.Items {
+		files[i] = &item.File
+	}
+	return files
 }
 
 func checkFile(t *testing.T, f *File) {

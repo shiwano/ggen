@@ -24,7 +24,9 @@ const (
 
 // BeatsContent is the contents of a Beats.
 type BeatsContent struct {
-	Beats     []float64 `json:"beats"`
+	// Each beat's time in seconds from the start of the audio, in order.
+	Beats []float64 `json:"beats"`
+	// The beats that start a bar, in order.
 	Downbeats []float64 `json:"downbeats"`
 }
 
@@ -38,76 +40,79 @@ type Box struct {
 
 // Camera is the camera that a frame of a video was taken with.
 type Camera struct {
-	// Extrinsics is the 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.
+	// The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.
 	Extrinsics [][]float64 `json:"extrinsics"`
-	// Intrinsics is the 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+	// The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
 	Intrinsics [][]float64 `json:"intrinsics"`
 }
 
 // CamerasContent is the contents of a Cameras.
 type CamerasContent struct {
-	// Cameras are one for each frame.
+	// One for each frame.
 	Cameras []Camera `json:"cameras"`
-	// FPS is the frame rate of the video.
+	// The frame rate of the video.
 	FPS float64 `json:"fps"`
 }
 
 // CaptionContent is the contents of a Caption.
 type CaptionContent struct {
-	// Text says what the image or video shows, in English.
+	// What the image or video shows, in English.
 	Text string `json:"text"`
 }
 
 // ClassScore is how likely a class is.
 type ClassScore struct {
-	// Label is the name of the class.
+	// The name of the class.
 	Label string `json:"label"`
-	// Score is from 0 to 1. Those of all classes add up to 1.
+	// From 0 to 1. Those of all classes add up to 1.
 	Score float64 `json:"score"`
 }
 
 // ClassesContent is the contents of a Classes.
 type ClassesContent struct {
-	// Classes are every class of the model, by descending score.
+	// Every class of the model, by descending score.
 	Classes []ClassScore `json:"classes"`
 }
 
 // Detection is an object found in an image: its region, the name of its class and a score from 0 to 1.
 type Detection struct {
-	Box   Box     `json:"box"`
-	Label string  `json:"label"`
+	Box Box `json:"box"`
+	// The name of the object's class, or the prompt that names it.
+	Label string `json:"label"`
+	// From 0 to 1.
 	Score float64 `json:"score"`
 }
 
 // DetectionsContent is the contents of a Detections.
 type DetectionsContent struct {
-	// Detections are the objects found, by descending score.
+	// The objects found, by descending score.
 	Detections []Detection `json:"detections"`
 }
 
 // EmbeddingContent is the contents of an Embedding.
 type EmbeddingContent struct {
-	// Vector has unit length: the dot product of two vectors is their cosine similarity.
+	// Unit length: the dot product of two vectors is their cosine similarity.
 	Vector []float64 `json:"vector"`
 }
 
 // Face is a face found in an image.
 type Face struct {
 	Box Box `json:"box"`
-	// Landmarks are, in order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
+	// The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
 	Landmarks []Landmark `json:"landmarks"`
-	// Score is from 0 to 1.
+	// From 0 to 1.
 	Score float64 `json:"score"`
 }
 
 // FacesContent is the contents of a Faces.
 type FacesContent struct {
-	// Faces are the faces found, by descending score.
+	// The faces found, by descending score.
 	Faces []Face `json:"faces"`
 }
 
 // GuideMedia is an input file placed at a frame.
 type GuideMedia struct {
+	// Must be less than the frame count: `inputs.length` rounded up to 5 + 17n.
 	Frame  int    `json:"frame"`
 	Path   string `json:"path,omitempty"`
 	Upload string `json:"upload,omitempty"`
@@ -127,28 +132,35 @@ type Health struct {
 
 // HealthDevice is a device of the session's backend. Memory is in bytes.
 type HealthDevice struct {
-	Index       int    `json:"index"`
-	MemoryFree  int64  `json:"memoryFree"`
+	Index int `json:"index"`
+	// Bytes.
+	MemoryFree int64 `json:"memoryFree"`
+	// Bytes.
 	MemoryTotal int64  `json:"memoryTotal"`
 	Name        string `json:"name"`
 }
 
 // IntrinsicsContent is the contents of an Intrinsics.
 type IntrinsicsContent struct {
-	// Matrix is the 3×3 camera matrix in pixels, row by row; the top-left pixel is centered at (0.5, 0.5).
+	// The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
 	Matrix [][]float64 `json:"matrix"`
 }
 
-// Keypoint is a point of a body, in pixels from the top left of the image. At a score of 0 or below, X and Y have no meaning.
+// Keypoint is a point of a body.
 type Keypoint struct {
+	// How sure the model is of the point. At 0 or below, `x` and `y` have no meaning.
 	Score float64 `json:"score"`
-	X     float64 `json:"x"`
-	Y     float64 `json:"y"`
+	// In pixels from the left edge of the image, which it can lie outside of.
+	X float64 `json:"x"`
+	// In pixels from the top edge of the image, which it can lie outside of.
+	Y float64 `json:"y"`
 }
 
-// Landmark is a point of a face, in pixels from the top left of the image.
+// Landmark is a point of a face.
 type Landmark struct {
+	// In pixels from the left edge of the image, which it can lie outside of.
 	X float64 `json:"x"`
+	// In pixels from the top edge of the image, which it can lie outside of.
 	Y float64 `json:"y"`
 }
 
@@ -173,11 +185,13 @@ type Media struct {
 	Upload string `json:"upload,omitempty"`
 }
 
-// ObjectTrack is an object followed through a video: the name of its class and its boxes, by frame.
+// ObjectTrack is an object followed through a video.
 type ObjectTrack struct {
+	// Where the object is, by frame.
 	Boxes []TrackedBox `json:"boxes"`
 	ID    int          `json:"id"`
-	Label string       `json:"label"`
+	// The name of the object's class, or the prompt that names it.
+	Label string `json:"label"`
 }
 
 // Point is a pixel in an image.
@@ -190,17 +204,17 @@ type Point struct {
 
 // Pose is a person in an image.
 type Pose struct {
-	// Keypoints are the 133 of COCO-WholeBody in its order.
+	// The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.
 	Keypoints []Keypoint `json:"keypoints"`
 }
 
 // PosesContent is the contents of a Poses.
 type PosesContent struct {
-	// Poses are the people, in the order of the boxes given.
+	// The people, in the order of `boxes`.
 	Poses []Pose `json:"poses"`
 }
 
-// Shot is the frames [Start, End) of a video.
+// Shot is the frames [start, end) of a video.
 type Shot struct {
 	End   int `json:"end"`
 	Start int `json:"start"`
@@ -208,9 +222,9 @@ type Shot struct {
 
 // ShotsContent is the contents of a Shots.
 type ShotsContent struct {
-	// FPS is the frame rate of the video.
+	// The frame rate of the video.
 	FPS float64 `json:"fps"`
-	// Shots are the shots, in order.
+	// The shots, in order.
 	Shots []Shot `json:"shots"`
 }
 
@@ -220,58 +234,65 @@ type Take struct {
 	Text  string `json:"text"`
 }
 
-// TrackedBox is where an object is in a frame of a video, with a score from 0 to 1.
+// TrackedBox is where an object is in a frame of a video.
 type TrackedBox struct {
-	Box   Box     `json:"box"`
-	Frame int     `json:"frame"`
+	Box Box `json:"box"`
+	// 0-based.
+	Frame int `json:"frame"`
+	// From 0 to 1.
 	Score float64 `json:"score"`
 }
 
-// TrackedPoint is where a point is in a frame of a video, in pixels from the top left.
+// TrackedPoint is where a point is in a frame of a video.
 type TrackedPoint struct {
-	// Visible is whether the point is in sight. Where it is not, its place is a guess.
-	Visible bool    `json:"visible"`
-	X       float64 `json:"x"`
-	Y       float64 `json:"y"`
+	// Whether the point is in sight. Where it is not, its place is a guess.
+	Visible bool `json:"visible"`
+	// In pixels from the left edge of the frame, which it can lie outside of.
+	X float64 `json:"x"`
+	// In pixels from the top edge of the frame, which it can lie outside of.
+	Y float64 `json:"y"`
 }
 
 // TracksContent is the contents of a Tracks.
 type TracksContent struct {
-	// FPS is the frame rate of the video.
+	// The frame rate of the video.
 	FPS float64 `json:"fps"`
-	// Tracks are the objects, by ID.
+	// The objects, by `id`.
 	Tracks []ObjectTrack `json:"tracks"`
 }
 
 // TrajectoriesContent is the contents of a Trajectories.
 type TrajectoriesContent struct {
-	// FPS is the frame rate of the video.
+	// The frame rate of the video.
 	FPS float64 `json:"fps"`
-	// Trajectories are one for each point given, in its order.
+	// One for each of `points`, in its order.
 	Trajectories []Trajectory `json:"trajectories"`
 }
 
 // Trajectory is where a point goes through a video.
 type Trajectory struct {
-	// Positions are one for each frame.
+	// One for each frame.
 	Positions []TrackedPoint `json:"positions"`
 }
 
 // TranscriptContent is the contents of a Transcript.
 type TranscriptContent struct {
-	// Language is the language's code, or nil when no speech was heard.
+	// The language's code, null when no speech was heard or the family did not identify it.
 	Language *string `json:"language"`
-	// Spans are the parts in order: words, characters or tokenizer pieces by family and language.
+	// The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.
 	Spans []TranscriptSpan `json:"spans"`
 	Text  string           `json:"text"`
 }
 
 // TranscriptSpan is a part of a transcript. Start and End are seconds from the start of the audio.
 type TranscriptSpan struct {
-	End     float64 `json:"end"`
+	// Seconds from the start of the audio.
+	End float64 `json:"end"`
+	// The speaker's label, null when the family does not tell speakers apart.
 	Speaker *string `json:"speaker"`
-	Start   float64 `json:"start"`
-	Text    string  `json:"text"`
+	// Seconds from the start of the audio.
+	Start float64 `json:"start"`
+	Text  string  `json:"text"`
 }
 
 // VideoInput is a WebM file at Path, or Frames with FPS and an optional Audio. Path becomes Upload
@@ -286,8 +307,307 @@ type VideoInput struct {
 
 // VoiceReference is a voice sample: its Audio and what it says, Text.
 type VoiceReference struct {
-	Audio Media  `json:"audio"`
-	Text  string `json:"text,omitempty"`
+	Audio Media `json:"audio"`
+	// What `audio` says, without speaker tags.
+	Text string `json:"text,omitempty"`
+}
+
+// Audio is a WAV or Ogg Vorbis file.
+type Audio struct {
+	File
+	SampleRate int
+	Channels   int
+}
+
+func (*Audio) output() {}
+
+// Beats is a JSON file of a BeatsContent.
+type Beats struct{ File }
+
+// Read reads and parses the file.
+func (o *Beats) Read() (*BeatsContent, error) { return readContent[BeatsContent](&o.File) }
+
+func (*Beats) output() {}
+
+// Cameras is a JSON file of a CamerasContent.
+type Cameras struct{ File }
+
+// Read reads and parses the file.
+func (o *Cameras) Read() (*CamerasContent, error) { return readContent[CamerasContent](&o.File) }
+
+func (*Cameras) output() {}
+
+// Caption is a JSON file of a CaptionContent.
+type Caption struct{ File }
+
+// Read reads and parses the file.
+func (o *Caption) Read() (*CaptionContent, error) { return readContent[CaptionContent](&o.File) }
+
+func (*Caption) output() {}
+
+// Classes is a JSON file of a ClassesContent.
+type Classes struct{ File }
+
+// Read reads and parses the file.
+func (o *Classes) Read() (*ClassesContent, error) { return readContent[ClassesContent](&o.File) }
+
+func (*Classes) output() {}
+
+// Detections is a JSON file of a DetectionsContent.
+type Detections struct{ File }
+
+// Read reads and parses the file.
+func (o *Detections) Read() (*DetectionsContent, error) {
+	return readContent[DetectionsContent](&o.File)
+}
+
+func (*Detections) output() {}
+
+// Embedding is a JSON file of an EmbeddingContent.
+type Embedding struct{ File }
+
+// Read reads and parses the file.
+func (o *Embedding) Read() (*EmbeddingContent, error) { return readContent[EmbeddingContent](&o.File) }
+
+func (*Embedding) output() {}
+
+// Faces is a JSON file of a FacesContent.
+type Faces struct{ File }
+
+// Read reads and parses the file.
+func (o *Faces) Read() (*FacesContent, error) { return readContent[FacesContent](&o.File) }
+
+func (*Faces) output() {}
+
+// Image is a PNG image.
+type Image struct {
+	File
+	Width  int
+	Height int
+}
+
+func (*Image) output() {}
+
+func (*Images) output() {}
+
+// Intrinsics is a JSON file of an IntrinsicsContent.
+type Intrinsics struct{ File }
+
+// Read reads and parses the file.
+func (o *Intrinsics) Read() (*IntrinsicsContent, error) {
+	return readContent[IntrinsicsContent](&o.File)
+}
+
+func (*Intrinsics) output() {}
+
+// Poses is a JSON file of a PosesContent.
+type Poses struct{ File }
+
+// Read reads and parses the file.
+func (o *Poses) Read() (*PosesContent, error) { return readContent[PosesContent](&o.File) }
+
+func (*Poses) output() {}
+
+// Raster is float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame.
+type Raster struct {
+	File
+	Width     int
+	Height    int
+	Channels  int
+	DType     string
+	ByteOrder string
+	Layout    string
+	// The number of frames. Present for video.
+	Count int
+	// Present for video.
+	FPS float64
+}
+
+func (*Raster) output() {}
+
+// Shots is a JSON file of a ShotsContent.
+type Shots struct{ File }
+
+// Read reads and parses the file.
+func (o *Shots) Read() (*ShotsContent, error) { return readContent[ShotsContent](&o.File) }
+
+func (*Shots) output() {}
+
+// Tracks is a JSON file of a TracksContent.
+type Tracks struct{ File }
+
+// Read reads and parses the file.
+func (o *Tracks) Read() (*TracksContent, error) { return readContent[TracksContent](&o.File) }
+
+func (*Tracks) output() {}
+
+// Trajectories is a JSON file of a TrajectoriesContent.
+type Trajectories struct{ File }
+
+// Read reads and parses the file.
+func (o *Trajectories) Read() (*TrajectoriesContent, error) {
+	return readContent[TrajectoriesContent](&o.File)
+}
+
+func (*Trajectories) output() {}
+
+// Transcript is a JSON file of a TranscriptContent.
+type Transcript struct{ File }
+
+// Read reads and parses the file.
+func (o *Transcript) Read() (*TranscriptContent, error) {
+	return readContent[TranscriptContent](&o.File)
+}
+
+func (*Transcript) output() {}
+
+// Video is a WebM file of Count frames.
+type Video struct {
+	File
+	// Number of frames.
+	Count  int
+	Width  int
+	Height int
+	FPS    float64
+	// Audio is the audio track, or nil.
+	Audio *AudioTrack
+}
+
+// AudioTrack is the audio track of a Video.
+type AudioTrack struct {
+	SampleRate int `json:"sampleRate"`
+	Channels   int `json:"channels"`
+}
+
+func (*Video) output() {}
+
+// newOutput returns an empty output of a type, or nil for an unknown one.
+func newOutput(typ string) Output {
+	switch typ {
+	case "audio":
+		return &Audio{}
+	case "beats":
+		return &Beats{}
+	case "cameras":
+		return &Cameras{}
+	case "caption":
+		return &Caption{}
+	case "classes":
+		return &Classes{}
+	case "detections":
+		return &Detections{}
+	case "embedding":
+		return &Embedding{}
+	case "faces":
+		return &Faces{}
+	case "image":
+		return &Image{}
+	case "images":
+		return &Images{}
+	case "intrinsics":
+		return &Intrinsics{}
+	case "poses":
+		return &Poses{}
+	case "raster":
+		return &Raster{}
+	case "shots":
+		return &Shots{}
+	case "tracks":
+		return &Tracks{}
+	case "trajectories":
+		return &Trajectories{}
+	case "transcript":
+		return &Transcript{}
+	case "video":
+		return &Video{}
+	}
+	return nil
+}
+
+// AudioFormats are the formats of an audio output. Audio is "wav", the default, or "ogg".
+type AudioFormats struct {
+	Audio string `json:"audio,omitempty"`
+}
+
+// BeatsFormats are the formats of a beats output. Beats is "json", the default.
+type BeatsFormats struct {
+	Beats string `json:"beats,omitempty"`
+}
+
+// CaptionFormats are the formats of a caption output. Caption is "json", the default.
+type CaptionFormats struct {
+	Caption string `json:"caption,omitempty"`
+}
+
+// ClassesFormats are the formats of a classes output. Classes is "json", the default.
+type ClassesFormats struct {
+	Classes string `json:"classes,omitempty"`
+}
+
+// DetectionsFormats are the formats of a detections output. Detections is "json", the default.
+type DetectionsFormats struct {
+	Detections string `json:"detections,omitempty"`
+}
+
+// EmbeddingFormats are the formats of an embedding output. Embedding is "json", the default.
+type EmbeddingFormats struct {
+	Embedding string `json:"embedding,omitempty"`
+}
+
+// FacesFormats are the formats of a faces output. Faces is "json", the default.
+type FacesFormats struct {
+	Faces string `json:"faces,omitempty"`
+}
+
+// ImageFormats are the formats of an image output. Image is "png", the default.
+type ImageFormats struct {
+	Image string `json:"image,omitempty"`
+}
+
+// PosesFormats are the formats of a poses output. Poses is "json", the default.
+type PosesFormats struct {
+	Poses string `json:"poses,omitempty"`
+}
+
+// RasterFormats are the formats of a raster output. Raster is "f32", the default.
+type RasterFormats struct {
+	Raster string `json:"raster,omitempty"`
+}
+
+// ShotsFormats are the formats of a shots output. Shots is "json", the default.
+type ShotsFormats struct {
+	Shots string `json:"shots,omitempty"`
+}
+
+// TracksFormats are the formats of a tracks output. Tracks is "json", the default.
+type TracksFormats struct {
+	Tracks string `json:"tracks,omitempty"`
+}
+
+// TrajectoriesFormats are the formats of a trajectories output. Trajectories is "json", the default.
+type TrajectoriesFormats struct {
+	Trajectories string `json:"trajectories,omitempty"`
+}
+
+// TranscriptFormats are the formats of a transcript output. Transcript is "json", the default.
+type TranscriptFormats struct {
+	Transcript string `json:"transcript,omitempty"`
+}
+
+// VideoFormats are the output formats of a video operation; set at most one of Video, Images,
+// Image, Audio and Raster. Video "webm", the default, gives the video with its audio inside, and
+// Frames gives those 0-based frames beside it, as PNG. Images "png" gives every frame. Image "png"
+// with Frame gives only that 0-based frame. A negative frame counts from the end: -1 is the last. Audio, "wav" or
+// "ogg", gives the audio alone, of an operation with audio. Raster "f32" gives the float32 values of
+// every frame, of an operation with a raster.
+type VideoFormats struct {
+	Audio  string `json:"audio,omitempty"`
+	Frame  *int   `json:"frame,omitempty"`
+	Frames []int  `json:"frames,omitzero"`
+	Image  string `json:"image,omitempty"`
+	Images string `json:"images,omitempty"`
+	Raster string `json:"raster,omitempty"`
+	Video  string `json:"video,omitempty"`
 }
 
 // The input keys of each kind that hold files.

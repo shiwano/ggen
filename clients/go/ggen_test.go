@@ -117,6 +117,14 @@ func TestOutputsCanBeReadStreamedAndSavedAndUnsavedOnesGoAtClose(t *testing.T) {
 	}
 }
 
+func TestImagesWithANullItemAreAnError(t *testing.T) {
+	var output sessionOutput
+	err := json.Unmarshal([]byte(`{"name": "images", "type": "images", "items": [null]}`), &output)
+	if err == nil {
+		t.Fatal("no error")
+	}
+}
+
 func TestAJobAndItsUnsavedOutputsGoAfterOutputTTL(t *testing.T) {
 	ctx := t.Context()
 	g := openFake(t, WithOutputTTL(2))
@@ -710,6 +718,10 @@ func TestURLIsRefusedByServeAndHostAndPortByOpen(t *testing.T) {
 	bin := testBinaryDir(t)
 	_, err := Serve(ctx, WithBinaryDir(bin), WithURL("http://127.0.0.1:1"))
 	if e := wantCode(t, err, CodeInputInvalid); e.Field != "url" {
+		t.Fatalf("got %+v", e)
+	}
+	_, err = Serve(ctx, WithBinaryDir(bin), WithAPIKey(""))
+	if e := wantCode(t, err, CodeInputInvalid); e.Field != "apiKey" {
 		t.Fatalf("got %+v", e)
 	}
 	_, err = Open(ctx, WithBinaryDir(bin), WithPort(8080))
