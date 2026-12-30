@@ -197,12 +197,10 @@ class GGenTest < Minitest::Test
     end
   end
 
-  def test_a_request_that_is_not_json_is_input_invalid
+  def test_an_input_that_is_not_utf8_is_input_invalid
     start do |ggen|
-      [{ prompt: "\xff".b.force_encoding(Encoding::UTF_8) }, { prompt: "x", width: Float::NAN }].each do |inputs|
-        error = assert_raises(GGen::Error) { ggen.submit("krea2/image.generate", inputs: inputs) }
-        assert_equal "INPUT_INVALID", error.code
-      end
+      error = assert_raises(GGen::Error) { ggen.submit("krea2/image.generate", inputs: { prompt: "\xff" }) }
+      assert_equal "INPUT_INVALID", error.code
       assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     end
   end
@@ -285,16 +283,6 @@ class GGenTest < Minitest::Test
         ggen.health if p.status == "running"
       end
       assert_raises(ThreadError) { waiting.result }
-      assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
-    end
-  end
-
-  def test_a_request_over_the_session_line_limit_is_refused_before_sending
-    start do |ggen|
-      error = assert_raises(GGen::Error) do
-        ggen.run("krea2/image.generate", inputs: IMAGE.merge(prompt: "a" * (17 << 20)))
-      end
-      assert_equal "PAYLOAD_TOO_LARGE", error.code
       assert ggen.run("krea2/image.generate", inputs: IMAGE)[:image]
     end
   end
@@ -436,23 +424,13 @@ class GGenTest < Minitest::Test
     assert_raises(GGen::Error) { GGen.open(binary_dir: @bin, url: "http://127.0.0.1:#{port}") }
   end
 
-  def test_url_relays_jobs_to_a_server_with_the_api_key
-    Support.serve(["--engine", "fake", "--model-dir", @models], { "GGEN_API_KEY" => "secret" }) do |port|
-      url = "http://127.0.0.1:#{port}"
-      GGen.open(binary_dir: @bin, url: url, api_key: "secret", download: false) do |ggen|
-        assert_equal 256, ggen.run("krea2/image.generate", inputs: IMAGE)[:image].height
-        assert_equal "krea2", ggen.health.dig(:loaded, :family)
-      end
-      assert_raises(GGen::Error) { GGen.open(binary_dir: @bin, url: url, api_key: "wrong") }
-    end
-  end
-
   def test_serve_starts_a_server_that_url_relays_to_and_close_ends_it
     server = GGen.serve(**options, host: "0.0.0.0", api_key: "secret")
     begin
       assert_equal ["cpu", "0.0.0.0", "http://127.0.0.1:#{server.port}"], [server.backend, server.host, server.url]
-      GGen.open(binary_dir: @bin, url: server.url, api_key: "secret") do |ggen|
+      GGen.open(binary_dir: @bin, url: server.url, api_key: "secret", download: false) do |ggen|
         assert_equal 256, ggen.run("krea2/image.generate", inputs: IMAGE)[:image].height
+        assert_equal "krea2", ggen.health.dig(:loaded, :family)
       end
     ensure
       server.close
@@ -487,12 +465,6 @@ class GGenTest < Minitest::Test
     assert_equal(%w[INPUT_INVALID api_key], [error.code, error.field])
   end
 
-  def test_a_server_that_fails_to_start_reports_its_error
-    error = assert_raises(GGen::Error) { GGen.serve(**options, host: "localhost") }
-    assert_equal "PROCESS_EXITED", error.code
-    assert_match(/localhost/, error.stderr)
-  end
-
   def test_a_server_whose_first_line_is_not_the_listening_event_is_process_exited
     skip "a shell script binary" if Gem.win_platform?
     dir = Support.temp("null")
@@ -509,13 +481,6 @@ class GGenTest < Minitest::Test
     assert_equal "PROCESS_EXITED", error.code
   ensure
     FileUtils.rm_rf(dir)
-  end
-
-  def test_a_server_that_exits_on_its_own_fails_wait
-    server = GGen.serve(**options)
-    Process.kill("KILL", server.pid)
-    error = assert_raises(GGen::Error) { server.wait }
-    assert_equal "PROCESS_EXITED", error.code
   end
 
   def test_open_with_a_block_returns_its_value_and_closes

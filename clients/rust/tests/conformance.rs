@@ -2,10 +2,9 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use ggen_rs::{GGen, LogRecord, Output, Progress, Raw};
+use ggen_rs::{GGen, Krea2ImageGenerate, LogRecord, Progress, Raw};
 use serde_json::{Map, Value, json};
-use sha2::{Digest, Sha256};
-use support::{contains, view};
+use support::{check_outputs, contains, contents};
 use tokio::sync::Notify;
 
 #[tokio::test(flavor = "multi_thread")]
@@ -20,6 +19,8 @@ async fn conformance() {
         .as_array()
         .unwrap()
         .iter()
+        // A `String` is always UTF-8.
+        .filter(|case| case["id"]["$notUtf8"] != true)
         .cloned()
         .partition(|case| case.get("cwd").is_some());
     let mut failures = Vec::new();
@@ -112,6 +113,15 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
             .on_log(on_log)
             .await
             .map(|()| None)
+        } else if case["inputs"]["cfgScale"]["$notFinite"] == true {
+            // `Raw` holds JSON values, which cannot be such a number; a typed request can.
+            assert_eq!(case["kind"], "krea2/image.generate");
+            let mut inputs = case["inputs"].clone();
+            inputs.as_object_mut().unwrap().remove("cfgScale");
+            let mut request: Krea2ImageGenerate =
+                serde_json::from_value(json!({ "inputs": inputs })).unwrap();
+            request.inputs.cfg_scale = Some(f64::NAN);
+            ggen.run(request).await.map(|_| None)
         } else {
             let raw = Raw {
                 kind: case["kind"].as_str().unwrap().into(),
@@ -177,200 +187,15 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
         Err(e) => return Err(vec![e.to_string()]),
     };
     if let Some(outputs) = expect["outputs"].as_object() {
-        let got: Vec<&String> = result.outputs.keys().collect();
-        let want: Vec<&String> = outputs.keys().collect();
-        if got != want {
-            return Err(vec![format!("outputs: want {want:?}, got {got:?}")]);
-        }
-        for (name, metadata) in outputs {
-            let output = &result.outputs[name];
-            contains(&mut failures, name, &view(output), metadata);
-            for file in files(output) {
-                check_file(&mut failures, file).await;
-            }
-        }
+        check_outputs(&mut failures, &result, outputs).await;
     }
-    if expect["transcript"].is_object() {
-        match result.outputs.get("transcript") {
-            Some(Output::Transcript(o)) => match o.read().await {
-                Ok(t) => {
-                    let view = json!({
-                        "text": t.text, "language": t.language,
-                        "spans": t.spans.iter().map(|s| json!({
-                            "text": s.text, "start": s.start, "end": s.end, "speaker": s.speaker,
-                        })).collect::<Vec<_>>(),
-                    });
-                    contains(&mut failures, "transcript", &view, &expect["transcript"]);
-                }
-                Err(e) => failures.push(format!("transcript: {e}")),
+    for (name, want) in expect["contents"].as_object().into_iter().flatten() {
+        match result.outputs.get(name) {
+            Some(output) => match contents(output).await {
+                Ok(got) => contains(&mut failures, name, &got, want),
+                Err(e) => failures.push(format!("{name}: {e}")),
             },
-            other => failures.push(format!("transcript: want a transcript, got {other:?}")),
-        }
-    }
-    if expect["beats"].is_object() {
-        match result.outputs.get("beats") {
-            Some(Output::Beats(o)) => match o.read().await {
-                Ok(b) => {
-                    let view = json!({ "beats": b.beats, "downbeats": b.downbeats });
-                    contains(&mut failures, "beats", &view, &expect["beats"]);
-                }
-                Err(e) => failures.push(format!("beats: {e}")),
-            },
-            other => failures.push(format!("beats: want beats, got {other:?}")),
-        }
-    }
-    if expect["intrinsics"].is_object() {
-        match result.outputs.get("intrinsics") {
-            Some(Output::Intrinsics(o)) => match o.read().await {
-                Ok(i) => {
-                    let view = json!({ "matrix": i.matrix });
-                    contains(&mut failures, "intrinsics", &view, &expect["intrinsics"]);
-                }
-                Err(e) => failures.push(format!("intrinsics: {e}")),
-            },
-            other => failures.push(format!("intrinsics: want intrinsics, got {other:?}")),
-        }
-    }
-    if expect["embedding"].is_object() {
-        match result.outputs.get("embedding") {
-            Some(Output::Embedding(o)) => match o.read().await {
-                Ok(e) => {
-                    let view = json!({ "vector": e.vector });
-                    contains(&mut failures, "embedding", &view, &expect["embedding"]);
-                }
-                Err(e) => failures.push(format!("embedding: {e}")),
-            },
-            other => failures.push(format!("embedding: want an embedding, got {other:?}")),
-        }
-    }
-    if expect["detections"].is_object() {
-        match result.outputs.get("detections") {
-            Some(Output::Detections(o)) => match o.read().await {
-                Ok(d) => {
-                    let view = json!({
-                        "detections": d.detections.iter().map(|d| json!({
-                            "box": d.bounding_box, "label": d.label, "score": d.score,
-                        })).collect::<Vec<_>>(),
-                    });
-                    contains(&mut failures, "detections", &view, &expect["detections"]);
-                }
-                Err(e) => failures.push(format!("detections: {e}")),
-            },
-            other => failures.push(format!("detections: want detections, got {other:?}")),
-        }
-    }
-    if expect["shots"].is_object() {
-        match result.outputs.get("shots") {
-            Some(Output::Shots(o)) => match o.read().await {
-                Ok(s) => {
-                    let view = json!({
-                        "fps": s.fps,
-                        "shots": s.shots.iter().map(|s| json!({
-                            "start": s.start, "end": s.end,
-                        })).collect::<Vec<_>>(),
-                    });
-                    contains(&mut failures, "shots", &view, &expect["shots"]);
-                }
-                Err(e) => failures.push(format!("shots: {e}")),
-            },
-            other => failures.push(format!("shots: want shots, got {other:?}")),
-        }
-    }
-    if expect["tracks"].is_object() {
-        match result.outputs.get("tracks") {
-            Some(Output::Tracks(o)) => match o.read().await {
-                Ok(t) => {
-                    let view = json!({
-                        "fps": t.fps,
-                        "tracks": t.tracks.iter().map(|t| json!({
-                            "id": t.id, "label": t.label,
-                            "boxes": t.boxes.iter().map(|b| json!({
-                                "frame": b.frame, "score": b.score, "box": b.bounding_box,
-                            })).collect::<Vec<_>>(),
-                        })).collect::<Vec<_>>(),
-                    });
-                    contains(&mut failures, "tracks", &view, &expect["tracks"]);
-                }
-                Err(e) => failures.push(format!("tracks: {e}")),
-            },
-            other => failures.push(format!("tracks: want tracks, got {other:?}")),
-        }
-    }
-    if expect["poses"].is_object() {
-        match result.outputs.get("poses") {
-            Some(Output::Poses(o)) => match o.read().await {
-                Ok(content) => {
-                    let view = json!({"poses": content.poses.iter().map(|a| json!({"keypoints": a.keypoints.iter().map(|b| json!({"x": b.x, "y": b.y, "score": b.score})).collect::<Vec<_>>()})).collect::<Vec<_>>()});
-                    contains(&mut failures, "poses", &view, &expect["poses"]);
-                }
-                Err(e) => failures.push(format!("poses: {e}")),
-            },
-            other => failures.push(format!("poses: want poses, got {other:?}")),
-        }
-    }
-    if expect["faces"].is_object() {
-        match result.outputs.get("faces") {
-            Some(Output::Faces(o)) => match o.read().await {
-                Ok(content) => {
-                    let view = json!({"faces": content.faces.iter().map(|a| json!({"box": a.bounding_box, "landmarks": a.landmarks.iter().map(|b| json!({"x": b.x, "y": b.y})).collect::<Vec<_>>(), "score": a.score})).collect::<Vec<_>>()});
-                    contains(&mut failures, "faces", &view, &expect["faces"]);
-                }
-                Err(e) => failures.push(format!("faces: {e}")),
-            },
-            other => failures.push(format!("faces: want faces, got {other:?}")),
-        }
-    }
-    if expect["caption"].is_object() {
-        match result.outputs.get("caption") {
-            Some(Output::Caption(o)) => match o.read().await {
-                Ok(content) => {
-                    let view = json!({"text": content.text});
-                    contains(&mut failures, "caption", &view, &expect["caption"]);
-                }
-                Err(e) => failures.push(format!("caption: {e}")),
-            },
-            other => failures.push(format!("caption: want caption, got {other:?}")),
-        }
-    }
-    if expect["classes"].is_object() {
-        match result.outputs.get("classes") {
-            Some(Output::Classes(o)) => match o.read().await {
-                Ok(content) => {
-                    let view = json!({"classes": content.classes.iter().map(|a| json!({"label": a.label, "score": a.score})).collect::<Vec<_>>()});
-                    contains(&mut failures, "classes", &view, &expect["classes"]);
-                }
-                Err(e) => failures.push(format!("classes: {e}")),
-            },
-            other => failures.push(format!("classes: want classes, got {other:?}")),
-        }
-    }
-    if expect["trajectories"].is_object() {
-        match result.outputs.get("trajectories") {
-            Some(Output::Trajectories(o)) => match o.read().await {
-                Ok(content) => {
-                    let view = json!({"fps": content.fps, "trajectories": content.trajectories.iter().map(|a| json!({"positions": a.positions.iter().map(|b| json!({"x": b.x, "y": b.y, "visible": b.visible})).collect::<Vec<_>>()})).collect::<Vec<_>>()});
-                    contains(
-                        &mut failures,
-                        "trajectories",
-                        &view,
-                        &expect["trajectories"],
-                    );
-                }
-                Err(e) => failures.push(format!("trajectories: {e}")),
-            },
-            other => failures.push(format!("trajectories: want trajectories, got {other:?}")),
-        }
-    }
-    if expect["cameras"].is_object() {
-        match result.outputs.get("cameras") {
-            Some(Output::Cameras(o)) => match o.read().await {
-                Ok(content) => {
-                    let view = json!({"fps": content.fps, "cameras": content.cameras.iter().map(|a| json!({"intrinsics": a.intrinsics, "extrinsics": a.extrinsics})).collect::<Vec<_>>()});
-                    contains(&mut failures, "cameras", &view, &expect["cameras"]);
-                }
-                Err(e) => failures.push(format!("cameras: {e}")),
-            },
-            other => failures.push(format!("cameras: want cameras, got {other:?}")),
+            None => failures.push(format!("{name}: no output")),
         }
     }
     if expect["request"].is_object() {
@@ -403,50 +228,5 @@ fn finish(failures: Vec<String>) -> Result<(), Vec<String>> {
         Ok(())
     } else {
         Err(failures)
-    }
-}
-
-fn files(output: &Output) -> Vec<&ggen_rs::File> {
-    match output {
-        Output::Image(o) => vec![&o.file],
-        Output::Audio(o) => vec![&o.file],
-        Output::Video(o) => vec![&o.file],
-        Output::Transcript(o) => vec![&o.file],
-        Output::Beats(o) => vec![&o.file],
-        Output::Raster(o) => vec![&o.file],
-        Output::Intrinsics(o) => vec![&o.file],
-        Output::Embedding(o) => vec![&o.file],
-        Output::Detections(o) => vec![&o.file],
-        Output::Shots(o) => vec![&o.file],
-        Output::Tracks(o) => vec![&o.file],
-        Output::Poses(o) => vec![&o.file],
-        Output::Faces(o) => vec![&o.file],
-        Output::Caption(o) => vec![&o.file],
-        Output::Classes(o) => vec![&o.file],
-        Output::Trajectories(o) => vec![&o.file],
-        Output::Cameras(o) => vec![&o.file],
-        Output::Images(o) => o.items.iter().map(|i| &i.file).collect(),
-    }
-}
-
-async fn check_file(failures: &mut Vec<String>, file: &ggen_rs::File) {
-    let data = match file.bytes().await {
-        Ok(data) => data,
-        Err(e) => return failures.push(format!("{}: {e}", file.name)),
-    };
-    if data.len() as u64 != file.size {
-        failures.push(format!(
-            "{}: size {}, want {}",
-            file.name,
-            data.len(),
-            file.size
-        ));
-    }
-    let digest: String = Sha256::digest(&data)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    if digest != file.sha256 {
-        failures.push(format!("{}: sha256 mismatch", file.name));
     }
 }

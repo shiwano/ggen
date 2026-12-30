@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -8,6 +9,7 @@
 #include <vector>
 
 #include "ggen/ggen.hpp"
+#include "http.hpp"
 
 namespace ggen::detail {
 
@@ -25,6 +27,7 @@ struct ResolveOptions {
   std::function<void(const DownloadProgress&)> on_download;
   // The base URL of the releases.
   std::string releases = RELEASES;
+  std::chrono::milliseconds idle_timeout = IDLE_TIMEOUT;
   std::stop_token stop;
 };
 

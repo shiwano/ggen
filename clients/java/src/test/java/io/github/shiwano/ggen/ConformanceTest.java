@@ -17,7 +17,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -63,6 +62,9 @@ class ConformanceTest {
       if (value.has("$media")) {
         return Support.MEDIA.resolve(value.get("$media").asText()).toString();
       }
+      if (value.has("$notFinite")) {
+        return Double.NaN;
+      }
       if (value.has("$nested")) {
         Object nested = List.of();
         for (int i = 1; i < value.get("$nested").asInt(); i++) {
@@ -99,7 +101,7 @@ class ConformanceTest {
               }
             })
             .onLog(logged::add)
-            .id(c.path("id").asText(null));
+            .id(c.path("id").has("$notUtf8") ? "\uD800" : c.path("id").asText(null));
     String fetch = c.path("fetch").asText(null);
     GGenJob<?> job;
     if (fetch != null) {
@@ -161,93 +163,13 @@ class ConformanceTest {
     }
     GGenResult r = (GGenResult) result;
     if (expect.has("outputs")) {
-      JsonNode outputs = expect.get("outputs");
-      TreeSet<String> want = new TreeSet<>();
-      outputs.properties().forEach(e -> want.add(e.getKey()));
-      assertEquals(want, new TreeSet<>(r.outputs().keySet()));
-      for (String name : want) {
-        GGenOutput output = r.get(name);
-        Conformance.contains(name, Conformance.view(output), outputs.get(name));
-        Conformance.checkFiles(output);
-      }
+      Conformance.checkOutputs(r, expect.get("outputs"));
     }
-    if (expect.has("transcript")) {
-      GGenTranscript transcript =
-          assertInstanceOf(GGenTranscript.class, r.get("transcript"), "transcript: type");
+    for (var contents : expect.path("contents").properties()) {
+      GGenOutput output = r.get(contents.getKey());
+      Object read = output.getClass().getMethod("read").invoke(output);
       Conformance.contains(
-          "transcript",
-          new ObjectMapper().valueToTree(transcript.read()),
-          expect.get("transcript"));
-    }
-    if (expect.has("beats")) {
-      GGenBeats beats = assertInstanceOf(GGenBeats.class, r.get("beats"), "beats: type");
-      Conformance.contains(
-          "beats", new ObjectMapper().valueToTree(beats.read()), expect.get("beats"));
-    }
-    if (expect.has("intrinsics")) {
-      GGenIntrinsics intrinsics =
-          assertInstanceOf(GGenIntrinsics.class, r.get("intrinsics"), "intrinsics: type");
-      Conformance.contains(
-          "intrinsics",
-          new ObjectMapper().valueToTree(intrinsics.read()),
-          expect.get("intrinsics"));
-    }
-    if (expect.has("embedding")) {
-      GGenEmbedding embedding =
-          assertInstanceOf(GGenEmbedding.class, r.get("embedding"), "embedding: type");
-      Conformance.contains(
-          "embedding", new ObjectMapper().valueToTree(embedding.read()), expect.get("embedding"));
-    }
-    if (expect.has("detections")) {
-      GGenDetections detections =
-          assertInstanceOf(GGenDetections.class, r.get("detections"), "detections: type");
-      Conformance.contains(
-          "detections",
-          new ObjectMapper().valueToTree(detections.read()),
-          expect.get("detections"));
-    }
-    if (expect.has("shots")) {
-      GGenShots shots = assertInstanceOf(GGenShots.class, r.get("shots"), "shots: type");
-      Conformance.contains(
-          "shots", new ObjectMapper().valueToTree(shots.read()), expect.get("shots"));
-    }
-    if (expect.has("tracks")) {
-      GGenTracks tracks = assertInstanceOf(GGenTracks.class, r.get("tracks"), "tracks: type");
-      Conformance.contains(
-          "tracks", new ObjectMapper().valueToTree(tracks.read()), expect.get("tracks"));
-    }
-    if (expect.has("poses")) {
-      GGenPoses poses = assertInstanceOf(GGenPoses.class, r.get("poses"), "poses: type");
-      Conformance.contains(
-          "poses", new ObjectMapper().valueToTree(poses.read()), expect.get("poses"));
-    }
-    if (expect.has("faces")) {
-      GGenFaces faces = assertInstanceOf(GGenFaces.class, r.get("faces"), "faces: type");
-      Conformance.contains(
-          "faces", new ObjectMapper().valueToTree(faces.read()), expect.get("faces"));
-    }
-    if (expect.has("caption")) {
-      GGenCaption caption = assertInstanceOf(GGenCaption.class, r.get("caption"), "caption: type");
-      Conformance.contains(
-          "caption", new ObjectMapper().valueToTree(caption.read()), expect.get("caption"));
-    }
-    if (expect.has("classes")) {
-      GGenClasses classes = assertInstanceOf(GGenClasses.class, r.get("classes"), "classes: type");
-      Conformance.contains(
-          "classes", new ObjectMapper().valueToTree(classes.read()), expect.get("classes"));
-    }
-    if (expect.has("trajectories")) {
-      GGenTrajectories trajectories =
-          assertInstanceOf(GGenTrajectories.class, r.get("trajectories"), "trajectories: type");
-      Conformance.contains(
-          "trajectories",
-          new ObjectMapper().valueToTree(trajectories.read()),
-          expect.get("trajectories"));
-    }
-    if (expect.has("cameras")) {
-      GGenCameras cameras = assertInstanceOf(GGenCameras.class, r.get("cameras"), "cameras: type");
-      Conformance.contains(
-          "cameras", new ObjectMapper().valueToTree(cameras.read()), expect.get("cameras"));
+          contents.getKey(), new ObjectMapper().valueToTree(read), contents.getValue());
     }
     if (expect.has("request")) {
       Conformance.contains("request", r.request(), expect.get("request"));

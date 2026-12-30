@@ -1,0 +1,733 @@
+{
+  "cases": [
+    {
+      "name": "a cancelled job is cancelled on the server",
+      "steps": [
+        {
+          "open": {}
+        },
+        {
+          "start": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain on a tin roof.",
+              "steps": 1000
+            },
+            "id": "long"
+          }
+        },
+        {
+          "cancel": {}
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "id": "next"
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain on a tin roof.",
+              "steps": 1000
+            },
+            "id": "long"
+          },
+          "expect": {
+            "cancelled": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a job ID that is running is a conflict",
+      "steps": [
+        {
+          "open": {}
+        },
+        {
+          "start": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain on a tin roof.",
+              "steps": 1000
+            },
+            "id": "long"
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain on a tin roof.",
+              "steps": 1000
+            },
+            "id": "long"
+          },
+          "expect": {
+            "error": {
+              "code": "JOB_CONFLICT"
+            }
+          }
+        },
+        {
+          "cancel": {}
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "id": "next"
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a job ID is its job's until it expires",
+      "steps": [
+        {
+          "open": {}
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "id": "job"
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "id": "job"
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 2
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "JOB_CONFLICT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a request over the session's line limit is refused",
+      "steps": [
+        {
+          "open": {}
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": {
+                "$repeat": 16777216
+              },
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            }
+          },
+          "expect": {
+            "error": {
+              "code": "PAYLOAD_TOO_LARGE"
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an output goes after outputTtl",
+      "steps": [
+        {
+          "open": {
+            "outputTtl": 2
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            },
+            "expires": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a component is found in any modelDir",
+      "steps": [
+        {
+          "write": {
+            "second/custom.safetensors": "custom"
+          }
+        },
+        {
+          "open": {
+            "modelDir": [
+              "{dir}/first"
+            ]
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "components": {
+              "vae": {
+                "file": "custom.safetensors"
+              }
+            }
+          },
+          "expect": {
+            "error": {
+              "code": "MODEL_UNAVAILABLE",
+              "field": "components.vae"
+            }
+          }
+        },
+        {
+          "close": {}
+        },
+        {
+          "open": {
+            "modelDir": [
+              "{dir}/first",
+              "{dir}/second"
+            ]
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "components": {
+              "vae": {
+                "file": "custom.safetensors"
+              }
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a session whose process died fails its jobs and closes",
+      "steps": [
+        {
+          "open": {}
+        },
+        {
+          "kill": "session"
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            }
+          },
+          "expect": {
+            "error": {
+              "code": "PROCESS_EXITED"
+            }
+          }
+        },
+        {
+          "close": {}
+        }
+      ]
+    },
+    {
+      "name": "apiKey without url is refused, as is an empty one",
+      "steps": [
+        {
+          "open": {
+            "apiKey": "secret"
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        },
+        {
+          "open": {
+            "url": "http://127.0.0.1:1",
+            "apiKey": ""
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        },
+        {
+          "serve": {
+            "apiKey": ""
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an option of a local session is refused with url",
+      "steps": [
+        {
+          "open": {
+            "url": "http://127.0.0.1:1",
+            "device": 0
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        },
+        {
+          "open": {
+            "url": "http://127.0.0.1:1",
+            "modelDir": [
+              "{dir}"
+            ]
+          },
+          "expect": {
+            "error": {
+              "code": "INPUT_INVALID"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "url relays jobs to a server",
+      "steps": [
+        {
+          "serve": {},
+          "expect": {
+            "url": "^http://127\\.0\\.0\\.1:\\d+$"
+          }
+        },
+        {
+          "open": {
+            "url": "{url}"
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "id": "job"
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 2
+            },
+            "id": "job"
+          },
+          "expect": {
+            "error": {
+              "code": "JOB_CONFLICT"
+            }
+          }
+        },
+        {
+          "start": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain on a tin roof.",
+              "steps": 1000
+            },
+            "id": "long"
+          }
+        },
+        {
+          "cancel": {}
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "id": "next"
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        },
+        {
+          "run": {
+            "kind": "stable_audio/audio.generate",
+            "inputs": {
+              "prompt": "Rain on a tin roof.",
+              "steps": 1000
+            },
+            "id": "long"
+          },
+          "expect": {
+            "cancelled": true
+          }
+        },
+        {
+          "close": {}
+        },
+        {
+          "closeServer": {}
+        },
+        {
+          "waitServer": {}
+        }
+      ]
+    },
+    {
+      "name": "a server with an apiKey refuses a session without it",
+      "steps": [
+        {
+          "serve": {
+            "apiKey": "secret"
+          }
+        },
+        {
+          "open": {
+            "url": "{url}"
+          },
+          "expect": {
+            "error": {
+              "code": "UNAUTHORIZED"
+            }
+          }
+        },
+        {
+          "open": {
+            "url": "{url}",
+            "apiKey": "wrong"
+          },
+          "expect": {
+            "error": {
+              "code": "UNAUTHORIZED"
+            }
+          }
+        },
+        {
+          "open": {
+            "url": "{url}",
+            "apiKey": "secret"
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the url of a server on every address is the loopback one",
+      "steps": [
+        {
+          "serve": {
+            "host": "0.0.0.0"
+          },
+          "expect": {
+            "url": "^http://127\\.0\\.0\\.1:\\d+$"
+          }
+        },
+        {
+          "open": {
+            "url": "{url}"
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a server finds a component in any modelDir",
+      "steps": [
+        {
+          "write": {
+            "second/custom.safetensors": "custom"
+          }
+        },
+        {
+          "serve": {
+            "modelDir": [
+              "{dir}/first",
+              "{dir}/second"
+            ]
+          }
+        },
+        {
+          "open": {
+            "url": "{url}"
+          }
+        },
+        {
+          "run": {
+            "kind": "krea2/image.generate",
+            "inputs": {
+              "prompt": "A white ceramic teapot.",
+              "width": 256,
+              "height": 256,
+              "steps": 1
+            },
+            "components": {
+              "vae": {
+                "file": "custom.safetensors"
+              }
+            }
+          },
+          "expect": {
+            "outputs": {
+              "image": {
+                "type": "image",
+                "mediaType": "image/png",
+                "width": 256,
+                "height": 256
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a server that fails to start is PROCESS_EXITED with its stderr",
+      "steps": [
+        {
+          "serve": {
+            "host": "localhost"
+          },
+          "expect": {
+            "error": {
+              "code": "PROCESS_EXITED",
+              "stderr": "localhost"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a server that died fails what waits for it and closes",
+      "steps": [
+        {
+          "serve": {}
+        },
+        {
+          "kill": "server"
+        },
+        {
+          "waitServer": {},
+          "expect": {
+            "error": {
+              "code": "PROCESS_EXITED"
+            }
+          }
+        },
+        {
+          "closeServer": {}
+        }
+      ]
+    }
+  ]
+}

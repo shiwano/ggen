@@ -9,6 +9,7 @@ final class Http
 {
     private const REDIRECTS = 5;
     private const CHUNK = 1 << 16;
+    private const IDLE_TIMEOUT_MS = 60_000;
 
     /** The body of a successful GET. */
     public static function get(string $url): string
@@ -25,8 +26,9 @@ final class Http
      * Passes each chunk of the body of a successful GET to `onChunk`, following redirects.
      *
      * @param callable(string): void $onChunk
+     * @param int|null               $idleTimeout the milliseconds it may receive nothing
      */
-    public static function stream(string $url, callable $onChunk): void
+    public static function stream(string $url, callable $onChunk, ?int $idleTimeout = null): void
     {
         $context = stream_context_create([
             'http' => [
@@ -34,7 +36,7 @@ final class Http
                 'follow_location' => 1,
                 'max_redirects' => self::REDIRECTS + 1,
                 'ignore_errors' => true,
-                'timeout' => 60,
+                'timeout' => ($idleTimeout ?? self::IDLE_TIMEOUT_MS) / 1000,
                 'user_agent' => 'ggen-php',
                 'protocol_version' => 1.1,
                 'header' => "Connection: close\r\n",
@@ -63,15 +65,15 @@ final class Http
             }
             while (!feof($stream)) {
                 $chunk = fread($stream, self::CHUNK);
+                if (stream_get_meta_data($stream)['timed_out']) {
+                    throw new \RuntimeException('the response timed out');
+                }
                 if ($chunk === false) {
                     throw new \RuntimeException(Paths::lastError('the response was cut off'));
                 }
                 if ($chunk !== '') {
                     $onChunk($chunk);
                 }
-            }
-            if (stream_get_meta_data($stream)['timed_out']) {
-                throw new \RuntimeException('the response timed out');
             }
         } finally {
             fclose($stream);

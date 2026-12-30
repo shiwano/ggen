@@ -27,6 +27,7 @@ add_executable(ggen_tests
   binaries_test.cpp
   conformance_test.cpp
   runpod_test.cpp
+  sessions_test.cpp
   ggen_test.cpp
   ${readme_examples}
 )

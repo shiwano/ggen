@@ -22,7 +22,6 @@ void register_binaries_cases() {}
 #include <thread>
 
 #include "binary.hpp"
-#include "http.hpp"
 #include "sha256.hpp"
 #include "support.hpp"
 
@@ -215,6 +214,7 @@ class Release {
     path = path.substr(0, path.find(' '));
     int status = 404;
     std::string body;
+    bool stalled = false;
     {
       std::lock_guard guard(lock_);
       requests_.push_back(path);
@@ -224,28 +224,24 @@ class Release {
         body = manifest_body_;
       } else if (std::regex_match(path, match, std::regex("/status/(\\d+)"))) {
         status = std::stoi(match[1]);
-      } else if (path == "/stall") {
-        status = 0;
+      } else if (path.starts_with("/stalled/")) {
+        status = 200;
+        stalled = true;
+        body = files_["/archives/" + path.substr(9)];
       } else if (files_.contains(path)) {
         status = 200;
         body = files_[path];
       }
     }
-    if (status == 0) {
-      std::string partial =
-          "HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\nConnection: close\r\n\r\n" + std::string(1000, 'x');
-      [[maybe_unused]] auto n = ::write(client, partial.data(), partial.size());
-      std::this_thread::sleep_for(std::chrono::seconds(30));
-      ::close(client);
-      return;
-    }
     std::string response = "HTTP/1.1 " + std::to_string(status) +
                            " X\r\nContent-Length: " + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" +
-                           body;
+                           body.substr(0, stalled ? body.size() / 2 : body.size());
     for (std::size_t sent = 0; sent < response.size();) {
       auto n = ::write(client, response.data() + sent, response.size() - sent);
       if (n <= 0) break;
       sent += static_cast<std::size_t>(n);
+    }
+    while (stalled && ::read(client, &c, 1) > 0) {
     }
     ::close(client);
   }
@@ -278,15 +274,17 @@ json entry(const json& spec, const std::string& path) {
             {"size", 1}};
   }
   const auto& body = release().file(path);
-  auto digest = spec.is_string() ? sha256(body) : spec["sha256"].get<std::string>();
-  return {{"url", release().base() + path}, {"sha256", digest}, {"size", body.size()}};
+  auto digest = spec.contains("sha256") ? spec["sha256"].get<std::string>() : sha256(body);
+  auto url = spec.contains("stalled") ? "/stalled/" + spec["stalled"].get<std::string>() + ".zip" : path;
+  return {{"url", release().base() + url}, {"sha256", digest}, {"size", body.size()}};
 }
 
 json manifest(const json& spec) {
   auto platform = detail::platform();
   json archives = json::object();
   for (const auto& [backend, archive] : spec["archives"].items()) {
-    auto name = archive.is_string() ? archive.get<std::string>() : archive.value("archive", std::string());
+    auto name = archive.is_string() ? archive.get<std::string>()
+                                    : archive.value("archive", archive.value("stalled", std::string()));
     archives[platform + "-" + backend] = entry(archive, "/archives/" + name + ".zip");
   }
   json result{{"version", spec.value("version", std::string(ggen::server_version))}, {"archives", archives}};
@@ -428,6 +426,9 @@ void run_step(const json& step, const fs::path& binary_dir, Sessions& sessions) 
     if (step.contains("resolve")) {
       options.download = step["resolve"].value("download", true);
       options.prune_binaries = step["resolve"].value("pruneBinaries", true);
+      if (step["resolve"].contains("idleTimeout")) {
+        options.idle_timeout = std::chrono::milliseconds(step["resolve"]["idleTimeout"].get<int>());
+      }
       value.resolved = detail::resolve(options, step["resolve"].value("backend", std::string()));
       value.path = value.resolved->path;
     } else if (step.contains("listDevices")) {
@@ -614,7 +615,9 @@ TEST("a stop request stops the download", "posix") {
   json stalled{{"version", ggen::server_version},
                {"archives",
                 {{detail::platform() + "-cpu",
-                  {{"url", release().base() + "/stall"}, {"sha256", std::string(64, '0')}, {"size", 1000000}}}}}};
+                  {{"url", release().base() + "/stalled/cpu-large.zip"},
+                   {"sha256", std::string(64, '0')},
+                   {"size", 1000000}}}}}};
   support::write_file(dir / ggen::server_version / "manifest.json", stalled.dump());
   std::stop_source stop;
   detail::ResolveOptions options;

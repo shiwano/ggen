@@ -590,7 +590,25 @@ final class Binaries {
     }
   }
 
+  private static void checkNames(Path archive) throws IOException {
+    try (ZipFile zip = new ZipFile(archive.toFile())) {
+      for (ZipEntry entry : Collections.list(zip.entries())) {
+        String name = entry.getName();
+        if (name.contains("\\")
+            || name.startsWith("/")
+            || Stream.of(name.split("/", -1)).anyMatch(p -> p.equals("..") || p.contains(":"))) {
+          throw new IOException(archive + ": unsafe entry " + name);
+        }
+      }
+    }
+  }
+
   static void extract(Path archive, Path dest) throws IOException {
+    try {
+      checkNames(archive);
+    } catch (java.util.zip.ZipException e) {
+      throw new IOException(archive + ": " + describe(e), e);
+    }
     try (ZipFile zip = new ZipFile(archive.toFile());
         FileSystem modes =
             FileSystems.newFileSystem(
@@ -598,14 +616,8 @@ final class Binaries {
                 Map.of("enablePosixFileAttributes", "true", "defaultPermissions", REGULAR))) {
       for (ZipEntry entry : Collections.list(zip.entries())) {
         String name = entry.getName();
-        List<String> parts = List.of(name.split("/", -1));
-        if (name.contains("\\")
-            || name.startsWith("/")
-            || parts.stream().anyMatch(p -> p.equals("..") || p.contains(":"))) {
-          throw new IOException(archive + ": unsafe entry " + name);
-        }
         Path target = dest;
-        for (String part : parts) {
+        for (String part : name.split("/", -1)) {
           if (!part.isEmpty()) {
             target = target.resolve(part);
           }

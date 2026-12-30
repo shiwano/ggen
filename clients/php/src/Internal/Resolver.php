@@ -28,7 +28,7 @@ final class Resolver
     private ?array $merged = null;
 
     /** @param (callable(DownloadProgress): void)|null $onDownload */
-    public function __construct(?string $binaryDir, private readonly bool $download, ?callable $onDownload, ?string $releases, private readonly bool $pruneBinaries = true)
+    public function __construct(?string $binaryDir, private readonly bool $download, ?callable $onDownload, ?string $releases, private readonly bool $pruneBinaries = true, private readonly ?int $idleTimeout = null)
     {
         $this->version = Version::SERVER;
         $this->root = $binaryDir ?? Binary::defaultBinaryDir();
@@ -113,7 +113,7 @@ final class Resolver
         }
         $local = $this->known();
         $source = $local !== null && isset($local['archives'][$key]) ? $local : $this->merged();
-        Binary::install($source, $this->binaryDir, $backend, $this->onDownload);
+        Binary::install($source, $this->binaryDir, $backend, $this->onDownload, $this->idleTimeout);
         if ($this->pruneBinaries) {
             Binary::pruneVersions($this->root, $this->version);
         }

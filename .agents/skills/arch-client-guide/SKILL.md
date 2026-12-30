@@ -7,11 +7,11 @@ A client runs jobs in a `ggen session` child process over stdio, with the binary
 
 ## Shared sources
 
-| source                                                         | gives                                                                               |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `openapi.json`                                                 | the request, output, session and error schemas                                      |
-| `tests/conformance/cases.json`, `binaries.json`, `runpod.json` | the cases every client runs, in [the conformance format](references/conformance.md) |
-| `docs/samples/`                                                | a request for every kind                                                            |
+| source                                                                          | gives                                                                               |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `openapi.json`                                                                  | the request, output, session and error schemas                                      |
+| `tests/conformance/cases.json`, `sessions.json`, `binaries.json`, `runpod.json` | the cases every client runs, in [the conformance format](references/conformance.md) |
+| `docs/samples/`                                                                 | a request for every kind                                                            |
 
 A behavior every client shares is a conformance case; a client's own tests cover only what is particular to its language. A change to a shared behavior changes the case and every client's implementation together. `scripts/__tests__/test_conformance.py` fails when a client's runners never read a key of a case, of a step or of its `expect`.
 
@@ -63,7 +63,7 @@ It returns once the child prints `{"event": "listening", "host", "port"}`, with 
 The release of `<version>` holds `manifest.json`, which maps `<platform>-<backend>` to an archive and `<platform>` to `ggen-probe` (`probes`). The release's base URL is an internal option, defaulting to `https://github.com/shiwano/ggen/releases/download`. Below, `<dir>` is `<binaryDir>/<version>`. An archive extracts to `<dir>/<platform>-<backend>/` with `bin/ggen` (`ggen.exe` on Windows) and `.archive-sha256`; `ggen-probe` goes to `<dir>/<platform>-probe/<sha256>` (`<sha256>.exe` on Windows).
 
 - An installed backend is checked against the `sha256` of `<dir>/manifest.json`, or by `ggen --version` without it. A `<dir>/manifest.json` of another version is refused.
-- A missing archive comes from `<dir>/manifest.json`, else from the release's manifest, which is saved as `<dir>/manifest.json` when none is readable there. It is downloaded into a temporary directory under `<dir>`, verified, extracted and renamed into place. Then, with `pruneBinaries`, each other directory in `binaryDir` named `<major>.<minor>.<patch>`, optionally followed by `-` or `+` and ASCII letters, digits, `.`, `-` and `+`, is removed; a failure to remove one is ignored.
+- A missing archive comes from `<dir>/manifest.json`, else from the release's manifest, which is saved as `<dir>/manifest.json` when none is readable there. It is downloaded into a temporary directory under `<dir>`, verified, extracted and renamed into place; a download that receives nothing for 60 seconds fails, and so does an archive with an entry whose name holds `\`, `:` or a `..` part or is absolute. Then, with `pruneBinaries`, each other directory in `binaryDir` named `<major>.<minor>.<patch>`, optionally followed by `-` or `+` and ASCII letters, digits, `.`, `-` and `+`, is removed; a failure to remove one is ignored.
 - A resolution with `download` first removes the temporary directories in `<dir>`, those whose name starts with `.<platform>-`, where neither the directory nor its `archive.zip` was modified for an hour. A failure to remove one is ignored.
 - Download progress is reported at the first chunk, then at most once per 250 ms, and at the end of the download. What the progress callback throws reaches the caller as it is, and no other backend is tried.
 - `auto` is `metal` on macOS arm64. Elsewhere it is the first of `cuda`, `rocm`, `vulkan` and `cpu` with an installed binary or an archive in the manifest whose backend the devices report; the devices come from the first that runs of these backends' binaries, cpu's first, then the installed ones, then the rest; when the manifest has `ggen-probe` for the platform, from the installed ones, then `ggen-probe` in place of the rest. A failure of that backend is returned; another is not tried.

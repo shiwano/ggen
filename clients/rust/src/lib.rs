@@ -248,6 +248,7 @@ impl Builder {
             download: self.download,
             on_download: self.on_download.clone(),
             releases: self.releases.clone(),
+            idle_timeout: None,
         }
     }
 
@@ -670,6 +671,7 @@ impl<'a> Bundle<'a> {
             download: true,
             on_download: None,
             releases: runner.releases.clone(),
+            idle_timeout: None,
         };
         if let Some(dir) = binary_dir {
             let target = match target {

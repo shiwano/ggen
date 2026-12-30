@@ -316,6 +316,24 @@
     },
     "no-list": {
       "bin/ggen": "no-list"
+    },
+    "unsafe-parent": {
+      "bin/ggen": "cpu",
+      "../escaped": {
+        "text": "x"
+      }
+    },
+    "unsafe-absolute": {
+      "bin/ggen": "cpu",
+      "/escaped": {
+        "text": "x"
+      }
+    },
+    "unsafe-backslash": {
+      "bin/ggen": "cpu",
+      "..\\escaped": {
+        "text": "x"
+      }
     }
   },
   "cases": [
@@ -442,6 +460,132 @@
               "message": "SHA-256"
             },
             "entries": {
+              "{version}": [
+                "manifest.json"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an archive with an entry above its directory is not placed",
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "unsafe-parent"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "unsafe entry"
+            },
+            "entries": {
+              ".": [
+                "{version}"
+              ],
+              "{version}": [
+                "manifest.json"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an archive with an absolute entry is not placed",
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "unsafe-absolute"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "unsafe entry"
+            },
+            "entries": {
+              ".": [
+                "{version}"
+              ],
+              "{version}": [
+                "manifest.json"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an archive with a backslash in an entry is not placed",
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "unsafe-backslash"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE",
+              "message": "unsafe entry"
+            },
+            "entries": {
+              ".": [
+                "{version}"
+              ],
+              "{version}": [
+                "manifest.json"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a download that sends nothing for idleTimeout fails",
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": {
+                "stalled": "cpu-large"
+              }
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu",
+            "idleTimeout": 200
+          },
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE"
+            },
+            "entries": {
+              ".": [
+                "{version}"
+              ],
               "{version}": [
                 "manifest.json"
               ]

@@ -43,13 +43,15 @@ public class ConformanceTests
         Assert.True(failed.Count == 0, string.Join("\n", failed));
     }
 
-    private static JsonNode? ResolveMedia(JsonElement value) => value.ValueKind switch
+    internal static JsonNode? ResolveInputs(JsonElement value) => value.ValueKind switch
     {
-        JsonValueKind.Array => new JsonArray([.. value.EnumerateArray().Select(ResolveMedia)]),
+        JsonValueKind.Array => new JsonArray([.. value.EnumerateArray().Select(ResolveInputs)]),
         JsonValueKind.Object when value.TryGetProperty("$media", out var name) => JsonValue.Create(Support.Media(name.GetString()!)),
         JsonValueKind.Object when value.TryGetProperty("$relative", out var path) => JsonValue.Create(path.GetString()),
         JsonValueKind.Object when value.TryGetProperty("$nested", out var depth) => Enumerable.Range(1, depth.GetInt32() - 1).Aggregate(new JsonArray(), (inner, _) => new JsonArray(inner)),
-        JsonValueKind.Object => new JsonObject(value.EnumerateObject().Select(p => KeyValuePair.Create(p.Name, ResolveMedia(p.Value)))),
+        JsonValueKind.Object when value.TryGetProperty("$repeat", out var count) => JsonValue.Create(new string('a', count.GetInt32())),
+        JsonValueKind.Object when value.TryGetProperty("$notFinite", out _) => JsonValue.Create(double.NaN),
+        JsonValueKind.Object => new JsonObject(value.EnumerateObject().Select(p => KeyValuePair.Create(p.Name, ResolveInputs(p.Value)))),
         _ => JsonNode.Parse(value.GetRawText()),
     };
 
@@ -73,7 +75,7 @@ public class ConformanceTests
                 }
             }),
             Log = new Reporter<GGenLogRecord>(logged.Enqueue),
-            Id = c.TryGetProperty("id", out var id) ? id.GetString() : null,
+            Id = c.TryGetProperty("id", out var id) ? id.ValueKind == JsonValueKind.Object ? "\ud800" : id.GetString() : null,
         };
 
         GGenRawResult? result = null;
@@ -93,7 +95,7 @@ public class ConformanceTests
             {
                 var raw = new GGenRawRequest(c.GetProperty("kind").GetString()!)
                 {
-                    Inputs = (JsonObject)ResolveMedia(c.GetProperty("inputs"))!,
+                    Inputs = (JsonObject)ResolveInputs(c.GetProperty("inputs"))!,
                     Formats = Json(c, "formats").ValueKind == JsonValueKind.Object ? Object(Json(c, "formats")) : null,
                 };
                 result = await ggen.RunAsync(raw, options, cancel.Token);
@@ -159,163 +161,14 @@ public class ConformanceTests
         }
         if (expect.TryGetProperty("outputs", out var outputs))
         {
-            var got = result.Outputs.Keys.ToList();
-            var wanted = outputs.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
-            if (!got.SequenceEqual(wanted))
-            {
-                return [$"outputs: want {string.Join(",", wanted)}, got {string.Join(",", got)}"];
-            }
-            foreach (var p in outputs.EnumerateObject())
-            {
-                var output = result.Outputs[p.Name];
-                Contains(failures, p.Name, View(output), p.Value);
-                foreach (var file in Files(output))
-                {
-                    await CheckFile(failures, file);
-                }
-            }
+            await CheckOutputs(failures, result, outputs);
         }
-        if (expect.TryGetProperty("transcript", out var wantTranscript))
+        if (expect.TryGetProperty("contents", out var contents))
         {
-            if (result.Outputs.GetValueOrDefault("transcript") is GGenTranscript transcript)
+            foreach (var p in contents.EnumerateObject())
             {
-                Contains(failures, "transcript", View(await transcript.ReadAsync()), wantTranscript);
-            }
-            else
-            {
-                failures.Add("transcript: type");
-            }
-        }
-        if (expect.TryGetProperty("beats", out var wantBeats))
-        {
-            if (result.Outputs.GetValueOrDefault("beats") is GGenBeats beats)
-            {
-                Contains(failures, "beats", View(await beats.ReadAsync()), wantBeats);
-            }
-            else
-            {
-                failures.Add("beats: type");
-            }
-        }
-        if (expect.TryGetProperty("intrinsics", out var wantIntrinsics))
-        {
-            if (result.Outputs.GetValueOrDefault("intrinsics") is GGenIntrinsics intrinsics)
-            {
-                Contains(failures, "intrinsics", View(await intrinsics.ReadAsync()), wantIntrinsics);
-            }
-            else
-            {
-                failures.Add("intrinsics: type");
-            }
-        }
-        if (expect.TryGetProperty("embedding", out var wantEmbedding))
-        {
-            if (result.Outputs.GetValueOrDefault("embedding") is GGenEmbedding embedding)
-            {
-                Contains(failures, "embedding", View(await embedding.ReadAsync()), wantEmbedding);
-            }
-            else
-            {
-                failures.Add("embedding: type");
-            }
-        }
-        if (expect.TryGetProperty("detections", out var wantDetections))
-        {
-            if (result.Outputs.GetValueOrDefault("detections") is GGenDetections detections)
-            {
-                Contains(failures, "detections", View(await detections.ReadAsync()), wantDetections);
-            }
-            else
-            {
-                failures.Add("detections: type");
-            }
-        }
-        if (expect.TryGetProperty("shots", out var wantShots))
-        {
-            if (result.Outputs.GetValueOrDefault("shots") is GGenShots shots)
-            {
-                Contains(failures, "shots", View(await shots.ReadAsync()), wantShots);
-            }
-            else
-            {
-                failures.Add("shots: type");
-            }
-        }
-        if (expect.TryGetProperty("tracks", out var wantTracks))
-        {
-            if (result.Outputs.GetValueOrDefault("tracks") is GGenTracks tracks)
-            {
-                Contains(failures, "tracks", View(await tracks.ReadAsync()), wantTracks);
-            }
-            else
-            {
-                failures.Add("tracks: type");
-            }
-        }
-        if (expect.TryGetProperty("poses", out var wantPoses))
-        {
-            if (result.Outputs.GetValueOrDefault("poses") is GGenPoses poses)
-            {
-                Contains(failures, "poses", View(await poses.ReadAsync()), wantPoses);
-            }
-            else
-            {
-                failures.Add("poses: type");
-            }
-        }
-        if (expect.TryGetProperty("faces", out var wantFaces))
-        {
-            if (result.Outputs.GetValueOrDefault("faces") is GGenFaces faces)
-            {
-                Contains(failures, "faces", View(await faces.ReadAsync()), wantFaces);
-            }
-            else
-            {
-                failures.Add("faces: type");
-            }
-        }
-        if (expect.TryGetProperty("caption", out var wantCaption))
-        {
-            if (result.Outputs.GetValueOrDefault("caption") is GGenCaption caption)
-            {
-                Contains(failures, "caption", View(await caption.ReadAsync()), wantCaption);
-            }
-            else
-            {
-                failures.Add("caption: type");
-            }
-        }
-        if (expect.TryGetProperty("classes", out var wantClasses))
-        {
-            if (result.Outputs.GetValueOrDefault("classes") is GGenClasses classes)
-            {
-                Contains(failures, "classes", View(await classes.ReadAsync()), wantClasses);
-            }
-            else
-            {
-                failures.Add("classes: type");
-            }
-        }
-        if (expect.TryGetProperty("trajectories", out var wantTrajectories))
-        {
-            if (result.Outputs.GetValueOrDefault("trajectories") is GGenTrajectories trajectories)
-            {
-                Contains(failures, "trajectories", View(await trajectories.ReadAsync()), wantTrajectories);
-            }
-            else
-            {
-                failures.Add("trajectories: type");
-            }
-        }
-        if (expect.TryGetProperty("cameras", out var wantCameras))
-        {
-            if (result.Outputs.GetValueOrDefault("cameras") is GGenCameras cameras)
-            {
-                Contains(failures, "cameras", View(await cameras.ReadAsync()), wantCameras);
-            }
-            else
-            {
-                failures.Add("cameras: type");
+                object read = await ((dynamic)result.Outputs[p.Name]).ReadAsync();
+                Contains(failures, p.Name, JsonSerializer.SerializeToNode(read, read.GetType(), JsonSerializerOptions.Web), p.Value);
             }
         }
         if (expect.TryGetProperty("request", out var request))
@@ -398,109 +251,28 @@ public class ConformanceTests
         _ => [],
     };
 
-    private static JsonObject View(GGenTranscriptContent t) => new()
+    /// <summary>Checks that <paramref name="result"/> holds exactly the outputs <paramref name="expected"/> and that each file is whole.</summary>
+    internal static async Task CheckOutputs(List<string> failures, GGenRawResult result, JsonElement expected)
     {
-        ["text"] = t.Text,
-        ["language"] = t.Language,
-        ["spans"] = new JsonArray([.. t.Spans.Select(s => new JsonObject { ["text"] = s.Text, ["start"] = s.Start, ["end"] = s.End, ["speaker"] = s.Speaker })]),
-    };
-
-    private static JsonObject View(GGenBeatsContent b) => new()
-    {
-        ["beats"] = new JsonArray([.. b.Beats.Select(x => (JsonNode)x)]),
-        ["downbeats"] = new JsonArray([.. b.Downbeats.Select(x => (JsonNode)x)]),
-    };
-
-    private static JsonObject View(GGenIntrinsicsContent i) => new()
-    {
-        ["matrix"] = new JsonArray([.. i.Matrix.Select(row => (JsonNode)new JsonArray([.. row.Select(x => (JsonNode)x)]))]),
-    };
-
-    private static JsonObject View(GGenEmbeddingContent e) => new()
-    {
-        ["vector"] = new JsonArray([.. e.Vector.Select(x => (JsonNode)x)]),
-    };
-
-    private static JsonObject View(GGenDetectionsContent d) => new()
-    {
-        ["detections"] = new JsonArray([.. d.Detections.Select(x => new JsonObject
+        var got = result.Outputs.Keys.ToList();
+        var wanted = expected.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
+        if (!got.SequenceEqual(wanted))
         {
-            ["box"] = new JsonObject { ["x0"] = x.Box.X0, ["y0"] = x.Box.Y0, ["x1"] = x.Box.X1, ["y1"] = x.Box.Y1 },
-            ["label"] = x.Label,
-            ["score"] = x.Score,
-        })]),
-    };
-
-    private static JsonObject View(GGenShotsContent s) => new()
-    {
-        ["fps"] = s.Fps,
-        ["shots"] = new JsonArray([.. s.Shots.Select(x => new JsonObject { ["start"] = x.Start, ["end"] = x.End })]),
-    };
-
-    private static JsonObject View(GGenTracksContent t) => new()
-    {
-        ["fps"] = t.Fps,
-        ["tracks"] = new JsonArray([.. t.Tracks.Select(x => new JsonObject
+            failures.Add($"outputs: want {string.Join(",", wanted)}, got {string.Join(",", got)}");
+            return;
+        }
+        foreach (var p in expected.EnumerateObject())
         {
-            ["id"] = x.Id,
-            ["label"] = x.Label,
-            ["boxes"] = new JsonArray([.. x.Boxes.Select(b => new JsonObject
+            var output = result.Outputs[p.Name];
+            Contains(failures, p.Name, View(output), p.Value);
+            foreach (var file in Files(output))
             {
-                ["frame"] = b.Frame,
-                ["score"] = b.Score,
-                ["box"] = new JsonObject { ["x0"] = b.Box.X0, ["y0"] = b.Box.Y0, ["x1"] = b.Box.X1, ["y1"] = b.Box.Y1 },
-            })]),
-        })]),
-    };
+                await CheckFile(failures, file);
+            }
+        }
+    }
 
-    private static JsonObject View(GGenPosesContent content) => new()
-    {
-        ["poses"] = new JsonArray([.. content.Poses.Select(a => new JsonObject
-        {
-            ["keypoints"] = new JsonArray([.. a.Keypoints.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y, ["score"] = b.Score })]),
-        })]),
-    };
-
-    private static JsonObject View(GGenFacesContent content) => new()
-    {
-        ["faces"] = new JsonArray([.. content.Faces.Select(a => new JsonObject
-        {
-            ["box"] = new JsonObject { ["x0"] = a.Box.X0, ["y0"] = a.Box.Y0, ["x1"] = a.Box.X1, ["y1"] = a.Box.Y1 },
-            ["landmarks"] = new JsonArray([.. a.Landmarks.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y })]),
-            ["score"] = a.Score,
-        })]),
-    };
-
-    private static JsonObject View(GGenCaptionContent content) => new()
-    {
-        ["text"] = content.Text,
-    };
-
-    private static JsonObject View(GGenClassesContent content) => new()
-    {
-        ["classes"] = new JsonArray([.. content.Classes.Select(a => new JsonObject { ["label"] = a.Label, ["score"] = a.Score })]),
-    };
-
-    private static JsonObject View(GGenTrajectoriesContent content) => new()
-    {
-        ["fps"] = content.Fps,
-        ["trajectories"] = new JsonArray([.. content.Trajectories.Select(a => new JsonObject
-        {
-            ["positions"] = new JsonArray([.. a.Positions.Select(b => new JsonObject { ["x"] = b.X, ["y"] = b.Y, ["visible"] = b.Visible })]),
-        })]),
-    };
-
-    private static JsonObject View(GGenCamerasContent content) => new()
-    {
-        ["fps"] = content.Fps,
-        ["cameras"] = new JsonArray([.. content.Cameras.Select(a => new JsonObject
-        {
-            ["intrinsics"] = new JsonArray([.. a.Intrinsics.Select(r => new JsonArray([.. r.Select(v => JsonValue.Create(v))]))]),
-            ["extrinsics"] = new JsonArray([.. a.Extrinsics.Select(r => new JsonArray([.. r.Select(v => JsonValue.Create(v))]))]),
-        })]),
-    };
-
-    private static IEnumerable<GGenFile> Files(GGenOutput output) => output switch
+    internal static IEnumerable<GGenFile> Files(GGenOutput output) => output switch
     {
         GGenImages images => images.Items,
         GGenFile file => [file],

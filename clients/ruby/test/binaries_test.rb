@@ -29,9 +29,13 @@ class BinariesTest < Minitest::Test
       path = client.gets.to_s.split[1].to_s
       nil until ["\r\n", "\n", nil].include?(client.gets)
       @requests << path
-      status, body = respond(path)
+      stalled = path.start_with?("/stalled/")
+      status, body = respond(path.sub(%r{\A/stalled/}, "/archives/"))
       client.write("HTTP/1.1 #{status} X\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n")
-      client.write(body)
+      client.write(stalled ? body.byteslice(0, body.bytesize / 2) : body)
+      client.read if stalled
+    rescue SystemCallError
+      nil
     ensure
       client.close
     end
@@ -110,6 +114,10 @@ class BinariesTest < Minitest::Test
     return { url: "#{RELEASE.base}/status/#{spec['status']}", sha256: "0" * 64, size: 1 } if spec.is_a?(Hash) &&
                                                                                              spec.key?("status")
 
+    if spec.is_a?(Hash) && spec.key?("stalled")
+      return entry(spec["stalled"], path).merge(url: "#{RELEASE.base}/stalled/#{spec['stalled']}.zip")
+    end
+
     name = spec.is_a?(String) ? spec : spec["archive"]
     body = FILES.fetch(path.call(name))
     sha256 = spec.is_a?(String) ? Digest::SHA256.hexdigest(body) : spec["sha256"]
@@ -175,7 +183,8 @@ class BinariesTest < Minitest::Test
     } }
     if (resolve = step["resolve"])
       GGen::Binary.resolve(**options, backend: resolve["backend"], download: resolve.fetch("download", true),
-                                      prune_binaries: resolve.fetch("pruneBinaries", true))
+                                      prune_binaries: resolve.fetch("pruneBinaries", true),
+                                      idle_timeout: resolve.fetch("idleTimeout", 60_000) / 1000.0)
     elsif (list = step["listDevices"])
       GGen::Binary.list_devices(**options, download: list.fetch("download", true))
     elsif (open = step["open"])
@@ -289,6 +298,18 @@ class BinariesTest < Minitest::Test
     File.chmod(0o755, probe)
     assert_equal ["cpu"], GGen::Binary.probe_devices(probe).map(&:backend)
   ensure
+    FileUtils.rm_rf(dir)
+  end
+
+  def test_a_download_that_gets_no_response_is_not_requested_again
+    server = TCPServer.new("127.0.0.1", 0)
+    path = File.join(dir = Support.temp("silent"), "archive.zip")
+    entry = { "url" => "http://127.0.0.1:#{server.addr[1]}/archive.zip" }
+    assert_raises(Net::ReadTimeout) { GGen::Binary.fetch_archive(entry, path, idle_timeout: 0.2) }
+    server.accept.close
+    assert_raises(IO::WaitReadable) { server.accept_nonblock }
+  ensure
+    server&.close
     FileUtils.rm_rf(dir)
   end
 

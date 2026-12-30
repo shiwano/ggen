@@ -2,6 +2,7 @@
 
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "ggen"
+require "digest"
 require "fileutils"
 require "json"
 require "minitest/autorun"
@@ -29,22 +30,14 @@ module Support
     dir
   end
 
-  # Starts `ggen serve` with `args`; yields its port, then ends it.
-  def serve(args, env = {})
-    IO.popen(env, [BINARY, "serve", "--exit-on-stdin-eof", *args], "r+") do |server|
-      yield JSON.parse(server.gets).fetch("port")
-    ensure
-      server.close_write
-      Process.wait(server.pid)
-    end
-  end
+  def snake(key) = key.gsub(/([A-Z])/) { "_#{::Regexp.last_match(1).downcase}" }
 
   # Whether `actual` matches `expected` as conformance cases define it.
   module Contains
     def attribute(actual, key)
       return actual[key.to_sym] if actual.is_a?(Hash)
 
-      actual.public_send(key.gsub(/([A-Z])/) { "_#{::Regexp.last_match(1).downcase}" })
+      actual.public_send(Support.snake(key))
     end
 
     def contains(actual, expected, path)
@@ -74,6 +67,34 @@ module Support
       return assert_nil actual, path if expected.nil?
 
       assert_equal expected, actual, path
+    end
+  end
+
+  module Outputs
+    include Contains
+
+    TYPES = { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video",
+              GGen::Transcript => "transcript", GGen::Beats => "beats", GGen::Raster => "raster",
+              GGen::Intrinsics => "intrinsics", GGen::Embedding => "embedding",
+              GGen::Detections => "detections", GGen::Shots => "shots", GGen::Tracks => "tracks",
+              GGen::Poses => "poses", GGen::Faces => "faces", GGen::Caption => "caption",
+              GGen::Classes => "classes", GGen::Trajectories => "trajectories", GGen::Cameras => "cameras" }.freeze
+
+    def files(output) = output.is_a?(GGen::Images) ? output.items : [output]
+
+    # Whether `result` holds exactly the outputs `expected`, each of whose files is whole.
+    def check_outputs(result, expected)
+      assert_equal expected.keys.sort, result.keys.map(&:to_s).sort
+      expected.each do |name, metadata|
+        output = result[name]
+        assert_equal metadata["type"], TYPES[output.class], "#{name}: type"
+        contains(output, metadata.except("type"), name)
+        files(output).each do |file|
+          bytes = File.binread(file.file)
+          assert_equal file.size, bytes.bytesize, "#{file.name}: size"
+          assert_equal file.sha256, Digest::SHA256.hexdigest(bytes), "#{file.name}: sha256"
+        end
+      end
     end
   end
 end

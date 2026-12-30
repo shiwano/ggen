@@ -1,11 +1,10 @@
 #![allow(dead_code)]
 
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
 
-use ggen_rs::{Builder, Code, Error, GGen, Output};
-use serde_json::{Value, json};
+use ggen_rs::{Builder, Code, Error, GGen, Output, RawResult};
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
 pub fn root() -> PathBuf {
@@ -112,39 +111,6 @@ pub fn code(result: Result<impl std::fmt::Debug, Error>, code: Code) -> Error {
     }
 }
 
-/// A `ggen serve` that ends when dropped.
-pub struct Server {
-    child: Child,
-    pub port: u16,
-}
-
-impl Drop for Server {
-    fn drop(&mut self) {
-        drop(self.child.stdin.take());
-        let _ = self.child.wait();
-    }
-}
-
-pub fn serve(args: &[&str], env: &[(&str, &str)]) -> Server {
-    let mut child = Command::new(test_binary())
-        .args(["serve", "--exit-on-stdin-eof"])
-        .args(args)
-        .envs(env.iter().copied())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut line = String::new();
-    BufReader::new(child.stdout.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
-    let ready: serde_json::Value = serde_json::from_str(&line).unwrap();
-    Server {
-        port: ready["port"].as_u64().unwrap() as u16,
-        child,
-    }
-}
-
 pub fn view(output: &Output) -> Value {
     match output {
         Output::Image(o) => json!({
@@ -181,6 +147,152 @@ pub fn view(output: &Output) -> Value {
         Output::Classes(o) => json!({ "type": "classes", "mediaType": o.media_type }),
         Output::Trajectories(o) => json!({ "type": "trajectories", "mediaType": o.media_type }),
         Output::Cameras(o) => json!({ "type": "cameras", "mediaType": o.media_type }),
+    }
+}
+
+/// What `read` of `output` gives, as JSON.
+pub async fn contents(output: &Output) -> std::io::Result<Value> {
+    Ok(match output {
+        Output::Transcript(o) => {
+            let t = o.read().await?;
+            json!({
+                "text": t.text, "language": t.language,
+                "spans": t.spans.iter().map(|s| json!({
+                    "text": s.text, "start": s.start, "end": s.end, "speaker": s.speaker,
+                })).collect::<Vec<_>>(),
+            })
+        }
+        Output::Beats(o) => {
+            let b = o.read().await?;
+            json!({ "beats": b.beats, "downbeats": b.downbeats })
+        }
+        Output::Intrinsics(o) => {
+            let i = o.read().await?;
+            json!({ "matrix": i.matrix })
+        }
+        Output::Embedding(o) => {
+            let e = o.read().await?;
+            json!({ "vector": e.vector })
+        }
+        Output::Detections(o) => {
+            let d = o.read().await?;
+            json!({
+                "detections": d.detections.iter().map(|d| json!({
+                    "box": d.bounding_box, "label": d.label, "score": d.score,
+                })).collect::<Vec<_>>(),
+            })
+        }
+        Output::Shots(o) => {
+            let s = o.read().await?;
+            json!({
+                "fps": s.fps,
+                "shots": s.shots.iter().map(|s| json!({
+                    "start": s.start, "end": s.end,
+                })).collect::<Vec<_>>(),
+            })
+        }
+        Output::Tracks(o) => {
+            let t = o.read().await?;
+            json!({
+                "fps": t.fps,
+                "tracks": t.tracks.iter().map(|t| json!({
+                    "id": t.id, "label": t.label,
+                    "boxes": t.boxes.iter().map(|b| json!({
+                        "frame": b.frame, "score": b.score, "box": b.bounding_box,
+                    })).collect::<Vec<_>>(),
+                })).collect::<Vec<_>>(),
+            })
+        }
+        Output::Poses(o) => {
+            let content = o.read().await?;
+            json!({"poses": content.poses.iter().map(|a| json!({"keypoints": a.keypoints.iter().map(|b| json!({"x": b.x, "y": b.y, "score": b.score})).collect::<Vec<_>>()})).collect::<Vec<_>>()})
+        }
+        Output::Faces(o) => {
+            let content = o.read().await?;
+            json!({"faces": content.faces.iter().map(|a| json!({"box": a.bounding_box, "landmarks": a.landmarks.iter().map(|b| json!({"x": b.x, "y": b.y})).collect::<Vec<_>>(), "score": a.score})).collect::<Vec<_>>()})
+        }
+        Output::Caption(o) => {
+            let content = o.read().await?;
+            json!({"text": content.text})
+        }
+        Output::Classes(o) => {
+            let content = o.read().await?;
+            json!({"classes": content.classes.iter().map(|a| json!({"label": a.label, "score": a.score})).collect::<Vec<_>>()})
+        }
+        Output::Trajectories(o) => {
+            let content = o.read().await?;
+            json!({"fps": content.fps, "trajectories": content.trajectories.iter().map(|a| json!({"positions": a.positions.iter().map(|b| json!({"x": b.x, "y": b.y, "visible": b.visible})).collect::<Vec<_>>()})).collect::<Vec<_>>()})
+        }
+        Output::Cameras(o) => {
+            let content = o.read().await?;
+            json!({"fps": content.fps, "cameras": content.cameras.iter().map(|a| json!({"intrinsics": a.intrinsics, "extrinsics": a.extrinsics})).collect::<Vec<_>>()})
+        }
+        other => panic!("{other:?} has no contents to read"),
+    })
+}
+
+/// Checks that `result` holds exactly the outputs `expected` and that each file is whole.
+pub async fn check_outputs(
+    failures: &mut Vec<String>,
+    result: &RawResult,
+    expected: &Map<String, Value>,
+) {
+    let got: Vec<&String> = result.outputs.keys().collect();
+    let want: Vec<&String> = expected.keys().collect();
+    if got != want {
+        return failures.push(format!("outputs: want {want:?}, got {got:?}"));
+    }
+    for (name, metadata) in expected {
+        let output = &result.outputs[name];
+        contains(failures, name, &view(output), metadata);
+        for file in files(output) {
+            check_file(failures, file).await;
+        }
+    }
+}
+
+pub fn files(output: &Output) -> Vec<&ggen_rs::File> {
+    match output {
+        Output::Image(o) => vec![&o.file],
+        Output::Audio(o) => vec![&o.file],
+        Output::Video(o) => vec![&o.file],
+        Output::Transcript(o) => vec![&o.file],
+        Output::Beats(o) => vec![&o.file],
+        Output::Raster(o) => vec![&o.file],
+        Output::Intrinsics(o) => vec![&o.file],
+        Output::Embedding(o) => vec![&o.file],
+        Output::Detections(o) => vec![&o.file],
+        Output::Shots(o) => vec![&o.file],
+        Output::Tracks(o) => vec![&o.file],
+        Output::Poses(o) => vec![&o.file],
+        Output::Faces(o) => vec![&o.file],
+        Output::Caption(o) => vec![&o.file],
+        Output::Classes(o) => vec![&o.file],
+        Output::Trajectories(o) => vec![&o.file],
+        Output::Cameras(o) => vec![&o.file],
+        Output::Images(o) => o.items.iter().map(|i| &i.file).collect(),
+    }
+}
+
+async fn check_file(failures: &mut Vec<String>, file: &ggen_rs::File) {
+    let data = match file.bytes().await {
+        Ok(data) => data,
+        Err(e) => return failures.push(format!("{}: {e}", file.name)),
+    };
+    if data.len() as u64 != file.size {
+        failures.push(format!(
+            "{}: size {}, want {}",
+            file.name,
+            data.len(),
+            file.size
+        ));
+    }
+    let digest: String = Sha256::digest(&data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    if digest != file.sha256 {
+        failures.push(format!("{}: sha256 mismatch", file.name));
     }
 }
 

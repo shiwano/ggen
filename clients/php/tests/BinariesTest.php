@@ -26,6 +26,9 @@ final class BinariesTest extends TestCase
     private static string $runner = '';
     /** @var resource|null */
     private static $server = null;
+    /** @var resource|null */
+    private static $stalledServer = null;
+    private static string $stalledBase = '';
 
     public static function setUpBeforeClass(): void
     {
@@ -62,6 +65,10 @@ final class BinariesTest extends TestCase
         );
         self::assertIsResource($server);
         self::$server = $server;
+        $stalled = proc_open([PHP_BINARY, __DIR__ . '/release/stalled.php', self::$release . '/files/archives'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w']], $stalledPipes);
+        self::assertIsResource($stalled);
+        self::$stalledServer = $stalled;
+        self::$stalledBase = 'http://' . trim((string) fgets($stalledPipes[1]));
         for ($i = 0; $i < 100; ++$i) {
             $socket = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.1);
             if ($socket !== false) {
@@ -76,11 +83,13 @@ final class BinariesTest extends TestCase
 
     public static function tearDownAfterClass(): void
     {
-        if (self::$server !== null) {
-            proc_terminate(self::$server);
-            proc_close(self::$server);
-            self::$server = null;
+        foreach ([self::$server, self::$stalledServer] as $server) {
+            if ($server !== null) {
+                proc_terminate($server);
+                proc_close($server);
+            }
         }
+        self::$server = self::$stalledServer = null;
         Support::remove(self::$release, self::$runner);
     }
 
@@ -202,12 +211,13 @@ final class BinariesTest extends TestCase
         if (\is_array($spec) && \array_key_exists('status', $spec)) {
             return ['url' => self::$base . "/status/{$spec['status']}", 'sha256' => str_repeat('0', 64), 'size' => 1];
         }
-        $name = \is_string($spec) ? $spec : $spec['archive'];
+        $stalled = $spec['stalled'] ?? null;
+        $name = \is_string($spec) ? $spec : $stalled ?? $spec['archive'];
         $body = self::$files[$path($name)];
 
         return [
-            'url' => self::$base . $path($name),
-            'sha256' => \is_string($spec) ? hash('sha256', $body) : $spec['sha256'],
+            'url' => $stalled === null ? self::$base . $path($name) : self::$stalledBase . "/stalled/{$name}.zip",
+            'sha256' => $spec['sha256'] ?? hash('sha256', $body),
             'size' => \strlen($body),
         ];
     }
@@ -296,6 +306,7 @@ final class BinariesTest extends TestCase
                 $onDownload,
                 self::$base,
                 $step['resolve']['pruneBinaries'] ?? true,
+                $step['resolve']['idleTimeout'] ?? null,
             );
         }
         if (isset($step['listDevices'])) {

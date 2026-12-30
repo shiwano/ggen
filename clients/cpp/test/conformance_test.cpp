@@ -1,10 +1,12 @@
 #include <exception>
 #include <filesystem>
+#include <functional>
+#include <limits>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 
-#include "sha256.hpp"
 #include "support.hpp"
 #include "test.hpp"
 
@@ -38,26 +40,12 @@ json resolve_media(const json& value) {
       for (int i = 1; i < value["$nested"].get<int>(); ++i) nested = json::array({nested});
       return nested;
     }
+    if (value.contains("$notFinite")) return std::numeric_limits<double>::quiet_NaN();
     json resolved = json::object();
     for (const auto& [key, v] : value.items()) resolved[key] = resolve_media(v);
     return resolved;
   }
   return value;
-}
-
-json metadata(const ggen::Output& o) {
-  json m{{"type", o.type}, {"mediaType", o.media_type}};
-  if (o.width) m["width"] = *o.width;
-  if (o.height) m["height"] = *o.height;
-  if (o.fps) m["fps"] = *o.fps;
-  if (o.count) m["count"] = *o.count;
-  if (o.sample_rate) m["sampleRate"] = *o.sample_rate;
-  if (o.channels) m["channels"] = *o.channels;
-  if (o.dtype) m["dtype"] = *o.dtype;
-  if (o.byte_order) m["byteOrder"] = *o.byte_order;
-  if (o.layout) m["layout"] = *o.layout;
-  if (o.audio) m["audio"] = {{"sampleRate", o.audio->sample_rate}, {"channels", o.audio->channels}};
-  return m;
 }
 
 json progress_json(const ggen::Progress& p) {
@@ -67,12 +55,23 @@ json progress_json(const ggen::Progress& p) {
   return j;
 }
 
-void check_file(const ggen::Output& file) {
-  auto bytes = file.bytes();
-  CHECK_EQ(static_cast<std::int64_t>(bytes.size()), file.size);
-  ggen::detail::Sha256 digest;
-  digest.update(bytes.data(), bytes.size());
-  CHECK_EQ(digest.hex(), file.sha256);
+json read_contents(const ggen::Output& output) {
+  static const std::map<std::string, std::function<json(const ggen::Output&)>> readers{
+      {"transcript", [](const ggen::Output& o) { return json(o.read_transcript()); }},
+      {"beats", [](const ggen::Output& o) { return json(o.read_beats()); }},
+      {"intrinsics", [](const ggen::Output& o) { return json(o.read_intrinsics()); }},
+      {"embedding", [](const ggen::Output& o) { return json(o.read_embedding()); }},
+      {"detections", [](const ggen::Output& o) { return json(o.read_detections()); }},
+      {"shots", [](const ggen::Output& o) { return json(o.read_shots()); }},
+      {"tracks", [](const ggen::Output& o) { return json(o.read_tracks()); }},
+      {"poses", [](const ggen::Output& o) { return json(o.read_poses()); }},
+      {"faces", [](const ggen::Output& o) { return json(o.read_faces()); }},
+      {"caption", [](const ggen::Output& o) { return json(o.read_caption()); }},
+      {"classes", [](const ggen::Output& o) { return json(o.read_classes()); }},
+      {"trajectories", [](const ggen::Output& o) { return json(o.read_trajectories()); }},
+      {"cameras", [](const ggen::Output& o) { return json(o.read_cameras()); }},
+  };
+  return readers.at(output.type)(output);
 }
 
 struct CurrentPath {
@@ -101,6 +100,8 @@ void run_case(const json& c) {
     std::lock_guard guard(lock);
     logged.push_back(record);
   };
+  std::string id;
+  if (c.contains("id")) id = c["id"].is_object() ? "\xff" : c["id"].get<std::string>();
   std::exception_ptr submit_error;
   try {
     std::lock_guard guard(lock);
@@ -114,7 +115,7 @@ void run_case(const json& c) {
       job = std::make_shared<ggen::Job>(
           g.submit(c["kind"].get<std::string>(), {.inputs = resolve_media(c["inputs"]),
                                                   .formats = c.value("formats", json(nullptr)),
-                                                  .id = c.value("id", std::string()),
+                                                  .id = id,
                                                   .on_progress = on_progress,
                                                   .on_log = on_log}));
     }
@@ -142,85 +143,12 @@ void run_case(const json& c) {
   auto result = job->result();
   if (c.contains("fetch")) return;
   if (expect.contains("outputs")) {
-    std::vector<std::string> names;
-    for (const auto& [name, output] : result.outputs()) names.push_back(name);
-    std::vector<std::string> expected_names;
-    for (const auto& [name, m] : expect["outputs"].items()) expected_names.push_back(name);
-    CHECK(names == expected_names);
-    for (const auto& [name, m] : expect["outputs"].items()) {
-      const auto& output = result.at(name);
-      support::contains(metadata(output), m, name);
-      if (output.type == "images") {
-        for (const auto& item : output.items) check_file(item);
-      } else {
-        check_file(output);
-      }
+    support::check_outputs(result, expect["outputs"]);
+  }
+  if (expect.contains("contents")) {
+    for (const auto& [name, contents] : expect["contents"].items()) {
+      support::contains(read_contents(result.at(name)), contents, name);
     }
-  }
-  if (expect.contains("transcript")) {
-    const auto& output = result.at("transcript");
-    CHECK_EQ(output.type, std::string("transcript"));
-    support::contains(json(output.read_transcript()), expect["transcript"], "transcript");
-  }
-  if (expect.contains("beats")) {
-    const auto& output = result.at("beats");
-    CHECK_EQ(output.type, std::string("beats"));
-    support::contains(json(output.read_beats()), expect["beats"], "beats");
-  }
-  if (expect.contains("intrinsics")) {
-    const auto& output = result.at("intrinsics");
-    CHECK_EQ(output.type, std::string("intrinsics"));
-    support::contains(json(output.read_intrinsics()), expect["intrinsics"], "intrinsics");
-  }
-  if (expect.contains("embedding")) {
-    const auto& output = result.at("embedding");
-    CHECK_EQ(output.type, std::string("embedding"));
-    support::contains(json(output.read_embedding()), expect["embedding"], "embedding");
-  }
-  if (expect.contains("detections")) {
-    const auto& output = result.at("detections");
-    CHECK_EQ(output.type, std::string("detections"));
-    support::contains(json(output.read_detections()), expect["detections"], "detections");
-  }
-  if (expect.contains("shots")) {
-    const auto& output = result.at("shots");
-    CHECK_EQ(output.type, std::string("shots"));
-    support::contains(json(output.read_shots()), expect["shots"], "shots");
-  }
-  if (expect.contains("tracks")) {
-    const auto& output = result.at("tracks");
-    CHECK_EQ(output.type, std::string("tracks"));
-    support::contains(json(output.read_tracks()), expect["tracks"], "tracks");
-  }
-  if (expect.contains("poses")) {
-    const auto& output = result.at("poses");
-    CHECK_EQ(output.type, std::string("poses"));
-    support::contains(json(output.read_poses()), expect["poses"], "poses");
-  }
-  if (expect.contains("faces")) {
-    const auto& output = result.at("faces");
-    CHECK_EQ(output.type, std::string("faces"));
-    support::contains(json(output.read_faces()), expect["faces"], "faces");
-  }
-  if (expect.contains("caption")) {
-    const auto& output = result.at("caption");
-    CHECK_EQ(output.type, std::string("caption"));
-    support::contains(json(output.read_caption()), expect["caption"], "caption");
-  }
-  if (expect.contains("classes")) {
-    const auto& output = result.at("classes");
-    CHECK_EQ(output.type, std::string("classes"));
-    support::contains(json(output.read_classes()), expect["classes"], "classes");
-  }
-  if (expect.contains("trajectories")) {
-    const auto& output = result.at("trajectories");
-    CHECK_EQ(output.type, std::string("trajectories"));
-    support::contains(json(output.read_trajectories()), expect["trajectories"], "trajectories");
-  }
-  if (expect.contains("cameras")) {
-    const auto& output = result.at("cameras");
-    CHECK_EQ(output.type, std::string("cameras"));
-    support::contains(json(output.read_cameras()), expect["cameras"], "cameras");
   }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");
   if (expect.contains("progress")) {

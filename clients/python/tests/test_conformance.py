@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import dataclasses
-import hashlib
 import json
+import math
 import os
 from collections.abc import Iterator
 from typing import Any
@@ -56,6 +56,10 @@ def resolve_media(value: Any) -> Any:
             return os.path.join(DIR, "media", value["$media"])
         if isinstance(value.get("$relative"), str):
             return value["$relative"]
+        if value.get("$notUtf8"):
+            return "\ud800"
+        if value.get("$notFinite"):
+            return math.nan
         if isinstance(value.get("$nested"), int):
             nested: list[Any] = []
             for _ in range(value["$nested"] - 1):
@@ -73,35 +77,6 @@ def matches(actual: Any, expected: Any) -> bool:
     return True
 
 
-TYPES = {
-    ggen.Images: "images",
-    ggen.Image: "image",
-    ggen.Audio: "audio",
-    ggen.Video: "video",
-    ggen.Transcript: "transcript",
-    ggen.Beats: "beats",
-    ggen.Raster: "raster",
-    ggen.Intrinsics: "intrinsics",
-    ggen.Embedding: "embedding",
-    ggen.Detections: "detections",
-    ggen.Shots: "shots",
-    ggen.Tracks: "tracks",
-    ggen.Poses: "poses",
-    ggen.Faces: "faces",
-    ggen.Caption: "caption",
-    ggen.Classes: "classes",
-    ggen.Trajectories: "trajectories",
-    ggen.Cameras: "cameras",
-}
-
-
-def check_file(file: ggen.Output) -> None:
-    with open(file.file, "rb") as f:
-        data = f.read()
-    assert len(data) == file.size, f"{file.name}: size"
-    assert hashlib.sha256(data).hexdigest() == file.sha256, f"{file.name}: sha256"
-
-
 def check_error(error: ggen.GGenError, expected: dict[str, Any], logged: list[ggen.LogRecord]) -> None:
     assert error.code == expected["code"]
     if "field" in expected:
@@ -115,65 +90,10 @@ def check_error(error: ggen.GGenError, expected: dict[str, Any], logged: list[gg
 
 def check_result(result: ggen.Result, expect: dict[str, Any], progress: list[ggen.Progress]) -> None:
     if "outputs" in expect:
-        assert sorted(result) == sorted(expect["outputs"])
-        for name, metadata in expect["outputs"].items():
-            output = result[name]
-            assert TYPES[type(output)] == metadata["type"], f"{name}: type"
-            support.contains(output, {k: v for k, v in metadata.items() if k != "type"}, name)
-            for file in output.items if isinstance(output, ggen.Images) else [output]:
-                check_file(file)
-    if "transcript" in expect:
-        output = result["transcript"]
-        assert isinstance(output, ggen.Transcript), "transcript: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["transcript"], "transcript")
-    if "beats" in expect:
-        output = result["beats"]
-        assert isinstance(output, ggen.Beats), "beats: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["beats"], "beats")
-    if "intrinsics" in expect:
-        output = result["intrinsics"]
-        assert isinstance(output, ggen.Intrinsics), "intrinsics: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["intrinsics"], "intrinsics")
-    if "embedding" in expect:
-        output = result["embedding"]
-        assert isinstance(output, ggen.Embedding), "embedding: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["embedding"], "embedding")
-    if "detections" in expect:
-        output = result["detections"]
-        assert isinstance(output, ggen.Detections), "detections: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["detections"], "detections")
-    if "shots" in expect:
-        output = result["shots"]
-        assert isinstance(output, ggen.Shots), "shots: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["shots"], "shots")
-    if "tracks" in expect:
-        output = result["tracks"]
-        assert isinstance(output, ggen.Tracks), "tracks: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["tracks"], "tracks")
-    if "poses" in expect:
-        output = result["poses"]
-        assert isinstance(output, ggen.Poses), "poses: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["poses"], "poses")
-    if "faces" in expect:
-        output = result["faces"]
-        assert isinstance(output, ggen.Faces), "faces: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["faces"], "faces")
-    if "caption" in expect:
-        output = result["caption"]
-        assert isinstance(output, ggen.Caption), "caption: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["caption"], "caption")
-    if "classes" in expect:
-        output = result["classes"]
-        assert isinstance(output, ggen.Classes), "classes: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["classes"], "classes")
-    if "trajectories" in expect:
-        output = result["trajectories"]
-        assert isinstance(output, ggen.Trajectories), "trajectories: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["trajectories"], "trajectories")
-    if "cameras" in expect:
-        output = result["cameras"]
-        assert isinstance(output, ggen.Cameras), "cameras: type"
-        support.contains(dataclasses.asdict(output.parse()), expect["cameras"], "cameras")
+        support.check_outputs(result, expect["outputs"])
+    for name, contents in expect.get("contents", {}).items():
+        output: Any = result[name]
+        support.contains(dataclasses.asdict(output.parse()), contents, name)
     if "request" in expect:
         support.contains(result.request, expect["request"], "request")
     if "progress" in expect:
@@ -206,7 +126,7 @@ def test_sync(session: ggen.GGen, case: dict[str, Any], monkeypatch: pytest.Monk
             case["kind"],
             inputs=resolve_media(case["inputs"]),
             formats=case.get("formats"),
-            id=case.get("id"),
+            id=resolve_media(case.get("id")),
             on_progress=on_progress,
             on_log=logged.append,
         )
@@ -266,7 +186,7 @@ async def _run_async(g: ggen.AsyncGGen, case: dict[str, Any]) -> None:
                 case["kind"],
                 inputs=resolve_media(case["inputs"]),
                 formats=case.get("formats"),
-                id=case.get("id"),
+                id=resolve_media(case.get("id")),
                 on_progress=on_progress,
                 on_log=logged.append,
             )

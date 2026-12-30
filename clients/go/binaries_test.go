@@ -62,6 +62,7 @@ type step struct {
 		Backend       string `json:"backend"`
 		Download      *bool  `json:"download"`
 		PruneBinaries *bool  `json:"pruneBinaries"`
+		IdleTimeout   int    `json:"idleTimeout"`
 		Throw         bool   `json:"throw"`
 	} `json:"resolve"`
 	ListDevices *struct {
@@ -125,6 +126,14 @@ type release struct {
 }
 
 func (r *release) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	if name, ok := strings.CutPrefix(req.URL.Path, "/stalled/"); ok {
+		body := r.files["/archives/"+name]
+		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+		_, _ = w.Write(body[:len(body)/2])
+		w.(http.Flusher).Flush()
+		<-req.Context().Done()
+		return
+	}
 	r.mu.Lock()
 	r.requests = append(r.requests, req.URL.Path)
 	status, body := http.StatusNotFound, []byte(nil)
@@ -251,6 +260,7 @@ func (r *release) entry(spec json.RawMessage, path func(string) string) map[stri
 		Archive string `json:"archive"`
 		SHA256  string `json:"sha256"`
 		Status  int    `json:"status"`
+		Stalled string `json:"stalled"`
 	}
 	if json.Unmarshal(spec, &name) != nil {
 		_ = json.Unmarshal(spec, &object)
@@ -258,6 +268,9 @@ func (r *release) entry(spec json.RawMessage, path func(string) string) map[stri
 			return map[string]any{"url": fmt.Sprintf("%s/status/%d", r.URL, object.Status), "sha256": strings.Repeat("0", 64), "size": 1}
 		}
 		name = object.Archive
+		if object.Stalled != "" {
+			name = object.Stalled
+		}
 	}
 	body := r.files[path(name)]
 	digest := object.SHA256
@@ -265,7 +278,11 @@ func (r *release) entry(spec json.RawMessage, path func(string) string) map[stri
 		sum := sha256.Sum256(body)
 		digest = hex.EncodeToString(sum[:])
 	}
-	return map[string]any{"url": r.URL + path(name), "sha256": digest, "size": len(body)}
+	url := r.URL + path(name)
+	if object.Stalled != "" {
+		url = r.URL + "/stalled/" + name + ".zip"
+	}
+	return map[string]any{"url": url, "sha256": digest, "size": len(body)}
 }
 
 func (r *release) manifestOf(spec *manifestSpec, p string) any {
@@ -402,6 +419,10 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string, sessions 
 		switch {
 		case s.Resolve != nil:
 			o.download = s.Resolve.Download == nil || *s.Resolve.Download
+			if s.Resolve.IdleTimeout != 0 {
+				defer func(previous time.Duration) { bodyIdleTimeout = previous }(bodyIdleTimeout)
+				bodyIdleTimeout = time.Duration(s.Resolve.IdleTimeout) * time.Millisecond
+			}
 			o.keepBinaries = s.Resolve.PruneBinaries != nil && !*s.Resolve.PruneBinaries
 			res, err = resolveBinary(ctx, o, s.Resolve.Backend)
 		case s.ListDevices != nil:

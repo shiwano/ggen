@@ -29,6 +29,7 @@ class Resolver:
         on_download: OnDownload | None,
         releases: str | None,
         stop: threading.Event | None,
+        idle_timeout: float,
     ) -> None:
         self._version = SERVER_VERSION
         self._root = binary_dir or binary.default_binary_dir()
@@ -39,6 +40,7 @@ class Resolver:
         self._releases = releases or RELEASES
         self._platform = binary.platform()
         self._stop = stop
+        self._idle_timeout = idle_timeout
         self._merged: Manifest | None = None
 
     def resolve(self, backend: str | None) -> Resolved:
@@ -100,7 +102,7 @@ class Resolver:
             raise GGenError("BINARY_UNAVAILABLE", f"{path} not found and download is false")
         local = self._known()
         source = local if local is not None and key in local["archives"] else self._merge()
-        binary.install(source, self._binary_dir, backend, self._on_download, self._stop)
+        binary.install(source, self._binary_dir, backend, self._on_download, self._stop, self._idle_timeout)
         if self._prune:
             binary.prune_versions(self._root, self._version)
         return path

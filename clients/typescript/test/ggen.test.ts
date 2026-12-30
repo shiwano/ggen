@@ -10,7 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { platform } from "../src/binary.ts";
 import { SERVER_VERSION } from "../src/version.ts";
 import { GGen, GGenError, type GGenProgress } from "../src/index.ts";
-import { binary, binaryDir, port, stop, temp } from "./support.ts";
+import { binaryDir, temp } from "./support.ts";
 
 let bin: string;
 let models: string;
@@ -239,16 +239,6 @@ test("a progress handler that throws fails only its own job", async (t) => {
   assert.ok((await ggen.run("krea2/image.generate", { inputs: image })).image);
 });
 
-test("a request over the session's line limit is refused before sending", async (t) => {
-  const ggen = await open();
-  t.after(() => ggen.close());
-  const error = await rejection(
-    ggen.run("krea2/image.generate", { inputs: { ...image, prompt: "a".repeat(17 << 20) } }),
-  );
-  assert.equal((error as GGenError).code, "PAYLOAD_TOO_LARGE");
-  assert.ok((await ggen.run("krea2/image.generate", { inputs: image })).image);
-});
-
 test("a video format chosen at run time gives either shape", async (t) => {
   const ggen = await open();
   t.after(() => ggen.close());
@@ -439,29 +429,6 @@ test("a session that fails to start reports its error", async () => {
   assert.ok(error instanceof GGenError, String(error));
 });
 
-test("url relays jobs to a server with the API key", async () => {
-  const server = spawn(
-    binary,
-    ["serve", "--engine", "fake", "--exit-on-stdin-eof", "--model-dir", models],
-    { env: { ...process.env, GGEN_API_KEY: "secret" }, stdio: ["pipe", "pipe", "inherit"] },
-  );
-  try {
-    const url = `http://127.0.0.1:${await port(server)}`;
-    const ggen = await GGen.open({ binaryDir: bin, url, apiKey: "secret", download: false });
-    try {
-      const { image: output } = await ggen.run("krea2/image.generate", { inputs: image });
-      assert.equal(output.height, 256);
-      assert.equal((await ggen.health()).loaded?.family, "krea2");
-    } finally {
-      await ggen.close();
-    }
-    const denied = await rejection(GGen.open({ binaryDir: bin, url, apiKey: "wrong" }));
-    assert.ok(denied instanceof GGenError);
-  } finally {
-    await stop(server);
-  }
-});
-
 test("the caller's GGEN_API_KEY is not passed on", async () => {
   const options = { binaryDir: bin, modelDir: models, backend: "cpu", engine: "fake" } as const;
   process.env.GGEN_API_KEY = "secret";
@@ -520,14 +487,6 @@ test("serve starts a server that url relays to, and close ends it", async () => 
   assert.ok(server.pid !== undefined && !alive(server.pid));
 });
 
-test("a server that fails to start reports its error", async () => {
-  const error = await rejection(
-    GGen.serve({ binaryDir: bin, backend: "cpu", engine: "fake", host: "localhost" }),
-  );
-  assert.equal((error as GGenError).code, "PROCESS_EXITED");
-  assert.match((error as GGenError).stderr ?? "", /localhost/);
-});
-
 test(
   "a server whose first line is not the listening event is PROCESS_EXITED",
   {
@@ -550,19 +509,6 @@ test(
     }
   },
 );
-
-test("a server that exits on its own rejects exited", async () => {
-  const server = await GGen.serve({
-    binaryDir: bin,
-    modelDir: models,
-    backend: "cpu",
-    engine: "fake",
-  });
-  process.kill(server.pid!, "SIGKILL");
-  const error = await rejection(server.exited);
-  assert.equal((error as GGenError).code, "PROCESS_EXITED");
-  await server.close();
-});
 
 function alive(pid: number): boolean {
   try {

@@ -2,7 +2,7 @@ using System.Runtime.ExceptionServices;
 
 namespace GGen;
 
-internal sealed record BinaryOptions(string? BinaryDir, bool PruneBinaries, bool Download, IProgress<GGenDownloadProgress>? OnDownload, string? Releases);
+internal sealed record BinaryOptions(string? BinaryDir, bool PruneBinaries, bool Download, IProgress<GGenDownloadProgress>? OnDownload, string? Releases, TimeSpan? IdleTimeout = null);
 
 internal sealed record Resolved(string Path, GGenBackend Backend);
 
@@ -15,6 +15,7 @@ internal sealed class Resolver
     private readonly bool _download;
     private readonly IProgress<GGenDownloadProgress>? _onDownload;
     private readonly string _releases;
+    private readonly TimeSpan _idleTimeout;
     private readonly string _version;
     private readonly string _platform;
     private readonly CancellationToken _ct;
@@ -28,6 +29,7 @@ internal sealed class Resolver
         _download = o.Download;
         _onDownload = o.OnDownload;
         _releases = o.Releases ?? Binary.ReleasesUrl;
+        _idleTimeout = o.IdleTimeout ?? Binary.IdleTimeout;
         _version = GGenVersion.Server;
         _platform = Os.Platform() ?? throw Binary.Unavailable($"unsupported platform {System.Runtime.InteropServices.RuntimeInformation.OSDescription}-{System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}");
         _ct = ct;
@@ -73,7 +75,7 @@ internal sealed class Resolver
 
     private GGenException AsError(Exception e) => Binary.AsError(e, _binaryDir);
 
-    private BinaryOptions Options(bool download) => new(_root, _pruneBinaries, download, download ? _onDownload : null, _releases);
+    private BinaryOptions Options(bool download) => new(_root, _pruneBinaries, download, download ? _onDownload : null, _releases, _idleTimeout);
 
     private Manifest? Known() => Binary.SavedManifest(_binaryDir, _version);
 
@@ -166,7 +168,7 @@ internal sealed class Resolver
         {
             source = await MergedManifest().ConfigureAwait(false);
         }
-        await Binary.Install(source, _binaryDir, _platform, backend, _onDownload, _ct).ConfigureAwait(false);
+        await Binary.Install(source, _binaryDir, _platform, backend, _onDownload, _idleTimeout, _ct).ConfigureAwait(false);
         if (_pruneBinaries)
         {
             Binary.PruneVersions(_root, _version);
@@ -270,7 +272,7 @@ internal sealed class Resolver
             {
                 listed = backend is { } lister
                     ? await Binary.Devices(await Ensure(lister).ConfigureAwait(false), _ct).ConfigureAwait(false)
-                    : await Binary.ProbeDevices(await Binary.EnsureProbe(_binaryDir, _platform, probeEntry!, _ct).ConfigureAwait(false), _ct).ConfigureAwait(false);
+                    : await Binary.ProbeDevices(await Binary.EnsureProbe(_binaryDir, _platform, probeEntry!, _idleTimeout, _ct).ConfigureAwait(false), _ct).ConfigureAwait(false);
             }
             catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !_ct.IsCancellationRequested))
             {
@@ -342,7 +344,7 @@ internal sealed class Resolver
             tried.Add("ggen-probe");
             try
             {
-                var path = await Binary.EnsureProbe(_binaryDir, _platform, probe, _ct).ConfigureAwait(false);
+                var path = await Binary.EnsureProbe(_binaryDir, _platform, probe, _idleTimeout, _ct).ConfigureAwait(false);
                 return await Binary.ProbeDevices(path, _ct).ConfigureAwait(false);
             }
             catch (Exception e) when (e is not OperationCanceledException || !_ct.IsCancellationRequested)

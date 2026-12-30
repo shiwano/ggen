@@ -577,7 +577,7 @@ func (g *GGen) Run[R any](ctx context.Context, req Request[R], opts ...JobOption
 	var zero R
 	request, err := req.encode()
 	if err != nil {
-		return zero, err
+		return zero, errorf(CodeInputInvalid, "the request: %v", err)
 	}
 	request, err = absolutePaths(request)
 	if err != nil {
@@ -605,7 +605,7 @@ func (g *GGen) Fetch(ctx context.Context, req FetchRequest, opts ...JobOption) e
 		Verify bool         `json:"verify,omitempty"`
 	}{req, req.Verify})
 	if err != nil {
-		return err
+		return errorf(CodeInputInvalid, "the request: %v", err)
 	}
 	_, err = g.run(ctx, request, opts)
 	return err

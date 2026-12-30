@@ -41,10 +41,38 @@ impl<T: Request + Sync> Request for &T {
 pub(crate) fn encode(kind: &str, request: &impl Serialize) -> Result<Value> {
     let mut value = serde_json::to_value(request)
         .map_err(|e| Error::new(Code::InputInvalid, format!("the request: {e}")))?;
+    if let Some(field) = not_finite(&value) {
+        return Err(
+            Error::new(Code::InputInvalid, format!("{field}: not a finite number"))
+                .with_field(field),
+        );
+    }
     if let Value::Object(map) = &mut value {
         map.insert("kind".into(), Value::String(kind.into()));
     }
     Ok(value)
+}
+
+/// The first field of a typed request that is null, which is how `serde_json` writes a NaN or an
+/// infinity; the request types leave out what is `None`.
+fn not_finite(value: &Value) -> Option<String> {
+    fn find(path: String, value: &Value) -> Option<String> {
+        match value {
+            Value::Null => Some(path),
+            Value::Array(items) => items
+                .iter()
+                .enumerate()
+                .find_map(|(i, item)| find(format!("{path}[{i}]"), item)),
+            Value::Object(map) => map
+                .iter()
+                .find_map(|(key, item)| find(format!("{path}.{key}"), item)),
+            _ => None,
+        }
+    }
+    let fields = value.as_object()?;
+    fields
+        .iter()
+        .find_map(|(key, value)| find(key.clone(), value))
 }
 
 pub(crate) fn decode_request<T: DeserializeOwned>(request: Value) -> Result<T> {
@@ -734,8 +762,29 @@ pub(crate) fn is_default<T: Default + PartialEq>(value: &T) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::ComponentWithLoras;
+    use super::{ComponentWithLoras, FetchRequest, Lora, Request};
+    use crate::Code;
     use serde_json::json;
+
+    #[test]
+    fn a_strength_that_is_not_finite_is_refused() {
+        for strength in [f64::NAN, f64::INFINITY] {
+            let component = ComponentWithLoras {
+                loras: Some(vec![Lora {
+                    strength: Some(strength),
+                    ..Default::default()
+                }]),
+                ..Default::default()
+            };
+            let request = FetchRequest::from("krea2/image.generate").component("llm", component);
+            let e = request.encode().unwrap_err();
+            assert_eq!(e.code, Code::InputInvalid);
+            assert_eq!(
+                e.field.as_deref(),
+                Some("model.components.llm.loras[0].strength")
+            );
+        }
+    }
 
     #[test]
     fn empty_loras_are_sent() {

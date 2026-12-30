@@ -1,11 +1,8 @@
 package ggen
 
 import (
-	"bufio"
 	"context"
-	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -71,39 +68,6 @@ func openFake(t testing.TB, extra ...Option) *GGen {
 	}
 	t.Cleanup(func() { _ = g.Close() })
 	return g
-}
-
-// serve starts `ggen serve` with args and returns its port; it ends with the test.
-func serve(t testing.TB, args []string, env ...string) int {
-	t.Helper()
-	cmd := exec.Command(testBinary, append([]string{"serve", "--exit-on-stdin-eof"}, args...)...)
-	cmd.Env = append(os.Environ(), env...)
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		stdin.Close()
-		_ = cmd.Wait()
-	})
-	line, err := bufio.NewReader(stdout).ReadBytes('\n')
-	if err != nil {
-		t.Fatal(err)
-	}
-	var ready struct {
-		Port int `json:"port"`
-	}
-	if err := json.Unmarshal(line, &ready); err != nil {
-		t.Fatal(err)
-	}
-	return ready.Port
 }
 
 func asError(t testing.TB, err error) *Error {

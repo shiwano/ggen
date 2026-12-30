@@ -117,6 +117,7 @@ final class Binary
      * Returns the `ggen` executable and its backend, downloading it unless `download` is false.
      *
      * @param (callable(DownloadProgress): void)|null $onDownload
+     * @param int|null                                $idleTimeout the milliseconds a download may receive nothing
      *
      * @return array{path: string, backend: string}
      */
@@ -127,8 +128,9 @@ final class Binary
         ?callable $onDownload = null,
         ?string $releases = null,
         bool $pruneBinaries = true,
+        ?int $idleTimeout = null,
     ): array {
-        return HandlerFailure::unwrap(fn(): array => (new Resolver($binaryDir, $download, $onDownload, $releases, $pruneBinaries))->resolve($backend));
+        return HandlerFailure::unwrap(fn(): array => (new Resolver($binaryDir, $download, $onDownload, $releases, $pruneBinaries, $idleTimeout))->resolve($backend));
     }
 
     /**
@@ -546,7 +548,7 @@ final class Binary
      * @param Manifest                                $source
      * @param (callable(DownloadProgress): void)|null $onDownload
      */
-    public static function install(array $source, string $binaryDir, string $backend, ?callable $onDownload): void
+    public static function install(array $source, string $binaryDir, string $backend, ?callable $onDownload, ?int $idleTimeout = null): void
     {
         $key = self::platform() . "-{$backend}";
         $entry = $source['archives'][$key] ?? null;
@@ -560,14 +562,14 @@ final class Binary
         try {
             $archive = Paths::join($temp, 'archive.zip');
             $total = (int) $entry['size'];
-            self::unavailable($entry, static function () use ($entry, $archive, $temp, $key, $backend, $total, $onDownload): void {
+            self::unavailable($entry, static function () use ($entry, $archive, $temp, $key, $backend, $total, $onDownload, $idleTimeout): void {
                 self::fetchArchive($entry, $archive, $onDownload === null ? null : static function (int $completed) use ($onDownload, $backend, $total): void {
                     try {
                         $onDownload(new DownloadProgress($backend, $completed, $total));
                     } catch (\Throwable $e) {
                         throw new HandlerFailure($e);
                     }
-                });
+                }, $idleTimeout);
                 Zip::extract($archive, Paths::join($temp, $key));
             });
             if (!is_file(self::executable($temp, $backend))) {
@@ -621,7 +623,7 @@ final class Binary
      * @param Entry                       $entry
      * @param (callable(int): void)|null $onProgress
      */
-    private static function fetchArchive(array $entry, string $path, ?callable $onProgress): void
+    private static function fetchArchive(array $entry, string $path, ?callable $onProgress, ?int $idleTimeout = null): void
     {
         $file = @fopen($path, 'wb');
         if ($file === false) {
@@ -644,7 +646,7 @@ final class Binary
                     $reportedBytes = $completed;
                     $onProgress($completed);
                 }
-            });
+            }, $idleTimeout);
             if ($onProgress !== null && $reportedBytes !== $completed) {
                 $onProgress($completed);
             }

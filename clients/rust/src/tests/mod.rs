@@ -89,6 +89,7 @@ async fn dropping_the_future_stops_the_download() {
         download: true,
         on_download: None,
         releases: Some(url),
+        idle_timeout: None,
     };
     let resolved = tokio::time::timeout(
         Duration::from_millis(500),
@@ -117,6 +118,7 @@ async fn resolve_the_released_binary() {
         download: true,
         on_download: None,
         releases: None,
+        idle_timeout: None,
     };
     let resolved = resolve_binary(options, Some(Backend::Cpu)).await.unwrap();
     let mut env = std::fs::OpenOptions::new()

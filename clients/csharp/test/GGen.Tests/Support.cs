@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text.Json;
 
 namespace GGen.Tests;
 
@@ -127,40 +126,4 @@ internal sealed class Dirs : IDisposable
 internal sealed class Reporter<T>(Action<T> report) : IProgress<T>
 {
     public void Report(T value) => report(value);
-}
-
-/// <summary>A <c>ggen serve</c> that ends when disposed.</summary>
-internal sealed class Server : IDisposable
-{
-    private readonly Process _process;
-
-    public Server(IEnumerable<string> args, IDictionary<string, string> env)
-    {
-        var info = new ProcessStartInfo(Support.TestBinary)
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-        };
-        foreach (var arg in new[] { "serve", "--exit-on-stdin-eof" }.Concat(args))
-        {
-            info.ArgumentList.Add(arg);
-        }
-        foreach (var (name, value) in env)
-        {
-            info.Environment[name] = value;
-        }
-        _process = Process.Start(info)!;
-        using var ready = JsonDocument.Parse(_process.StandardOutput.ReadLine()!);
-        Port = ready.RootElement.GetProperty("port").GetInt32();
-    }
-
-    public int Port { get; }
-
-    public void Dispose()
-    {
-        _process.StandardInput.Close();
-        _process.WaitForExit();
-        _process.Dispose();
-    }
 }

@@ -34,7 +34,8 @@ std::string trim(std::string text) {
 
 }  // namespace
 
-void http_get(const std::string& url, const std::function<void(std::string_view)>& sink, std::stop_token stop) {
+void http_get(const std::string& url, const std::function<void(std::string_view)>& sink, std::stop_token stop,
+              std::chrono::milliseconds idle_timeout) {
   if (stop.stop_requested()) throw Stopped();
   bool search = true;
   auto program = curl(search);
@@ -53,7 +54,7 @@ void http_get(const std::string& url, const std::function<void(std::string_view)
                                 "--connect-timeout",
                                 "30",
                                 "--speed-time",
-                                "60",
+                                std::to_string(std::chrono::ceil<std::chrono::seconds>(idle_timeout).count()),
                                 "--speed-limit",
                                 "1",
                                 "--",

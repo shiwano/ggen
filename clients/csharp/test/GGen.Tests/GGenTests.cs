@@ -267,17 +267,6 @@ public class GGenTests
     }
 
     [Fact]
-    public async Task ARequestOverTheSessionLineLimitIsRefusedBeforeSending()
-    {
-        using var dirs = new Dirs();
-        await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
-        var request = Image(1);
-        request.Inputs.Prompt = new string('a', 17 << 20);
-        await Support.Code(ggen.RunAsync(request, cancellationToken: Token), GGenErrorCode.PayloadTooLarge);
-        await ggen.RunAsync(Image(1), cancellationToken: Token);
-    }
-
-    [Fact]
     public async Task RawRequestsTakeMediaPaths()
     {
         using var dirs = new Dirs();
@@ -496,21 +485,6 @@ public class GGenTests
     }
 
     [Fact]
-    public async Task UrlRelaysJobsToAServerWithTheApiKey()
-    {
-        using var dirs = new Dirs();
-        using var server = new Server(["--engine", "fake", "--model-dir", dirs.NewDir()], new Dictionary<string, string> { ["GGEN_API_KEY"] = "secret" });
-        var url = $"http://127.0.0.1:{server.Port}";
-        var bin = dirs.BinaryDir();
-        await using (var ggen = await GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = url, ApiKey = "secret", Download = false }, Token))
-        {
-            Assert.Equal(256, (await ggen.RunAsync(Image(1), cancellationToken: Token)).Image.Height);
-            Assert.Equal("krea2", (await ggen.GetHealthAsync(Token)).Loaded!.Family);
-        }
-        await Assert.ThrowsAsync<GGenException>(() => GGenSession.OpenAsync(new GGenOptions { BinaryDir = bin, Url = url, ApiKey = "wrong" }, Token));
-    }
-
-    [Fact]
     public async Task TheCallersApiKeyIsNotPassedOn()
     {
         using var dirs = new Dirs();
@@ -531,14 +505,6 @@ public class GGenTests
         {
             Environment.SetEnvironmentVariable("GGEN_API_KEY", null);
         }
-    }
-
-    [Fact]
-    public async Task AnEmptyApiKeyStartsNoServer()
-    {
-        using var dirs = new Dirs();
-        var refused = await Assert.ThrowsAsync<GGenException>(() => GGenSession.ServeAsync(new GGenServeOptions { BinaryDir = dirs.BinaryDir(), ModelDirs = { dirs.NewDir() }, Backend = GGenBackend.Cpu, Engine = "fake", ApiKey = "" }, Token));
-        Assert.Equal((GGenErrorCode.InputInvalid, "apiKey"), (refused.Code, refused.Field));
     }
 
     [Fact]
@@ -568,15 +534,6 @@ public class GGenTests
     }
 
     [Fact]
-    public async Task AServerThatFailsToStartReportsItsError()
-    {
-        using var dirs = new Dirs();
-        var options = new GGenServeOptions { BinaryDir = dirs.BinaryDir(), Backend = GGenBackend.Cpu, Engine = "fake", Host = "localhost" };
-        var e = await Support.Code(GGenSession.ServeAsync(options, Token), GGenErrorCode.ProcessExited);
-        Assert.Contains("localhost", e.Stderr);
-    }
-
-    [Fact]
     public async Task AServerWhoseFirstLineIsNotTheListeningEventIsProcessExited()
     {
         Assert.SkipWhen(Support.IsWindows, "the binary is a shell script");
@@ -586,25 +543,6 @@ public class GGenTests
         Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
         Support.WriteScript(exe, $"#!/bin/sh\n[ \"$1\" = --version ] && {{ echo \"ggen {GGenVersion.Server}\"; exit; }}\necho null\nexec sleep 60\n");
         await Support.Code(GGenSession.ServeAsync(new GGenServeOptions { BinaryDir = dir, Backend = GGenBackend.Cpu }, Token), GGenErrorCode.ProcessExited);
-    }
-
-    [Fact]
-    public async Task AServerThatExitsOnItsOwnFailsExited()
-    {
-        using var dirs = new Dirs();
-        var server = await GGenSession.ServeAsync(new GGenServeOptions
-        {
-            BinaryDir = dirs.BinaryDir(),
-            ModelDirs = { dirs.NewDir() },
-            Backend = GGenBackend.Cpu,
-            Engine = "fake",
-        }, Token);
-        using (var process = Process.GetProcessById(server.ProcessId))
-        {
-            process.Kill();
-        }
-        await Support.Code(server.Exited, GGenErrorCode.ProcessExited);
-        await server.CloseAsync();
     }
 
     [Fact]

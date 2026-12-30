@@ -11,7 +11,9 @@ import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 
 /** Matching of the expectations of the conformance cases. */
 final class Conformance {
@@ -129,6 +131,18 @@ final class Conformance {
     return view;
   }
 
+  /** Checks that {@code result} holds exactly the outputs {@code expected}, each file whole. */
+  static void checkOutputs(GGenResult result, JsonNode expected) throws IOException {
+    TreeSet<String> want = new TreeSet<>();
+    expected.fieldNames().forEachRemaining(want::add);
+    assertEquals(want, new TreeSet<>(result.outputs().keySet()));
+    for (String name : want) {
+      GGenOutput output = result.get(name);
+      contains(name, view(output), expected.get(name));
+      checkFiles(output);
+    }
+  }
+
   static void checkFile(GGenFile file) throws IOException {
     byte[] data = file.bytes();
     assertEquals(file.size(), data.length, file.name() + ": size");
@@ -142,13 +156,17 @@ final class Conformance {
   }
 
   static void checkFiles(GGenOutput output) throws IOException {
-    if (output instanceof GGenFile file) {
+    List<? extends GGenFile> files = files(output);
+    assertTrue(!files.isEmpty(), output.name() + ": no items");
+    for (GGenFile file : files) {
       checkFile(file);
-    } else if (output instanceof GGenImages images) {
-      assertTrue(!images.items().isEmpty(), images.name() + ": no items");
-      for (GGenImage item : images.items()) {
-        checkFile(item);
-      }
     }
+  }
+
+  static List<? extends GGenFile> files(GGenOutput output) {
+    return switch (output) {
+      case GGenFile file -> List.of(file);
+      case GGenImages images -> images.items();
+    };
   }
 }

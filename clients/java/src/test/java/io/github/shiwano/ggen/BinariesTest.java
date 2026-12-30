@@ -18,9 +18,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -34,7 +34,6 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -65,6 +64,8 @@ class BinariesTest {
     int status;
     byte[] body;
     boolean served;
+    private final CountDownLatch closed = new CountDownLatch(1);
+    private final ExecutorService handlers = Executors.newCachedThreadPool();
 
     Release(Map<String, byte[]> files) throws IOException {
       this.files = files;
@@ -75,6 +76,7 @@ class BinariesTest {
             String path = exchange.getRequestURI().getPath();
             int code = 404;
             byte[] content = new byte[0];
+            boolean stalled = path.startsWith("/stalled/");
             synchronized (this) {
               requests.add(path);
               if (path.equals("/v" + GGenVersion.SERVER + "/manifest.json")) {
@@ -84,16 +86,31 @@ class BinariesTest {
                 }
               } else if (path.startsWith("/status/")) {
                 code = Integer.parseInt(path.substring("/status/".length()));
+              } else if (stalled) {
+                code = 200;
+                content = files.get(path.replace("/stalled/", "/archives/"));
               } else if (files.containsKey(path)) {
                 code = 200;
                 content = files.get(path);
               }
             }
             exchange.sendResponseHeaders(code, content.length == 0 ? -1 : content.length);
+            if (stalled) {
+              exchange.getResponseBody().write(content, 0, content.length / 2);
+              exchange.getResponseBody().flush();
+              try {
+                closed.await();
+              } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+              }
+              exchange.close();
+              return;
+            }
             try (OutputStream out = exchange.getResponseBody()) {
               out.write(content);
             }
           });
+      server.setExecutor(handlers);
       server.start();
     }
 
@@ -113,6 +130,10 @@ class BinariesTest {
               .put("url", url() + "/status/" + spec.get("status").asInt())
               .put("sha256", "0".repeat(64))
               .put("size", 1);
+        }
+        if (spec.has("stalled")) {
+          name = spec.get("stalled").asText();
+          return entry(spec.get("stalled"), path).put("url", url() + "/stalled/" + name + ".zip");
         }
         name = spec.get("archive").asText();
         digest = spec.path("sha256").asText(null);
@@ -148,7 +169,9 @@ class BinariesTest {
 
     @Override
     public void close() {
+      closed.countDown();
       server.stop(0);
+      handlers.shutdownNow();
     }
   }
 
@@ -207,46 +230,45 @@ class BinariesTest {
     return (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8);
   }
 
-  Map<String, byte[]> files(JsonNode fixtures) throws IOException {
+  private static Map<String, byte[]> files(JsonNode fixtures) throws IOException {
     Map<String, byte[]> files = new HashMap<>();
     JsonNode binaries = fixtures.get("binaries");
     binaries.properties().forEach(e -> files.put("/binaries/" + e.getKey(), script(e.getValue())));
     for (var archive : fixtures.get("archives").properties()) {
-      Path zip = Files.createTempDirectory(temp, "zip").resolve("archive.zip");
-      try (FileSystem fs =
-          FileSystems.newFileSystem(
-              zip, Map.of("create", "true", "enablePosixFileAttributes", "true"))) {
-        for (var entry : new TreeMap<>(toMap(archive.getValue())).entrySet()) {
-          Path target = fs.getPath(entry.getKey());
-          if (target.getParent() != null) {
-            Files.createDirectories(target.getParent());
-          }
-          JsonNode spec = entry.getValue();
-          if (spec.isTextual()) {
-            Files.write(target, script(binaries.get(spec.asText())));
-            Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rwxr-xr-x"));
-          } else {
-            if (spec.has("random")) {
-              int n = spec.get("random").asInt();
-              byte[] bytes = new byte[(n + 1) / 2];
-              ThreadLocalRandom.current().nextBytes(bytes);
-              Files.writeString(target, HexFormat.of().formatHex(bytes).substring(0, n));
-            } else {
-              Files.writeString(target, spec.get("text").asText());
-            }
-            Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rw-r--r--"));
-          }
-        }
-      }
-      files.put("/archives/" + archive.getKey() + ".zip", Files.readAllBytes(zip));
+      files.put("/archives/" + archive.getKey() + ".zip", zip(archive.getValue(), binaries));
     }
     return files;
   }
 
-  private static Map<String, JsonNode> toMap(JsonNode node) {
-    Map<String, JsonNode> map = new HashMap<>();
-    node.properties().forEach(e -> map.put(e.getKey(), e.getValue()));
-    return map;
+  /** A zip with the names of {@code archive} as they are and the mode of each entry. */
+  private static byte[] zip(JsonNode archive, JsonNode binaries) throws IOException {
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    try (ZipOutputStream out = new ZipOutputStream(bytes)) {
+      for (var entry : archive.properties()) {
+        JsonNode spec = entry.getValue();
+        out.putNextEntry(new ZipEntry(entry.getKey()));
+        if (spec.isTextual()) {
+          out.write(script(binaries.get(spec.asText())));
+        } else if (spec.has("random")) {
+          int n = spec.get("random").asInt();
+          byte[] random = new byte[(n + 1) / 2];
+          ThreadLocalRandom.current().nextBytes(random);
+          out.write(HexFormat.of().formatHex(random).getBytes(StandardCharsets.UTF_8), 0, n);
+        } else {
+          out.write(spec.get("text").asText().getBytes(StandardCharsets.UTF_8));
+        }
+        out.closeEntry();
+      }
+    }
+    // ZipOutputStream writes no modes: set each in the central directory.
+    ByteBuffer zip = ByteBuffer.wrap(bytes.toByteArray()).order(ByteOrder.LITTLE_ENDIAN);
+    int at = zip.getInt(zip.limit() - 22 + 16);
+    for (JsonNode spec : archive) {
+      zip.put(at + 5, (byte) 3);
+      zip.putInt(at + 38, (spec.isTextual() ? 0100755 : 0100644) << 16);
+      at += 46 + zip.getShort(at + 28) + zip.getShort(at + 30) + zip.getShort(at + 32);
+    }
+    return zip.array();
   }
 
   @TestFactory
@@ -351,15 +373,23 @@ class BinariesTest {
       if (s.has("resolve")) {
         JsonNode r = s.get("resolve");
         String backend = r.path("backend").asText("auto");
-        resolved =
-            Resolver.resolve(
-                new BinaryOptions(
-                    dir,
-                    r.path("pruneBinaries").asBoolean(true),
-                    r.path("download").asBoolean(true),
-                    onDownload,
-                    release.url()),
-                backend.equals("auto") ? null : GGenBackend.of(backend));
+        Duration idleTimeout = IdleBody.timeout;
+        if (r.has("idleTimeout")) {
+          IdleBody.timeout = Duration.ofMillis(r.get("idleTimeout").asLong());
+        }
+        try {
+          resolved =
+              Resolver.resolve(
+                  new BinaryOptions(
+                      dir,
+                      r.path("pruneBinaries").asBoolean(true),
+                      r.path("download").asBoolean(true),
+                      onDownload,
+                      release.url()),
+                  backend.equals("auto") ? null : GGenBackend.of(backend));
+        } finally {
+          IdleBody.timeout = idleTimeout;
+        }
         path = resolved.path();
       } else if (s.has("listDevices")) {
         listed =

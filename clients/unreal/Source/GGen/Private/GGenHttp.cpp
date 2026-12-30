@@ -94,13 +94,12 @@ private:
 	int32 Status = 0;
 	std::chrono::steady_clock::time_point LastData;
 };
-
-constexpr std::chrono::seconds IdleTimeout(60);
 } // namespace
 
 namespace ggen::detail
 {
-void http_get(const std::string& url, const std::function<void(std::string_view)>& sink, std::stop_token stop)
+void http_get(const std::string& url, const std::function<void(std::string_view)>& sink, std::stop_token stop,
+              std::chrono::milliseconds idle_timeout)
 {
 	if (stop.stop_requested())
 	{
@@ -126,7 +125,7 @@ void http_get(const std::string& url, const std::function<void(std::string_view)
 	{
 		throw HttpError("cannot start a request to " + url);
 	}
-	const bool bActive = Transfer->Wait(stop, IdleTimeout);
+	const bool bActive = Transfer->Wait(stop, idle_timeout);
 
 	bool bDone;
 	bool bConnected;
@@ -143,7 +142,7 @@ void http_get(const std::string& url, const std::function<void(std::string_view)
 	}
 	if (!bDone && !bActive)
 	{
-		throw HttpError("no data for " + std::to_string(IdleTimeout.count()) + " s");
+		throw HttpError("no data for " + std::to_string(idle_timeout.count()) + " ms");
 	}
 	if (!bDone)
 	{

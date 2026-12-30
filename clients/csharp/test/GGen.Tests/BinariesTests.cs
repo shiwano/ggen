@@ -88,6 +88,7 @@ public class BinariesTests
             {
             }
             var path = line.Split(' ').ElementAtOrDefault(1) ?? "";
+            var stalled = path.StartsWith("/stalled/", StringComparison.Ordinal);
             (int Status, byte[] Body) response;
             lock (_gate)
             {
@@ -102,11 +103,17 @@ public class BinariesTests
                 }
                 else
                 {
-                    response = Files.TryGetValue(path, out var file) ? (200, file) : (404, []);
+                    response = Files.TryGetValue(stalled ? "/archives/" + path["/stalled/".Length..] : path, out var file) ? (200, file) : (404, []);
                 }
             }
             var head = $"HTTP/1.1 {response.Status} Status\r\nContent-Length: {response.Body.Length}\r\nConnection: close\r\n\r\n";
             await stream.WriteAsync(Encoding.ASCII.GetBytes(head));
+            if (stalled)
+            {
+                await stream.WriteAsync(response.Body.AsMemory(0, response.Body.Length / 2));
+                _ = await stream.ReadAsync(new byte[1]);
+                return;
+            }
             await stream.WriteAsync(response.Body);
         }
 
@@ -116,10 +123,12 @@ public class BinariesTests
             {
                 return new() { ["url"] = $"{Url}/status/{status.GetInt32()}", ["sha256"] = new string('0', 64), ["size"] = 1 };
             }
-            var name = spec.ValueKind == JsonValueKind.String ? spec.GetString()! : spec.GetProperty("archive").GetString()!;
+            JsonElement stalled = default;
+            var stalls = spec.ValueKind == JsonValueKind.Object && spec.TryGetProperty("stalled", out stalled);
+            var name = (spec.ValueKind == JsonValueKind.String ? spec : stalls ? stalled : spec.GetProperty("archive")).GetString()!;
             var body = Files[path(name)];
             var digest = spec.ValueKind == JsonValueKind.Object && spec.TryGetProperty("sha256", out var sha) ? sha.GetString() : Convert.ToHexStringLower(SHA256.HashData(body));
-            return new() { ["url"] = Url + path(name), ["sha256"] = digest, ["size"] = body.Length };
+            return new() { ["url"] = Url + (stalls ? $"/stalled/{name}.zip" : path(name)), ["sha256"] = digest, ["size"] = body.Length };
         }
 
         public JsonObject ManifestOf(JsonElement spec, string platform)
@@ -350,7 +359,8 @@ public class BinariesTests
                 reports.Add(p);
                 reportedAt.Add(clock.Elapsed.TotalMilliseconds);
             }),
-            release.Url);
+            release.Url,
+            s.TryGetProperty("idleTimeout", out var idle) ? TimeSpan.FromMilliseconds(idle.GetInt32()) : null);
         object? outcome = null;
         GGenException? error = null;
         Exception? other = null;

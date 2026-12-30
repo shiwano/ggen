@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
-require "digest"
 
 class ConformanceTest < Minitest::Test
-  include Support::Contains
+  include Support::Outputs
 
   DIR = File.join(Support::ROOT, "tests/conformance")
   CASES = JSON.parse(File.read(File.join(DIR, "cases.json")))["cases"]
@@ -26,27 +25,13 @@ class ConformanceTest < Minitest::Test
     when Hash
       return File.join(DIR, "media", value["$media"]) if value["$media"].is_a?(String)
       return value["$relative"] if value["$relative"].is_a?(String)
+      return "\xff" if value["$notUtf8"]
+      return Float::NAN if value["$notFinite"]
       return (value["$nested"] - 1).times.reduce([]) { |inner, _| [inner] } if value["$nested"].is_a?(Integer)
 
       value.transform_values { |v| resolve_media(v) }
     else value
     end
-  end
-
-  def type_of(output)
-    { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video",
-      GGen::Transcript => "transcript", GGen::Beats => "beats", GGen::Raster => "raster",
-      GGen::Intrinsics => "intrinsics", GGen::Embedding => "embedding",
-      GGen::Detections => "detections", GGen::Shots => "shots", GGen::Tracks => "tracks",
-      GGen::Poses => "poses", GGen::Faces => "faces", GGen::Caption => "caption",
-      GGen::Classes => "classes", GGen::Trajectories => "trajectories", GGen::Cameras => "cameras" }
-      .find { |klass, _| output.instance_of?(klass) }&.last
-  end
-
-  def check_file(file)
-    bytes = File.binread(file.file)
-    assert_equal file.size, bytes.bytesize, "#{file.name}: size"
-    assert_equal file.sha256, Digest::SHA256.hexdigest(bytes), "#{file.name}: sha256"
   end
 
   def check_error(error, expected, logged)
@@ -60,81 +45,8 @@ class ConformanceTest < Minitest::Test
   end
 
   def check_result(result, expect, progress)
-    if expect["outputs"]
-      assert_equal expect["outputs"].keys.sort, result.keys.map(&:to_s).sort
-      expect["outputs"].each do |name, metadata|
-        output = result[name]
-        rest = metadata.except("type")
-        assert_equal metadata["type"], type_of(output), "#{name}: type"
-        contains(output, rest, name)
-        (output.is_a?(GGen::Images) ? output.items : [output]).each { |file| check_file(file) }
-      end
-    end
-    if expect["transcript"]
-      output = result[:transcript]
-      assert_instance_of GGen::Transcript, output, "transcript: type"
-      contains(output.read, expect["transcript"], "transcript")
-    end
-    if expect["beats"]
-      output = result[:beats]
-      assert_instance_of GGen::Beats, output, "beats: type"
-      contains(output.read, expect["beats"], "beats")
-    end
-    if expect["intrinsics"]
-      output = result[:intrinsics]
-      assert_instance_of GGen::Intrinsics, output, "intrinsics: type"
-      contains(output.read, expect["intrinsics"], "intrinsics")
-    end
-    if expect["embedding"]
-      output = result[:embedding]
-      assert_instance_of GGen::Embedding, output, "embedding: type"
-      contains(output.read, expect["embedding"], "embedding")
-    end
-    if expect["detections"]
-      output = result[:detections]
-      assert_instance_of GGen::Detections, output, "detections: type"
-      contains(output.read, expect["detections"], "detections")
-    end
-    if expect["shots"]
-      output = result[:shots]
-      assert_instance_of GGen::Shots, output, "shots: type"
-      contains(output.read, expect["shots"], "shots")
-    end
-    if expect["tracks"]
-      output = result[:tracks]
-      assert_instance_of GGen::Tracks, output, "tracks: type"
-      contains(output.read, expect["tracks"], "tracks")
-    end
-    if expect["poses"]
-      output = result[:poses]
-      assert_instance_of GGen::Poses, output, "poses: type"
-      contains(output.read, expect["poses"], "poses")
-    end
-    if expect["faces"]
-      output = result[:faces]
-      assert_instance_of GGen::Faces, output, "faces: type"
-      contains(output.read, expect["faces"], "faces")
-    end
-    if expect["caption"]
-      output = result[:caption]
-      assert_instance_of GGen::Caption, output, "caption: type"
-      contains(output.read, expect["caption"], "caption")
-    end
-    if expect["classes"]
-      output = result[:classes]
-      assert_instance_of GGen::Classes, output, "classes: type"
-      contains(output.read, expect["classes"], "classes")
-    end
-    if expect["trajectories"]
-      output = result[:trajectories]
-      assert_instance_of GGen::Trajectories, output, "trajectories: type"
-      contains(output.read, expect["trajectories"], "trajectories")
-    end
-    if expect["cameras"]
-      output = result[:cameras]
-      assert_instance_of GGen::Cameras, output, "cameras: type"
-      contains(output.read, expect["cameras"], "cameras")
-    end
+    check_outputs(result, expect["outputs"]) if expect["outputs"]
+    (expect["contents"] || {}).each { |name, contents| contains(result[name].read, contents, name) }
     contains(result.request, expect["request"], "request") if expect["request"]
     return unless expect["progress"]
 
@@ -166,7 +78,7 @@ class ConformanceTest < Minitest::Test
                                               on_log: on_log, &on_progress)
               else
                 ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]),
-                                       formats: c["formats"], id: c["id"], on_log: on_log, &on_progress)
+                                       formats: c["formats"], id: resolve_media(c["id"]), on_log: on_log, &on_progress)
               end
       end
       expect = c["expect"]

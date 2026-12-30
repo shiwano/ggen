@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ["cases.json", "binaries.json", "runpod.json"]
+FIXTURES = ["cases.json", "sessions.json", "binaries.json", "runpod.json"]
 LANGUAGES = [
     "cpp",
     "csharp",

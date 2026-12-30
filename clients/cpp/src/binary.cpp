@@ -6,7 +6,6 @@
 #include <fstream>
 #include <sstream>
 
-#include "http.hpp"
 #include "process.hpp"
 #include "sha256.hpp"
 #include "util.hpp"
@@ -235,8 +234,8 @@ void make_executable(const fs::path& path) {
                   fs::perm_options::replace);
 }
 
-void fetch_archive(const json& entry, const fs::path& path, std::stop_token stop,
-                   const std::function<void(std::int64_t)>& progress) {
+void fetch_archive(const json& entry, const fs::path& path, std::chrono::milliseconds idle_timeout,
+                   std::stop_token stop, const std::function<void(std::int64_t)>& progress) {
   std::ofstream file(path, std::ios::binary | std::ios::trunc);
   if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
   Sha256 digest;
@@ -257,7 +256,7 @@ void fetch_archive(const json& entry, const fs::path& path, std::stop_token stop
           progress(completed);
         }
       },
-      stop);
+      stop, idle_timeout);
   if (progress && reported_bytes != completed) progress(completed);
   file.close();
   if (!file) throw std::runtime_error("cannot write " + to_utf8(path));
@@ -266,14 +265,15 @@ void fetch_archive(const json& entry, const fs::path& path, std::stop_token stop
   throw unavailable(url_of(entry) + ": SHA-256 " + actual + " does not match " + entry["sha256"].get<std::string>());
 }
 
-fs::path ensure_probe(const fs::path& binary_dir, const json& entry, std::stop_token stop) {
+fs::path ensure_probe(const fs::path& binary_dir, const json& entry, std::chrono::milliseconds idle_timeout,
+                      std::stop_token stop) {
   auto path = probe_path(binary_dir, entry);
   if (present(path)) return path;
   auto dir = path.parent_path();
   fs::create_directories(dir);
   auto temp = dir / ("." + random_uuid());
   try {
-    entry_unavailable(entry, [&] { fetch_archive(entry, temp, stop, nullptr); });
+    entry_unavailable(entry, [&] { fetch_archive(entry, temp, idle_timeout, stop, nullptr); });
     make_executable(temp);
     std::error_code error;
     fs::rename(temp, path, error);
@@ -286,8 +286,9 @@ fs::path ensure_probe(const fs::path& binary_dir, const json& entry, std::stop_t
   return path;
 }
 
-std::vector<Device> probe_with(const fs::path& binary_dir, const json& entry, std::stop_token stop) {
-  return probe_devices(ensure_probe(binary_dir, entry, stop), stop);
+std::vector<Device> probe_with(const fs::path& binary_dir, const json& entry, std::chrono::milliseconds idle_timeout,
+                               std::stop_token stop) {
+  return probe_devices(ensure_probe(binary_dir, entry, idle_timeout, stop), stop);
 }
 
 void place(const fs::path& extracted, const fs::path& dest, const fs::path& binary_dir, const std::string& backend,
@@ -304,7 +305,8 @@ void place(const fs::path& extracted, const fs::path& dest, const fs::path& bina
 }
 
 void install(const json& source, const fs::path& binary_dir, const std::string& backend,
-             const std::function<void(const DownloadProgress&)>& on_download, std::stop_token stop) {
+             const std::function<void(const DownloadProgress&)>& on_download, std::chrono::milliseconds idle_timeout,
+             std::stop_token stop) {
   auto key = platform() + "-" + backend;
   const json* entry = entry_of(source, "archives", key);
   if (entry == nullptr) {
@@ -318,7 +320,7 @@ void install(const json& source, const fs::path& binary_dir, const std::string& 
     auto archive = temp / "archive.zip";
     auto total = (*entry)["size"].get<std::int64_t>();
     entry_unavailable(*entry, [&] {
-      fetch_archive(*entry, archive, stop, [&](std::int64_t completed) {
+      fetch_archive(*entry, archive, idle_timeout, stop, [&](std::int64_t completed) {
         if (!on_download) return;
         try {
           on_download(DownloadProgress{backend, completed, total});
@@ -417,6 +419,7 @@ class Resolver {
         download_(options.download),
         on_download_(options.on_download),
         releases_(options.releases),
+        idle_timeout_(options.idle_timeout),
         stop_(options.stop),
         platform_(platform()) {}
 
@@ -442,7 +445,7 @@ class Resolver {
     if (!download_) throw unavailable(to_utf8(path) + " not found and download is false");
     auto local = known();
     const json& source = local && entry_of(*local, "archives", key) ? *local : merged();
-    install(source, binary_dir_, backend, on_download_, stop_);
+    install(source, binary_dir_, backend, on_download_, idle_timeout_, stop_);
     if (prune_binaries_) prune_versions(root_, version_);
     return path;
   }
@@ -564,7 +567,8 @@ class Resolver {
     if (probe &&
         std::any_of(order.begin(), order.end(), [&](const std::string& b) { return !contains(installed, b); })) {
       json entry = *probe;
-      listers.emplace_back("ggen-probe", [this, entry] { return probe_with(binary_dir_, entry, stop_); });
+      listers.emplace_back("ggen-probe",
+                           [this, entry] { return probe_with(binary_dir_, entry, idle_timeout_, stop_); });
     }
     std::vector<std::string> failures;
     for (auto& [name, list] : listers) {
@@ -604,6 +608,7 @@ class Resolver {
   bool download_;
   std::function<void(const DownloadProgress&)> on_download_;
   std::string releases_;
+  std::chrono::milliseconds idle_timeout_;
   std::stop_token stop_;
   std::string platform_;
   std::optional<json> merged_;
@@ -650,7 +655,7 @@ std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& 
   if (probe && (options.download || present(probe_path(binary_dir, *probe)))) {
     tried.push_back("ggen-probe");
     try {
-      return probe_with(binary_dir, *probe, options.stop);
+      return probe_with(binary_dir, *probe, options.idle_timeout, options.stop);
     } catch (const Stopped&) {
       throw;
     } catch (const std::exception&) {

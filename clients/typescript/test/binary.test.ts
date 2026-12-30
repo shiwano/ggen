@@ -29,7 +29,11 @@ type Binary = {
   session?: { start: object[]; reply?: object[][] };
 };
 type Archive = Record<string, string | { text: string } | { random: number }>;
-type Entry = string | { archive: string; sha256: string } | { status: number };
+type Entry =
+  | string
+  | { archive: string; sha256: string }
+  | { status: number }
+  | { stalled: string };
 type ManifestSpec = { version?: string; archives: Record<string, Entry>; probe?: string };
 
 interface Step {
@@ -42,6 +46,7 @@ interface Step {
     backend?: "cpu" | "cuda" | "rocm" | "vulkan" | "metal" | "auto";
     download?: boolean;
     pruneBinaries?: boolean;
+    idleTimeout?: number;
     throw?: boolean;
   };
   listDevices?: { download?: boolean; throw?: boolean };
@@ -186,6 +191,13 @@ before(async () => {
       res.writeHead(release.status).end(release.body);
       return;
     }
+    const stalled = /^\/stalled(\/.*)$/.exec(url)?.[1];
+    if (stalled) {
+      const body = files.get(`/archives${stalled}`)!;
+      res.writeHead(200, { "content-length": body.length });
+      res.write(body.subarray(0, body.length / 2));
+      return;
+    }
     const status = /^\/status\/(\d+)$/.exec(url)?.[1];
     const body = files.get(url);
     res.writeHead(status ? Number(status) : body ? 200 : 404).end(body);
@@ -197,6 +209,7 @@ before(async () => {
 
 after(async () => {
   server.close();
+  server.closeAllConnections();
   await rm(runner, { recursive: true, force: true });
 });
 
@@ -204,12 +217,15 @@ function entry(spec: Entry, path: (name: string) => string): Manifest["archives"
   if (typeof spec === "object" && "status" in spec) {
     return { url: `${base}/status/${spec.status}`, sha256: "0".repeat(64), size: 1 };
   }
-  const name = typeof spec === "string" ? spec : spec.archive;
+  const stalled = typeof spec === "object" && "stalled" in spec;
+  const name = typeof spec === "string" ? spec : stalled ? spec.stalled : spec.archive;
   const body = files.get(path(name))!;
   return {
-    url: base + path(name),
+    url: base + (stalled ? `/stalled/${name}.zip` : path(name)),
     sha256:
-      typeof spec === "string" ? createHash("sha256").update(body).digest("hex") : spec.sha256,
+      typeof spec === "object" && "sha256" in spec
+        ? spec.sha256
+        : createHash("sha256").update(body).digest("hex"),
     size: body.length,
   };
 }

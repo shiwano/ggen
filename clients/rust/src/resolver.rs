@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 use crate::SERVER_VERSION;
 use crate::binary::{
@@ -17,6 +18,8 @@ pub(crate) struct BinaryOptions {
     pub(crate) download: bool,
     pub(crate) on_download: Option<OnDownload>,
     pub(crate) releases: Option<String>,
+    /// How long a download of an archive may receive nothing, 60 seconds by default.
+    pub(crate) idle_timeout: Option<Duration>,
 }
 
 #[derive(Debug)]
@@ -33,6 +36,7 @@ struct Resolver {
     download: bool,
     on_download: Option<OnDownload>,
     releases: String,
+    idle_timeout: Option<Duration>,
     version: &'static str,
     platform: &'static str,
     merged: Option<Manifest>,
@@ -56,6 +60,7 @@ impl Resolver {
             download: o.download,
             on_download: o.on_download,
             releases: o.releases.unwrap_or_else(|| RELEASES_URL.into()),
+            idle_timeout: o.idle_timeout,
             version: SERVER_VERSION,
             platform: platform()?,
             merged: None,
@@ -73,6 +78,7 @@ impl Resolver {
                 None
             },
             releases: Some(self.releases.clone()),
+            idle_timeout: self.idle_timeout,
         }
     }
 
@@ -159,21 +165,10 @@ impl Resolver {
         if !source.archives.contains_key(&key) {
             source = self.merged_manifest().await?;
         }
-        let (dir, platform, on_download) = (
-            self.binary_dir.clone(),
-            self.platform,
-            self.on_download.clone(),
-        );
+        let (dir, platform, options) = (self.binary_dir.clone(), self.platform, self.options(true));
         let (root, version) = (self.prune_binaries.then(|| self.root.clone()), self.version);
         blocking(move |cancel| {
-            install(
-                &source,
-                &dir,
-                platform,
-                backend,
-                on_download.as_ref(),
-                cancel,
-            )?;
+            install(&source, &dir, platform, backend, &options, cancel)?;
             if let Some(root) = root
                 && !cancel.load(Ordering::Relaxed)
             {

@@ -15,8 +15,6 @@ import {
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { Readable } from "node:stream";
-import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { GGenError } from "./errors.ts";
 import { fromDetail } from "./session.ts";
 import { SERVER_VERSION } from "./version.ts";
@@ -60,6 +58,8 @@ export interface BinaryOptions {
   onDownload?: ((progress: GGenDownloadProgress) => void) | undefined;
   /** Where the release manifests are: `<releases>/v<version>/manifest.json`. */
   releases?: string | undefined;
+  /** Milliseconds a download may receive nothing. */
+  idleTimeout?: number | undefined;
 }
 
 const AUTO_ORDER: readonly GGenBackend[] = ["cuda", "rocm", "vulkan", "cpu"];
@@ -400,7 +400,7 @@ async function locate(options: BinaryOptions): Promise<{ path: string; backend: 
     const local = await known();
     const key = `${platform()}-${backend}`;
     const source = local && key in local.archives ? local : await merged();
-    await install(source, binaryDir, backend, options.onDownload);
+    await install(source, binaryDir, backend, options);
     if (options.pruneBinaries !== false) await pruneVersions(root, version);
     return path;
   };
@@ -642,7 +642,7 @@ async function install(
   source: Manifest,
   binaryDir: string,
   backend: GGenBackend,
-  onDownload: BinaryOptions["onDownload"],
+  { onDownload, idleTimeout }: BinaryOptions,
 ): Promise<void> {
   const key = `${platform()}-${backend}`;
   const entry = source.archives[key];
@@ -658,13 +658,18 @@ async function install(
   try {
     const archive = join(temp, "archive.zip");
     try {
-      await fetchArchive(entry, archive, (completed) => {
-        try {
-          onDownload?.({ backend, completed, total: entry.size });
-        } catch (error) {
-          throw new HandlerFailure(error);
-        }
-      });
+      await fetchArchive(
+        entry,
+        archive,
+        (completed) => {
+          try {
+            onDownload?.({ backend, completed, total: entry.size });
+          } catch (error) {
+            throw new HandlerFailure(error);
+          }
+        },
+        idleTimeout,
+      );
       await extractZip(archive, join(temp, key));
     } catch (cause) {
       if (cause instanceof GGenError || cause instanceof HandlerFailure) throw cause;
@@ -698,13 +703,25 @@ async function install(
 }
 
 const DOWNLOAD_INTERVAL_MS = 250;
+const IDLE_TIMEOUT_MS = 60_000;
 
 async function fetchArchive(
   entry: ManifestEntry,
   path: string,
   progress: (completed: number) => void,
+  idleTimeout: number = IDLE_TIMEOUT_MS,
 ): Promise<void> {
-  const response = await fetch(entry.url);
+  const idle = new AbortController();
+  const read = async <T>(next: Promise<T>): Promise<T> => {
+    const expire = () => idle.abort(new Error(`no data for ${idleTimeout} ms`));
+    const timer = setTimeout(expire, idleTimeout);
+    try {
+      return await next;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const response = await read(fetch(entry.url, { signal: idle.signal }));
   if (!response.ok || !response.body) {
     throw new GGenError("BINARY_UNAVAILABLE", `${entry.url}: HTTP ${response.status}`);
   }
@@ -714,10 +731,13 @@ async function fetchArchive(
   let reported = -Infinity;
   let reportedBytes = 0;
   try {
-    for await (const chunk of Readable.fromWeb(response.body as WebReadableStream<Uint8Array>)) {
-      hash.update(chunk as Buffer);
-      await file.write(chunk as Buffer);
-      completed += (chunk as Buffer).byteLength;
+    const body = response.body.getReader();
+    for (;;) {
+      const { done, value: chunk } = await read(body.read());
+      if (done) break;
+      hash.update(chunk);
+      await file.write(chunk);
+      completed += chunk.byteLength;
       const now = performance.now();
       if (now - reported >= DOWNLOAD_INTERVAL_MS) {
         reported = now;
@@ -727,6 +747,7 @@ async function fetchArchive(
     }
     if (reportedBytes !== completed) progress(completed);
   } finally {
+    idle.abort();
     await file.close();
   }
   const digest = hash.digest("hex");

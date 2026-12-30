@@ -14,12 +14,14 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{Code, Error, ErrorDetail};
 use crate::new_id;
+use crate::resolver::BinaryOptions;
 
 pub(crate) const RELEASES_URL: &str = "https://github.com/shiwano/ggen/releases/download";
 const MANIFEST_NAME: &str = "manifest.json";
 pub(crate) const ARCHIVE_DIGEST: &str = ".archive-sha256";
 const REDIRECTS: u32 = 5;
 const DOWNLOAD_INTERVAL: Duration = Duration::from_millis(250);
+const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// A backend of the ggen binary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -372,7 +374,7 @@ pub(crate) fn release_manifest(
 ) -> Result<Manifest, Fail> {
     let url = format!("{releases}/v{version}/{MANIFEST_NAME}");
     let mut text = Vec::new();
-    let manifest = http_get(&url, cancel, |chunk| {
+    let manifest = http_get(&url, IDLE_TIMEOUT, cancel, |chunk| {
         text.extend_from_slice(chunk);
         Ok(())
     })
@@ -545,7 +547,7 @@ pub(crate) fn ensure_probe(
     let dir = path.parent().expect("a probe has a directory");
     std::fs::create_dir_all(dir)?;
     let temp = dir.join(format!(".{}", new_id()));
-    let placed = fetch_archive(entry, &temp, cancel, |_| {})
+    let placed = fetch_archive(entry, &temp, IDLE_TIMEOUT, cancel, |_| {})
         .map_err(|f| Fail::GGen(f.unavailable(&entry.url)))
         .and_then(|()| Ok(set_executable(&temp)?))
         .and_then(|()| match std::fs::rename(&temp, &path) {
@@ -584,7 +586,7 @@ pub(crate) fn install(
     binary_dir: &Path,
     platform: &str,
     backend: Backend,
-    on_download: Option<&OnDownload>,
+    options: &BinaryOptions,
     cancel: &AtomicBool,
 ) -> Result<(), Fail> {
     let key = format!("{platform}-{backend}");
@@ -599,15 +601,7 @@ pub(crate) fn install(
     let temp = binary_dir.join(format!(".{key}-{}", new_id()));
     std::fs::create_dir(&temp)?;
     let temp = RemoveOnDrop(temp);
-    install_into(
-        entry,
-        &temp.0,
-        &dest,
-        platform,
-        backend,
-        on_download,
-        cancel,
-    )
+    install_into(entry, &temp.0, &dest, platform, backend, options, cancel)
 }
 
 /// Removes the directory, also when `on_download` panics.
@@ -625,14 +619,15 @@ fn install_into(
     dest: &Path,
     platform: &str,
     backend: Backend,
-    on_download: Option<&OnDownload>,
+    options: &BinaryOptions,
     cancel: &AtomicBool,
 ) -> Result<(), Fail> {
     let key = format!("{platform}-{backend}");
     let archive = temp.join("archive.zip");
     let total = entry.size as u64;
-    fetch_archive(entry, &archive, cancel, |completed| {
-        if let Some(on_download) = on_download {
+    let idle_timeout = options.idle_timeout.unwrap_or(IDLE_TIMEOUT);
+    fetch_archive(entry, &archive, idle_timeout, cancel, |completed| {
+        if let Some(on_download) = &options.on_download {
             on_download(&DownloadProgress {
                 backend,
                 completed,
@@ -676,6 +671,7 @@ fn install_into(
 fn fetch_archive(
     entry: &Entry,
     path: &Path,
+    idle_timeout: Duration,
     cancel: &AtomicBool,
     mut progress: impl FnMut(u64),
 ) -> Result<(), Fail> {
@@ -684,7 +680,7 @@ fn fetch_archive(
     let mut completed = 0u64;
     let mut reported: Option<Instant> = None;
     let mut reported_bytes = 0u64;
-    http_get(&entry.url, cancel, |chunk| {
+    http_get(&entry.url, idle_timeout, cancel, |chunk| {
         digest.update(chunk);
         file.write_all(chunk)?;
         completed += chunk.len() as u64;
@@ -719,8 +715,6 @@ fn agent() -> &'static ureq::Agent {
     AGENT.get_or_init(|| {
         ureq::Agent::config_builder()
             .timeout_connect(Some(Duration::from_secs(30)))
-            .timeout_recv_response(Some(Duration::from_secs(60)))
-            .timeout_per_read(Some(Duration::from_secs(60)))
             .max_redirects(REDIRECTS)
             .http_status_as_error(false)
             .build()
@@ -728,13 +722,22 @@ fn agent() -> &'static ureq::Agent {
     })
 }
 
-/// Passes the body of a successful GET to `sink` in chunks, following redirects.
+/// Passes the body of a successful GET to `sink` in chunks, following redirects. It fails once it
+/// receives nothing for `idle_timeout`.
 fn http_get(
     url: &str,
+    idle_timeout: Duration,
     cancel: &AtomicBool,
     mut sink: impl FnMut(&[u8]) -> io::Result<()>,
 ) -> Result<(), String> {
-    let response = agent().get(url).call().map_err(|e| e.to_string())?;
+    let response = agent()
+        .get(url)
+        .config()
+        .timeout_recv_response(Some(idle_timeout))
+        .timeout_per_read(Some(idle_timeout))
+        .build()
+        .call()
+        .map_err(|e| e.to_string())?;
     let status = response.status().as_u16();
     if !(200..300).contains(&status) {
         return Err(format!("HTTP {status}"));

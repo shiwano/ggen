@@ -1,9 +1,7 @@
 #pragma once
 
 #include <filesystem>
-#include <memory>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "ggen/ggen.hpp"
@@ -52,22 +50,14 @@ class Fake {
   TempDir out_;
 };
 
-// `ggen serve --exit-on-stdin-eof`, ended with the object.
-class Server {
- public:
-  Server(const std::vector<std::string>& args, const ggen::detail::Env& env);
-  ~Server();
-  int port() const { return port_; }
-
- private:
-  std::unique_ptr<ggen::detail::Child> child_;
-  std::thread errors_;
-  std::thread output_;
-  int port_ = 0;
-};
-
 // Throws `t::Failure` unless `actual` matches `expected` as conformance cases define it.
 void contains(const ggen::json& actual, const ggen::json& expected, const std::string& path);
+
+// The outputs that hold a file: the items of `images`, else the output.
+std::vector<ggen::Output> files(const ggen::Output& output);
+
+// Throws `t::Failure` unless `result` holds exactly the outputs `expected` and each file is whole.
+void check_outputs(const ggen::Result& result, const ggen::json& expected);
 
 // The ggen error `statement` throws.
 template <typename F>

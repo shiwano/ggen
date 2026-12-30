@@ -21,6 +21,7 @@ class GGen
     MANIFEST = "manifest.json"
     ARCHIVE_DIGEST = ".archive-sha256"
     DOWNLOAD_INTERVAL = 0.25
+    IDLE_TIMEOUT = 60
     ABANDONED = 60 * 60
     AUTO_ORDER = %w[cuda rocm vulkan cpu].freeze
     BACKENDS = %w[cpu cuda rocm vulkan metal].freeze
@@ -107,10 +108,11 @@ class GGen
     end
 
     # Returns the `ggen` executable and its backend, downloading it unless `download` is false.
-    def resolve(binary_dir: nil, prune_binaries: true, backend: nil, download: true, on_download: nil, releases: nil)
+    def resolve(binary_dir: nil, prune_binaries: true, backend: nil, download: true, on_download: nil, releases: nil,
+                idle_timeout: IDLE_TIMEOUT)
       handler_errors do
         Resolver.new(binary_dir: binary_dir, prune_binaries: prune_binaries, download: download,
-                     on_download: on_download, releases: releases).resolve(backend)
+                     on_download: on_download, releases: releases, idle_timeout: idle_timeout).resolve(backend)
       end
     end
 
@@ -383,7 +385,7 @@ class GGen
       path
     end
 
-    def install(source, binary_dir, backend, on_download)
+    def install(source, binary_dir, backend, on_download, idle_timeout: IDLE_TIMEOUT)
       key = "#{platform}-#{backend}"
       entry = source["archives"][key]
       unless entry
@@ -396,7 +398,7 @@ class GGen
       begin
         archive = File.join(temp, "archive.zip")
         unavailable(entry) do
-          fetch_archive(entry, archive) do |completed|
+          fetch_archive(entry, archive, idle_timeout: idle_timeout) do |completed|
             on_download&.call(DownloadProgress.new(backend: backend, completed: completed, total: entry["size"]))
           rescue StandardError => e
             raise HandlerFailure, e
@@ -436,13 +438,13 @@ class GGen
       raise Error.new("BINARY_UNAVAILABLE", "#{entry['url']}: #{e.message}")
     end
 
-    def fetch_archive(entry, path)
+    def fetch_archive(entry, path, idle_timeout: IDLE_TIMEOUT)
       digest = Digest::SHA256.new
       completed = 0
       reported = -Float::INFINITY
       reported_bytes = 0
       File.open(path, "wb") do |file|
-        http_get(entry["url"]) do |response|
+        http_get(entry["url"], idle_timeout: idle_timeout) do |response|
           response.read_body do |chunk|
             digest << chunk
             file.write(chunk)
@@ -464,13 +466,13 @@ class GGen
     end
 
     # Yields the successful response of a GET, following redirects.
-    def http_get(url)
+    def http_get(url, idle_timeout: IDLE_TIMEOUT)
       REDIRECTS.downto(0) do |left|
         uri = URI(url)
         location = nil
         result = nil
         Net::HTTP.start(uri.host.to_s, uri.port, use_ssl: uri.scheme == "https", open_timeout: 30,
-                                                 read_timeout: 60) do |http|
+                                                 read_timeout: idle_timeout, max_retries: 0) do |http|
           http.request(Net::HTTP::Get.new(uri)) do |response|
             redirect = response["location"]
             if response.is_a?(Net::HTTPRedirection) && redirect

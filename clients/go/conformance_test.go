@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -23,26 +24,14 @@ type conformanceCase struct {
 	Inputs     map[string]any                `json:"inputs"`
 	Formats    map[string]any                `json:"formats"`
 	Cancel     string                        `json:"cancel"`
-	ID         *string                       `json:"id"`
+	ID         any                           `json:"id"`
 	Cwd        string                        `json:"cwd"`
 	Expect     struct {
-		Outputs      map[string]map[string]any `json:"outputs"`
-		Transcript   map[string]any            `json:"transcript"`
-		Beats        map[string]any            `json:"beats"`
-		Intrinsics   map[string]any            `json:"intrinsics"`
-		Embedding    map[string]any            `json:"embedding"`
-		Detections   map[string]any            `json:"detections"`
-		Shots        map[string]any            `json:"shots"`
-		Tracks       map[string]any            `json:"tracks"`
-		Poses        map[string]any            `json:"poses"`
-		Faces        map[string]any            `json:"faces"`
-		Caption      map[string]any            `json:"caption"`
-		Classes      map[string]any            `json:"classes"`
-		Trajectories map[string]any            `json:"trajectories"`
-		Cameras      map[string]any            `json:"cameras"`
-		Request      map[string]any            `json:"request"`
-		Progress     map[string]any            `json:"progress"`
-		Error        *struct {
+		Outputs  map[string]map[string]any `json:"outputs"`
+		Contents map[string]any            `json:"contents"`
+		Request  map[string]any            `json:"request"`
+		Progress map[string]any            `json:"progress"`
+		Error    *struct {
 			Code    Code    `json:"code"`
 			Field   *string `json:"field"`
 			Message *string `json:"message"`
@@ -91,6 +80,9 @@ func resolveMedia(value any) any {
 		if path, ok := v["$relative"].(string); ok {
 			return path
 		}
+		if v["$notFinite"] == true {
+			return math.NaN()
+		}
 		if depth, ok := v["$nested"].(float64); ok {
 			nested := []any{}
 			for range int(depth) - 1 {
@@ -121,8 +113,14 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		}),
 		WithLog(func(r LogRecord) { logged = append(logged, r) }),
 	}
-	if c.ID != nil {
-		opts = append(opts, WithJobID(*c.ID))
+	switch id := c.ID.(type) {
+	case string:
+		opts = append(opts, WithJobID(id))
+	case map[string]any:
+		if id["$notUtf8"] != true {
+			t.Fatalf("id: %v", id)
+		}
+		opts = append(opts, WithJobID("\xff"))
 	}
 	var result *Result
 	var err error
@@ -167,169 +165,10 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		return
 	}
 	if expect.Outputs != nil {
-		var want, got []string
-		for name := range expect.Outputs {
-			want = append(want, name)
-		}
-		for name := range result.Outputs {
-			got = append(got, name)
-		}
-		slices.Sort(want)
-		slices.Sort(got)
-		if !slices.Equal(want, got) {
-			t.Fatalf("outputs: want %v, got %v", want, got)
-		}
-		for name, metadata := range expect.Outputs {
-			output := result.Outputs[name]
-			view := outputView(output)
-			contains(t, name, view, normalize(metadata))
-			for _, f := range outputFiles(output) {
-				checkFile(t, f)
-			}
-		}
+		checkOutputs(t, result, expect.Outputs)
 	}
-	if expect.Transcript != nil {
-		output, ok := result.Outputs["transcript"].(*Transcript)
-		if !ok {
-			t.Fatalf("transcript: got %T", result.Outputs["transcript"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "transcript", normalize(content), normalize(expect.Transcript))
-	}
-	if expect.Beats != nil {
-		output, ok := result.Outputs["beats"].(*Beats)
-		if !ok {
-			t.Fatalf("beats: got %T", result.Outputs["beats"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "beats", normalize(content), normalize(expect.Beats))
-	}
-	if expect.Intrinsics != nil {
-		output, ok := result.Outputs["intrinsics"].(*Intrinsics)
-		if !ok {
-			t.Fatalf("intrinsics: got %T", result.Outputs["intrinsics"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "intrinsics", normalize(content), normalize(expect.Intrinsics))
-	}
-	if expect.Embedding != nil {
-		output, ok := result.Outputs["embedding"].(*Embedding)
-		if !ok {
-			t.Fatalf("embedding: got %T", result.Outputs["embedding"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "embedding", normalize(content), normalize(expect.Embedding))
-	}
-	if expect.Detections != nil {
-		output, ok := result.Outputs["detections"].(*Detections)
-		if !ok {
-			t.Fatalf("detections: got %T", result.Outputs["detections"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "detections", normalize(content), normalize(expect.Detections))
-	}
-	if expect.Shots != nil {
-		output, ok := result.Outputs["shots"].(*Shots)
-		if !ok {
-			t.Fatalf("shots: got %T", result.Outputs["shots"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "shots", normalize(content), normalize(expect.Shots))
-	}
-	if expect.Tracks != nil {
-		output, ok := result.Outputs["tracks"].(*Tracks)
-		if !ok {
-			t.Fatalf("tracks: got %T", result.Outputs["tracks"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "tracks", normalize(content), normalize(expect.Tracks))
-	}
-	if expect.Poses != nil {
-		output, ok := result.Outputs["poses"].(*Poses)
-		if !ok {
-			t.Fatalf("poses: got %T", result.Outputs["poses"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "poses", normalize(content), normalize(expect.Poses))
-	}
-	if expect.Faces != nil {
-		output, ok := result.Outputs["faces"].(*Faces)
-		if !ok {
-			t.Fatalf("faces: got %T", result.Outputs["faces"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "faces", normalize(content), normalize(expect.Faces))
-	}
-	if expect.Caption != nil {
-		output, ok := result.Outputs["caption"].(*Caption)
-		if !ok {
-			t.Fatalf("caption: got %T", result.Outputs["caption"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "caption", normalize(content), normalize(expect.Caption))
-	}
-	if expect.Classes != nil {
-		output, ok := result.Outputs["classes"].(*Classes)
-		if !ok {
-			t.Fatalf("classes: got %T", result.Outputs["classes"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "classes", normalize(content), normalize(expect.Classes))
-	}
-	if expect.Trajectories != nil {
-		output, ok := result.Outputs["trajectories"].(*Trajectories)
-		if !ok {
-			t.Fatalf("trajectories: got %T", result.Outputs["trajectories"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "trajectories", normalize(content), normalize(expect.Trajectories))
-	}
-	if expect.Cameras != nil {
-		output, ok := result.Outputs["cameras"].(*Cameras)
-		if !ok {
-			t.Fatalf("cameras: got %T", result.Outputs["cameras"])
-		}
-		content, err := output.Read()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contains(t, "cameras", normalize(content), normalize(expect.Cameras))
+	for name, want := range expect.Contents {
+		contains(t, name, readContents(t, result.Outputs[name]), normalize(want))
 	}
 	if expect.Request != nil {
 		var request any
@@ -350,6 +189,38 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 			t.Errorf("no progress matches %v in %v", want, progress)
 		}
 	}
+}
+
+// checkOutputs checks that result holds exactly the outputs expected and that each file is whole.
+func checkOutputs(t *testing.T, result *Result, expected map[string]map[string]any) {
+	t.Helper()
+	if want, got := sortedKeys(expected), sortedKeys(result.Outputs); !slices.Equal(want, got) {
+		t.Fatalf("outputs: want %v, got %v", want, got)
+	}
+	for name, metadata := range expected {
+		output := result.Outputs[name]
+		contains(t, name, outputView(output), normalize(metadata))
+		for _, f := range outputFiles(output) {
+			checkFile(t, f)
+		}
+	}
+}
+
+// readContents is what the Read method of output returns.
+func readContents(t *testing.T, output Output) any {
+	t.Helper()
+	if output == nil {
+		t.Fatal("no output to read")
+	}
+	read := reflect.ValueOf(output).MethodByName("Read")
+	if !read.IsValid() {
+		t.Fatalf("%T has no Read", output)
+	}
+	got := read.Call(nil)
+	if err, _ := reflect.TypeAssert[error](got[1]); err != nil {
+		t.Fatal(err)
+	}
+	return normalize(got[0].Interface())
 }
 
 func normalize(v any) any {

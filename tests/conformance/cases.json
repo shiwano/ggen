@@ -156,23 +156,25 @@
             "mediaType": "application/json"
           }
         },
-        "transcript": {
-          "text": "Good morning.",
-          "language": "ja",
-          "spans": [
-            {
-              "text": "Good",
-              "start": 0,
-              "end": 0.4,
-              "speaker": null
-            },
-            {
-              "text": "morning.",
-              "start": 0.4,
-              "end": 1,
-              "speaker": null
-            }
-          ]
+        "contents": {
+          "transcript": {
+            "text": "Good morning.",
+            "language": "ja",
+            "spans": [
+              {
+                "text": "Good",
+                "start": 0,
+                "end": 0.4,
+                "speaker": null
+              },
+              {
+                "text": "morning.",
+                "start": 0.4,
+                "end": 1,
+                "speaker": null
+              }
+            ]
+          }
         }
       }
     },
@@ -193,18 +195,20 @@
             "mediaType": "application/json"
           }
         },
-        "beats": {
-          "beats": [
-            0.5,
-            1,
-            1.5,
-            2,
-            2.5
-          ],
-          "downbeats": [
-            0.5,
-            2.5
-          ]
+        "contents": {
+          "beats": {
+            "beats": [
+              0.5,
+              1,
+              1.5,
+              2,
+              2.5
+            ],
+            "downbeats": [
+              0.5,
+              2.5
+            ]
+          }
         }
       }
     },
@@ -261,24 +265,26 @@
             "mediaType": "application/json"
           }
         },
-        "intrinsics": {
-          "matrix": [
-            [
-              48,
-              0,
-              24
-            ],
-            [
-              0,
-              48,
-              16
-            ],
-            [
-              0,
-              0,
-              1
+        "contents": {
+          "intrinsics": {
+            "matrix": [
+              [
+                48,
+                0,
+                24
+              ],
+              [
+                0,
+                48,
+                16
+              ],
+              [
+                0,
+                0,
+                1
+              ]
             ]
-          ]
+          }
         }
       }
     },
@@ -299,12 +305,14 @@
             "mediaType": "application/json"
           }
         },
-        "embedding": {
-          "vector": [
-            0.6,
-            0,
-            0.8
-          ]
+        "contents": {
+          "embedding": {
+            "vector": [
+              0.6,
+              0,
+              0.8
+            ]
+          }
         }
       }
     },
@@ -325,29 +333,31 @@
             "mediaType": "application/json"
           }
         },
-        "detections": {
-          "detections": [
-            {
-              "box": {
-                "x0": 0,
-                "y0": 0,
-                "x1": 24,
-                "y1": 32
+        "contents": {
+          "detections": {
+            "detections": [
+              {
+                "box": {
+                  "x0": 0,
+                  "y0": 0,
+                  "x1": 24,
+                  "y1": 32
+                },
+                "label": "cup",
+                "score": 0.75
               },
-              "label": "cup",
-              "score": 0.75
-            },
-            {
-              "box": {
-                "x0": 24,
-                "y0": 0,
-                "x1": 48,
-                "y1": 32
-              },
-              "label": "spoon",
-              "score": 0.625
-            }
-          ]
+              {
+                "box": {
+                  "x0": 24,
+                  "y0": 0,
+                  "x1": 48,
+                  "y1": 32
+                },
+                "label": "spoon",
+                "score": 0.625
+              }
+            ]
+          }
         }
       }
     },
@@ -369,8 +379,10 @@
             "mediaType": "application/json"
           }
         },
-        "detections": {
-          "detections": []
+        "contents": {
+          "detections": {
+            "detections": []
+          }
         }
       }
     },
@@ -405,18 +417,20 @@
             "mediaType": "application/json"
           }
         },
-        "shots": {
-          "fps": 24,
-          "shots": [
-            {
-              "start": 0,
-              "end": 2
-            },
-            {
-              "start": 2,
-              "end": 4
-            }
-          ]
+        "contents": {
+          "shots": {
+            "fps": 24,
+            "shots": [
+              {
+                "start": 0,
+                "end": 2
+              },
+              {
+                "start": 2,
+                "end": 4
+              }
+            ]
+          }
         }
       }
     },
@@ -523,62 +537,64 @@
             "mediaType": "application/json"
           }
         },
-        "tracks": {
-          "fps": 24,
-          "tracks": [
-            {
-              "id": 1,
-              "label": "cup",
-              "boxes": [
-                {
-                  "frame": 0,
-                  "score": 0.75,
-                  "box": {
-                    "x0": 0,
-                    "y0": 0,
-                    "x1": 24,
-                    "y1": 32
+        "contents": {
+          "tracks": {
+            "fps": 24,
+            "tracks": [
+              {
+                "id": 1,
+                "label": "cup",
+                "boxes": [
+                  {
+                    "frame": 0,
+                    "score": 0.75,
+                    "box": {
+                      "x0": 0,
+                      "y0": 0,
+                      "x1": 24,
+                      "y1": 32
+                    }
+                  },
+                  {
+                    "frame": 1,
+                    "score": 0.75,
+                    "box": {
+                      "x0": 0,
+                      "y0": 0,
+                      "x1": 24,
+                      "y1": 32
+                    }
                   }
-                },
-                {
-                  "frame": 1,
-                  "score": 0.75,
-                  "box": {
-                    "x0": 0,
-                    "y0": 0,
-                    "x1": 24,
-                    "y1": 32
+                ]
+              },
+              {
+                "id": 2,
+                "label": "cup",
+                "boxes": [
+                  {
+                    "frame": 0,
+                    "score": 0.625,
+                    "box": {
+                      "x0": 24,
+                      "y0": 0,
+                      "x1": 48,
+                      "y1": 32
+                    }
+                  },
+                  {
+                    "frame": 1,
+                    "score": 0.625,
+                    "box": {
+                      "x0": 24,
+                      "y0": 0,
+                      "x1": 48,
+                      "y1": 32
+                    }
                   }
-                }
-              ]
-            },
-            {
-              "id": 2,
-              "label": "cup",
-              "boxes": [
-                {
-                  "frame": 0,
-                  "score": 0.625,
-                  "box": {
-                    "x0": 24,
-                    "y0": 0,
-                    "x1": 48,
-                    "y1": 32
-                  }
-                },
-                {
-                  "frame": 1,
-                  "score": 0.625,
-                  "box": {
-                    "x0": 24,
-                    "y0": 0,
-                    "x1": 48,
-                    "y1": 32
-                  }
-                }
-              ]
-            }
-          ]
+                ]
+              }
+            ]
+          }
         }
       }
     },
@@ -618,62 +634,64 @@
             "mediaType": "application/json"
           }
         },
-        "tracks": {
-          "fps": 24,
-          "tracks": [
-            {
-              "id": 1,
-              "label": "cup",
-              "boxes": [
-                {
-                  "frame": 0,
-                  "score": 0.75,
-                  "box": {
-                    "x0": 0,
-                    "y0": 0,
-                    "x1": 24,
-                    "y1": 32
+        "contents": {
+          "tracks": {
+            "fps": 24,
+            "tracks": [
+              {
+                "id": 1,
+                "label": "cup",
+                "boxes": [
+                  {
+                    "frame": 0,
+                    "score": 0.75,
+                    "box": {
+                      "x0": 0,
+                      "y0": 0,
+                      "x1": 24,
+                      "y1": 32
+                    }
+                  },
+                  {
+                    "frame": 1,
+                    "score": 0.75,
+                    "box": {
+                      "x0": 0,
+                      "y0": 0,
+                      "x1": 24,
+                      "y1": 32
+                    }
                   }
-                },
-                {
-                  "frame": 1,
-                  "score": 0.75,
-                  "box": {
-                    "x0": 0,
-                    "y0": 0,
-                    "x1": 24,
-                    "y1": 32
+                ]
+              },
+              {
+                "id": 2,
+                "label": "cup",
+                "boxes": [
+                  {
+                    "frame": 0,
+                    "score": 0.625,
+                    "box": {
+                      "x0": 24,
+                      "y0": 0,
+                      "x1": 48,
+                      "y1": 32
+                    }
+                  },
+                  {
+                    "frame": 1,
+                    "score": 0.625,
+                    "box": {
+                      "x0": 24,
+                      "y0": 0,
+                      "x1": 48,
+                      "y1": 32
+                    }
                   }
-                }
-              ]
-            },
-            {
-              "id": 2,
-              "label": "cup",
-              "boxes": [
-                {
-                  "frame": 0,
-                  "score": 0.625,
-                  "box": {
-                    "x0": 24,
-                    "y0": 0,
-                    "x1": 48,
-                    "y1": 32
-                  }
-                },
-                {
-                  "frame": 1,
-                  "score": 0.625,
-                  "box": {
-                    "x0": 24,
-                    "y0": 0,
-                    "x1": 48,
-                    "y1": 32
-                  }
-                }
-              ]
-            }
-          ]
+                ]
+              }
+            ]
+          }
         }
       }
     },
@@ -708,94 +726,96 @@
             "mediaType": "application/json"
           }
         },
-        "tracks": {
-          "fps": 24,
-          "tracks": [
-            {
-              "id": 1,
-              "label": "cup",
-              "boxes": [
-                {
-                  "frame": 0,
-                  "score": 0.75,
-                  "box": {
-                    "x0": 0,
-                    "y0": 0,
-                    "x1": 24,
-                    "y1": 32
+        "contents": {
+          "tracks": {
+            "fps": 24,
+            "tracks": [
+              {
+                "id": 1,
+                "label": "cup",
+                "boxes": [
+                  {
+                    "frame": 0,
+                    "score": 0.75,
+                    "box": {
+                      "x0": 0,
+                      "y0": 0,
+                      "x1": 24,
+                      "y1": 32
+                    }
+                  },
+                  {
+                    "frame": 1,
+                    "score": 0.75,
+                    "box": {
+                      "x0": 0,
+                      "y0": 0,
+                      "x1": 24,
+                      "y1": 32
+                    }
                   }
-                },
-                {
-                  "frame": 1,
-                  "score": 0.75,
-                  "box": {
-                    "x0": 0,
-                    "y0": 0,
-                    "x1": 24,
-                    "y1": 32
+                ]
+              },
+              {
+                "id": 2,
+                "label": "spoon",
+                "boxes": [
+                  {
+                    "frame": 0,
+                    "score": 0.625,
+                    "box": {
+                      "x0": 24,
+                      "y0": 0,
+                      "x1": 48,
+                      "y1": 32
+                    }
+                  },
+                  {
+                    "frame": 1,
+                    "score": 0.625,
+                    "box": {
+                      "x0": 24,
+                      "y0": 0,
+                      "x1": 48,
+                      "y1": 32
+                    }
                   }
-                }
-              ]
-            },
-            {
-              "id": 2,
-              "label": "spoon",
-              "boxes": [
-                {
-                  "frame": 0,
-                  "score": 0.625,
-                  "box": {
-                    "x0": 24,
-                    "y0": 0,
-                    "x1": 48,
-                    "y1": 32
+                ]
+              },
+              {
+                "id": 3,
+                "label": "cup",
+                "boxes": [
+                  {
+                    "frame": 2,
+                    "score": 0.75,
+                    "box": {
+                      "x0": 0,
+                      "y0": 0,
+                      "x1": 24,
+                      "y1": 32
+                    }
                   }
-                },
-                {
-                  "frame": 1,
-                  "score": 0.625,
-                  "box": {
-                    "x0": 24,
-                    "y0": 0,
-                    "x1": 48,
-                    "y1": 32
+                ]
+              },
+              {
+                "id": 4,
+                "label": "spoon",
+                "boxes": [
+                  {
+                    "frame": 2,
+                    "score": 0.625,
+                    "box": {
+                      "x0": 24,
+                      "y0": 0,
+                      "x1": 48,
+                      "y1": 32
+                    }
                   }
-                }
-              ]
-            },
-            {
-              "id": 3,
-              "label": "cup",
-              "boxes": [
-                {
-                  "frame": 2,
-                  "score": 0.75,
-                  "box": {
-                    "x0": 0,
-                    "y0": 0,
-                    "x1": 24,
-                    "y1": 32
-                  }
-                }
-              ]
-            },
-            {
-              "id": 4,
-              "label": "spoon",
-              "boxes": [
-                {
-                  "frame": 2,
-                  "score": 0.625,
-                  "box": {
-                    "x0": 24,
-                    "y0": 0,
-                    "x1": 48,
-                    "y1": 32
-                  }
-                }
-              ]
-            }
-          ]
+                ]
+              }
+            ]
+          }
         }
       }
     },
@@ -835,37 +855,39 @@
             "mediaType": "application/json"
           }
         },
-        "poses": {
-          "poses": [
-            {
-              "keypoints": [
-                {
-                  "x": 12,
-                  "y": 16,
-                  "score": 0.75
-                },
-                {
-                  "x": 0,
-                  "y": 0,
-                  "score": 0.625
-                }
-              ]
-            },
-            {
-              "keypoints": [
-                {
-                  "x": 36,
-                  "y": 16,
-                  "score": 0.75
-                },
-                {
-                  "x": 24,
-                  "y": 0,
-                  "score": 0.625
-                }
-              ]
-            }
-          ]
+        "contents": {
+          "poses": {
+            "poses": [
+              {
+                "keypoints": [
+                  {
+                    "x": 12,
+                    "y": 16,
+                    "score": 0.75
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "score": 0.625
+                  }
+                ]
+              },
+              {
+                "keypoints": [
+                  {
+                    "x": 36,
+                    "y": 16,
+                    "score": 0.75
+                  },
+                  {
+                    "x": 24,
+                    "y": 0,
+                    "score": 0.625
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       "name": "poses"
@@ -887,40 +909,42 @@
             "mediaType": "application/json"
           }
         },
-        "faces": {
-          "faces": [
-            {
-              "box": {
-                "x0": 0,
-                "y0": 0,
-                "x1": 24,
-                "y1": 32
-              },
-              "landmarks": [
-                {
-                  "x": 6,
-                  "y": 8
+        "contents": {
+          "faces": {
+            "faces": [
+              {
+                "box": {
+                  "x0": 0,
+                  "y0": 0,
+                  "x1": 24,
+                  "y1": 32
                 },
-                {
-                  "x": 18,
-                  "y": 8
-                },
-                {
-                  "x": 12,
-                  "y": 16
-                },
-                {
-                  "x": 6,
-                  "y": 24
-                },
-                {
-                  "x": 18,
-                  "y": 24
-                }
-              ],
-              "score": 0.75
-            }
-          ]
+                "landmarks": [
+                  {
+                    "x": 6,
+                    "y": 8
+                  },
+                  {
+                    "x": 18,
+                    "y": 8
+                  },
+                  {
+                    "x": 12,
+                    "y": 16
+                  },
+                  {
+                    "x": 6,
+                    "y": 24
+                  },
+                  {
+                    "x": 18,
+                    "y": 24
+                  }
+                ],
+                "score": 0.75
+              }
+            ]
+          }
         }
       },
       "name": "faces"
@@ -941,8 +965,10 @@
             "mediaType": "application/json"
           }
         },
-        "caption": {
-          "text": "a cup and a spoon"
+        "contents": {
+          "caption": {
+            "text": "a cup and a spoon"
+          }
         }
       },
       "name": "caption"
@@ -971,17 +997,19 @@
             "mediaType": "application/json"
           }
         },
-        "classes": {
-          "classes": [
-            {
-              "label": "stirring",
-              "score": 0.75
-            },
-            {
-              "label": "pouring",
-              "score": 0.25
-            }
-          ]
+        "contents": {
+          "classes": {
+            "classes": [
+              {
+                "label": "stirring",
+                "score": 0.75
+              },
+              {
+                "label": "pouring",
+                "score": 0.25
+              }
+            ]
+          }
         }
       },
       "name": "classes"
@@ -1020,38 +1048,40 @@
             "mediaType": "application/json"
           }
         },
-        "trajectories": {
-          "fps": 24,
-          "trajectories": [
-            {
-              "positions": [
-                {
-                  "x": 4,
-                  "y": 8,
-                  "visible": true
-                },
-                {
-                  "x": 5,
-                  "y": 8,
-                  "visible": false
-                }
-              ]
-            },
-            {
-              "positions": [
-                {
-                  "x": 40,
-                  "y": 30,
-                  "visible": true
-                },
-                {
-                  "x": 41,
-                  "y": 30,
-                  "visible": false
-                }
-              ]
-            }
-          ]
+        "contents": {
+          "trajectories": {
+            "fps": 24,
+            "trajectories": [
+              {
+                "positions": [
+                  {
+                    "x": 4,
+                    "y": 8,
+                    "visible": true
+                  },
+                  {
+                    "x": 5,
+                    "y": 8,
+                    "visible": false
+                  }
+                ]
+              },
+              {
+                "positions": [
+                  {
+                    "x": 40,
+                    "y": 30,
+                    "visible": true
+                  },
+                  {
+                    "x": 41,
+                    "y": 30,
+                    "visible": false
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       "name": "trajectories"
@@ -1104,88 +1134,90 @@
             "mediaType": "application/json"
           }
         },
-        "cameras": {
-          "fps": 24,
-          "cameras": [
-            {
-              "intrinsics": [
-                [
-                  48,
-                  0,
-                  24
+        "contents": {
+          "cameras": {
+            "fps": 24,
+            "cameras": [
+              {
+                "intrinsics": [
+                  [
+                    48,
+                    0,
+                    24
+                  ],
+                  [
+                    0,
+                    48,
+                    16
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
                 ],
-                [
-                  0,
-                  48,
-                  16
-                ],
-                [
-                  0,
-                  0,
-                  1
+                "extrinsics": [
+                  [
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1,
+                    0
+                  ]
                 ]
-              ],
-              "extrinsics": [
-                [
-                  1,
-                  0,
-                  0,
-                  0
+              },
+              {
+                "intrinsics": [
+                  [
+                    48,
+                    0,
+                    24
+                  ],
+                  [
+                    0,
+                    48,
+                    16
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
                 ],
-                [
-                  0,
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  1,
-                  0
+                "extrinsics": [
+                  [
+                    1,
+                    0,
+                    0,
+                    1
+                  ],
+                  [
+                    0,
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1,
+                    0
+                  ]
                 ]
-              ]
-            },
-            {
-              "intrinsics": [
-                [
-                  48,
-                  0,
-                  24
-                ],
-                [
-                  0,
-                  48,
-                  16
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
-              ],
-              "extrinsics": [
-                [
-                  1,
-                  0,
-                  0,
-                  1
-                ],
-                [
-                  0,
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  1,
-                  0
-                ]
-              ]
-            }
-          ]
+              }
+            ]
+          }
         }
       },
       "name": "cameras"
@@ -1262,29 +1294,31 @@
             "height": 32
           }
         },
-        "detections": {
-          "detections": [
-            {
-              "box": {
-                "x0": 0,
-                "y0": 0,
-                "x1": 24,
-                "y1": 32
+        "contents": {
+          "detections": {
+            "detections": [
+              {
+                "box": {
+                  "x0": 0,
+                  "y0": 0,
+                  "x1": 24,
+                  "y1": 32
+                },
+                "label": "teapot",
+                "score": 0.75
               },
-              "label": "teapot",
-              "score": 0.75
-            },
-            {
-              "box": {
-                "x0": 24,
-                "y0": 0,
-                "x1": 48,
-                "y1": 32
-              },
-              "label": "teapot",
-              "score": 0.625
-            }
-          ]
+              {
+                "box": {
+                  "x0": 24,
+                  "y0": 0,
+                  "x1": 48,
+                  "y1": 32
+                },
+                "label": "teapot",
+                "score": 0.625
+              }
+            ]
+          }
         }
       }
     },
@@ -1307,8 +1341,10 @@
             "mediaType": "application/json"
           }
         },
-        "detections": {
-          "detections": []
+        "contents": {
+          "detections": {
+            "detections": []
+          }
         }
       }
     },
@@ -1409,23 +1445,25 @@
             "mediaType": "application/json"
           }
         },
-        "transcript": {
-          "text": "Good morning.",
-          "language": "en",
-          "spans": [
-            {
-              "text": "Good",
-              "start": 0,
-              "end": 0.4,
-              "speaker": "S01"
-            },
-            {
-              "text": "morning.",
-              "start": 0.4,
-              "end": 1,
-              "speaker": "S02"
-            }
-          ]
+        "contents": {
+          "transcript": {
+            "text": "Good morning.",
+            "language": "en",
+            "spans": [
+              {
+                "text": "Good",
+                "start": 0,
+                "end": 0.4,
+                "speaker": "S01"
+              },
+              {
+                "text": "morning.",
+                "start": 0.4,
+                "end": 1,
+                "speaker": "S02"
+              }
+            ]
+          }
         }
       }
     },
@@ -1603,6 +1641,43 @@
         "error": {
           "code": "INPUT_INVALID",
           "field": "inputs.width"
+        }
+      }
+    },
+    {
+      "name": "a job ID that is not UTF-8 is refused",
+      "kind": "krea2/image.generate",
+      "inputs": {
+        "prompt": "A white ceramic teapot.",
+        "width": 256,
+        "height": 256,
+        "steps": 1
+      },
+      "id": {
+        "$notUtf8": true
+      },
+      "expect": {
+        "error": {
+          "code": "INPUT_INVALID",
+          "field": "id"
+        }
+      }
+    },
+    {
+      "name": "a number that JSON lacks is refused",
+      "kind": "krea2/image.generate",
+      "inputs": {
+        "prompt": "A white ceramic teapot.",
+        "width": 256,
+        "height": 256,
+        "steps": 1,
+        "cfgScale": {
+          "$notFinite": true
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "INPUT_INVALID"
         }
       }
     },

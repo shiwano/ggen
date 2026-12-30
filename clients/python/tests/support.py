@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-import json
+import hashlib
 import os
 import re
 import shutil
-import subprocess
 import tempfile
-from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
 from typing import Any
 
+import ggen
 from ggen import SERVER_VERSION, _binary
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
@@ -40,27 +38,14 @@ def remove(*dirs: str) -> None:
         shutil.rmtree(directory, ignore_errors=True)
 
 
-@contextmanager
-def serve(args: list[str], env: Mapping[str, str] | None = None) -> Iterator[int]:
-    """Starts `ggen serve` with `args`; yields its port, then ends it."""
-    with subprocess.Popen(
-        [BINARY, "serve", "--exit-on-stdin-eof", *args],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        env={**os.environ, **(env or {})},
-    ) as server:
-        assert server.stdout is not None and server.stdin is not None
-        try:
-            yield json.loads(server.stdout.readline())["port"]
-        finally:
-            server.stdin.close()
-            server.wait()
+def snake(key: str) -> str:
+    return re.sub(r"([A-Z])", lambda m: "_" + m[1].lower(), key)
 
 
 def attribute(actual: Any, key: str) -> Any:
     if isinstance(actual, dict):
         return actual[key]
-    return getattr(actual, re.sub(r"([A-Z])", lambda m: "_" + m[1].lower(), key))
+    return getattr(actual, snake(key))
 
 
 def contains(actual: Any, expected: Any, path: str) -> None:
@@ -82,3 +67,43 @@ def contains(actual: Any, expected: Any, path: str) -> None:
             contains(attribute(actual, key), value, f"{path}.{key}")
         return
     assert actual == expected, path
+
+
+TYPES = {
+    ggen.Images: "images",
+    ggen.Image: "image",
+    ggen.Audio: "audio",
+    ggen.Video: "video",
+    ggen.Transcript: "transcript",
+    ggen.Beats: "beats",
+    ggen.Raster: "raster",
+    ggen.Intrinsics: "intrinsics",
+    ggen.Embedding: "embedding",
+    ggen.Detections: "detections",
+    ggen.Shots: "shots",
+    ggen.Tracks: "tracks",
+    ggen.Poses: "poses",
+    ggen.Faces: "faces",
+    ggen.Caption: "caption",
+    ggen.Classes: "classes",
+    ggen.Trajectories: "trajectories",
+    ggen.Cameras: "cameras",
+}
+
+
+def files(output: Any) -> list[ggen.Output]:
+    return list(output.items) if isinstance(output, ggen.Images) else [output]
+
+
+def check_outputs(result: ggen.Result, expected: dict[str, Any]) -> None:
+    """Whether `result` holds exactly the outputs `expected`, each of whose files is whole."""
+    assert sorted(result) == sorted(expected)
+    for name, metadata in expected.items():
+        output = result[name]
+        assert TYPES[type(output)] == metadata["type"], f"{name}: type"
+        contains(output, {k: v for k, v in metadata.items() if k != "type"}, name)
+        for file in files(output):
+            with open(file.file, "rb") as f:
+                data = f.read()
+            assert len(data) == file.size, f"{file.name}: size"
+            assert hashlib.sha256(data).hexdigest() == file.sha256, f"{file.name}: sha256"

@@ -233,25 +233,6 @@ TEST("a job ID resubmitted while running is a conflict", "server") {
   CHECK(job.result().contains("image"));
 }
 
-TEST("a job ID that is not UTF-8 is refused before sending", "server") {
-  support::Fake fake;
-  auto g = ggen::GGen::open(fake.options());
-  auto options = image_options(1);
-  options.id = "\xff";
-  auto error = error_of([&] { g.submit("krea2/image.generate", options); });
-  CHECK_EQ(error.code(), std::string("INPUT_INVALID"));
-  CHECK_EQ(error.field().value_or(""), std::string("id"));
-}
-
-TEST("a number that is not finite is refused before sending", "server") {
-  support::Fake fake;
-  auto g = ggen::GGen::open(fake.options());
-  auto options = image_options(1);
-  options.inputs["seed"] = std::nan("");
-  auto error = error_of([&] { g.submit("krea2/image.generate", options); });
-  CHECK_EQ(error.code(), std::string("INPUT_INVALID"));
-}
-
 TEST("a progress callback that throws fails only its own job", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
@@ -282,15 +263,6 @@ TEST("waiting or closing in a callback is refused and leaves the session open", 
     CHECK_THROWS(std::logic_error, refused, job.result());
     CHECK(!g.closed());
   }
-  CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
-}
-
-TEST("a request over the session's line limit is refused before sending", "server") {
-  support::Fake fake;
-  auto g = ggen::GGen::open(fake.options());
-  auto options = image_options(1);
-  options.inputs["prompt"] = std::string(17 << 20, 'a');
-  CHECK_EQ(error_of([&] { g.run("krea2/image.generate", options); }).code(), std::string("PAYLOAD_TOO_LARGE"));
   CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
 }
 
@@ -568,27 +540,6 @@ TEST("a session that fails to start reports its error", "server") {
 }
 #endif
 
-TEST("url relays jobs to a server with the API key", "server") {
-  support::Fake fake;
-  support::Server server({"--engine", "fake", "--model-dir", fake.models().string()}, {{"GGEN_API_KEY", "secret"}});
-  auto url = "http://127.0.0.1:" + std::to_string(server.port());
-  {
-    ggen::Options options;
-    options.binary_dir = fake.bin();
-    options.url = url;
-    options.api_key = "secret";
-    options.download = false;
-    auto g = ggen::GGen::open(options);
-    CHECK_EQ(*g.run("krea2/image.generate", image_options(1)).at("image").height, 256);
-    CHECK_EQ(g.health().at("loaded").at("family").get<std::string>(), std::string("krea2"));
-  }
-  ggen::Options wrong;
-  wrong.binary_dir = fake.bin();
-  wrong.url = url;
-  wrong.api_key = "wrong";
-  error_of([&] { ggen::GGen::open(wrong); });
-}
-
 TEST("serve starts a server that url relays to, and close ends it", "server") {
   support::Fake fake;
   ggen::ServeOptions options;
@@ -649,31 +600,6 @@ TEST("the caller's GGEN_API_KEY is not passed on", "server") {
 #endif
 }
 
-TEST("an empty API key starts no server", "server") {
-  support::Fake fake;
-  ggen::ServeOptions options;
-  options.binary_dir = fake.bin();
-  options.model_dirs = {fake.models()};
-  options.backend = "cpu";
-  options.engine = "fake";
-  options.api_key = "";
-  CHECK_THROWS(ggen::GGenError, refused, ggen::GGen::serve(options));
-  CHECK_EQ(refused.code(), std::string("INPUT_INVALID"));
-  CHECK_EQ(refused.field().value_or(""), std::string("api_key"));
-}
-
-TEST("a server that fails to start reports its error", "server") {
-  support::Fake fake;
-  ggen::ServeOptions options;
-  options.binary_dir = fake.bin();
-  options.backend = "cpu";
-  options.engine = "fake";
-  options.host = "localhost";
-  auto error = error_of([&] { ggen::GGen::serve(options); });
-  CHECK_EQ(error.code(), std::string("PROCESS_EXITED"));
-  CHECK(error.process_stderr().find("localhost") != std::string::npos);
-}
-
 #ifndef _WIN32
 TEST("a server whose first line is not the listening event is PROCESS_EXITED", "posix") {
   support::TempDir dir("null");
@@ -684,18 +610,6 @@ TEST("a server whose first line is not the listening event is PROCESS_EXITED", "
   options.binary_dir = dir.path();
   options.backend = "cpu";
   CHECK_EQ(error_of([&] { ggen::GGen::serve(options); }).code(), std::string("PROCESS_EXITED"));
-}
-
-TEST("a server that exits on its own fails wait", "server", "posix") {
-  support::Fake fake;
-  ggen::ServeOptions options;
-  options.binary_dir = fake.bin();
-  options.model_dirs = {fake.models()};
-  options.backend = "cpu";
-  options.engine = "fake";
-  auto server = ggen::GGen::serve(options);
-  ::kill(static_cast<pid_t>(server.pid()), SIGKILL);
-  CHECK_EQ(error_of([&] { server.wait(); }).code(), std::string("PROCESS_EXITED"));
 }
 
 TEST("a cancel of an ended job does not reach a later job of its ID", "posix") {

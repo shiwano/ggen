@@ -32,6 +32,7 @@ AUTO_ORDER = ("cuda", "rocm", "vulkan", "cpu")
 BACKENDS = ("cpu", "cuda", "rocm", "vulkan", "metal")
 CHUNK = 1 << 16
 DOWNLOAD_INTERVAL = 0.25
+IDLE_TIMEOUT = 60.0
 ABANDONED = 60 * 60
 SHA256 = re.compile(r"\A[0-9a-fA-F]{64}\Z")
 
@@ -190,9 +191,12 @@ def resolve(
     on_download: OnDownload | None = None,
     releases: str | None = None,
     stop: threading.Event | None = None,
+    idle_timeout: float = IDLE_TIMEOUT,
 ) -> Resolved:
     """Returns the `ggen` executable and its backend, downloading it unless `download` is false."""
-    return handler_errors(lambda: _resolve(binary_dir, prune_binaries, backend, download, on_download, releases, stop))
+    return handler_errors(
+        lambda: _resolve(binary_dir, prune_binaries, backend, download, on_download, releases, stop, idle_timeout)
+    )
 
 
 def _resolve(
@@ -203,6 +207,7 @@ def _resolve(
     on_download: OnDownload | None,
     releases: str | None,
     stop: threading.Event | None = None,
+    idle_timeout: float = IDLE_TIMEOUT,
 ) -> Resolved:
     from ._resolver import Resolver
 
@@ -213,6 +218,7 @@ def _resolve(
         on_download=on_download,
         releases=releases,
         stop=stop,
+        idle_timeout=idle_timeout,
     ).resolve(backend)
 
 
@@ -494,6 +500,7 @@ def install(
     backend: str,
     on_download: OnDownload | None,
     stop: threading.Event | None = None,
+    idle_timeout: float = IDLE_TIMEOUT,
 ) -> None:
     key = f"{platform()}-{backend}"
     entry = source["archives"].get(key)
@@ -515,7 +522,7 @@ def install(
                 raise HandlerFailure(e) from None
 
         with unavailable(entry):
-            fetch_archive(entry, archive, progress, stop=stop)
+            fetch_archive(entry, archive, progress, stop=stop, idle_timeout=idle_timeout)
             extract(archive, os.path.join(temp, key))
         if not os.path.exists(executable(temp, backend)):
             raise GGenError("BINARY_UNAVAILABLE", f"{entry['url']}: no ggen executable in the archive")
@@ -555,12 +562,13 @@ def fetch_archive(
     progress: Callable[[int], None] | None = None,
     *,
     stop: threading.Event | None = None,
+    idle_timeout: float = IDLE_TIMEOUT,
 ) -> None:
     digest = hashlib.sha256()
     completed = 0
     reported = -math.inf
     reported_bytes = 0
-    with open(path, "wb") as file, http_get(entry["url"]) as response:
+    with open(path, "wb") as file, http_get(entry["url"], idle_timeout) as response:
         while chunk := response.read1(CHUNK):
             check_stop(stop)
             digest.update(chunk)
@@ -584,10 +592,10 @@ class HTTPStatusError(Exception):
 
 
 @contextmanager
-def http_get(url: str) -> Iterator[Any]:
+def http_get(url: str, idle_timeout: float = IDLE_TIMEOUT) -> Iterator[Any]:
     """The successful response of a GET, following redirects."""
     try:
-        with urllib.request.urlopen(url, timeout=60) as response:
+        with urllib.request.urlopen(url, timeout=idle_timeout) as response:
             yield response
     except urllib.error.HTTPError as e:
         raise HTTPStatusError(f"HTTP {e.code}") from e

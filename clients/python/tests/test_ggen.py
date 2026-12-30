@@ -211,11 +211,10 @@ def test_a_job_id_resubmitted_while_running_is_a_conflict(g: ggen.GGen) -> None:
     assert first.result().image
 
 
-def test_a_job_id_that_is_not_a_utf8_str_is_refused_before_sending(g: ggen.GGen) -> None:
-    for job_id in ("\ud800", 1):
-        with pytest.raises(ggen.GGenError) as raised:
-            g.submit("krea2/image.generate", inputs=IMAGE, id=job_id)  # type: ignore[call-overload]
-        assert (raised.value.code, raised.value.field) == ("INPUT_INVALID", "id")
+def test_a_job_id_that_is_not_a_str_is_refused_before_sending(g: ggen.GGen) -> None:
+    with pytest.raises(ggen.GGenError) as raised:
+        g.submit("krea2/image.generate", inputs=IMAGE, id=1)  # type: ignore[call-overload]
+    assert (raised.value.code, raised.value.field) == ("INPUT_INVALID", "id")
 
 
 def test_a_result_is_the_class_of_its_kind_and_formats(g: ggen.GGen) -> None:
@@ -293,13 +292,6 @@ def test_close_in_a_progress_callback_is_refused_and_leaves_the_session_open(g: 
     with pytest.raises(RuntimeError):
         job.result()
     assert not g.closed
-    assert g.run("krea2/image.generate", inputs=IMAGE).image
-
-
-def test_a_request_over_the_session_line_limit_is_refused_before_sending(g: ggen.GGen) -> None:
-    with pytest.raises(ggen.GGenError) as raised:
-        g.run("krea2/image.generate", inputs={"prompt": "a" * (17 << 20), "width": 256, "height": 256})
-    assert raised.value.code == "PAYLOAD_TOO_LARGE"
     assert g.run("krea2/image.generate", inputs=IMAGE).image
 
 
@@ -440,24 +432,14 @@ def test_a_session_that_fails_to_start_reports_its_error(dirs: dict[str, str]) -
         ggen.open(binary_dir=dirs["bin"], url=f"http://127.0.0.1:{port}")
 
 
-def test_url_relays_jobs_to_a_server_with_the_api_key(dirs: dict[str, str]) -> None:
-    args = ["--engine", "fake", "--model-dir", dirs["models"]]
-    with support.serve(args, {"GGEN_API_KEY": "secret"}) as port:
-        url = f"http://127.0.0.1:{port}"
-        with ggen.open(binary_dir=dirs["bin"], url=url, api_key="secret", download=False) as g:
-            assert g.run("krea2/image.generate", inputs=IMAGE).image.height == 256
-            assert g.health()["loaded"]["family"] == "krea2"
-        with pytest.raises(ggen.GGenError):
-            ggen.open(binary_dir=dirs["bin"], url=url, api_key="wrong")
-
-
 def test_serve_starts_a_server_that_url_relays_to_and_close_ends_it(dirs: dict[str, str]) -> None:
     with ggen.serve(
         binary_dir=dirs["bin"], model_dir=dirs["models"], backend="cpu", engine="fake", host="0.0.0.0", api_key="secret"
     ) as server:
         assert (server.backend, server.host, server.url) == ("cpu", "0.0.0.0", f"http://127.0.0.1:{server.port}")
-        with ggen.open(binary_dir=dirs["bin"], url=server.url, api_key="secret") as g:
+        with ggen.open(binary_dir=dirs["bin"], url=server.url, api_key="secret", download=False) as g:
             assert g.run("krea2/image.generate", inputs=IMAGE).image.height == 256
+            assert g.health()["loaded"]["family"] == "krea2"
     server.wait()
     with pytest.raises(ProcessLookupError):
         os.kill(server.pid, 0)
@@ -484,13 +466,6 @@ def test_an_empty_api_key_starts_no_server(dirs: dict[str, str]) -> None:
     assert (raised.value.code, raised.value.field) == ("INPUT_INVALID", "api_key")
 
 
-def test_a_server_that_fails_to_start_reports_its_error(dirs: dict[str, str]) -> None:
-    with pytest.raises(ggen.GGenError) as raised:
-        ggen.serve(binary_dir=dirs["bin"], backend="cpu", engine="fake", host="localhost")
-    assert raised.value.code == "PROCESS_EXITED"
-    assert "localhost" in (raised.value.stderr or "")
-
-
 @pytest.mark.skipif(sys.platform == "win32", reason="a shell script binary")
 def test_a_server_whose_first_line_is_not_the_listening_event_is_process_exited() -> None:
     directory = support.temp("null")
@@ -510,15 +485,6 @@ def test_a_server_whose_first_line_is_not_the_listening_event_is_process_exited(
         assert raised.value.code == "PROCESS_EXITED"
     finally:
         support.remove(directory)
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGKILL")
-def test_a_server_that_exits_on_its_own_fails_wait(dirs: dict[str, str]) -> None:
-    server = ggen.serve(binary_dir=dirs["bin"], model_dir=dirs["models"], backend="cpu", engine="fake")
-    os.kill(server.pid, signal.SIGKILL)
-    with pytest.raises(ggen.GGenError) as raised:
-        server.wait()
-    assert raised.value.code == "PROCESS_EXITED"
 
 
 def test_an_unknown_kind_is_rejected(g: ggen.GGen) -> None:
@@ -550,7 +516,7 @@ def test_a_number_the_session_cannot_read_is_refused_before_sending(g: ggen.GGen
     deep: Any = []
     for _ in range(120):
         deep = [deep]
-    for invalid in ({"cfgScale": float("nan")}, {"seed": 10**400}, {"seed": deep}):
+    for invalid in ({"seed": 10**400}, {"seed": deep}):
         with pytest.raises(ggen.GGenError) as raised:
             g.run("krea2/image.generate", inputs={**IMAGE, **invalid})  # type: ignore[call-overload]
         assert raised.value.code == "INPUT_INVALID"

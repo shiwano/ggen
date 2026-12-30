@@ -301,14 +301,6 @@ func TestAJobIDResubmittedWhileRunningIsAConflict(t *testing.T) {
 	}
 }
 
-func TestAJobIDThatIsNotUTF8IsRefusedBeforeSending(t *testing.T) {
-	g := openFake(t)
-	_, err := g.Run(context.Background(), image(1), WithJobID("\xff"))
-	if e := wantCode(t, err, CodeInputInvalid); e.Field != "id" {
-		t.Fatalf("field: %s", e.Field)
-	}
-}
-
 func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	g := openFake(t)
 	ctx := context.Background()
@@ -410,17 +402,6 @@ func TestAProgressCallbackThatPanicsCancelsOnlyItsOwnJob(t *testing.T) {
 			t.Fatal("the job of the panicked callback still runs")
 		}
 		time.Sleep(20 * time.Millisecond)
-	}
-}
-
-func TestARequestOverTheSessionLineLimitIsRefusedBeforeSending(t *testing.T) {
-	g := openFake(t)
-	req := image(1)
-	req.Inputs.Prompt = strings.Repeat("a", 17<<20)
-	_, err := g.Run(context.Background(), req)
-	wantCode(t, err, CodePayloadTooLarge)
-	if _, err := g.Run(context.Background(), image(1)); err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -628,29 +609,6 @@ func TestASessionThatFailsToStartReportsItsError(t *testing.T) {
 	asError(t, err)
 }
 
-func TestURLRelaysJobsToAServerWithTheAPIKey(t *testing.T) {
-	ctx := context.Background()
-	port := serve(t, []string{"--engine", "fake", "--model-dir", t.TempDir()}, "GGEN_API_KEY=secret")
-	url := fmt.Sprintf("http://127.0.0.1:%d", port)
-	bin := testBinaryDir(t)
-	g, err := Open(ctx, WithBinaryDir(bin), WithURL(url), WithAPIKey("secret"), WithDownload(false))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer g.Close()
-	res, err := g.Run(ctx, image(1))
-	if err != nil || res.Image.Height != 256 {
-		t.Fatalf("got %+v, %v", res, err)
-	}
-	health, err := g.Health(ctx)
-	if err != nil || health.Loaded == nil || health.Loaded.Family != "krea2" {
-		t.Fatalf("health: %+v, %v", health, err)
-	}
-	if _, err := Open(ctx, WithBinaryDir(bin), WithURL(url), WithAPIKey("wrong")); err == nil {
-		t.Fatal("a wrong API key opened")
-	}
-}
-
 func TestTheCallersAPIKeyIsNotPassedOn(t *testing.T) {
 	ctx := context.Background()
 	bin := testBinaryDir(t)
@@ -673,13 +631,6 @@ func TestTheCallersAPIKeyIsNotPassedOn(t *testing.T) {
 	_, err = Open(ctx, WithBinaryDir(bin), WithURL(keyed.URL()))
 	if e := asError(t, err); e.Code != CodeUnauthorized {
 		t.Fatalf("code %s", e.Code)
-	}
-}
-
-func TestAnEmptyAPIKeyStartsNoServer(t *testing.T) {
-	_, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"), WithAPIKey(""))
-	if e := asError(t, err); e.Code != CodeInputInvalid || e.Field != "apiKey" {
-		t.Fatalf("code %s, field %s", e.Code, e.Field)
 	}
 }
 
@@ -736,13 +687,6 @@ func TestServeStartsAServerThatURLRelaysToAndCloseEndsIt(t *testing.T) {
 	}
 }
 
-func TestAServerThatFailsToStartReportsItsError(t *testing.T) {
-	_, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithBackend("cpu"), WithEngine("fake"), WithHost("localhost"))
-	if e := wantCode(t, err, CodeProcessExited); !strings.Contains(e.Stderr, "localhost") {
-		t.Fatalf("stderr: %s", e.Stderr)
-	}
-}
-
 func TestAServerWhoseFirstLineIsNotTheListeningEventIsProcessExited(t *testing.T) {
 	if isWindows() {
 		t.Skip("a shell script binary")
@@ -759,19 +703,6 @@ func TestAServerWhoseFirstLineIsNotTheListeningEventIsProcessExited(t *testing.T
 	}
 	_, err := Serve(context.Background(), WithBinaryDir(dir), WithBackend("cpu"))
 	wantCode(t, err, CodeProcessExited)
-}
-
-func TestAServerThatExitsOnItsOwnFailsWait(t *testing.T) {
-	server, err := Serve(context.Background(), WithBinaryDir(testBinaryDir(t)), WithModelDir(t.TempDir()), WithBackend("cpu"), WithEngine("fake"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	process, _ := os.FindProcess(server.PID())
-	if err := process.Kill(); err != nil {
-		t.Fatal(err)
-	}
-	<-server.Done()
-	wantCode(t, server.Wait(), CodeProcessExited)
 }
 
 func TestURLIsRefusedByServeAndHostAndPortByOpen(t *testing.T) {

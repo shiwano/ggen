@@ -288,17 +288,6 @@ class GGenTest {
   }
 
   @Test
-  void aJobIdThatIsNotUtf8IsRefusedBeforeSending() throws Exception {
-    try (GGen g = Support.openFake(temp)) {
-      GGenException e =
-          expectCode(
-              GGenErrorCode.INPUT_INVALID,
-              () -> g.run(image(1), new GGenJobOptions().id("\uD800")));
-      assertEquals("id", e.field());
-    }
-  }
-
-  @Test
   void aResultIsTheTypeOfItsKindAndFormats() throws Exception {
     try (GGen g = Support.openFake(temp)) {
       var video =
@@ -378,16 +367,6 @@ class GGenTest {
       assertSame(thrown, e);
       assertNotNull(g.run(image(1)).image());
       expectCode(GGenErrorCode.CANCELLED, () -> waitForTheEnd(g, rain(), "threw"));
-    }
-  }
-
-  @Test
-  void aRequestOverTheSessionLineLimitIsRefusedBeforeSending() throws Exception {
-    try (GGen g = Support.openFake(temp)) {
-      var big = image(1);
-      big.inputs().prompt("a".repeat(17 << 20));
-      expectCode(GGenErrorCode.PAYLOAD_TOO_LARGE, () -> g.run(big));
-      assertNotNull(g.run(image(1)).image());
     }
   }
 
@@ -742,41 +721,12 @@ class GGenTest {
   }
 
   @Test
-  void aServerThatFailsToStartReportsItsError() throws Exception {
-    Path bin = Support.testBinaryDir(temp.resolve("bin"));
-    GGenException e =
-        expectCode(
-            GGenErrorCode.PROCESS_EXITED,
-            () ->
-                GGen.serve(
-                    new GGenServeOptions()
-                        .binaryDir(bin)
-                        .backend(GGenBackend.CPU)
-                        .engine("fake")
-                        .host("localhost")));
-    assertTrue(e.stderr().contains("localhost"), e.stderr());
-  }
-
-  @Test
   void aServerWhoseFirstLineIsNotTheListeningEventIsProcessExited() throws Exception {
     Assumptions.assumeFalse(Binaries.isWindows(), "a shell script binary");
     Path dir = scriptBinary("echo null\nexec sleep 60\n");
     expectCode(
         GGenErrorCode.PROCESS_EXITED,
         () -> GGen.serve(new GGenServeOptions().binaryDir(dir).backend(GGenBackend.CPU)));
-  }
-
-  @Test
-  void aServerThatExitsOnItsOwnFailsExited() throws Exception {
-    GGenServer server =
-        GGen.serve(
-            new GGenServeOptions()
-                .binaryDir(Support.testBinaryDir(temp.resolve("bin")))
-                .modelDir(Files.createDirectories(temp.resolve("models")))
-                .backend(GGenBackend.CPU)
-                .engine("fake"));
-    ProcessHandle.of(server.pid()).orElseThrow().destroyForcibly();
-    expectCode(GGenErrorCode.PROCESS_EXITED, failure(server.exited()));
   }
 
   @Test

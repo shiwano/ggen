@@ -3,7 +3,7 @@
 use std::any::Any;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -76,6 +76,17 @@ impl Release {
                     }
                 }
                 let path = line.split(' ').nth(1).unwrap_or_default().to_owned();
+                if let Some(name) = path.strip_prefix("/stalled/") {
+                    let body = &served[&format!("/archives/{name}")];
+                    let head = format!(
+                        "HTTP/1.1 200 Status\r\nContent-Length: {}\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(head.as_bytes());
+                    let _ = stream.write_all(&body[..body.len() / 2]);
+                    let _ = reader.read(&mut [0]);
+                    continue;
+                }
                 let (status, body) = {
                     let mut state = shared.lock().unwrap();
                     state.requests.push(path.clone());
@@ -108,12 +119,21 @@ impl Release {
                 "size": 1,
             });
         }
-        let name = spec.as_str().or_else(|| spec["archive"].as_str()).unwrap();
+        let stalled = spec["stalled"].as_str();
+        let name = spec
+            .as_str()
+            .or(stalled)
+            .or_else(|| spec["archive"].as_str())
+            .unwrap();
         let body = &self.files[&path(name)];
         let digest = spec["sha256"]
             .as_str()
             .map_or_else(|| hex(&Sha256::digest(body)), str::to_owned);
-        json!({ "url": self.url.clone() + &path(name), "sha256": digest, "size": body.len() })
+        let served = match stalled {
+            Some(name) => format!("/stalled/{name}.zip"),
+            None => path(name),
+        };
+        json!({ "url": self.url.clone() + &served, "sha256": digest, "size": body.len() })
     }
 
     fn manifest(&self, spec: &Value, platform: &str) -> Value {
@@ -332,6 +352,9 @@ async fn run_step(
     let reports = Arc::new(Mutex::new(Vec::<(DownloadProgress, Instant)>::new()));
     let progress = reports.clone();
     let throws = step["resolve"]["throw"] == true || step["listDevices"]["throw"] == true;
+    let idle_timeout = step["resolve"]["idleTimeout"]
+        .as_u64()
+        .map(Duration::from_millis);
     let options = |download: &Value, prune: &Value| BinaryOptions {
         binary_dir: Some(dir.to_path_buf()),
         prune_binaries: prune.as_bool().unwrap_or(true),
@@ -346,6 +369,7 @@ async fn run_step(
             }
         })),
         releases: Some(release.url.clone()),
+        idle_timeout,
     };
     let outcome: Caught<Outcome> = if let Some(resolve) = step.get("resolve") {
         let backend = resolve["backend"]

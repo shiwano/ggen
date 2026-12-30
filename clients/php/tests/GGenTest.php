@@ -338,29 +338,11 @@ final class GGenTest extends TestCase
         $ggen->close();
     }
 
-    public function testAJobIdThatIsNotUtf8IsRefusedBeforeSending(): void
-    {
-        $ggen = $this->start();
-        $error = self::error(static fn() => self::image($ggen, id: "\xff"));
-        self::assertSame(['INPUT_INVALID', 'id'], [$error->errorCode, $error->field]);
-        self::image($ggen);
-        $ggen->close();
-    }
-
     public function testInputsThatAreNotUtf8AreRefusedBeforeSending(): void
     {
         $ggen = $this->start();
         $error = self::error(static fn() => $ggen->run('krea2/image.generate', ['prompt' => "\xff"] + self::IMAGE));
         self::assertSame('INPUT_INVALID', $error->errorCode);
-        self::image($ggen);
-        $ggen->close();
-    }
-
-    public function testARequestOverTheSessionLineLimitIsRefusedBeforeSending(): void
-    {
-        $ggen = $this->start();
-        $error = self::error(static fn() => $ggen->run('krea2/image.generate', ['prompt' => str_repeat('a', 17 << 20)] + self::IMAGE));
-        self::assertSame('PAYLOAD_TOO_LARGE', $error->errorCode);
         self::image($ggen);
         $ggen->close();
     }
@@ -546,13 +528,6 @@ final class GGenTest extends TestCase
         $server->wait();
         self::assertTrue($server->isClosed());
         self::assertFalse(Support::alive($server->pid()));
-    }
-
-    public function testAServerThatFailsToStartReportsItsError(): void
-    {
-        $error = self::error(fn() => GGen::serve(binaryDir: $this->bin, backend: 'cpu', engine: 'fake', host: 'localhost'));
-        self::assertSame('PROCESS_EXITED', $error->errorCode);
-        self::assertStringContainsString('localhost', (string) $error->stderr);
     }
 
     public function testAServerWhoseFirstLineIsNotTheListeningEventIsProcessExited(): void

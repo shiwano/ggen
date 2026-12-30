@@ -5,6 +5,7 @@
 #include <sstream>
 
 #include "binary.hpp"
+#include "sha256.hpp"
 #include "test.hpp"
 #include "util.hpp"
 
@@ -100,31 +101,48 @@ void contains(const ggen::json& actual, const ggen::json& expected, const std::s
   if (actual != expected) throw t::Failure(path + ": " + actual.dump() + " != " + expected.dump());
 }
 
-Server::Server(const std::vector<std::string>& args, const ggen::detail::Env& env) {
-  std::vector<std::string> arguments{"serve", "--exit-on-stdin-eof"};
-  arguments.insert(arguments.end(), args.begin(), args.end());
-  child_ = ggen::detail::Child::spawn(binary(), arguments, env, true);
-  errors_ = std::thread([this] {
-    char buffer[4096];
-    while (child_->read_stderr(buffer, sizeof buffer) > 0) {
-    }
-  });
-  std::string line;
-  char c = 0;
-  while (child_->read_stdout(&c, 1) == 1 && c != '\n') line += c;
-  port_ = ggen::json::parse(line).at("port").get<int>();
-  output_ = std::thread([this] {
-    char buffer[4096];
-    while (child_->read_stdout(buffer, sizeof buffer) > 0) {
-    }
-  });
+namespace {
+
+ggen::json metadata(const ggen::Output& o) {
+  ggen::json m{{"type", o.type}, {"mediaType", o.media_type}};
+  if (o.width) m["width"] = *o.width;
+  if (o.height) m["height"] = *o.height;
+  if (o.fps) m["fps"] = *o.fps;
+  if (o.count) m["count"] = *o.count;
+  if (o.sample_rate) m["sampleRate"] = *o.sample_rate;
+  if (o.channels) m["channels"] = *o.channels;
+  if (o.dtype) m["dtype"] = *o.dtype;
+  if (o.byte_order) m["byteOrder"] = *o.byte_order;
+  if (o.layout) m["layout"] = *o.layout;
+  if (o.audio) m["audio"] = {{"sampleRate", o.audio->sample_rate}, {"channels", o.audio->channels}};
+  return m;
 }
 
-Server::~Server() {
-  child_->close_stdin();
-  output_.join();
-  errors_.join();
-  child_->wait();
+void check_file(const ggen::Output& file) {
+  auto bytes = file.bytes();
+  CHECK_EQ(static_cast<std::int64_t>(bytes.size()), file.size);
+  ggen::detail::Sha256 digest;
+  digest.update(bytes.data(), bytes.size());
+  CHECK_EQ(digest.hex(), file.sha256);
+}
+
+}  // namespace
+
+std::vector<ggen::Output> files(const ggen::Output& output) {
+  return output.type == "images" ? output.items : std::vector<ggen::Output>{output};
+}
+
+void check_outputs(const ggen::Result& result, const ggen::json& expected) {
+  std::vector<std::string> names;
+  for (const auto& [name, output] : result.outputs()) names.push_back(name);
+  std::vector<std::string> expected_names;
+  for (const auto& [name, m] : expected.items()) expected_names.push_back(name);
+  CHECK(names == expected_names);
+  for (const auto& [name, m] : expected.items()) {
+    const auto& output = result.at(name);
+    contains(metadata(output), m, name);
+    for (const auto& file : files(output)) check_file(file);
+  }
 }
 
 }  // namespace support

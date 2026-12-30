@@ -610,6 +610,7 @@ class GGen
     MANIFEST: String
     ARCHIVE_DIGEST: String
     DOWNLOAD_INTERVAL: Float
+    IDLE_TIMEOUT: Integer
     ABANDONED: Integer
     AUTO_ORDER: Array[String]
     BACKENDS: Array[String]
@@ -650,7 +651,7 @@ class GGen
     def self?.executable: (String binary_dir, String backend) -> String
 
     def self?.resolve: (?binary_dir: String?, ?prune_binaries: bool, ?backend: String | Symbol?, ?download: bool,
-                        ?on_download: download_block?, ?releases: String?) -> Resolved
+                        ?on_download: download_block?, ?releases: String?, ?idle_timeout: Numeric) -> Resolved
 
     def self?.list_devices: (?binary_dir: String?, ?prune_binaries: bool, ?download: bool,
                              ?on_download: download_block?, ?releases: String?) -> Array[Device]
@@ -692,20 +693,22 @@ class GGen
 
     def self?.ensure_probe: (String binary_dir, entry entry) -> String
 
-    def self?.install: (manifest source, String binary_dir, String backend, download_block? on_download) -> void
+    def self?.install: (manifest source, String binary_dir, String backend, download_block? on_download,
+                        ?idle_timeout: Numeric) -> void
 
     def self?.place: (String extracted, String dest, String binary_dir, String backend, entry entry) -> void
 
     def self?.unavailable: [T] (entry entry) { () -> T } -> T
 
-    def self?.fetch_archive: (entry entry, String path) ?{ (Integer) -> void } -> void
+    def self?.fetch_archive: (entry entry, String path, ?idle_timeout: Numeric) ?{ (Integer) -> void } -> void
 
-    def self?.http_get: (String url) { (untyped response) -> untyped } -> untyped
+    def self?.http_get: (String url, ?idle_timeout: Numeric) { (untyped response) -> untyped } -> untyped
 
     class Resolver
       type detected = { backend: String, ?missing: bool }
 
-      def initialize: (binary_dir: String?, prune_binaries: bool, download: bool, on_download: download_block?, releases: String?) -> void
+      def initialize: (binary_dir: String?, prune_binaries: bool, download: bool, on_download: download_block?, releases: String?,
+                       ?idle_timeout: Numeric) -> void
 
       def resolve: (String | Symbol | nil backend) -> Resolved
 
@@ -731,6 +734,7 @@ class GGen
       @on_download: download_block?
       @releases: String
       @platform: String
+      @idle_timeout: Numeric
       @merged: manifest?
     end
   end

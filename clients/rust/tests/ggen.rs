@@ -357,16 +357,6 @@ async fn a_progress_callback_that_panics_cancels_only_its_own_job() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_request_over_the_session_line_limit_is_refused_before_sending() {
-    let mut dirs = Dirs::default();
-    let ggen = dirs.fake().open().await.unwrap();
-    let mut req = image(1);
-    req.inputs.prompt = "a".repeat(17 << 20);
-    code(ggen.run(req).await, Code::PayloadTooLarge);
-    ggen.run(image(1)).await.unwrap();
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn raw_requests_take_media_paths() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();
@@ -602,42 +592,6 @@ async fn a_session_that_fails_to_start_reports_its_error() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn url_relays_jobs_to_a_server_with_the_api_key() {
-    let mut dirs = Dirs::default();
-    let model_dir = dirs.new_dir();
-    let server = support::serve(
-        &[
-            "--engine",
-            "fake",
-            "--model-dir",
-            model_dir.to_str().unwrap(),
-        ],
-        &[("GGEN_API_KEY", "secret")],
-    );
-    let url = format!("http://127.0.0.1:{}", server.port);
-    let bin = dirs.binary_dir();
-    let ggen = GGen::builder()
-        .binary_dir(&bin)
-        .url(&url)
-        .api_key("secret")
-        .download(false)
-        .open()
-        .await
-        .unwrap();
-    assert_eq!(ggen.run(image(1)).await.unwrap().image.height, 256);
-    let health = ggen.health().await.unwrap();
-    assert_eq!(health.loaded.unwrap().family, "krea2");
-    ggen.close().await;
-    let wrong = GGen::builder()
-        .binary_dir(&bin)
-        .url(&url)
-        .api_key("wrong")
-        .open()
-        .await;
-    assert!(wrong.is_err());
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn serve_starts_a_server_that_url_relays_to_and_close_ends_it() {
     let mut dirs = Dirs::default();
     let server = dirs
@@ -663,33 +617,6 @@ async fn serve_starts_a_server_that_url_relays_to_and_close_ends_it() {
     server.close().await;
     server.wait().await.unwrap();
     assert!(!alive(server.pid().unwrap()));
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn an_empty_api_key_starts_no_server() {
-    let mut dirs = Dirs::default();
-    let refused = dirs.fake().api_key("").serve().await.err().unwrap();
-    assert_eq!(
-        (refused.code, refused.field.as_deref()),
-        (Code::InputInvalid, Some("apiKey"))
-    );
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_server_that_fails_to_start_reports_its_error() {
-    let mut dirs = Dirs::default();
-    let error = code(
-        dirs.fake().host("localhost").serve().await,
-        Code::ProcessExited,
-    );
-    assert!(
-        error
-            .stderr
-            .as_deref()
-            .unwrap_or_default()
-            .contains("localhost"),
-        "{error:?}"
-    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -779,18 +706,6 @@ done
     code(ggen.run(rain()).id("done").await, Code::Internal);
     code(ggen.run(rain()).id("done").await, Code::Internal);
     ggen.close().await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_server_killed_from_outside_fails_wait_with_process_exited() {
-    let mut dirs = Dirs::default();
-    let server = dirs.fake().serve().await.unwrap();
-    let killed = std::process::Command::new("kill")
-        .args(["-9", &server.pid().unwrap().to_string()])
-        .status()
-        .unwrap();
-    assert!(killed.success());
-    code(server.wait().await, Code::ProcessExited);
 }
 
 fn alive(pid: u32) -> bool {

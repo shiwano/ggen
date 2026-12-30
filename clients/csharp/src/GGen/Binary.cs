@@ -129,7 +129,8 @@ internal static class Binary
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
     private static readonly Regex VersionName = new(@"^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?\z", RegexOptions.CultureInvariant);
-    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(60);
+    /// <summary>How long a download may receive nothing.</summary>
+    public static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(60);
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 5 })
     {
         Timeout = Timeout.InfiniteTimeSpan,
@@ -323,7 +324,7 @@ internal static class Binary
         try
         {
             using var buffer = new MemoryStream();
-            await HttpGet(url, (chunk, n) => buffer.Write(chunk, 0, n), ct).ConfigureAwait(false);
+            await HttpGet(url, (chunk, n) => buffer.Write(chunk, 0, n), IdleTimeout, ct).ConfigureAwait(false);
             text = buffer.ToArray();
             manifest = ParseManifest(text, url);
             if (manifest.Version != version)
@@ -520,7 +521,7 @@ internal static class Binary
         Path.Combine(binaryDir, $"{platform}-probe", entry.Sha256.ToLowerInvariant() + (Os.IsWindows ? ".exe" : ""));
 
     /// <summary>Downloads ggen-probe unless it is there.</summary>
-    public static async Task<string> EnsureProbe(string binaryDir, string platform, Entry entry, CancellationToken ct)
+    public static async Task<string> EnsureProbe(string binaryDir, string platform, Entry entry, TimeSpan idleTimeout, CancellationToken ct)
     {
         var path = ProbePath(binaryDir, platform, entry);
         if (File.Exists(path))
@@ -534,7 +535,7 @@ internal static class Binary
         {
             try
             {
-                await FetchArchive(entry, temp, _ => { }, ct).ConfigureAwait(false);
+                await FetchArchive(entry, temp, _ => { }, idleTimeout, ct).ConfigureAwait(false);
             }
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -580,7 +581,7 @@ internal static class Binary
         }
     }
 
-    public static async Task Install(Manifest source, string binaryDir, string platform, GGenBackend backend, IProgress<GGenDownloadProgress>? onDownload, CancellationToken ct)
+    public static async Task Install(Manifest source, string binaryDir, string platform, GGenBackend backend, IProgress<GGenDownloadProgress>? onDownload, TimeSpan idleTimeout, CancellationToken ct)
     {
         var key = $"{platform}-{Backends.Name(backend)}";
         if (!source.Archives.TryGetValue(key, out var entry))
@@ -593,7 +594,7 @@ internal static class Binary
         Directory.CreateDirectory(temp);
         try
         {
-            await InstallInto(entry, temp, dest, platform, backend, onDownload, ct).ConfigureAwait(false);
+            await InstallInto(entry, temp, dest, platform, backend, onDownload, idleTimeout, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -607,7 +608,7 @@ internal static class Binary
         }
     }
 
-    private static async Task InstallInto(Entry entry, string temp, string dest, string platform, GGenBackend backend, IProgress<GGenDownloadProgress>? onDownload, CancellationToken ct)
+    private static async Task InstallInto(Entry entry, string temp, string dest, string platform, GGenBackend backend, IProgress<GGenDownloadProgress>? onDownload, TimeSpan idleTimeout, CancellationToken ct)
     {
         var key = $"{platform}-{Backends.Name(backend)}";
         var archive = Path.Combine(temp, "archive.zip");
@@ -624,7 +625,7 @@ internal static class Binary
                 {
                     throw new HandlerFailure(e);
                 }
-            }, ct).ConfigureAwait(false);
+            }, idleTimeout, ct).ConfigureAwait(false);
             Extract(archive, Path.Combine(temp, key));
         }
         catch (Exception e) when (e is not HandlerFailure && (e is not OperationCanceledException || !ct.IsCancellationRequested))
@@ -657,7 +658,7 @@ internal static class Binary
 
     private static readonly TimeSpan DownloadInterval = TimeSpan.FromMilliseconds(250);
 
-    private static async Task FetchArchive(Entry entry, string path, Action<long> progress, CancellationToken ct)
+    private static async Task FetchArchive(Entry entry, string path, Action<long> progress, TimeSpan idleTimeout, CancellationToken ct)
     {
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         long completed = 0;
@@ -676,7 +677,7 @@ internal static class Binary
                     reportedBytes = completed;
                     progress(completed);
                 }
-            }, ct).ConfigureAwait(false);
+            }, idleTimeout, ct).ConfigureAwait(false);
             if (reportedBytes != completed)
             {
                 progress(completed);
@@ -701,10 +702,10 @@ internal static class Binary
     }
 
     /// <summary>Passes the body of a successful GET to <paramref name="sink"/> in chunks, following redirects.</summary>
-    private static async Task HttpGet(string url, Action<byte[], int> sink, CancellationToken ct)
+    private static async Task HttpGet(string url, Action<byte[], int> sink, TimeSpan idleTimeout, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(ReadTimeout);
+        timeout.CancelAfter(idleTimeout);
         try
         {
             using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
@@ -717,7 +718,7 @@ internal static class Binary
             var buffer = new byte[64 << 10];
             while (true)
             {
-                timeout.CancelAfter(ReadTimeout);
+                timeout.CancelAfter(idleTimeout);
                 var n = await body.ReadAsync(buffer, 0, buffer.Length, timeout.Token).ConfigureAwait(false);
                 timeout.CancelAfter(Timeout.InfiniteTimeSpan);
                 if (n == 0)

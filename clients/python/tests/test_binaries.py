@@ -14,7 +14,7 @@ import time
 import tomllib
 import zipfile
 from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from typing import Any
 
 import pytest
@@ -92,11 +92,22 @@ class Release:
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 release.requests.append(self.path)
+                if self.path.startswith("/stalled/"):
+                    self.stall(FILES[self.path.replace("/stalled/", "/archives/", 1)])
+                    return
                 status, body = release.respond(self.path)
                 self.send_response(status)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def stall(self, body: bytes) -> None:
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body[: len(body) // 2])
+                with suppress(OSError):
+                    self.connection.recv(1)
 
             def log_message(self, format: str, *args: Any) -> None:
                 pass
@@ -131,6 +142,9 @@ def runner() -> Iterator[str]:
 def entry(release: Release, spec: Any, path: Callable[[str], str]) -> dict[str, Any]:
     if isinstance(spec, dict) and "status" in spec:
         return {"url": f"{release.base}/status/{spec['status']}", "sha256": "0" * 64, "size": 1}
+    if isinstance(spec, dict) and "stalled" in spec:
+        stalled = entry(release, spec["stalled"], path)
+        return {**stalled, "url": f"{release.base}/stalled/{spec['stalled']}.zip"}
     name = spec if isinstance(spec, str) else spec["archive"]
     body = FILES[path(name)]
     sha256 = hashlib.sha256(body).hexdigest() if isinstance(spec, str) else spec["sha256"]
@@ -216,6 +230,7 @@ def call(
             backend=resolve.get("backend"),
             download=resolve.get("download", True),
             prune_binaries=resolve.get("pruneBinaries", True),
+            idle_timeout=resolve["idleTimeout"] / 1000 if "idleTimeout" in resolve else _binary.IDLE_TIMEOUT,
         )
     if "listDevices" in step:
         return _binary.list_devices(**common, download=step["listDevices"].get("download", True))
