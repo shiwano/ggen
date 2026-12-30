@@ -2,9 +2,14 @@
 
 class GGen
   module Binary
-    # Chooses the backend and makes its binary ready, for one call.
+    # One resolution of the binary, or of the devices.
     # @api private
     class Resolver
+      # A program that lists the devices.
+      Lister = Data.define(:name, :list)
+      # The manifest `auto` chooses with: whether the release's was asked for, and why it is missing.
+      Source = Data.define(:manifest, :consulted, :unreachable)
+
       def initialize(binary_dir:, prune_binaries:, download:, on_download:, releases:,
                      idle_timeout: IDLE_TIMEOUT)
         @version = SERVER_VERSION
@@ -22,35 +27,96 @@ class GGen
         Binary.io_unavailable(@binary_dir) { choose(backend) }
       end
 
+      def find_devices
+        Binary.io_unavailable(@binary_dir) do
+          fallback = Binary.relay_backend
+          installed = installed([fallback] | BACKENDS)
+          failures = [] # : Array[[String, StandardError]]
+          _, devices = first_devices(installed.map { |b| resolved_lister(b, download: false) }, failures) ||
+                       first_devices(downloaded_listers(fallback, installed), failures)
+          devices || raise(listing_error(failures))
+        end
+      end
+
       private
 
       def choose(backend)
         Binary.remove_abandoned(@binary_dir) if @download
         backend = backend&.to_s
         if backend.nil? || backend == "auto"
-          chosen = begin
-            detect(remote: false)
-          rescue StandardError
-            raise unless @download
-
-            detect(remote: true)
-          end
-          if chosen[:missing]
-            merged
-            chosen = detect(remote: true)
-          end
-          backend = chosen[:backend]
+          backend = auto
         elsif !BACKENDS.include?(backend)
           raise Error.new("INPUT_INVALID", "backend: one of auto, #{BACKENDS.join(', ')}", field: "backend")
         end
         Resolved.new(path: ensure_backend(backend), backend: backend)
       end
 
+      def auto
+        return "metal" if @platform == "darwin-arm64"
+
+        backend, missing = begin
+          detect(remote: false)
+        rescue StandardError
+          raise unless @download
+
+          detect(remote: true)
+        end
+        return backend unless missing
+
+        merged
+        detect(remote: true).first
+      end
+
+      # The error of `find_devices` when nothing lists the devices.
+      def listing_error(failures)
+        return failures[0][1] if failures.size == 1
+
+        last = failures.last&.last
+        if last.nil?
+          return Error.new("BINARY_UNAVAILABLE",
+                           "no ggen binary for #{@platform} in #{@binary_dir} and download is false")
+        end
+        Error.new(last.is_a?(Error) ? last.code : "BINARY_UNAVAILABLE", describe(failures))
+      end
+
+      # What lists the devices when no installed binary does.
+      def downloaded_listers(fallback, installed)
+        source = quietly { known } || (quietly { fetched } if @download)
+        probe = source&.dig("probes", @platform)
+        if probe
+          usable = @download || File.exist?(Binary.probe_path(@binary_dir, probe))
+          return usable ? [probe_lister(probe)] : []
+        end
+        return [] if !@download || installed.include?(fallback)
+
+        [resolved_lister(fallback, download: true)]
+      end
+
+      def quietly
+        yield
+      rescue StandardError
+        nil
+      end
+
+      # The name of the first of `listers` that runs and its devices; `failures` gets those before it.
+      def first_devices(listers, failures)
+        listers.each do |lister|
+          return [lister.name, lister.list.call]
+        rescue StandardError => e
+          failures << [lister.name, e]
+        end
+        nil
+      end
+
+      def describe(failures) = failures.map { |name, error| "#{name}: #{error.message}" }.join("; ")
+
+      def fetched = Binary.release_manifest(@binary_dir, @version, @releases)
+
       def known = Binary.saved_manifest(@binary_dir, @version)
 
       def merged
         @merged ||= begin
-          release = Binary.release_manifest(@binary_dir, @version, @releases)
+          release = fetched
           saved = known
           {
             "version" => @version,
@@ -84,74 +150,75 @@ class GGen
         path
       end
 
-      def installed
-        names = begin
-          Dir.children(@binary_dir)
-        rescue SystemCallError
-          [] # : Array[String]
+      # Those of `backends` whose executable is in the binary directory.
+      def installed(backends) = backends.select { |b| File.exist?(Binary.executable(@binary_dir, b)) }
+
+      # The first backend of `AUTO_ORDER` with a binary whose devices are here, and whether the devices report
+      # a better one that only the release's manifest may have; `remote` asks the release first.
+      def detect(remote:)
+        installed = installed(AUTO_ORDER)
+        source = source(remote, installed)
+        candidates = candidates(source, installed)
+        settled = source.consulted || !@download
+        return ["cpu", false] if settled && candidates == ["cpu"]
+
+        failures = [] # : Array[[String, StandardError]]
+        name, devices = first_devices(listers(candidates, installed, source.manifest), failures)
+        if name && devices
+          available = AUTO_ORDER & devices.map(&:backend)
+          backend = (available & candidates).first
+          return [backend, !settled && backend != available.first] if backend
+
+          failures << [name, StandardError.new("none of #{candidates.join(', ')} has a device")]
         end
-        names.filter_map { |name| name.delete_prefix("#{@platform}-") if name.start_with?("#{@platform}-") }
-             .select { |b| BACKENDS.include?(b) && File.exist?(Binary.executable(@binary_dir, b)) }
+        raise Error.new("BINARY_UNAVAILABLE", "no ggen backend for #{@platform} runs here (#{describe(failures)})")
       end
 
-      def detect(remote:)
-        return { backend: "metal" } if @platform == "darwin-arm64"
+      def source(remote, installed)
+        return Source.new(manifest: nil, consulted: false, unreachable: nil) unless @download
 
-        installed = self.installed
-        source = nil
-        unreachable = ""
-        consulted = false
-        if @download
-          local = known
-          if !remote && local
-            source = local
-          elsif remote || AUTO_ORDER.none? { |b| installed.include?(b) }
-            consulted = true
-            begin
-              source = merged
-            rescue StandardError => e
-              unreachable = " (#{e.message})"
-            end
-          end
+        manifest = known
+        if !remote && (manifest || !installed.empty?)
+          return Source.new(manifest: manifest, consulted: false, unreachable: nil)
         end
-        archives = source ? source["archives"] : {} # : Hash[String, untyped]
+
+        begin
+          Source.new(manifest: merged, consulted: true, unreachable: nil)
+        rescue StandardError => e
+          Source.new(manifest: nil, consulted: true, unreachable: e)
+        end
+      end
+
+      # The backends that are installed or have an archive, in the order of `AUTO_ORDER`.
+      def candidates(source, installed)
+        archives = source.manifest&.fetch("archives") || {} # : Hash[String, untyped]
         candidates = AUTO_ORDER.select { |b| installed.include?(b) || archives.key?("#{@platform}-#{b}") }
-        if candidates.empty?
-          where = @download ? "#{@binary_dir} or the manifest of #{@version}" : @binary_dir
-          raise Error.new("BINARY_UNAVAILABLE", "no ggen binary for #{@platform} in #{where}#{unreachable}")
-        end
-        return { backend: "cpu" } if (consulted || !@download) && candidates == ["cpu"]
+        return candidates unless candidates.empty?
 
-        order = candidates.select { |b| b == "cpu" } +
-                candidates.select { |b| b != "cpu" && installed.include?(b) } +
-                candidates.select { |b| b != "cpu" && !installed.include?(b) }
-        probe = source&.dig("probes", @platform)
-        listers = order.select { |b| !probe || installed.include?(b) }.map do |b|
-          [b, -> { Binary.devices(ensure_backend(b)) }] # : [String, ^() -> Array[Device]]
-        end
-        if probe && !(order - installed).empty?
-          listers << ["ggen-probe", -> { Binary.probe_devices(Binary.ensure_probe(@binary_dir, probe)) }]
-        end
-        failures = [] # : Array[String]
-        listers.each do |name, list|
-          available = begin
-            list.call.map(&:backend)
-          rescue StandardError => e
-            failures << "#{name}: #{e.message}"
-            next
-          end
-          usable = candidates.select { |b| available.include?(b) }
-          unless usable.empty?
-            better = AUTO_ORDER.take(AUTO_ORDER.index(usable[0]) || 0)
-            missing = @download && !consulted && better.any? do |b|
-              available.include?(b) && !installed.include?(b) && !archives.key?("#{@platform}-#{b}")
-            end
-            return { backend: usable[0], missing: missing }
-          end
-          failures << "#{name}: none of #{candidates.join(', ')} has a device"
-          break
-        end
-        raise Error.new("BINARY_UNAVAILABLE", "no ggen backend for #{@platform} runs here (#{failures.join('; ')})")
+        where = @download ? "#{@binary_dir} or the manifest of #{@version}" : @binary_dir
+        why = source.unreachable && " (#{source.unreachable.message})"
+        raise Error.new("BINARY_UNAVAILABLE", "no ggen binary for #{@platform} in #{where}#{why}")
+      end
+
+      # The candidates' binaries, cpu's first, then the installed ones; `ggen-probe` stands in for those not
+      # installed.
+      def listers(candidates, installed, manifest)
+        order = (["cpu"] & candidates) | (candidates & installed) | candidates
+        probe = manifest&.dig("probes", @platform)
+        own = probe ? order & installed : order
+        listers = own.map { |b| Lister.new(name: b, list: -> { Binary.devices(ensure_backend(b)) }) }
+        listers << probe_lister(probe) if own.size < order.size
+        listers
+      end
+
+      def resolved_lister(backend, download:)
+        resolver = Resolver.new(binary_dir: @root, prune_binaries: @prune_binaries, download: download,
+                                on_download: @on_download, releases: @releases, idle_timeout: @idle_timeout)
+        Lister.new(name: backend, list: -> { Binary.devices(resolver.resolve(backend).path) })
+      end
+
+      def probe_lister(probe)
+        Lister.new(name: "ggen-probe", list: -> { Binary.probe_devices(Binary.ensure_probe(@binary_dir, probe)) })
       end
     end
   end

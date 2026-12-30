@@ -381,9 +381,6 @@ class GGen
 
     def self?.handler_errors: [T] () { () -> T } -> T
 
-    def self?.find_devices: (String root, bool prune_binaries, bool download, download_block? on_download,
-                             String? releases) -> Array[Device]
-
     def self?.parse_manifest: (String text, String origin) -> manifest
 
     def self?.readable?: (String text) -> bool
@@ -426,16 +423,47 @@ class GGen
     def self?.http_get: (String url, ?idle_timeout: Numeric) { (untyped response) -> untyped } -> untyped
 
     class Resolver
-      type detected = { backend: String, ?missing: bool }
+      type failures = Array[[String, StandardError]]
+
+      class Lister < Data
+        attr_reader name: String
+        attr_reader list: ^() -> Array[Device]
+
+        def self.new: (name: String, list: ^() -> Array[Device]) -> instance
+      end
+
+      class Source < Data
+        attr_reader manifest: manifest?
+        attr_reader consulted: bool
+        attr_reader unreachable: StandardError?
+
+        def self.new: (manifest: manifest?, consulted: bool, unreachable: StandardError?) -> instance
+      end
 
       def initialize: (binary_dir: String?, prune_binaries: bool, download: bool, on_download: download_block?, releases: String?,
                        ?idle_timeout: Numeric) -> void
 
       def resolve: (String | Symbol | nil backend) -> Resolved
 
+      def find_devices: () -> Array[Device]
+
       private
 
       def choose: (String | Symbol | nil backend) -> Resolved
+
+      def auto: () -> String
+
+      def listing_error: (failures failures) -> StandardError
+
+      def downloaded_listers: (String fallback, Array[String] installed) -> Array[Lister]
+
+      def quietly: [T] () { () -> T } -> T?
+
+      def first_devices: (Array[Lister] listers, failures failures) -> [String, Array[Device]]?
+
+      def describe: (failures failures) -> String
+
+      def fetched: () -> manifest
 
       def known: () -> manifest?
 
@@ -443,9 +471,19 @@ class GGen
 
       def ensure_backend: (String backend) -> String
 
-      def installed: () -> Array[String]
+      def installed: (Array[String] backends) -> Array[String]
 
-      def detect: (remote: bool) -> detected
+      def detect: (remote: bool) -> [String, bool]
+
+      def source: (bool remote, Array[String] installed) -> Source
+
+      def candidates: (Source source, Array[String] installed) -> Array[String]
+
+      def listers: (Array[String] candidates, Array[String] installed, manifest? manifest) -> Array[Lister]
+
+      def resolved_lister: (String backend, download: bool) -> Lister
+
+      def probe_lister: (entry probe) -> Lister
 
       @version: String
       @root: String

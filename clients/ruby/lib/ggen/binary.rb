@@ -120,9 +120,10 @@ class GGen
     # else by `ggen-probe`, else, when the manifest has none for the platform,
     # by the downloaded fallback: Metal on macOS arm64, CPU elsewhere.
     def list_devices(binary_dir: nil, prune_binaries: true, download: true, on_download: nil, releases: nil)
-      root = binary_dir || default_binary_dir
-      dir = File.join(root, SERVER_VERSION)
-      handler_errors { io_unavailable(dir) { find_devices(root, prune_binaries, download, on_download, releases) } }
+      handler_errors do
+        Resolver.new(binary_dir: binary_dir, prune_binaries: prune_binaries, download: download,
+                     on_download: on_download, releases: releases).find_devices
+      end
     end
 
     # Raises what `on_download` raised in place of its `HandlerFailure`.
@@ -137,64 +138,6 @@ class GGen
       yield
     rescue SystemCallError, IOError => e
       raise Error.new("BINARY_UNAVAILABLE", "#{binary_dir}: #{e.message}")
-    end
-
-    def find_devices(root, prune_binaries, download, on_download, releases)
-      version = SERVER_VERSION
-      binary_dir = File.join(root, version)
-      releases ||= RELEASES
-      download = download != false
-      fallback = relay_backend
-      installed = ([fallback] + (BACKENDS - [fallback])).select { |b| File.exist?(executable(binary_dir, b)) }
-      errors = [] # : Array[StandardError]
-      installed.each do |backend|
-        resolved = resolve(binary_dir: root, backend: backend, download: false, releases: releases)
-        return devices(resolved.path)
-      rescue StandardError => e
-        errors << e
-      end
-      tried = installed.dup
-      source = begin
-        saved_manifest(binary_dir, version)
-      rescue StandardError
-        nil
-      end
-      if source.nil? && download
-        source = begin
-          release_manifest(binary_dir, version, releases)
-        rescue StandardError
-          nil
-        end
-      end
-      probe = source&.dig("probes", platform)
-      if probe && (download || File.exist?(probe_path(binary_dir, probe)))
-        tried << "ggen-probe"
-        begin
-          return probe_devices(ensure_probe(binary_dir, probe))
-        rescue StandardError => e
-          errors << e
-        end
-      end
-      if !probe && download && !installed.include?(fallback)
-        tried << fallback
-        begin
-          resolved = Resolver.new(binary_dir: root, prune_binaries: prune_binaries, download: true,
-                                  on_download: on_download, releases: releases).resolve(fallback)
-          return devices(resolved.path)
-        rescue StandardError => e
-          errors << e
-        end
-      end
-      raise errors[0] if errors.size == 1
-
-      if errors.empty?
-        raise Error.new("BINARY_UNAVAILABLE",
-                        "no ggen binary for #{platform} in #{binary_dir} and download is false")
-      end
-
-      last = errors[-1]
-      message = tried.each_with_index.map { |name, i| "#{name}: #{errors[i].message}" }.join("; ")
-      raise Error.new(last.is_a?(Error) ? last.code : "BINARY_UNAVAILABLE", message)
     end
 
     def parse_manifest(text, origin)
