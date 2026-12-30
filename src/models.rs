@@ -102,7 +102,14 @@ fn sample(path: &Path, size: u64) -> io::Result<String> {
 pub fn read_record(path: &Path) -> io::Result<Record> {
     let text = match std::fs::read_to_string(record_path(path)) {
         Ok(text) => text,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Record::Missing),
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied
+            ) =>
+        {
+            return Ok(Record::Missing);
+        }
         Err(e) => return Err(e),
     };
     let record: Value = serde_json::from_str(&text).unwrap_or_default();
@@ -141,7 +148,7 @@ fn write_stamped(path: &Path, mut record: Value, sample: &str, digest: &str) -> 
     record["sample"] = json!(sample);
     record["sha256"] = json!(digest.to_ascii_lowercase());
     let target = record_path(path);
-    let mut temp = tempfile::NamedTempFile::new_in(target.parent().unwrap_or(Path::new(".")))?;
+    let mut temp = crate::temp::shared_file(target.parent().unwrap_or(Path::new(".")))?;
     temp.write_all(record.to_string().as_bytes())?;
     temp.persist(&target)?;
     Ok(())
@@ -254,6 +261,24 @@ mod tests {
             partial_record(&part, "https://a/b").1.as_deref(),
             Some("https://c/d?signature=x")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn records_have_the_permissions_of_a_created_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("weights");
+        std::fs::write(&path, b"abc").unwrap();
+        let digest = rehash(&path, |_, _| Ok(())).unwrap();
+        let record = record_path(&path);
+        let mode = |path| std::fs::metadata(path).unwrap().permissions().mode();
+        assert_eq!(mode(&record), mode(&path));
+
+        std::fs::set_permissions(&record, PermissionsExt::from_mode(0o000)).unwrap();
+        read_record(&path).unwrap();
+        assert_eq!(rehash(&path, |_, _| Ok(())).unwrap(), digest);
+        assert_eq!(mode(&record), mode(&path));
     }
 
     #[test]

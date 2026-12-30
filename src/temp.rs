@@ -4,7 +4,7 @@ use std::{
     path::Path,
     sync::{Arc, Mutex, Once, Weak},
 };
-use tempfile::TempDir;
+use tempfile::{NamedTempFile, TempDir};
 
 const PREFIX: &str = "ggen-";
 const LOCK: &str = ".ggen.lock";
@@ -77,6 +77,14 @@ impl Dir {
     pub fn path(&self) -> &Path {
         self.dir.path()
     }
+}
+
+/// A temporary file in `dir` with the permissions of a created file, to be persisted there.
+pub(crate) fn shared_file(dir: &Path) -> io::Result<NamedTempFile> {
+    let mut builder = tempfile::Builder::new();
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+    builder.tempfile_in(dir)
 }
 
 /// Removes the roots in `parent` that processes now gone left behind.

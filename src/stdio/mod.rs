@@ -344,13 +344,7 @@ impl<B: Backend> Shared<B> {
         let dir = path.parent().unwrap();
         std::fs::create_dir_all(dir)?;
         let mut source = self.backend.output(id, name, index)?;
-        #[cfg(unix)]
-        let file = tempfile::Builder::new()
-            .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666))
-            .tempfile_in(dir);
-        #[cfg(not(unix))]
-        let file = tempfile::NamedTempFile::new_in(dir);
-        let mut file = file?;
+        let mut file = crate::temp::shared_file(dir)?;
         io::copy(&mut source, &mut file)?;
         file.persist(path).map_err(io::Error::from)?;
         Ok(())
