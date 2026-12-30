@@ -32,6 +32,7 @@ AUTO_ORDER = ("cuda", "rocm", "vulkan", "cpu")
 BACKENDS = ("cpu", "cuda", "rocm", "vulkan", "metal")
 CHUNK = 1 << 16
 DOWNLOAD_INTERVAL = 0.25
+ABANDONED = 60 * 60
 SHA256 = re.compile(r"\A[0-9a-fA-F]{64}\Z")
 
 Manifest = dict[str, Any]
@@ -140,6 +141,24 @@ def prune_versions(root: str, version: str) -> None:
     for e in entries:
         with suppress(OSError):
             if e.name != version and VERSION.match(e.name) and e.is_dir(follow_symlinks=False):
+                shutil.rmtree(e.path, ignore_errors=True)
+
+
+def remove_abandoned(binary_dir: str) -> None:
+    """Removes the temporary directories of downloads to `binary_dir` that wrote nothing for an hour, ignoring
+    a failure."""
+    try:
+        entries = list(os.scandir(binary_dir))
+    except OSError:
+        return
+    for e in entries:
+        with suppress(OSError):
+            if not e.name.startswith(f".{platform()}-") or not e.is_dir(follow_symlinks=False):
+                continue
+            last = os.stat(e.path).st_mtime
+            with suppress(OSError):
+                last = max(last, os.stat(os.path.join(e.path, "archive.zip")).st_mtime)
+            if time.time() - last > ABANDONED:
                 shutil.rmtree(e.path, ignore_errors=True)
 
 

@@ -155,6 +155,38 @@ internal static class Binary
         return Path.Combine(baseDir, "ggen", "bin");
     }
 
+    private static readonly TimeSpan Abandoned = TimeSpan.FromHours(1);
+
+    /// <summary>Removes the temporary directories of downloads to <paramref name="binaryDir"/> that wrote nothing for an hour, ignoring a failure.</summary>
+    public static void RemoveAbandoned(string binaryDir, string platform)
+    {
+        try
+        {
+            foreach (var temp in new DirectoryInfo(binaryDir).GetDirectories($".{platform}-*"))
+            {
+                try
+                {
+                    var last = temp.LastWriteTimeUtc;
+                    var archive = new FileInfo(Path.Combine(temp.FullName, "archive.zip"));
+                    if (archive.Exists && archive.LastWriteTimeUtc > last)
+                    {
+                        last = archive.LastWriteTimeUtc;
+                    }
+                    if (DateTime.UtcNow - last > Abandoned && !temp.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    {
+                        temp.Delete(recursive: true);
+                    }
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     /// <summary>Removes the directories of the other versions in <paramref name="root"/>, ignoring a failure to remove one.</summary>
     public static void PruneVersions(string root, string version)
     {

@@ -311,6 +311,22 @@ public class BinariesTests
                 File.Delete(path);
             }
         }
+        if (step.TryGetProperty("age", out var age))
+        {
+            foreach (var p in age.EnumerateObject())
+            {
+                var path = Path.Combine(dir, p.Name);
+                var at = DateTime.UtcNow.AddSeconds(-p.Value.GetInt32());
+                if (Directory.Exists(path))
+                {
+                    Directory.SetLastWriteTimeUtc(path, at);
+                }
+                else
+                {
+                    File.SetLastWriteTimeUtc(path, at);
+                }
+            }
+        }
         release.TakeRequests();
 
         var reports = new List<GGenDownloadProgress>();

@@ -694,7 +694,12 @@
             "requests": [
               "/v{version}/manifest.json",
               "/archives/cpu.zip"
-            ]
+            ],
+            "entries": {
+              "{version}": [
+                "manifest.json"
+              ]
+            }
           }
         },
         {
@@ -706,7 +711,12 @@
             "thrown": true,
             "requests": [
               "/archives/cpu.zip"
-            ]
+            ],
+            "entries": {
+              "{version}": [
+                "manifest.json"
+              ]
+            }
           }
         },
         {
@@ -717,7 +727,12 @@
             "thrown": true,
             "requests": [
               "/archives/cpu.zip"
-            ]
+            ],
+            "entries": {
+              "{version}": [
+                "manifest.json"
+              ]
+            }
           }
         }
       ]
@@ -1269,6 +1284,98 @@
               ".": [
                 "0.0.1",
                 "{version}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the temporary directory of an interrupted download is removed after an hour",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "cpu"
+            }
+          }
+        },
+        {
+          "write": {
+            "{version}/.{platform}-cpu-abandoned/archive.zip": "x",
+            "{version}/.{platform}-vulkan-abandoned/archive.zip": "x",
+            "{version}/.{platform}-cpu-running/archive.zip": "x",
+            "{version}/.other/archive.zip": "x"
+          },
+          "age": {
+            "{version}/.{platform}-cpu-abandoned/archive.zip": 7200,
+            "{version}/.{platform}-cpu-abandoned": 7200,
+            "{version}/.{platform}-vulkan-abandoned/archive.zip": 7200,
+            "{version}/.{platform}-vulkan-abandoned": 7200,
+            "{version}/.{platform}-cpu-running": 7200,
+            "{version}/.other/archive.zip": 7200,
+            "{version}/.other": 7200
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "entries": {
+              "{version}": [
+                "manifest.json",
+                "{platform}-cpu",
+                ".{platform}-cpu-running",
+                ".other"
+              ]
+            }
+          }
+        },
+        {
+          "write": {
+            "{version}/.{platform}-cpu-abandoned/archive.zip": "x"
+          },
+          "age": {
+            "{version}/.{platform}-cpu-abandoned/archive.zip": 7200,
+            "{version}/.{platform}-cpu-abandoned": 7200
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu",
+            "download": false
+          },
+          "expect": {
+            "backend": "cpu",
+            "entries": {
+              "{version}": [
+                "manifest.json",
+                "{platform}-cpu",
+                ".{platform}-cpu-running",
+                ".other",
+                ".{platform}-cpu-abandoned"
+              ]
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          },
+          "expect": {
+            "backend": "cpu",
+            "requests": [],
+            "entries": {
+              "{version}": [
+                "manifest.json",
+                "{platform}-cpu",
+                ".{platform}-cpu-running",
+                ".other"
               ]
             }
           }

@@ -6,7 +6,7 @@ use crate::binary::{
     AUTO_ORDER, Backend, Device, Entry, Fail, Manifest, OnDownload, RELEASES_URL, blocking,
     check_version, default_binary_dir, devices, ensure_probe, executable, holds_digest, install,
     platform, probe_devices, probe_path, prune_versions, relay_backend, release_manifest,
-    saved_manifest, unavailable,
+    remove_abandoned, saved_manifest, unavailable,
 };
 use crate::error::{Code, Error};
 
@@ -106,6 +106,10 @@ impl Resolver {
     }
 
     async fn choose(&mut self, backend: Option<Backend>) -> Result<Resolved, Fail> {
+        if self.download {
+            let (dir, platform) = (self.binary_dir.clone(), self.platform);
+            blocking(move |_| remove_abandoned(&dir, platform)).await;
+        }
         let backend = match backend {
             Some(backend) => backend,
             None => {

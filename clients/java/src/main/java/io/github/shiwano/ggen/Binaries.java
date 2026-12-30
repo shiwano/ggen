@@ -27,6 +27,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -53,6 +54,7 @@ final class Binaries {
   static final String MANIFEST = "manifest.json";
   static final String ARCHIVE_DIGEST = ".archive-sha256";
   private static final long DOWNLOAD_INTERVAL_NANOS = Duration.ofMillis(250).toNanos();
+  private static final Duration ABANDONED = Duration.ofHours(1);
   static final List<GGenBackend> AUTO_ORDER =
       List.of(GGenBackend.CUDA, GGenBackend.ROCM, GGenBackend.VULKAN, GGenBackend.CPU);
 
@@ -659,6 +661,38 @@ final class Binaries {
       try {
         deleteRecursively(other);
       } catch (UncheckedIOException e) {
+        // left behind
+      }
+    }
+  }
+
+  /**
+   * Removes the temporary directories of downloads to {@code binaryDir} that wrote nothing for an
+   * hour, ignoring a failure.
+   */
+  static void removeAbandoned(Path binaryDir, String platform) {
+    List<Path> temps;
+    try (Stream<Path> names = Files.list(binaryDir)) {
+      temps =
+          names
+              .filter(p -> Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS))
+              .filter(p -> p.getFileName().toString().startsWith("." + platform + "-"))
+              .toList();
+    } catch (IOException | UncheckedIOException e) {
+      return;
+    }
+    for (Path temp : temps) {
+      try {
+        Instant last = Files.getLastModifiedTime(temp).toInstant();
+        Path archive = temp.resolve("archive.zip");
+        if (Files.exists(archive)) {
+          Instant written = Files.getLastModifiedTime(archive).toInstant();
+          last = written.isAfter(last) ? written : last;
+        }
+        if (last.isBefore(Instant.now().minus(ABANDONED))) {
+          deleteRecursively(temp);
+        }
+      } catch (IOException | UncheckedIOException e) {
         // left behind
       }
     }

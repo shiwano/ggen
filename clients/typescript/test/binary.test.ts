@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join, normalize } from "node:path";
@@ -36,6 +36,7 @@ interface Step {
   save?: ManifestSpec;
   write?: Record<string, string>;
   remove?: string;
+  age?: Record<string, number>;
   resolve?: {
     backend?: "cpu" | "cuda" | "rocm" | "vulkan" | "metal" | "auto";
     download?: boolean;
@@ -260,6 +261,10 @@ async function run(step: Step, binaryDir: string, sessions: GGen[]): Promise<voi
     await writeFile(join(binaryDir, path), text);
   }
   if (step.remove) await rm(join(binaryDir, step.remove), { recursive: true, force: true });
+  for (const [path, seconds] of Object.entries(step.age ?? {})) {
+    const at = Date.now() / 1000 - seconds;
+    await utimes(join(binaryDir, path), at, at);
+  }
 
   requests = [];
   const reports: { completed: number; total: number; at: number }[] = [];

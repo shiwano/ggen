@@ -124,6 +124,31 @@ func pruneVersions(binaryDir, version string) {
 	}
 }
 
+const abandoned = time.Hour
+
+// removeAbandoned removes the temporary directories of downloads to dir that wrote nothing for an hour,
+// ignoring a failure.
+func removeAbandoned(dir, platform string) {
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if !e.IsDir() || !strings.HasPrefix(e.Name(), "."+platform+"-") {
+			continue
+		}
+		path := filepath.Join(dir, e.Name())
+		info, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		last := info.ModTime()
+		if archive, err := os.Stat(filepath.Join(path, "archive.zip")); err == nil && archive.ModTime().After(last) {
+			last = archive.ModTime()
+		}
+		if time.Since(last) > abandoned {
+			_ = os.RemoveAll(path)
+		}
+	}
+}
+
 func executable(binaryDir, platform, backend string) string {
 	name := "ggen"
 	if isWindows() {

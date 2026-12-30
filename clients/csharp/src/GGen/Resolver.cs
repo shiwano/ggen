@@ -108,6 +108,10 @@ internal sealed class Resolver
 
     private async Task<Resolved> Choose(GGenBackend? requested)
     {
+        if (_download)
+        {
+            Binary.RemoveAbandoned(_binaryDir, _platform);
+        }
         GGenBackend backend;
         if (requested is { } b)
         {

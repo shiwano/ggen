@@ -115,6 +115,9 @@ final class Resolver {
   }
 
   private Resolved choose(GGenBackend backend) throws IOException, InterruptedException {
+    if (options.download()) {
+      Binaries.removeAbandoned(binaryDir, platform);
+    }
     if (backend == null) {
       Detected detected;
       try {

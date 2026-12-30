@@ -10,6 +10,7 @@ import {
   readdir,
   rename,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -202,6 +203,25 @@ async function pruneVersions(root: string, version: string): Promise<void> {
   );
 }
 
+const ABANDONED_MS = 60 * 60 * 1000;
+
+/** Removes the temporary directories of downloads to `binaryDir` that wrote nothing for an hour, ignoring a failure. */
+async function removeAbandoned(binaryDir: string): Promise<void> {
+  const entries = await readdir(binaryDir, { withFileTypes: true }).catch(() => []);
+  const modified = (path: string) => stat(path).then((s) => s.mtimeMs);
+  await Promise.all(
+    entries
+      .filter((e) => e.isDirectory() && e.name.startsWith(`.${platform()}-`))
+      .map(async (e) => {
+        const dir = join(binaryDir, e.name);
+        const archive = await modified(join(dir, "archive.zip")).catch(() => 0);
+        const last = Math.max(await modified(dir), archive);
+        if (Date.now() - last > ABANDONED_MS) await rm(dir, { recursive: true, force: true });
+      })
+      .map((removed) => removed.catch(() => {})),
+  );
+}
+
 const ARCHIVE_DIGEST = ".archive-sha256";
 
 function executable(binaryDir: string, backend: GGenBackend): string {
@@ -340,6 +360,7 @@ async function locate(options: BinaryOptions): Promise<{ path: string; backend: 
   const root = options.binaryDir ?? defaultBinaryDir();
   const binaryDir = join(root, version);
   const download = options.download ?? true;
+  if (download) await removeAbandoned(binaryDir);
   const known = () => savedManifest(binaryDir, version);
   let pending: Promise<Manifest> | undefined;
   const merged = (): Promise<Manifest> => {

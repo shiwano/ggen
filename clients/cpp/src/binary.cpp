@@ -23,6 +23,7 @@ const std::vector<std::string> BACKENDS{"cpu", "cuda", "rocm", "vulkan", "metal"
 constexpr const char* MANIFEST = "manifest.json";
 constexpr const char* ARCHIVE_DIGEST = ".archive-sha256";
 constexpr auto DOWNLOAD_INTERVAL = std::chrono::milliseconds(250);
+constexpr auto ABANDONED = std::chrono::hours(1);
 
 struct ManifestError : std::runtime_error {
   using std::runtime_error::runtime_error;
@@ -377,6 +378,28 @@ void prune_versions(const fs::path& root, const std::string& keep) {
   }
 }
 
+// Removes the temporary directories of downloads to `binary_dir` that wrote nothing for an hour, ignoring a failure.
+void remove_abandoned(const fs::path& binary_dir, const std::string& platform) {
+  std::error_code error;
+  std::vector<fs::path> abandoned;
+  for (fs::directory_iterator it(binary_dir, error), end; !error && it != end; it.increment(error)) {
+    std::error_code failed;
+    if (!to_utf8(it->path().filename()).starts_with("." + platform + "-") ||
+        !fs::is_directory(it->symlink_status(failed))) {
+      continue;
+    }
+    auto last = fs::last_write_time(it->path(), failed);
+    if (failed) continue;
+    auto archive = fs::last_write_time(it->path() / "archive.zip", failed);
+    if (!failed) last = std::max(last, archive);
+    if (fs::file_time_type::clock::now() - last > ABANDONED) abandoned.push_back(it->path());
+  }
+  for (const auto& path : abandoned) {
+    std::error_code ignored;
+    fs::remove_all(path, ignored);
+  }
+}
+
 std::string join(const std::vector<std::string>& parts, const std::string& separator) {
   std::string joined;
   for (std::size_t i = 0; i < parts.size(); ++i) joined += (i ? separator : "") + parts[i];
@@ -431,6 +454,7 @@ class Resolver {
   };
 
   Resolved choose(std::string backend) {
+    if (download_) remove_abandoned(binary_dir_, platform_);
     if (backend.empty() || backend == "auto") {
       Chosen chosen;
       try {

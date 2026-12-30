@@ -47,6 +47,9 @@ final class Resolver
     /** @return array{path: string, backend: string} */
     private function choose(?string $backend): array
     {
+        if ($this->download) {
+            Binary::removeAbandoned($this->binaryDir);
+        }
         if ($backend === null || $backend === 'auto') {
             try {
                 $chosen = $this->detect(false);

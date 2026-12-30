@@ -397,6 +397,12 @@ void run_step(const json& step, const fs::path& binary_dir, Sessions& sessions) 
       support::write_file(binary_dir / path, text.get<std::string>());
   }
   if (step.contains("remove")) fs::remove_all(binary_dir / step["remove"].get<std::string>());
+  if (step.contains("age")) {
+    for (const auto& [path, seconds] : step["age"].items()) {
+      fs::last_write_time(binary_dir / path,
+                          fs::file_time_type::clock::now() - std::chrono::seconds(seconds.get<int>()));
+    }
+  }
   release().take_requests();
 
   std::vector<ggen::DownloadProgress> reports;

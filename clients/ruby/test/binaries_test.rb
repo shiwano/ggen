@@ -158,6 +158,10 @@ class BinariesTest < Minitest::Test
       File.write(File.join(binary_dir, path), text)
     end
     FileUtils.rm_rf(File.join(binary_dir, step["remove"])) if step["remove"]
+    (step["age"] || {}).each do |path, seconds|
+      at = Time.now - seconds
+      File.utime(at, at, File.join(binary_dir, path))
+    end
   end
 
   def call(step, binary_dir, reports, sessions, thrown)

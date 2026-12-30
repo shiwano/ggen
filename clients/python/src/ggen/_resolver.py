@@ -46,6 +46,8 @@ class Resolver:
             return self._choose(backend)
 
     def _choose(self, backend: str | None) -> Resolved:
+        if self._download:
+            binary.remove_abandoned(self._binary_dir)
         if backend is None or backend == "auto":
             try:
                 chosen = self._detect(remote=False)

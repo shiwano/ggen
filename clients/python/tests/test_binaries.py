@@ -193,6 +193,9 @@ def prepare(release: Release, step: dict[str, Any], binary_dir: str) -> None:
             support.remove(target)
         elif os.path.lexists(target):
             os.remove(target)
+    for path, seconds in step.get("age", {}).items():
+        at = time.time() - seconds
+        os.utime(os.path.join(binary_dir, path), (at, at))
 
 
 def call(

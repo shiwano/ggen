@@ -21,6 +21,7 @@ class GGen
     MANIFEST = "manifest.json"
     ARCHIVE_DIGEST = ".archive-sha256"
     DOWNLOAD_INTERVAL = 0.25
+    ABANDONED = 60 * 60
     AUTO_ORDER = %w[cuda rocm vulkan cpu].freeze
     BACKENDS = %w[cpu cuda rocm vulkan metal].freeze
     REDIRECTS = 5
@@ -83,6 +84,21 @@ class GGen
 
         path = File.join(root, name)
         FileUtils.rm_rf(path) if File.directory?(path)
+      end
+    end
+
+    # Removes the temporary directories of downloads to `binary_dir` that wrote nothing for an hour,
+    # ignoring a failure.
+    def remove_abandoned(binary_dir)
+      Dir.glob(".#{platform}-*", base: binary_dir).each do |name|
+        path = File.join(binary_dir, name)
+        next unless File.lstat(path).directory?
+
+        archive = File.join(path, "archive.zip")
+        last = [path, archive].filter_map { |p| File.mtime(p) if File.exist?(p) }.max
+        FileUtils.rm_rf(path) if last && Time.now - last > ABANDONED
+      rescue SystemCallError
+        next
       end
     end
 

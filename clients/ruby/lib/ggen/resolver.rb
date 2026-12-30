@@ -23,6 +23,7 @@ class GGen
       private
 
       def choose(backend)
+        Binary.remove_abandoned(@binary_dir) if @download
         backend = backend&.to_s
         if backend.nil? || backend == "auto"
           chosen = begin

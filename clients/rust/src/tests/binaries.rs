@@ -7,7 +7,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -318,6 +318,12 @@ async fn run_step(
         } else {
             std::fs::remove_file(path).unwrap();
         }
+    }
+    for (path, seconds) in step["age"].as_object().into_iter().flatten() {
+        let at = SystemTime::now() - Duration::from_secs(seconds.as_u64().unwrap());
+        std::fs::File::open(dir.join(path))
+            .and_then(|file| file.set_modified(at))
+            .unwrap();
     }
     release.state.lock().unwrap().requests.clear();
 

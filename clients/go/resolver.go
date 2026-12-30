@@ -56,6 +56,9 @@ func settled(ctx context.Context, err error) error {
 }
 
 func (r *resolver) choose(ctx context.Context, backend string) (resolved, error) {
+	if r.download {
+		removeAbandoned(r.dir, r.platform)
+	}
 	if backend == "" || backend == "auto" {
 		chosen, missing, err := r.detect(ctx, false)
 		if err != nil {

@@ -606,6 +606,7 @@ class GGen
     MANIFEST: String
     ARCHIVE_DIGEST: String
     DOWNLOAD_INTERVAL: Float
+    ABANDONED: Integer
     AUTO_ORDER: Array[String]
     BACKENDS: Array[String]
     REDIRECTS: Integer
@@ -639,6 +640,8 @@ class GGen
     def self?.default_binary_dir: () -> String
 
     def self?.prune_versions: (String root, String version) -> void
+
+    def self?.remove_abandoned: (String binary_dir) -> void
 
     def self?.executable: (String binary_dir, String backend) -> String
 

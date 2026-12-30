@@ -23,9 +23,11 @@ import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -314,6 +316,11 @@ class BinariesTest {
     }
     if (s.has("remove")) {
       Binaries.deleteRecursively(dir.resolve(s.get("remove").asText()));
+    }
+    for (var age : s.path("age").properties()) {
+      Files.setLastModifiedTime(
+          dir.resolve(age.getKey()),
+          FileTime.from(Instant.now().minusSeconds(age.getValue().asLong())));
     }
     synchronized (release) {
       release.requests.clear();

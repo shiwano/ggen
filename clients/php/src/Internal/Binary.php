@@ -24,6 +24,7 @@ final class Binary
     public const MANIFEST = 'manifest.json';
     public const ARCHIVE_DIGEST = '.archive-sha256';
     private const DOWNLOAD_INTERVAL_NS = 250_000_000;
+    private const ABANDONED = 60 * 60;
     public const AUTO_ORDER = ['cuda', 'rocm', 'vulkan', 'cpu'];
     public const BACKENDS = ['cpu', 'cuda', 'rocm', 'vulkan', 'metal'];
 
@@ -65,6 +66,22 @@ final class Binary
         foreach (is_dir($root) ? (@scandir($root) ?: []) : [] as $name) {
             $path = Paths::join($root, $name);
             if ($name !== $version && preg_match('/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?\z/', $name) === 1 && is_dir($path) && !is_link($path)) {
+                Paths::removeTree($path);
+            }
+        }
+    }
+
+    /** Removes the temporary directories of downloads to `binaryDir` that wrote nothing for an hour, ignoring a failure. */
+    public static function removeAbandoned(string $binaryDir): void
+    {
+        clearstatcache();
+        foreach (is_dir($binaryDir) ? (@scandir($binaryDir) ?: []) : [] as $name) {
+            $path = Paths::join($binaryDir, $name);
+            if (!str_starts_with($name, '.' . self::platform() . '-') || !is_dir($path) || is_link($path)) {
+                continue;
+            }
+            $modified = @filemtime($path);
+            if ($modified !== false && time() - max($modified, (int) @filemtime(Paths::join($path, 'archive.zip'))) > self::ABANDONED) {
                 Paths::removeTree($path);
             }
         }

@@ -56,6 +56,7 @@ type step struct {
 	Save    *manifestSpec     `json:"save"`
 	Write   map[string]string `json:"write"`
 	Remove  string            `json:"remove"`
+	Age     map[string]int    `json:"age"`
 	Resolve *struct {
 		Backend       string `json:"backend"`
 		Download      *bool  `json:"download"`
@@ -358,6 +359,12 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string, sessions 
 	}
 	if s.Remove != "" {
 		if err := os.RemoveAll(filepath.Join(dir, s.Remove)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, seconds := range s.Age {
+		at := time.Now().Add(-time.Duration(seconds) * time.Second)
+		if err := os.Chtimes(filepath.Join(dir, path), at, at); err != nil {
 			t.Fatal(err)
 		}
 	}

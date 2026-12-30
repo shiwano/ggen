@@ -257,6 +257,32 @@ pub(crate) fn prune_versions(root: &Path, version: &str) {
     }
 }
 
+const ABANDONED: Duration = Duration::from_secs(60 * 60);
+
+/// Removes the temporary directories of downloads to `binary_dir` that wrote nothing for an hour,
+/// ignoring a failure.
+pub(crate) fn remove_abandoned(binary_dir: &Path, platform: &str) {
+    let prefix = format!(".{platform}-");
+    let modified = |path: &Path| std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    for entry in std::fs::read_dir(binary_dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let name = entry.file_name();
+        if !name.to_str().is_some_and(|name| name.starts_with(&prefix))
+            || !entry.file_type().is_ok_and(|t| t.is_dir())
+        {
+            continue;
+        }
+        let dir = entry.path();
+        let last = modified(&dir).max(modified(&dir.join("archive.zip")));
+        if last.is_some_and(|last| last.elapsed().is_ok_and(|idle| idle > ABANDONED)) {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+}
+
 pub(crate) fn executable(binary_dir: &Path, platform: &str, backend: Backend) -> PathBuf {
     let name = if cfg!(windows) { "ggen.exe" } else { "ggen" };
     binary_dir
@@ -572,9 +598,25 @@ pub(crate) fn install(
     std::fs::create_dir_all(binary_dir)?;
     let temp = binary_dir.join(format!(".{key}-{}", new_id()));
     std::fs::create_dir(&temp)?;
-    let installed = install_into(entry, &temp, &dest, platform, backend, on_download, cancel);
-    let _ = std::fs::remove_dir_all(&temp);
-    installed
+    let temp = RemoveOnDrop(temp);
+    install_into(
+        entry,
+        &temp.0,
+        &dest,
+        platform,
+        backend,
+        on_download,
+        cancel,
+    )
+}
+
+/// Removes the directory, also when `on_download` panics.
+struct RemoveOnDrop(PathBuf);
+
+impl Drop for RemoveOnDrop {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 fn install_into(

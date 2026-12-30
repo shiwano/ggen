@@ -265,6 +265,9 @@ final class BinariesTest extends TestCase
         if (isset($step['remove'])) {
             Paths::removeTree("{$binaryDir}/{$step['remove']}");
         }
+        foreach ($step['age'] ?? [] as $path => $seconds) {
+            touch("{$binaryDir}/{$path}", time() - $seconds);
+        }
     }
 
     /**
