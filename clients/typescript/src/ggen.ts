@@ -12,6 +12,7 @@ import {
   run,
   withBinary,
 } from "./binary.ts";
+import { childEnv } from "./child.ts";
 import { GGenError, type GGenLogRecord } from "./errors.ts";
 import { type GGenKinds, mediaInputs, outputClasses } from "./kinds.ts";
 import type { Health } from "./client.ts";
@@ -523,13 +524,6 @@ export async function bundle(
   }
 }
 
-/** A relay runs no engine; the binary is the platform's lightest. */
-function childEnv(): NodeJS.ProcessEnv {
-  return Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "GGEN_API_KEY"),
-  );
-}
-
 function localArgs(
   options: GGenLocalOptions | GGenServeOptions,
   backend: GGenBackend,
@@ -605,6 +599,7 @@ function instancesCommand(args: string[], options: GGenInstancesOptions): Promis
   });
 }
 
+/** A relay runs no engine; the binary is the platform's lightest. */
 function relayBackend(): GGenBackend {
   return platform() === "darwin-arm64" ? "metal" : "cpu";
 }

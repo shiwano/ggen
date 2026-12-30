@@ -1,6 +1,6 @@
-import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
+import { type Child, start } from "./child.ts";
 import { GGenError } from "./errors.ts";
 import { requestJson } from "./json.ts";
 import type { components } from "./openapi.ts";
@@ -9,7 +9,6 @@ type S = components["schemas"];
 export type SessionEvent = S["SessionEvent"];
 export type SessionSucceeded = S["SessionSucceeded"];
 
-const STDERR_TAIL = 16 * 1024;
 /** The default `--max-job-bytes` of `ggen session`. */
 const MAX_LINE_BYTES = 16 << 20;
 
@@ -37,29 +36,20 @@ export interface Submission {
 export class Session {
   /** The backend the ready event reported. */
   readonly backend: S["Health"]["backend"];
-  readonly #child: ChildProcessWithoutNullStreams;
+  readonly #child: Child;
   readonly #pending = new Map<string, Pending>();
   readonly #queries = new Map<
     string,
     { resolve(health: S["Health"]): void; reject(error: unknown): void }
   >();
-  readonly #exited: Promise<void>;
-  #stderr: () => string;
   #closing = false;
   /** Jobs that succeeded but wait for their progress handlers. */
   #waiting = 0;
   #exitError: GGenError | undefined;
 
-  private constructor(
-    child: ChildProcessWithoutNullStreams,
-    health: S["Health"],
-    exited: Promise<void>,
-    stderr: () => string,
-  ) {
+  private constructor(child: Child, health: S["Health"]) {
     this.#child = child;
     this.backend = health.backend;
-    this.#exited = exited;
-    this.#stderr = stderr;
     this.#unref();
   }
 
@@ -69,13 +59,8 @@ export class Session {
     env: NodeJS.ProcessEnv,
     onProvision?: (message: S["SessionProvision"]) => void,
   ): Promise<Session> {
-    const child = spawn(binary, ["session", ...args], { env, windowsHide: true });
-    let stderr = "";
-    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-      stderr = (stderr + chunk).slice(-STDERR_TAIL);
-    });
-    child.stdin.on("error", () => {});
-    const lines = createInterface({ input: child.stdout });
+    const child = start(binary, ["session", ...args], env);
+    const lines = createInterface({ input: child.process.stdout });
     let session: Session | undefined;
     let settle: { resolve(s: Session): void; reject(e: unknown): void };
     const ready = new Promise<Session>((resolve, reject) => (settle = { resolve, reject }));
@@ -88,34 +73,25 @@ export class Session {
           onProvision?.(message);
         } catch (error) {
           settle.reject(error);
-          child.stdin.end();
+          child.process.stdin.end();
         }
       } else if (message.type === "ready") {
         const reason = unreadable(message);
         if (reason) {
           settle.reject(new GGenError("INTERNAL", reason));
-          child.stdin.end();
+          child.process.stdin.end();
           return;
         }
-        session = new Session(child, message.health, exited, () => stderr);
+        session = new Session(child, message.health);
         settle.resolve(session);
       } else if (message.type === "error") {
-        settle.reject(fromDetail(message.error, { stderr }));
-        child.stdin.end();
+        settle.reject(fromDetail(message.error, { stderr: child.stderr() }));
+        child.process.stdin.end();
       }
     });
-    const exited = new Promise<void>((resolve) => {
-      child.once("error", (cause) => {
-        settle.reject(new GGenError("PROCESS_EXITED", `${binary}: ${cause.message}`, { cause }));
-      });
-      child.once("close", (code, signal) => {
-        const error = new GGenError("PROCESS_EXITED", `${binary} exited with ${signal ?? code}`, {
-          stderr,
-        });
-        settle.reject(error);
-        if (session) session.#exit(error);
-        resolve();
-      });
+    void child.exited.then(({ error }) => {
+      settle.reject(error);
+      if (session) session.#exit(error);
     });
     return ready;
   }
@@ -183,8 +159,8 @@ export class Session {
   async close(): Promise<void> {
     this.#closing = true;
     this.#ref();
-    this.#child.stdin.end();
-    await this.#exited;
+    this.#child.process.stdin.end();
+    await this.#child.exited;
   }
 
   #write(message: S["SessionCommand"]): void {
@@ -192,7 +168,7 @@ export class Session {
   }
 
   #send(line: string): void {
-    this.#child.stdin.write(`${line}\n`);
+    this.#child.process.stdin.write(`${line}\n`);
   }
 
   #receive(message: SessionEvent): void {
@@ -290,25 +266,23 @@ export class Session {
   }
 
   #ref(): void {
-    this.#child.ref();
-    for (const stream of [this.#child.stdin, this.#child.stdout, this.#child.stderr]) {
+    const child = this.#child.process;
+    child.ref();
+    for (const stream of [child.stdin, child.stdout, child.stderr]) {
       (stream as unknown as { ref?(): void }).ref?.();
     }
   }
 
   #unref(): void {
-    this.#child.unref();
-    for (const stream of [this.#child.stdin, this.#child.stdout, this.#child.stderr]) {
+    const child = this.#child.process;
+    child.unref();
+    for (const stream of [child.stdin, child.stdout, child.stderr]) {
       (stream as unknown as { unref?(): void }).unref?.();
     }
   }
 
   get pid(): number | undefined {
-    return this.#child.pid;
-  }
-
-  get stderr(): string {
-    return this.#stderr();
+    return this.#child.process.pid;
   }
 }
 

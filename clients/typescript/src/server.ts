@@ -1,10 +1,8 @@
-import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { isIPv6 } from "node:net";
 import { createInterface } from "node:readline";
 import type { GGenBackend } from "./binary.ts";
+import { type Child, start } from "./child.ts";
 import { GGenError } from "./errors.ts";
-
-const STDERR_TAIL = 16 * 1024;
 
 /** One `ggen serve` process. */
 export class GGenServer implements AsyncDisposable {
@@ -16,23 +14,17 @@ export class GGenServer implements AsyncDisposable {
   readonly url: string;
   /** Settles when the process exits: fulfilled after `close` or a clean exit, rejected with `PROCESS_EXITED` otherwise. */
   readonly exited: Promise<void>;
-  readonly #child: ChildProcessWithoutNullStreams;
+  readonly #child: Child;
   #closing = false;
 
-  private constructor(
-    child: ChildProcessWithoutNullStreams,
-    backend: GGenBackend,
-    host: string,
-    port: number,
-    exited: Promise<void>,
-  ) {
+  private constructor(child: Child, backend: GGenBackend, host: string, port: number) {
     this.#child = child;
     this.backend = backend;
     this.host = host;
     this.port = port;
     this.url = `http://${urlHost(host)}:${port}`;
-    this.exited = exited.catch((error: unknown) => {
-      if (!this.#closing) throw error;
+    this.exited = child.exited.then(({ code, error }) => {
+      if (code !== 0 && !this.#closing) throw error;
     });
     this.exited.catch(() => {});
   }
@@ -43,35 +35,11 @@ export class GGenServer implements AsyncDisposable {
     args: string[],
     env: NodeJS.ProcessEnv,
   ): Promise<GGenServer> {
-    const child = spawn(binary, ["serve", ...args, "--exit-on-stdin-eof"], {
-      env,
-      windowsHide: true,
-    });
-    let stderr = "";
-    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-      stderr = (stderr + chunk).slice(-STDERR_TAIL);
-    });
-    child.stdin.on("error", () => {});
+    const child = start(binary, ["serve", ...args, "--exit-on-stdin-eof"], env);
     let settle!: { resolve(server: GGenServer): void; reject(error: unknown): void };
     const ready = new Promise<GGenServer>((resolve, reject) => (settle = { resolve, reject }));
-    const exited = new Promise<void>((resolve, reject) => {
-      child.once("error", (cause) => {
-        settle.reject(new GGenError("PROCESS_EXITED", `${binary}: ${cause.message}`, { cause }));
-      });
-      child.once("close", (code, signal) => {
-        if (code === 0) return resolve();
-        const error = new GGenError("PROCESS_EXITED", `${binary} exited with ${signal ?? code}`, {
-          stderr,
-        });
-        settle.reject(error);
-        reject(error);
-      });
-    });
-    exited.then(
-      () => settle.reject(new GGenError("PROCESS_EXITED", `${binary} exited with 0`, { stderr })),
-      () => {},
-    );
-    createInterface({ input: child.stdout }).once("line", (line) => {
+    void child.exited.then(({ error }) => settle.reject(error));
+    createInterface({ input: child.process.stdout }).once("line", (line) => {
       const event = parse(line);
       if (
         typeof event !== "object" ||
@@ -80,24 +48,24 @@ export class GGenServer implements AsyncDisposable {
         typeof event.host !== "string" ||
         typeof event.port !== "number"
       ) {
-        child.kill();
+        child.process.kill();
         settle.reject(new GGenError("PROCESS_EXITED", `${binary}: unexpected output: ${line}`));
         return;
       }
-      settle.resolve(new GGenServer(child, backend, event.host, event.port, exited));
+      settle.resolve(new GGenServer(child, backend, event.host, event.port));
     });
     return ready;
   }
 
   /** The process ID of `ggen serve`. */
   get pid(): number | undefined {
-    return this.#child.pid;
+    return this.#child.process.pid;
   }
 
   /** Cancels unfinished jobs and ends the process; a process that already failed is not an error. */
   async close(): Promise<void> {
     this.#closing = true;
-    this.#child.stdin.end();
+    this.#child.process.stdin.end();
     await this.exited.catch(() => {});
   }
 
