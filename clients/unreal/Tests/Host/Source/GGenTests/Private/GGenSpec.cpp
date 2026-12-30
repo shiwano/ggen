@@ -41,6 +41,10 @@ const TCHAR* DetectionsKind = TEXT("rf_detr/image.detect");
 const TCHAR* ShotsKind = TEXT("transnet2/video.shots");
 const TCHAR* TracksKind = TEXT("rf_detr/video.track");
 
+// {path} is the file of a source job's output.
+const TCHAR* OneImage = TEXT(R"({"images": ["{path}"]})");
+const TCHAR* TwoFrames = TEXT(R"({"videos": [{"fps": 24, "frames": ["{path}", "{path}"]}]})");
+
 #if PLATFORM_MAC
 const TCHAR* Backend = TEXT("metal");
 #else
@@ -104,6 +108,47 @@ void ExpectError(const FGGenRequest& Request, const FDoneDelegate& Done, TFuncti
 		             }
 		             Done.Execute();
 	             });
+}
+
+/** Runs Source and then Kind, with the file of Source's OutputName for each {path} in Inputs. */
+void ExpectResultOn(const FGGenRequest& Source, const TCHAR* OutputName, const TCHAR* Kind, const TCHAR* Inputs,
+                    const FDoneDelegate& Done, TFunction<void(const FGGenResult&)> Check)
+{
+	Session->Run(Source,
+	             [this, OutputName, Kind, Inputs = FString(Inputs), Done,
+	              Check = MoveTemp(Check)](UGGenSession::FRunResult&& Result)
+	             {
+		             if (Result.HasError())
+		             {
+			             AddError(ErrorText(Result.GetError()));
+			             Done.Execute();
+			             return;
+		             }
+		             const FString Path =
+		                 Result.GetValue().Outputs.FindChecked(OutputName).Path.Replace(TEXT("\\"), TEXT("/"));
+		             ExpectResult(FGGenRequest(Kind, Inputs.Replace(TEXT("{path}"), *Path)), Done, Check);
+	             });
+}
+
+void ExpectResultOnImage(const TCHAR* Kind, const TCHAR* Inputs, const FDoneDelegate& Done,
+                         TFunction<void(const FGGenResult&)> Check)
+{
+	ExpectResultOn(FGGenRequest(ImageKind, ImageInputs), TEXT("image"), Kind, Inputs, Done, MoveTemp(Check));
+}
+
+void ExpectResultOnAudio(const TCHAR* Kind, const TCHAR* Inputs, const FDoneDelegate& Done,
+                         TFunction<void(const FGGenResult&)> Check)
+{
+	ExpectResultOn(FGGenRequest(AudioKind, AudioInputs), TEXT("audio"), Kind, Inputs, Done, MoveTemp(Check));
+}
+
+template <typename T>
+T Read(const FGGenResult& Result, const TCHAR* OutputName, T (*Convert)(const FGGenOutput&, FGGenError&))
+{
+	FGGenError Error;
+	T Content = Convert(Result.Outputs.FindChecked(OutputName), Error);
+	TestEqual(TEXT("Code"), Error.Code, FString());
+	return Content;
 }
 END_DEFINE_SPEC(FGGenSpec)
 
@@ -291,467 +336,242 @@ void FGGenSpec::Define()
 			                          });
 		             });
 
-		    LatentIt(
-		        "reads a transcript output's text, language and spans",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(AudioKind, AudioInputs),
-			            [this, Done](UGGenSession::FRunResult&& Audio)
-			            {
-				            if (Audio.HasError())
-				            {
-					            AddError(ErrorText(Audio.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Audio.GetValue().Outputs.FindChecked(TEXT("audio")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs =
-				                FString::Printf(TEXT(R"({"audios": ["%s"], "language": "ja"})"), *Path);
-				            ExpectResult(FGGenRequest(TranscriptKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenTranscript Transcript = UGGenOutputs::ToTranscript(
-					                             Result.Outputs.FindChecked(TEXT("transcript")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         TestEqual(TEXT("Text"), Transcript.Text, TEXT("Good morning."));
-					                         TestEqual(TEXT("Language"), Transcript.Language, TEXT("ja"));
-					                         if (TestEqual(TEXT("Spans"), Transcript.Spans.Num(), 2))
-					                         {
-						                         TestEqual(TEXT("Spans[1].Text"), Transcript.Spans[1].Text,
-						                                   TEXT("morning."));
-						                         TestEqual(TEXT("Spans[1].Start"), Transcript.Spans[1].Start, 0.4);
-						                         TestEqual(TEXT("Spans[1].End"), Transcript.Spans[1].End, 1.0);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a transcript output's text, language and spans",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnAudio(TranscriptKind, TEXT(R"({"audios": ["{path}"], "language": "ja"})"), Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenTranscript Transcript =
+				                                     Read(Result, TEXT("transcript"), &UGGenOutputs::ToTranscript);
+				                                 TestEqual(TEXT("Text"), Transcript.Text, TEXT("Good morning."));
+				                                 TestEqual(TEXT("Language"), Transcript.Language, TEXT("ja"));
+				                                 if (TestEqual(TEXT("Spans"), Transcript.Spans.Num(), 2))
+				                                 {
+					                                 TestEqual(TEXT("Spans[1].Text"), Transcript.Spans[1].Text,
+					                                           TEXT("morning."));
+					                                 TestEqual(TEXT("Spans[1].Start"), Transcript.Spans[1].Start, 0.4);
+					                                 TestEqual(TEXT("Spans[1].End"), Transcript.Spans[1].End, 1.0);
+				                                 }
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads a beats output's beats and downbeats",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(AudioKind, AudioInputs),
-			            [this, Done](UGGenSession::FRunResult&& Audio)
-			            {
-				            if (Audio.HasError())
-				            {
-					            AddError(ErrorText(Audio.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Audio.GetValue().Outputs.FindChecked(TEXT("audio")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"audios": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(BeatsKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenBeats Beats = UGGenOutputs::ToBeats(
-					                             Result.Outputs.FindChecked(TEXT("beats")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Beats"), Beats.Beats.Num(), 5))
-					                         {
-						                         TestEqual(TEXT("Beats[4]"), Beats.Beats[4], 2.5);
-					                         }
-					                         if (TestEqual(TEXT("Downbeats"), Beats.Downbeats.Num(), 2))
-					                         {
-						                         TestEqual(TEXT("Downbeats[1]"), Beats.Downbeats[1], 2.5);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a beats output's beats and downbeats",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnAudio(BeatsKind, TEXT(R"({"audios": ["{path}"]})"), Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenBeats Beats =
+				                                     Read(Result, TEXT("beats"), &UGGenOutputs::ToBeats);
+				                                 if (TestEqual(TEXT("Beats"), Beats.Beats.Num(), 5))
+				                                 {
+					                                 TestEqual(TEXT("Beats[4]"), Beats.Beats[4], 2.5);
+				                                 }
+				                                 if (TestEqual(TEXT("Downbeats"), Beats.Downbeats.Num(), 2))
+				                                 {
+					                                 TestEqual(TEXT("Downbeats[1]"), Beats.Downbeats[1], 2.5);
+				                                 }
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads an estimate's rasters and intrinsics",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(EstimateKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         const FGGenOutput& Normal = Result.Outputs.FindChecked(TEXT("normal"));
-					                         TestEqual(TEXT("Normal.Type"), Normal.Type, TEXT("raster"));
-					                         TestEqual(TEXT("Normal.Width"), Normal.Width, 256);
-					                         TestEqual(TEXT("Normal.Height"), Normal.Height, 320);
-					                         TestEqual(TEXT("Normal.Channels"), Normal.Channels, 3);
-					                         TestEqual(TEXT("Normal.Dtype"), Normal.Dtype, TEXT("float32"));
-					                         TestEqual(TEXT("Normal.ByteOrder"), Normal.ByteOrder, TEXT("little"));
-					                         TestEqual(TEXT("Normal.Layout"), Normal.Layout, TEXT("hwc"));
-					                         FGGenError Error;
-					                         const FGGenIntrinsics Intrinsics = UGGenOutputs::ToIntrinsics(
-					                             Result.Outputs.FindChecked(TEXT("intrinsics")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Matrix"), Intrinsics.Matrix.Num(), 9))
-					                         {
-						                         TestEqual(TEXT("Matrix[2]"), Intrinsics.Matrix[2], 128.0);
-						                         TestEqual(TEXT("Matrix[8]"), Intrinsics.Matrix[8], 1.0);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads an estimate's rasters and intrinsics",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(EstimateKind, OneImage, Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenOutput& Normal = Result.Outputs.FindChecked(TEXT("normal"));
+				                                 TestEqual(TEXT("Normal.Type"), Normal.Type, TEXT("raster"));
+				                                 TestEqual(TEXT("Normal.Width"), Normal.Width, 256);
+				                                 TestEqual(TEXT("Normal.Height"), Normal.Height, 320);
+				                                 TestEqual(TEXT("Normal.Channels"), Normal.Channels, 3);
+				                                 TestEqual(TEXT("Normal.Dtype"), Normal.Dtype, TEXT("float32"));
+				                                 TestEqual(TEXT("Normal.ByteOrder"), Normal.ByteOrder, TEXT("little"));
+				                                 TestEqual(TEXT("Normal.Layout"), Normal.Layout, TEXT("hwc"));
+				                                 const FGGenIntrinsics Intrinsics =
+				                                     Read(Result, TEXT("intrinsics"), &UGGenOutputs::ToIntrinsics);
+				                                 if (TestEqual(TEXT("Matrix"), Intrinsics.Matrix.Num(), 9))
+				                                 {
+					                                 TestEqual(TEXT("Matrix[2]"), Intrinsics.Matrix[2], 128.0);
+					                                 TestEqual(TEXT("Matrix[8]"), Intrinsics.Matrix[8], 1.0);
+				                                 }
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads an embedding output's vector",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(EmbeddingKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenEmbedding Embedding = UGGenOutputs::ToEmbedding(
-					                             Result.Outputs.FindChecked(TEXT("embedding")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Vector"), Embedding.Vector.Num(), 3))
-					                         {
-						                         TestEqual(TEXT("Vector[2]"), Embedding.Vector[2], 0.8);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads an embedding output's vector",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(EmbeddingKind, OneImage, Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenEmbedding Embedding =
+				                                     Read(Result, TEXT("embedding"), &UGGenOutputs::ToEmbedding);
+				                                 if (TestEqual(TEXT("Vector"), Embedding.Vector.Num(), 3))
+				                                 {
+					                                 TestEqual(TEXT("Vector[2]"), Embedding.Vector[2], 0.8);
+				                                 }
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads a detections output's objects",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(DetectionsKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenDetections Detections = UGGenOutputs::ToDetections(
-					                             Result.Outputs.FindChecked(TEXT("detections")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Detections"), Detections.Detections.Num(), 2))
-					                         {
-						                         const FGGenDetection& Detection = Detections.Detections[0];
-						                         TestEqual(TEXT("Label"), Detection.Label, TEXT("cup"));
-						                         TestEqual(TEXT("Score"), Detection.Score, 0.75);
-						                         TestEqual(TEXT("Box.X1"), Detection.Box.X1, 128);
-						                         TestEqual(TEXT("Box.Y1"), Detection.Box.Y1, 320);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a detections output's objects",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(DetectionsKind, OneImage, Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenDetections Detections =
+				                                     Read(Result, TEXT("detections"), &UGGenOutputs::ToDetections);
+				                                 if (TestEqual(TEXT("Detections"), Detections.Detections.Num(), 2))
+				                                 {
+					                                 const FGGenDetection& Detection = Detections.Detections[0];
+					                                 TestEqual(TEXT("Label"), Detection.Label, TEXT("cup"));
+					                                 TestEqual(TEXT("Score"), Detection.Score, 0.75);
+					                                 TestEqual(TEXT("Box.X1"), Detection.Box.X1, 128);
+					                                 TestEqual(TEXT("Box.Y1"), Detection.Box.Y1, 320);
+				                                 }
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads a shots output's shots",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(
-				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(ShotsKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenShots Shots = UGGenOutputs::ToShots(
-					                             Result.Outputs.FindChecked(TEXT("shots")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         TestEqual(TEXT("Fps"), Shots.Fps, 24.0);
-					                         if (TestEqual(TEXT("Shots"), Shots.Shots.Num(), 2))
-					                         {
-						                         TestEqual(TEXT("Start"), Shots.Shots[1].Start, 1);
-						                         TestEqual(TEXT("End"), Shots.Shots[1].End, 2);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a shots output's shots",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(ShotsKind, TwoFrames, Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenShots Shots =
+				                                     Read(Result, TEXT("shots"), &UGGenOutputs::ToShots);
+				                                 TestEqual(TEXT("Fps"), Shots.Fps, 24.0);
+				                                 if (TestEqual(TEXT("Shots"), Shots.Shots.Num(), 2))
+				                                 {
+					                                 TestEqual(TEXT("Start"), Shots.Shots[1].Start, 1);
+					                                 TestEqual(TEXT("End"), Shots.Shots[1].End, 2);
+				                                 }
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads a tracks output's tracks",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(
-				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(TracksKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenTracks Tracks = UGGenOutputs::ToTracks(
-					                             Result.Outputs.FindChecked(TEXT("tracks")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         TestEqual(TEXT("Fps"), Tracks.Fps, 24.0);
-					                         if (TestEqual(TEXT("Tracks"), Tracks.Tracks.Num(), 2))
-					                         {
-						                         const FGGenObjectTrack& Track = Tracks.Tracks[0];
-						                         TestEqual(TEXT("Id"), Track.Id, 1);
-						                         TestEqual(TEXT("Label"), Track.Label, FString(TEXT("cup")));
-						                         if (TestEqual(TEXT("Boxes"), Track.Boxes.Num(), 2))
-						                         {
-							                         TestEqual(TEXT("Frame"), Track.Boxes[1].Frame, 1);
-						                         }
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a tracks output's tracks",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(TracksKind, TwoFrames, Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenTracks Tracks =
+				                                     Read(Result, TEXT("tracks"), &UGGenOutputs::ToTracks);
+				                                 TestEqual(TEXT("Fps"), Tracks.Fps, 24.0);
+				                                 if (TestEqual(TEXT("Tracks"), Tracks.Tracks.Num(), 2))
+				                                 {
+					                                 const FGGenObjectTrack& Track = Tracks.Tracks[0];
+					                                 TestEqual(TEXT("Id"), Track.Id, 1);
+					                                 TestEqual(TEXT("Label"), Track.Label, FString(TEXT("cup")));
+					                                 if (TestEqual(TEXT("Boxes"), Track.Boxes.Num(), 2))
+					                                 {
+						                                 TestEqual(TEXT("Frame"), Track.Boxes[1].Frame, 1);
+					                                 }
+				                                 }
+			                                 });
+		             });
 
 		    LatentIt(
 		        "reads a poses output's poses",
 		        [this](const FDoneDelegate& Done)
 		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
+			        ExpectResultOnImage(
+			            PosesKind,
+			            TEXT(
+			                R"({"images": ["{path}"], "boxes": [{"x0": 0, "y0": 0, "x1": 24, "y1": 32}, {"x0": 24, "y0": 0, "x1": 48, "y1": 32}]})"),
+			            Done,
+			            [this](const FGGenResult& Result)
 			            {
-				            if (Image.HasError())
+				            const FGGenPoses Poses = Read(Result, TEXT("poses"), &UGGenOutputs::ToPoses);
+				            if (TestEqual(TEXT("Poses"), Poses.Poses.Num(), 2) &&
+				                TestEqual(TEXT("Keypoints"), Poses.Poses[1].Keypoints.Num(), 2))
 				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
+					            TestEqual(TEXT("Score"), Poses.Poses[1].Keypoints[0].Score, 0.75);
 				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(
-				                TEXT(
-				                    R"({"images": ["%s"], "boxes": [{"x0": 0, "y0": 0, "x1": 24, "y1": 32}, {"x0": 24, "y0": 0, "x1": 48, "y1": 32}]})"),
-				                *Path);
-				            ExpectResult(FGGenRequest(PosesKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenPoses Poses = UGGenOutputs::ToPoses(
-					                             Result.Outputs.FindChecked(TEXT("poses")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Poses"), Poses.Poses.Num(), 2) &&
-					                             TestEqual(TEXT("Keypoints"), Poses.Poses[1].Keypoints.Num(), 2))
-					                         {
-						                         TestEqual(TEXT("Score"), Poses.Poses[1].Keypoints[0].Score, 0.75);
-					                         }
-				                         });
 			            });
 		        });
 
-		    LatentIt(
-		        "reads a faces output's faces",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs =
-				                FString::Printf(TEXT(R"({"images": ["%s"], "scoreThreshold": 0.7})"), *Path);
-				            ExpectResult(FGGenRequest(FacesKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenFaces Faces = UGGenOutputs::ToFaces(
-					                             Result.Outputs.FindChecked(TEXT("faces")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Faces"), Faces.Faces.Num(), 1) &&
-					                             TestEqual(TEXT("Landmarks"), Faces.Faces[0].Landmarks.Num(), 5))
-					                         {
-						                         TestEqual(TEXT("X"), Faces.Faces[0].Landmarks[1].X, 18.0);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a faces output's faces",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(FacesKind, TEXT(R"({"images": ["{path}"], "scoreThreshold": 0.7})"), Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenFaces Faces =
+				                                     Read(Result, TEXT("faces"), &UGGenOutputs::ToFaces);
+				                                 if (TestEqual(TEXT("Faces"), Faces.Faces.Num(), 1) &&
+				                                     TestEqual(TEXT("Landmarks"), Faces.Faces[0].Landmarks.Num(), 5))
+				                                 {
+					                                 TestEqual(TEXT("X"), Faces.Faces[0].Landmarks[1].X, 18.0);
+				                                 }
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads a caption output's caption",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(TEXT(R"({"images": ["%s"]})"), *Path);
-				            ExpectResult(FGGenRequest(CaptionKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenCaption Caption = UGGenOutputs::ToCaption(
-					                             Result.Outputs.FindChecked(TEXT("caption")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         TestEqual(TEXT("Text"), Caption.Text, TEXT("a cup and a spoon"));
-				                         });
-			            });
-		        });
+		    LatentIt("reads a caption output's caption",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(CaptionKind, OneImage, Done,
+			                                 [this](const FGGenResult& Result)
+			                                 {
+				                                 const FGGenCaption Caption =
+				                                     Read(Result, TEXT("caption"), &UGGenOutputs::ToCaption);
+				                                 TestEqual(TEXT("Text"), Caption.Text, TEXT("a cup and a spoon"));
+			                                 });
+		             });
 
-		    LatentIt(
-		        "reads a classes output's classes",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(
-				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(ClassesKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenClasses Classes = UGGenOutputs::ToClasses(
-					                             Result.Outputs.FindChecked(TEXT("classes")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Classes"), Classes.Classes.Num(), 2))
-					                         {
-						                         TestEqual(TEXT("Label"), Classes.Classes[0].Label, TEXT("stirring"));
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a classes output's classes",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(
+			                 ClassesKind, TwoFrames, Done,
+			                 [this](const FGGenResult& Result)
+			                 {
+				                 const FGGenClasses Classes = Read(Result, TEXT("classes"), &UGGenOutputs::ToClasses);
+				                 if (TestEqual(TEXT("Classes"), Classes.Classes.Num(), 2))
+				                 {
+					                 TestEqual(TEXT("Label"), Classes.Classes[0].Label, TEXT("stirring"));
+				                 }
+			                 });
+		             });
 
 		    LatentIt(
 		        "reads a trajectories output's trajectories",
 		        [this](const FDoneDelegate& Done)
 		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
+			        ExpectResultOnImage(
+			            TrajectoriesKind,
+			            TEXT(
+			                R"({"videos": [{"fps": 24, "frames": ["{path}", "{path}"]}], "points": [{"x": 4, "y": 8}, {"x": 40, "y": 30}]})"),
+			            Done,
+			            [this](const FGGenResult& Result)
 			            {
-				            if (Image.HasError())
+				            const FGGenTrajectories Trajectories =
+				                Read(Result, TEXT("trajectories"), &UGGenOutputs::ToTrajectories);
+				            if (TestEqual(TEXT("Trajectories"), Trajectories.Trajectories.Num(), 2) &&
+				                TestEqual(TEXT("Positions"), Trajectories.Trajectories[1].Positions.Num(), 2))
 				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
+					            TestEqual(TEXT("X"), Trajectories.Trajectories[1].Positions[1].X, 41.0);
+					            TestFalse(TEXT("Visible"), Trajectories.Trajectories[1].Positions[1].bVisible);
 				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(
-				                TEXT(
-				                    R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}], "points": [{"x": 4, "y": 8}, {"x": 40, "y": 30}]})"),
-				                *Path, *Path);
-				            ExpectResult(
-				                FGGenRequest(TrajectoriesKind, Inputs), Done,
-				                [this](const FGGenResult& Result)
-				                {
-					                FGGenError Error;
-					                const FGGenTrajectories Trajectories = UGGenOutputs::ToTrajectories(
-					                    Result.Outputs.FindChecked(TEXT("trajectories")), Error);
-					                TestEqual(TEXT("Code"), Error.Code, FString());
-					                if (TestEqual(TEXT("Trajectories"), Trajectories.Trajectories.Num(), 2) &&
-					                    TestEqual(TEXT("Positions"), Trajectories.Trajectories[1].Positions.Num(), 2))
-					                {
-						                TestEqual(TEXT("X"), Trajectories.Trajectories[1].Positions[1].X, 41.0);
-						                TestFalse(TEXT("Visible"), Trajectories.Trajectories[1].Positions[1].bVisible);
-					                }
-				                });
 			            });
 		        });
 
-		    LatentIt(
-		        "reads a cameras output's cameras",
-		        [this](const FDoneDelegate& Done)
-		        {
-			        Session->Run(
-			            FGGenRequest(ImageKind, ImageInputs),
-			            [this, Done](UGGenSession::FRunResult&& Image)
-			            {
-				            if (Image.HasError())
-				            {
-					            AddError(ErrorText(Image.GetError()));
-					            Done.Execute();
-					            return;
-				            }
-				            const FString Path =
-				                Image.GetValue().Outputs.FindChecked(TEXT("image")).Path.Replace(TEXT("\\"), TEXT("/"));
-				            const FString Inputs = FString::Printf(
-				                TEXT(R"({"videos": [{"fps": 24, "frames": ["%s", "%s"]}]})"), *Path, *Path);
-				            ExpectResult(FGGenRequest(CamerasKind, Inputs), Done,
-				                         [this](const FGGenResult& Result)
-				                         {
-					                         FGGenError Error;
-					                         const FGGenCameras Cameras = UGGenOutputs::ToCameras(
-					                             Result.Outputs.FindChecked(TEXT("cameras")), Error);
-					                         TestEqual(TEXT("Code"), Error.Code, FString());
-					                         if (TestEqual(TEXT("Cameras"), Cameras.Cameras.Num(), 2) &&
-					                             TestEqual(TEXT("Extrinsics"), Cameras.Cameras[1].Extrinsics.Num(), 12))
-					                         {
-						                         TestEqual(TEXT("X"), Cameras.Cameras[1].Extrinsics[3], 1.0);
-					                         }
-				                         });
-			            });
-		        });
+		    LatentIt("reads a cameras output's cameras",
+		             [this](const FDoneDelegate& Done)
+		             {
+			             ExpectResultOnImage(
+			                 CamerasKind, TwoFrames, Done,
+			                 [this](const FGGenResult& Result)
+			                 {
+				                 const FGGenCameras Cameras = Read(Result, TEXT("cameras"), &UGGenOutputs::ToCameras);
+				                 if (TestEqual(TEXT("Cameras"), Cameras.Cameras.Num(), 2) &&
+				                     TestEqual(TEXT("Extrinsics"), Cameras.Cameras[1].Extrinsics.Num(), 12))
+				                 {
+					                 TestEqual(TEXT("X"), Cameras.Cameras[1].Extrinsics[3], 1.0);
+				                 }
+			                 });
+		             });
 
 		    LatentIt("refuses to convert an output to another type",
 		             [this](const FDoneDelegate& Done)
