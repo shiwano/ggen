@@ -13,7 +13,6 @@ use GGen\GGenException;
  */
 final class StderrFile
 {
-    private const TAIL = 16 * 1024;
     private const LIMIT = 1 << 20;
 
     private string $trimmed = '';
@@ -54,11 +53,11 @@ final class StderrFile
         if ($reader === false) {
             return;
         }
-        fseek($reader, -self::TAIL, SEEK_END);
+        fseek($reader, -Child::STDERR_TAIL, SEEK_END);
         $text = '';
         // Until nothing is left, as what the process writes before the truncation is lost.
         while (($chunk = (string) fread($reader, 1 << 16)) !== '') {
-            $text = substr($text . $chunk, -self::TAIL);
+            $text = substr($text . $chunk, -Child::STDERR_TAIL);
         }
         $this->trimmed = $text;
         // Windows does not append: the process goes on at the position it shares with this stream.
@@ -70,9 +69,9 @@ final class StderrFile
     /** The end of the process's stderr. */
     public function tail(): string
     {
-        $text = @file_get_contents($this->path, false, null, max(0, $this->size() - self::TAIL));
+        $text = @file_get_contents($this->path, false, null, max(0, $this->size() - Child::STDERR_TAIL));
 
-        return substr($this->trimmed . ltrim((string) $text, "\0"), -self::TAIL);
+        return substr($this->trimmed . ltrim((string) $text, "\0"), -Child::STDERR_TAIL);
     }
 
     public function remove(): void

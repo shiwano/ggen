@@ -395,20 +395,8 @@ final class Binary
     }
 
     /**
-     * The environment of this process without `GGEN_API_KEY`, with `env` over it.
-     *
-     * @param array<string, string> $env
-     *
-     * @return array<string, string>
-     */
-    public static function environment(array $env): array
-    {
-        return [...array_filter(getenv(), static fn(string $name): bool => strtoupper($name) !== 'GGEN_API_KEY', ARRAY_FILTER_USE_KEY), ...$env];
-    }
-
-    /**
      * Runs `binary` with `args` and returns its stdout. Once `cancellation` is cancelled, the process
-     * is killed and `CANCELLED` is thrown. With `env`, the process gets `environment(env)`, and the
+     * is killed and `CANCELLED` is thrown. With `env`, which `Child::start` takes, the
      * error it prints to stdout as `{"error": ...}` when it fails is thrown.
      *
      * @param list<string>               $args
@@ -423,21 +411,22 @@ final class Binary
             if ($stdout === false || $stderr === false) {
                 throw new GGenException('PROCESS_EXITED', "{$command}: " . Paths::lastError('cannot create a temporary file'));
             }
-            $process = @proc_open(
-                [$binary, ...$args],
-                [0 => ['pipe', 'r'], 1 => ['file', $stdout, 'w'], 2 => ['file', $stderr, 'w']],
-                $pipes,
-                null,
-                $env === null ? null : self::environment($env),
-                ['bypass_shell' => true],
-            );
-            if (!\is_resource($process)) {
-                throw new GGenException('PROCESS_EXITED', "{$command}: " . Paths::lastError('cannot start the process'));
+            $child = Child::start($binary, $args, ['file', $stdout, 'w'], ['file', $stderr, 'w'], $env, $command);
+            $child->closeStdin();
+            if ($cancellation === null) {
+                $status = $child->close();
+            } else {
+                [$code, $signal] = $child->wait(static function () use ($child, $cancellation, $command): void {
+                    if ($cancellation->isCancelled()) {
+                        $child->kill();
+                        $child->close();
+                        throw new GGenException('CANCELLED', "{$command} was cancelled");
+                    }
+                });
+                $status = $signal === null ? $code : 128 + $signal;
             }
-            fclose($pipes[0]);
-            $status = $cancellation === null ? proc_close($process) : self::wait($process, $command, $cancellation);
             if ($status !== 0) {
-                $tail = substr((string) @file_get_contents($stderr), -8192);
+                $tail = substr((string) @file_get_contents($stderr), -Child::STDERR_TAIL);
                 $printed = $env === null ? null : Json::decode((string) @file_get_contents($stdout));
                 if (\is_array($printed['error'] ?? null)) {
                     throw GGenException::fromDetail($printed['error'], stderr: $tail);
@@ -452,25 +441,6 @@ final class Binary
                     @unlink($file);
                 }
             }
-        }
-    }
-
-    /** @param resource $process */
-    private static function wait($process, string $command, Cancellation $cancellation): int
-    {
-        while (true) {
-            $state = proc_get_status($process);
-            if (!$state['running']) {
-                proc_close($process);
-
-                return $state['signaled'] ? 128 + $state['termsig'] : $state['exitcode'];
-            }
-            if ($cancellation->isCancelled()) {
-                proc_terminate($process, 9);
-                proc_close($process);
-                throw new GGenException('CANCELLED', "{$command} was cancelled");
-            }
-            usleep(20_000);
         }
     }
 

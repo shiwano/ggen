@@ -16,15 +16,11 @@ use GGen\Provision;
  */
 final class Session
 {
-    private const STDERR_TAIL = 16 * 1024;
     /** The default `--max-job-bytes` of `ggen session`. */
     public const MAX_LINE_BYTES = 16 << 20;
     private const POLL_MICROSECONDS = 200_000;
 
-    /** @var resource */
-    private $process;
-    /** @var resource|null */
-    private $stdin;
+    private readonly Child $child;
     /** @var resource|null */
     private $stdout;
     /** @var resource|null */
@@ -89,26 +85,15 @@ final class Session
         if (Paths::windows()) {
             // stream_select does not take the pipes of a process on Windows.
             $this->stderrFile = StderrFile::create($binary);
-            $stderr = $this->stderrFile->descriptor();
-        } else {
-            $stderr = ['pipe', 'w'];
         }
-        $process = @proc_open(
-            [$binary, 'session', ...$args],
-            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $stderr],
-            $pipes,
-            null,
-            Binary::environment($env),
-            ['bypass_shell' => true, 'blocking_pipes' => true],
-        );
-        if (!\is_resource($process)) {
-            $error = new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot start the process'));
+        try {
+            $this->child = Child::start($binary, ['session', ...$args], ['pipe', 'w'], $this->stderrFile?->descriptor() ?? ['pipe', 'w'], $env);
+        } catch (GGenException $e) {
             $this->removeStderrFile();
-            throw $error;
+            throw $e;
         }
-        $this->process = $process;
-        $this->pid = proc_get_status($process)['pid'];
-        $this->stdin = $pipes[0];
+        $pipes = $this->child->pipes;
+        $this->pid = $this->child->pid;
         $this->stdout = $pipes[1];
         if ($this->stderrFile === null) {
             $this->stderrPipe = $pipes[2];
@@ -223,7 +208,7 @@ final class Session
         }
         $this->checkWaiting();
         $this->closing = true;
-        $this->closeStdin();
+        $this->child->closeStdin();
         while (!$this->eof) {
             $this->pump();
         }
@@ -238,7 +223,7 @@ final class Session
     public function kill(): void
     {
         if ($this->stdout !== null) {
-            @proc_terminate($this->process, 9);
+            $this->child->kill();
         }
     }
 
@@ -283,29 +268,7 @@ final class Session
 
     private function send(string $line): void
     {
-        if ($this->stdin === null) {
-            return;
-        }
-        $data = $line . "\n";
-        $length = \strlen($data);
-        for ($offset = 0; $offset < $length; $offset += $written) {
-            $written = @fwrite($this->stdin, substr($data, $offset, 1 << 20));
-            if ($written === false || $written === 0) {
-                // The process ended; reading its stdout to the end reports how.
-                $this->closeStdin();
-
-                return;
-            }
-        }
-        fflush($this->stdin);
-    }
-
-    private function closeStdin(): void
-    {
-        if ($this->stdin !== null) {
-            @fclose($this->stdin);
-            $this->stdin = null;
-        }
+        $this->child->write($line . "\n");
     }
 
     /** Reads what the process wrote and handles each complete line, or its exit at the end of stdout. */
@@ -405,7 +368,7 @@ final class Session
 
             return;
         }
-        $this->stderr = substr($this->stderr . $chunk, -self::STDERR_TAIL);
+        $this->stderr = substr($this->stderr . $chunk, -Child::STDERR_TAIL);
     }
 
     private function line(string $line): void
@@ -447,7 +410,7 @@ final class Session
             ($this->onProvision)(Provision::from($message));
         } catch (\Throwable $e) {
             $this->provisionError = $e;
-            $this->closeStdin();
+            $this->child->closeStdin();
         }
     }
 
@@ -574,25 +537,12 @@ final class Session
                 $this->readStderr();
             }
         }
-        $status = proc_get_status($this->process);
-        while ($status['running']) {
-            usleep(10_000);
-            $status = proc_get_status($this->process);
-        }
-        $this->closeStdin();
-        @fclose($this->stdout);
+        $status = $this->child->wait(static function (): void {});
         $this->stdout = null;
-        if ($this->stderrPipe !== null) {
-            @fclose($this->stderrPipe);
-            $this->stderrPipe = null;
-        }
-        @proc_close($this->process);
-        $stderr = $this->stderr();
-        $this->stderr = $stderr;
+        $this->stderrPipe = null;
+        $this->stderr = $this->stderr();
         $this->removeStderrFile();
-        $how = $status['signaled'] ? " with signal {$status['termsig']}" : " with {$status['exitcode']}";
-        $cause = $this->selectError === null ? '' : " after {$this->selectError}";
-        $error = new GGenException('PROCESS_EXITED', "{$this->binary} exited{$how}{$cause}", stderr: $stderr);
+        $error = Child::exited($this->binary, $status, $this->stderr, $this->selectError === null ? '' : " after {$this->selectError}");
         $this->exitError = $error;
         $jobs = $this->jobs;
         $this->jobs = [];

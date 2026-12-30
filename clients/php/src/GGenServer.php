@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace GGen;
 
+use GGen\Internal\Child;
 use GGen\Internal\Json;
-use GGen\Internal\Paths;
 use GGen\Internal\StderrFile;
 
 /** One `ggen serve` process. It lives until `close`, or until the object is destroyed. */
@@ -13,29 +13,20 @@ final class GGenServer
 {
     /** The URL to pass to `GGen::open`: the loopback address when it listens on every address. */
     public readonly string $url;
-    /** @var resource|null */
-    private $stdin;
     private ?GGenException $exitError = null;
     private string $stderr = '';
     private bool $exited = false;
     private bool $closing = false;
 
-    /**
-     * @param resource $process
-     * @param resource $stdin
-     */
     private function __construct(
         private readonly string $binary,
-        private $process,
-        $stdin,
-        private readonly int $pid,
+        private readonly Child $child,
         private readonly StderrFile $stderrFile,
         public readonly string $backend,
         /** The address it listens on. */
         public readonly string $host,
         public readonly int $port,
     ) {
-        $this->stdin = $stdin;
         $this->url = 'http://' . self::urlHost($host) . ":{$port}";
     }
 
@@ -56,22 +47,14 @@ final class GGenServer
     public static function start(string $binary, string $backend, array $args, array $env): self
     {
         $stderrFile = StderrFile::create($binary);
-        $process = @proc_open(
-            [$binary, 'serve', ...$args, '--exit-on-stdin-eof'],
-            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $stderrFile->descriptor()],
-            $pipes,
-            null,
-            [...array_filter(getenv(), static fn(string $name): bool => strtoupper($name) !== 'GGEN_API_KEY', ARRAY_FILTER_USE_KEY), ...$env],
-            ['bypass_shell' => true, 'blocking_pipes' => true],
-        );
-        if (!\is_resource($process)) {
-            $error = new GGenException('PROCESS_EXITED', "{$binary}: " . Paths::lastError('cannot start the process'));
+        try {
+            $child = Child::start($binary, ['serve', ...$args, '--exit-on-stdin-eof'], ['pipe', 'w'], $stderrFile->descriptor(), $env);
+        } catch (GGenException $e) {
             $stderrFile->remove();
-            throw $error;
+            throw $e;
         }
-        $pid = proc_get_status($process)['pid'];
-        $line = fgets($pipes[1]);
-        @fclose($pipes[1]);
+        $line = fgets($child->pipes[1]);
+        @fclose($child->pipes[1]);
         $event = $line === false ? null : Json::decode(rtrim($line, "\r\n"));
         if (
             $event !== null
@@ -79,14 +62,14 @@ final class GGenServer
             && \is_string($event['host'] ?? null)
             && \is_int($event['port'] ?? null)
         ) {
-            return new self($binary, $process, $pipes[0], $pid, $stderrFile, $backend, $event['host'], $event['port']);
+            return new self($binary, $child, $stderrFile, $backend, $event['host'], $event['port']);
         }
-        $server = new self($binary, $process, $pipes[0], $pid, $stderrFile, $backend, '', 0);
+        $server = new self($binary, $child, $stderrFile, $backend, '', 0);
         if ($line !== false) {
-            @proc_terminate($process, 9);
+            $child->kill();
         }
         $server->closing = true;
-        $server->closeStdin();
+        $child->closeStdin();
         $error = $server->awaitExit();
         throw $line === false
             ? $error ?? new GGenException('PROCESS_EXITED', "{$binary} exited with 0", stderr: $server->stderr)
@@ -96,7 +79,7 @@ final class GGenServer
     /** The process ID of `ggen serve`. */
     public function pid(): int
     {
-        return $this->pid;
+        return $this->child->pid;
     }
 
     /**
@@ -116,7 +99,7 @@ final class GGenServer
     public function close(): void
     {
         $this->closing = true;
-        $this->closeStdin();
+        $this->child->closeStdin();
         $this->awaitExit();
     }
 
@@ -130,31 +113,12 @@ final class GGenServer
         if ($this->exited) {
             return $this->exitError;
         }
-        $status = proc_get_status($this->process);
-        while ($status['running']) {
-            $this->stderrFile->trim();
-            usleep(10_000);
-            $status = proc_get_status($this->process);
-        }
+        $status = $this->child->wait($this->stderrFile->trim(...));
         $this->exited = true;
-        $this->closeStdin();
-        @proc_close($this->process);
         $this->stderr = $this->stderrFile->tail();
         $this->stderrFile->remove();
-        if (!$status['signaled'] && $status['exitcode'] === 0) {
-            return null;
-        }
-        $how = $status['signaled'] ? "signal {$status['termsig']}" : (string) $status['exitcode'];
 
-        return $this->exitError = new GGenException('PROCESS_EXITED', "{$this->binary} exited with {$how}", stderr: $this->stderr);
-    }
-
-    private function closeStdin(): void
-    {
-        if ($this->stdin !== null) {
-            @fclose($this->stdin);
-            $this->stdin = null;
-        }
+        return $this->exitError = $status === [0, null] ? null : Child::exited($this->binary, $status, $this->stderr);
     }
 
     private static function urlHost(string $host): string
