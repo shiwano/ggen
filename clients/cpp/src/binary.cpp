@@ -409,6 +409,48 @@ std::string join(const std::vector<std::string>& parts, const std::string& separ
 }
 
 // Chooses the backend and makes its binary ready, for one call.
+// A program that lists the devices.
+struct Lister {
+  std::string name;
+  std::function<std::vector<Device>()> list;
+};
+
+struct ListerFailure {
+  std::string name;
+  std::exception_ptr error;
+};
+
+struct Listed {
+  std::string name;
+  std::vector<Device> devices;
+};
+
+// The devices of the first of `listers` that runs. `failures` gets those before it.
+std::optional<Listed> first_devices(const std::vector<Lister>& listers, std::vector<ListerFailure>& failures) {
+  for (const auto& [name, list] : listers) {
+    try {
+      return Listed{name, list()};
+    } catch (const Stopped&) {
+      throw;
+    } catch (const std::exception&) {
+      failures.push_back({name, std::current_exception()});
+    }
+  }
+  return std::nullopt;
+}
+
+std::string describe(const std::vector<ListerFailure>& failures) {
+  std::vector<std::string> messages;
+  for (const auto& [name, error] : failures) {
+    try {
+      std::rethrow_exception(error);
+    } catch (const std::exception& e) {
+      messages.push_back(name + ": " + e.what());
+    }
+  }
+  return join(messages, "; ");
+}
+
 class Resolver {
  public:
   explicit Resolver(const ResolveOptions& options)
@@ -511,94 +553,89 @@ class Resolver {
     return found;
   }
 
+  // The manifest `auto` chooses with, whether the release's was asked for, and why it is missing.
+  struct Source {
+    std::optional<json> manifest;
+    bool consulted = false;
+    std::string unreachable;
+  };
+
+  bool has_archive(const Source& source, const std::string& backend) const {
+    return source.manifest && entry_of(*source.manifest, "archives", platform_ + "-" + backend) != nullptr;
+  }
+
   Chosen detect(bool remote) {
     if (platform_ == "darwin-arm64") return {"metal"};
     auto installed = this->installed();
-    std::optional<json> source;
-    std::string unreachable;
-    bool consulted = false;
-    if (download_) {
-      auto local = known();
-      bool any_installed = std::any_of(AUTO_ORDER.begin(), AUTO_ORDER.end(),
-                                       [&](const std::string& b) { return contains(installed, b); });
-      if (!remote && local) {
-        source = local;
-      } else if (remote || !any_installed) {
-        consulted = true;
-        try {
-          source = merged();
-        } catch (const Stopped&) {
-          throw;
-        } catch (const std::exception& e) {
-          unreachable = std::string(" (") + e.what() + ")";
-        }
-      }
-    }
-    auto has_archive = [&](const std::string& b) {
-      return source && entry_of(*source, "archives", platform_ + "-" + b) != nullptr;
-    };
-    std::vector<std::string> candidates;
-    for (const auto& b : AUTO_ORDER) {
-      if (contains(installed, b) || has_archive(b)) candidates.push_back(b);
-    }
-    if (candidates.empty()) {
-      auto where = download_ ? to_utf8(binary_dir_) + " or the manifest of " + version_ : to_utf8(binary_dir_);
-      throw unavailable("no ggen binary for " + platform_ + " in " + where + unreachable);
-    }
-    if ((consulted || !download_) && candidates == std::vector<std::string>{"cpu"}) return {"cpu"};
+    auto source = find_source(remote, installed);
+    auto candidates = this->candidates(source, installed);
+    bool settled = source.consulted || !download_;
+    if (settled && candidates == std::vector<std::string>{"cpu"}) return {"cpu"};
 
-    std::vector<std::string> order;
-    for (const auto& b : candidates) {
-      if (b == "cpu") order.push_back(b);
+    std::vector<ListerFailure> failures;
+    if (auto listed = first_devices(listers(source, candidates, installed), failures)) {
+      auto lists = [&](const std::string& b) {
+        return std::any_of(listed->devices.begin(), listed->devices.end(),
+                           [&](const Device& device) { return device.backend == b; });
+      };
+      auto chosen = std::find_if(candidates.begin(), candidates.end(), lists);
+      if (chosen != candidates.end()) {
+        auto rank = std::find(AUTO_ORDER.begin(), AUTO_ORDER.end(), *chosen);
+        return {*chosen, !settled && std::any_of(AUTO_ORDER.begin(), rank, lists)};
+      }
+      auto none = unavailable("none of " + join(candidates, ", ") + " has a device");
+      failures.push_back({listed->name, std::make_exception_ptr(none)});
     }
-    for (const auto& b : candidates) {
-      if (b != "cpu" && contains(installed, b)) order.push_back(b);
+    throw unavailable("no ggen backend for " + platform_ + " runs here (" + describe(failures) + ")");
+  }
+
+  Source find_source(bool remote, const std::vector<std::string>& installed) {
+    if (!download_) return {};
+    auto saved = known();
+    bool any_installed =
+        std::any_of(AUTO_ORDER.begin(), AUTO_ORDER.end(), [&](const std::string& b) { return contains(installed, b); });
+    if (!remote && (saved || any_installed)) return {saved, false, ""};
+    try {
+      return {merged(), true, ""};
+    } catch (const Stopped&) {
+      throw;
+    } catch (const std::exception& e) {
+      return {std::nullopt, true, std::string(" (") + e.what() + ")"};
     }
-    for (const auto& b : candidates) {
-      if (b != "cpu" && !contains(installed, b)) order.push_back(b);
+  }
+
+  // The backends that are installed or have an archive, best first.
+  std::vector<std::string> candidates(const Source& source, const std::vector<std::string>& installed) const {
+    std::vector<std::string> found;
+    for (const auto& b : AUTO_ORDER) {
+      if (contains(installed, b) || has_archive(source, b)) found.push_back(b);
     }
-    const json* probe = source ? entry_of(*source, "probes", platform_) : nullptr;
-    std::vector<std::pair<std::string, std::function<std::vector<Device>()>>> listers;
+    if (!found.empty()) return found;
+    auto where = download_ ? to_utf8(binary_dir_) + " or the manifest of " + version_ : to_utf8(binary_dir_);
+    throw unavailable("no ggen binary for " + platform_ + " in " + where + source.unreachable);
+  }
+
+  // The candidates' binaries, cpu's first, then the installed ones. `ggen-probe` stands in for those not installed.
+  std::vector<Lister> listers(const Source& source, std::vector<std::string> order,
+                              const std::vector<std::string>& installed) {
+    std::stable_sort(order.begin(), order.end(), [&](const std::string& a, const std::string& b) {
+      auto rank = [&](const std::string& backend) {
+        return backend == "cpu" ? 0 : contains(installed, backend) ? 1 : 2;
+      };
+      return rank(a) < rank(b);
+    });
+    const json* probe = source.manifest ? entry_of(*source.manifest, "probes", platform_) : nullptr;
+    std::vector<Lister> found;
     for (const auto& b : order) {
       if (!probe || contains(installed, b)) {
-        listers.emplace_back(b, [this, b] { return devices_of(ensure_backend(b), stop_); });
+        found.push_back({b, [this, b] { return devices_of(ensure_backend(b), stop_); }});
       }
     }
-    if (probe &&
-        std::any_of(order.begin(), order.end(), [&](const std::string& b) { return !contains(installed, b); })) {
-      json entry = *probe;
-      listers.emplace_back("ggen-probe",
-                           [this, entry] { return probe_with(binary_dir_, entry, idle_timeout_, stop_); });
+    if (probe && found.size() < order.size()) {
+      found.push_back(
+          {"ggen-probe", [this, entry = *probe] { return probe_with(binary_dir_, entry, idle_timeout_, stop_); }});
     }
-    std::vector<std::string> failures;
-    for (auto& [name, list] : listers) {
-      std::vector<std::string> available;
-      try {
-        for (const auto& device : list()) available.push_back(device.backend);
-      } catch (const Stopped&) {
-        throw;
-      } catch (const std::exception& e) {
-        failures.push_back(name + ": " + e.what());
-        continue;
-      }
-      std::vector<std::string> usable;
-      for (const auto& b : candidates) {
-        if (contains(available, b)) usable.push_back(b);
-      }
-      if (!usable.empty()) {
-        auto rank = std::find(AUTO_ORDER.begin(), AUTO_ORDER.end(), usable[0]) - AUTO_ORDER.begin();
-        bool missing = false;
-        if (download_ && !consulted) {
-          for (auto it = AUTO_ORDER.begin(); it != AUTO_ORDER.begin() + rank; ++it) {
-            missing = missing || (contains(available, *it) && !contains(installed, *it) && !has_archive(*it));
-          }
-        }
-        return {usable[0], missing};
-      }
-      failures.push_back(name + ": none of " + join(candidates, ", ") + " has a device");
-      break;
-    }
-    throw unavailable("no ggen backend for " + platform_ + " runs here (" + join(failures, "; ") + ")");
+    return found;
   }
 
   std::string version_;
@@ -614,30 +651,17 @@ class Resolver {
   std::optional<json> merged_;
 };
 
-std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& root) {
+// The binary of `backend`, resolved on its own.
+Lister resolved_lister(ResolveOptions options, const std::string& backend, bool download) {
+  options.download = download;
+  return {backend, [options, backend] { return devices_of(Resolver(options).resolve(backend).path, options.stop); }};
+}
+
+// What lists the devices when no installed binary does. `options.binary_dir` is resolved.
+std::vector<Lister> downloaded_listers(const ResolveOptions& options, const std::string& fallback,
+                                       const std::vector<std::string>& installed) {
   std::string release = server_version;
-  auto binary_dir = root / release;
-  auto fallback = relay_backend();
-  std::vector<std::string> installed;
-  if (present(executable(binary_dir, fallback))) installed.push_back(fallback);
-  for (const auto& b : BACKENDS) {
-    if (b != fallback && present(executable(binary_dir, b))) installed.push_back(b);
-  }
-  std::vector<std::exception_ptr> errors;
-  auto local = options;
-  local.binary_dir = root;
-  for (const auto& backend : installed) {
-    try {
-      auto offline = local;
-      offline.download = false;
-      return devices_of(Resolver(offline).resolve(backend).path, options.stop);
-    } catch (const Stopped&) {
-      throw;
-    } catch (const std::exception&) {
-      errors.push_back(std::current_exception());
-    }
-  }
-  auto tried = installed;
+  auto binary_dir = options.binary_dir / release;
   std::optional<json> source;
   try {
     source = saved_manifest(binary_dir, release);
@@ -651,45 +675,44 @@ std::vector<Device> find_devices(const ResolveOptions& options, const fs::path& 
     } catch (const std::exception&) {
     }
   }
-  const json* probe = source ? entry_of(*source, "probes", platform()) : nullptr;
-  if (probe && (options.download || present(probe_path(binary_dir, *probe)))) {
-    tried.push_back("ggen-probe");
-    try {
-      return probe_with(binary_dir, *probe, options.idle_timeout, options.stop);
-    } catch (const Stopped&) {
-      throw;
-    } catch (const std::exception&) {
-      errors.push_back(std::current_exception());
-    }
+  if (const json* probe = source ? entry_of(*source, "probes", platform()) : nullptr) {
+    if (!options.download && !present(probe_path(binary_dir, *probe))) return {};
+    return {{"ggen-probe", [options, binary_dir, entry = *probe] {
+               return probe_with(binary_dir, entry, options.idle_timeout, options.stop);
+             }}};
   }
-  if (!probe && options.download && !contains(installed, fallback)) {
-    tried.push_back(fallback);
-    try {
-      return devices_of(Resolver(local).resolve(fallback).path, options.stop);
-    } catch (const Stopped&) {
-      throw;
-    } catch (const std::exception&) {
-      errors.push_back(std::current_exception());
-    }
+  if (!options.download || contains(installed, fallback)) return {};
+  return {resolved_lister(options, fallback, true)};
+}
+
+std::vector<Device> find_devices(ResolveOptions options, const fs::path& root) {
+  options.binary_dir = root;
+  auto binary_dir = root / server_version;
+  auto fallback = relay_backend();
+  std::vector<std::string> installed;
+  if (present(executable(binary_dir, fallback))) installed.push_back(fallback);
+  for (const auto& b : BACKENDS) {
+    if (b != fallback && present(executable(binary_dir, b))) installed.push_back(b);
   }
-  if (errors.size() == 1) std::rethrow_exception(errors[0]);
-  if (errors.empty()) {
+  std::vector<Lister> local;
+  for (const auto& b : installed) local.push_back(resolved_lister(options, b, false));
+
+  std::vector<ListerFailure> failures;
+  if (auto listed = first_devices(local, failures)) return listed->devices;
+  if (auto listed = first_devices(downloaded_listers(options, fallback, installed), failures)) return listed->devices;
+  if (failures.empty()) {
     throw unavailable("no ggen binary for " + platform() + " in " + to_utf8(binary_dir) + " and download is false");
   }
-  std::vector<std::string> messages;
   std::string code = "BINARY_UNAVAILABLE";
-  for (std::size_t i = 0; i < errors.size(); ++i) {
-    try {
-      std::rethrow_exception(errors[i]);
-    } catch (const GGenError& e) {
-      messages.push_back(tried[i] + ": " + e.what());
-      if (i + 1 == errors.size()) code = e.code();
-    } catch (const std::exception& e) {
-      messages.push_back(tried[i] + ": " + e.what());
-      if (i + 1 == errors.size()) code = "BINARY_UNAVAILABLE";
-    }
+  try {
+    std::rethrow_exception(failures.back().error);
+  } catch (const GGenError& e) {
+    if (failures.size() == 1) throw;
+    code = e.code();
+  } catch (const std::exception&) {
+    if (failures.size() == 1) throw;
   }
-  throw GGenError(code, join(messages, "; "));
+  throw GGenError(code, describe(failures));
 }
 
 }  // namespace
