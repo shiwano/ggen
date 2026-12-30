@@ -604,11 +604,12 @@ def http_get(url: str, idle_timeout: float = IDLE_TIMEOUT) -> Iterator[Any]:
 def extract(archive: str, dest: str) -> None:
     with zipfile.ZipFile(archive) as z:
         for info in z.infolist():
-            name = info.filename
-            parts = name.split("/")
-            if "\\" in name or name.startswith("/") or any(p == ".." or ":" in p for p in parts):
-                raise ValueError(f"{archive}: unsafe entry {name}")
-            target = os.path.join(dest, *[p for p in parts if p])
+            # On Windows, `filename` is `orig_filename` with each `\` replaced by `/`.
+            for name in (info.orig_filename, info.filename):
+                parts = name.split("/")
+                if "\\" in name or name.startswith("/") or any(p == ".." or ":" in p for p in parts):
+                    raise ValueError(f"{archive}: unsafe entry {name}")
+            target = os.path.join(dest, *[p for p in info.filename.split("/") if p])
             if info.is_dir():
                 os.makedirs(target, exist_ok=True)
                 continue

@@ -56,6 +56,7 @@ def zip_archive(entries: list[tuple[str, str, int]]) -> bytes:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data, mode in entries:
             info = zipfile.ZipInfo(name)
+            info.filename = name
             info.external_attr = (0o100000 | mode) << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, data)
@@ -343,6 +344,20 @@ def test_case(release: Release, runner: str, case: dict[str, Any]) -> None:
     finally:
         for session in reversed(sessions):
             session.close()
+        support.remove(directory)
+
+
+def test_an_entry_with_a_backslash_is_refused_where_zipfile_replaces_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    directory = support.temp("backslash")
+    archive = os.path.join(directory, "archive.zip")
+    try:
+        with open(archive, "wb") as f:
+            f.write(zip_archive([("bin\\ggen", "x", 0o644)]))
+        monkeypatch.setattr(os, "sep", "\\")
+        with pytest.raises(ValueError, match="unsafe entry"):
+            _binary.extract(archive, os.path.join(directory, "out"))
+    finally:
+        monkeypatch.undo()
         support.remove(directory)
 
 
