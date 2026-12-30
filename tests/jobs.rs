@@ -879,12 +879,10 @@ fn finished_jobs_expire_after_the_ttl() {
     let expires = chrono::DateTime::parse_from_rfc3339(job["expiresAt"].as_str().unwrap()).unwrap();
     assert_eq!((expires - finished).num_milliseconds(), 300);
     assert!(!jobs.submit("a", request.clone()).unwrap().created);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while jobs.get("a", None, 0).is_ok() {
-        assert!(std::time::Instant::now() < deadline, "job did not expire");
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
-    assert_eq!(jobs.get("a", None, 0).unwrap_err().code, Code::NotFound);
+    let waited = std::time::Instant::now();
+    let expired = jobs.get("a", job["revision"].as_u64(), 30000).unwrap_err();
+    assert_eq!(expired.code, Code::NotFound);
+    assert!(waited.elapsed().as_secs() < 10, "the wait outlived the job");
     assert!(jobs.submit("a", request).unwrap().created);
     jobs.stop();
     worker.join().unwrap();

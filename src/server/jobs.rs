@@ -815,14 +815,14 @@ impl Jobs {
                 .filter_map(|id| state.jobs.remove(id))
                 .collect();
             removed.iter().for_each(|job| job.waiters.notify_waiters());
-            let mut flushed = false;
+            let mut changed = !removed.is_empty();
             for job in state.jobs.values_mut() {
                 if job.flush_at().is_some_and(|at| at <= now) {
                     job.bump();
-                    flushed = true;
+                    changed = true;
                 }
             }
-            if flushed {
+            if changed {
                 self.notify_changed();
             }
             let next = state
