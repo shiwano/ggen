@@ -410,10 +410,10 @@ final class Binaries {
     try {
       devices = Json.MAPPER.readTree(text).get("devices");
     } catch (IOException | RuntimeException e) {
-      throw new GGenException(GGenErrorCode.PROCESS_EXITED, "unreadable devices: " + e);
+      throw GGenException.unavailable("unreadable devices: " + e);
     }
     if (devices == null || !devices.isArray()) {
-      throw new GGenException(GGenErrorCode.PROCESS_EXITED, "no devices in the output");
+      throw GGenException.unavailable("no devices in the output");
     }
     List<GGenDevice> listed = new ArrayList<>();
     for (JsonNode device : devices) {

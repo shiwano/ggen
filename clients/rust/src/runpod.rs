@@ -177,7 +177,7 @@ pub(crate) async fn instances(
     let stdout = crate::binary::run(binary, &args, &envs).await?;
     serde_json::from_slice(&stdout).map_err(|e| {
         Error::new(
-            Code::Internal,
+            Code::ProcessExited,
             format!("{} instances: {e}", binary.display()),
         )
     })

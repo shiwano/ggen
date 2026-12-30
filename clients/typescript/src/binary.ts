@@ -593,11 +593,22 @@ export async function run(
 }
 
 async function devices(binary: string): Promise<GGenDevice[]> {
-  return (JSON.parse(await run(binary, ["devices"])) as { devices: GGenDevice[] }).devices;
+  return parseDevices(await run(binary, ["devices"]));
 }
 
 async function probeDevices(probe: string): Promise<GGenDevice[]> {
-  return (JSON.parse(await run(probe, [])) as { devices: GGenDevice[] }).devices;
+  return parseDevices(await run(probe, []));
+}
+
+function parseDevices(text: string): GGenDevice[] {
+  let devices: unknown;
+  try {
+    devices = (JSON.parse(text) as { devices?: unknown } | null)?.devices;
+  } catch {}
+  if (!Array.isArray(devices)) {
+    throw new GGenError("BINARY_UNAVAILABLE", "no devices in the output");
+  }
+  return devices as GGenDevice[];
 }
 
 function probePath(binaryDir: string, entry: ManifestEntry): string {

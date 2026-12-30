@@ -170,7 +170,11 @@ public class BinariesTests
             }
         }
         lines.Add($"[ \"$1\" = --version ] && {{ echo \"ggen {version}\"; exit; }}");
-        if (binary.TryGetProperty("session", out var session))
+        if (binary.TryGetProperty("print", out var print))
+        {
+            lines.Add($"echo {ShellQuote(print.GetString()!)}");
+        }
+        else if (binary.TryGetProperty("session", out var session))
         {
             lines.Add("[ \"$1\" = session ] || exit 2");
             lines.AddRange(session.GetProperty("start").EnumerateArray().Select(l => $"printf '%s\\n' {ShellQuote(JsonNode.Parse(l.GetRawText())?.ToJsonString() ?? "null")}"));
@@ -369,6 +373,10 @@ public class BinariesTests
                     Backend = Backends.Parse(open.GetProperty("backend").GetString()),
                     Releases = release.Url,
                 }));
+            }
+            else if (step.TryGetProperty("instances", out _))
+            {
+                await GGenSession.ListInstancesAsync(new GGenOptions { BinaryDir = dir });
             }
             else if (step.TryGetProperty("run", out var job))
             {

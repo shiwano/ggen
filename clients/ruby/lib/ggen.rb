@@ -288,8 +288,14 @@ class GGen
       inherited = ENV.keys.select { |name| name.casecmp?("GGEN_API_KEY") }
       env = inherited.to_h { |name| [name, nil] } # : Hash[String, String?]
       env["RUNPOD_API_KEY"] = runpod_api_key.to_s unless runpod_api_key.nil?
-      JSON.parse(Binary.run(resolved.path, ["instances", *args], env), symbolize_names: true)
-          .map { |instance| Instance.from_json(instance) }
+      printed = begin
+        JSON.parse(Binary.run(resolved.path, ["instances", *args], env), symbolize_names: true)
+      rescue JSON::ParserError
+        nil
+      end
+      raise Error.new("PROCESS_EXITED", "#{resolved.path} instances printed no instances") unless printed.is_a?(Array)
+
+      printed.map { |instance| Instance.from_json(instance) }
     end
   end
 

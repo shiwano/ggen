@@ -163,7 +163,9 @@ fn script(binary: &Value) -> Vec<u8> {
     lines.push(format!(
         r#"[ "$1" = --version ] && {{ echo "ggen {version}"; exit; }}"#
     ));
-    if let Some(session) = binary.get("session") {
+    if let Some(text) = binary["print"].as_str() {
+        lines.push(format!("echo {}", shell_quote(text)));
+    } else if let Some(session) = binary.get("session") {
         lines.push(r#"[ "$1" = session ] || exit 2"#.into());
         for line in session["start"].as_array().unwrap() {
             lines.push(format!("printf '%s\\n' {}", shell_quote(&line.to_string())));
@@ -371,6 +373,9 @@ async fn run_step(
             sessions.push(ggen);
             Outcome::Path(PathBuf::new())
         }))
+    } else if step.get("instances").is_some() {
+        let listed = GGen::builder().binary_dir(dir).instances().await;
+        Ok(listed.map(|_| Outcome::Path(PathBuf::new())))
     } else if let Some(spec) = step.get("run") {
         let mut request = Raw::new(spec["kind"].as_str().unwrap());
         request.inputs = spec["inputs"].as_object().unwrap().clone();

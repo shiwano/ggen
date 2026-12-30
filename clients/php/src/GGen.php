@@ -416,7 +416,7 @@ final class GGen
         $env = $runpodApiKey === null ? [] : ['RUNPOD_API_KEY' => $runpodApiKey];
         $parsed = Json::decode(Binary::run($resolved['path'], ['instances', ...$args], env: $env));
         if ($parsed === null || !array_is_list($parsed)) {
-            throw new GGenException('INTERNAL', 'ggen instances printed no list');
+            throw new GGenException('PROCESS_EXITED', "{$resolved['path']} instances printed no instances");
         }
         $instances = [];
         foreach ($parsed as $instance) {

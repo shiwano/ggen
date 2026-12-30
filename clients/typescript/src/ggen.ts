@@ -586,7 +586,15 @@ function instancesCommand(args: string[], options: GGenInstancesOptions): Promis
   return withBinary(binary, async ({ path }) => {
     const env = childEnv();
     if (options.runpod?.apiKey !== undefined) env.RUNPOD_API_KEY = options.runpod.apiKey;
-    return JSON.parse(await run(path, ["instances", ...args], { env })) as GGenInstance[];
+    const text = await run(path, ["instances", ...args], { env });
+    let instances: unknown;
+    try {
+      instances = JSON.parse(text);
+    } catch {}
+    if (!Array.isArray(instances)) {
+      throw new GGenError("PROCESS_EXITED", `${path} instances printed no instances`);
+    }
+    return instances as GGenInstance[];
   });
 }
 

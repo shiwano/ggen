@@ -188,7 +188,9 @@ class BinariesTest {
             + binary.path("version").asText(GGenVersion.SERVER)
             + "\"; exit; }");
     JsonNode session = binary.get("session");
-    if (session != null) {
+    if (binary.has("print")) {
+      lines.add("echo " + shellQuote(binary.get("print").asText()));
+    } else if (session != null) {
       lines.add("[ \"$1\" = session ] || exit 2");
       for (JsonNode line : session.path("start")) {
         lines.add("printf '%s\\n' " + shellQuote(line.toString()));
@@ -375,6 +377,8 @@ class BinariesTest {
                     .binaryDir(dir)
                     .backend(GGenBackend.of(s.get("open").get("backend").asText()))
                     .releases(release.url())));
+      } else if (s.has("instances")) {
+        GGen.instances(new GGenOptions().binaryDir(dir));
       } else if (s.has("run")) {
         JsonNode g = s.get("run");
         sessions

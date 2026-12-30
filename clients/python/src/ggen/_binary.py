@@ -447,10 +447,13 @@ def probe_devices(probe: str) -> list[Device]:
 
 
 def parse_devices(text: str) -> list[Device]:
-    return [
-        Device(backend=d["backend"], index=d["index"], name=d["name"], memory_total=d.get("memoryTotal"))
-        for d in json.loads(text)["devices"]
-    ]
+    try:
+        return [
+            Device(backend=d["backend"], index=d["index"], name=d["name"], memory_total=d.get("memoryTotal"))
+            for d in json.loads(text)["devices"]
+        ]
+    except (ValueError, LookupError, TypeError, AttributeError) as e:
+        raise GGenError("BINARY_UNAVAILABLE", f"the device list is not valid: {e!r}") from e
 
 
 def probe_path(binary_dir: str, entry: Mapping[str, Any]) -> str:

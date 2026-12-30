@@ -139,7 +139,9 @@ std::string script(const json& binary) {
   }
   lines += "[ \"$1\" = --version ] && { echo \"ggen " + binary.value("version", std::string(ggen::server_version)) +
            "\"; exit; }\n";
-  if (binary.contains("session")) {
+  if (binary.contains("print")) {
+    lines += "echo " + shell_quote(binary["print"].get<std::string>()) + "\n";
+  } else if (binary.contains("session")) {
     lines += "[ \"$1\" = session ] || exit 2\n";
     for (const auto& line : binary["session"]["start"]) lines += "printf '%s\\n' " + shell_quote(line.dump()) + "\n";
     for (const auto& answer : binary["session"].value("reply", json::array())) {
@@ -438,6 +440,8 @@ void run_step(const json& step, const fs::path& binary_dir, Sessions& sessions) 
       open.binary_dir = binary_dir;
       open.backend = backend;
       sessions.push(ggen::GGen::open(open));
+    } else if (step.contains("instances")) {
+      ggen::GGen::instances({.binary_dir = binary_dir});
     } else if (step.contains("run")) {
       const auto& g = step["run"];
       ggen::RunOptions options;

@@ -352,6 +352,8 @@ class GGen
       JSON.parse(text, symbolize_names: true).fetch(:devices).map do |d|
         Device.new(backend: d[:backend], index: d[:index], name: d[:name], memory_total: d[:memoryTotal])
       end
+    rescue JSON::ParserError, KeyError, NoMethodError, TypeError => e
+      raise Error.new("BINARY_UNAVAILABLE", "the device list is not valid: #{e.message}")
     end
 
     def probe_path(binary_dir, entry)

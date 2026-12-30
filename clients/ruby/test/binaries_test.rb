@@ -74,7 +74,9 @@ class BinariesTest < Minitest::Test
     lines << "exit #{binary['exit']}" if binary.key?("exit")
     devices = (binary["devices"] || []).map { |b| { backend: b, index: 0, name: b, memoryTotal: 1 } }
     lines << "[ \"$1\" = --version ] && { echo \"ggen #{binary['version'] || VERSION}\"; exit; }"
-    if (session = binary["session"])
+    if binary["print"]
+      lines << "echo #{shell_quote(binary['print'])}"
+    elsif (session = binary["session"])
       lines << '[ "$1" = session ] || exit 2'
       session["start"].each { |line| lines << "printf '%s\\n' #{shell_quote(JSON.generate(line))}" }
       (session["reply"] || []).each do |answer|
@@ -179,6 +181,8 @@ class BinariesTest < Minitest::Test
     elsif (open = step["open"])
       GGen::Binary.resolve(**options, backend: open["backend"])
       sessions << GGen.open(binary_dir: binary_dir, backend: open["backend"])
+    elsif step["instances"]
+      GGen.instances(binary_dir: binary_dir)
     elsif (spec = step["run"])
       sessions.last.run(spec["kind"], inputs: spec["inputs"], id: spec["id"])
     elsif (bundle = step["bundle"])

@@ -246,6 +246,12 @@
           ]
         ]
       }
+    },
+    "not-json": {
+      "print": "not json"
+    },
+    "no-list": {
+      "print": "{\"other\": []}"
     }
   },
   "archives": {
@@ -304,6 +310,12 @@
     },
     "session-unreadable-status": {
       "bin/ggen": "session-unreadable-status"
+    },
+    "not-json": {
+      "bin/ggen": "not-json"
+    },
+    "no-list": {
+      "bin/ggen": "no-list"
     }
   },
   "cases": [
@@ -1762,6 +1774,118 @@
               "{version}": []
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "output that is not a device list is BINARY_UNAVAILABLE",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "not-json",
+              "metal": "not-json"
+            }
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE"
+            }
+          }
+        },
+        {
+          "remove": "{version}"
+        },
+        {
+          "release": {
+            "archives": {
+              "cpu": "no-list",
+              "metal": "no-list"
+            }
+          }
+        },
+        {
+          "listDevices": {},
+          "expect": {
+            "error": {
+              "code": "BINARY_UNAVAILABLE"
+            }
+          }
+        },
+        {
+          "remove": "{version}"
+        }
+      ]
+    },
+    {
+      "name": "output that is not an instance list is PROCESS_EXITED",
+      "skip": [
+        "windows"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cpu": "not-json",
+              "metal": "not-json"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "metal"
+          }
+        },
+        {
+          "instances": {},
+          "expect": {
+            "error": {
+              "code": "PROCESS_EXITED"
+            }
+          }
+        },
+        {
+          "remove": "{version}"
+        },
+        {
+          "release": {
+            "archives": {
+              "cpu": "no-list",
+              "metal": "no-list"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "cpu"
+          }
+        },
+        {
+          "resolve": {
+            "backend": "metal"
+          }
+        },
+        {
+          "instances": {},
+          "expect": {
+            "error": {
+              "code": "PROCESS_EXITED"
+            }
+          }
+        },
+        {
+          "remove": "{version}"
         }
       ]
     },

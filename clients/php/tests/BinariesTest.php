@@ -117,7 +117,9 @@ final class BinariesTest extends TestCase
         );
         $version = $binary['version'] ?? Version::SERVER;
         $lines[] = "[ \"\$1\" = --version ] && { echo \"ggen {$version}\"; exit; }";
-        if (isset($binary['session'])) {
+        if (isset($binary['print'])) {
+            $lines[] = 'echo ' . escapeshellarg($binary['print']);
+        } elseif (isset($binary['session'])) {
             $lines[] = '[ "$1" = session ] || exit 2';
             foreach ($binary['session']['start'] as $line) {
                 $lines[] = "printf '%s\\n' " . escapeshellarg((string) json_encode($line, JSON_UNESCAPED_SLASHES));
@@ -303,6 +305,11 @@ final class BinariesTest extends TestCase
             $backend = $step['open']['backend'];
             Binary::resolve($binaryDir, $backend, onDownload: $onDownload, releases: self::$base);
             $sessions[] = GGen::open(binaryDir: $binaryDir, backend: $backend);
+
+            return null;
+        }
+        if (isset($step['instances'])) {
+            GGen::instances(binaryDir: $binaryDir);
 
             return null;
         }

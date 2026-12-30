@@ -1099,6 +1099,12 @@ def _instances_command(
     env = child_environ()
     if runpod_api_key is not None:
         env["RUNPOD_API_KEY"] = runpod_api_key
+    try:
+        printed = json.loads(binary.run(resolved.path, ["instances", *args], env))
+    except ValueError:
+        printed = None
+    if not isinstance(printed, list):
+        raise GGenError("PROCESS_EXITED", f"{resolved.path} instances printed no instances")
     return [
         Instance(
             provider=i["provider"],
@@ -1110,7 +1116,7 @@ def _instances_command(
             url=i["url"],
             jobs=i.get("jobs"),
         )
-        for i in json.loads(binary.run(resolved.path, ["instances", *args], env))
+        for i in printed
     ]
 
 

@@ -37,7 +37,9 @@ def script(spec: dict[str, Any]) -> str:
         lines.append(f"exit {spec['exit']}")
     devices = [{"backend": b, "index": 0, "name": b, "memoryTotal": 1} for b in spec.get("devices", [])]
     lines.append(f'[ "$1" = --version ] && {{ echo "ggen {spec.get("version", VERSION)}"; exit; }}')
-    if "session" in spec:
+    if "print" in spec:
+        lines.append(f"echo {shlex.quote(spec['print'])}")
+    elif "session" in spec:
         session = spec["session"]
         lines.append('[ "$1" = session ] || exit 2')
         lines += [f"printf '%s\\n' {shlex.quote(json.dumps(line, separators=(',', ':')))}" for line in session["start"]]
@@ -222,6 +224,8 @@ def call(
         _binary.resolve(**common, backend=backend)
         sessions.append(ggen.open(binary_dir=binary_dir, backend=backend))
         return None
+    if "instances" in step:
+        return ggen.instances(binary_dir=binary_dir)
     if "run" in step:
         spec = step["run"]
         return sessions[-1].run(spec["kind"], inputs=spec["inputs"], id=spec["id"])

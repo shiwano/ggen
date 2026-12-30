@@ -31,6 +31,7 @@ type fixtures struct {
 		Probe   bool     `json:"probe"`
 		Exit    *int     `json:"exit"`
 		Version string   `json:"version"`
+		Print   string   `json:"print"`
 		Session *struct {
 			Start []json.RawMessage   `json:"start"`
 			Reply [][]json.RawMessage `json:"reply"`
@@ -70,7 +71,8 @@ type step struct {
 	Open *struct {
 		Backend string `json:"backend"`
 	} `json:"open"`
-	Run *struct {
+	Instances *struct{} `json:"instances"`
+	Run       *struct {
 		Kind   string         `json:"kind"`
 		Inputs map[string]any `json:"inputs"`
 		ID     string         `json:"id"`
@@ -163,7 +165,9 @@ func (f *fixtures) script(name string) []byte {
 	}
 	listed, _ := json.Marshal(map[string]any{"devices": devices})
 	lines = append(lines, fmt.Sprintf(`[ "$1" = --version ] && { echo "ggen %s"; exit; }`, version))
-	if binary.Session != nil {
+	if binary.Print != "" {
+		lines = append(lines, "echo "+shellQuote(binary.Print))
+	} else if binary.Session != nil {
 		lines = append(lines, `[ "$1" = session ] || exit 2`)
 		for _, line := range binary.Session.Start {
 			lines = append(lines, fmt.Sprintf(`printf '%%s\n' %s`, shellQuote(string(compact(line)))))
@@ -429,6 +433,8 @@ func runStep(t *testing.T, r *release, s *step, dir, p, runner string, sessions 
 			if err == nil {
 				*sessions = append(*sessions, g)
 			}
+		case s.Instances != nil:
+			_, err = Instances(ctx, WithBinaryDir(dir))
 		case s.Run != nil:
 			_, err = (*sessions)[len(*sessions)-1].Run(ctx, Raw{Kind: s.Run.Kind, Inputs: s.Run.Inputs}, WithJobID(s.Run.ID))
 		}

@@ -25,6 +25,7 @@ type Binary = {
   version?: string;
   exit?: number;
   probe?: boolean;
+  print?: string;
   session?: { start: object[]; reply?: object[][] };
 };
 type Archive = Record<string, string | { text: string } | { random: number }>;
@@ -45,6 +46,7 @@ interface Step {
   };
   listDevices?: { download?: boolean; throw?: boolean };
   open?: { backend: "cpu" };
+  instances?: Record<string, never>;
   run?: { kind: "stable_audio/audio.generate"; inputs: { prompt: string }; id: string };
   bundle?: {
     models?: (
@@ -119,13 +121,22 @@ function shellQuote(text: string): string {
   return `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-function script({ devices = [], version = SERVER_VERSION, exit, probe, session }: Binary): string {
+function script({
+  devices = [],
+  version = SERVER_VERSION,
+  exit,
+  probe,
+  print,
+  session,
+}: Binary): string {
   const lines = ["#!/bin/sh"];
   if (probe) lines.push("[ $# -eq 0 ] || exit 2");
   if (exit !== undefined) lines.push(`exit ${exit}`);
   const list = devices.map((backend) => ({ backend, index: 0, name: backend, memoryTotal: 1 }));
   lines.push(`[ "$1" = --version ] && { echo "ggen ${version}"; exit; }`);
-  if (session) {
+  if (print !== undefined) {
+    lines.push(`echo ${shellQuote(print)}`);
+  } else if (session) {
     lines.push('[ "$1" = session ] || exit 2');
     for (const line of session.start)
       lines.push(`printf '%s\\n' ${shellQuote(JSON.stringify(line))}`);
@@ -293,6 +304,7 @@ async function run(step: Step, binaryDir: string, sessions: GGen[]): Promise<voi
       .then(() => GGen.open({ binaryDir, backend }))
       .then((session) => sessions.push(session));
   }
+  if (step.instances) call = GGen.instances({ binaryDir });
   if (step.run) {
     const { kind, inputs, id } = step.run;
     call = sessions.at(-1)!.run(kind, { inputs, id });
