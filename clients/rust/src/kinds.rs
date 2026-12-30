@@ -1,5 +1,7 @@
 // Code generated from openapi.json by tests/kinds.rs. DO NOT EDIT.
 
+use std::io;
+use std::ops::Deref;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -8,15 +10,11 @@ use serde_json::Value;
 use crate::binary::Backend;
 use crate::error::Result;
 use crate::outputs::{
-    Audio, Beats, Cameras, Caption, Classes, Detections, Embedding, Faces, Image, Images,
-    Intrinsics, Poses, Raster, RawResult, Shots, Tracks, Trajectories, Transcript, Video, take,
-    take_optional,
+    File, FromOutput, Images, Metadata, RawResult, read_json, take, take_optional,
 };
 use crate::request::{
-    AudioFormats, BeatsFormats, CaptionFormats, ClassesFormats, Component, ComponentWithLoras,
-    DetectionsFormats, EmbeddingFormats, FacesFormats, ImageFormats, PosesFormats, RasterFormats,
-    Request, ShotsFormats, TracksFormats, TrajectoriesFormats, TranscriptFormats, VideoFormats,
-    decode_request, encode, is_default, sealed,
+    Component, ComponentWithLoras, Request, VideoFormats, decode_request, encode, is_default,
+    sealed,
 };
 
 /// The kind of an [`Error`](crate::Error): one of the server's error codes, [`Code::BinaryUnavailable`] or [`Code::ProcessExited`].
@@ -104,8 +102,10 @@ pub struct Health {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct HealthDevice {
     pub index: u32,
+    /// Bytes.
     #[serde(rename = "memoryFree")]
     pub memory_free: u64,
+    /// Bytes.
     #[serde(rename = "memoryTotal")]
     pub memory_total: u64,
     pub name: String,
@@ -195,216 +195,17 @@ pub struct BoundingBox {
     pub y1: u32,
 }
 
-/// A part of a transcript, timed in seconds from the start of the audio.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct TranscriptSpan {
-    pub end: f64,
-    /// The speaker's label, `None` when the family does not tell speakers apart.
-    pub speaker: Option<String>,
-    pub start: f64,
-    pub text: String,
-}
-
-/// The contents of a [`Transcript`](crate::Transcript).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct TranscriptContent {
-    /// The language's code, `None` when no speech was heard.
-    pub language: Option<String>,
-    /// The parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.
-    pub spans: Vec<TranscriptSpan>,
-    pub text: String,
-}
-
 /// The contents of a [`Beats`](crate::Beats).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BeatsContent {
+    /// Each beat's time in seconds from the start of the audio, in order.
     pub beats: Vec<f64>,
+    /// The beats that start a bar, in order.
     pub downbeats: Vec<f64>,
 }
 
-/// The contents of an [`Intrinsics`](crate::Intrinsics).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct IntrinsicsContent {
-    /// The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
-    pub matrix: [[f64; 3]; 3],
-}
-
-/// The contents of an [`Embedding`](crate::Embedding).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct EmbeddingContent {
-    /// Unit length: the dot product of two vectors is their cosine similarity.
-    pub vector: Vec<f64>,
-}
-
-/// An object found in an image.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Detection {
-    #[serde(rename = "box")]
-    pub bounding_box: BoundingBox,
-    /// The name of the object's class.
-    pub label: String,
-    pub score: f64,
-}
-
-/// The contents of a [`Detections`](crate::Detections).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct DetectionsContent {
-    /// The objects found, by descending score.
-    pub detections: Vec<Detection>,
-}
-
-/// The frames from `start` up to but not including `end`.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct Shot {
-    pub end: u32,
-    pub start: u32,
-}
-
-/// The contents of a [`Shots`](crate::Shots).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct ShotsContent {
-    /// The frame rate of the video.
-    pub fps: f64,
-    /// The shots, in order.
-    pub shots: Vec<Shot>,
-}
-
-/// Where an object is in a frame of a video.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct TrackedBox {
-    #[serde(rename = "box")]
-    pub bounding_box: BoundingBox,
-    /// The 0-based frame.
-    pub frame: u32,
-    /// From 0 to 1.
-    pub score: f64,
-}
-
-/// An object followed through a video.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct ObjectTrack {
-    /// Where the object is, by frame.
-    pub boxes: Vec<TrackedBox>,
-    /// The number of the object, from 1.
-    pub id: u32,
-    /// The name of the object's class.
-    pub label: String,
-}
-
-/// The contents of a [`Tracks`](crate::Tracks).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct TracksContent {
-    /// The frame rate of the video.
-    pub fps: f64,
-    /// The objects, by `id`.
-    pub tracks: Vec<ObjectTrack>,
-}
-
-/// A point of a body.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Keypoint {
-    /// The score; at 0 or below, the point has no meaning.
-    pub score: f64,
-    /// The distance from the left edge of the image in pixels.
-    pub x: f64,
-    /// The distance from the top edge of the image in pixels.
-    pub y: f64,
-}
-
-/// A person in an image.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Pose {
-    /// The 133 keypoints of COCO-WholeBody in its order.
-    pub keypoints: Vec<Keypoint>,
-}
-
-/// The contents of a [`Poses`](crate::Poses).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct PosesContent {
-    /// The people, in the order of the boxes given.
-    pub poses: Vec<Pose>,
-}
-
-/// A point of a face.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Landmark {
-    /// The distance from the left edge of the image in pixels.
-    pub x: f64,
-    /// The distance from the top edge of the image in pixels.
-    pub y: f64,
-}
-
-/// A face found in an image.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Face {
-    /// Where the face is.
-    #[serde(rename = "box")]
-    pub bounding_box: BoundingBox,
-    /// In order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
-    pub landmarks: Vec<Landmark>,
-    /// The score, from 0 to 1.
-    pub score: f64,
-}
-
-/// The contents of a [`Faces`](crate::Faces).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct FacesContent {
-    /// The faces found, by descending score.
-    pub faces: Vec<Face>,
-}
-
-/// The contents of a [`Caption`](crate::Caption).
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct CaptionContent {
-    /// What the image or video shows, in English.
-    pub text: String,
-}
-
-/// How likely a class is.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct ClassScore {
-    /// The name of the class.
-    pub label: String,
-    /// The score, from 0 to 1; those of all classes add up to 1.
-    pub score: f64,
-}
-
-/// The contents of a [`Classes`](crate::Classes).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct ClassesContent {
-    /// Every class of the model, by descending score.
-    pub classes: Vec<ClassScore>,
-}
-
-/// Where a point is in a frame of a video.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct TrackedPoint {
-    /// Whether the point is in sight; where it is not, its place is a guess.
-    pub visible: bool,
-    /// The distance from the left edge of the frame in pixels.
-    pub x: f64,
-    /// The distance from the top edge of the frame in pixels.
-    pub y: f64,
-}
-
-/// Where a point goes through a video.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Trajectory {
-    /// One for each frame.
-    pub positions: Vec<TrackedPoint>,
-}
-
-/// The contents of a [`Trajectories`](crate::Trajectories).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct TrajectoriesContent {
-    /// The frame rate of the video.
-    pub fps: f64,
-    /// One for each point given, in its order.
-    pub trajectories: Vec<Trajectory>,
-}
-
 /// The camera that a frame of a video was taken with.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Camera {
     /// The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.
     pub extrinsics: [[f64; 4]; 3],
@@ -413,12 +214,1007 @@ pub struct Camera {
 }
 
 /// The contents of a [`Cameras`](crate::Cameras).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CamerasContent {
     /// One for each frame.
     pub cameras: Vec<Camera>,
     /// The frame rate of the video.
     pub fps: f64,
+}
+
+/// The contents of a [`Caption`](crate::Caption).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CaptionContent {
+    /// What the image or video shows, in English.
+    pub text: String,
+}
+
+/// How likely a class is.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ClassScore {
+    /// The name of the class.
+    pub label: String,
+    /// From 0 to 1. Those of all classes add up to 1.
+    pub score: f64,
+}
+
+/// The contents of a [`Classes`](crate::Classes).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ClassesContent {
+    /// Every class of the model, by descending score.
+    pub classes: Vec<ClassScore>,
+}
+
+/// An object found in an image.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Detection {
+    #[serde(rename = "box")]
+    pub bounding_box: BoundingBox,
+    /// The name of the object's class, or the prompt that names it.
+    pub label: String,
+    /// From 0 to 1.
+    pub score: f64,
+}
+
+/// The contents of a [`Detections`](crate::Detections).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DetectionsContent {
+    /// The objects found, by descending score.
+    pub detections: Vec<Detection>,
+}
+
+/// The contents of an [`Embedding`](crate::Embedding).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EmbeddingContent {
+    /// Unit length: the dot product of two vectors is their cosine similarity.
+    pub vector: Vec<f64>,
+}
+
+/// A point of a face.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Landmark {
+    /// In pixels from the left edge of the image, which it can lie outside of.
+    pub x: f64,
+    /// In pixels from the top edge of the image, which it can lie outside of.
+    pub y: f64,
+}
+
+/// A face found in an image.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Face {
+    #[serde(rename = "box")]
+    pub bounding_box: BoundingBox,
+    /// The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
+    pub landmarks: Vec<Landmark>,
+    /// From 0 to 1.
+    pub score: f64,
+}
+
+/// The contents of a [`Faces`](crate::Faces).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FacesContent {
+    /// The faces found, by descending score.
+    pub faces: Vec<Face>,
+}
+
+/// The contents of an [`Intrinsics`](crate::Intrinsics).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct IntrinsicsContent {
+    /// The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+    pub matrix: [[f64; 3]; 3],
+}
+
+/// A point of a body.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Keypoint {
+    /// How sure the model is of the point. At 0 or below, `x` and `y` have no meaning.
+    pub score: f64,
+    /// In pixels from the left edge of the image, which it can lie outside of.
+    pub x: f64,
+    /// In pixels from the top edge of the image, which it can lie outside of.
+    pub y: f64,
+}
+
+/// A person in an image.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pose {
+    /// The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.
+    pub keypoints: Vec<Keypoint>,
+}
+
+/// The contents of a [`Poses`](crate::Poses).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PosesContent {
+    /// The people, in the order of `boxes`.
+    pub poses: Vec<Pose>,
+}
+
+/// The frames [start, end) of a video.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Shot {
+    pub end: u32,
+    pub start: u32,
+}
+
+/// The contents of a [`Shots`](crate::Shots).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShotsContent {
+    /// The frame rate of the video.
+    pub fps: f64,
+    /// The shots, in order.
+    pub shots: Vec<Shot>,
+}
+
+/// Where an object is in a frame of a video.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TrackedBox {
+    #[serde(rename = "box")]
+    pub bounding_box: BoundingBox,
+    /// 0-based.
+    pub frame: u32,
+    /// From 0 to 1.
+    pub score: f64,
+}
+
+/// An object followed through a video.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ObjectTrack {
+    /// Where the object is, by frame.
+    pub boxes: Vec<TrackedBox>,
+    /// The number of the object, from 1.
+    pub id: u32,
+    /// The name of the object's class, or the prompt that names it.
+    pub label: String,
+}
+
+/// The contents of a [`Tracks`](crate::Tracks).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TracksContent {
+    /// The frame rate of the video.
+    pub fps: f64,
+    /// The objects, by `id`.
+    pub tracks: Vec<ObjectTrack>,
+}
+
+/// Where a point is in a frame of a video.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TrackedPoint {
+    /// Whether the point is in sight. Where it is not, its place is a guess.
+    pub visible: bool,
+    /// In pixels from the left edge of the frame, which it can lie outside of.
+    pub x: f64,
+    /// In pixels from the top edge of the frame, which it can lie outside of.
+    pub y: f64,
+}
+
+/// Where a point goes through a video.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Trajectory {
+    /// One for each frame.
+    pub positions: Vec<TrackedPoint>,
+}
+
+/// The contents of a [`Trajectories`](crate::Trajectories).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TrajectoriesContent {
+    /// The frame rate of the video.
+    pub fps: f64,
+    /// One for each of `points`, in its order.
+    pub trajectories: Vec<Trajectory>,
+}
+
+/// A part of a transcript, timed in seconds from the start of the audio.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TranscriptSpan {
+    /// Seconds from the start of the audio.
+    pub end: f64,
+    /// The speaker's label, `None` when the family does not tell speakers apart.
+    pub speaker: Option<String>,
+    /// Seconds from the start of the audio.
+    pub start: f64,
+    pub text: String,
+}
+
+/// The contents of a [`Transcript`](crate::Transcript).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TranscriptContent {
+    /// The language's code, `None` when no speech was heard.
+    pub language: Option<String>,
+    /// The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.
+    pub spans: Vec<TranscriptSpan>,
+    pub text: String,
+}
+
+/// An output of a job.
+#[derive(Clone, Debug)]
+pub enum Output {
+    Audio(Audio),
+    Beats(Beats),
+    Cameras(Cameras),
+    Caption(Caption),
+    Classes(Classes),
+    Detections(Detections),
+    Embedding(Embedding),
+    Faces(Faces),
+    Image(Image),
+    Images(Images),
+    Intrinsics(Intrinsics),
+    Poses(Poses),
+    Raster(Raster),
+    Shots(Shots),
+    Tracks(Tracks),
+    Trajectories(Trajectories),
+    Transcript(Transcript),
+    Video(Video),
+}
+
+impl Output {
+    /// The output of type `kind`, or `None` for an unknown one.
+    pub(crate) fn decode(kind: &str, file: File, metadata: &Metadata) -> Result<Option<Self>> {
+        Ok(Some(match kind {
+            "audio" => Self::Audio(Audio {
+                file,
+                channels: metadata.get("channels")?,
+                sample_rate: metadata.get("sampleRate")?,
+            }),
+            "beats" => Self::Beats(Beats { file }),
+            "cameras" => Self::Cameras(Cameras { file }),
+            "caption" => Self::Caption(Caption { file }),
+            "classes" => Self::Classes(Classes { file }),
+            "detections" => Self::Detections(Detections { file }),
+            "embedding" => Self::Embedding(Embedding { file }),
+            "faces" => Self::Faces(Faces { file }),
+            "image" => Self::Image(Image {
+                file,
+                height: metadata.get("height")?,
+                width: metadata.get("width")?,
+            }),
+            "images" => Self::Images(Images::decode(file, metadata)?),
+            "intrinsics" => Self::Intrinsics(Intrinsics { file }),
+            "poses" => Self::Poses(Poses { file }),
+            "raster" => Self::Raster(Raster {
+                file,
+                byte_order: metadata.get("byteOrder")?,
+                channels: metadata.get("channels")?,
+                count: metadata.get("count")?,
+                dtype: metadata.get("dtype")?,
+                fps: metadata.get("fps")?,
+                height: metadata.get("height")?,
+                layout: metadata.get("layout")?,
+                width: metadata.get("width")?,
+            }),
+            "shots" => Self::Shots(Shots { file }),
+            "tracks" => Self::Tracks(Tracks { file }),
+            "trajectories" => Self::Trajectories(Trajectories { file }),
+            "transcript" => Self::Transcript(Transcript { file }),
+            "video" => Self::Video(Video {
+                file,
+                audio: metadata.get("audio")?,
+                count: metadata.get("count")?,
+                fps: metadata.get("fps")?,
+                height: metadata.get("height")?,
+                width: metadata.get("width")?,
+            }),
+            _ => return Ok(None),
+        }))
+    }
+}
+
+/// A WAV or Ogg Vorbis file.
+#[derive(Clone, Debug)]
+pub struct Audio {
+    pub file: File,
+    pub channels: u32,
+    pub sample_rate: u32,
+}
+
+impl Deref for Audio {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Audio {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Audio(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`BeatsContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Beats {
+    pub file: File,
+}
+
+impl Beats {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<BeatsContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Beats {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Beats {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Beats(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`CamerasContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Cameras {
+    pub file: File,
+}
+
+impl Cameras {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<CamerasContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Cameras {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Cameras {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Cameras(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`CaptionContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Caption {
+    pub file: File,
+}
+
+impl Caption {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<CaptionContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Caption {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Caption {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Caption(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`ClassesContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Classes {
+    pub file: File,
+}
+
+impl Classes {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<ClassesContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Classes {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Classes {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Classes(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`DetectionsContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Detections {
+    pub file: File,
+}
+
+impl Detections {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<DetectionsContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Detections {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Detections {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Detections(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// An [`EmbeddingContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Embedding {
+    pub file: File,
+}
+
+impl Embedding {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<EmbeddingContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Embedding {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Embedding {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Embedding(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`FacesContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Faces {
+    pub file: File,
+}
+
+impl Faces {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<FacesContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Faces {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Faces {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Faces(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A PNG image.
+#[derive(Clone, Debug)]
+pub struct Image {
+    pub file: File,
+    pub height: u32,
+    pub width: u32,
+}
+
+impl Deref for Image {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Image {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Image(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+impl FromOutput for Images {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Images(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// An [`IntrinsicsContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Intrinsics {
+    pub file: File,
+}
+
+impl Intrinsics {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<IntrinsicsContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Intrinsics {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Intrinsics {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Intrinsics(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`PosesContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Poses {
+    pub file: File,
+}
+
+impl Poses {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<PosesContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Poses {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Poses {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Poses(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// Float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame.
+#[derive(Clone, Debug)]
+pub struct Raster {
+    pub file: File,
+    pub byte_order: String,
+    pub channels: u32,
+    /// The number of frames. Present for video.
+    pub count: Option<u32>,
+    pub dtype: String,
+    /// Present for video.
+    pub fps: Option<f64>,
+    pub height: u32,
+    pub layout: String,
+    pub width: u32,
+}
+
+impl Deref for Raster {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Raster {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Raster(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`ShotsContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Shots {
+    pub file: File,
+}
+
+impl Shots {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<ShotsContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Shots {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Shots {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Shots(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`TracksContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Tracks {
+    pub file: File,
+}
+
+impl Tracks {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<TracksContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Tracks {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Tracks {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Tracks(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`TrajectoriesContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Trajectories {
+    pub file: File,
+}
+
+impl Trajectories {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<TrajectoriesContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Trajectories {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Trajectories {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Trajectories(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A [`TranscriptContent`] as JSON.
+#[derive(Clone, Debug)]
+pub struct Transcript {
+    pub file: File,
+}
+
+impl Transcript {
+    /// Reads and parses the file.
+    pub async fn read(&self) -> io::Result<TranscriptContent> {
+        read_json(&self.file).await
+    }
+}
+
+impl Deref for Transcript {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Transcript {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Transcript(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// A WebM file of `count` frames.
+#[derive(Clone, Debug)]
+pub struct Video {
+    pub file: File,
+    /// The audio track, if any.
+    pub audio: Option<AudioTrack>,
+    /// Number of frames.
+    pub count: u32,
+    pub fps: f64,
+    pub height: u32,
+    pub width: u32,
+}
+
+/// The audio track of a [`Video`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioTrack {
+    pub channels: u32,
+    #[serde(rename = "sampleRate")]
+    pub sample_rate: u32,
+}
+
+impl Deref for Video {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+
+impl FromOutput for Video {
+    fn from_output(output: Output) -> Option<Self> {
+        match output {
+            Output::Video(o) => Some(o),
+            _ => None,
+        }
+    }
+}
+
+/// An audio output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AudioFormat {
+    Wav,
+    Ogg,
+}
+
+/// The formats of an audio output. `None` is `wav`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio: Option<AudioFormat>,
+}
+
+/// A beats output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BeatsFormat {
+    Json,
+}
+
+/// The formats of a beats output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BeatsFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beats: Option<BeatsFormat>,
+}
+
+/// A caption output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptionFormat {
+    Json,
+}
+
+/// The formats of a caption output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CaptionFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<CaptionFormat>,
+}
+
+/// A classes output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClassesFormat {
+    Json,
+}
+
+/// The formats of a classes output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClassesFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classes: Option<ClassesFormat>,
+}
+
+/// A detections output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DetectionsFormat {
+    Json,
+}
+
+/// The formats of a detections output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DetectionsFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detections: Option<DetectionsFormat>,
+}
+
+/// An embedding output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EmbeddingFormat {
+    Json,
+}
+
+/// The formats of an embedding output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmbeddingFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub embedding: Option<EmbeddingFormat>,
+}
+
+/// A faces output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FacesFormat {
+    Json,
+}
+
+/// The formats of a faces output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FacesFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faces: Option<FacesFormat>,
+}
+
+/// An image output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ImageFormat {
+    Png,
+}
+
+/// The formats of an image output. `None` is `png`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImageFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<ImageFormat>,
+}
+
+/// A poses output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PosesFormat {
+    Json,
+}
+
+/// The formats of a poses output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PosesFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub poses: Option<PosesFormat>,
+}
+
+/// A raster output format: little-endian float32 values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RasterFormat {
+    F32,
+}
+
+/// The formats of a raster output. `None` is `f32`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RasterFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raster: Option<RasterFormat>,
+}
+
+/// A shots output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ShotsFormat {
+    Json,
+}
+
+/// The formats of a shots output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShotsFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shots: Option<ShotsFormat>,
+}
+
+/// A tracks output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TracksFormat {
+    Json,
+}
+
+/// The formats of a tracks output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TracksFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tracks: Option<TracksFormat>,
+}
+
+/// A trajectories output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TrajectoriesFormat {
+    Json,
+}
+
+/// The formats of a trajectories output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrajectoriesFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trajectories: Option<TrajectoriesFormat>,
+}
+
+/// A transcript output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TranscriptFormat {
+    Json,
+}
+
+/// The formats of a transcript output. `None` is `json`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranscriptFormats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transcript: Option<TranscriptFormat>,
 }
 
 /// The input keys of `kind` that hold files.

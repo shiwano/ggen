@@ -620,12 +620,17 @@ async fn serve_starts_a_server_that_url_relays_to_and_close_ends_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn url_is_refused_by_serve_and_host_and_port_by_open() {
+async fn serve_refuses_a_url_and_an_empty_api_key_and_open_a_port() {
     let mut dirs = Dirs::default();
     let serve = dirs.fake().url("http://127.0.0.1:1").serve().await;
     assert_eq!(
         code(serve, Code::InputInvalid).field.as_deref(),
         Some("url")
+    );
+    let serve = dirs.fake().api_key("").serve().await;
+    assert_eq!(
+        code(serve, Code::InputInvalid).field.as_deref(),
+        Some("apiKey")
     );
     let open = dirs.fake().port(8080).open().await;
     assert_eq!(

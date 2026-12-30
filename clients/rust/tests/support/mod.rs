@@ -1,11 +1,16 @@
 #![allow(dead_code)]
 
+mod outputs;
+
 use std::path::{Path, PathBuf};
 
-use ggen_rs::{Builder, Code, Error, GGen, Output, RawResult};
+use ggen_rs::{Builder, Code, Error, GGen, RawResult};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
+
+#[allow(unused_imports)]
+pub use outputs::{contents, files, view};
 
 pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -44,7 +49,6 @@ pub fn executable(binary_dir: &Path, backend: &str) -> PathBuf {
         .join(if cfg!(windows) { "ggen.exe" } else { "ggen" })
 }
 
-/// Temporary directories that live as long as the test that made them.
 /// Writes an executable script from another process, so that a fork of a concurrent test does not
 /// hold it open for writing when it runs.
 #[cfg(unix)]
@@ -59,6 +63,7 @@ pub fn write_script(path: &Path, script: &str) {
     assert!(cp.wait().unwrap().success());
 }
 
+/// Temporary directories that live as long as the test that made them.
 #[derive(Default)]
 pub struct Dirs(Vec<TempDir>);
 
@@ -111,126 +116,6 @@ pub fn code(result: Result<impl std::fmt::Debug, Error>, code: Code) -> Error {
     }
 }
 
-pub fn view(output: &Output) -> Value {
-    match output {
-        Output::Image(o) => json!({
-            "type": "image", "mediaType": o.media_type, "width": o.width, "height": o.height,
-        }),
-        Output::Audio(o) => json!({
-            "type": "audio", "mediaType": o.media_type, "sampleRate": o.sample_rate,
-            "channels": o.channels,
-        }),
-        Output::Video(o) => json!({
-            "type": "video", "mediaType": o.media_type, "width": o.width, "height": o.height,
-            "fps": o.fps, "count": o.count,
-            "audio": o.audio.map(|a| json!({ "sampleRate": a.sample_rate, "channels": a.channels })),
-        }),
-        Output::Images(o) => json!({
-            "type": "images", "mediaType": o.media_type, "count": o.count, "width": o.width,
-            "height": o.height, "fps": o.fps,
-        }),
-        Output::Transcript(o) => json!({ "type": "transcript", "mediaType": o.media_type }),
-        Output::Beats(o) => json!({ "type": "beats", "mediaType": o.media_type }),
-        Output::Raster(o) => json!({
-            "type": "raster", "mediaType": o.media_type, "width": o.width, "height": o.height,
-            "channels": o.channels, "dtype": o.dtype, "byteOrder": o.byte_order,
-            "layout": o.layout, "count": o.count, "fps": o.fps,
-        }),
-        Output::Intrinsics(o) => json!({ "type": "intrinsics", "mediaType": o.media_type }),
-        Output::Embedding(o) => json!({ "type": "embedding", "mediaType": o.media_type }),
-        Output::Detections(o) => json!({ "type": "detections", "mediaType": o.media_type }),
-        Output::Shots(o) => json!({ "type": "shots", "mediaType": o.media_type }),
-        Output::Tracks(o) => json!({ "type": "tracks", "mediaType": o.media_type }),
-        Output::Poses(o) => json!({ "type": "poses", "mediaType": o.media_type }),
-        Output::Faces(o) => json!({ "type": "faces", "mediaType": o.media_type }),
-        Output::Caption(o) => json!({ "type": "caption", "mediaType": o.media_type }),
-        Output::Classes(o) => json!({ "type": "classes", "mediaType": o.media_type }),
-        Output::Trajectories(o) => json!({ "type": "trajectories", "mediaType": o.media_type }),
-        Output::Cameras(o) => json!({ "type": "cameras", "mediaType": o.media_type }),
-    }
-}
-
-/// What `read` of `output` gives, as JSON.
-pub async fn contents(output: &Output) -> std::io::Result<Value> {
-    Ok(match output {
-        Output::Transcript(o) => {
-            let t = o.read().await?;
-            json!({
-                "text": t.text, "language": t.language,
-                "spans": t.spans.iter().map(|s| json!({
-                    "text": s.text, "start": s.start, "end": s.end, "speaker": s.speaker,
-                })).collect::<Vec<_>>(),
-            })
-        }
-        Output::Beats(o) => {
-            let b = o.read().await?;
-            json!({ "beats": b.beats, "downbeats": b.downbeats })
-        }
-        Output::Intrinsics(o) => {
-            let i = o.read().await?;
-            json!({ "matrix": i.matrix })
-        }
-        Output::Embedding(o) => {
-            let e = o.read().await?;
-            json!({ "vector": e.vector })
-        }
-        Output::Detections(o) => {
-            let d = o.read().await?;
-            json!({
-                "detections": d.detections.iter().map(|d| json!({
-                    "box": d.bounding_box, "label": d.label, "score": d.score,
-                })).collect::<Vec<_>>(),
-            })
-        }
-        Output::Shots(o) => {
-            let s = o.read().await?;
-            json!({
-                "fps": s.fps,
-                "shots": s.shots.iter().map(|s| json!({
-                    "start": s.start, "end": s.end,
-                })).collect::<Vec<_>>(),
-            })
-        }
-        Output::Tracks(o) => {
-            let t = o.read().await?;
-            json!({
-                "fps": t.fps,
-                "tracks": t.tracks.iter().map(|t| json!({
-                    "id": t.id, "label": t.label,
-                    "boxes": t.boxes.iter().map(|b| json!({
-                        "frame": b.frame, "score": b.score, "box": b.bounding_box,
-                    })).collect::<Vec<_>>(),
-                })).collect::<Vec<_>>(),
-            })
-        }
-        Output::Poses(o) => {
-            let content = o.read().await?;
-            json!({"poses": content.poses.iter().map(|a| json!({"keypoints": a.keypoints.iter().map(|b| json!({"x": b.x, "y": b.y, "score": b.score})).collect::<Vec<_>>()})).collect::<Vec<_>>()})
-        }
-        Output::Faces(o) => {
-            let content = o.read().await?;
-            json!({"faces": content.faces.iter().map(|a| json!({"box": a.bounding_box, "landmarks": a.landmarks.iter().map(|b| json!({"x": b.x, "y": b.y})).collect::<Vec<_>>(), "score": a.score})).collect::<Vec<_>>()})
-        }
-        Output::Caption(o) => {
-            let content = o.read().await?;
-            json!({"text": content.text})
-        }
-        Output::Classes(o) => {
-            let content = o.read().await?;
-            json!({"classes": content.classes.iter().map(|a| json!({"label": a.label, "score": a.score})).collect::<Vec<_>>()})
-        }
-        Output::Trajectories(o) => {
-            let content = o.read().await?;
-            json!({"fps": content.fps, "trajectories": content.trajectories.iter().map(|a| json!({"positions": a.positions.iter().map(|b| json!({"x": b.x, "y": b.y, "visible": b.visible})).collect::<Vec<_>>()})).collect::<Vec<_>>()})
-        }
-        Output::Cameras(o) => {
-            let content = o.read().await?;
-            json!({"fps": content.fps, "cameras": content.cameras.iter().map(|a| json!({"intrinsics": a.intrinsics, "extrinsics": a.extrinsics})).collect::<Vec<_>>()})
-        }
-        other => panic!("{other:?} has no contents to read"),
-    })
-}
-
 /// Checks that `result` holds exactly the outputs `expected` and that each file is whole.
 pub async fn check_outputs(
     failures: &mut Vec<String>,
@@ -248,29 +133,6 @@ pub async fn check_outputs(
         for file in files(output) {
             check_file(failures, file).await;
         }
-    }
-}
-
-pub fn files(output: &Output) -> Vec<&ggen_rs::File> {
-    match output {
-        Output::Image(o) => vec![&o.file],
-        Output::Audio(o) => vec![&o.file],
-        Output::Video(o) => vec![&o.file],
-        Output::Transcript(o) => vec![&o.file],
-        Output::Beats(o) => vec![&o.file],
-        Output::Raster(o) => vec![&o.file],
-        Output::Intrinsics(o) => vec![&o.file],
-        Output::Embedding(o) => vec![&o.file],
-        Output::Detections(o) => vec![&o.file],
-        Output::Shots(o) => vec![&o.file],
-        Output::Tracks(o) => vec![&o.file],
-        Output::Poses(o) => vec![&o.file],
-        Output::Faces(o) => vec![&o.file],
-        Output::Caption(o) => vec![&o.file],
-        Output::Classes(o) => vec![&o.file],
-        Output::Trajectories(o) => vec![&o.file],
-        Output::Cameras(o) => vec![&o.file],
-        Output::Images(o) => o.items.iter().map(|i| &i.file).collect(),
     }
 }
 

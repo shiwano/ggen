@@ -47,18 +47,9 @@ use std::sync::Arc;
 pub use binary::{Backend, Device, DownloadProgress, Platform};
 pub use error::{Code, Error, Result};
 pub use kinds::*;
-pub use outputs::{
-    Audio, AudioTrack, Beats, Cameras, Caption, Classes, Detections, Embedding, Faces, File, Image,
-    Images, Intrinsics, Output, Poses, Raster, RawResult, Shots, Tracks, Trajectories, Transcript,
-    Video,
-};
+pub use outputs::{File, Images, RawResult};
 pub use request::{
-    AudioFormat, AudioFormats, BeatsFormat, BeatsFormats, CaptionFormat, CaptionFormats,
-    ClassesFormat, ClassesFormats, Component, ComponentWithLoras, DetectionsFormat,
-    DetectionsFormats, EmbeddingFormat, EmbeddingFormats, FacesFormat, FacesFormats, FetchRequest,
-    ImageFormat, ImageFormats, Lora, Model, PosesFormat, PosesFormats, RasterFormat, RasterFormats,
-    Raw, Request, ShotsFormat, ShotsFormats, TracksFormat, TracksFormats, TrajectoriesFormat,
-    TrajectoriesFormats, TranscriptFormat, TranscriptFormats, VideoFormats,
+    Component, ComponentWithLoras, FetchRequest, Lora, Model, Raw, Request, VideoFormats,
 };
 pub use runpod::{Instance, Provision, Runpod};
 pub use server::Server;

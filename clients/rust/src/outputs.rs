@@ -1,18 +1,14 @@
 use std::collections::{BTreeMap, HashMap};
 use std::io;
-use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use serde::Deserialize;
-use serde_json::Value;
+use serde::de::DeserializeOwned;
+use serde_json::{Map, Value};
 
 use crate::error::{Code, Error, Result};
-use crate::kinds::{
-    BeatsContent, CamerasContent, CaptionContent, ClassesContent, DetectionsContent,
-    EmbeddingContent, FacesContent, IntrinsicsContent, PosesContent, ShotsContent, TracksContent,
-    TrajectoriesContent, TranscriptContent,
-};
+use crate::kinds::{Image, Output};
 
 /// The outputs of a job by name, and the request as run.
 #[derive(Clone, Debug)]
@@ -20,29 +16,6 @@ pub struct RawResult {
     pub outputs: BTreeMap<String, Output>,
     /// The request as run, with defaults and the seed filled in.
     pub request: Value,
-}
-
-/// An output of a job.
-#[derive(Clone, Debug)]
-pub enum Output {
-    Image(Image),
-    Images(Images),
-    Audio(Audio),
-    Video(Video),
-    Transcript(Transcript),
-    Beats(Beats),
-    Raster(Raster),
-    Intrinsics(Intrinsics),
-    Embedding(Embedding),
-    Detections(Detections),
-    Shots(Shots),
-    Tracks(Tracks),
-    Poses(Poses),
-    Faces(Faces),
-    Caption(Caption),
-    Classes(Classes),
-    Trajectories(Trajectories),
-    Cameras(Cameras),
 }
 
 /// Where [`File::save`] moved each session file, and the file's identity there, so that a
@@ -165,242 +138,9 @@ fn copy_file(source: &Path, target: &Path) -> io::Result<FileId> {
     copied
 }
 
-/// A PNG image.
-#[derive(Clone, Debug)]
-pub struct Image {
-    pub file: File,
-    pub width: u32,
-    pub height: u32,
-}
-
-/// A WAV or Ogg Vorbis file.
-#[derive(Clone, Debug)]
-pub struct Audio {
-    pub file: File,
-    pub sample_rate: u32,
-    pub channels: u32,
-}
-
-/// A WebM file of `count` frames.
-#[derive(Clone, Debug)]
-pub struct Video {
-    pub file: File,
-    pub width: u32,
-    pub height: u32,
-    pub fps: f64,
-    pub count: u32,
-    /// The audio track, if any.
-    pub audio: Option<AudioTrack>,
-}
-
-/// A [`TranscriptContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Transcript {
-    pub file: File,
-}
-
-impl Transcript {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<TranscriptContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`BeatsContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Beats {
-    pub file: File,
-}
-
-impl Beats {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<BeatsContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// Float32 values without a header, `channels` per pixel, row by row from the top left; for
-/// video, frame after frame.
-#[derive(Clone, Debug)]
-pub struct Raster {
-    pub file: File,
-    pub width: u32,
-    pub height: u32,
-    pub channels: u32,
-    /// `float32`.
-    pub dtype: String,
-    /// `little`.
-    pub byte_order: String,
-    /// `hwc`.
-    pub layout: String,
-    /// The number of frames, for video.
-    pub count: Option<u32>,
-    /// For video.
-    pub fps: Option<f64>,
-}
-
-/// An [`IntrinsicsContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Intrinsics {
-    pub file: File,
-}
-
-impl Intrinsics {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<IntrinsicsContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// An [`EmbeddingContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Embedding {
-    pub file: File,
-}
-
-impl Embedding {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<EmbeddingContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`DetectionsContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Detections {
-    pub file: File,
-}
-
-impl Detections {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<DetectionsContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`ShotsContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Shots {
-    pub file: File,
-}
-
-impl Shots {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<ShotsContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`TracksContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Tracks {
-    pub file: File,
-}
-
-impl Tracks {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<TracksContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`PosesContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Poses {
-    pub file: File,
-}
-
-impl Poses {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<PosesContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`FacesContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Faces {
-    pub file: File,
-}
-
-impl Faces {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<FacesContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`CaptionContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Caption {
-    pub file: File,
-}
-
-impl Caption {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<CaptionContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`ClassesContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Classes {
-    pub file: File,
-}
-
-impl Classes {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<ClassesContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`TrajectoriesContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Trajectories {
-    pub file: File,
-}
-
-impl Trajectories {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<TrajectoriesContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// A [`CamerasContent`] as JSON.
-#[derive(Clone, Debug)]
-pub struct Cameras {
-    pub file: File,
-}
-
-impl Cameras {
-    /// Reads and parses the file.
-    pub async fn read(&self) -> io::Result<CamerasContent> {
-        serde_json::from_slice(&self.bytes().await?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-    }
-}
-
-/// The audio track of a [`Video`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AudioTrack {
-    pub sample_rate: u32,
-    pub channels: u32,
+pub(crate) async fn read_json<T: DeserializeOwned>(file: &File) -> io::Result<T> {
+    serde_json::from_slice(&file.bytes().await?)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
 /// A sequence of images, such as the frames of a video.
@@ -416,37 +156,35 @@ pub struct Images {
     pub items: Vec<Image>,
 }
 
-macro_rules! file_output {
-    ($($t:ident),*) => {$(
-        impl Deref for $t {
-            type Target = File;
-
-            fn deref(&self) -> &File {
-                &self.file
-            }
-        }
-    )*};
+impl Images {
+    pub(crate) fn decode(file: File, metadata: &Metadata) -> Result<Self> {
+        let (width, height) = (metadata.get("width")?, metadata.get("height")?);
+        let items = metadata.get::<Vec<SessionFile>>("items")?;
+        Ok(Self {
+            items: items
+                .into_iter()
+                .enumerate()
+                .map(|(i, item)| Image {
+                    file: File {
+                        name: format!("{}/{i}", file.name),
+                        size: item.size,
+                        sha256: item.sha256,
+                        origin: item.file,
+                        ..file.clone()
+                    },
+                    width,
+                    height,
+                })
+                .collect(),
+            count: metadata.get("count")?,
+            width,
+            height,
+            fps: metadata.get("fps")?,
+            name: file.name,
+            media_type: file.media_type,
+        })
+    }
 }
-
-file_output!(
-    Image,
-    Audio,
-    Video,
-    Transcript,
-    Beats,
-    Raster,
-    Intrinsics,
-    Embedding,
-    Detections,
-    Shots,
-    Tracks,
-    Poses,
-    Faces,
-    Caption,
-    Classes,
-    Trajectories,
-    Cameras
-);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -455,126 +193,49 @@ pub(crate) struct SessionOutput {
     #[serde(rename = "type")]
     kind: String,
     media_type: String,
-    #[serde(default)]
-    size: u64,
-    #[serde(default)]
-    sha256: String,
-    #[serde(default)]
-    file: PathBuf,
-    #[serde(default)]
-    width: u32,
-    #[serde(default)]
-    height: u32,
-    #[serde(default)]
-    sample_rate: u32,
-    #[serde(default)]
-    channels: u32,
-    #[serde(default)]
-    dtype: String,
-    #[serde(default)]
-    byte_order: String,
-    #[serde(default)]
-    layout: String,
-    fps: Option<f64>,
-    #[serde(default)]
-    count: u32,
-    audio: Option<AudioTrack>,
-    #[serde(default)]
-    items: Vec<SessionItem>,
+    #[serde(flatten)]
+    metadata: Metadata,
 }
 
 #[derive(Deserialize)]
-struct SessionItem {
+struct SessionFile {
     size: u64,
     sha256: String,
     file: PathBuf,
+}
+
+/// The properties of an output that not every type has.
+#[derive(Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Metadata(Map<String, Value>);
+
+impl Metadata {
+    /// The property `key`, or its type's default where it is absent.
+    pub(crate) fn get<T: DeserializeOwned + Default>(&self, key: &str) -> Result<T> {
+        match self.0.get(key) {
+            None => Ok(T::default()),
+            Some(value) => T::deserialize(value)
+                .map_err(|e| Error::new(Code::Internal, format!("output {key}: {e}"))),
+        }
+    }
 }
 
 impl SessionOutput {
     pub(crate) fn into_output(self, moves: &Arc<Moves>) -> Result<(String, Output)> {
         let file = File {
             name: self.name.clone(),
-            media_type: self.media_type.clone(),
-            size: self.size,
-            sha256: self.sha256,
-            origin: self.file,
+            media_type: self.media_type,
+            size: self.metadata.get("size")?,
+            sha256: self.metadata.get("sha256")?,
+            origin: self.metadata.get("file")?,
             moves: moves.clone(),
         };
-        let output = match self.kind.as_str() {
-            "image" => Output::Image(Image {
-                file,
-                width: self.width,
-                height: self.height,
-            }),
-            "audio" => Output::Audio(Audio {
-                file,
-                sample_rate: self.sample_rate,
-                channels: self.channels,
-            }),
-            "video" => Output::Video(Video {
-                file,
-                width: self.width,
-                height: self.height,
-                fps: self.fps.unwrap_or_default(),
-                count: self.count,
-                audio: self.audio,
-            }),
-            "transcript" => Output::Transcript(Transcript { file }),
-            "beats" => Output::Beats(Beats { file }),
-            "raster" => Output::Raster(Raster {
-                file,
-                width: self.width,
-                height: self.height,
-                channels: self.channels,
-                dtype: self.dtype,
-                byte_order: self.byte_order,
-                layout: self.layout,
-                count: self.fps.map(|_| self.count),
-                fps: self.fps,
-            }),
-            "intrinsics" => Output::Intrinsics(Intrinsics { file }),
-            "embedding" => Output::Embedding(Embedding { file }),
-            "detections" => Output::Detections(Detections { file }),
-            "shots" => Output::Shots(Shots { file }),
-            "tracks" => Output::Tracks(Tracks { file }),
-            "poses" => Output::Poses(Poses { file }),
-            "faces" => Output::Faces(Faces { file }),
-            "caption" => Output::Caption(Caption { file }),
-            "classes" => Output::Classes(Classes { file }),
-            "trajectories" => Output::Trajectories(Trajectories { file }),
-            "cameras" => Output::Cameras(Cameras { file }),
-            "images" => Output::Images(Images {
-                items: self
-                    .items
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, item)| Image {
-                        file: File {
-                            name: format!("{}/{i}", self.name),
-                            media_type: self.media_type.clone(),
-                            size: item.size,
-                            sha256: item.sha256,
-                            origin: item.file,
-                            moves: moves.clone(),
-                        },
-                        width: self.width,
-                        height: self.height,
-                    })
-                    .collect(),
-                name: self.name.clone(),
-                media_type: self.media_type,
-                count: self.count,
-                width: self.width,
-                height: self.height,
-                fps: self.fps,
-            }),
-            other => {
-                return Err(Error::new(
-                    Code::Internal,
-                    format!("output {} of unknown type {other:?}", self.name),
-                ));
-            }
-        };
+        let output = Output::decode(&self.kind, file, &self.metadata)?.ok_or_else(|| {
+            Error::new(
+                Code::Internal,
+                format!("output {} of unknown type {:?}", self.name, self.kind),
+            )
+        })?;
         Ok((self.name, output))
     }
 }
@@ -582,40 +243,6 @@ impl SessionOutput {
 pub(crate) trait FromOutput: Sized {
     fn from_output(output: Output) -> Option<Self>;
 }
-
-macro_rules! from_output {
-    ($($t:ident),*) => {$(
-        impl FromOutput for $t {
-            fn from_output(output: Output) -> Option<Self> {
-                match output {
-                    Output::$t(o) => Some(o),
-                    _ => None,
-                }
-            }
-        }
-    )*};
-}
-
-from_output!(
-    Image,
-    Images,
-    Audio,
-    Video,
-    Transcript,
-    Beats,
-    Raster,
-    Intrinsics,
-    Embedding,
-    Detections,
-    Shots,
-    Tracks,
-    Poses,
-    Faces,
-    Caption,
-    Classes,
-    Trajectories,
-    Cameras
-);
 
 pub(crate) fn take_optional<T: FromOutput>(
     outputs: &mut BTreeMap<String, Output>,
@@ -637,4 +264,21 @@ pub(crate) fn take_optional<T: FromOutput>(
 pub(crate) fn take<T: FromOutput>(outputs: &mut BTreeMap<String, Output>, name: &str) -> Result<T> {
     take_optional(outputs, name)?
         .ok_or_else(|| Error::new(Code::Internal, format!("the result lacks output {name}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Arc, Code, Moves, SessionOutput};
+    use serde_json::json;
+
+    #[test]
+    fn images_with_an_item_without_a_file_are_an_error() {
+        let output: SessionOutput = serde_json::from_value(json!({
+            "name": "images", "type": "images", "mediaType": "image/png",
+            "count": 1, "width": 1, "height": 1, "items": [{}],
+        }))
+        .unwrap();
+        let decoded = output.into_output(&Arc::new(Moves::default()));
+        assert!(matches!(decoded, Err(e) if e.code == Code::Internal));
+    }
 }

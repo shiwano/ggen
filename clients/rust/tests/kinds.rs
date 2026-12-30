@@ -8,30 +8,9 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const OUTPUT_TYPES: [(&str, &str); 18] = [
-    ("image", "Image"),
-    ("images", "Images"),
-    ("audio", "Audio"),
-    ("video", "Video"),
-    ("transcript", "Transcript"),
-    ("beats", "Beats"),
-    ("raster", "Raster"),
-    ("intrinsics", "Intrinsics"),
-    ("embedding", "Embedding"),
-    ("detections", "Detections"),
-    ("shots", "Shots"),
-    ("tracks", "Tracks"),
-    ("poses", "Poses"),
-    ("faces", "Faces"),
-    ("caption", "Caption"),
-    ("classes", "Classes"),
-    ("trajectories", "Trajectories"),
-    ("cameras", "Cameras"),
-];
-
-/// The schemas generated as types besides the job requests: the schema, its type, and whether a
-/// request sends it.
-const SCHEMA_TYPES: [(&str, &str, bool); 37] = [
+/// The schemas generated as types besides the job requests and the outputs: the schema, its type, and
+/// whether a request sends it.
+const SCHEMA_TYPES: [(&str, &str, bool); 11] = [
     ("Health", "Health", false),
     ("HealthDevice", "HealthDevice", false),
     ("LoadedSession", "LoadedSession", false),
@@ -43,35 +22,15 @@ const SCHEMA_TYPES: [(&str, &str, bool); 37] = [
     ("VoiceReference", "VoiceReference", true),
     ("Point", "Point", true),
     ("Box", "BoundingBox", true),
-    ("TranscriptSpan", "TranscriptSpan", false),
-    ("Transcript", "TranscriptContent", false),
-    ("Beats", "BeatsContent", false),
-    ("Intrinsics", "IntrinsicsContent", false),
-    ("Embedding", "EmbeddingContent", false),
-    ("Detection", "Detection", false),
-    ("Detections", "DetectionsContent", false),
-    ("Shot", "Shot", false),
-    ("Shots", "ShotsContent", false),
-    ("TrackedBox", "TrackedBox", false),
-    ("ObjectTrack", "ObjectTrack", false),
-    ("Tracks", "TracksContent", false),
-    ("Keypoint", "Keypoint", false),
-    ("Pose", "Pose", false),
-    ("Poses", "PosesContent", false),
-    ("Landmark", "Landmark", false),
-    ("Face", "Face", false),
-    ("Faces", "FacesContent", false),
-    ("Caption", "CaptionContent", false),
-    ("ClassScore", "ClassScore", false),
-    ("Classes", "ClassesContent", false),
-    ("TrackedPoint", "TrackedPoint", false),
-    ("Trajectory", "Trajectory", false),
-    ("Trajectories", "TrajectoriesContent", false),
-    ("Camera", "Camera", false),
-    ("Cameras", "CamerasContent", false),
 ];
 
-const DOCS: [(&str, &str); 81] = [
+/// The types of the objects inside an output's metadata.
+const OBJECT_TYPES: [(&str, &str); 1] = [("Video.audio", "AudioTrack")];
+
+const FIELD_NAMES: [(&str, &str); 1] = [("box", "bounding_box")];
+
+/// Docs in place of the descriptions of the schemas.
+const DOCS: [(&str, &str); 25] = [
     ("Health", "The state of the server."),
     (
         "Health.device",
@@ -103,17 +62,8 @@ const DOCS: [(&str, &str); 81] = [
         "A voice sample: its audio and what it says.",
     ),
     (
-        "Transcript",
-        "The contents of a [`Transcript`](crate::Transcript).",
-    ),
-    (
         "Transcript.language",
         "The language's code, `None` when no speech was heard.",
-    ),
-    (
-        "Transcript.spans",
-        "The parts in order, each a word, a character, a tokenizer piece or a speaker's turn by \
-         the family and the language.",
     ),
     (
         "TranscriptSpan",
@@ -123,153 +73,26 @@ const DOCS: [(&str, &str); 81] = [
         "TranscriptSpan.speaker",
         "The speaker's label, `None` when the family does not tell speakers apart.",
     ),
-    ("Beats", "The contents of a [`Beats`](crate::Beats)."),
     ("Point", "A pixel in the image."),
     (
         "Point.foreground",
         "Whether the pixel belongs to the subject; `None` is `true`.",
     ),
     ("Box", "The region [x0, x1) × [y0, y1) in the image."),
-    (
-        "Intrinsics",
-        "The contents of an [`Intrinsics`](crate::Intrinsics).",
-    ),
-    (
-        "Intrinsics.matrix",
-        "The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at \
-         (0.5, 0.5).",
-    ),
-    (
-        "Embedding",
-        "The contents of an [`Embedding`](crate::Embedding).",
-    ),
-    (
-        "Embedding.vector",
-        "Unit length: the dot product of two vectors is their cosine similarity.",
-    ),
-    (
-        "Detections",
-        "The contents of a [`Detections`](crate::Detections).",
-    ),
-    (
-        "Detections.detections",
-        "The objects found, by descending score.",
-    ),
     ("Detection", "An object found in an image."),
-    ("Detection.label", "The name of the object's class."),
-    ("Shots", "The contents of a [`Shots`](crate::Shots)."),
-    ("Shots.fps", "The frame rate of the video."),
-    ("Shots.shots", "The shots, in order."),
-    (
-        "Shot",
-        "The frames from `start` up to but not including `end`.",
-    ),
-    ("Tracks", "The contents of a [`Tracks`](crate::Tracks)."),
-    ("Tracks.fps", "The frame rate of the video."),
-    ("Tracks.tracks", "The objects, by `id`."),
-    ("ObjectTrack", "An object followed through a video."),
     ("ObjectTrack.id", "The number of the object, from 1."),
-    ("ObjectTrack.label", "The name of the object's class."),
-    ("ObjectTrack.boxes", "Where the object is, by frame."),
-    ("TrackedBox", "Where an object is in a frame of a video."),
-    ("TrackedBox.frame", "The 0-based frame."),
-    ("TrackedBox.score", "From 0 to 1."),
-    ("Poses", "The contents of a [`Poses`](crate::Poses)."),
+    ("Image", "A PNG image."),
+    ("Audio", "A WAV or Ogg Vorbis file."),
+    ("Video", "A WebM file of `count` frames."),
+    ("Video.audio", "The audio track, if any."),
+    ("AudioTrack", "The audio track of a [`Video`]."),
     (
-        "Poses.poses",
-        "The people, in the order of the boxes given.",
-    ),
-    ("Pose", "A person in an image."),
-    (
-        "Pose.keypoints",
-        "The 133 keypoints of COCO-WholeBody in its order.",
-    ),
-    ("Keypoint", "A point of a body."),
-    (
-        "Keypoint.x",
-        "The distance from the left edge of the image in pixels.",
-    ),
-    (
-        "Keypoint.y",
-        "The distance from the top edge of the image in pixels.",
-    ),
-    (
-        "Keypoint.score",
-        "The score; at 0 or below, the point has no meaning.",
-    ),
-    ("Faces", "The contents of a [`Faces`](crate::Faces)."),
-    ("Faces.faces", "The faces found, by descending score."),
-    ("Face", "A face found in an image."),
-    ("Face.box", "Where the face is."),
-    (
-        "Face.landmarks",
-        "In order, the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.",
-    ),
-    ("Face.score", "The score, from 0 to 1."),
-    ("Landmark", "A point of a face."),
-    (
-        "Landmark.x",
-        "The distance from the left edge of the image in pixels.",
-    ),
-    (
-        "Landmark.y",
-        "The distance from the top edge of the image in pixels.",
-    ),
-    ("Caption", "The contents of a [`Caption`](crate::Caption)."),
-    ("Caption.text", "What the image or video shows, in English."),
-    ("Classes", "The contents of a [`Classes`](crate::Classes)."),
-    (
-        "Classes.classes",
-        "Every class of the model, by descending score.",
-    ),
-    ("ClassScore", "How likely a class is."),
-    ("ClassScore.label", "The name of the class."),
-    (
-        "ClassScore.score",
-        "The score, from 0 to 1; those of all classes add up to 1.",
-    ),
-    (
-        "Trajectories",
-        "The contents of a [`Trajectories`](crate::Trajectories).",
-    ),
-    ("Trajectories.fps", "The frame rate of the video."),
-    (
-        "Trajectories.trajectories",
-        "One for each point given, in its order.",
-    ),
-    ("Trajectory", "Where a point goes through a video."),
-    ("Trajectory.positions", "One for each frame."),
-    ("TrackedPoint", "Where a point is in a frame of a video."),
-    (
-        "TrackedPoint.x",
-        "The distance from the left edge of the frame in pixels.",
-    ),
-    (
-        "TrackedPoint.y",
-        "The distance from the top edge of the frame in pixels.",
-    ),
-    (
-        "TrackedPoint.visible",
-        "Whether the point is in sight; where it is not, its place is a guess.",
-    ),
-    ("Cameras", "The contents of a [`Cameras`](crate::Cameras)."),
-    ("Cameras.fps", "The frame rate of the video."),
-    ("Cameras.cameras", "One for each frame."),
-    (
-        "Camera",
-        "The camera that a frame of a video was taken with.",
-    ),
-    (
-        "Camera.intrinsics",
-        "The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).",
-    ),
-    (
-        "Camera.extrinsics",
-        "The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.",
+        "RasterFormat",
+        "A raster output format: little-endian float32 values.",
     ),
 ];
 
-const FIELD_TYPES: [(&str, &str); 10] = [
+const FIELD_TYPES: [(&str, &str); 7] = [
     ("Health.backend", "Backend"),
     ("Health.device", "u32"),
     ("HealthDevice.index", "u32"),
@@ -277,13 +100,129 @@ const FIELD_TYPES: [(&str, &str); 10] = [
     ("HealthDevice.memoryTotal", "u64"),
     ("MediaRef.path", "PathBuf"),
     ("GuideMedia.path", "PathBuf"),
-    ("Intrinsics.matrix", "[[f64; 3]; 3]"),
-    ("Camera.intrinsics", "[[f64; 3]; 3]"),
-    ("Camera.extrinsics", "[[f64; 4]; 3]"),
 ];
 
 /// The variants of a `oneOf` generated as an enum, by schema and branch.
 const VARIANTS: [(&str, usize, &str); 2] = [("VideoInput", 0, "File"), ("VideoInput", 1, "Frames")];
+
+/// The properties of an output that `File` holds.
+const FILE_FIELDS: [&str; 6] = ["name", "type", "mediaType", "size", "sha256", "file"];
+
+struct Spec {
+    schemas: Value,
+    types: Vec<SchemaType>,
+    outputs: BTreeMap<String, OutputType>,
+}
+
+struct SchemaType {
+    schema: String,
+    name: String,
+    request: bool,
+    /// The output that this is the contents of.
+    output: Option<String>,
+}
+
+struct OutputType {
+    name: String,
+    schema: String,
+    shape: Shape,
+}
+
+#[derive(PartialEq)]
+enum Shape {
+    Content,
+    Metadata,
+    Images,
+}
+
+impl Spec {
+    fn new(schemas: Value) -> Self {
+        let mut spec = Self {
+            types: SCHEMA_TYPES
+                .iter()
+                .map(|(schema, name, request)| SchemaType {
+                    schema: (*schema).into(),
+                    name: (*name).into(),
+                    request: *request,
+                    output: None,
+                })
+                .collect(),
+            outputs: BTreeMap::new(),
+            schemas,
+        };
+        let mapping = spec.schemas["SessionOutput"]["discriminator"]["mapping"].clone();
+        for (kind, r) in sorted(&mapping) {
+            let schema = ref_name(r.as_str().unwrap());
+            let name = schema
+                .strip_prefix("Session")
+                .and_then(|s| s.strip_suffix("Output"))
+                .unwrap();
+            let props = &spec.schemas[schema]["properties"];
+            let shape = if props["items"].is_object() {
+                Shape::Images
+            } else if props["mediaType"]["enum"] == serde_json::json!(["application/json"]) {
+                Shape::Content
+            } else {
+                Shape::Metadata
+            };
+            if shape == Shape::Content {
+                spec.refer(&spec.schemas[name].clone());
+                spec.types.push(SchemaType {
+                    schema: name.into(),
+                    name: format!("{name}Content"),
+                    request: false,
+                    output: Some(name.into()),
+                });
+            } else {
+                spec.refer(&spec.schemas[schema].clone());
+            }
+            spec.outputs.insert(
+                kind.clone(),
+                OutputType {
+                    name: name.into(),
+                    schema: schema.into(),
+                    shape,
+                },
+            );
+        }
+        spec
+    }
+
+    /// Adds the object schemas that `s` refers to, each after those it refers to itself.
+    fn refer(&mut self, s: &Value) {
+        match s {
+            Value::Object(props) => {
+                for (key, value) in props {
+                    match value.as_str().map(ref_name) {
+                        Some(schema) if key == "$ref" => {
+                            if self.type_name(schema).is_some() {
+                                continue;
+                            }
+                            let target = self.schemas[schema].clone();
+                            self.refer(&target);
+                            if target["properties"].is_object() {
+                                self.types.push(SchemaType {
+                                    schema: schema.into(),
+                                    name: schema.into(),
+                                    request: false,
+                                    output: None,
+                                });
+                            }
+                        }
+                        _ => self.refer(value),
+                    }
+                }
+            }
+            Value::Array(items) => items.iter().for_each(|item| self.refer(item)),
+            _ => {}
+        }
+    }
+
+    fn type_name(&self, schema: &str) -> Option<&str> {
+        let t = self.types.iter().find(|t| t.schema == schema)?;
+        Some(&t.name)
+    }
+}
 
 fn lookup<T: Copy>(table: &[(&str, T)], key: &str) -> Option<T> {
     table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
@@ -293,18 +232,21 @@ fn lookup<T: Copy>(table: &[(&str, T)], key: &str) -> Option<T> {
 fn kinds_match_openapi() {
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = crate_dir.join("../..");
-    let spec: Value =
+    let mut api: Value =
         serde_json::from_slice(&std::fs::read(root.join("openapi.json")).unwrap()).unwrap();
-    let source = format(&generate(&spec["components"]["schemas"]), &root);
-    let path = crate_dir.join("src/kinds.rs");
-    if std::env::var_os("UPDATE_KINDS").is_some() {
-        std::fs::write(&path, &source).unwrap();
+    let spec = Spec::new(api["components"]["schemas"].take());
+    for (path, source) in [
+        ("src/kinds.rs", generate(&spec)),
+        ("tests/support/outputs.rs", generate_support(&spec)),
+    ] {
+        let source = format(&source, &root);
+        let file = crate_dir.join(path);
+        if std::env::var_os("UPDATE_KINDS").is_some() {
+            std::fs::write(&file, &source).unwrap();
+        }
+        let committed = std::fs::read_to_string(&file).unwrap_or_default();
+        assert!(committed == source, "{path} is stale; run `make openapi`");
     }
-    let committed = std::fs::read_to_string(&path).unwrap_or_default();
-    assert!(
-        committed == source,
-        "src/kinds.rs is stale; run `make openapi`"
-    );
 }
 
 fn format(source: &str, root: &Path) -> String {
@@ -326,15 +268,16 @@ fn format(source: &str, root: &Path) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
-fn generate(schemas: &Value) -> String {
+fn generate(spec: &Spec) -> String {
+    let schemas = &spec.schemas;
     let mut b = String::from(
         "// Code generated from openapi.json by tests/kinds.rs. DO NOT EDIT.\n\n\
-         use std::path::PathBuf;\n\n\
+         use std::io;\nuse std::ops::Deref;\nuse std::path::PathBuf;\n\n\
          use serde::{Deserialize, Serialize};\nuse serde_json::Value;\n\n\
          use crate::binary::Backend;\n\
          use crate::error::Result;\n\
-         use crate::outputs::{\n    Audio, Beats, Detections, Embedding, Image, Images, Intrinsics, Poses, Faces, Caption, Classes, Trajectories, Cameras, Raster, RawResult, Shots,\n    Tracks, Transcript, Video, take, take_optional,\n};\n\
-         use crate::request::{\n    AudioFormats, BeatsFormats, Component, ComponentWithLoras, DetectionsFormats, EmbeddingFormats,\n    ImageFormats, PosesFormats, FacesFormats, CaptionFormats, ClassesFormats, TrajectoriesFormats, RasterFormats, Request, ShotsFormats, TracksFormats, TranscriptFormats,\n    VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
+         use crate::outputs::{\n    File, FromOutput, Images, Metadata, RawResult, read_json, take, take_optional,\n};\n\
+         use crate::request::{\n    Component, ComponentWithLoras, Request, VideoFormats, decode_request, encode, is_default, sealed,\n};\n\n",
     );
 
     let codes: Vec<&str> = schemas["ErrorCode"]["enum"]
@@ -372,9 +315,10 @@ fn generate(schemas: &Value) -> String {
     b += "_ => Code::Internal,\n}\n}\n}\n";
 
     let mut not_eq = vec![];
-    for (schema, name, request) in SCHEMA_TYPES {
-        write_schema_type(&mut b, schemas, schema, name, request, &mut not_eq);
+    for t in &spec.types {
+        write_schema_type(&mut b, spec, t, &mut not_eq);
     }
+    write_outputs(&mut b, spec);
 
     let mapping = schemas["JobRequest"]["discriminator"]["mapping"]
         .as_object()
@@ -384,6 +328,8 @@ fn generate(schemas: &Value) -> String {
         .filter(|(kind, _)| *kind != "fetch")
         .map(|(kind, r)| (kind.as_str(), ref_name(r.as_str().unwrap())))
         .collect();
+
+    write_formats(&mut b, schemas, &kinds);
 
     b += "\n/// The input keys of `kind` that hold files.\n\
           pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {\nmatch kind {\n";
@@ -403,7 +349,7 @@ fn generate(schemas: &Value) -> String {
     for (kind, schema) in &kinds {
         write_kind(
             &mut b,
-            schemas,
+            spec,
             kind,
             schema.strip_suffix("Request").unwrap(),
             &schemas[schema],
@@ -412,31 +358,15 @@ fn generate(schemas: &Value) -> String {
     b
 }
 
-fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value) {
+fn write_kind(b: &mut String, spec: &Spec, kind: &str, name: &str, s: &Value) {
     let props = &s["properties"];
     let formats = match &props["formats"] {
         Value::Null => None,
         f if f["oneOf"].is_array() => Some(video_formats(kind, f)),
-        f => match f["properties"]
-            .as_object()
-            .map(|p| p.keys().collect::<Vec<_>>())
-        {
-            Some(keys) if keys == ["audio"] => Some("AudioFormats"),
-            Some(keys) if keys == ["image"] => Some("ImageFormats"),
-            Some(keys) if keys == ["transcript"] => Some("TranscriptFormats"),
-            Some(keys) if keys == ["beats"] => Some("BeatsFormats"),
-            Some(keys) if keys == ["raster"] => Some("RasterFormats"),
-            Some(keys) if keys == ["embedding"] => Some("EmbeddingFormats"),
-            Some(keys) if keys == ["detections"] => Some("DetectionsFormats"),
-            Some(keys) if keys == ["shots"] => Some("ShotsFormats"),
-            Some(keys) if keys == ["tracks"] => Some("TracksFormats"),
-            Some(keys) if keys == ["poses"] => Some("PosesFormats"),
-            Some(keys) if keys == ["faces"] => Some("FacesFormats"),
-            Some(keys) if keys == ["caption"] => Some("CaptionFormats"),
-            Some(keys) if keys == ["classes"] => Some("ClassesFormats"),
-            Some(keys) if keys == ["trajectories"] => Some("TrajectoriesFormats"),
-            _ => panic!("{kind}: unsupported formats"),
-        },
+        f => {
+            let (key, _) = single_format(kind, f);
+            Some(format!("{}Formats", pascal(key, '_')))
+        }
     };
     writeln!(
         b,
@@ -460,7 +390,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
 
     write_fields(
         b,
-        schemas,
+        spec,
         &format!("{name}Inputs"),
         &format!("The inputs of `{kind}`; `None` takes the default."),
         &props["inputs"],
@@ -510,11 +440,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
     let mut outputs: BTreeMap<&str, (&str, bool, Vec<String>)> = BTreeMap::new();
     for (variant, source) in sources {
         for (key, o) in source {
-            let t = OUTPUT_TYPES
-                .iter()
-                .find(|(t, _)| *t == o["type"])
-                .unwrap_or_else(|| panic!("{kind}: output {key} of unknown type"))
-                .1;
+            let t = &*spec.outputs[o["type"].as_str().unwrap()].name;
             let output = outputs.entry(key).or_insert((t, true, vec![]));
             assert!(output.0 == t, "{kind}: output {key} of two types");
             output.1 &= o["required"] == true;
@@ -563,7 +489,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
 
 /// `VideoFormats` after checking that the `oneOf` of `formats` is its JSON, `audio` and
 /// `raster` only where the operation has them.
-fn video_formats(kind: &str, f: &Value) -> &'static str {
+fn video_formats(kind: &str, f: &Value) -> String {
     let shapes: Vec<(Vec<&str>, Vec<&str>)> = f["oneOf"]
         .as_array()
         .unwrap()
@@ -606,35 +532,267 @@ fn video_formats(kind: &str, f: &Value) -> &'static str {
             "{kind}: formats values differ from VideoFormats"
         );
     }
-    "VideoFormats"
+    "VideoFormats".into()
 }
 
-fn write_fields(b: &mut String, schemas: &Value, type_name: &str, doc: &str, s: &Value) {
+fn single_format<'a>(kind: &str, formats: &'a Value) -> (&'a str, &'a Value) {
+    let props = formats["properties"].as_object().unwrap();
+    assert!(props.len() == 1, "{kind}: unsupported formats");
+    let (key, s) = props.iter().next().unwrap();
+    (key, s)
+}
+
+/// The types of the formats with one key: `<Key>Formats`, and `<Key>Format` of its values.
+fn write_formats(b: &mut String, schemas: &Value, kinds: &BTreeMap<&str, &str>) {
+    let mut keys = BTreeMap::new();
+    for (kind, schema) in kinds {
+        let formats = &schemas[schema]["properties"]["formats"];
+        if formats["properties"].is_object() {
+            let (key, s) = single_format(kind, formats);
+            let old = keys.insert(key, s);
+            assert!(
+                old.is_none_or(|o| o["enum"] == s["enum"] && o["default"] == s["default"]),
+                "{kind}: two schemas of formats.{key}"
+            );
+        }
+    }
+    for (key, s) in keys {
+        let (name, a) = (pascal(key, '_'), article(key));
+        let doc = lookup(&DOCS, &format!("{name}Format")).map_or_else(
+            || format!("{} {key} output format.", pascal(a, '_')),
+            str::to_owned,
+        );
+        writeln!(
+            b,
+            "\n/// {doc}\n#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]\n\
+             #[serde(rename_all = \"lowercase\")]\npub enum {name}Format {{"
+        )
+        .unwrap();
+        for value in s["enum"].as_array().unwrap() {
+            writeln!(b, "{},", pascal(value.as_str().unwrap(), '_')).unwrap();
+        }
+        let default = s["default"].as_str().unwrap();
+        writeln!(
+            b,
+            "}}\n\n/// The formats of {a} {key} output. `None` is `{default}`.\n\
+             #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]\n\
+             pub struct {name}Formats {{\n\
+             #[serde(default, skip_serializing_if = \"Option::is_none\")]\n\
+             pub {}: Option<{name}Format>,\n}}",
+            snake(key)
+        )
+        .unwrap();
+    }
+}
+
+fn article(word: &str) -> &'static str {
+    if word.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']) {
+        "an"
+    } else {
+        "a"
+    }
+}
+
+/// `Output` and the type of each output but `Images`.
+fn write_outputs(b: &mut String, spec: &Spec) {
+    b.push_str("\n/// An output of a job.\n#[derive(Clone, Debug)]\npub enum Output {\n");
+    for OutputType { name, .. } in spec.outputs.values() {
+        writeln!(b, "{name}({name}),").unwrap();
+    }
+    b.push_str(
+        "}\n\nimpl Output {\n/// The output of type `kind`, or `None` for an unknown one.\n\
+         pub(crate) fn decode(kind: &str, file: File, metadata: &Metadata) -> Result<Option<Self>> {\n\
+         Ok(Some(match kind {\n",
+    );
+    for (kind, output) in &spec.outputs {
+        let name = &output.name;
+        write!(b, "{kind:?} => Self::{name}(").unwrap();
+        if output.shape == Shape::Images {
+            b.push_str("Images::decode(file, metadata)?),\n");
+            continue;
+        }
+        write!(b, "{name} {{ file, ").unwrap();
+        for (key, _) in metadata(spec, output) {
+            write!(b, "{}: metadata.get({key:?})?, ", snake(key)).unwrap();
+        }
+        b.push_str("}),\n");
+    }
+    b.push_str("_ => return Ok(None),\n}))\n}\n}\n");
+    for output in spec.outputs.values() {
+        let name = &output.name;
+        if output.shape != Shape::Images {
+            write_output(b, spec, output);
+            writeln!(
+                b,
+                "\nimpl Deref for {name} {{\ntype Target = File;\n\n\
+                 fn deref(&self) -> &File {{\n&self.file\n}}\n}}"
+            )
+            .unwrap();
+        }
+        writeln!(
+            b,
+            "\nimpl FromOutput for {name} {{\nfn from_output(output: Output) -> Option<Self> {{\n\
+             match output {{\nOutput::{name}(o) => Some(o),\n_ => None,\n}}\n}}\n}}"
+        )
+        .unwrap();
+    }
+}
+
+/// The properties of `output` that its type has besides `File`'s.
+fn metadata<'a>(spec: &'a Spec, output: &OutputType) -> BTreeMap<&'a String, &'a Value> {
+    let mut props = sorted(&spec.schemas[&output.schema]["properties"]);
+    props.retain(|key, _| !FILE_FIELDS.contains(&key.as_str()) && *key != "items");
+    props
+}
+
+fn write_output(b: &mut String, spec: &Spec, output: &OutputType) {
+    let name = &output.name;
+    if output.shape == Shape::Content {
+        writeln!(
+            b,
+            "\n/// {} [`{name}Content`] as JSON.\n#[derive(Clone, Debug)]\n\
+             pub struct {name} {{\npub file: File,\n}}\n\n\
+             impl {name} {{\n/// Reads and parses the file.\n\
+             pub async fn read(&self) -> io::Result<{name}Content> {{\nread_json(&self.file).await\n}}\n}}",
+            pascal(article(name), '_')
+        )
+        .unwrap();
+        return;
+    }
+    let s = &spec.schemas[&output.schema];
+    b.push('\n');
+    write_doc(b, lookup(&DOCS, name).or(s["description"].as_str()));
+    writeln!(
+        b,
+        "#[derive(Clone, Debug)]\npub struct {name} {{\npub file: File,"
+    )
+    .unwrap();
+    let mut objects = vec![];
+    for (key, field) in metadata(spec, output) {
+        let path = format!("{name}.{key}");
+        write_doc(b, lookup(&DOCS, &path).or(field["description"].as_str()));
+        let mut t = if field["properties"].is_object() {
+            let t = lookup(&OBJECT_TYPES, &path)
+                .map_or_else(|| format!("{name}{}", pascal(key, '_')), str::to_owned);
+            objects.push((t.clone(), field));
+            t
+        } else {
+            unsigned(field_type(spec, &path, field).0)
+        };
+        if !required(s).contains(&key.as_str()) {
+            t = format!("Option<{t}>");
+        }
+        writeln!(b, "pub {}: {t},", snake(key)).unwrap();
+    }
+    b.push_str("}\n");
+    for (t, s) in objects {
+        write_object(b, spec, &t, s);
+    }
+}
+
+fn write_object(b: &mut String, spec: &Spec, name: &str, s: &Value) {
+    let mut body = String::new();
+    for (key, field) in sorted(&s["properties"]) {
+        let path = format!("{name}.{key}");
+        write_doc(
+            &mut body,
+            lookup(&DOCS, &path).or(field["description"].as_str()),
+        );
+        let mut t = unsigned(field_type(spec, &path, field).0);
+        if !required(s).contains(&key.as_str()) {
+            t = format!("Option<{t}>");
+        }
+        write_field(&mut body, key, &t, "", "pub ");
+    }
+    b.push('\n');
+    write_doc(b, lookup(&DOCS, name).or(s["description"].as_str()));
+    let copy = if body.contains("String") || body.contains("Vec<") {
+        ""
+    } else {
+        "Copy, "
+    };
+    let eq = if body.contains("f64") { "" } else { "Eq, " };
+    writeln!(
+        b,
+        "#[derive(Clone, {copy}Debug, Default, PartialEq, {eq}Serialize, Deserialize)]\n\
+         pub struct {name} {{\n{body}}}"
+    )
+    .unwrap();
+}
+
+/// The metadata of an output counts things, though its schema sets no minimum.
+fn unsigned(t: String) -> String {
+    t.replace("i32", "u32").replace("i64", "u64")
+}
+
+fn write_doc(b: &mut String, doc: Option<&str>) {
+    if let Some(doc) = doc {
+        writeln!(b, "/// {doc}").unwrap();
+    }
+}
+
+/// What the conformance runners do for each type of output.
+fn generate_support(spec: &Spec) -> String {
+    let mut view = String::new();
+    let mut files = String::new();
+    let mut contents = String::new();
+    for (kind, output) in &spec.outputs {
+        let name = &output.name;
+        write!(
+            view,
+            "Output::{name}(o) => json!({{ \"type\": {kind:?}, \"mediaType\": o.media_type"
+        )
+        .unwrap();
+        for (key, _) in metadata(spec, output) {
+            write!(view, ", {key:?}: o.{}", snake(key)).unwrap();
+        }
+        view.push_str(" }),\n");
+        if output.shape == Shape::Images {
+            writeln!(
+                files,
+                "Output::{name}(o) => o.items.iter().map(|i| &i.file).collect(),"
+            )
+        } else {
+            writeln!(files, "Output::{name}(o) => vec![&o.file],")
+        }
+        .unwrap();
+        if output.shape == Shape::Content {
+            writeln!(contents, "Output::{name}(o) => json!(o.read().await?),").unwrap();
+        }
+    }
+    format!(
+        "// Code generated from openapi.json by tests/kinds.rs. DO NOT EDIT.\n\n\
+         use ggen_rs::{{File, Output}};\nuse serde_json::{{Value, json}};\n\n\
+         pub fn view(output: &Output) -> Value {{\nmatch output {{\n{view}}}\n}}\n\n\
+         pub fn files(output: &Output) -> Vec<&File> {{\nmatch output {{\n{files}}}\n}}\n\n\
+         /// What `read` of `output` gives, as JSON.\n\
+         pub async fn contents(output: &Output) -> std::io::Result<Value> {{\n\
+         Ok(match output {{\n{contents}other => panic!(\"{{other:?}} has no contents to read\"),\n}})\n}}\n"
+    )
+}
+
+fn write_fields(b: &mut String, spec: &Spec, type_name: &str, doc: &str, s: &Value) {
     writeln!(
         b,
         "\n/// {doc}\n#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]\npub struct {type_name} {{"
     )
     .unwrap();
     let props = sorted(&s["properties"]);
-    write_body(b, schemas, type_name, &props, &required(s), "pub ", true);
+    write_body(b, spec, type_name, &props, &required(s), "pub ", true);
     b.push_str("}\n");
 }
 
 /// The type of `schema`: a struct for an object, whose `oneOf` of objects adds their properties as
 /// optional fields, or an untagged enum for a `oneOf` with a `$ref`, with its objects first.
-fn write_schema_type(
-    b: &mut String,
-    schemas: &Value,
-    schema: &str,
-    name: &str,
-    request: bool,
-    not_eq: &mut Vec<String>,
-) {
-    let s = &schemas[schema];
+fn write_schema_type(b: &mut String, spec: &Spec, t: &SchemaType, not_eq: &mut Vec<String>) {
+    let (schema, name, request) = (&*t.schema, &*t.name, t.request);
+    let s = &spec.schemas[schema];
     let branches: Vec<&Value> = s["oneOf"].as_array().into_iter().flatten().collect();
-    let doc = lookup(&DOCS, schema)
-        .or(s["description"].as_str())
-        .unwrap_or_else(|| panic!("{schema}: no doc"));
+    let contents =
+        (t.output.as_ref()).map(|o| format!("The contents of {} [`{o}`](crate::{o}).", article(o)));
+    let doc = (contents.as_deref())
+        .or(lookup(&DOCS, schema))
+        .or(s["description"].as_str());
     let is_enum = branches.iter().any(|v| v["$ref"].is_string());
 
     let mut body = String::new();
@@ -650,21 +808,13 @@ fn write_schema_type(
             if v["$ref"].is_null() {
                 writeln!(body, "{} {{", variant(i)).unwrap();
                 let props = sorted(&v["properties"]);
-                write_body(
-                    &mut body,
-                    schemas,
-                    schema,
-                    &props,
-                    &required(v),
-                    "",
-                    request,
-                );
+                write_body(&mut body, spec, schema, &props, &required(v), "", request);
                 body.push_str("},\n");
             }
         }
         for (i, v) in branches.iter().enumerate() {
             if let Some(r) = v["$ref"].as_str() {
-                let (t, _) = field_type(schemas, &format!("{schema}/{i}"), &json_ref(r));
+                let (t, _) = field_type(spec, &format!("{schema}/{i}"), &json_ref(r));
                 writeln!(body, "{}({t}),", variant(i)).unwrap();
             }
         }
@@ -686,7 +836,7 @@ fn write_schema_type(
         }
         write_body(
             &mut body,
-            schemas,
+            spec,
             schema,
             &props,
             &required(s),
@@ -700,12 +850,13 @@ fn write_schema_type(
         derives.push("Default");
     }
     derives.push("PartialEq");
-    if body.contains("f64") || not_eq.iter().any(|t| body.contains(&format!("<{t}>"))) {
+    let mut words = body.split(|c: char| !c.is_alphanumeric());
+    if words.any(|w| w == "f64" || not_eq.iter().any(|t| t == w)) {
         not_eq.push(name.into());
     } else {
         derives.push("Eq");
     }
-    if request {
+    if request || !SCHEMA_TYPES.iter().any(|(s, ..)| *s == schema) {
         derives.push("Serialize");
     }
     derives.push("Deserialize");
@@ -714,9 +865,11 @@ fn write_schema_type(
     } else {
         ("struct", "")
     };
+    b.push('\n');
+    write_doc(b, doc);
     writeln!(
         b,
-        "\n/// {doc}\n#[derive({})]\n{untagged}pub {keyword} {name} {{\n{body}}}",
+        "#[derive({})]\n{untagged}pub {keyword} {name} {{\n{body}}}",
         derives.join(", ")
     )
     .unwrap();
@@ -725,7 +878,7 @@ fn write_schema_type(
 /// The fields of `props`. With `request`, an optional field or a list is left out when empty.
 fn write_body(
     b: &mut String,
-    schemas: &Value,
+    spec: &Spec,
     base: &str,
     props: &BTreeMap<&String, &Value>,
     required: &[&str],
@@ -734,10 +887,9 @@ fn write_body(
 ) {
     for (key, field) in props {
         let path = format!("{base}.{key}");
-        if let Some(doc) = lookup(&DOCS, &path) {
-            writeln!(b, "/// {doc}").unwrap();
-        }
-        let (t, list) = field_type(schemas, &path, field);
+        let description = field["description"].as_str().filter(|_| !request);
+        write_doc(b, lookup(&DOCS, &path).or(description));
+        let (t, list) = field_type(spec, &path, field);
         let (t, attrs) = if required.contains(&key.as_str()) {
             (t, if list && request { "default" } else { "" })
         } else if list {
@@ -767,10 +919,7 @@ fn required(s: &Value) -> Vec<&str> {
 }
 
 fn write_field(b: &mut String, key: &str, t: &str, attrs: &str, vis: &str) {
-    let name = match key {
-        "box" => "bounding_box".into(),
-        _ => snake(key),
-    };
+    let name = snake(key);
     let mut attrs: Vec<String> = attrs
         .split(", ")
         .filter(|a| !a.is_empty())
@@ -790,27 +939,27 @@ fn json_ref(r: &str) -> Value {
 }
 
 /// The type of `s` at `path`, and whether it is a list.
-fn field_type(schemas: &Value, path: &str, s: &Value) -> (String, bool) {
+fn field_type(spec: &Spec, path: &str, s: &Value) -> (String, bool) {
     if let Some(t) = lookup(&FIELD_TYPES, path) {
         return (t.into(), false);
     }
     if let Some(r) = s["$ref"].as_str().map(ref_name) {
-        return match SCHEMA_TYPES.iter().find(|(schema, ..)| *schema == r) {
-            Some((_, name, _)) => ((*name).into(), false),
-            None => field_type(schemas, path, &schemas[r]),
+        return match spec.type_name(r) {
+            Some(name) => (name.into(), false),
+            None => field_type(spec, path, &spec.schemas[r]),
         };
     }
     if let Some([null, some]) = s["oneOf"].as_array().map(Vec::as_slice)
         && null["type"] == "null"
     {
-        let (t, list) = field_type(schemas, path, some);
+        let (t, list) = field_type(spec, path, some);
         assert!(!list, "{path}: unsupported schema");
         return (format!("Option<{t}>"), false);
     }
     if let Some([t, null]) = s["type"].as_array().map(Vec::as_slice)
         && null == "null"
     {
-        let (t, list) = field_type(schemas, path, &serde_json::json!({ "type": t }));
+        let (t, list) = field_type(spec, path, &serde_json::json!({ "type": t }));
         assert!(!list, "{path}: unsupported schema");
         return (format!("Option<{t}>"), false);
     }
@@ -834,8 +983,15 @@ fn field_type(schemas: &Value, path: &str, s: &Value) -> (String, bool) {
         Some("string") => "String",
         Some("boolean") => "bool",
         Some("array") => {
-            let (t, list) = field_type(schemas, path, &s["items"]);
+            let (t, list) = field_type(spec, path, &s["items"]);
             assert!(!list, "{path}: unsupported schema");
+            if s["items"]["$ref"].is_null()
+                && let Some(len) = s["minItems"]
+                    .as_u64()
+                    .filter(|_| s["minItems"] == s["maxItems"])
+            {
+                return (format!("[{t}; {len}]"), false);
+            }
             return (format!("Vec<{t}>"), true);
         }
         _ => panic!("{path}: unsupported schema"),
@@ -874,5 +1030,8 @@ fn pascal(key: &str, sep: char) -> String {
 }
 
 fn snake(key: &str) -> String {
+    if let Some(name) = lookup(&FIELD_NAMES, key) {
+        return name.into();
+    }
     words(key, '_').join("_")
 }
