@@ -14,6 +14,7 @@ void register_binaries_cases() {}
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <csignal>
 #include <cstdlib>
 #include <map>
 #include <mutex>
@@ -206,6 +207,11 @@ class Release {
 
  private:
   void serve(int client) {
+    // A client that stops closes the connection while it is written to.
+    sigset_t pipe_signal;
+    sigemptyset(&pipe_signal);
+    sigaddset(&pipe_signal, SIGPIPE);
+    pthread_sigmask(SIG_BLOCK, &pipe_signal, nullptr);
     std::string head;
     char c = 0;
     while (head.find("\r\n\r\n") == std::string::npos && ::read(client, &c, 1) == 1) head += c;
